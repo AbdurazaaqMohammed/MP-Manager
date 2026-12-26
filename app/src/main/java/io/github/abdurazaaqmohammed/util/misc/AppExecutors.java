@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -38,6 +39,41 @@ public final class AppExecutors {
 
     public static ExecutorService cpu() {
         return CPU_EXECUTOR;
+    }
+
+    /**
+     * Returns a new dedicated single-background-thread executor.
+     * The caller owns the shutdown lifecycle.
+     * Intended for long-lived workers that need join-and-cancel semantics,
+     * which the shared pools do not provide.
+     * Sanctioned replacement for ad-hoc {@code Executors.newSingleThreadExecutor} calls.
+     */
+    public static ExecutorService dedicatedWorker() {
+        return Executors.newSingleThreadExecutor(new NamedDaemonFactory("mp-worker-"));
+    }
+
+    /**
+     * Returns a new fixed-size pool of daemon worker threads.
+     * The caller owns the shutdown lifecycle.
+     * Intended for bounded parallel fan-out, such as multi-file search
+     * or parallel dex load, where a shared pool would be starved
+     * or cancellation-coupled.
+     * Clamps {@code size} to a minimum of 1.
+     * Sanctioned replacement for ad-hoc {@code Executors.newFixedThreadPool} calls.
+     */
+    public static ExecutorService fixedWorkerPool(int size) {
+        return Executors.newFixedThreadPool(Math.max(1, size), new NamedDaemonFactory("mp-worker-"));
+    }
+
+    /**
+     * Returns a new dedicated single-thread scheduler with daemon threads.
+     * The caller owns the shutdown lifecycle.
+     * Intended for long-lived debounced schedulers, such as autosave,
+     * that need {@code schedule} or {@code scheduleAtFixedRate}.
+     * Sanctioned replacement for ad-hoc {@code Executors.newSingleThreadScheduledExecutor} calls.
+     */
+    public static ScheduledExecutorService dedicatedScheduler(String threadLabel) {
+        return Executors.newSingleThreadScheduledExecutor(new NamedDaemonFactory("mp-" + threadLabel + "-"));
     }
 
     public static Handler mainHandler() {

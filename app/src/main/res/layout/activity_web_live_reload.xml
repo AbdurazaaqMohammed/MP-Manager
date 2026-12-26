@@ -584,7 +584,7 @@
                 </LinearLayout>
 
                 <!-- Sora Syntax-Highlighted Code Editor -->
-                <io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor
+                <io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor
                     android:id="@+id/lr_code_editor"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"

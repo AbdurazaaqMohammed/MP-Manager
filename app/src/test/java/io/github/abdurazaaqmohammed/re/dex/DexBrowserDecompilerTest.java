@@ -20,7 +20,7 @@ import java.nio.file.Files;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import modder.hub.dexeditor.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
 
 public class DexBrowserDecompilerTest {
 

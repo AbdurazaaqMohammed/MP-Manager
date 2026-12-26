@@ -31,7 +31,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
-import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 
 public class EditorSettingsActivity extends BaseActivity {
 
@@ -262,12 +262,12 @@ public class EditorSettingsActivity extends BaseActivity {
         private void refreshGeminiModels(boolean manual) {
             Context ctx = getContext();
             if (ctx == null) return;
-            if (modder.hub.dexeditor.fragment.SettingsFragment.getChatGptApiKey(ctx).trim().isEmpty()) {
+            if (io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment.getChatGptApiKey(ctx).trim().isEmpty()) {
                 if (manual) showSnack("Set API key first");
                 return;
             }
             if (manual) showSnack("Fetching models");
-            modder.hub.dexeditor.fragment.SettingsFragment.fetchGeminiModels(ctx, models -> {
+            io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment.fetchGeminiModels(ctx, models -> {
                 Activity a = getActivity();
                 if (a == null || !isAdded()) return;
                 io.github.abdurazaaqmohammed.util.misc.AppExecutors.runOnUiIfAlive(a, () -> {
@@ -282,7 +282,7 @@ public class EditorSettingsActivity extends BaseActivity {
                         modelPref.setEntryValues(vals);
                         String cur = modelPref.getValue();
                         if (cur == null || !models.contains(cur)) {
-                            String fallback = modder.hub.dexeditor.fragment.SettingsFragment.getGeminiModel(a);
+                            String fallback = io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment.getGeminiModel(a);
                             modelPref.setValue(models.contains(fallback) ? fallback : models.get(0));
                         }
                     }

@@ -76,7 +76,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import modder.hub.dexeditor.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
 
 /** Themed partition browser; destructive operations are always separately confirmed. */
 public final class PartitionDumperDialog {

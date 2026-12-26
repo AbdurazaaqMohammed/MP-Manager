@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor;
 
 import java.util.Locale;
 
-import modder.hub.dexeditor.smali.SmaliIndentFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliIndentFormatter;
 
 /**
  * Fast, streaming formatter and minifier for code documents (JSON, XML,

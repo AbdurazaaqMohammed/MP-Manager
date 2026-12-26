@@ -4068,6 +4068,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="dex_rename_exists">Target class already exists: %1$s</string>
     <string name="dex_rename_processing">Renaming...</string>
     <string name="dex_add_package_name">Package name</string>
+    <string name="dex_batch_delete_confirm">Delete %1$d classes and %2$d packages? This cannot be undone.</string>
     <string name="dex_add_class_name">Class name</string>
     <string name="dex_class_name_empty">Class name cannot be empty</string>
     <string name="dex_browse_smali">Browse Smali</string>

@@ -55,7 +55,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import modder.hub.dexeditor.activity.TranslationModeActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 
 /**
  * MT-Manager-style {@code resources.arsc} Translation Mode entry screen: lists string

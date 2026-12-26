@@ -104,8 +104,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import modder.hub.dexeditor.activity.DexEditorActivity;
-import modder.hub.dexeditor.activity.TranslationModeActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 
 
 /**

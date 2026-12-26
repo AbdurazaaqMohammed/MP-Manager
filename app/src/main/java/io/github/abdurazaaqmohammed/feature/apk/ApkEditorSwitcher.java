@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import modder.hub.dexeditor.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 
 /**
  * Coordinates fast, state-preserving switching between {@link DexEditorActivity}

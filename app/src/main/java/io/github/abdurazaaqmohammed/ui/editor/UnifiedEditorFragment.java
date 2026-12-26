@@ -100,7 +100,7 @@ import com.zerostudio.idea.widget.editor.symbolinput.v2.model.SymbolAction;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionCancellation;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionResult;
 import kotlin.Unit;
-import modder.hub.dexeditor.utils.EditorHelper;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorHelper;
 import io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
@@ -126,23 +126,23 @@ import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
 import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
 import io.github.rosemoe.sora.widget.schemes.SchemeNotepadXX;
 import io.github.rosemoe.sora.widget.schemes.SchemeVS2019;
-import modder.hub.dexeditor.activity.DexEditorActivity;
-import modder.hub.dexeditor.fragment.SettingsFragment;
-import modder.hub.dexeditor.fragment.SmaliMethodFieldListFragment;
-import modder.hub.dexeditor.smali.SmaliCursorUtils;
-import modder.hub.dexeditor.smali.SmaliHelper;
-import modder.hub.dexeditor.smali.SmaliInstructionHelper;
-import modder.hub.dexeditor.utils.CustomAutoComplete;
-import modder.hub.dexeditor.utils.EditorPositionManager;
-import modder.hub.dexeditor.utils.Notify_MT;
-import modder.hub.dexeditor.utils.SmaliLabelDialog;
-import modder.hub.dexeditor.utils.SmaliSearchText;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment;
+import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliCursorUtils;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.CustomAutoComplete;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliLabelDialog;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 
-import modder.hub.dexeditor.activity.EditFloatingMenusActivity;
-import modder.hub.dexeditor.views.SmaliInstructionsDialog;
-import modder.hub.dexeditor.views.TextActionWindow;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
+import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionWindow;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -366,7 +366,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 if (staged == null && result.getData() != null) {
                     String path = result.getData().getStringExtra(
-                            modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_FILE);
+                            io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_FILE);
                     if (path != null && !path.isEmpty()) staged = new java.io.File(path);
                 }
                 if (staged == null) return;
@@ -2334,10 +2334,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     AppExecutors.runOnUiIfAlive(act, () -> {
                         pendingJsonTranslationFile = staged;
                         Intent intent = new Intent(act,
-                                modder.hub.dexeditor.activity.TranslationModeActivity.class);
-                        intent.putExtra(modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_FILE,
+                                io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.class);
+                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_FILE,
                                 staged.getAbsolutePath());
-                        intent.putExtra(modder.hub.dexeditor.activity.TranslationModeActivity.EXTRA_JSON_TITLE,
+                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_TITLE,
                                 displayTitle);
                         jsonTranslationLauncher.launch(intent);
                     });
@@ -3444,14 +3444,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         TextActionCallback(String className) { this.currentClassName = className; }
 
         @Override
-        public modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability getGoToCapability() {
+        public io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability getGoToCapability() {
             Activity activity = getActivity();
             if (activity instanceof DexEditorActivity) {
-                return modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.FULL_DEX;
+                return io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.FULL_DEX;
             }
             return isSmali
-                    ? modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.LABELS_ONLY
-                    : modder.hub.dexeditor.views.TextActionGoToHelper.GoToCapability.NONE;
+                    ? io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.LABELS_ONLY
+                    : io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.NONE;
         }
 
         @Override

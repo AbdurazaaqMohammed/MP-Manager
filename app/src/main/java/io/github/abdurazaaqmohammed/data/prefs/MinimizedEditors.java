@@ -183,6 +183,11 @@ public final class MinimizedEditors {
     private static Intent copyReopenIntent(Intent source) {
         if (source == null) return null;
         Intent copy = new Intent(source);
+        // Persisted intents from older app versions carry pre-move class names.
+        if (copy.getComponent() != null) {
+            copy.setComponent(new ComponentName(copy.getComponent().getPackageName(),
+                    EditorTasks.migrateEditorClassName(copy.getComponent().getClassName())));
+        }
         copy.removeExtra(EXTRA_RESTORE_PROGRESS);
         copy.removeExtra(EditorTasks.EXTRA_RESTORED_FROM_MINIMIZED);
         copy.removeExtra(EditorTasks.EXTRA_MINIMIZE_TOKEN);

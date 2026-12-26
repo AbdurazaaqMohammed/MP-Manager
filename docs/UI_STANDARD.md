@@ -13,6 +13,8 @@ Read the writing rule in `AGENTS.md` §2.
 This standard applies to first-party screens and dialogs.
 This standard applies to new UI and to changed UI.
 This standard does not apply to vendored editor trees.
+This standard applied to the dex editor tree before 2026-12-26.
+The dex editor tree is first-party code now.
 This standard does not apply to imported plugin packs.
 A plugin pack applies this standard in the change that extracts the pack.
 All main UI lives under `ui/`. See section 17.
@@ -332,6 +334,12 @@ A move change can touch manifest entries and facade call sites.
 A move change must not touch rendering or interaction code.
 A moved screen keeps its open wave gates.
 Rebuild a moved screen only in a slice that closes its wave.
+
+The dex editor tree moved from `modder/hub/dexeditor` to `io.github.abdurazaaqmohammed.ui.editor.dex` on 2026-12-26.
+The tree is no longer vendored.
+The tree is first-party code under the editor domain.
+The move ships no theme or style migration.
+The moved screens stay verbatim.
 
 ## 14. Verification Per Slice
 

@@ -73,7 +73,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.reandroid.apk.ApkModule;
-import modder.hub.dexeditor.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
 
 /**
  * MCP APK tools — the app's specialty. Wraps the same engines the GUI uses:

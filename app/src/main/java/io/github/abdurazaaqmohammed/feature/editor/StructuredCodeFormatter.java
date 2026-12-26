@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.ui.editor.CodeFormatter;
 import io.github.rosemoe.sora.lang.format.AsyncFormatter;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.TextRange;
-import modder.hub.dexeditor.smali.SmaliIndentFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliIndentFormatter;
 
 /**
  * Pure formatters and {@link AsyncFormatter} bridges for structured languages

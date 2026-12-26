@@ -51,9 +51,9 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import modder.hub.dexeditor.activity.TranslationModeActivity;
-import modder.hub.dexeditor.utils.AutoTranslateClient;
-import modder.hub.dexeditor.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SavedDictionaryHelper;
 
 /**
  * TranslationMode service dialog (Wave E, guarded modder tree, one dialog

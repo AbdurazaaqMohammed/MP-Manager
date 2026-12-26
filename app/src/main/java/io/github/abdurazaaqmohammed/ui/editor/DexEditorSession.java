@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import modder.hub.dexeditor.utils.ClassTree;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Keeps the DEX tree and its files alive across configuration changes and minimized tasks. */
