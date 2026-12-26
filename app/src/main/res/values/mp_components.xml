@@ -98,9 +98,10 @@
         <item name="cardElevation">@dimen/mp_elevation_flat</item>
         <item name="cardUseCompatPadding">false</item>
         <!-- CardView ignores android:padding*: contentPadding is the only
-             padding CardView applies. -->
-        <item name="contentPaddingStart">@dimen/mp_space_md</item>
-        <item name="contentPaddingEnd">@dimen/mp_space_md</item>
+             padding CardView applies. CardView has no start/end variants;
+             the horizontal padding is symmetric so left/right is correct. -->
+        <item name="contentPaddingLeft">@dimen/mp_space_md</item>
+        <item name="contentPaddingRight">@dimen/mp_space_md</item>
         <item name="contentPaddingTop">@dimen/mp_space_sm</item>
         <item name="contentPaddingBottom">@dimen/mp_space_sm</item>
         <item name="cardCornerRadius">@dimen/mp_radius_lg</item>
