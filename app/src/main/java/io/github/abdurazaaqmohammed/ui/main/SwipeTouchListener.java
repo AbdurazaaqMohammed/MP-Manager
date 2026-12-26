@@ -42,6 +42,11 @@ public class SwipeTouchListener implements View.OnTouchListener {
     private static final long SWIPE_NUDGE_MS = 50L;
     private static final long SWIPE_SETTLE_MS = 110L;
     private static final long SWIPE_CANCEL_MS = 140L;
+    /** Stateless swipe curves reused across rows instead of allocating per swipe. */
+    private static final DecelerateInterpolator SWIPE_NUDGE_INTERPOLATOR =
+            new DecelerateInterpolator(2f);
+    private static final FastOutSlowInInterpolator SWIPE_SETTLE_INTERPOLATOR =
+            new FastOutSlowInInterpolator();
 
     private final GestureDetectorCompat gestureDetector;
     private final View.OnClickListener originalClickListener;
@@ -280,11 +285,11 @@ public class SwipeTouchListener implements View.OnTouchListener {
                         v.animate()
                                 .translationX(direction * swipeNudgePx)
                                 .setDuration(SWIPE_NUDGE_MS)
-                                .setInterpolator(new DecelerateInterpolator(2f))
+                                .setInterpolator(SWIPE_NUDGE_INTERPOLATOR)
                                 .withEndAction(() -> v.animate()
                                         .translationX(0f)
                                         .setDuration(SWIPE_SETTLE_MS)
-                                        .setInterpolator(new FastOutSlowInInterpolator())
+                                        .setInterpolator(SWIPE_SETTLE_INTERPOLATOR)
                                         .start())
                                 .start();
 
@@ -296,7 +301,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
                         v.animate()
                                 .translationX(0f)
                                 .setDuration(SWIPE_CANCEL_MS)
-                                .setInterpolator(new FastOutSlowInInterpolator())
+                                .setInterpolator(SWIPE_SETTLE_INTERPOLATOR)
                                 .start();
                     }
                     isSwiping = false;
