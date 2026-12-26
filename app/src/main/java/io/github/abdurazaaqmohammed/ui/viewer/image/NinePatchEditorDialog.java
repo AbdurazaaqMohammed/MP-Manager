@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.ui.viewer.image;
 
 import android.app.Activity;
 import android.content.Context;

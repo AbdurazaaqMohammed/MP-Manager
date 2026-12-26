@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.ui.viewer.image;
 
 import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
 
