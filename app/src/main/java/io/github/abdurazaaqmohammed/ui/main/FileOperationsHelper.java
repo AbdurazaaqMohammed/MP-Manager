@@ -1608,7 +1608,7 @@ public class FileOperationsHelper {
     private boolean copyToZip(List items, File zipFile, String currentPath,
                               boolean destinationPane1, boolean createOnly) throws IOException {
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
-        final boolean isApk = !deferStage && zipFile.getName().endsWith(".apk");
+        final boolean isApk = !deferStage && zipFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
         final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] proceed = {false};

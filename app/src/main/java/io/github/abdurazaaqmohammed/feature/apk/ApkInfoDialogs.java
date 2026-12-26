@@ -43,6 +43,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.ApkManifestEditor;
@@ -807,6 +808,9 @@ public class ApkInfoDialogs {
                 }
                 label.setCompoundDrawablesRelative(drawable, null, null, null);
                 label.setCompoundDrawablePadding(Extensions.dp2px(context, 8));
+                float baseTextSizePx = label.getTag() instanceof Float f ? f : label.getTextSize();
+                label.setTag(baseTextSizePx);
+                MarqueeTextHelper.applyTightButtonText(label, Integer.MAX_VALUE, baseTextSizePx);
 
                 boolean enabled = true;
                 if (ApkMoreMenuOrder.IL2CPP.equals(actionId)) enabled = nativeState[0];
@@ -2260,7 +2264,7 @@ public class ApkInfoDialogs {
                     descView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 2);
                     descView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.END);
                     fullNameView.setMaxLines(expanded[0] ? Integer.MAX_VALUE : 1);
-                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.MIDDLE);
+                    fullNameView.setEllipsize(expanded[0] ? null : TextUtils.TruncateAt.START);
                     metaView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
                 });
                 card.setOnLongClickListener(cv -> {

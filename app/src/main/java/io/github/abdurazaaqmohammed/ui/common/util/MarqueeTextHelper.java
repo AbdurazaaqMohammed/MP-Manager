@@ -1,10 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
 
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView;
 
 /**
@@ -41,9 +44,10 @@ public final class MarqueeTextHelper {
             return;
         }
         // Native fallback flips ellipsize to MARQUEE and selects the view;
-        // under reduced motion / touch exploration that fights the user, so
+        // under reduced motion / touch exploration / tight-button auto-size,
         // stay on the static END ellipsis (full text remains in getText()).
-        if (active && MarqueeTextView.computeMotionSuppressed(tv.getContext())) {
+        if (active && (MarqueeTextView.computeMotionSuppressed(tv.getContext())
+                || UiPrefs.smallerFontInTightButtons(tv.getContext()))) {
             active = false;
         }
         if (active) {
@@ -78,5 +82,41 @@ public final class MarqueeTextHelper {
             tv.setText(text);
         }
         setActive(tv, active);
+    }
+
+    /**
+     * Applies "Smaller font in tight buttons" to standard {@link TextView}
+     * menu buttons: when enabled, switches to single-line auto-sizing down to
+     * 8sp; when disabled, restores the original maxLines and text size.
+     */
+    public static void applyTightButtonText(@Nullable TextView tv,
+                                            int defaultMaxLines,
+                                            float baseTextSizePx) {
+        if (tv == null) return;
+        if (UiPrefs.smallerFontInTightButtons(tv.getContext())) {
+            // setSingleLine(true) turns on horizontal scrolling, preventing
+            // TextView auto-size from shrinking against the real view width.
+            tv.setSingleLine(false);
+            tv.setHorizontallyScrolling(false);
+            tv.setMaxLines(1);
+            tv.setEllipsize(TextUtils.TruncateAt.END);
+            int maxPx = Math.round(baseTextSizePx);
+            int minPx = Math.max(1, Math.round(TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 8f, tv.getResources().getDisplayMetrics())));
+            if (maxPx > minPx) {
+                TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                        tv, minPx, maxPx, 1, TypedValue.COMPLEX_UNIT_PX);
+            }
+        } else {
+            TextViewCompat.setAutoSizeTextTypeWithDefaults(
+                    tv, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
+            tv.setSingleLine(defaultMaxLines == 1);
+            tv.setHorizontallyScrolling(defaultMaxLines == 1);
+            tv.setMaxLines(defaultMaxLines);
+            tv.setEllipsize(defaultMaxLines == 1 ? TextUtils.TruncateAt.END : null);
+            if (baseTextSizePx > 0f) {
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, baseTextSizePx);
+            }
+        }
     }
 }

@@ -416,6 +416,7 @@
     </style>
 
     <style name="Widget.MPManager.SettingsSectionHeader" parent="Widget.MPManager.SectionHeader">
+        <item name="android:tag">subsection_header</item>
         <item name="android:paddingStart">@dimen/mp_space_sm</item>
         <item name="android:paddingEnd">@dimen/mp_space_sm</item>
         <item name="android:paddingTop">@dimen/mp_space_md</item>

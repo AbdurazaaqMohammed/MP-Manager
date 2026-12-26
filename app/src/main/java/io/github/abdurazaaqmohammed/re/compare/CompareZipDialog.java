@@ -260,7 +260,7 @@ public class CompareZipDialog {
         pairView.setText(label1 + "  ⟷  " + label2);
         pairView.setTextSize(12.5f);
         pairView.setSingleLine(true);
-        pairView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        pairView.setEllipsize(TextUtils.TruncateAt.START);
         pairView.setTextColor(MaterialColors.getColor(
                 dlgCtx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF888888));
         AppFont.applyTo(pairView);

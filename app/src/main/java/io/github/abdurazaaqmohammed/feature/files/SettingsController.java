@@ -1966,6 +1966,13 @@ public class SettingsController {
             settings.edit().putBoolean(PaneHighlightController.ANIMATE_PREF_KEY, checked).apply();
             if (host != null) host.reloadPaneHighlight();
         });
+
+        MaterialSwitch tightFontSwitch = root.findViewById(R.id.smallerFontTightButtonsSwitch);
+        if (tightFontSwitch != null) {
+            tightFontSwitch.setChecked(UiPrefs.smallerFontInTightButtons(activity));
+            tightFontSwitch.setOnCheckedChangeListener((v, checked) ->
+                    UiPrefs.setSmallerFontInTightButtons(activity, checked));
+        }
     }
 
     private void setupFontSettings(ViewFinder root, SharedPreferences settings) {
@@ -2167,9 +2174,11 @@ public class SettingsController {
         // Middle ellipsize keeps the head and the current folder tail visible
         // in the same style as the path rows below, and keeps the text clear
         // of the embedded pick-folder button on long paths.
-        startup1.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        startup1.setEllipsize(TextUtils.TruncateAt.START);
+        startup1.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         startup2.setSingleLine(true);
-        startup2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        startup2.setEllipsize(TextUtils.TruncateAt.START);
+        startup2.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         // Option 0 is the pane home folder path; option 1 is last-opened.
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
@@ -3395,8 +3404,9 @@ public class SettingsController {
         String name = file.getName();
         if ("apk_icon_cache".equals(name) || "extractor_icons".equals(name) || "apk_icon_tmp".equals(name)) return true;
         if ("oat_primary".equals(name) || "code_cache".equals(name)) return true;
-        if (name.startsWith("text_editor_session_") && name.endsWith(".json")) return true;
-        if (name.endsWith(".jks") || name.endsWith(".bks") || name.endsWith(".keystore")) return true;
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (name.startsWith("text_editor_session_") && lower.endsWith(".json")) return true;
+        if (lower.endsWith(".jks") || lower.endsWith(".bks") || lower.endsWith(".keystore")) return true;
         return false;
     }
 

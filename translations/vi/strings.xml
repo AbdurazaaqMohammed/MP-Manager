@@ -2625,12 +2625,10 @@
     <string name="lp_action_config_menu">Mở menu hành động cấu hình (Sao chép/Đổi tên/Xóa)</string>
     <string name="lp_action_dex_browser_copy">Sao chép mô tả lớp đầy đủ</string>
     <string name="lp_action_dex_tree_menu">Mở menu thao tác mục (hoặc chọn một phạm vi ở chế độ chọn nhiều mục)</string>
-    <string name="lp_action_elf_rows">Sao chép giá trị hoặc mở menu kiểm tra/bản vá hàng</string>
     <string name="lp_action_export_saf">Xuất so sánh qua bộ chọn tệp hệ thống (SAF)</string>
     <string name="lp_action_hex_select">Bắt đầu lựa chọn phạm vi byte và mở menu hành động byte</string>
     <string name="lp_action_logcat_menu">Sao chép hoặc lọc theo thẻ, gói, PID hoặc tin nhắn</string>
     <string name="lp_action_pdf_eye_comfort">Hiển thị hoặc ẩn thanh trượt cường độ lọc ấm</string>
-    <string name="lp_action_review_patches">Xem lại các bản vá / khác biệt nhị phân đang chờ xử lý (khi hiển thị)</string>
     <string name="lp_action_save_copy">Lưu một bản sao vào thư mục đã chọn</string>
     <string name="lp_action_select_method">Chọn toàn bộ nội dung phương thức Smali hiện tại</string>
     <string name="lp_action_translate_options">Chọn công cụ dịch và ngôn ngữ đích</string>
@@ -3426,35 +3424,7 @@
     <string name="fileopener_error">Lỗi: %1$s</string>
     <string name="split_install_unsupported">Cài đặt APK chia nhỏ không được hỗ trợ trên phiên bản Android này :(</string>
     <string name="split_install_hint">Bạn có thể thử hợp nhất APK rồi cài đặt nó</string>
-    <string name="arm64_elf_not_found">Không tìm thấy tệp ELF: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Đã bật chế độ bản vá (nhấn vào một hàng để chỉnh sửa byte)</string>
-    <string name="arm64_patch_mode_disabled">Đã tắt chế độ vá lỗi</string>
-    <string name="arm64_disasm_error">Lỗi tháo rời: %1$s</string>
-    <string name="arm64_load_more_error">Tải thêm lỗi: %1$s</string>
-    <string name="arm64_invalid_hex_number">Số hex không hợp lệ</string>
-    <string name="arm64_target_out_of_bounds">Độ lệch mục tiêu ngoài giới hạn: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Quay lại 0x%1$s</string>
-    <string name="arm64_jumped_to">Đã nhảy tới 0x%1$08X (dòng %2$d)</string>
-    <string name="arm64_jumped_to_name">Đã nhảy tới: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Byte hex không hợp lệ! Phải có %1$d ký tự.</string>
-    <string name="arm64_exported_to_download">Đã xuất: %1$s để tải xuống</string>
     <string name="arm64_export_failed">Xuất không thành công: %1$s</string>
-    <string name="arm64_patch_applied">Đã áp dụng bản vá: %1$s</string>
-    <string name="arm64_reverted_original">Đã hoàn nguyên về bản gốc</string>
-    <string name="arm64_no_pending_patches">Không có bản vá đang chờ xử lý để xem xét</string>
-    <string name="arm64_all_reverted">Tất cả các bản vá được hoàn nguyên</string>
-    <string name="arm64_discarded_patches">Đã loại bỏ tất cả các bản vá lỗi</string>
-    <string name="arm64_patches_saved">Đã lưu thành công %1$d bản vá!</string>
-    <string name="arm64_copied_text">Đã sao chép: %1$s</string>
-    <string name="arm64_patched_bytes">Đã vá %1$d byte ở 0x%2$s</string>
-    <string name="arm64_no_patches_undo">Không có bản vá nào để hoàn tác</string>
-    <string name="arm64_patch_reverted_at">Bản vá được hoàn nguyên ở 0x%1$s</string>
-    <string name="arm64_invalid_offset">Phần bù không hợp lệ: %1$s</string>
-    <string name="arm64_patch_mode_on">Chế độ vá lỗi: BẬT</string>
-    <string name="arm64_patch_mode_off">Chế độ vá lỗi: TẮT</string>
-    <string name="arm64_copied_analysis">Đã sao chép phân tích vào bảng nhớ tạm</string>
-    <string name="arm64_match_found_line">Tìm thấy kết quả phù hợp ở dòng %1$d</string>
-    <string name="arm64_no_match_found">Không tìm thấy kết quả phù hợp cho: %1$s</string>
     <string name="copy">Sao chép</string>
     <string name="archive_integrity_title">Tính toàn vẹn của lưu trữ</string>
     <string name="archive_integrity_testing">Đang kiểm tra %1$s…</string>
@@ -3938,7 +3908,6 @@
     <string name="compare_text_filter_same">Chỉ trận đấu</string>
     <string name="installed_theme_description">%1$s — %2$s</string>
     <string name="dex_editor">Trình chỉnh sửa DEX</string>
-    <string name="arm64_disassembler">Bộ tách rời ARM64</string>
     <string name="boot_repacked_successfully">Boot image đã được đóng gói lại và cập nhật thành công!</string>
     <string name="app_icon_title">Biểu tượng ứng dụng</string>
     <string name="app_icon_crimson">màu đỏ thẫm</string>
@@ -3999,7 +3968,6 @@
     <string name="lp_target_method_header">Tiêu đề phương thức/bộ đếm dòng</string>
     <string name="lp_target_translation_row">Hàng chuỗi</string>
     <string name="lp_target_hex_byte">Ô byte hex / ASCII</string>
-    <string name="lp_target_elf_rows">Hàm/Chuỗi/Hàng thập lục phân</string>
     <string name="lp_target_compare_dex_row">Hàng lớp/gói</string>
     <string name="lp_target_dex_tree_item">Hàng lớp/thư mục (Cây, Lịch sử, Tìm kiếm)</string>
     <string name="lp_target_dex_browser_row">Hàng lớp</string>
@@ -4772,4 +4740,8 @@
         <item quantity="one">Đã chọn tệp %1$d</item>
         <item quantity="other">Đã chọn %1$d tệp</item>
     </plurals>
+    <string name="menu_edit_tip_title">Cách chỉnh sửa menu mới</string>
+    <string name="menu_edit_tip_message">• Chạm vào bất kỳ mục nào (hoặc tiêu đề nhóm ở thanh bên) để ẩn hoặc hiện.\n• Nhấn giữ và kéo từ bất kỳ đâu để sắp xếp lại.\n• Biểu tượng mắt và tay nắm đã được gỡ để tăng không gian cho tên. Bạn cũng có thể bật \"Cỡ chữ nhỏ hơn trong nút hẹp\" trong Cài đặt → Giao diện.</string>
+    <string name="menu_edit_tip_got_it">Đã hiểu</string>
+    <string name="menu_edit_tip_dont_show">Không hiện lại</string>
 </resources>

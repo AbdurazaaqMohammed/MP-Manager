@@ -378,7 +378,7 @@ public class RealmViewerActivity extends BaseActivity {
     }
 
     private static String stripRealm(String name) {
-        return name.endsWith(".realm") ? name.substring(0, name.length() - 6) : name;
+        return name.toLowerCase(java.util.Locale.ROOT).endsWith(".realm") ? name.substring(0, name.length() - 6) : name;
     }
 
     private void onDatabaseReady(List<ClassInfo> loaded, boolean restored) {

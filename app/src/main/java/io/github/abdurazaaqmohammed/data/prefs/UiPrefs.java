@@ -556,4 +556,24 @@ public final class UiPrefs {
         }
     }
 
+    /** Shrink overflowing single-line labels in tight buttons and stop horizontal marquee. */
+    public static final String SMALLER_FONT_TIGHT_BUTTONS_KEY = "smaller_font_tight_buttons";
+
+    public static boolean smallerFontInTightButtons(Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(SMALLER_FONT_TIGHT_BUTTONS_KEY, false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void setSmallerFontInTightButtons(Context context, boolean enabled) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putBoolean(SMALLER_FONT_TIGHT_BUTTONS_KEY, enabled).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
 }

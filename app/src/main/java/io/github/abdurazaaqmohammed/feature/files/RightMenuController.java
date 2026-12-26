@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -129,6 +130,10 @@ public class RightMenuController {
             @Override
             public void onHeaderToggle(RightMenuAdapter.RightEntry entry) {
                 if (entry == null) return;
+                if (organizeMode) {
+                    onHideRequested(entry);
+                    return;
+                }
                 boolean collapsed = !adapter.isCollapsed(entry.section());
                 adapter.setCollapsed(entry.section(), collapsed);
                 RightMenuOrder.setCollapsedSections(activity, adapter.getCollapsedSections());
@@ -143,7 +148,9 @@ public class RightMenuController {
 
             @Override
             public void onHideRequested(RightMenuAdapter.RightEntry entry) {
-                if (!organizeMode || entry == null || entry.type() != RightMenuAdapter.EntryType.ITEM) return;
+                if (!organizeMode || entry == null
+                        || (entry.type() != RightMenuAdapter.EntryType.ITEM
+                            && entry.type() != RightMenuAdapter.EntryType.HEADER)) return;
                 adapter.toggleHidden(entry.id());
                 RightMenuOrder.setHiddenIds(activity, adapter.getHiddenIds());
             }
@@ -173,7 +180,12 @@ public class RightMenuController {
         View preferencesFooter = activity.findViewById(R.id.rightMenuPreferencesFooter);
         if (preferencesFooter != null) {
             preferencesFooter.setOnClickListener(v -> {
-                if (!organizeMode) {
+                if (organizeMode) {
+                    if (adapter == null) return;
+                    adapter.toggleHidden(RightMenuOrder.PREFERENCES);
+                    RightMenuOrder.setHiddenIds(activity, adapter.getHiddenIds());
+                    updatePreferencesFooterVisibility(true);
+                } else {
                     activity.runFromDrawer(GravityCompat.END, activity::showSettingsDialog);
                 }
             });
@@ -289,6 +301,9 @@ public class RightMenuController {
             adapter.setMarqueeActive(true, rightMenuList);
             MarqueeTextHelper.setActive(activity.findViewById(R.id.rightMenuPreferencesText), true);
         }
+        if (enabled) {
+            MenuEditTipDialog.show(activity, MenuEditTipDialog.SURFACE_RIGHT_DRAWER);
+        }
     }
 
     public void exitOrganizeModeIfActive() {
@@ -320,9 +335,7 @@ public class RightMenuController {
             if (divider != null) divider.setVisibility(View.VISIBLE);
             card.setAlpha(isHidden ? 0.7f : 1.0f);
             if (hideBtn != null) {
-                hideBtn.setVisibility(View.VISIBLE);
-                hideBtn.setContentDescription(activity.getString(
-                        isHidden ? R.string.restore_sidebar_item : R.string.hide));
+                hideBtn.setVisibility(View.GONE);
             }
             if (text != null) {
                 text.setEnabled(!isHidden);

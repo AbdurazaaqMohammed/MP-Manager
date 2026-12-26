@@ -3055,7 +3055,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File[] files = null;
         if (rootAvailable && (rootListingPath || !folder.canRead())) {
             files = filterNotHidden(PrivilegeManager.Root.listRootFilesWithStat(this, folderPath));
-            if (files != null) return files;
+            if (files != null) {
+                if (files.length == 0 && !restrictedAppData && isDirectLocalPath(folder, folderPath)) {
+                    File[] local = new File(folderPath).listFiles(this::isNotHidden);
+                    if (local != null && local.length > 0) return local;
+                }
+                return files;
+            }
         }
 
         // 2. Use Shizuku only when its file engine is selected.
@@ -5223,6 +5229,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         }
     }
 
+    private File unwrapLocalFolder(File folder) {
+        if (folder instanceof RootFile
+                || folder instanceof io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile) {
+            String path = folder.getAbsolutePath();
+            if (isDirectLocalPath(folder, path)
+                    && !PrivilegeManager.Shizuku.isRestrictedAndroidDataPath(path)) {
+                return new File(path);
+            }
+        }
+        return folder;
+    }
+
     private void reloadOnePane(boolean pane1, boolean preserveScroll) {
         int[] saved = preserveScroll ? capturePaneScroll(pane1) : null;
         RecyclerView pane = paneView(pane1);
@@ -5232,6 +5250,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 File targetFolder = paneFolder(pane1);
                 if (filesAdapter.isInZip) loadZipFolderInPane(targetFolder, filesAdapter.currentZipPath, pane1, false);
                 else if (targetFolder != null) {
+                    targetFolder = unwrapLocalFolder(targetFolder);
                     String targetPath = targetFolder.getAbsolutePath();
                     ShizukuListingCache.invalidatePath(targetPath);
                     PrivilegeManager.Root.invalidatePath(this, targetPath);
@@ -5817,6 +5836,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
                 File folder = paneFolder(pane1);
                 if (folder == null) return;
+                folder = unwrapLocalFolder(folder);
                 loadFolderInPaneAsync(folder, pane1, false, afterBind);
             } else if (adapter instanceof RemoteFilesArrayAdapter remote) {
                 loadFolderInPane(remote.folder, pane1, false);
@@ -6051,18 +6071,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             pendingBackgroundDrawerClose = 0;
             closeDrawerByGravity(gravity, true);
         }
-        // Returning from a stopped state (viewer, editor, external app) may
-        // have changed files on disk or staged archive edits. Reload both
-        // panes (reloadPane covers both) while preserving scroll; transient
-        // pause/resume cycles (dialogs, notification shade) skip disk I/O.
-        try {
-            if (needsRefreshOnResume) {
-                needsRefreshOnResume = false;
-                refreshPaneAfterChange(lastPaneSelected == 1, null);
-                updateArchiveSaveButtons();
-            }
-        } catch (Exception ignored) {
-        }
         checkPendingEditorResult(getIntent());
         // Bottom bar button layout may have been edited in Settings.
         try {
@@ -6119,10 +6127,21 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             refreshSidebarAsync(getSidebarSectionOrder());
         } catch (Exception ignored) {
         }
-        // Returning from editors/viewers (started with startActivity, not for result)
-        // leaves listings stale — re-list the visible panes off the main thread,
-        // preserving scroll position.
+        // Returning from editors/viewers/background may leave listings stale.
+        // Invalidate elevated caches once after onStop -> onResume, then issue
+        // a single async reload of both panes preserving scroll position.
         try {
+            if (needsRefreshOnResume) {
+                needsRefreshOnResume = false;
+                for (boolean p1 : new boolean[]{true, false}) {
+                    File f = paneFolder(p1);
+                    if (f != null) {
+                        String p = f.getAbsolutePath();
+                        ShizukuListingCache.invalidatePath(p);
+                        PrivilegeManager.Root.invalidatePath(this, p);
+                    }
+                }
+            }
             refreshAllPanes();
         } catch (Exception ignored) {
         }

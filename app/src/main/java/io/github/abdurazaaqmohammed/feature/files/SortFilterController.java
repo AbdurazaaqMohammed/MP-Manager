@@ -178,15 +178,20 @@ public class SortFilterController {
             }
         } else {
             File[] files = activity.paneFiles(isPane1);
-            if (files == null) return;
+            File folder = isPane1 ? activity.pane1Folder : activity.pane2Folder;
+            if (files == null || folder == null) return;
             List<File> filtered = new ArrayList<>();
             for (File f : files) {
                 if (f.getName().toLowerCase().contains(filter) || f.getName().equals("..")) {
                     filtered.add(f);
                 }
             }
-            pane.setAdapter(new MainFilesArrayAdapter(activity, filtered.toArray(new File[0]),
-                    (isPane1 ? activity.pane1Folder : activity.pane2Folder).getParentFile(), isPane1, false, null));
+            File[] filteredArr = filtered.toArray(new File[0]);
+            pane.setAdapter(new MainFilesArrayAdapter(activity, filteredArr,
+                    folder.getParentFile(), isPane1, false, null));
+            if (isPane1 == (activity.lastPaneSelected == 1)) {
+                activity.setCurrentFolder(folder, filteredArr);
+            }
         }
     }
 

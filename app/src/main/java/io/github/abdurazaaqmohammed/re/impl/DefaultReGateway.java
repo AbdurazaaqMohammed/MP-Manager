@@ -22,7 +22,6 @@ import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64DisassemblerActivity;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
@@ -48,24 +47,6 @@ public final class DefaultReGateway implements ReGateway {
         File stagedArchive = archive != null ? archive
                 : DexTools.archiveForStagedFile(orig.getPath());
         return NativeReActivity.intent(context, file, orig, stagedArchive, entry);
-    }
-
-    @Override
-    @Nullable
-    public Intent arm64DisassemblerIntent(Context context, File file, @Nullable File originalFile,
-                                          @Nullable File archive, @Nullable String entry) {
-        if (file == null) return null;
-        File orig = originalFile != null ? originalFile : file;
-        File stagedArchive = archive != null ? archive
-                : DexTools.archiveForStagedFile(orig.getPath());
-        Intent intent = new Intent(context, Arm64DisassemblerActivity.class)
-                .putExtra(Arm64DisassemblerActivity.EXTRA_SO_PATH, file.getAbsolutePath())
-                .putExtra(Arm64DisassemblerActivity.EXTRA_ORIGINAL_PATH, orig.getAbsolutePath());
-        if (stagedArchive != null) {
-            intent.putExtra("zipFilePath", stagedArchive.getAbsolutePath());
-        }
-        if (entry != null) intent.putExtra("zipEntryPath", entry);
-        return intent;
     }
 
     @Override

@@ -125,8 +125,8 @@ Remaining work is enhancement-only unless device testing finds a regression.
 - Both are used only by `mcp/McpNativeTools.java` (MCP tool surface: inspect / symbols / imports / xref / disasm / patch). **No user-facing ELF UI exists.**
 
 ### Existing native disassembler (found during T6 audit — corrects the earlier assumption)
-- `feature/arm64/Arm64DisassemblerActivity.java` (~231 KB) — a full in-app AArch64/ARM32/Thumb disassembler and patcher UI: Functions list, Disassembly view, Strings, Hex viewer, ELF tree (programme/imports/exports), quick-patch presets, export ASM, minimized-editor parking.
-- Reachable today from **Open With → ARM64/ARM32 Disassembler** (`OpenWithOrder.BUILTIN_ARM64` → `FileOpener.openArm64Disassembler`), plus ELF detection in `FileOpener`.
+- Legacy `Arm64DisassemblerActivity` UI (~231 KB) was removed and replaced by `re/ui/SOEditorActivity` + `FunctionDetailActivity` (the shared `re/arm64/` engine, decoders, ELF32 support, and `CppDemangler` remain in use).
+- Reachable today from **Open With → SO Editor** (`OpenWithOrder.BUILTIN_SO_EDITOR` → `FileOpener.openSoEditor`), plus ELF detection in `FileOpener`.
 - Engines already present:
   - `feature/arm64/decoder/ArmDisasmDecoder.java` (generated, AArch64),
   - `feature/arm64/decoder/Arm32DisasmDecoder.java` (A32/Thumb-2),
@@ -232,7 +232,7 @@ Planned stages (each independently testable, build after each):
    - `feature/re/ui/NativeReActivity`: dedicated Native RE screen with nine tabs (Overview, ELF, Functions, Symbols, Imports, Exports, Strings, Xrefs, Report).
    - Background analysis on `AppExecutors.io()` with progress bar, cancel on destroy, SAF `ACTION_OPEN_DOCUMENT` picker, imports copied to app cache for `RandomAccessFile`.
    - Report generation plus `ACTION_CREATE_DOCUMENT` export and clipboard copy.
-   - "Open in disassembler" and per-function jump into the existing `Arm64DisassemblerActivity`.
+   - "Open in disassembler" and per-function jump into `SOEditorActivity` (passing `EXTRA_FUNCTION_ADDRESS` to jump to the Functions tab and open `FunctionDetailActivity`).
    - `FunctionDetailDialog` (`66c9eb81`): disassembly, structural pseudocode, hex view at address; menu adds Go to address and hex view.
    - `NativeReRowAdapter`: shared row model (title/subtitle/tag/mono/copy).
    - Entry points wired: `ToolRegistry` id `native_re`, `ToolLauncher`, `OpenWithOrder.BUILTIN_NATIVE_RE`, `FileOpener` dispatch (ELF-gated), manifest activity declaration.

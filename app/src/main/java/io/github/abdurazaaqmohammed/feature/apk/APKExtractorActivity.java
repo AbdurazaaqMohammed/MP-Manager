@@ -1025,7 +1025,7 @@ public class APKExtractorActivity extends BaseActivity {
                         ArrayList<String> splitties = new ArrayList<>();
                         for (File f : splits) {
                             String curr = f.getName();
-                            if (curr.endsWith(".apk")) {
+                            if (curr.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                                 splitting.add(f);
                                 splitties.add(curr);
                             }
@@ -1638,7 +1638,7 @@ public class APKExtractorActivity extends BaseActivity {
                                 for (File f : files) {
                                     if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                                     String name = f.getName();
-                                    if (name.endsWith(".apk")) {
+                                    if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                                         try (ArchiveFile zf = new ArchiveFile(f)) {
                                             zf.extractAll(outputDir, (Predicate<ArchiveEntry>) archiveEntry -> archiveEntry.getName().startsWith("lib/"), loggerWithCheckpoints(logger, pm.listener()));
                                         }
@@ -1942,7 +1942,7 @@ public class APKExtractorActivity extends BaseActivity {
                     if (apkFiles == null) throw new IOException("Cannot list " + apkDirectory);
                     for (File f : apkFiles) {
                         String name = f.getName();
-                        if (f.isFile() && name.endsWith(".apk")) {
+                        if (f.isFile() && name.toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                             if (listener != null) listener.checkpoint();
                             zf.addFile(f, zp);
                         }
@@ -2360,7 +2360,7 @@ public class APKExtractorActivity extends BaseActivity {
                                 if (files != null) {
                                     for (File f : files) {
                                         if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
-                                        if (f.isFile() && f.getName().endsWith(".apk")) {
+                                        if (f.isFile() && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                                             fileUris.add(FileProvider.getUriForFile(this, authority, f));
                                         }
                                     }
@@ -2463,7 +2463,7 @@ public class APKExtractorActivity extends BaseActivity {
                         if (files != null) {
                             for (File f : files) {
                                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
-                                if (f.isFile() && f.getName().endsWith(".apk")) {
+                                if (f.isFile() && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
                                     fileUris.add(FileProvider.getUriForFile(this, "io.github.abdurazaaqmohammed.MPManager.provider", f));
                                 }
                             }

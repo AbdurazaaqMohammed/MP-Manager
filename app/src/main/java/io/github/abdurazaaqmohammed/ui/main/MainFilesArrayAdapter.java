@@ -1846,9 +1846,6 @@ final View.OnClickListener originalClickListener;
                             }
                             AppExecutors.runOnUiIfAlive(context, () -> {
                                 context.reloadCurrentFolder();
-                                if (context.isSameLocationInPanes()) {
-                                    context.reloadPane(!pane1, true);
-                                }
                             });
                             break;
                         case FileMenuOrder.COMPRESS:
@@ -1978,7 +1975,6 @@ final View.OnClickListener originalClickListener;
                             FolderPins.set(context, s.foldersToPin, !s.removePin);
                             clearSelection();
                             context.reloadPane(pane1, true);
-                            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, true);
                             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.ACTION);
                             break;
                         case FileMenuOrder.SYMLINK:
@@ -1994,9 +1990,6 @@ final View.OnClickListener originalClickListener;
                             BatchPermissionsDialog.showBatchChmodChownDialog(context, permPaths, () -> {
                                 clearSelection();
                                 context.reloadCurrentFolder();
-                                if (context.isSameLocationInPanes()) {
-                                    context.reloadPane(!pane1, true);
-                                }
                             });
                             break;
                         }
@@ -2199,10 +2192,7 @@ final View.OnClickListener originalClickListener;
     }
 
     private void reloadAfterToolChange() {
-        AppExecutors.runOnUiIfAlive(context, () -> {
-            context.reloadCurrentFolder();
-            if (context.isSameLocationInPanes()) context.reloadPane(!pane1, true);
-        });
+        AppExecutors.runOnUiIfAlive(context, () -> context.reloadCurrentFolder());
     }
 
     private static boolean sameParent(File first, File second) {

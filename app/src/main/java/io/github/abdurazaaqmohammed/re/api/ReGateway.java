@@ -36,11 +36,6 @@ public interface ReGateway {
     Intent nativeReIntent(Context context, File file, @Nullable File originalFile,
                           @Nullable File archive, @Nullable String entry);
 
-    /** Intent opening the ARM64 disassembler, or {@code null} when unavailable. */
-    @Nullable
-    Intent arm64DisassemblerIntent(Context context, File file, @Nullable File originalFile,
-                                   @Nullable File archive, @Nullable String entry);
-
     /** Intent opening the SO editor, or {@code null} when unavailable. */
     @Nullable
     Intent soEditorIntent(Context context, File file, @Nullable File originalFile,

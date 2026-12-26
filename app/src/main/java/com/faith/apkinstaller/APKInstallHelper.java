@@ -71,7 +71,7 @@ public class APKInstallHelper {
     public int installApk(ZipFile zf, APKLogger logger) throws IOException {
         long totalSize = 0;
         List<FileHeader> fhs = zf.getFileHeaders();
-        for (FileHeader fh : fhs) if (fh.getFileName().endsWith(".apk")) totalSize += fh.getUncompressedSize();
+        for (FileHeader fh : fhs) if (fh.getFileName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) totalSize += fh.getUncompressedSize();
 
         PackageInstaller.SessionParams installParams = newSessionParams();
         setSizeIfSupported(installParams, totalSize);
@@ -81,7 +81,7 @@ public class APKInstallHelper {
 
         for (FileHeader fh : fhs) {
             String fileName = fh.getFileName();
-            if (fileName.endsWith(".apk") && doWriteSession(sessionId, zf.getInputStream(fh)) == PackageInstaller.STATUS_SUCCESS) {
+            if (fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".apk") && doWriteSession(sessionId, zf.getInputStream(fh)) == PackageInstaller.STATUS_SUCCESS) {
                 logger.logMessage( "Success: added " + fileName);
             }
         }
