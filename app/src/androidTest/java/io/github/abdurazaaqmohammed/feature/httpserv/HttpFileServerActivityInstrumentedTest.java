@@ -51,6 +51,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity;
 
 /** Real form -> foreground service -> HTTP socket acceptance; no server or service doubles. */
 public final class HttpFileServerActivityInstrumentedTest {

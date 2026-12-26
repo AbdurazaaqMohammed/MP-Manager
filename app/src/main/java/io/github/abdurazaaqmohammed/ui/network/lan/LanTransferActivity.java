@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.lan;
+package io.github.abdurazaaqmohammed.ui.network.lan;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -44,6 +44,11 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferClient;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferPermission;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferServer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -75,23 +80,23 @@ public class LanTransferActivity extends BaseActivity {
     private final Map<String, Peer> peers = new LinkedHashMap<>();
     private final LanTransferClient client = new LanTransferClient();
 
-    // Package-private dependencies let instrumentation control real screen transitions
+    // Public seams let instrumentation control real screen transitions
     // without system permission dialogs, real mDNS, or racing the shared IO executor.
-    interface PermissionAccess {
+    public interface PermissionAccess {
         boolean isGranted();
         void request();
     }
 
-    interface NetworkServices {
+    public interface NetworkServices {
         LanTransferNsd.Registration register(Context context, String name, int port);
         LanTransferNsd.Registration discover(Context context, LanTransferNsd.DiscoveryListener listener);
     }
 
-    interface ReceiverFactory {
+    public interface ReceiverFactory {
         LanTransferServer create(File directory, String name, String pin, int port);
     }
 
-    PermissionAccess permissionAccess = new PermissionAccess() {
+    public PermissionAccess permissionAccess = new PermissionAccess() {
         @Override public boolean isGranted() {
             return LanTransferPermission.hasAccess(Build.VERSION.SDK_INT,
                     getApplicationInfo().targetSdkVersion,
@@ -103,7 +108,7 @@ public class LanTransferActivity extends BaseActivity {
         }
     };
 
-    NetworkServices networkServices = new NetworkServices() {
+    public NetworkServices networkServices = new NetworkServices() {
         @Override public LanTransferNsd.Registration register(Context context, String name, int port) {
             return LanTransferNsd.register(context, name, port);
         }
@@ -113,9 +118,9 @@ public class LanTransferActivity extends BaseActivity {
             return LanTransferNsd.discover(context, listener);
         }
     };
-    Executor receiverExecutor = AppExecutors.io();
-    ReceiverFactory receiverFactory = LanTransferServer::new;
-    long discoveryWindowMillis = 3_000;
+    public Executor receiverExecutor = AppExecutors.io();
+    public ReceiverFactory receiverFactory = LanTransferServer::new;
+    public long discoveryWindowMillis = 3_000;
 
     private MaterialSwitch serverSwitch;
     private TextView serverStatus;
@@ -203,7 +208,7 @@ public class LanTransferActivity extends BaseActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         if (server == null || stoppingReceiver) showReceiverStopped();
         if (pendingNetworkAction == null && (server != null || discovery != null)
@@ -748,7 +753,7 @@ public class LanTransferActivity extends BaseActivity {
         permissionAccess.request();
     }
 
-    void onLocalNetworkPermissionResult(boolean granted) {
+    public void onLocalNetworkPermissionResult(boolean granted) {
         Runnable action = pendingNetworkAction;
         pendingNetworkAction = null;
         if (!AppExecutors.isActivityAlive(this)) return;

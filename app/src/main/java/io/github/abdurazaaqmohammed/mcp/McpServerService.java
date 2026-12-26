@@ -19,6 +19,7 @@ import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity;
 
 /**
  * Foreground service hosting the MCP HTTP server (mirrors the FTP server

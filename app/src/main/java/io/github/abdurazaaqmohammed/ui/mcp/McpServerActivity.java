@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.mcp;
+package io.github.abdurazaaqmohammed.ui.mcp;
 
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +28,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.mcp.McpPathPolicy;
+import io.github.abdurazaaqmohammed.mcp.McpPrefs;
+import io.github.abdurazaaqmohammed.mcp.McpServerService;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

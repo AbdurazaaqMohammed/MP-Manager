@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.network.sftp;
 
 import android.Manifest;
 import android.content.Context;
@@ -26,6 +26,8 @@ import java.net.NetworkInterface;
 import java.util.Collections;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;

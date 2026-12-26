@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.network;
 
 import android.text.Editable;
 import android.text.InputType;
@@ -32,6 +32,12 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkDiscovery;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocol;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistry;
+import io.github.abdurazaaqmohammed.feature.files.network.PrivateKeyImporter;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -40,7 +46,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
-final class NetworkConnectionsDialog implements AutoCloseable {
+public final class NetworkConnectionsDialog implements AutoCloseable {
     /** FTP stays first because it is its own subsystem; the rest follow registration order. */
     private static final String FTP = "ftp";
     private final List<String> protocols = new ArrayList<>();
@@ -68,7 +74,7 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         feedback(activity.getString(resId));
     }
 
-    NetworkConnectionsDialog(MainActivity activity, NetworkController controller) {
+    public NetworkConnectionsDialog(MainActivity activity, NetworkController controller) {
         this.activity = activity;
         this.controller = controller;
         View root = LayoutInflater.from(activity).inflate(R.layout.dialog_network_connections, null);
@@ -123,9 +129,9 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         });
     }
 
-    boolean isShowing() { return dialog.isShowing(); }
+    public boolean isShowing() { return dialog.isShowing(); }
 
-    void show(String protocol) {
+    public void show(String protocol) {
         boolean first = !dialog.isShowing();
         if (first) dialog.show();
         int index = protocols.indexOf(protocol);
@@ -144,11 +150,11 @@ final class NetworkConnectionsDialog implements AutoCloseable {
         else stopDiscovery();
     }
 
-    void loadProfile(NetworkProfile profile) {
+    public void loadProfile(NetworkProfile profile) {
         forms.get(profile.protocol).load(profile, true);
     }
 
-    void loadFtpProfile(FtpProfile profile) { forms.get("ftp").load(profile); }
+    public void loadFtpProfile(FtpProfile profile) { forms.get("ftp").load(profile); }
 
     private void reloadSaved() {
         List<FtpProfile> ftpProfiles = activity.getFtp().clientProfiles();
