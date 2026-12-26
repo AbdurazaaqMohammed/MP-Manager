@@ -68,7 +68,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:alpha="0.8"
-            android:ellipsize="middle"
+            android:ellipsize="start"
             android:fontFamily="monospace"
             android:maxLines="1"
             android:textColor="?attr/colorOnSurfaceVariant"

@@ -3024,35 +3024,7 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="fileopener_error">Hata: %1$s</string>
     <string name="split_install_unsupported">Bölünmüş APK\'ların yüklenmesi Android\'in bu sürümünde desteklenmiyor :(</string>
     <string name="split_install_hint">APK\'yı birleştirip yüklemeyi deneyebilirsiniz</string>
-    <string name="arm64_elf_not_found">ELF dosyası bulunamadı: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Yama modu etkinleştirildi (baytları düzenlemek için bir satıra dokunun)</string>
-    <string name="arm64_patch_mode_disabled">Yama modu devre dışı bırakıldı</string>
-    <string name="arm64_disasm_error">Sökme Hatası: %1$s</string>
-    <string name="arm64_load_more_error">Daha Fazla Yükle Hatası: %1$s</string>
-    <string name="arm64_invalid_hex_number">Geçersiz onaltılı sayı</string>
-    <string name="arm64_target_out_of_bounds">Hedefin sınırların dışına çıkması: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- 0x%1$s\'ye geri dön</string>
-    <string name="arm64_jumped_to">0x%1$08X\'e atlandı (%2$d. satır)</string>
-    <string name="arm64_jumped_to_name">Şuraya atlandı: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Geçersiz onaltılık bayt! %1$d karakter olmalıdır.</string>
-    <string name="arm64_exported_to_download">Dışa aktarıldı: İndirilecek %1$s</string>
     <string name="arm64_export_failed">Dışa aktarma başarısız oldu: %1$s</string>
-    <string name="arm64_patch_applied">Yama uygulandı: %1$s</string>
-    <string name="arm64_reverted_original">Orijinale geri dönüldü</string>
-    <string name="arm64_no_pending_patches">İncelenecek bekleyen yama yok</string>
-    <string name="arm64_all_reverted">Tüm yamalar geri alındı</string>
-    <string name="arm64_discarded_patches">Tüm yamalar atıldı</string>
-    <string name="arm64_patches_saved">%1$d yama başarıyla kaydedildi!</string>
-    <string name="arm64_copied_text">Kopyalandı: %1$s</string>
-    <string name="arm64_patched_bytes">%1$d bayt 0x%2$s\'de yamalı</string>
-    <string name="arm64_no_patches_undo">Geri alınacak yama yok</string>
-    <string name="arm64_patch_reverted_at">0x%1$s\'de yama geri döndürüldü</string>
-    <string name="arm64_invalid_offset">Geçersiz uzaklık: %1$s</string>
-    <string name="arm64_patch_mode_on">Yama modu: AÇIK</string>
-    <string name="arm64_patch_mode_off">Yama modu: KAPALI</string>
-    <string name="arm64_copied_analysis">Analiz panoya kopyalandı</string>
-    <string name="arm64_match_found_line">Eşleşme %1$d. satırda bulundu</string>
-    <string name="arm64_no_match_found">Şunun için eşleşme bulunamadı: %1$s</string>
     <string name="copy">Kopyala</string>
     <string name="archive_integrity_title">Arşiv bütünlüğü</string>
     <string name="archive_integrity_testing">%1$s kontrol ediliyor…</string>
@@ -3643,7 +3615,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="shell_stop_confirm">Halen devam eden bir süreç var. Durdurmak mı?</string>
     <string name="icon_tap_toggles_selection">Seçmek/seçimi kaldırmak için dosya simgesine dokunun (açmak için isme dokunun)</string>
     <string name="dex_editor">DEX editörü</string>
-    <string name="arm64_disassembler">ARM64 sökücü</string>
     <string name="boot_image_inspector">Önyükleme görüntüsü denetçisi</string>
     <string name="boot_repacked_successfully">Önyükleme görüntüsü başarıyla yeniden paketlendi ve güncellendi!</string>
     <string name="customize_open_with">Siparişle aç</string>
@@ -3883,7 +3854,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="lp_action_minimize">Küçültülmüş İşlemler penceresini simge durumuna küçült</string>
     <string name="lp_target_save">Kaydet düğmesi</string>
     <string name="lp_action_save_copy">Bir kopyasını seçilen bir klasöre kaydedin</string>
-    <string name="lp_action_review_patches">Bekleyen ikili yamaları/diferansiyelleri inceleyin (görünür olduğunda)</string>
     <string name="lp_target_translate_selection">Çevir düğmesi (metin seçim çubuğu)</string>
     <string name="lp_action_translate_options">Çeviri motorunu ve hedef dili seçin</string>
     <string name="lp_target_class_header">Sınıf adı / çekmece başlığı</string>
@@ -3900,8 +3870,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="lp_action_hex_select">Bayt aralığı seçimini başlatın ve bayt eylemleri menüsünü açın</string>
     <string name="lp_target_export_compare">Karşılaştırma sonucunu dışa aktar (⋮ menüsünde)</string>
     <string name="lp_action_export_saf">Sistem dosyası seçici (SAF) aracılığıyla karşılaştırmayı dışa aktarın</string>
-    <string name="lp_target_elf_rows">İşlev / Dize / Onaltılı satır</string>
-    <string name="lp_action_elf_rows">Değeri kopyalayın veya satır inceleme/yama menüsünü açın</string>
     <string name="lp_target_compare_dex_row">Sınıf / paket satırı</string>
     <string name="lp_action_compare_dex_copy">Tam sınıf veya paket adını kopyalayın</string>
     <string name="lp_target_logcat_row">Günlük girişi satırı</string>
@@ -4794,4 +4762,8 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
         <item quantity="one">%1$d dosya seçildi</item>
         <item quantity="other">%1$d dosya seçildi</item>
     </plurals>
+    <string name="menu_edit_tip_title">Menü düzenleme güncellendi</string>
+    <string name="menu_edit_tip_message">• Herhangi bir öğeyi (veya yan menüdeki bölüm başlığını) gizlemek veya göstermek için dokunun.\n• Sıralamak için herhangi bir yerden uzun basıp sürükleyin.\n• Etiketlere daha fazla yer açmak için göz ve tutamaç simgeleri kaldırıldı. Ayrıca Ayarlar → Görünüm altında \"Dar düğmelerde daha küçük yazı tipi\" seçeneğini açabilirsiniz.</string>
+    <string name="menu_edit_tip_got_it">Anladım</string>
+    <string name="menu_edit_tip_dont_show">Bir daha gösterme</string>
 </resources>

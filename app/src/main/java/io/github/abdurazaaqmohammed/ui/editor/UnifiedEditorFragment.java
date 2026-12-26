@@ -102,6 +102,7 @@ import com.zerostudio.idea.widget.drawer.action.SymbolActionCancellation;
 import com.zerostudio.idea.widget.drawer.action.SymbolActionResult;
 import kotlin.Unit;
 import modder.hub.dexeditor.utils.EditorHelper;
+import io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
 import io.github.rosemoe.sora.lang.EmptyLanguage;
@@ -303,9 +304,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private String tempSmaliPath;
 
     private static boolean tmRegistered = false;
-    private static Language cachedSmaliLanguage;
-    private static TextMateColorScheme cachedColorScheme;
-    private static String[] cachedInstructions;
+    private static volatile String[] cachedInstructions;
     private static String cachedThemeName;
 
     /** Signature of the editor theme state this fragment last applied (epoch diff). */
@@ -1066,8 +1065,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     Language language = customLang != null ? customLang : (editorRegistry == null
                             ? TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), true)
                             : TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), editorRegistry, true));
-                    Language innerLang = cachedInstructions != null
-                            ? new CustomAutoComplete(editor, cachedInstructions, language)
+                    String[] smaliInstr = targetScope.contains("smali") ? getSmaliInstructions() : null;
+                    Language innerLang = smaliInstr != null
+                            ? new CustomAutoComplete(editor, smaliInstr, language)
                             : language;
                     ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
                             innerLang, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(targetScope))
@@ -2119,11 +2119,15 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static final int FILE_MENU_METHODS = 13;
     private static final int FILE_MENU_PREFS = 14;
     private static final int FILE_MENU_CLOSE = 15;
+    private static final int FILE_MENU_PREVIEW_MARKDOWN = 16;
 
     public void showFileMenu(View anchor) {
         PopupMenus.show(anchor, menu -> {
             menu.add(0, FILE_MENU_FILE, 0, R.string.file).setIcon(R.drawable.baseline_insert_drive_file_24);
             menu.add(0, FILE_MENU_SEARCH, 0, R.string.search).setIcon(R.drawable.baseline_search_24);
+            if (isMarkdownEditorMode()) {
+                menu.add(0, FILE_MENU_PREVIEW_MARKDOWN, 0, R.string.markdown_preview).setIcon(R.drawable.language_24px);
+            }
             menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
             if (isJsonEditorMode()) {
                 menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
@@ -2159,6 +2163,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             switch (clicked.getItemId()) {
                 case FILE_MENU_FILE -> showSubFileMenu(anchor);
                 case FILE_MENU_SEARCH -> searchPanel.setVisibility(View.VISIBLE);
+                case FILE_MENU_PREVIEW_MARKDOWN -> openMarkdownPreview();
                 case FILE_MENU_SYNTAX -> showSyntaxDialog();
                 case FILE_MENU_TRANSLATE_JSON -> openJsonTranslationMode();
                 case FILE_MENU_PREV_POS -> navigateHistory(false);
@@ -2230,6 +2235,76 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
             }
             return true;
+        });
+    }
+
+    private boolean isMarkdownEditorMode() {
+        if (isSmali || axml) return false;
+        if ("text.html.markdown".equals(syntaxPolicy.requestedScope())) return true;
+        return MarkdownHtmlRenderer.isMarkdownName(fileName)
+                || MarkdownHtmlRenderer.isMarkdownName(title);
+    }
+
+    private void openMarkdownPreview() {
+        Context ctx = getContext();
+        if (ctx == null || editor == null) return;
+        final String text = editor.getText().toString();
+        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName
+                : (!TextUtils.isEmpty(title) ? title : "Markdown");
+        String origPath = null;
+        String baseDir = null;
+        Activity host = getActivity();
+        if (host instanceof TextEditorActivity tea) {
+            String rootOrig = tea.getCurrentTabRootOriginalPath();
+            java.io.File tabFile = tea.getCurrentTabFile();
+            if (rootOrig != null && !rootOrig.isEmpty()) {
+                origPath = rootOrig;
+                java.io.File parent = new java.io.File(rootOrig).getParentFile();
+                if (parent != null) baseDir = parent.getAbsolutePath();
+            } else if (tabFile != null) {
+                origPath = tabFile.getAbsolutePath();
+                java.io.File parent = tabFile.getParentFile();
+                if (parent != null) baseDir = parent.getAbsolutePath();
+            }
+        }
+        final String finalOrigPath = origPath;
+        final String finalBaseDir = baseDir;
+        final Context appCtx = ctx.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            try {
+                java.io.File staged = new java.io.File(appCtx.getCacheDir(),
+                        "md_preview_" + System.currentTimeMillis() + ".md");
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(staged)) {
+                    fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                Activity act = getActivity();
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                    AppExecutors.runOnUiIfAlive(act, () -> {
+                        Intent intent = new Intent(act, MarkdownPreviewActivity.class)
+                                .putExtra(MarkdownPreviewActivity.EXTRA_PATH, staged.getAbsolutePath())
+                                .putExtra(MarkdownPreviewActivity.EXTRA_NAME, displayTitle)
+                                .putExtra(MarkdownPreviewActivity.EXTRA_FROM_EDITOR, true)
+                                .putExtra(MarkdownPreviewActivity.EXTRA_DELETE_TEMP_ON_DESTROY, true);
+                        if (finalOrigPath != null) {
+                            intent.putExtra(MarkdownPreviewActivity.EXTRA_ORIGINAL_PATH, finalOrigPath);
+                        }
+                        if (finalBaseDir != null) {
+                            intent.putExtra(MarkdownPreviewActivity.EXTRA_BASE_DIR, finalBaseDir);
+                        }
+                        act.startActivity(intent);
+                    });
+                } else {
+                    //noinspection ResultOfMethodCallIgnored
+                    staged.delete();
+                }
+            } catch (Exception e) {
+                Log.e("UnifiedEditor", "Failed launching Markdown preview", e);
+                Activity act = getActivity();
+                if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+                    AppExecutors.runOnUiIfAlive(act, () ->
+                            MpFeedback.show(act, String.valueOf(e.getMessage()), null));
+                }
+            }
         });
     }
 
@@ -2819,7 +2894,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             case "sass":
             case "less": return "source.css";
             case "md":
-            case "markdown": return "text.html.markdown";
+            case "markdown":
+            case "mdown":
+            case "mkd":
+            case "mkdn":
+            case "mdwn": return "text.html.markdown";
             case "json":
             case "har":
             case "geojson": return "source.json";
@@ -2945,10 +3024,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private static synchronized LoadedSyntax loadSyntaxLanguage(Context context, String scope) {
         try {
             ensureLanguageInitialized(context);
-            if (!syntaxGrammarsLoaded) {
-                GrammarRegistry.getInstance().loadGrammars("languages.json");
-                syntaxGrammarsLoaded = true;
-            }
             // Grammars are cached by GrammarRegistry; languages own mutable analyzers
             // and must never be shared between editor instances. When the pack
             // ships syntax categories the language reads colors from a
@@ -2973,8 +3048,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void setTextMateLanguage(TextMateLanguage language, ThemeRegistry sourceRegistry, int generation) {
         if (editor == null || language == null) return;
         String reqScope = syntaxPolicy.requestedScope();
-        Language langToWrap = (isSmali && cachedInstructions != null)
-                ? new CustomAutoComplete(editor, cachedInstructions, language)
+        String[] smaliInstr = isSmali ? getSmaliInstructions() : null;
+        Language langToWrap = smaliInstr != null
+                ? new CustomAutoComplete(editor, smaliInstr, language)
                 : language;
         ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
                 langToWrap, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(reqScope));
@@ -3586,15 +3662,20 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public static void clearCache() {
-        cachedSmaliLanguage = null;
-        cachedColorScheme = null;
         cachedInstructions = null;
         cachedThemeName = null;
     }
 
+    private static synchronized String[] getSmaliInstructions() {
+        if (cachedInstructions == null) {
+            cachedInstructions = SmaliInstructionHelper.getAllSmaliInstructions();
+        }
+        return cachedInstructions;
+    }
+
     public static synchronized void ensureLanguageInitialized(Context context) {
         String themeName = currentEditorThemeName(context);
-        if (cachedSmaliLanguage != null && themeName.equals(cachedThemeName)) return;
+        if (syntaxGrammarsLoaded && themeName.equals(cachedThemeName)) return;
         try {
             initTMStatic(context);
             if (!syntaxGrammarsLoaded) {
@@ -3603,7 +3684,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             }
             ThemeRegistry registry = ThemeRegistry.getInstance();
             cachedThemeName = themeName;
-            IThemeSource themeSource = null;
+            IThemeSource themeSource;
             try {
                 themeSource = IThemeSource.fromInputStream(context.getAssets().open("themes/" + themeName), themeName, null);
                 io.github.rosemoe.sora.langs.textmate.registry.model.ThemeModel model =
@@ -3613,16 +3694,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 registry.loadTheme(model);
                 registry.setTheme(model);
             } catch (Exception e) { Log.e("UnifiedEditor", "Theme load error", e); }
-            try {
-                cachedSmaliLanguage = TextMateLanguage.create(
-                        IGrammarSource.fromInputStream(context.getAssets().open("smali/syntaxes/smali.tmLanguage.json"), "smali.tmLanguage.json", null),
-                        new InputStreamReader(context.getAssets().open("smali/language-configuration.json")),
-                        themeSource);
-            } catch (Exception e) { Log.e("UnifiedEditor", "Smali language load error", e); }
-            // Note: the shared cached TextMate scheme is intentionally no
-            // longer built here. Every editor now gets a fresh per-editor
-            // scheme so pack colors never mutate shared instances.
-            cachedInstructions = SmaliInstructionHelper.getAllSmaliInstructions();
         } catch (Exception e) { Log.e("UnifiedEditor", "Static init error", e); }
     }
 

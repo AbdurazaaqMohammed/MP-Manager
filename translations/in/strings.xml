@@ -2952,35 +2952,7 @@
     <string name="fileopener_error">Kesalahan: %1$s</string>
     <string name="split_install_unsupported">Menginstal APK terpisah tidak didukung pada versi Android ini :(</string>
     <string name="split_install_hint">Anda dapat mencoba menggabungkan APK lalu menginstalnya</string>
-    <string name="arm64_elf_not_found">Berkas ELF tidak ditemukan: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Mode patch diaktifkan (ketuk baris untuk mengedit byte)</string>
-    <string name="arm64_patch_mode_disabled">Mode tambalan dinonaktifkan</string>
-    <string name="arm64_disasm_error">Kesalahan Pembongkaran: %1$s</string>
-    <string name="arm64_load_more_error">Kesalahan Muat Lainnya: %1$s</string>
-    <string name="arm64_invalid_hex_number">Nomor hex tidak valid</string>
-    <string name="arm64_target_out_of_bounds">Target offset di luar batas: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Kembali ke 0x%1$s</string>
-    <string name="arm64_jumped_to">Melompat ke 0x%1$08X (baris %2$d)</string>
-    <string name="arm64_jumped_to_name">Melompat ke: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Byte hex tidak valid! Harus terdiri dari %1$d karakter.</string>
-    <string name="arm64_exported_to_download">Diekspor: %1$s untuk Diunduh</string>
     <string name="arm64_export_failed">Ekspor gagal: %1$s</string>
-    <string name="arm64_patch_applied">Tambalan diterapkan: %1$s</string>
-    <string name="arm64_reverted_original">Dikembalikan ke aslinya</string>
-    <string name="arm64_no_pending_patches">Tidak ada patch yang tertunda untuk ditinjau</string>
-    <string name="arm64_all_reverted">Semua tambalan dikembalikan</string>
-    <string name="arm64_discarded_patches">Buang semua tambalan</string>
-    <string name="arm64_patches_saved">%1$d patch berhasil disimpan!</string>
-    <string name="arm64_copied_text">Disalin: %1$s</string>
-    <string name="arm64_patched_bytes">Menambal %1$d byte pada 0x%2$s</string>
-    <string name="arm64_no_patches_undo">Tidak ada tambalan yang perlu dibatalkan</string>
-    <string name="arm64_patch_reverted_at">Patch dikembalikan pada 0x%1$s</string>
-    <string name="arm64_invalid_offset">Offset tidak valid: %1$s</string>
-    <string name="arm64_patch_mode_on">Mode tambalan: AKTIF</string>
-    <string name="arm64_patch_mode_off">Mode tambalan: MATI</string>
-    <string name="arm64_copied_analysis">Analisis disalin ke clipboard</string>
-    <string name="arm64_match_found_line">Kecocokan ditemukan di baris %1$d</string>
-    <string name="arm64_no_match_found">Tidak ditemukan kecocokan untuk: %1$s</string>
     <string name="copy">Salin</string>
     <string name="archive_integrity_title">Integritas arsip</string>
     <string name="archive_integrity_testing">Memeriksa %1$s…</string>
@@ -3571,7 +3543,6 @@
     <string name="shell_stop_confirm">Sebuah proses masih berjalan. Hentikan?</string>
     <string name="icon_tap_toggles_selection">Ketuk ikon file untuk memilih/membatalkan pilihan (ketuk nama untuk membuka)</string>
     <string name="dex_editor">Editor DEX</string>
-    <string name="arm64_disassembler">Pembongkar ARM64</string>
     <string name="boot_image_inspector">Pemeriksa gambar boot</string>
     <string name="boot_repacked_successfully">Gambar boot berhasil dikemas ulang dan diperbarui!</string>
     <string name="customize_open_with">Buka dengan pesanan</string>
@@ -3811,7 +3782,6 @@
     <string name="lp_action_minimize">Minimalkan jendela ke Proses yang Diminimalkan</string>
     <string name="lp_target_save">Tombol simpan</string>
     <string name="lp_action_save_copy">Simpan salinan ke folder yang dipilih</string>
-    <string name="lp_action_review_patches">Tinjau patch/diff biner yang tertunda (bila terlihat)</string>
     <string name="lp_target_translate_selection">Tombol terjemahkan (bilah pilihan teks)</string>
     <string name="lp_action_translate_options">Pilih mesin terjemahan dan bahasa target</string>
     <string name="lp_target_class_header">Nama kelas/tajuk laci</string>
@@ -3828,8 +3798,6 @@
     <string name="lp_action_hex_select">Mulai pemilihan rentang byte dan buka menu tindakan byte</string>
     <string name="lp_target_export_compare">Ekspor hasil perbandingan (di menu ⋮)</string>
     <string name="lp_action_export_saf">Ekspor perbandingan melalui pemilih file sistem (SAF)</string>
-    <string name="lp_target_elf_rows">Baris Fungsi / String / Hex</string>
-    <string name="lp_action_elf_rows">Salin nilai atau buka menu inspeksi/tambalan baris</string>
     <string name="lp_target_compare_dex_row">Baris kelas/paket</string>
     <string name="lp_action_compare_dex_copy">Salin nama kelas atau paket lengkap</string>
     <string name="lp_target_logcat_row">Baris entri log</string>
@@ -4722,4 +4690,8 @@
         <item quantity="one">%1$d berkas dipilih</item>
         <item quantity="other">%1$d file dipilih</item>
     </plurals>
+    <string name="menu_edit_tip_title">Cara baru mengatur menu</string>
+    <string name="menu_edit_tip_message">• Ketuk item mana saja (atau judul bagian di bilah samping) untuk menyembunyikan atau menampilkannya.\n• Tekan lama dan seret dari mana saja untuk mengurutkan ulang.\n• Ikon mata dan gagang seret dihapus agar teks punya lebih banyak ruang. Anda juga dapat mengaktifkan \"Font lebih kecil di tombol sempit\" di Setelan → Tampilan.</string>
+    <string name="menu_edit_tip_got_it">Mengerti</string>
+    <string name="menu_edit_tip_dont_show">Jangan tampilkan lagi</string>
 </resources>

@@ -103,6 +103,7 @@ public class MainSettingsActivity extends BaseActivity {
     private BottomNavigationView nav;
     private NestedScrollView unifiedScroll;
     private LinearLayout unifiedSections;
+    private UnifiedSettingsFastScroller unifiedFastScroller;
     private final List<View> pages = new ArrayList<>();
     private final View[] inflatedPages = new View[PAGE_LAYOUTS.length];
     private final boolean[] pageAttached = new boolean[PAGE_LAYOUTS.length];
@@ -209,6 +210,8 @@ public class MainSettingsActivity extends BaseActivity {
 
         if (unifiedMode) {
             setupUnified();
+            unifiedFastScroller = new UnifiedSettingsFastScroller(
+                    contentFrame, unifiedScroll, unifiedSections);
         } else {
             setupTabs(prefs);
         }
@@ -730,6 +733,9 @@ public class MainSettingsActivity extends BaseActivity {
             }
         }
         refreshSearchEmptyVisibility();
+        if (unifiedFastScroller != null) {
+            unifiedFastScroller.invalidateSections();
+        }
         if (unifiedMode || nav == null || pager == null) return;
 
         // Badges show where the remaining matches live; the pager jumps to
@@ -912,5 +918,14 @@ public class MainSettingsActivity extends BaseActivity {
             PreferenceManager.getDefaultSharedPreferences(this)
                     .edit().putInt("main_settings_tab_v2", pager.getCurrentItem()).apply();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (unifiedFastScroller != null) {
+            unifiedFastScroller.detach();
+            unifiedFastScroller = null;
+        }
+        super.onDestroy();
     }
 }

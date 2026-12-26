@@ -2963,35 +2963,7 @@
     <string name="fileopener_error">Ошибка: %1$s</string>
     <string name="split_install_unsupported">Установка разделенных APK-файлов не поддерживается в этой версии Android :(</string>
     <string name="split_install_hint">Вы можете попробовать объединить APK, а затем установить его.</string>
-    <string name="arm64_elf_not_found">ELF-файл не найден: %1$s</string>
-    <string name="arm64_patch_mode_enabled">Режим исправлений включен (нажмите строку, чтобы изменить байты)</string>
-    <string name="arm64_patch_mode_disabled">Режим исправлений отключен</string>
-    <string name="arm64_disasm_error">Ошибка дизассемблирования: %1$s</string>
-    <string name="arm64_load_more_error">Ошибка загрузки еще: %1$s</string>
-    <string name="arm64_invalid_hex_number">Неверный шестнадцатеричный номер</string>
-    <string name="arm64_target_out_of_bounds">Целевое смещение выходит за пределы: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- Вернуться к 0x%1$s</string>
-    <string name="arm64_jumped_to">Перешел на 0x%1$08X (строка %2$d)</string>
-    <string name="arm64_jumped_to_name">Перешел к: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">Неверные шестнадцатеричные байты! Должно быть %1$d символов.</string>
-    <string name="arm64_exported_to_download">Экспортировано: %1$s для загрузки.</string>
     <string name="arm64_export_failed">Не удалось экспортировать: %1$s</string>
-    <string name="arm64_patch_applied">Исправление применено: %1$s</string>
-    <string name="arm64_reverted_original">Вернулся к оригиналу</string>
-    <string name="arm64_no_pending_patches">Нет ожидающих исправлений для проверки</string>
-    <string name="arm64_all_reverted">Все патчи отменены</string>
-    <string name="arm64_discarded_patches">Скинул все патчи</string>
-    <string name="arm64_patches_saved">Патчей (%1$d) успешно сохранено!</string>
-    <string name="arm64_copied_text">Скопировано: %1$s</string>
-    <string name="arm64_patched_bytes">Исправлено %1$d байт по адресу 0x%2$s.</string>
-    <string name="arm64_no_patches_undo">Нет патчей, которые можно отменить</string>
-    <string name="arm64_patch_reverted_at">Отменен патч по адресу 0x%1$s.</string>
-    <string name="arm64_invalid_offset">Неверное смещение: %1$s</string>
-    <string name="arm64_patch_mode_on">Режим патча: ВКЛ.</string>
-    <string name="arm64_patch_mode_off">Режим патча: ВЫКЛ.</string>
-    <string name="arm64_copied_analysis">Скопирован анализ в буфер обмена.</string>
-    <string name="arm64_match_found_line">Соответствие найдено в строке %1$d</string>
-    <string name="arm64_no_match_found">Не найдено совпадений для: %1$s</string>
     <string name="copy">Копировать</string>
     <string name="archive_integrity_title">Целостность архива</string>
     <string name="archive_integrity_testing">Проверка %1$s…</string>
@@ -3579,7 +3551,6 @@
     <string name="shell_stop_confirm">Процесс все еще выполняется. Прекрати?</string>
     <string name="icon_tap_toggles_selection">Нажмите значок файла, чтобы выбрать/отменить выбор (нажмите имя, чтобы открыть)</string>
     <string name="dex_editor">редактор DEX</string>
-    <string name="arm64_disassembler">Дизассемблер ARM64</string>
     <string name="boot_image_inspector">Инспектор загрузочных изображений</string>
     <string name="boot_repacked_successfully">Загрузочный образ успешно перепакован и обновлен!</string>
     <string name="customize_open_with">Открыть по заказу</string>
@@ -3819,7 +3790,6 @@
     <string name="lp_action_minimize">Свернуть окно минимизированных процессов</string>
     <string name="lp_target_save">Кнопка «Сохранить»</string>
     <string name="lp_action_save_copy">Сохраните копию в выбранную папку</string>
-    <string name="lp_action_review_patches">Просмотрите ожидающие двоичные исправления / различия (если они видны)</string>
     <string name="lp_target_translate_selection">Кнопка «Перевести» (панель выделения текста)</string>
     <string name="lp_action_translate_options">Выберите систему перевода и целевой язык</string>
     <string name="lp_target_class_header">Имя класса/заголовок ящика</string>
@@ -3836,8 +3806,6 @@
     <string name="lp_action_hex_select">Начать выбор диапазона байтов и открыть меню действий с байтами.</string>
     <string name="lp_target_export_compare">Экспортировать результат сравнения (в меню ⋮)</string>
     <string name="lp_action_export_saf">Сравнение экспорта через средство выбора системных файлов (SAF)</string>
-    <string name="lp_target_elf_rows">Функция/строка/шестнадцатеричная строка</string>
-    <string name="lp_action_elf_rows">Скопируйте значение или откройте меню проверки/исправления строк.</string>
     <string name="lp_target_compare_dex_row">Строка класса/пакета</string>
     <string name="lp_action_compare_dex_copy">Скопировать полное имя класса или пакета</string>
     <string name="lp_target_logcat_row">Строка записи журнала</string>
@@ -4730,4 +4698,8 @@
         <item quantity="one">Выбран %1$d файл</item>
         <item quantity="other">Выбрано %1$d файлов</item>
     </plurals>
+    <string name="menu_edit_tip_title">Новое редактирование меню</string>
+    <string name="menu_edit_tip_message">• Нажмите на любой пункт (или заголовок раздела в боковой панели), чтобы скрыть или показать его.\n• Удерживайте и перетаскивайте из любого места для изменения порядка.\n• Значки глаза и ручки убраны, чтобы освободить место для названий. Также можно включить «Меньший шрифт в узких кнопках» в Настройки → Внешний вид.</string>
+    <string name="menu_edit_tip_got_it">Понятно</string>
+    <string name="menu_edit_tip_dont_show">Больше не показывать</string>
 </resources>

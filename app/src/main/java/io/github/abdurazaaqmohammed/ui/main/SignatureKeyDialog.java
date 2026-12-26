@@ -436,7 +436,7 @@ public class SignatureKeyDialog {
                         if (isSplitApk) {
                             try (ArchiveFile archiveFile = new ArchiveFile(file)) {
                                 List<InputSource> entries = new ArrayList<>();
-                                for (InputSource s : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().endsWith(".apk"))) {
+                                for (InputSource s : archiveFile.getInputSources(archiveEntry -> archiveEntry.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk"))) {
                                     entries.add(s);
                                 }
                                 int totalSplits = Math.max(1, entries.size());

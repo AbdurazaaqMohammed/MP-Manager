@@ -7,7 +7,6 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CompoundButton;
@@ -205,7 +204,9 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
     }
 
     public boolean isHidden(RightEntry entry) {
-        return entry != null && entry.type == EntryType.ITEM && hiddenIds.contains(entry.id);
+        return entry != null
+                && (entry.type == EntryType.ITEM || entry.type == EntryType.HEADER)
+                && hiddenIds.contains(entry.id);
     }
 
     public Set<String> getHiddenIds() {
@@ -254,10 +255,13 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         }
 
         for (String section : sectionOrder) {
+            String headerId = "header:" + section;
+            boolean headerHidden = hiddenIds.contains(headerId);
+            if (!organizeMode && headerHidden) continue;
             List<RightEntry> sectionItems = buildSectionEntries(section);
             if (!organizeMode && sectionItems.isEmpty()) continue;
             if (showHeaders) {
-                entries.add(new RightEntry(EntryType.HEADER, section, "header:" + section,
+                entries.add(new RightEntry(EntryType.HEADER, section, headerId,
                         RightMenuOrder.sectionLabelFor(context, section), 0, false, false, null));
             }
             if (!showHeaders || !isCollapsed(section)) {
@@ -509,14 +513,13 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         holder.itemView.setTranslationY(0f);
 
         if (holder.viewType == 0) {
+            boolean headerHidden = isHidden(entry);
+            holder.itemView.setAlpha(headerHidden ? 0.6f : 1f);
+            holder.headerTitle.setAlpha(headerHidden ? 0.45f : 1f);
             MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
-            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.GONE);
-            holder.headerDragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                    callbacks.onDragHandleTouched(entry, holder);
-                }
-                return true;
-            });
+            holder.headerDragHandle.setVisibility(View.GONE);
+            holder.headerDragHandle.setOnTouchListener(null);
+            holder.headerToggle.setVisibility(organizeMode ? View.GONE : View.VISIBLE);
             boolean groupCollapsed = isCollapsed(entry.section);
             Drawable d = ResourcesCompat.getDrawable(context.getResources(),
                     groupCollapsed ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px, null);
@@ -533,9 +536,9 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
                 holder.headerToggle.setAlpha(0.45f);
                 holder.headerToggle.setScaleX(0.88f);
                 holder.headerToggle.setScaleY(0.88f);
-                holder.headerToggle.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L).start();
+                holder.headerToggle.animate().alpha(headerHidden ? 0.45f : 1f).scaleX(1f).scaleY(1f).setDuration(180L).start();
             } else {
-                holder.headerToggle.setAlpha(1f);
+                holder.headerToggle.setAlpha(headerHidden ? 0.45f : 1f);
                 holder.headerToggle.setScaleX(1f);
                 holder.headerToggle.setScaleY(1f);
             }
@@ -572,21 +575,16 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
         if (organizeMode && entry.type == EntryType.ITEM) {
             holder.checkbox.setVisibility(View.GONE);
             holder.closeButton.setVisibility(View.GONE);
-            holder.hideButton.setVisibility(View.VISIBLE);
-            holder.dragHandle.setVisibility(View.VISIBLE);
-            holder.hideButton.setContentDescription(context.getString(
-                    hidden ? R.string.restore_sidebar_item : R.string.hide));
-            holder.hideButton.setOnClickListener(v -> {
+            holder.hideButton.setVisibility(View.GONE);
+            holder.hideButton.setOnClickListener(null);
+            holder.dragHandle.setVisibility(View.GONE);
+            holder.dragHandle.setOnTouchListener(null);
+            holder.itemView.setClickable(true);
+            holder.itemView.setContentDescription(context.getString(
+                    hidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + entry.label);
+            holder.itemView.setOnClickListener(v -> {
                 if (callbacks != null) callbacks.onHideRequested(entry);
             });
-            holder.dragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                    callbacks.onDragHandleTouched(entry, holder);
-                }
-                return true;
-            });
-            holder.itemView.setOnClickListener(null);
-            holder.itemView.setClickable(false);
         } else {
             holder.hideButton.setVisibility(View.GONE);
             holder.dragHandle.setVisibility(View.GONE);

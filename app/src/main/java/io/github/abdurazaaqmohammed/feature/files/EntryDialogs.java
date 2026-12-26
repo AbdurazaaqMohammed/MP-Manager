@@ -375,7 +375,7 @@ public class EntryDialogs {
         }
         final boolean isTargetInsideBin = targetInsideBinCalc;
         final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
-        if (isInZip && !deferStage && zipFile.getName().endsWith(".apk")) {
+        if (isInZip && !deferStage && zipFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk")) {
             recycleCb = null;
             LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
             customMsgView = ll.findViewById(R.id.modifiedText);

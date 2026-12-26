@@ -158,8 +158,6 @@ public class RootFile extends File {
     @Override
     public File[] listFiles() {
         return super.listFiles();
-        // Caller (MainActivity) performs the root fallback with stat, so
-        // just return null here to signal "needs root listing".
     }
 
     @Override

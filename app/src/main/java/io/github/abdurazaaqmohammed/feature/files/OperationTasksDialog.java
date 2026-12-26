@@ -257,7 +257,8 @@ public final class OperationTasksDialog {
             fileName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             fileName.setTextColor(onSurfaceVariant);
             fileName.setMaxLines(1);
-            fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            fileName.setEllipsize(TextUtils.TruncateAt.START);
+            fileName.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
             AppFont.applyTo(fileName);
             row.addView(fileName, lineParams());
 

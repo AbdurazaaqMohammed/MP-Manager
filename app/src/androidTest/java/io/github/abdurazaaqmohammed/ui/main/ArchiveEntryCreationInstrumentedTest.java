@@ -219,7 +219,7 @@ public class ArchiveEntryCreationInstrumentedTest {
         File patched = new File(fixtures, "libfixture.so");
         byte[] modified = bytes("patched native bytes");
         Files.write(patched.toPath(), modified);
-        // Arm64DisassemblerActivity returns this staged URI plus these two paths.
+        // SOEditorActivity returns this staged URI plus these two paths.
         instrumentation.runOnMainSync(() -> activity.handleModifiedFileResult(
                 Uri.fromFile(patched), nativeEntry, inner.getAbsolutePath()));
         click(dialog(context.getString(R.string.file_modified)), android.R.id.button1);

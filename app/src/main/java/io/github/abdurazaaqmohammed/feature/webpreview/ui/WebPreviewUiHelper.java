@@ -135,7 +135,7 @@ public final class WebPreviewUiHelper {
                             : p.safeEntryPath();
                     subtitle.setText(loc);
                     subtitle.setMaxLines(1);
-                    subtitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+                    subtitle.setEllipsize(android.text.TextUtils.TruncateAt.START);
                     subtitle.setAlpha(0.75f);
                     AppFont.applyTo(subtitle);
                 }

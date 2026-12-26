@@ -201,7 +201,6 @@ public class UnifiedReaderActivity extends BaseActivity {
     private PageAdapter pagerAdapter;
     private PageAdapter listAdapter;
     private LinearLayoutManager listManager;
-    private View brightnessOverlay;
     private View eyeOverlay;
     private boolean scrubbing;
 
@@ -211,13 +210,13 @@ public class UnifiedReaderActivity extends BaseActivity {
     private final LruCache<Integer, Bitmap> bitmapCache = new LruCache<>(BITMAP_CACHE_CAPACITY);
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    // Touch observation for tap zones / edge brightness swipe.
+    // Touch observation for tap zones and PDF long-press.
     private float downX;
     private float downY;
     private long downTime;
     private int downPointers;
-    private boolean brightnessSwipe;
-    private int brightnessSwipeStart;
+    private boolean downInContentArea;
+    private final int[] touchLoc = new int[2];
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -295,17 +294,10 @@ public class UnifiedReaderActivity extends BaseActivity {
         rootColumn.addView(bottomBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        brightnessOverlay = new View(this);
-        brightnessOverlay.setBackgroundColor(Color.BLACK);
-        brightnessOverlay.setVisibility(View.GONE);
-        rootView.addView(brightnessOverlay, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         eyeOverlay = new View(this);
         eyeOverlay.setVisibility(View.GONE);
         rootView.addView(eyeOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        applyBrightnessOverlay();
         applyEyeOverlay();
     }
 
@@ -564,12 +556,23 @@ public class UnifiedReaderActivity extends BaseActivity {
             @Override public void onPageSelected(int position) {
                 currentUnit = position;
                 currentFraction = 0f;
+                if (viewPager != null) {
+                    viewPager.setUserInputEnabled(!isZoomedFixedPage());
+                }
                 updateProgressUi();
                 savePosition();
             }
         });
 
-        pageList = new RecyclerView(this);
+        pageList = new RecyclerView(this) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent e) {
+                if (e.getPointerCount() > 1 || isZoomedPageUnder(this, e.getX(), e.getY())) {
+                    return false;
+                }
+                return super.onInterceptTouchEvent(e);
+            }
+        };
         pageList.setId(View.generateViewId());
         listManager = new LinearLayoutManager(this, LinearLayoutManager.VERTICAL, false);
         pageList.setLayoutManager(listManager);
@@ -1258,7 +1261,6 @@ public class UnifiedReaderActivity extends BaseActivity {
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             FrameLayout wrapper = new FrameLayout(parent.getContext());
             PdfZoomImageView image = new PdfZoomImageView(parent.getContext());
-            image.setAdjustViewBounds(true);
             wrapper.addView(image, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             PdfHighlightOverlay overlay = new PdfHighlightOverlay(parent.getContext(), image);
@@ -1297,10 +1299,12 @@ public class UnifiedReaderActivity extends BaseActivity {
         holder.image.setNightMode(dark);
         holder.image.setContrast(settings.contrast() / 100f);
         holder.image.setFitPage(settings.fitMode() == ReaderSettings.FitMode.PAGE);
+        holder.image.setAllowUnzoomedVerticalScroll(pagerMode);
         holder.overlay.setBitmapRects(Collections.emptyList());
         holder.image.setScaleChangeListener(scale -> {
             holder.overlay.invalidate();
-            if (pagerMode && viewPager != null) {
+            if (pagerMode && viewPager != null
+                    && holder.getBindingAdapterPosition() == viewPager.getCurrentItem()) {
                 viewPager.setUserInputEnabled(scale <= 1.05f);
             }
         });
@@ -1400,52 +1404,61 @@ public class UnifiedReaderActivity extends BaseActivity {
             downY = ev.getY();
             downTime = ev.getEventTime();
             downPointers = ev.getPointerCount();
-            brightnessSwipe = false;
-            brightnessSwipeStart = settings.brightness();
-        } else if (action == MotionEvent.ACTION_MOVE) {
+            downInContentArea = isInContentArea(ev.getY());
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_MOVE) {
             downPointers = Math.max(downPointers, ev.getPointerCount());
-            if (downPointers <= 1 && engine != null && !selectionActive && !isZoomedFixedPage()) {
-                float dx = ev.getX() - downX;
-                float dy = ev.getY() - downY;
-                if (!brightnessSwipe && downX < dp(56) && Math.abs(dy) > dp(28) && Math.abs(dy) > Math.abs(dx)) {
-                    brightnessSwipe = true;
-                }
-                if (brightnessSwipe) {
-                    int next = ReaderSettings.clamp(
-                            brightnessSwipeStart - Math.round(dy / dp(6)), ReaderSettings.BRIGHTNESS_MIN, 100);
-                    if (next != settings.brightness()) {
-                        settings.setBrightness(next);
-                        applyBrightnessOverlay();
-                        applyWindowBrightness();
-                    }
-                    return true;
-                }
-            }
         } else if (action == MotionEvent.ACTION_UP) {
             float dx = ev.getX() - downX;
             float dy = ev.getY() - downY;
             long dt = ev.getEventTime() - downTime;
-            boolean tap = !brightnessSwipe && downPointers <= 1
+            boolean tap = downPointers <= 1
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt < 400;
-            boolean longPress = !brightnessSwipe && downPointers <= 1
+            boolean longPress = downPointers <= 1
                     && Math.abs(dx) < dp(14) && Math.abs(dy) < dp(14) && dt >= 600;
-            brightnessSwipe = false;
-            if (longPress && engine instanceof PdfPageEngine && !selectionActive
+            boolean wasInContentArea = downInContentArea;
+            downInContentArea = false;
+            if (longPress && wasInContentArea && engine instanceof PdfPageEngine && !selectionActive
                     && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handlePdfLongPress(ev.getX(), ev.getY());
-            } else if (tap && engine != null && !selectionActive && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
+            } else if (tap && wasInContentArea && engine != null && !selectionActive
+                    && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handleTap(ev.getX(), ev.getY());
             }
         } else if (action == MotionEvent.ACTION_CANCEL) {
-            brightnessSwipe = false;
+            downInContentArea = false;
         }
         return super.dispatchTouchEvent(ev);
     }
 
     private boolean isInContentArea(float y) {
-        int top = chromeVisible ? toolbar.getHeight() + loadingBar.getHeight() : 0;
-        int bottom = rootView.getHeight() - (chromeVisible ? bottomBar.getHeight() : 0);
-        return y >= top && y <= bottom;
+        if (rootView == null) return false;
+        rootView.getLocationInWindow(touchLoc);
+        int top = touchLoc[1];
+        int bottom = touchLoc[1] + rootView.getHeight();
+        if (chromeVisible) {
+            if (toolbar != null && toolbar.getVisibility() == View.VISIBLE) {
+                toolbar.getLocationInWindow(touchLoc);
+                top = Math.max(top, touchLoc[1] + toolbar.getHeight());
+            }
+            if (loadingBar != null && loadingBar.getVisibility() == View.VISIBLE) {
+                loadingBar.getLocationInWindow(touchLoc);
+                top = Math.max(top, touchLoc[1] + loadingBar.getHeight());
+            }
+            if (bottomBar != null && bottomBar.getVisibility() == View.VISIBLE) {
+                bottomBar.getLocationInWindow(touchLoc);
+                bottom = Math.min(bottom, touchLoc[1]);
+            }
+        }
+        return y >= top && y < bottom;
+    }
+
+    private static boolean isZoomedPageUnder(RecyclerView rv, float x, float y) {
+        if (rv == null) return false;
+        View child = rv.findChildViewUnder(x, y);
+        if (child == null) return false;
+        RecyclerView.ViewHolder holder = rv.getChildViewHolder(child);
+        return holder instanceof PageAdapter.Holder
+                && ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f;
     }
 
     private boolean isZoomedFixedPage() {
@@ -1457,6 +1470,14 @@ public class UnifiedReaderActivity extends BaseActivity {
                 RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(viewPager.getCurrentItem());
                 if (holder instanceof PageAdapter.Holder) {
                     return ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f;
+                }
+            }
+        } else if (pageList != null) {
+            for (int i = 0; i < pageList.getChildCount(); i++) {
+                RecyclerView.ViewHolder holder = pageList.getChildViewHolder(pageList.getChildAt(i));
+                if (holder instanceof PageAdapter.Holder
+                        && ((PageAdapter.Holder) holder).image.getCurrentScale() > 1.05f) {
+                    return true;
                 }
             }
         }
@@ -2033,12 +2054,6 @@ public class UnifiedReaderActivity extends BaseActivity {
             }));
         }
 
-        addSliderRow(box, ctx, R.string.pdf_settings_brightness, ReaderSettings.BRIGHTNESS_MIN, 100,
-                settings.brightness(), v -> v + "%", value -> {
-                    settings.setBrightness(value);
-                    applyBrightnessOverlay();
-                    applyWindowBrightness();
-                });
         if (fixed) {
             addSliderRow(box, ctx, R.string.pdf_settings_contrast, ReaderSettings.CONTRAST_MIN,
                     ReaderSettings.CONTRAST_MAX, settings.contrast(), v -> v + "%", value -> {
@@ -2102,7 +2117,6 @@ public class UnifiedReaderActivity extends BaseActivity {
                 .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> {
                     settings.resetAll();
                     applyWindowSettings();
-                    applyBrightnessOverlay();
                     applyEyeOverlay();
                     applyTheme(true);
                     if (fixed) refreshFixedPages();
@@ -2176,14 +2190,23 @@ public class UnifiedReaderActivity extends BaseActivity {
             option.setId(View.generateViewId());
             option.setText(options[i]);
             option.setMinimumHeight(dp(48));
-            option.setSingleLine(vertical);
-            if (vertical) option.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            option.setSingleLine(true);
+            option.setEllipsize(android.text.TextUtils.TruncateAt.END);
             AppFont.applyTo(option);
-            group.addView(option, vertical
-                    ? new RadioGroup.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    : new RadioGroup.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            RadioGroup.LayoutParams lp;
+            if (vertical) {
+                lp = new RadioGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            } else if (options.length == 2) {
+                lp = new RadioGroup.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            } else {
+                option.setPaddingRelative(option.getPaddingStart(), 0, dp(4), 0);
+                lp = new RadioGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (i < options.length - 1) lp.setMarginEnd(dp(4));
+            }
+            group.addView(option, lp);
             if (i == current) checkedId = option.getId();
         }
         if (checkedId != View.NO_ID) group.check(checkedId);
@@ -2265,7 +2288,6 @@ public class UnifiedReaderActivity extends BaseActivity {
             if (unitLabel != null && packOnSurface != null) unitLabel.setTextColor(packOnSurface);
             if (percentLabel != null && packMuted != null) percentLabel.setTextColor(packMuted);
         }
-        if (brightnessOverlay != null) applyBrightnessOverlay();
     }
 
     private void applyWindowSettings() {
@@ -2283,28 +2305,6 @@ public class UnifiedReaderActivity extends BaseActivity {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                 break;
         }
-        applyWindowBrightness();
-    }
-
-    private void applyWindowBrightness() {
-        WindowManager.LayoutParams params = getWindow().getAttributes();
-        int brightness = settings.brightness();
-        params.screenBrightness = brightness >= 100
-                ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                : Math.max(0.02f, brightness / 100f);
-        getWindow().setAttributes(params);
-    }
-
-    private void applyBrightnessOverlay() {
-        if (brightnessOverlay == null) return;
-        int brightness = settings.brightness();
-        if (brightness >= 100) {
-            brightnessOverlay.setVisibility(View.GONE);
-            return;
-        }
-        int alpha = Math.round((100 - brightness) * 2.55f);
-        brightnessOverlay.setBackgroundColor(Color.argb(alpha, 0, 0, 0));
-        brightnessOverlay.setVisibility(View.VISIBLE);
     }
 
     private void applyEyeOverlay() {
@@ -2755,7 +2755,7 @@ public class UnifiedReaderActivity extends BaseActivity {
     /**
      * Draws MuPDF search-match rectangles over a rendered PDF page.
      * Rectangles are stored in bitmap pixels and mapped through the page
-     * image's own matrix, so they track pinch zoom and pan exactly.
+     * image's own matrix, so they track zoom and pan exactly.
      */
     static final class PdfHighlightOverlay extends View {
         private final PdfZoomImageView image;

@@ -83,7 +83,7 @@ public final class SettingsBackupHelper {
                 || name.startsWith("com.google.")
                 || name.startsWith("WebView")
                 || name.contains("cache")
-                || name.endsWith(".bak");
+                || name.toLowerCase(java.util.Locale.ROOT).endsWith(".bak");
     }
 
     public static Set<String> discoverAllPrefNames(Context context) {
@@ -102,7 +102,7 @@ public final class SettingsBackupHelper {
                 for (File f : files) {
                     if (f == null || !f.isFile()) continue;
                     String fileName = f.getName();
-                    if (!fileName.endsWith(".xml")) continue;
+                    if (!fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".xml")) continue;
                     String prefName = fileName.substring(0, fileName.length() - 4);
                     if (!isExcludedPrefFile(prefName)) {
                         names.add(prefName);

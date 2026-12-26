@@ -10,6 +10,12 @@ apply from: rootProject.file('gradle/optional-codecs.gradle')
 def mpR8Optimize = providers.gradleProperty('mp.r8Optimize')
         .map { it.toBoolean() }
         .getOrElse(false)
+def mpArm64Only = providers.gradleProperty('mp.arm64Only')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+def mpCcache = providers.gradleProperty('mp.ccache')
+        .map { it.toBoolean() }
+        .getOrElse(false)
 
 android {
     compileSdk 37
@@ -39,6 +45,9 @@ android {
             cmake {
                 arguments "-DMP_ZSTD_PREBUILT_ARM64=${file("src/main/jniLibs/arm64-v8a/libmp_zstd.so").exists() ? 'ON' : 'OFF'}",
                           "-DMP_AAPT2_PREBUILT_ARM64=${file("src/main/jniLibs/arm64-v8a/libmp_aapt2_jni.so").exists() ? 'ON' : 'OFF'}"
+                if (mpCcache) {
+                    arguments "-DCMAKE_C_COMPILER_LAUNCHER=ccache"
+                }
             }
         }
     }
@@ -202,6 +211,10 @@ abstract class BuildMpioNativeTask extends DefaultTask {
     @PathSensitive(PathSensitivity.RELATIVE)
     abstract RegularFileProperty getBuildScript()
 
+    @Input
+    @org.gradle.api.tasks.Optional
+    abstract ListProperty<String> getTargetAbis()
+
     @OutputDirectory
     abstract DirectoryProperty getOutputDir()
 
@@ -211,9 +224,12 @@ abstract class BuildMpioNativeTask extends DefaultTask {
     @TaskAction
     void buildMpio() {
         def pyExe = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT).contains("win") ? "python" : "python3"
+        def cmd = [pyExe, buildScript.get().asFile.absolutePath,
+                   "--out-dir", outputDir.get().asFile.absolutePath]
+        def abis = targetAbis.getOrElse([])
+        abis.each { abi -> cmd.addAll(["--abi", abi]) }
         execOperations.exec { spec ->
-            spec.commandLine(pyExe, buildScript.get().asFile.absolutePath,
-                    "--out-dir", outputDir.get().asFile.absolutePath)
+            spec.commandLine(cmd)
         }
     }
 }
@@ -237,6 +253,9 @@ androidComponents {
         def mpioTask = tasks.register("buildMpioNative${capName}", BuildMpioNativeTask) { task ->
             task.sourceFile.set(layout.projectDirectory.file("src/main/cpp/mpio/mpio.c"))
             task.buildScript.set(rootProject.layout.projectDirectory.file("tools/build-mpio.py"))
+            if (mpArm64Only) {
+                task.targetAbis.set(['arm64-v8a'])
+            }
         }
         variant.sources.jniLibs?.addGeneratedSourceDirectory(mpioTask, { task -> task.outputDir })
 

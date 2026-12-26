@@ -364,7 +364,7 @@ public class FunctionDetailActivity extends BaseActivity {
         subtitleView.setTextColor(onSurfaceVariant);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         subtitleView.setSingleLine(true);
-        subtitleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        subtitleView.setEllipsize(TextUtils.TruncateAt.START);
         subtitleView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AppFont.applyTo(subtitleView);
@@ -1708,7 +1708,7 @@ public class FunctionDetailActivity extends BaseActivity {
         left.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         left.setTextColor(active ? 0xFF4DD0E1 : 0xFF9FB0C0);
         left.setSingleLine(true);
-        left.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        left.setEllipsize(TextUtils.TruncateAt.START);
         left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         bar.addView(left);
 
@@ -3124,7 +3124,7 @@ public class FunctionDetailActivity extends BaseActivity {
         subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subTv.setTextColor(onSurfaceVariant);
         subTv.setSingleLine(true);
-        subTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        subTv.setEllipsize(TextUtils.TruncateAt.START);
         AppFont.applyTo(subTv);
 
         titleBlock.addView(titleTv);

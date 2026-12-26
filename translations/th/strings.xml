@@ -2991,35 +2991,7 @@ androidx/
     <string name="fileopener_error">ข้อผิดพลาด: %1$s</string>
     <string name="split_install_unsupported">Android เวอร์ชันนี้ไม่รองรับการติดตั้ง APK แบบแยกส่วน :(</string>
     <string name="split_install_hint">คุณสามารถลองรวม APK แล้วติดตั้งได้</string>
-    <string name="arm64_elf_not_found">ไม่พบไฟล์ ELF: %1$s</string>
-    <string name="arm64_patch_mode_enabled">เปิดใช้งานโหมดแพทช์ (แตะแถวเพื่อแก้ไขไบต์)</string>
-    <string name="arm64_patch_mode_disabled">ปิดใช้งานโหมดแพทช์แล้ว</string>
-    <string name="arm64_disasm_error">ข้อผิดพลาดในการแยกชิ้นส่วน: %1$s</string>
-    <string name="arm64_load_more_error">โหลดข้อผิดพลาดเพิ่มเติม: %1$s</string>
-    <string name="arm64_invalid_hex_number">เลขฐานสิบหกไม่ถูกต้อง</string>
-    <string name="arm64_target_out_of_bounds">ออฟเซ็ตเป้าหมายอยู่นอกขอบเขต: 0x%1$s</string>
-    <string name="arm64_back_to">&lt;- กลับไปที่ 0x%1$s</string>
-    <string name="arm64_jumped_to">กระโดดไปที่ 0x%1$08X (บรรทัด %2$d)</string>
-    <string name="arm64_jumped_to_name">ข้ามไปที่: %1$s</string>
-    <string name="arm64_invalid_hex_bytes">ไบต์ฐานสิบหกไม่ถูกต้อง! ต้องเป็น %1$d อักขระ</string>
-    <string name="arm64_exported_to_download">ส่งออกแล้ว: %1$s ที่จะดาวน์โหลด</string>
     <string name="arm64_export_failed">การส่งออกล้มเหลว: %1$s</string>
-    <string name="arm64_patch_applied">ใช้โปรแกรมแก้ไข: %1$s</string>
-    <string name="arm64_reverted_original">กลับคืนสู่สภาพเดิมแล้ว</string>
-    <string name="arm64_no_pending_patches">ไม่มีแพทช์ที่รอดำเนินการเพื่อตรวจสอบ</string>
-    <string name="arm64_all_reverted">แพตช์ทั้งหมดกลับคืนแล้ว</string>
-    <string name="arm64_discarded_patches">ทิ้งแพตช์ทั้งหมดแล้ว</string>
-    <string name="arm64_patches_saved">บันทึก %1$d แพตช์สำเร็จแล้ว!</string>
-    <string name="arm64_copied_text">คัดลอกแล้ว: %1$s</string>
-    <string name="arm64_patched_bytes">แก้ไข %1$d ไบต์ที่ 0x%2$s</string>
-    <string name="arm64_no_patches_undo">ไม่มีแพตช์ให้เลิกทำ</string>
-    <string name="arm64_patch_reverted_at">คืนค่าแพตช์ที่ 0x%1$s</string>
-    <string name="arm64_invalid_offset">ออฟเซ็ตไม่ถูกต้อง: %1$s</string>
-    <string name="arm64_patch_mode_on">โหมดแพทช์: เปิด</string>
-    <string name="arm64_patch_mode_off">โหมดแพทช์: ปิด</string>
-    <string name="arm64_copied_analysis">คัดลอกการวิเคราะห์ไปยังคลิปบอร์ดแล้ว</string>
-    <string name="arm64_match_found_line">พบรายการที่ตรงกันที่บรรทัด %1$d</string>
-    <string name="arm64_no_match_found">ไม่พบรายการที่ตรงกันสำหรับ: %1$s</string>
     <string name="copy">คัดลอก</string>
     <string name="archive_integrity_title">ความสมบูรณ์ของการเก็บถาวร</string>
     <string name="archive_integrity_testing">กำลังตรวจสอบ %1$s...</string>
@@ -3610,7 +3582,6 @@ androidx/
     <string name="shell_stop_confirm">กระบวนการยังคงทำงานอยู่ หยุดมันเหรอ?</string>
     <string name="icon_tap_toggles_selection">แตะไอคอนไฟล์เพื่อเลือก/ยกเลิกการเลือก (แตะชื่อเพื่อเปิด)</string>
     <string name="dex_editor">โปรแกรมแก้ไข DEX</string>
-    <string name="arm64_disassembler">เครื่องถอดประกอบ ARM64</string>
     <string name="boot_image_inspector">ตัวตรวจสอบอิมเมจสำหรับบูต</string>
     <string name="boot_repacked_successfully">อิมเมจสำหรับบูตถูกบรรจุใหม่และอัปเดตเรียบร้อยแล้ว!</string>
     <string name="customize_open_with">เปิดตามออเดอร์.</string>
@@ -3850,7 +3821,6 @@ androidx/
     <string name="lp_action_minimize">ย่อหน้าต่างให้เล็กสุดเป็นกระบวนการย่อเล็กสุด</string>
     <string name="lp_target_save">ปุ่มบันทึก</string>
     <string name="lp_action_save_copy">บันทึกสำเนาลงในโฟลเดอร์ที่เลือก</string>
-    <string name="lp_action_review_patches">ตรวจสอบไบนารีแพตช์ / diff ที่รอดำเนินการ (เมื่อมองเห็นได้)</string>
     <string name="lp_target_translate_selection">ปุ่มแปล (แถบเลือกข้อความ)</string>
     <string name="lp_action_translate_options">เลือกเครื่องมือแปลและภาษาเป้าหมาย</string>
     <string name="lp_target_class_header">ชื่อชั้นเรียน / ส่วนหัวของลิ้นชัก</string>
@@ -3867,8 +3837,6 @@ androidx/
     <string name="lp_action_hex_select">เริ่มการเลือกช่วงไบต์และเปิดเมนูการกระทำของไบต์</string>
     <string name="lp_target_export_compare">ส่งออกผลการเปรียบเทียบ (ในเมนู ⋮)</string>
     <string name="lp_action_export_saf">ส่งออกการเปรียบเทียบผ่านตัวเลือกไฟล์ระบบ (SAF)</string>
-    <string name="lp_target_elf_rows">ฟังก์ชัน / สตริง / แถวเลขฐานสิบหก</string>
-    <string name="lp_action_elf_rows">คัดลอกค่าหรือเปิดเมนูการตรวจสอบ/แพตช์แถว</string>
     <string name="lp_target_compare_dex_row">คลาส/แถวแพ็คเกจ</string>
     <string name="lp_action_compare_dex_copy">คัดลอกชื่อคลาสหรือแพ็คเกจแบบเต็ม</string>
     <string name="lp_target_logcat_row">แถวรายการบันทึก</string>
@@ -4761,4 +4729,8 @@ androidx/
         <item quantity="one">เลือก %1$d ไฟล์แล้ว</item>
         <item quantity="other">เลือก %1$d ไฟล์แล้ว</item>
     </plurals>
+    <string name="menu_edit_tip_title">วิธีใหม่ในการแก้ไขเมนู</string>
+    <string name="menu_edit_tip_message">• แตะรายการใดก็ได้ (หรือหัวข้อหมวดในแถบด้านข้าง) เพื่อซ่อนหรือแสดง\n• กดค้างและลากจากจุดใดก็ได้เพื่อจัดลำดับใหม่\n• นำไอคอนรูปตาและที่จับลากออกเพื่อเพิ่มพื้นที่ให้ข้อความ และสามารถเปิดใช้ \"ฟอนต์เล็กลงในปุ่มแคบ\" ได้ที่ การตั้งค่า → รูปลักษณ์</string>
+    <string name="menu_edit_tip_got_it">เข้าใจแล้ว</string>
+    <string name="menu_edit_tip_dont_show">ไม่ต้องแสดงอีก</string>
 </resources>

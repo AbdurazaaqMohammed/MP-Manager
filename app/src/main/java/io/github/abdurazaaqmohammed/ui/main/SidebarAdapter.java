@@ -11,7 +11,6 @@ import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -261,7 +260,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     }
 
     public void hideEntry(SidebarEntry entry) {
-        if (entry == null || entry.type == EntryType.HEADER) return;
+        if (entry == null) return;
         hiddenItems.add(entryKey(entry));
         rebuild();
     }
@@ -303,9 +302,12 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         for (String section : sectionOrder) {
             if ("bookmarks".equals(section) && !showBookmarks) continue;
             if (section.startsWith(BOOKMARK_GROUP_PREFIX) && !showGroups) continue;
+            SidebarEntry headerEntry = new SidebarEntry(EntryType.HEADER, section, section,
+                    sectionTitle(section), 0, null, null);
+            boolean headerHidden = hiddenItems.contains(entryKey(headerEntry));
+            if (!organizeMode && headerHidden) continue;
             if (showHeaders) {
-                entries.add(new SidebarEntry(EntryType.HEADER, section, section,
-                        sectionTitle(section), 0, null, null));
+                entries.add(headerEntry);
                 if (Boolean.TRUE.equals(collapsed.get(section))) continue;
             }
             if ("storage".equals(section)) {
@@ -846,14 +848,13 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         int type = holder.viewType;
         if (type == 0) {
             holder.itemView.setElevation(0f);
+            boolean headerHidden = isHidden(entry);
+            holder.itemView.setAlpha(headerHidden ? 0.6f : 1f);
+            holder.headerTitle.setAlpha(headerHidden ? 0.45f : 1f);
             MarqueeTextHelper.setTextPreservingMarquee(holder.headerTitle, entry.label, marqueeActive);
-            holder.headerDragHandle.setVisibility(organizeMode ? View.VISIBLE : View.GONE);
-            holder.headerDragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                    callbacks.onEntryDragHandleTouched(entry, holder);
-                }
-                return true;
-            });
+            holder.headerDragHandle.setVisibility(View.GONE);
+            holder.headerDragHandle.setOnTouchListener(null);
+            holder.headerToggle.setVisibility(organizeMode ? View.GONE : View.VISIBLE);
             boolean groupCollapsed = Boolean.TRUE.equals(this.collapsed.get(entry.section));
             Drawable d = ResourcesCompat.getDrawable(context.getResources(),
                     groupCollapsed ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px, null);
@@ -870,9 +871,9 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
                 holder.headerToggle.setAlpha(0.45f);
                 holder.headerToggle.setScaleX(0.88f);
                 holder.headerToggle.setScaleY(0.88f);
-                holder.headerToggle.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180L).start();
+                holder.headerToggle.animate().alpha(headerHidden ? 0.45f : 1f).scaleX(1f).scaleY(1f).setDuration(180L).start();
             } else {
-                holder.headerToggle.setAlpha(1f);
+                holder.headerToggle.setAlpha(headerHidden ? 0.45f : 1f);
                 holder.headerToggle.setScaleX(1f);
                 holder.headerToggle.setScaleY(1f);
             }
@@ -952,19 +953,10 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         view.setAlpha(hidden ? 0.7f : 1f);
         view.setTranslationY(0f);
         view.setElevation(0f);
-        holder.optionDragHandle.setVisibility(organizeMode && entry.type != EntryType.STORAGE
-                && !isBuiltinBookmark(entry) ? View.VISIBLE : View.GONE);
-        holder.optionHideButton.setVisibility(organizeMode && entry.type != EntryType.STORAGE ? View.VISIBLE : View.GONE);
-        holder.optionHideButton.setContentDescription(context.getString(hidden ? R.string.restore_sidebar_item : R.string.hide));
-        holder.optionHideButton.setOnClickListener(v -> {
-            if (callbacks != null) callbacks.onEntryHideRequested(entry);
-        });
-        holder.optionDragHandle.setOnTouchListener((v, event) -> {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && callbacks != null) {
-                callbacks.onEntryDragHandleTouched(entry, holder);
-            }
-            return true;
-        });
+        holder.optionDragHandle.setVisibility(View.GONE);
+        holder.optionDragHandle.setOnTouchListener(null);
+        holder.optionHideButton.setVisibility(View.GONE);
+        holder.optionHideButton.setOnClickListener(null);
         if (!useFileArt) {
             TypedValue value = new TypedValue();
             Resources.Theme theme = context.getTheme();

@@ -10,6 +10,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.method.TransformationMethod;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 
@@ -17,6 +18,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.text.TextDirectionHeuristicsCompat;
+import androidx.core.widget.TextViewCompat;
+
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
 /**
  * Single-line text view with custom horizontal marquee scrolling at 45 dp/s (+50% over
@@ -47,6 +51,8 @@ public class MarqueeTextView extends AppCompatTextView {
     private long lastFrameTimeMs;
     // Reduced-motion / touch-exploration gate (§8.58): refreshed on attach.
     private boolean motionSuppressed;
+    private boolean tightAutoSize;
+    private float baseTextSizePx = -1f;
 
     @Nullable
     private CharSequence cachedMeasuredText;
@@ -101,13 +107,62 @@ public class MarqueeTextView extends AppCompatTextView {
 
     public void configureForMarquee() {
         float density = getResources().getDisplayMetrics().density;
-        setSingleLine(true);
-        setMaxLines(1);
+        if (baseTextSizePx <= 0f) {
+            baseTextSizePx = getTextSize();
+        }
         setEllipsize(TextUtils.TruncateAt.END);
-        setHorizontalFadingEdgeEnabled(true);
         setFadingEdgeLength(Math.round(FADING_EDGE_DP * density));
         // Never activate native TextView$Marquee alongside custom scrolling.
         setSelected(false);
+        if (UiPrefs.smallerFontInTightButtons(getContext())) {
+            refreshTightButtonMode();
+        } else {
+            setSingleLine(true);
+            setMaxLines(1);
+            setHorizontalFadingEdgeEnabled(true);
+            refreshTightButtonMode();
+        }
+    }
+
+    /**
+     * When "Smaller font in tight buttons" is enabled, stops marquee scrolling,
+     * disables horizontal scrolling (required for Android auto-size to measure
+     * against the real view width), and auto-sizes down to 8sp on one line.
+     */
+    private void refreshTightButtonMode() {
+        boolean smaller = UiPrefs.smallerFontInTightButtons(getContext());
+        if (smaller) {
+            if (!tightAutoSize) {
+                if (baseTextSizePx <= 0f) baseTextSizePx = getTextSize();
+                tightAutoSize = true;
+                stopAndReset();
+                setHorizontalFadingEdgeEnabled(false);
+                // setSingleLine(true) enables horizontallyScrolling, which makes
+                // TextView auto-size measure against VERY_WIDE instead of view width.
+                setSingleLine(false);
+                setHorizontallyScrolling(false);
+                setMaxLines(1);
+                setEllipsize(TextUtils.TruncateAt.END);
+                int maxPx = Math.round(baseTextSizePx);
+                int minPx = Math.max(1, Math.round(TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_SP, 8f, getResources().getDisplayMetrics())));
+                if (maxPx > minPx) {
+                    TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                            this, minPx, maxPx, 1, TypedValue.COMPLEX_UNIT_PX);
+                }
+            }
+        } else if (tightAutoSize) {
+            tightAutoSize = false;
+            TextViewCompat.setAutoSizeTextTypeWithDefaults(
+                    this, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
+            if (baseTextSizePx > 0f) {
+                super.setTextSize(TypedValue.COMPLEX_UNIT_PX, baseTextSizePx);
+            }
+            setSingleLine(true);
+            setMaxLines(1);
+            setEllipsize(TextUtils.TruncateAt.END);
+            setHorizontalFadingEdgeEnabled(true);
+        }
     }
 
     public void setMaxCycles(int maxCycles) {
@@ -128,6 +183,7 @@ public class MarqueeTextView extends AppCompatTextView {
         this.marqueeActive = active;
         if (active) {
             motionSuppressed = computeMotionSuppressed(getContext());
+            refreshTightButtonMode();
             resetScroll();
             scheduleStartIfNeeded();
             invalidate();
@@ -147,6 +203,7 @@ public class MarqueeTextView extends AppCompatTextView {
     private boolean canScrollNow() {
         return marqueeActive
                 && !motionSuppressed
+                && !tightAutoSize
                 && completedCycles < maxCycles
                 && isAttachedToWindow()
                 && getWindowVisibility() == VISIBLE
@@ -213,7 +270,9 @@ public class MarqueeTextView extends AppCompatTextView {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         motionSuppressed = computeMotionSuppressed(getContext());
-        if (marqueeActive && getWindowVisibility() == VISIBLE && getVisibility() == VISIBLE) {
+        refreshTightButtonMode();
+        if (marqueeActive && !tightAutoSize
+                && getWindowVisibility() == VISIBLE && getVisibility() == VISIBLE) {
             scheduleStartIfNeeded();
         }
     }
@@ -298,7 +357,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected float getLeftFadingEdgeStrength() {
-        if (!marqueeActive || completedCycles >= maxCycles || !needsScroll()) {
+        if (!marqueeActive || tightAutoSize || completedCycles >= maxCycles || !needsScroll()) {
             return 0f;
         }
         boolean rtl = isTextRtl(getDisplayText());
@@ -307,7 +366,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected float getRightFadingEdgeStrength() {
-        if (!marqueeActive || completedCycles >= maxCycles || !needsScroll()) {
+        if (!marqueeActive || tightAutoSize || completedCycles >= maxCycles || !needsScroll()) {
             return 0f;
         }
         boolean rtl = isTextRtl(getDisplayText());
@@ -316,7 +375,7 @@ public class MarqueeTextView extends AppCompatTextView {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (!marqueeActive || motionSuppressed || completedCycles >= maxCycles || !needsScroll()) {
+        if (!marqueeActive || motionSuppressed || tightAutoSize || completedCycles >= maxCycles || !needsScroll()) {
             super.onDraw(canvas);
             return;
         }

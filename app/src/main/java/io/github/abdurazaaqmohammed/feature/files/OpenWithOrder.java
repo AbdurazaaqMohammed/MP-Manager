@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -32,6 +31,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller;
 
@@ -58,7 +58,6 @@ public final class OpenWithOrder {
     public static final String BUILTIN_ARSC = "arsc";
     public static final String BUILTIN_XML = "xml";
     public static final String BUILTIN_SQLITE = "sqlite";
-    public static final String BUILTIN_ARM64 = "arm64";
     public static final String BUILTIN_NATIVE_RE = "native_re";
     public static final String BUILTIN_SO_EDITOR = "so_editor";
     public static final String BUILTIN_BOOT = "boot";
@@ -121,7 +120,6 @@ public final class OpenWithOrder {
             new Option(BUILTIN_ARSC, R.string.arsc_functions, R.drawable.apk_document_24px),
             new Option(BUILTIN_XML, R.string.xml_functions, R.drawable.code_24px),
             new Option(BUILTIN_SQLITE, R.string.sqlite_viewer, R.drawable.ic_disk_drive_24px),
-            new Option(BUILTIN_ARM64, R.string.arm64_disassembler, R.drawable.code_24px),
             new Option(BUILTIN_NATIVE_RE, R.string.native_re_open, R.drawable.ic_inspect),
             new Option(BUILTIN_SO_EDITOR, R.string.so_editor_open, R.drawable.code_24px),
             new Option(BUILTIN_BOOT, R.string.boot_image_inspector, R.drawable.ic_disk_drive_24px),
@@ -301,6 +299,7 @@ public final class OpenWithOrder {
             DisplayMetrics dm = context.getResources().getDisplayMetrics();
             window.setLayout((int) (dm.widthPixels * 0.95f), (int) (dm.heightPixels * 0.8f));
         }
+        MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_OPEN_WITH);
     }
 
     private static final class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {
@@ -347,11 +346,14 @@ public final class OpenWithOrder {
             holder.text.setAlpha(isHidden ? 0.45f : 1f);
             holder.itemView.setAlpha(isHidden ? 0.6f : 1f);
 
-            holder.hideButton.setVisibility(View.VISIBLE);
-            holder.hideButton.setImageResource(isHidden ? R.drawable.visibility_off_24px : R.drawable.ic_eye_mt);
-            holder.hideButton.setContentDescription(context.getString(
-                    isHidden ? R.string.restore_sidebar_item : R.string.hide));
-            holder.hideButton.setOnClickListener(v -> {
+            holder.hideButton.setVisibility(View.GONE);
+            holder.hideButton.setOnClickListener(null);
+            holder.dragHandle.setVisibility(View.GONE);
+            holder.dragHandle.setOnTouchListener(null);
+            String labelText = context.getString(opt.labelRes);
+            holder.itemView.setContentDescription(context.getString(
+                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + labelText);
+            holder.itemView.setOnClickListener(v -> {
                 int pos = holder.getBindingAdapterPosition();
                 if (pos < 0) return;
                 Option cur = items.get(pos);
@@ -359,14 +361,6 @@ public final class OpenWithOrder {
                 else hidden.add(cur.id);
                 saveHiddenIds(context, hidden);
                 notifyItemChanged(pos);
-            });
-
-            holder.dragHandle.setVisibility(View.VISIBLE);
-            holder.dragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN && touchHelper != null) {
-                    touchHelper.startDrag(holder);
-                }
-                return false;
             });
         }
 

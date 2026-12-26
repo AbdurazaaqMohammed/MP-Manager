@@ -55,7 +55,7 @@ Activities pre-move) — all ratcheted for the gateway flip.
 | `re/dex` | 10 | DexTools, jadx loader/decompile helpers, DexCompareEngine, DexBrowser*, control-flow cleaner |
 | `re/bytecode` | 6 | BytecodeViewerActivity + the Class-edit family (access/method/annotation editors, ClassTextActions) |
 | `re/jasm` | 11 | ClassFileParser/ClassAssembler, bytecode disassembler, jasm method parser/writer |
-| `re/arm64` | 14 | Arm64DisassemblerActivity + ELF32 support (incl. tests) |
+| `re/arm64` | 16 | Shared ARM64/ARM32 engine & ELF32 support (14 main + 2 tests; legacy UI removed in favor of `SOEditorActivity`) |
 | `re/apk` | 70 + 4 sub-packages | Arsc editor family, Jiagu unpack/dump, dex tool engines, signing trio, Il2Cpp dumper, `frida/`, `loginjection/`, `deepopt/`, `privacy/` |
 | `re/compare` | 9 | CompareDex/Axml/Hex/Text screens + dialogs, ElfComparer |
 | `re/diff` | 9 | Hex/Axml diff engines + text-source abstraction |
