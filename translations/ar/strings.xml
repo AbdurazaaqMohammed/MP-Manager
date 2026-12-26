@@ -4781,4 +4781,7 @@
     <string name="markdown_preview">معاينة Markdown</string>
     <string name="markdown_preview_desc">عرض العناوين والجداول والروابط والصور بتنسيق واضح</string>
     <string name="markdown_edit_desc">فتح في محرر النصوص لتعديل المحتوى</string>
+    <string name="add_storage">إضافة تخزين</string>
+    <string name="storage_grant_access_hint">انقر لمنح إذن الوصول إلى المجلد</string>
+    <string name="storage_documents_backed">يفتح عبر إذن المستندات</string>
 </resources>

@@ -4502,4 +4502,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="markdown_preview">Preview Markdown</string>
     <string name="markdown_preview_desc">View formatted headings, tables, links, and images</string>
     <string name="markdown_edit_desc">Open in the text editor to make changes</string>
+    <string name="add_storage">Add storage</string>
+    <string name="storage_grant_access_hint">Tap to grant folder access</string>
+    <string name="storage_documents_backed">Opens with Documents access</string>
 </resources>

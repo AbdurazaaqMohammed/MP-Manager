@@ -77,6 +77,8 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
 
         void onHeaderToggle(SidebarEntry entry);
 
+        default void onStorageHeaderLongPressed(View view) {}
+
         void onEntryStorageLongPressed(SidebarEntry entry, View view);
 
         void onEntryLongPressed(SidebarEntry entry, View view);
@@ -865,6 +867,14 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             ((View) holder.headerToggle.getParent()).setOnClickListener(v -> {
                 if (callbacks != null) callbacks.onHeaderToggle(entry);
             });
+            if ("storage".equals(entry.section) && !organizeMode && callbacks != null) {
+                holder.itemView.setOnLongClickListener(v -> {
+                    callbacks.onStorageHeaderLongPressed(v);
+                    return true;
+                });
+            } else {
+                holder.itemView.setOnLongClickListener(null);
+            }
             holder.headerToggle.animate().cancel();
             holder.headerToggle.setRotation(0f);
             if (entry.section.equals(animateToggleSection)) {

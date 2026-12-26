@@ -4577,4 +4577,7 @@ Layout Inspector
     <string name="menu_edit_tip_message">• 点按任意项（或侧边栏中的分组标题）即可隐藏或显示。\n• 在任意位置长按并拖动即可重新排序。\n• 已移除眼睛和拖动图标以留出更多文字空间。也可以在 设置 → 外观 中开启“紧凑按钮使用较小字体”。</string>
     <string name="menu_edit_tip_got_it">知道了</string>
     <string name="menu_edit_tip_dont_show">不再提示</string>
+    <string name="add_storage">添加存储位置</string>
+    <string name="storage_grant_access_hint">点按以授予文件夹访问权限</string>
+    <string name="storage_documents_backed">通过“文档”访问权限打开</string>
 </resources>
