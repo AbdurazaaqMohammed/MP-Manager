@@ -74,7 +74,7 @@ import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
+import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
