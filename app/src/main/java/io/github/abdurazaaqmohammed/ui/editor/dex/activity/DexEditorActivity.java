@@ -77,6 +77,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
@@ -199,6 +200,10 @@ public class DexEditorActivity extends BaseActivity {
     // --- Constants and Static State ---
     private static final long DOUBLE_PRESS_INTERVAL = 2000;
     private DexEditorSession session;
+
+    public EditorSession obtainEditorSession(String documentKey, String initialText) {
+        return session.obtainEditorSession(documentKey, initialText);
+    }
     private EditorViewState retainedView;
     public volatile ClassTree classTree;
     public boolean isChanged;

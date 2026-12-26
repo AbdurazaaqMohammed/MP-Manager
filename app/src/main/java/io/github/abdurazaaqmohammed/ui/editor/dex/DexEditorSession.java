@@ -12,6 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
+import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -26,6 +30,33 @@ public class DexEditorSession extends ViewModel {
     private volatile boolean closed;
     private volatile boolean finishedCleanly;
     private volatile boolean parked;
+
+    private final java.util.Map<String, EditorSessionImpl> editorSessions = new java.util.HashMap<>();
+
+    public synchronized EditorSession obtainEditorSession(String documentKey, String initialText) {
+        EditorSessionImpl s = editorSessions.get(documentKey);
+        if (s == null) {
+            EditorDocumentImpl doc = new EditorDocumentImpl(
+                    new DocumentId("dex:" + documentKey), initialText);
+            s = new EditorSessionImpl(doc);
+            editorSessions.put(documentKey, s);
+        }
+        return s;
+    }
+
+    public synchronized EditorSession existingEditorSession(String documentKey) {
+        return editorSessions.get(documentKey);
+    }
+
+    public synchronized void closeEditorSession(String documentKey) {
+        EditorSessionImpl s = editorSessions.remove(documentKey);
+        if (s != null) s.close();
+    }
+
+    public synchronized void closeAllEditorSessions() {
+        for (EditorSessionImpl s : editorSessions.values()) s.close();
+        editorSessions.clear();
+    }
 
     public synchronized void initialize(Context context, Intent intent, Bundle state) throws IOException {
         if (workspace != null) return;

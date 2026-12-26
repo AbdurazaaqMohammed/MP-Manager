@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -1331,6 +1332,43 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public CodeEditor getEditor() { return editor; }
+
+    // Wiring scaffold. Lane U1 owns the real binding implementation.
+    private EditorSession businessSession;
+
+    public void bindEditorSession(EditorSession session) {
+        this.businessSession = session;
+    }
+
+    public EditorSession editorSession() {
+        return businessSession;
+    }
+
+    public boolean undoFromBusiness() {
+        return businessSession != null && businessSession.undo();
+    }
+
+    public boolean redoFromBusiness() {
+        return businessSession != null && businessSession.redo();
+    }
+
+    public boolean canUndoFromBusiness() {
+        return businessSession != null && businessSession.canUndo();
+    }
+
+    public boolean canRedoFromBusiness() {
+        return businessSession != null && businessSession.canRedo();
+    }
+
+    public boolean isBusinessDirty() {
+        return businessSession != null && businessSession.document().isDirty();
+    }
+
+    public void projectFromDocument() {
+        if (businessSession == null || editor == null) return;
+        editor.setText(businessSession.document().snapshot().region(0,
+                businessSession.document().snapshot().length()));
+    }
 
     /** Result-launcher bridge for external editor plugins (see TextActionWindow). */
     private void launchExternalEditor(Intent intent) {
