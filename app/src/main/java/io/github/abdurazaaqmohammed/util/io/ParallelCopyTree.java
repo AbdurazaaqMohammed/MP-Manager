@@ -313,19 +313,25 @@ public final class ParallelCopyTree {
             long id = nextId.getAndIncrement();
             ActiveFile candidate = new ActiveFile(id, src, dst, size, src.getAbsolutePath());
             synchronized (callbackLock) {
-                active.put(id, candidate);
-                if (supportsPinned) {
-                    delegate.onFileCounted(src, dst);
+                if (!supportsPinned) {
+                    // Legacy listeners expect one onFile and onFileSize pair per
+                    // file, the same as the sequential copy path.
+                    delegate.onFile(src, dst);
+                    delegate.onFileSize(size);
+                    return id;
                 }
+                active.put(id, candidate);
+                delegate.onFileCounted(src, dst);
                 if (pinned == null || isHigherPriority(candidate, pinned)) {
                     pinned = candidate;
-                    emitPinnedLocked(candidate);
+                    delegate.onPinnedFile(candidate.src, candidate.dst, candidate.size);
                 }
             }
             return id;
         }
 
         void onFileFinish(long id) {
+            if (!supportsPinned) return;
             synchronized (callbackLock) {
                 ActiveFile removed = active.remove(id);
                 if (removed == null || pinned == null || pinned.id != id) {
@@ -339,7 +345,7 @@ public final class ParallelCopyTree {
                 }
                 pinned = next;
                 if (next != null) {
-                    emitPinnedLocked(next);
+                    delegate.onPinnedFile(next.src, next.dst, next.size);
                 }
             }
         }
@@ -389,15 +395,6 @@ public final class ParallelCopyTree {
                     return delegate.control();
                 }
             };
-        }
-
-        private void emitPinnedLocked(ActiveFile entry) {
-            if (supportsPinned) {
-                delegate.onPinnedFile(entry.src, entry.dst, entry.size);
-            } else {
-                delegate.onFile(entry.src, entry.dst);
-                delegate.onFileSize(entry.size);
-            }
         }
 
         private static boolean isHigherPriority(ActiveFile candidate, ActiveFile current) {

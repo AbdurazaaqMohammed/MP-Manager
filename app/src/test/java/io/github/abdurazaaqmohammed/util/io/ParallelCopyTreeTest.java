@@ -186,14 +186,20 @@ public class ParallelCopyTreeTest {
         List<Long> shownSizes = new ArrayList<>();
         AtomicLong totalBytes = new AtomicLong();
 
-        FileUtils.TransferListener plain = new FileUtils.TransferListener() {
+        FileUtils.TransferListener pinned = new FileUtils.TransferListener() {
             @Override
             public void onFile(File source, File destination) {
-                shownNames.add(source.getName());
+                fail("onFile should not be used when supportsPinnedProgress() is true");
             }
 
             @Override
-            public void onFileSize(long size) {
+            public boolean supportsPinnedProgress() {
+                return true;
+            }
+
+            @Override
+            public void onPinnedFile(File source, File destination, long size) {
+                shownNames.add(source.getName());
                 shownSizes.add(size);
             }
 
@@ -203,7 +209,7 @@ public class ParallelCopyTreeTest {
             }
         };
 
-        ParallelCopyTree.PinnedProgressTracker tracker = new ParallelCopyTree.PinnedProgressTracker(plain);
+        ParallelCopyTree.PinnedProgressTracker tracker = new ParallelCopyTree.PinnedProgressTracker(pinned);
         long idSmall = tracker.onFileStart(new File("/d/small.bin"), new File("/o/small.bin"), 1_000L);
         long idMedB = tracker.onFileStart(new File("/d/b_med.bin"), new File("/o/b_med.bin"), 4_000L);
         // Larger file with alphabetically smaller name replaces current pin.
@@ -276,5 +282,48 @@ public class ParallelCopyTreeTest {
                     Files.readAllBytes(new File(src, "file_" + i + ".dat").toPath()),
                     Files.readAllBytes(new File(dst, "file_" + i + ".dat").toPath()));
         }
+    }
+
+    @Test(timeout = 15_000)
+    public void legacyListenerStillGetsOneOnFileCallbackPerFileInParallelTree() throws IOException {
+        File src = tmp.newFolder("legacy_src");
+        File dst = new File(tmp.getRoot(), "legacy_dst");
+        int count = 0;
+        long expectedBytes = 0L;
+        for (int d = 0; d < 3; d++) {
+            File sub = new File(src, "dir_" + d);
+            assertTrue(sub.mkdirs());
+            for (int f = 0; f < 10; f++) {
+                byte[] data = ("legacy-" + d + "-" + f).getBytes(StandardCharsets.UTF_8);
+                Files.write(new File(sub, "f_" + f + ".txt").toPath(), data);
+                count++;
+                expectedBytes += data.length;
+            }
+        }
+        assertTrue(!ParallelCopyTree.isSmallFlatDir(src));
+
+        AtomicInteger onFileCount = new AtomicInteger();
+        AtomicInteger onFileSizeCount = new AtomicInteger();
+        AtomicLong bytes = new AtomicLong();
+        FileUtils.copyFolder(src, dst, new FileUtils.TransferListener() {
+            @Override
+            public void onFile(File source, File destination) {
+                onFileCount.incrementAndGet();
+            }
+
+            @Override
+            public void onFileSize(long totalBytes) {
+                onFileSizeCount.incrementAndGet();
+            }
+
+            @Override
+            public void onBytes(long n) {
+                bytes.addAndGet(n);
+            }
+        });
+
+        assertEquals(count, onFileCount.get());
+        assertEquals(count, onFileSizeCount.get());
+        assertEquals(expectedBytes, bytes.get());
     }
 }
