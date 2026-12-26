@@ -77,6 +77,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
@@ -2249,6 +2250,25 @@ public class DexEditorActivity extends BaseActivity {
             smaliMethodsFieldsStringsFragment.show(getSupportFragmentManager(), "navigation");
         }
         smaliMethodsFieldsStringsFragment.updateUi(tempSmaliPath, title, lineNo, dexVersion);
+    }
+
+    /** Shows navigation from the authoritative business document snapshot. */
+    public void showSmaliNavigationForClass(String className, String title, int lineNo) {
+        int index = findTabIndex(className, 0);
+        UnifiedEditorFragment fragment = index >= 0 ? getFragmentAtIndex(index) : null;
+        EditorSession editorSession = fragment != null ? fragment.editorSession() : null;
+        if (editorSession == null) {
+            Notify_MT.Notify(this, getString(R.string.error), "Editor session not available", getString(R.string.close));
+            return;
+        }
+        DocumentSnapshot snapshot = editorSession.document().snapshot();
+        if (smaliMethodsFieldsStringsFragment == null) {
+            smaliMethodsFieldsStringsFragment = new SmaliMethodFieldListFragment();
+        }
+        if (!smaliMethodsFieldsStringsFragment.isAdded()) {
+            smaliMethodsFieldsStringsFragment.show(getSupportFragmentManager(), "navigation");
+        }
+        smaliMethodsFieldsStringsFragment.updateUi(snapshot, title, lineNo, dexVersion);
     }
 
     public void goTo(String text, String currentClassName) {

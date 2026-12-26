@@ -161,6 +161,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private final Runnable loadDataRunnable = new LoadDataRunnable();
     private int loadGeneration;
     private Future<?> loadTask;
+    private DocumentSnapshot navigationSnapshot;
 
     // Update the UI with the smali file path, class name, editor line number, and dex version
     public void updateUi(String smaliFilePath, String className, int editorLineNumber, int dexVersion) {
@@ -174,6 +175,12 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             // Refresh data if already showing
             new LoadDataRunnable().run();
         }
+    }
+
+    /** Updates navigation from one authoritative document snapshot. */
+    public void updateUi(DocumentSnapshot snapshot, String className, int editorLineNumber, int dexVersion) {
+        this.navigationSnapshot = snapshot;
+        updateUi("", className, editorLineNumber, dexVersion);
     }
 
     @NonNull
