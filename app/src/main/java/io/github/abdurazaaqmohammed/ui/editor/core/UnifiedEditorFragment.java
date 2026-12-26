@@ -83,8 +83,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import org.eclipse.tm4e.core.registry.IGrammarSource;
 import org.eclipse.tm4e.core.registry.IThemeSource;
 
-import java.io.BufferedWriter;
-import java.io.FileWriter;
 import java.io.InputStreamReader;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -137,7 +135,6 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.CustomAutoComplete;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliLabelDialog;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import androidx.activity.result.ActivityResultLauncher;
@@ -306,7 +303,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private PackageManager packageManager;
     private String savedFont = "normal";
     private SmaliCursorUtils.MethodInfo currentMethodInfo;
-    private String tempSmaliPath;
 
     private static boolean tmRegistered = false;
     private static volatile String[] cachedInstructions;
@@ -429,9 +425,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public void updateClassInfo(String newClassName, String newTitle) {
         this.className = newClassName != null ? newClassName : "";
         this.title = newTitle != null ? newTitle : "";
-        if (getContext() != null) {
-            tempSmaliPath = getContext().getFilesDir() + "/tmp_" + this.className.hashCode() + ".smali";
-        }
         if (getArguments() != null) {
             getArguments().putString("className", this.className);
             getArguments().putString("title", this.title);
@@ -451,7 +444,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             type = getArguments().getInt("type", TYPE_TEXT);
         }
         isSmali = (type == TYPE_SMALI);
-        tempSmaliPath = requireContext().getFilesDir() + "/tmp_" + className.hashCode() + ".smali";
     }
 
     @Nullable
@@ -3526,42 +3518,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public void showMethodFieldList() {
         if (!isSmali) return;
         AppExecutors.mainHandler().post(() -> {
-            try {
-                // Snapshot on the UI thread, but write the (potentially large) temp file on a
-                // worker: the navigator reads it back on its own thread, so a UI-thread write
-                // only stalls the main thread here.
-                final String content = editor.getText().toString();
-                final int cursorLine = editor.getCursor().getLeftLine();
-                AppExecutors.io().execute(() -> {
-                    try {
-                        saveSmaliCodeToFile(content, tempSmaliPath, null);
-                    } catch (final Exception e) {
-                        AppExecutors.mainHandler().post(() -> {
-                            if (getContext() != null)
-                                Notify_MT.Notify(getContext(), getString(R.string.error), e.toString(), getString(R.string.close));
-                        });
-                        return;
-                    }
-                    AppExecutors.mainHandler().post(() -> {
-                        if (getActivity() instanceof DexEditorActivity)
-                            ((DexEditorActivity) getActivity()).showSmaliNavigation(tempSmaliPath, title, cursorLine);
-                    });
-                });
-            } catch (Exception e) {
-                if (getContext() != null)
-                    Notify_MT.Notify(getContext(), getString(R.string.error), e.toString(), getString(R.string.close));
-            }
+            if (getActivity() instanceof DexEditorActivity activity)
+                activity.showSmaliNavigationForClass(className, title, editor.getCursor().getLeftLine());
         });
     }
-
-    private void saveSmaliCodeToFile(String content, String filePath, FileSaveCallback callback) throws Exception {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath))) {
-            writer.write(content);
-        }
-        if (callback != null) callback.onFileSaved(filePath);
-    }
-
-    private interface FileSaveCallback { void onFileSaved(String filePath); }
 
     public void extractMethodFieldInfo(final String target) {
         if (!isSmali) return;
