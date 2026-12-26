@@ -21,6 +21,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ public class PagedAsyncSaveStateInstrumentedTest {
         assertEquals("Dirty after edit", true, booleanField(activity, "dirty"));
 
         // Save-state must not block on disk IO, but the write lands async.
-        instrumentation.runOnMainSync(() -> first.onSaveInstanceState(new Bundle()));
+        instrumentation.runOnMainSync(() -> invokeSaveInstanceState(first, new Bundle()));
         File page0 = new File(new File(sessionDir, "pages"), "p0");
         long deadline = SystemClock.uptimeMillis() + 15_000;
         String landed = "";
@@ -152,6 +153,19 @@ public class PagedAsyncSaveStateInstrumentedTest {
             return text == null ? "" : text.toString();
         } catch (Exception e) {
             throw new AssertionError("reflective editor text failed", e);
+        }
+    }
+
+    // onSaveInstanceState is protected in PagedTextEditorActivity; invoke it
+    // reflectively to trigger the async dirty-page commit from this package.
+    private static void invokeSaveInstanceState(PagedTextEditorActivity activity, Bundle outState) {
+        try {
+            Method method = activity.getClass()
+                    .getDeclaredMethod("onSaveInstanceState", Bundle.class);
+            method.setAccessible(true);
+            method.invoke(activity, outState);
+        } catch (Exception e) {
+            throw new AssertionError("reflective save-state failed", e);
         }
     }
 
