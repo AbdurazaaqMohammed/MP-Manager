@@ -350,21 +350,21 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.mcp.McpServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.files.network.SftpServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity"
             android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.lan.LanTransferActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false" />
         <activity

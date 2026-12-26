@@ -18,6 +18,7 @@ import androidx.core.app.NotificationCompat;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

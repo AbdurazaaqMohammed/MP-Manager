@@ -21,7 +21,7 @@ public final class NetworkProfile {
     public String privateKeyName = "";
     /** Pinned SSH host key for SFTP, in OpenSSH form (for example {@code SHA256:...}); empty until first use. */
     public String hostKeyFingerprint = "";
-    transient String previousName;
+    transient public String previousName;
 
     public String pinId() { return protocol + ":" + name; }
     public String storageIdentity() { return canonicalAddress() + "\u0000" + username + "\u0000" + domain; }
@@ -70,7 +70,7 @@ public final class NetworkProfile {
      * Accepts the OpenSSH {@code SHA256:base64} (padding optional) and the legacy
      * {@code MD5:aa:bb:...} forms, returning an unpadded SHA-256 or lowercase MD5 value.
      */
-    static String fingerprintOf(String raw) {
+    public static String fingerprintOf(String raw) {
         String value = raw == null ? "" : raw.trim();
         if (value.isEmpty()) return "";
         if (value.startsWith("SHA256:")) {

@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.feature.files.FtpController;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity;
 
 /**
  * Message-only dialog trio (Wave C/A): the multi-select help dialog and the

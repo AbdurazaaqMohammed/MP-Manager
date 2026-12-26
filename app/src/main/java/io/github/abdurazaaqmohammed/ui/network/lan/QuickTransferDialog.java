@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.lan;
+package io.github.abdurazaaqmohammed.ui.network.lan;
 
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +28,9 @@ import java.util.Set;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferClient;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;

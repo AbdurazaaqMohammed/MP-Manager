@@ -103,7 +103,7 @@ import io.github.abdurazaaqmohammed.feature.files.FileEncryptionDialog;
 import io.github.abdurazaaqmohammed.feature.files.FileEncryptionTool;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsActions;
 import io.github.abdurazaaqmohammed.feature.files.FileToolsDialog;
-import io.github.abdurazaaqmohammed.feature.lan.QuickTransferDialog;
+import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
