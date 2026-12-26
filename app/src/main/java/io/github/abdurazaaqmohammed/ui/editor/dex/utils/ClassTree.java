@@ -608,13 +608,7 @@ public class ClassTree {
                 file.delete();
             }
 
-            Gson gson = new GsonBuilder().create();
-            // Convert HashSet to List for JSON
-            Map<String, List<String>> toSave = new HashMap<>();
-            for (Entry<String, HashSet<String>> entry : deletedClassJson.entrySet()) {
-                toSave.put(entry.getKey(), new ArrayList<>(entry.getValue()));
-            }
-            String json = gson.toJson(toSave);
+            String json = deletedClassesJson();
             FileWriter writer = new FileWriter(DELETED_CLASSES_JSON);
             writer.write(json);
             writer.close();
@@ -1393,18 +1387,29 @@ public class ClassTree {
         }
     }
 
+    /** In-memory result of one dex compilation: interned state plus the serialized bytes. */
+    private static final class DexCompilation {
+        final Map<String, ClassDef> assembledDefs;
+        final byte[] buffer;
+        final int size;
+
+        DexCompilation(Map<String, ClassDef> assembledDefs, byte[] buffer, int size) {
+            this.assembledDefs = assembledDefs;
+            this.buffer = buffer;
+            this.size = size;
+        }
+    }
+
     /**
-     * Compiles one dex and writes it - to the real file (foreground) or to a session autosave
-     * file (background). The compile body is unchanged from the original saveAllDexFiles loop;
-     * only the write target and the post-processing guard are new.
-     *
-     * @param genSnapshot the dex's generation when this pass decided to save it
+     * Assembles and interns one dex and serializes it into memory. Shared by the
+     * legacy write path and {@link #compileDexImage}; never touches the file system
+     * or the live class state.
      */
-    private void compileAndWriteDex(String fileName, List<String> classNames,
-                                    DexSaveProgress dexSaveProgress, boolean background,
-                                    long genSnapshot, ExecutorService executor, int numThreads,
-                                    Opcodes opcodes, int finalTargetDexVersion,
-                                    boolean forceCompileAll) throws Exception {
+    private DexCompilation compileDexToBytes(String fileName, List<String> classNames,
+                                             DexSaveProgress dexSaveProgress,
+                                             ExecutorService executor, int numThreads,
+                                             Opcodes opcodes, int finalTargetDexVersion,
+                                             boolean forceCompileAll) throws Exception {
         int classCount = classNames.size();
         AtomicInteger processed = new AtomicInteger(0);
         final Exception[] threadException = {null};
@@ -1522,33 +1527,6 @@ public class ClassTree {
             throw threadException[0];
         }
 
-        // Post the assembled definitions back into the live state. A background pass must not
-        // post if the dex changed while it was compiling - that would overwrite a newer in-memory
-        // edit with the older bytes it compiled from. The generation check under editLock makes
-        // "still current" and "post" atomic with respect to new edits. A foreground pass posts
-        // unconditionally, exactly as it always did.
-        if (!background || dexGen(fileName).get() == genSnapshot) {
-            synchronized (editLock) {
-                if (background && dexGen(fileName).get() != genSnapshot) {
-                    // Lost the race between the check and the lock: leave the state alone.
-                } else if (!assembledDefs.isEmpty()) {
-                    classMap.putAll(assembledDefs);
-                    for (Map.Entry<String, ClassDef> e : assembledDefs.entrySet()) {
-                        String typeKey = e.getKey();
-                        String rawType = "L" + typeKey + ";";
-                        Integer index = classDefIndex.get(rawType);
-                        if (index != null) {
-                            classDefList.set(index, e.getValue());
-                        }
-                        String pending = pendingSmaliMap.remove(typeKey);
-                        if (pending != null) {
-                            pureSmaliCache.put(typeKey, SmaliHelper.stripSmaliHeader(pending));
-                        }
-                    }
-                }
-            }
-        }
-
         dexSaveProgress.onMessage("Writing file...");
 
         // Size the scratch buffer from the original dex when we know it, and otherwise
@@ -1584,10 +1562,55 @@ public class ClassTree {
             size = memoryDataStore.getSize();
         }
 
+        return new DexCompilation(assembledDefs, buf, size);
+    }
+
+    /**
+     * Compiles one dex and writes it - to the real file (foreground) or to a session autosave
+     * file (background). The compile body is unchanged from the original saveAllDexFiles loop;
+     * only the write target and the post-processing guard are new.
+     *
+     * @param genSnapshot the dex's generation when this pass decided to save it
+     */
+    private void compileAndWriteDex(String fileName, List<String> classNames,
+                                    DexSaveProgress dexSaveProgress, boolean background,
+                                    long genSnapshot, ExecutorService executor, int numThreads,
+                                    Opcodes opcodes, int finalTargetDexVersion,
+                                    boolean forceCompileAll) throws Exception {
+        DexCompilation compiled = compileDexToBytes(fileName, classNames, dexSaveProgress,
+                executor, numThreads, opcodes, finalTargetDexVersion, forceCompileAll);
+
+        // Post the assembled definitions back into the live state. A background pass must not
+        // post if the dex changed while it was compiling - that would overwrite a newer in-memory
+        // edit with the older bytes it compiled from. The generation check under editLock makes
+        // "still current" and "post" atomic with respect to new edits. A foreground pass posts
+        // unconditionally, exactly as it always did.
+        if (!background || dexGen(fileName).get() == genSnapshot) {
+            synchronized (editLock) {
+                if (background && dexGen(fileName).get() != genSnapshot) {
+                    // Lost the race between the check and the lock: leave the state alone.
+                } else if (!compiled.assembledDefs.isEmpty()) {
+                    classMap.putAll(compiled.assembledDefs);
+                    for (Map.Entry<String, ClassDef> e : compiled.assembledDefs.entrySet()) {
+                        String typeKey = e.getKey();
+                        String rawType = "L" + typeKey + ";";
+                        Integer index = classDefIndex.get(rawType);
+                        if (index != null) {
+                            classDefList.set(index, e.getValue());
+                        }
+                        String pending = pendingSmaliMap.remove(typeKey);
+                        if (pending != null) {
+                            pureSmaliCache.put(typeKey, SmaliHelper.stripSmaliHeader(pending));
+                        }
+                    }
+                }
+            }
+        }
+
         if (background) {
             File target = new File(autoSaveDir(), fileName);
             try (FileOutputStream out = new FileOutputStream(target)) {
-                out.write(buf, 0, size);
+                out.write(compiled.buffer, 0, compiled.size);
                 out.flush();
             }
             if (dexGen(fileName).get() == genSnapshot) {
@@ -1599,9 +1622,70 @@ public class ClassTree {
             return;
         }
 
-        commitDexBytes(fileName, buf, size);
+        commitDexBytes(fileName, compiled.buffer, compiled.size);
         persistedGenerations.put(fileName, dexGen(fileName).get());
         autosavedDexes.remove(fileName);
+    }
+
+    // =====================================================================
+    // Save seams for the data/editor/dex adapter (DexImageCompiler wiring).
+    // They expose compile and sidecar state without writing anything; the
+    // repository owns the atomic file replace.
+    // =====================================================================
+
+    /** Current compile generation of one dex. Capture this to build a DexImageSnapshot. */
+    public long dexGeneration(String fileName) {
+        AtomicLong generation = dexGenerations.get(fileName);
+        return generation == null ? 0L : generation.get();
+    }
+
+    /**
+     * Compiles one dex into memory for a snapshot commit. The returned bytes are
+     * exactly the state identified by {@code generationSnapshot}. When the live
+     * generation has moved on, this throws instead of returning bytes that belong
+     * to a different generation than the snapshot claims. It does not post
+     * assembled state back into the live model and does not write any file.
+     */
+    public byte[] compileDexImage(String fileName, long generationSnapshot) throws Exception {
+        List<String> classNames = dexClassMap.get(fileName);
+        if (classNames == null) {
+            throw new IllegalArgumentException("Unknown dex file: " + fileName);
+        }
+
+        int targetDexVersion = this.dexVersion;
+        if (!compilationOptions.dexVersion.equals("Keep the same")) {
+            try {
+                targetDexVersion = Integer.parseInt(compilationOptions.dexVersion);
+            } catch (Exception ignored) {}
+        }
+        final Opcodes opcodes = Opcodes.forDexVersion(targetDexVersion);
+        boolean forceCompileAll = compilationOptions.removeAllDebug || compilationOptions.removeDebugSource ||
+                                 compilationOptions.removeDebugLine || compilationOptions.removeDebugParam ||
+                                 compilationOptions.removeDebugPrologue || compilationOptions.removeDebugLocal ||
+                                 !compilationOptions.dexVersion.equals("Keep the same");
+        int numThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
+        ExecutorService executor = AppExecutors.fixedWorkerPool(numThreads);
+        try {
+            DexCompilation compiled = compileDexToBytes(fileName, classNames, SILENT_PROGRESS,
+                    executor, numThreads, opcodes, targetDexVersion, forceCompileAll);
+            long live = dexGen(fileName).get();
+            if (live != generationSnapshot) {
+                throw new Exception("Dex generation changed for " + fileName
+                        + ": snapshot=" + generationSnapshot + " live=" + live);
+            }
+            return Arrays.copyOf(compiled.buffer, compiled.size);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    /** Deleted-classes sidecar content, exactly as {@link #saveDeletedClasses()} writes it. */
+    public String deletedClassesJson() {
+        Map<String, List<String>> toSave = new HashMap<>();
+        for (Entry<String, HashSet<String>> entry : deletedClassJson.entrySet()) {
+            toSave.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+        }
+        return new GsonBuilder().create().toJson(toSave);
     }
 
     public List<TreeNode> buildFullTree() {
