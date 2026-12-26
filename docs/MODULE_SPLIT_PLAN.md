@@ -104,51 +104,33 @@ suite runs. A focused instrumented class runs on the emulator. The moved
 surface gets a manual smoke test. Record the evidence in that plan's latest
 checkpoint when UI moved.
 
-## 5. Code-state review, 2026-12-22
+## 5. Code-state review, 2026-12-26
 
-All numbers below come from commands run on this checkout on 2026-12-22.
-No Gradle extraction has started. This section records design-review
-findings and updates the sequence in §4. §4 governs general sequencing; §5
-governs the re-sequenced order at the end.
+All numbers below come from the machine gate
+(`ArchRulesTest`, exact `source -> target` pairs), re-measured on this
+checkout on 2026-12-26. Doc-quoted counts older than 2026-12-26 are stale.
+The gate is the source of truth. No Gradle extraction has started. §4
+governs general sequencing; §5 governs the re-sequenced order at the end.
 
 ### F1. Enforcement gap in ArchRulesTest Rule 2
 
-Rule 2 in `ArchRulesTest` forbids `re/` imports of `ui.main`,
-`feature.files`, `ui.viewer` and `feature.system`. The file lives at
-`app/src/test/java/io/github/abdurazaaqmohammed/arch/ArchRulesTest.java`.
-Rule 2 does not forbid `feature.apk`. The split plan divides
-`feature/apk` in half, so this gap matters.
+RESOLVED 2026-12-26. Rule 2 now bans `feature.apk`. The gate scans inline
+fully qualified names and string constants. Ratchet entries are exact pairs;
+a pair with no live violation fails as stale.
 
-Measured 2026-12-22. `re/` files hold 12 import lines of
-`io.github.abdurazaaqmohammed.feature.apk.*`. Seven lines import
-`feature.apk.nativelib` (ElfParser, InstructionDecoder) from 7 files in 5
-`re/` packages. Five lines are rider classes: DocumentsProviderInjector,
-ApkInstallAnalysis, ApkEditorSwitcher, ApkPermissionAnalyzer,
-FlutterToolsDialog. Separate count: `re/` files hold 12 import lines of
-`io.github.abdurazaaqmohammed.ui.main.*` across 9 files. These edges are
-legal today. They become compile errors on extraction day.
+### F2. Shared infrastructure: `nativelib` — RESOLVED 2026-12-26
 
-Fix: extend Rule 2 with `feature.apk` and seed the allow-list honestly.
-
-### F2. Shared infrastructure misplaced in feature/apk/nativelib
-
-`feature/apk/nativelib` holds ElfParser and InstructionDecoder. Consumers:
-`re/` (7 files in 5 packages), `feature/files/FileOpener.java`, and
-`mcp/McpNativeTools.java`. The grep count is 11 hits. The count includes the
-two nativelib files themselves.
-Both classes import only `java.*`. A test exists
-(`app/src/test/java/io/github/abdurazaaqmohammed/feature/apk/nativelib/ElfParserTest.java`).
-
-Decision recorded: this is shared low-layer infrastructure, not a
-file-manager asset. Extract it first, candidate `:libs/native-lib`. It is
-small, tested, and has clean downward dependencies. Use it as the rehearsal
-for Gradle extraction.
+`ElfParser` and `InstructionDecoder` moved to the shared top-level package
+`nativelib/` on 2026-12-26. The old `feature/apk/nativelib` tree is deleted.
+16 consumers re-pointed. `re.api` imports no `feature.*` type.
+The Gradle-module rehearsal (`:libs/native-lib`) stays a W6 option.
 
 ### F3. Graduation gate for :feature-re-tools
 
 A `:feature-re-tools` extraction PR must not start until the
-`feature.apk`-edge ratchet reaches zero. The ratchet is Rule 2 extended with
-`feature.apk` (see F1). The Rule 2 `ui.main` ratchet must reach zero too.
+`feature.apk`-edge ratchet reaches zero. The Rule 2 ratchet held 31 pairs on
+2026-12-26 and now holds 9. The 9 survivors are the W3 riders and the two
+`DexTools` edges.
 
 ### F4. ApkInfoDialogs has no owning slice
 
@@ -184,9 +166,11 @@ the privilege layer. `com/luoye/dpt` serves jiagu unpack (`re/apk`).
 The new order is plan-only. It replaces the sequence above for extraction
 start. No extraction starts from this document.
 
-0. Extend `ArchRulesTest` Rule 2 with `feature.apk`. Ratchet the measured
-   edges from ~24 to zero.
-1. Extract `:libs/native-lib` as the Gradle rehearsal.
+0. ✅ Extend `ArchRulesTest` Rule 2 with `feature.apk`. The ratchet fell
+   from 31 pairs to 9 on 2026-12-26.
+1. ✅ Move the parsers to the shared `nativelib/` package. Java reserves
+   `native`, so the package is `nativelib`, not `native`. The physical
+   `:libs/native-lib` extraction stays optional (W6).
 2. Split ApkInfoDialogs.
 3. Resolve the `feature/apk` family by family. The Aapt2 family needs an
    ownership decision: file-management half vs re half.

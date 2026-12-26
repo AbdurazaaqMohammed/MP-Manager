@@ -12,7 +12,7 @@ UI relocation during domain moves obeys the freeze rule. See the
 [UI consistency plan](UI_THEME_CONSISTENCY_PLAN.md) ("Module split
 interaction"). See also AGENTS.md §4.12.
 
-Updated: 2026-12-22.
+Updated: 2026-12-26.
 
 ## Why
 
@@ -101,40 +101,42 @@ names the batch that resolves it: a relocation or a gateway flip. The entry
 dies in that batch's commit. The gate runs on the existing PR CI
 workflow — the boundary is enforced by machines, not review vigilance.
 
-Current ratchet state (2026-12-22 re-scan): `RULE1_ALLOWED` records 39
-entries. They cover the retained apk file-management half, the
-shell/util/data/mcp consumers of relocated classes, and the composition root.
-`RULE2_ALLOWED` records 10 entries: the DexTools renderer import, the compare
-picker's FileIconSpec read, and eight apk-family screens. The eight screens
-still reach the host shell for signature/install/arsc/frida/privacy flows.
+Current ratchet state (2026-12-26 re-scan): the gate records exact
+`source -> target` pairs. `RULE1_ALLOWED` holds 94 pairs across 42 files.
+`RULE2_ALLOWED` holds 9 pairs across 8 files. The new counts are not
+comparable with the 2026-12-22 numbers. The scanner now also reads inline
+fully qualified names and string constants. Every pair names its resolving
+batch. A pair with no live violation fails as stale.
 
-A source-import scan on this checkout measures 35 outside files importing re
-internals other than `re.api`. The raw grep matches 41 files; 6 of them import
-only `re.api.*` and stay legal. The scan measures 12 `re/` → `ui.main` import
-lines across 9 files, all covered by `RULE2_ALLOWED`. It measures 12
-`re/` → `feature.apk` import lines across 12 files. Rule 2 does not forbid
-`feature.apk`. The gate does not see these edges.
+The 2026-12-26 waves pruned 22 resolved pairs. `re/` holds one real
+`ui.main` edge: `ApkSignatureTools` → `SignatureKeyDialog` (W3/D3). The
+`DexTools` renderer edge remains. `re.api` imports no `feature.*` type. The
+parser classes live in the shared `nativelib/` package.
 
-### Re-scan 2026-12-22
+### Re-scan 2026-12-26
 
-The 2026-12-22 re-scan found a Rule 2 coverage gap. Rule 2 does not list
-`feature.apk`. Twelve `re/` → `feature.apk` import lines escape the gate.
+The 2026-12-22 gap is closed. Rule 2 now bans `feature.apk`. The gate scans
+inline fully qualified names and string constants.
 
-`feature/apk/nativelib` supplies `ElfParser` and `InstructionDecoder`. Seven
-of the twelve lines import these two classes. re/ consumers sit in
-`disasm`, `compare`, `ui`, `arm64` and `elf`. The files domain and mcp also
-consume the package. This spread makes it shared infrastructure. It awaits a
-home.
+The parser classes moved to the shared `nativelib/` package on 2026-12-26.
+All 14 production consumers and 2 test consumers re-pointed. The old
+`feature/apk/nativelib` tree is deleted. No manifest, layout or reflection
+reference remains.
 
-The remaining five lines ride on rider classes: `DocumentsProviderInjector`,
-`ApkInstallAnalysis`, `ApkEditorSwitcher`, `ApkPermissionAnalyzer`,
-`FlutterToolsDialog`. `FlutterToolsDialog` is imported by `DefaultReGateway`.
+The 2026-12-26 waves also moved `FileIconSpec`, `MyDrawerLayout` and
+`UIHelper` to `ui/common` and inverted the five `MainActivity` dialogs to
+`ReHost`. `re/` → `ui.main` measures one real edge:
+`ApkSignatureTools` → `SignatureKeyDialog`. That edge waits for the W3/D3
+dialog split.
 
-An audit checked every `RULE1_ALLOWED` path against the source tree. 35 of
-39 entries match live imports. Two entries are retired in waiting:
-`SystemImageEngine`, `SystemImageMountManager`. They no longer reference re
-internals. `App.java` and `DexEditorActivity` use fully qualified re
-references. The import scan does not see those.
+The remaining Rule 2 pairs are the W3 riders and the two `DexTools` edges.
+The W3 riders are `ApkEditorSwitcher`, `ApkInstallAnalysis`,
+`ApkPermissionAnalyzer`, `DocumentsProviderInjector`, and `FlutterToolsDialog`
+in `DefaultReGateway`.
+
+An audit checked every `RULE1_ALLOWED` pair against the source tree on
+2026-12-26. The gate fails on any pair with no live violation, so the list
+stays honest by construction.
 
 The remediation plan and the resequenced order live in
 [`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) §5, "Code-state review,

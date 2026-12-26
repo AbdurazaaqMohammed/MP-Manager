@@ -3,7 +3,8 @@
 Persistent recovery reference for every active ticket. Update this file at the end
 of every work session and after every shipped stage.
 
-Last updated: 2026-12-09 (T1–T3 and T5 shipped; T6 core stages shipped, PR #165).
+Last updated: 2026-12-26. Decoupling batch 1 shipped in the work tree.
+All CI-equivalent checks green.
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
 Fork remote: `fork`
 
@@ -133,7 +134,35 @@ git push fork <branch>
 `ANDROID_HOME=C:\Users\WALTON\AppData\Local\Android\Sdk`. Never commit the
 untracked items listed in §4.
 
-## 7. Resume checklist
+## 8. Decoupling batch 1 — shipped 2026-12-26 (uncommitted in work tree)
+
+Scope: package-level decoupling only. No Gradle modules, no build variants,
+no behavior changes.
+
+- **Gate** (`ArchRulesTest`, 497 lines). Ratchet entries are exact
+  `source -> target` pairs. Stale entries fail. The scanner reads imports,
+  inline FQNs and string constants. Rule 2 bans `feature.apk`.
+  Frozen at 94 Rule-1 pairs / 42 files, 31 Rule-2 pairs. 22 pairs pruned as
+  waves landed. Now 94/9.
+- **Upward edges cleared.** BatchRenameNaturalSorter + BatchTextReplaceEngine
+  moved to `util/io`. FolderPins + MinimizedEditors use class-name constants
+  (with `shortcut:` comments). PrivilegedInstaller uses `SignatureMismatchProbe`.
+  `App.java` registers the probe. Remaining upward edge: `RenameUtil` →
+  `re.apk.SignWrapper`. The gateway needs a `signApk` align+sign method first.
+- **nativelib shared move.** `ElfParser`, `InstructionDecoder` and their test
+  moved to the top-level `nativelib/` package. Java reserves `native`.
+  16 consumers re-pointed. `re.api` now imports no `feature.*` type.
+- **D6 + ReHost inversion.** `FileIconSpec` and `UIHelper` moved to
+  `ui/common/util`. `MyDrawerLayout` moved to `ui/common/views`.
+  Five re/ dialogs take `ReHost`. ReHost gained `refreshAllPanes()` and
+  `rss()` as defaults. `re/` → `ui.main` = 1 edge (SignatureKeyDialog, W3/D3).
+- Evidence. `./gradlew test` exit 0. `:app:testFullDebugUnitTest` ran 2363
+  tests with 0 failures. `assembleFullDebug` and `assembleLiteDebug` exit 0.
+  mpio C tests pass 3/3. ste100 OK on the touched docs.
+- Known drift fix: `TextActionWindowThemeTest` source path updated after the
+  UIHelper move. Plan docs now point at `nativelib`, not `native/`.
+
+## 9. Resume checklist
 
 1. Read this file top to bottom.
 2. `git status --short` + `git log --oneline -5` on the current branch.
