@@ -39,7 +39,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -52,6 +51,19 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class DeadManWarningDialog {
 
     private DeadManWarningDialog() {
+    }
+
+    /** Opens the protected-rules reference dialog. The feature side wires
+     *  this once so this dialog stays free of feature imports. */
+    public interface RuleDialogOpener {
+        void open(@NonNull Activity activity);
+    }
+
+    private static volatile RuleDialogOpener sRuleDialogOpener;
+
+    /** Wires the rules-dialog opener; null clears it. */
+    public static void setRuleDialogOpener(@Nullable RuleDialogOpener opener) {
+        sRuleDialogOpener = opener;
     }
 
     /**
@@ -388,7 +400,10 @@ public final class DeadManWarningDialog {
         dialog.setOnShowListener(dlg -> confirmation.runOnUi(() -> {
             Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
             if (neutral != null) {
-                neutral.setOnClickListener(v -> DeadManProtectedRulesDialog.show(activity));
+                neutral.setOnClickListener(v -> {
+                    RuleDialogOpener opener = sRuleDialogOpener;
+                    if (opener != null) opener.open(activity);
+                });
             }
             Button pos = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             if (pos == null) { dialog.dismiss(); return; }

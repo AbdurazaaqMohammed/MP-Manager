@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
 import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
+import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.feature.system.LogcatService;
 import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
@@ -61,6 +62,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -69,8 +71,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
+import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
@@ -229,6 +233,18 @@ import modder.hub.dexeditor.views.FastScrollerRecyclerView;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
+
+    static {
+        // One-time host wiring: ui.common stays free of feature/ui.main
+        // imports, so the shell injects the small host actions here, before
+        // any BaseActivity.onCreate can reach ThemeRegistry.applySaved.
+        ThemeRegistry.setLauncherIconApplier(LauncherIcons::sync);
+        UIHelper.setSignSettingsOpener(SignatureKeyDialog::show);
+        UIHelper.setSettingsOpener(activity -> {
+            if (activity instanceof MainActivity main) main.showSettingsDialog();
+        });
+        DeadManWarningDialog.setRuleDialogOpener(DeadManProtectedRulesDialog::show);
+    }
 
     private static WeakReference<MainActivity> CURRENT = new WeakReference<>(null);
 

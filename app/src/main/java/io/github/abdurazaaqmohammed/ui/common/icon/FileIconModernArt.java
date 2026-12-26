@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.icon;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import android.content.Context;

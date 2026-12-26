@@ -24,7 +24,11 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpInfoExpand;
+import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
+import io.github.abdurazaaqmohammed.ui.common.theme.ExternalSettingLauncher;
+import io.github.abdurazaaqmohammed.ui.common.theme.LauncherIconChoices;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -38,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.main.SignatureKeyDialog;
@@ -123,10 +128,6 @@ import rikka.shizuku.Shizuku;
 
 public class SettingsController {
 
-    public interface ExternalSettingLauncher {
-        void launch(Intent intent, Consumer<ActivityResult> callback);
-    }
-
     /**
      * Minimal lookup surface for the settings UI. The sections live on
      * separate ViewPager2 pages, so the controller looks views up through
@@ -158,6 +159,17 @@ public class SettingsController {
 
     private void refreshTheme() {
         ThemeRegistry.reload(activity);
+    }
+
+    /** Theme-editor launcher row: exposes the bundled alias choices without
+     *  letting ui.common depend on ui.main. */
+    private static LauncherIconChoices themeEditorLauncherIcons() {
+        LauncherIcons.Choice[] choices = LauncherIcons.choices();
+        List<LauncherIconChoices.Entry> entries = new ArrayList<>(choices.length);
+        for (LauncherIcons.Choice choice : choices) {
+            entries.add(new LauncherIconChoices.Entry(choice.id, choice.labelRes));
+        }
+        return () -> entries;
     }
 
     private void updateInstalledThemeButton(TextView valueView, ThemePacks.Snapshot pack) {
@@ -369,8 +381,8 @@ public class SettingsController {
 
         View myThemes = settingsDialog.findViewById(R.id.myThemesButton);
         if (myThemes != null) myThemes.setOnClickListener(v ->
-                io.github.abdurazaaqmohammed.ui.common.theme.ThemeEditorDialog.show(
-                        activity, externalSettingLauncher, () -> {
+                ThemeEditorDialog.show(
+                        activity, externalSettingLauncher, themeEditorLauncherIcons(), () -> {
                             ThemePacks.Snapshot selectedPack = ThemePacks.active(activity);
                             themeButtons.setSelectionRequired(selectedPack == null);
                             if (selectedPack != null) themeButtons.clearChecked();
@@ -2139,7 +2151,7 @@ public class SettingsController {
                                 : UiPrefs.ICON_STYLE_CLASSIC);
                 if (chosen.equals(UiPrefs.fileIconStyle(activity))) return;
                 UiPrefs.setFileIconStyle(activity, chosen);
-                io.github.abdurazaaqmohammed.ui.main.FileIconArt.clearCache();
+                FileIconArt.clearCache();
                 Haptics.perform(group, Haptics.Event.SELECTION);
                 pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(
                         activity, sampleName, false, 0));

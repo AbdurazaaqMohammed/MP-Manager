@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.views;
 
 import android.content.Context;
 import android.graphics.Canvas;

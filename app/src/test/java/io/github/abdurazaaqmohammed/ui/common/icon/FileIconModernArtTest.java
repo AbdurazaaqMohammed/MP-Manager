@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.common.icon;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
