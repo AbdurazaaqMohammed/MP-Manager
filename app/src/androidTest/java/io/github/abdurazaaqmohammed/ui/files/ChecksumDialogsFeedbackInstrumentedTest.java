@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import static org.junit.Assert.assertTrue;
 
