@@ -71,6 +71,7 @@ Follow these steps for a dialog:
 
 NOTE: Builder-context construction keeps the applied theme.
 NOTE: Activity-context construction can lose the applied theme.
+NOTE: DialogScrollView shows a persistent scrollbar and a vertical fading edge only when content overflows.
 
 ## 5. Fields and Buttons
 
