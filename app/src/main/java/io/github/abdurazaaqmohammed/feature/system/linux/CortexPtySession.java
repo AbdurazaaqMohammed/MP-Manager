@@ -5,6 +5,8 @@ import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
 import android.system.Os;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import org.cortex.terminal.pty.PtyNative;
 
 import java.io.FileDescriptor;
@@ -82,7 +84,7 @@ public final class CortexPtySession {
         this.widthPx = widthPx;
         this.heightPx = heightPx;
         this.listener = listener;
-        Thread reader = new Thread(this::readLoop, "cortex-pty");
+        AppExecutors.startDaemon("cortex-pty", this::readLoop);
         reader.start();
     }
 
