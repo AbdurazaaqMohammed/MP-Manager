@@ -94,6 +94,12 @@ public interface ReGateway {
             throws IOException;
 
     /**
+     * Discards the retained domain session of a detached minimized editor
+     * entry.
+     */
+    void discardMinimizedSession(Intent intent);
+
+    /**
      * Starts the signing-key authentication flow. The callback receives a
      * ready signing session after the user authenticates.
      */
