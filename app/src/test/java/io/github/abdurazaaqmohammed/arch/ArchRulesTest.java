@@ -578,11 +578,10 @@ public class ArchRulesTest {
                     + "(?:\\.[A-Za-z_][A-Za-z0-9_]*)?");
 
     /**
-     * D3 scope: migrated ui packages, dot form. Empty until a slice
-     * migrates. D3 expansion point: next is "ui.editor.dex" once
-     * DexEditorSession resolves its data.DexWorkspaceStore import.
+     * D3 scope: migrated ui packages, dot form. D3 expansion point:
+     * next is "ui.editor.common" once remaining slices migrate.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of();
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex");
 
     /**
      * D4 scope: feature and re packages, dot form. Empty because 18 live
