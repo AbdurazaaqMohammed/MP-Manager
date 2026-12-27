@@ -4087,19 +4087,34 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
+    private volatile ProgressManager imageProgressDialog;
+
     private void commitImages(final CompletableFuture<SaveResult> aggregate,
                               final List<String> inputPaths) {
+        // Runs on the UI thread after tab-save dialogs have finished: show the
+        // single image-phase progress dialog here so dialogs never overlap.
+        final ProgressManager pd = new ProgressManager(this, false)
+                .setOperation(R.string.processing)
+                .setText("...")
+                .setProgress(0, Math.max(1, inputPaths == null ? 1 : inputPaths.size()))
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        imageProgressDialog = pd;
         AppExecutors.io().submit(() -> {
             try {
                 if (inputPaths == null || inputPaths.isEmpty()) {
                     aggregate.complete(new DexSaveResult(SaveResult.Status.SAVED, null, 0L, 0L, "", 0L));
                     return;
                 }
+                int index = 0;
                 for (String path : inputPaths) {
-                    if (aggregate.isCancelled() || Thread.currentThread().isInterrupted()) {
+                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) {
                         aggregate.complete(new DexSaveResult(SaveResult.Status.CANCELLED, null, 0L, -1L, "", -1L));
                         return;
                     }
+                    final int step = ++index;
+                    pd.setText("Compiling " + step + "/" + inputPaths.size());
                     File originalFile = new File(path);
                     File outputRoot = originalFile.getParentFile();
                     String fileName = originalFile.getName();
@@ -4128,6 +4143,7 @@ public class DexEditorActivity extends BaseActivity {
                                 baseRevision, -1L, fileName, result.persistedGeneration()));
                         return;
                     }
+                    pd.setProgress(step, inputPaths.size());
                 }
                 aggregate.complete(new DexSaveResult(SaveResult.Status.SAVED, null, 0L, 0L, "", 0L));
             } catch (Throwable failure) {
@@ -4138,6 +4154,12 @@ public class DexEditorActivity extends BaseActivity {
                 aggregate.complete(new DexSaveResult(
                         cancelled ? SaveResult.Status.CANCELLED : SaveResult.Status.FAILED,
                         cancelled ? null : cause, 0L, -1L, "", -1L));
+            } finally {
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+                    if (imageProgressDialog == pd) imageProgressDialog = null;
+                    pd.onFinished();
+                    pd.dismiss();
+                });
             }
         });
     }
@@ -4147,20 +4169,16 @@ public class DexEditorActivity extends BaseActivity {
     private void observeAggregate(final CompletableFuture<SaveResult> aggregate) {
         if (observingAggregate == aggregate) return;
         observingAggregate = aggregate;
-        final ProgressManager alertProgress = new ProgressManager(this, false)
-                .setOperation(R.string.processing)
-                .setText("...")
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        alertProgress.onCancel(() -> aggregate.cancel(true));
-        alertProgress.setProgress(50, 100);
-        alertProgress.bindFuture(aggregate);
-
+        // Never bind or cancel the session-owned future from a dialog: dialog
+        // dismissal on rotation must not cancel an in-flight save.
         aggregate.whenComplete((result, error) ->
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                    alertProgress.onFinished();
-                    alertProgress.dismiss();
+                    ProgressManager pd = imageProgressDialog;
+                    if (pd != null) {
+                        imageProgressDialog = null;
+                        pd.onFinished();
+                        pd.dismiss();
+                    }
                     if (observingAggregate == aggregate) observingAggregate = null;
                     synchronized (session) {
                         if (session.existingSave(AGGREGATE_SAVE_KEY) != aggregate) return;
