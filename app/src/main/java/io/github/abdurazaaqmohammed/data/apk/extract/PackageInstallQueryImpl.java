@@ -233,24 +233,78 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public List<PackageDetails> loadInstalledPackages(int sortMode, Set<String> hiddenDetailIds) {
+        return loadInstalledPackages(sortMode, hiddenDetailIds, null);
+    }
+
+    @Override
+    public List<PackageDetails> loadInstalledPackages(
+            int sortMode, Set<String> hiddenDetailIds, List<PackageInfo> preloaded) {
         Set<String> hidden = hiddenDetailIds != null ? hiddenDetailIds : getHiddenDetailKeys();
         List<PackageDetails> out = new ArrayList<>();
         if (appContext == null) return out;
         PackageManager pm = appContext.getPackageManager();
-        List<PackageInfo> installed;
-        try {
-            installed = pm.getInstalledPackages(0);
-        } catch (Exception e) {
-            return out;
+        final List<PackageInfo> installed;
+        if (preloaded != null) {
+            installed = preloaded;
+        } else {
+            try {
+                installed = pm.getInstalledPackages(0);
+            } catch (Exception e) {
+                return out;
+            }
         }
-        if (installed == null) return out;
-        boolean needSize = !hidden.contains("detail:apk_size");
-        boolean needDataDir = !hidden.contains("detail:data_dir") || !hidden.contains("action:open_data_dir");
-        boolean needExtDataDir = !hidden.contains("detail:ext_data") || !hidden.contains("action:open_ext_data_dir");
-        boolean needInstaller = !hidden.contains("detail:installer")
-                || !hidden.contains("detail:initiator") || !hidden.contains("detail:origin");
+        if (installed == null || installed.isEmpty()) return out;
+        final boolean needSize = !hidden.contains("detail:apk_size");
+        final boolean needDataDir = !hidden.contains("detail:data_dir") || !hidden.contains("action:open_data_dir");
+        final boolean needExtDataDir = !hidden.contains("detail:ext_data") || !hidden.contains("action:open_ext_data_dir");
+        // Installer metadata (getInstallSourceInfo) is slow Binder IPC and never affects sort order;
+        // leave it to fillMissingPackageDetails / AppDetailsDialog so Extract opens promptly.
 
-        for (PackageInfo app : installed) {
+        final int total = installed.size();
+        final PackageDetails[] slots = new PackageDetails[total];
+        final int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
+        if (total < 32 || threads <= 1) {
+            fillPackageSlice(pm, installed, 0, total, needSize, needDataDir, needExtDataDir, slots);
+        } else {
+            java.util.concurrent.ExecutorService pool =
+                    io.github.abdurazaaqmohammed.util.misc.AppExecutors.fixedWorkerPool(threads);
+            try {
+                int chunk = (total + threads - 1) / threads;
+                List<java.util.concurrent.Future<?>> futures = new ArrayList<>(threads);
+                for (int start = 0; start < total; start += chunk) {
+                    final int s = start;
+                    final int e = Math.min(total, start + chunk);
+                    futures.add(pool.submit(() ->
+                            fillPackageSlice(pm, installed, s, e, needSize, needDataDir, needExtDataDir, slots)));
+                }
+                for (java.util.concurrent.Future<?> f : futures) {
+                    try {
+                        f.get();
+                    } catch (Exception ignored) {
+                    }
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+        }
+        for (PackageDetails d : slots) {
+            if (d != null) out.add(d);
+        }
+        sortPackages(out, sortMode);
+        return out;
+    }
+
+    private static void fillPackageSlice(
+            PackageManager pm,
+            List<PackageInfo> installed,
+            int start,
+            int end,
+            boolean needSize,
+            boolean needDataDir,
+            boolean needExtDataDir,
+            PackageDetails[] slots) {
+        for (int i = start; i < end; i++) {
+            PackageInfo app = installed.get(i);
             if (app == null || app.applicationInfo == null) continue;
             try {
                 ApplicationInfo appInfo = app.applicationInfo;
@@ -281,19 +335,19 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
                         File base = new File(appInfo.sourceDir);
                         d.baseSize = base.length();
                         d.apkDir = base.getParent();
-                        long total = d.baseSize;
+                        long totalSize = d.baseSize;
                         int splits = 0;
                         String[] splitDirs = appInfo.splitSourceDirs;
                         if (splitDirs != null) {
-                            for (String s : splitDirs) {
+                            for (String sp : splitDirs) {
                                 try {
-                                    total += new File(s).length();
+                                    totalSize += new File(sp).length();
                                     splits++;
                                 } catch (Exception ignored) {
                                 }
                             }
                         }
-                        d.totalSize = total;
+                        d.totalSize = totalSize;
                         d.splitCount = splits;
                     } catch (Exception ignored) {
                     }
@@ -315,18 +369,10 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
                     } catch (Exception ignored) {
                     }
                 }
-                if (needInstaller) {
-                    InstallSource source = readInstallSource(pm, d.packageName);
-                    d.installer = source.installer;
-                    d.installInitiator = source.initiator;
-                    d.installOrigin = source.origin;
-                }
-                out.add(d);
+                slots[i] = d;
             } catch (Exception ignored) {
             }
         }
-        sortPackages(out, sortMode);
-        return out;
     }
 
     private static void sortPackages(List<PackageDetails> list, int sortMode) {

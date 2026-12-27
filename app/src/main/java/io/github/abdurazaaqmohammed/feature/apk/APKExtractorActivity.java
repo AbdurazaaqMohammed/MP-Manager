@@ -482,8 +482,9 @@ public class APKExtractorActivity extends BaseActivity {
             try {
             PackageManager pm = getPackageManager();
             Map<String, ApplicationInfo> appInfoByPkg = new HashMap<>();
+            List<PackageInfo> installed = null;
             try {
-                List<PackageInfo> installed = pm.getInstalledPackages(0);
+                installed = pm.getInstalledPackages(0);
                 if (installed != null) {
                     for (PackageInfo pi : installed) {
                         if (pi != null && pi.packageName != null && pi.applicationInfo != null) {
@@ -496,7 +497,8 @@ public class APKExtractorActivity extends BaseActivity {
             PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
             final int mode = sortMode;
             String fmt = dateFormat;
-            List<PackageDetails> allDetails = query.loadInstalledPackages(mode, query.getHiddenDetailKeys());
+            List<PackageDetails> allDetails =
+                    query.loadInstalledPackages(mode, query.getHiddenDetailKeys(), installed);
 
             List<AppInfo> freshUser = Collections.synchronizedList(new ArrayList<>());
             List<AppInfo> freshSystem = Collections.synchronizedList(new ArrayList<>());
