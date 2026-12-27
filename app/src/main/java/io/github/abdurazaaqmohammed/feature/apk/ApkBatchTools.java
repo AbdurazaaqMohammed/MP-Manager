@@ -18,6 +18,9 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareResult;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareTools;
 import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog;
 import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
@@ -60,7 +63,7 @@ public class ApkBatchTools {
         pm.setText(context.getString(R.string.loading));
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ApkCompareUtil.Result result = ApkCompareUtil.analyze(context, f1, f2);
+                ApkCompareResult result = ServiceLocator.get().apkToolsCompare().analyzeCompare(f1, f2);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!pm.isCancelling()) showCompareResult(f1, f2, result);
@@ -81,7 +84,8 @@ public class ApkBatchTools {
         pm.bindFuture(future);
     }
 
-    private void showCompareResult(File f1, File f2, ApkCompareUtil.Result result) {
+    private void showCompareResult(File f1, File f2, ApkCompareResult result) {
+        ApkCompareTools compareTools = ServiceLocator.get().apkToolsCompare();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dlgCtx = builder.getContext();
         int pad = dp(14);
@@ -103,7 +107,7 @@ public class ApkBatchTools {
         root.addView(pairHeader);
 
         TextView tv = new TextView(dlgCtx);
-        tv.setText(result.reportText);
+        tv.setText(result.reportText());
         tv.setTextIsSelectable(true);
         tv.setTextSize(13f);
         tv.setTypeface(Typeface.MONOSPACE);
@@ -134,7 +138,7 @@ public class ApkBatchTools {
         cmpZipBtn.setOnClickListener(v -> new CompareZipDialog(context, f1, f2, f1.getName(), f2.getName()).show());
         quickActions.addView(cmpZipBtn);
 
-        if (result.hasDex1 && result.hasDex2) {
+        if (compareTools.canCompareDex(result)) {
             MaterialButton cmpDexBtn = UiButtons.create(
                     dlgCtx, R.string.compare_dex, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
             configure48dpPill(cmpDexBtn);
@@ -143,7 +147,7 @@ public class ApkBatchTools {
             quickActions.addView(cmpDexBtn);
         }
 
-        if (result.hasArsc1 && result.hasArsc2) {
+        if (compareTools.canCompareArsc(result)) {
             MaterialButton cmpArscBtn = UiButtons.create(
                     dlgCtx, R.string.compare_arsc, R.drawable.baseline_swap_horiz_24, UiButtons.Variant.TONAL);
             configure48dpPill(cmpArscBtn);
@@ -159,7 +163,7 @@ public class ApkBatchTools {
                 .setView(root)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.copy, (d, w) -> {
-                    CopyUtil.copyToClipboard(context, result.reportText);
+                    CopyUtil.copyToClipboard(context, result.reportText());
                     MpFeedback.show(context, context.getString(R.string.copied), null);
                 }));
     }

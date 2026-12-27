@@ -41,7 +41,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTarget;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -173,7 +175,7 @@ public final class ApkEditorSwitcher {
 
         if (!TextUtils.isEmpty(firstDexPath)) {
             File dexFile = new File(firstDexPath);
-            if (DexWorkspaceStore.workspaceFor(dexFile) != null) {
+            if (ServiceLocator.get().dexWorkspaceRepository().workspaceFor(dexFile) != null) {
                 return null;
             }
             File parent = dexFile.getParentFile();
@@ -366,14 +368,13 @@ public final class ApkEditorSwitcher {
             return;
         }
 
-        List<String> labels = new ArrayList<>(entries.size());
+        ApkEditorSwitchTarget switchTarget = new ApkEditorSwitchTarget(
+                target.archiveFile, target.directSiblingFile, target.dexEntryNames,
+                target.scopeKey, target.displayName);
+        List<String> labels = new ArrayList<>(ServiceLocator.get().apkToolsEditorSwitch()
+                .dexSelectionLabels(switchTarget));
         boolean[] checked = new boolean[entries.size()];
         Arrays.fill(checked, true);
-        for (int i = 0; i < entries.size(); i++) {
-            labels.add(target.archiveFile != null
-                    ? entries.get(i)
-                    : new File(entries.get(i)).getName());
-        }
 
         final boolean[] launched = new boolean[1];
         MaterialAlertDialogBuilder builder = BaseDialog.builder(arscActivity);
@@ -443,7 +444,7 @@ public final class ApkEditorSwitcher {
                     if (!f.isFile()) {
                         throw new IOException("Missing extracted DEX: " + entryName);
                     }
-                    DexWorkspaceStore.keepForResult(f);
+                    ServiceLocator.get().dexWorkspaceRepository().keepForResult(f);
                     leasedPaths.add(f.getAbsolutePath());
                 }
 
@@ -497,8 +498,9 @@ public final class ApkEditorSwitcher {
     }
 
     private static void releaseDexLeases(List<String> paths) {
+        DexWorkspaceRepository workspaceRepository = ServiceLocator.get().dexWorkspaceRepository();
         for (String p : paths) {
-            DexWorkspaceStore.finishResult(new File(p));
+            workspaceRepository.finishResult(new File(p));
         }
     }
 
