@@ -4526,7 +4526,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cortex_busy">A command is still running</string>
     <string name="cortex_rootfs_missing">Install the rootfs first</string>
     <string name="cortex_runtime_missing">Cortex runtime libraries are missing from this build</string>
-    <string name="cortex_rootfs_ready">Rootfs installed</string>
     <string name="cortex_unsupported">This device cannot run Cortex: it needs a 64-bit or 32-bit ARM CPU and Android 7.0 or newer</string>
     <string name="cortex_exit_code">exit code %1$d</string>
 </resources>
