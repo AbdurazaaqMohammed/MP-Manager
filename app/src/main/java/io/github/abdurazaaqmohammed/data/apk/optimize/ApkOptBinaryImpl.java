@@ -59,13 +59,17 @@ public final class ApkOptBinaryImpl implements ApkOptBinaryPort {
             throws Exception {
         final TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
-        Aapt2BinaryManager.download(context, new Aapt2BinaryManager.Progress() {
-            @Override
-            public void onProgress(long done, long total) {
-                ApkOptDataSupport.checkpoint(transfer, control);
-                if (progress != null) progress.onProgress(done, total);
-            }
-        }, transfer);
-        ApkOptDataSupport.checkpoint(transfer, control);
+        try (io.github.abdurazaaqmohammed.util.io.TransferControlLink link =
+                     io.github.abdurazaaqmohammed.util.io.TransferControlLink.start(
+                             transfer, control == null ? null : control::isCancelled)) {
+            Aapt2BinaryManager.download(context, new Aapt2BinaryManager.Progress() {
+                @Override
+                public void onProgress(long done, long total) {
+                    ApkOptDataSupport.checkpoint(transfer, control);
+                    if (progress != null) progress.onProgress(done, total);
+                }
+            }, transfer);
+            ApkOptDataSupport.checkpoint(transfer, control);
+        }
     }
 }

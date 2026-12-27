@@ -87,12 +87,11 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
             if (!module.hasTableBlock()) throw new IOException("APK has no resources.arsc: " + input.getName());
             ResGuardObfuscator.ObfuscationReport report = ResGuardObfuscator.obfuscate(module, opts);
             mapTemp = Files.createTempFile(parentPath(mappingPath), "resguard-map-", ".tmp");
-            Files.write(mapTemp, report.mappingText.getBytes(StandardCharsets.UTF_8));
+            writeMappingFsync(mapTemp, report.mappingText);
             apkTemp = Files.createTempFile(parentPath(outputPath), "resguard-apk-", ".tmp");
             writeModuleApk(module, apkTemp.toFile(), cleanMeta);
-            moveStaged(mapTemp, mappingPath, force);
+            commitPairStaged(apkTemp, outputPath, mapTemp, mappingPath, force);
             mapTemp = null;
-            moveStaged(apkTemp, outputPath, force);
             apkTemp = null;
             return new ApkResObfuscateResult(report.renamedEntries, report.renamedPaths,
                     outputPath.toFile(), mappingPath.toFile());
@@ -122,7 +121,7 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
             int restored = ResGuardObfuscator.deobfuscate(module, mappingText);
             apkTemp = Files.createTempFile(parentPath(outputPath), "resguard-restore-", ".tmp");
             writeModuleApk(module, apkTemp.toFile(), cleanMeta);
-            moveStaged(apkTemp, outputPath, force);
+            commitSingleStaged(apkTemp, outputPath, force);
             apkTemp = null;
             return restored;
         } finally {
@@ -176,6 +175,109 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
         File parent = output.getParentFile();
         return parent != null ? new File(parent, output.getName() + ".mapping.txt")
                 : new File(output.getAbsolutePath() + ".mapping.txt");
+    }
+
+    /** Staged mapping write flushed to disk before commit, matching baseline writeResGuardMappingTemp. */
+    private static void writeMappingFsync(Path temp, String mappingText) throws IOException {
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(temp.toFile())) {
+            out.write(mappingText.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        } catch (IOException | RuntimeException e) {
+            deleteQuietly(temp);
+            throw e;
+        }
+    }
+
+    /** Two-artifact commit with sibling backups and rollback on failure (baseline commitResGuardPair semantics). */
+    private static void commitPairStaged(Path apkTemp, Path outputPath, Path mappingTemp,
+                                         Path mappingPath, boolean force) throws IOException {
+        Path apkBackup = null;
+        Path mappingBackup = null;
+        boolean apkCommitted = false;
+        boolean mappingCommitted = false;
+        try {
+            if (Files.exists(outputPath)) {
+                if (!force) throw new IOException("Output already exists: " + outputPath.getFileName());
+                apkBackup = backupSiblingStaged(outputPath);
+                moveStagedNoReplace(outputPath, apkBackup);
+            }
+            if (Files.exists(mappingPath)) {
+                if (!force) throw new IOException("Mapping already exists: " + mappingPath.getFileName());
+                mappingBackup = backupSiblingStaged(mappingPath);
+                moveStagedNoReplace(mappingPath, mappingBackup);
+            }
+            moveStagedNoReplace(mappingTemp, mappingPath);
+            mappingCommitted = true;
+            moveStagedNoReplace(apkTemp, outputPath);
+            apkCommitted = true;
+            deleteQuietly(apkBackup);
+            deleteQuietly(mappingBackup);
+        } catch (IOException | RuntimeException e) {
+            rollbackStaged(e, outputPath, apkCommitted, apkBackup);
+            rollbackStaged(e, mappingPath, mappingCommitted, mappingBackup);
+            throw e;
+        } finally {
+            if (!apkCommitted) deleteQuietly(apkTemp);
+            if (!mappingCommitted) deleteQuietly(mappingTemp);
+        }
+    }
+
+    /** Single-artifact commit counterpart with sibling backup and rollback on failure. */
+    private static void commitSingleStaged(Path temp, Path outputPath, boolean force) throws IOException {
+        Path backup = null;
+        boolean committed = false;
+        try {
+            if (Files.exists(outputPath)) {
+                if (!force) throw new IOException("Output already exists: " + outputPath.getFileName());
+                backup = backupSiblingStaged(outputPath);
+                moveStagedNoReplace(outputPath, backup);
+            }
+            moveStagedNoReplace(temp, outputPath);
+            committed = true;
+            deleteQuietly(backup);
+        } catch (IOException | RuntimeException e) {
+            rollbackStaged(e, outputPath, committed, backup);
+            throw e;
+        } finally {
+            if (!committed) deleteQuietly(temp);
+        }
+    }
+
+    private static void rollbackStaged(Exception failure, Path finalPath, boolean committed, Path backup) {
+        if (committed) {
+            try {
+                Files.deleteIfExists(finalPath);
+            } catch (IOException rollbackError) {
+                failure.addSuppressed(rollbackError);
+            }
+        }
+        if (backup != null && Files.exists(backup)) {
+            try {
+                moveStagedNoReplace(backup, finalPath);
+            } catch (IOException | RuntimeException rollbackError) {
+                failure.addSuppressed(rollbackError);
+            }
+        }
+    }
+
+    private static Path backupSiblingStaged(Path target) {
+        Path parent = target.getParent();
+        if (parent == null) parent = java.nio.file.Paths.get(".");
+        Path fileName = target.getFileName();
+        String base = fileName != null ? fileName.toString() : "resguard";
+        Path candidate;
+        do {
+            candidate = parent.resolve(base + ".bak-" + java.util.UUID.randomUUID());
+        } while (Files.exists(candidate));
+        return candidate;
+    }
+
+    private static void moveStagedNoReplace(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(source, target);
+        }
     }
 
     private static void deleteQuietly(Path path) {

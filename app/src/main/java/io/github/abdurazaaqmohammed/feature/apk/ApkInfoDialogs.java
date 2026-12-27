@@ -380,7 +380,7 @@ public class ApkInfoDialogs {
                                 pm.control().checkpoint();
                                 pm.setProgress(15, 100);
                                 out = ServiceLocator.get().apkToolsIl2Cpp().patchIl2CppApk(file, chosen,
-                                        target[0], injectProvider);
+                                        target[0], injectProvider, msg -> pm.getLogger().logMessage(msg));
                                 pm.control().checkpoint();
                                 pm.setProgress(sign[0] ? 65 : 100, 100);
                                 if (sign[0]) wrapper[0].signApk(out, pm, 65, 100);

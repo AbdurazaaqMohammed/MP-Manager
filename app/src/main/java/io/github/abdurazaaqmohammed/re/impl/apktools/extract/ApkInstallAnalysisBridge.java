@@ -657,19 +657,27 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
         SignWrapper sw = new SignWrapper(new File(config.keyPath), config.password,
                 config.v1, config.v2, config.v3, config.v4, config.signedBy,
                 config.zipalign, config.keyAlias);
-        int total = files.size();
-        for (int i = 0; i < total; i++) {
-            File f = files.get(i);
-            if (f == null) continue;
-            checkSigningProgress(progress, i, total, f.getName());
-            sw.signApk(f);
-            if (progress != null) progress.update(i + 1, total);
-        }
-        if (progress != null) {
-            if (progress.isCancelled() || Thread.currentThread().isInterrupted()) {
-                throw new TransferCancelledException("Signing cancelled");
+        io.github.abdurazaaqmohammed.util.io.TransferControl transfer = new io.github.abdurazaaqmohammed.util.io.TransferControl();
+        try (io.github.abdurazaaqmohammed.util.io.TransferControlLink link =
+                     io.github.abdurazaaqmohammed.util.io.TransferControlLink.start(
+                             transfer, progress == null ? null : progress::isCancelled)) {
+            sw.setControl(transfer);
+            int total = files.size();
+            for (int i = 0; i < total; i++) {
+                File f = files.get(i);
+                if (f == null) continue;
+                checkSigningProgress(progress, i, total, f.getName());
+                sw.signApk(f);
+                if (progress != null) progress.update(i + 1, total);
             }
-            progress.checkpoint();
+            if (progress != null) {
+                if (progress.isCancelled() || Thread.currentThread().isInterrupted()) {
+                    throw new TransferCancelledException("Signing cancelled");
+                }
+                progress.checkpoint();
+            }
+        } finally {
+            sw.setControl(null);
         }
     }
 

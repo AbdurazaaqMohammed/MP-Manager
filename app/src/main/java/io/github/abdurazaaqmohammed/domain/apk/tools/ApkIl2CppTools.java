@@ -21,4 +21,7 @@ public interface ApkIl2CppTools {
     String findInjectionTarget(File apk);
 
     File patchIl2CppApk(File inputApk, List<String> abis, String targetClass, boolean injectProvider) throws Exception;
+
+    File patchIl2CppApk(File inputApk, List<String> abis, String targetClass,
+                        boolean injectProvider, java.util.function.Consumer<String> log) throws Exception;
 }

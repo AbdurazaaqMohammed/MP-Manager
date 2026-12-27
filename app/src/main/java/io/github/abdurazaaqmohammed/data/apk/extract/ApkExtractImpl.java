@@ -116,7 +116,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
         ensureParent(outputFile);
         if (split && antisplit) {
             File finalOutput = outputFile;
-            File mergedOutput = null;
+            File mergedOutput = FileUtils.getUnusedFile(getOutputFolder(),
+                    (packageName == null || packageName.isEmpty() ? "app" : packageName) + ".apk");
             boolean completed = false;
             try {
                 checkpoint(progress);

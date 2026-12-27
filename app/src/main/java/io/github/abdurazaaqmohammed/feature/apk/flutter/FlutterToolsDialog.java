@@ -287,7 +287,15 @@ public final class FlutterToolsDialog {
                     pm.control().checkpoint();
                     String outName = ServiceLocator.get().apkToolsFlutterSsl().defaultUnpinnedApkName(apkFile.getName());
                     outApk = new File(apkFile.getParentFile(), outName);
-                    int patched = ServiceLocator.get().apkToolsFlutterSsl().patchApk(apkFile, outApk);
+                    io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress opProg =
+                            new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+                                @Override public void onMessage(String message) { pm.setText(message); }
+
+                                @Override public void update(long done, long total) {
+                                    if (total > 0) pm.setProgress((int) Math.min(total, Math.max(0L, done)), (int) total);
+                                }
+                            };
+                    int patched = ServiceLocator.get().apkToolsFlutterSsl().patchApk(apkFile, outApk, pm.control(), opProg);
                     pm.control().checkpoint();
                     if (patched > 0) {
                         pm.setText(context.getString(R.string.signing, outApk.getName()));

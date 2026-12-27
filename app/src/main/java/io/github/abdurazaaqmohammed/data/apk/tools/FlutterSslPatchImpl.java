@@ -24,7 +24,28 @@ public final class FlutterSslPatchImpl implements FlutterSslPatch {
 
     @Override
     public int patchApk(File inputApk, File outputApk) throws Exception {
-        return FlutterSslPatcher.patchApk(inputApk, outputApk, null);
+        return patchApk(inputApk, outputApk, null, null);
+    }
+
+    @Override
+    public int patchApk(File inputApk, File outputApk,
+                        io.github.abdurazaaqmohammed.util.io.TransferControl control,
+                        io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws Exception {
+        io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterSslPatcher.Bridge bridge =
+                new io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterSslPatcher.Bridge() {
+                    @Override public void checkpoint() {
+                        if (control != null) control.checkpoint();
+                    }
+
+                    @Override public void setText(String text) {
+                        if (progress != null) progress.onMessage(text);
+                    }
+
+                    @Override public void setProgress(int done, int total) {
+                        if (progress != null) progress.update(done, total);
+                    }
+                };
+        return FlutterSslPatcher.patchApk(inputApk, outputApk, bridge);
     }
 
     @Override

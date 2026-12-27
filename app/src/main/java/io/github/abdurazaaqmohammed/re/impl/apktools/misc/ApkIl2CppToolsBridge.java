@@ -62,4 +62,24 @@ public final class ApkIl2CppToolsBridge implements ApkIl2CppTools {
         if (inputApk == null) throw new IllegalArgumentException("Input APK is required");
         return Il2CppDumperUtil.patchApk(context, inputApk, abis, targetClass, injectProvider, MiscBridgeLogs.NOOP);
     }
+
+    @Override
+    public File patchIl2CppApk(File inputApk, List<String> abis, String targetClass,
+                               boolean injectProvider, java.util.function.Consumer<String> log) throws Exception {
+        if (inputApk == null) throw new IllegalArgumentException("Input APK is required");
+        return Il2CppDumperUtil.patchApk(context, inputApk, abis, targetClass, injectProvider, toLogger(log));
+    }
+
+    private static com.reandroid.apk.APKLogger toLogger(java.util.function.Consumer<String> log) {
+        if (log == null) return MiscBridgeLogs.NOOP;
+        return new com.reandroid.apk.APKLogger() {
+            @Override public void logMessage(String msg) { log.accept(msg); }
+            @Override public void logError(String msg, Throwable tr) {
+                String suffix = tr != null && tr.getMessage() != null && !tr.getMessage().isEmpty()
+                        ? ": " + tr.getMessage() : "";
+                log.accept(String.valueOf(msg) + suffix);
+            }
+            @Override public void logVerbose(String msg) { log.accept(msg); }
+        };
+    }
 }

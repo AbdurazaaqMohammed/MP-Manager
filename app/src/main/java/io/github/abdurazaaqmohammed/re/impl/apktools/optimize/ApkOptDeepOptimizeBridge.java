@@ -39,8 +39,13 @@ public final class ApkOptDeepOptimizeBridge implements ApkOptDeepOptimizePort {
         TransferControl transfer = new TransferControl();
         ApkOptBridgeSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptBridgeSupport.logger(logger, progress, transfer, control);
-        ApkDeepOptimizer.Result result = ApkDeepOptimizer.optimizeWithReport(
-                context, inputApk, deleteSet, settings, apkLogger, transfer);
+        ApkDeepOptimizer.Result result;
+        try (io.github.abdurazaaqmohammed.util.io.TransferControlLink link =
+                     io.github.abdurazaaqmohammed.util.io.TransferControlLink.start(
+                             transfer, control == null ? null : control::isCancelled)) {
+            result = ApkDeepOptimizer.optimizeWithReport(
+                    context, inputApk, deleteSet, settings, apkLogger, transfer);
+        }
         ApkOptBridgeSupport.checkpoint(transfer, control);
         OptimizerReport report = result.report;
         return new ApkOptDeepOptResult(result.file, report.fellBackToRepack, report.fallbackReason,
