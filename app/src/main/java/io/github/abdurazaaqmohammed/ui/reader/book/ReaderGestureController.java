@@ -11,9 +11,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
-import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort;
+import io.github.abdurazaaqmohammed.domain.reader.pack.WordHitInfo;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Touch tap zones, PDF long-press word selection and volume-key paging. */
@@ -54,7 +56,8 @@ public final class ReaderGestureController {
                     && Math.abs(dx) < host.dp(14) && Math.abs(dy) < host.dp(14) && dt >= 600;
             boolean wasInContentArea = downInContentArea;
             downInContentArea = false;
-            if (longPress && wasInContentArea && session.engine instanceof PdfPageEngine
+            if (longPress && wasInContentArea && session.engine != null
+                    && session.engine.format() == ReaderFormat.PDF
                     && !host.selection.selectionActive
                     && isInContentArea(ev.getY()) && !isZoomedFixedPage()) {
                 handlePdfLongPress(ev.getX(), ev.getY());
@@ -129,8 +132,10 @@ public final class ReaderGestureController {
      * the highlight overlay. Needs the MuPDF pack (texts gate it in search).
      */
     private void handlePdfLongPress(float windowX, float windowY) {
-        PdfPageEngine pdf = (PdfPageEngine) session.engine;
-        if (pdf == null || session.bookFile == null || !MupdfPack.isInstalled(host)) return;
+        ReaderEngine pdf = session.engine;
+        if (pdf == null || pdf.format() != ReaderFormat.PDF || session.bookFile == null) return;
+        ReaderPackPort pack = ServiceLocator.get().readerPack();
+        if (!pack.isMupdfInstalled()) return;
         FixedPageAdapter.PageAdapter.Holder holder = findPageHolderAt(windowX, windowY);
         if (holder == null || holder.image.getDrawable() == null) return;
         int position = holder.getBindingAdapterPosition();
@@ -140,13 +145,13 @@ public final class ReaderGestureController {
         float[] pagePoint = viewPointToPagePoints(holder, windowX, windowY, aspect);
         if (pagePoint == null) return;
         AppExecutors.io().execute(() -> {
-            MupdfPack.WordHit hit;
+            WordHitInfo hit;
             try {
-                hit = MupdfPack.wordAtPoint(host, session.bookFile, position, pagePoint[0], pagePoint[1]);
+                hit = pack.wordAtPdfPoint(session.bookFile, position, pagePoint[0], pagePoint[1]);
             } catch (Exception e) {
                 hit = null;
             }
-            MupdfPack.WordHit result = hit;
+            WordHitInfo result = hit;
             AppExecutors.mainHandler().post(() -> {
                 if (session.destroyed || session.engine != pdf || result == null || result.text.isEmpty()) return;
                 host.marks.showAddQuoteDialog(result.text, result.rect, position);
