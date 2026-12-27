@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.dex.smali;
+package io.github.abdurazaaqmohammed.domain.editor.dex;
 
 import com.android.tools.smali.baksmali.Adaptors.ClassDefinition;
 import com.android.tools.smali.baksmali.BaksmaliOptions;

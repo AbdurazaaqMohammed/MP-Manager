@@ -24,7 +24,7 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigStrings;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 
 /**
  * JVM tests for {@link ArscTranslationEngine} against real REAndroid {@link TableBlock} structures.

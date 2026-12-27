@@ -6,7 +6,7 @@ import java.util.function.UnaryOperator;
 
 import io.github.abdurazaaqmohammed.ui.editor.core.BraceFormatter;
 import io.github.abdurazaaqmohammed.ui.editor.core.CodeFormatter;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliIndentFormatter;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliIndentFormatter;
 
 /**
  * TextMate scope to pure formatter mapping for the editor's format action.

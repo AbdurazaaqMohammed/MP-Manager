@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.utils;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 import org.junit.Test;
 
 import java.io.File;

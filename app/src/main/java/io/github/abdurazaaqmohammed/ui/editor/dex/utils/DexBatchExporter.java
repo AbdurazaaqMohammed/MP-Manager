@@ -26,7 +26,7 @@ import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 public final class DexBatchExporter {
     public static final int FORMAT_SMALI = 0;

@@ -14,7 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.testkit.TestWorkspace;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

@@ -159,7 +159,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.GraphFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SearchFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;

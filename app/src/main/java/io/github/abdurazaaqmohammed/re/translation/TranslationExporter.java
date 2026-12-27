@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 
 /**
  * Exports an APK's translatable strings for translators.
