@@ -6,6 +6,8 @@ import android.os.Bundle;
 import androidx.annotation.StringRes;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
@@ -19,13 +21,14 @@ public final class ToolShortcutActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String id = getIntent().getStringExtra(ToolShortcuts.EXTRA_TOOL_ID);
-        if (ToolRegistry.findById(this, id) != null && !ToolRegistry.isAvailable(this, id)) {
+        ToolCatalogPort catalog = ServiceLocator.get().toolCatalog();
+        if (catalog.findById(id) != null && !catalog.isAvailable(id)) {
             feedback(R.string.tool_requires_root);
             finish();
             return;
         }
         Intent target = ToolLauncher.intentFor(this, id);
-        if ("extract".equals(ToolRegistry.canonicalId(id))) {
+        if ("extract".equals(catalog.canonicalId(id))) {
             // Keep Extract APK's "open in file manager" result callback alive.
             target = new Intent(this, MainActivity.class)
                     .putExtra(ToolLauncher.EXTRA_MAIN_TOOL, "extract")
