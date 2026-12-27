@@ -64,9 +64,10 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -3367,7 +3368,7 @@ public class DexEditorActivity extends BaseActivity {
                 .setNegativeButton(R.string.clear, (d, w) -> adapter.setFilter(null))
                 .setNeutralButton(android.R.string.cancel, null)
                 .create();
-        SearchHistoryDropdown.attach(filterBox, editText, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, this, filterDialog);
+        SearchHistoryDropdown.attach(filterBox, editText, SearchHistoryStore.KEY_DEX_STRINGS_FILTER, this, filterDialog);
         KeyboardUtil.focusOnShow(filterDialog, editText, false);
         filterDialog.show();
         DialogUtil.keepButtonsHorizontal(filterDialog);
@@ -3400,8 +3401,8 @@ public class DexEditorActivity extends BaseActivity {
                     .putBoolean("strings_filter_regex", cbRegex.isChecked())
                     .putBoolean("strings_filter_exactly_match", cbExactlyMatch.isChecked())
                     .apply();
-            SearchHistoryHelper.push(this,
-                    SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, filter);
+            ServiceLocator.get().searchHistoryStore().push(
+                    SearchHistoryStore.KEY_DEX_STRINGS_FILTER, filter);
             filterDialog.dismiss();
         });
         return filterDialog;
@@ -3439,7 +3440,7 @@ public class DexEditorActivity extends BaseActivity {
                 .setPositiveButton(R.string.replace, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
-        SearchHistoryDropdown.attach(findBox, etFind, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, this, replaceAllDialog);
+        SearchHistoryDropdown.attach(findBox, etFind, SearchHistoryStore.KEY_DEX_STRINGS_FILTER, this, replaceAllDialog);
         KeyboardUtil.focusOnShow(replaceAllDialog, etFind, false);
         replaceAllDialog.show();
         replaceAllDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -3453,7 +3454,7 @@ public class DexEditorActivity extends BaseActivity {
                     .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
                     .apply();
             if (!find.trim().isEmpty()) {
-                SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_DEX_STRINGS_FILTER, find);
+                ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX_STRINGS_FILTER, find);
             }
             new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
             replaceAllDialog.dismiss();
