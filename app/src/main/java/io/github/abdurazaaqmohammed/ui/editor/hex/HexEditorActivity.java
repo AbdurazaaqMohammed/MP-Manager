@@ -128,21 +128,9 @@ public class HexEditorActivity extends BaseActivity {
     /** Size of the file when it was opened / last saved; the chunk model resets to this. */
     private long originalSize;
 
-    /** One applied content change; before/after may differ in length (insert/delete). */
-    private static final class EditOp {
-        final long pos;
-        final byte[] before;
-        byte[] after;
-
-        EditOp(long pos, byte[] before, byte[] after) {
-            this.pos = pos;
-            this.before = before;
-            this.after = after;
-        }
-    }
-
-    private final ArrayDeque<EditOp> undoStack = new ArrayDeque<>();
-    private final ArrayDeque<EditOp> redoStack = new ArrayDeque<>();
+    private final HexUndoHistory history = new HexUndoHistory();
+    // HexEditorDialogsInstrumentedTest reflects this shared ArrayDeque reference.
+    private final ArrayDeque<HexUndoHistory.EditOp> undoStack = history.undoStack();
 
     /**
      * Virtual file model used after structural edits: the content is a sequence of
@@ -868,17 +856,7 @@ public class HexEditorActivity extends BaseActivity {
         boolean wasHigh = nibbleHigh;
         int newVal = wasHigh ? ((digit << 4) | (oldVal & 0x0F)) : ((oldVal & 0xF0) | digit);
 
-        if (wasHigh) {
-            undoStack.push(new EditOp(cursorPos, new byte[]{(byte) oldVal}, new byte[]{(byte) newVal}));
-            redoStack.clear();
-        } else {
-            EditOp top = undoStack.peek();
-            if (top != null && top.pos == cursorPos && top.after.length == 1) {
-                top.after = new byte[]{(byte) newVal};
-            } else {
-                undoStack.push(new EditOp(cursorPos, new byte[]{(byte) oldVal}, new byte[]{(byte) newVal}));
-            }
-        }
+        history.pushNibble(cursorPos, (byte) oldVal, (byte) newVal, wasHigh);
         splice(cursorPos, 1, new byte[]{(byte) newVal});
         nibbleHigh = !nibbleHigh;
         refreshRows(cursorPos, cursorPos);
@@ -888,24 +866,22 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     private void undo() {
-        if (readOnly || busy || undoStack.isEmpty()) return;
-        EditOp e = undoStack.pop();
-        splice(e.pos, e.after.length, e.before);
-        redoStack.push(e);
-        if (undoStack.isEmpty() && !pendingRootWrite) resetChunks();
+        if (readOnly || busy || !history.canUndo()) return;
+        HexUndoHistory.EditOp e = history.undo();
+        splice(e.pos(), e.after().length, e.before());
+        if (!history.canUndo() && !pendingRootWrite) resetChunks();
         nibbleHigh = true;
         if (adapter != null) adapter.notifyDataSetChanged();
-        setCursor(e.pos, true);
+        setCursor(e.pos(), true);
     }
 
     private void redo() {
-        if (readOnly || busy || redoStack.isEmpty()) return;
-        EditOp e = redoStack.pop();
-        splice(e.pos, e.before.length, e.after);
-        undoStack.push(e);
+        if (readOnly || busy || !history.canRedo()) return;
+        HexUndoHistory.EditOp e = history.redo();
+        splice(e.pos(), e.before().length, e.after());
         nibbleHigh = true;
         if (adapter != null) adapter.notifyDataSetChanged();
-        setCursor(e.pos, true);
+        setCursor(e.pos(), true);
     }
 
     private void setCursor(long pos, boolean scroll) {
@@ -1261,8 +1237,7 @@ public class HexEditorActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     splice(start, count, new byte[0]);
-                    undoStack.push(new EditOp(start, before, new byte[0]));
-                    redoStack.clear();
+                    history.push(start, before, new byte[0]);
                     nibbleHigh = true;
                     clearSelection();
                     if (adapter != null) adapter.notifyDataSetChanged();
@@ -1620,8 +1595,7 @@ public class HexEditorActivity extends BaseActivity {
         pos = Math.max(0, Math.min(pos, size));
         byte[] before = readRange(pos, pos + oldLength);
         splice(pos, before.length, data);
-        undoStack.push(new EditOp(pos, before, data.clone()));
-        redoStack.clear();
+        history.push(pos, before, data);
         nibbleHigh = true;
         if (adapter != null) {
             if (before.length != data.length) {
@@ -1832,8 +1806,7 @@ public class HexEditorActivity extends BaseActivity {
                 originalSize = raf.length();
                 resetChunks();
                 pendingRootWrite = completion.error != null && rootOriginalPath != null;
-                undoStack.clear();
-                redoStack.clear();
+                history.clear();
             }
             if (adapter != null) adapter.notifyDataSetChanged();
             updateStatus();
@@ -1953,8 +1926,7 @@ public class HexEditorActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     resetChunks();
-                    undoStack.clear();
-                    redoStack.clear();
+                    history.clear();
                     nibbleHigh = true;
                     clearSelection();
                     if (adapter != null) adapter.notifyDataSetChanged();
@@ -2015,8 +1987,7 @@ public class HexEditorActivity extends BaseActivity {
                 size,
                 originalSize,
                 new ArrayList<>(chunks),
-                new ArrayDeque<>(undoStack),
-                new ArrayDeque<>(redoStack),
+                history.snapshot(),
                 cursorPos,
                 nibbleHigh,
                 selStart,
@@ -2034,10 +2005,7 @@ public class HexEditorActivity extends BaseActivity {
         chunks.clear();
         chunks.addAll(parked.chunks);
         if (structural) rebuildIndex();
-        undoStack.clear();
-        undoStack.addAll(parked.undoStack);
-        redoStack.clear();
-        redoStack.addAll(parked.redoStack);
+        history.restore(parked.history);
         cursorPos = parked.cursorPos;
         nibbleHigh = parked.nibbleHigh;
         selStart = parked.selStart;
@@ -2053,8 +2021,7 @@ public class HexEditorActivity extends BaseActivity {
         final long size;
         final long originalSize;
         final List<Chunk> chunks;
-        final ArrayDeque<EditOp> undoStack;
-        final ArrayDeque<EditOp> redoStack;
+        final HexUndoHistory.Snapshot history;
         final long cursorPos;
         final boolean nibbleHigh;
         final long selStart;
@@ -2063,7 +2030,7 @@ public class HexEditorActivity extends BaseActivity {
         final boolean readOnly;
 
         ParkedHexState(TreeMap<Long, Integer> mods, boolean structural, long size, long originalSize,
-                       List<Chunk> chunks, ArrayDeque<EditOp> undoStack, ArrayDeque<EditOp> redoStack,
+                       List<Chunk> chunks, HexUndoHistory.Snapshot history,
                        long cursorPos, boolean nibbleHigh, long selStart, long selEnd,
                        boolean pendingRootWrite, boolean readOnly) {
             this.mods = mods;
@@ -2071,8 +2038,7 @@ public class HexEditorActivity extends BaseActivity {
             this.size = size;
             this.originalSize = originalSize;
             this.chunks = chunks;
-            this.undoStack = undoStack;
-            this.redoStack = redoStack;
+            this.history = history;
             this.cursorPos = cursorPos;
             this.nibbleHigh = nibbleHigh;
             this.selStart = selStart;
@@ -2085,8 +2051,7 @@ public class HexEditorActivity extends BaseActivity {
         public void discard() {
             mods.clear();
             chunks.clear();
-            undoStack.clear();
-            redoStack.clear();
+            history.discard();
         }
     }
 
