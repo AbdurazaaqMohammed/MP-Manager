@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Process;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -20,8 +19,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -32,18 +29,22 @@ import com.reandroid.apk.APKLogger;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.Future;
-import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBatchCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBatchResult;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -53,8 +54,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -63,8 +62,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
  * Unified Optimize APK dialog shared by single-APK actions and multi-APK batch selection.
  */
 public final class ApkOptimizeDialog {
-
-    private static final int MAX_PASSES_LIMIT = 5;
 
     private ApkOptimizeDialog() {
     }
@@ -91,15 +88,15 @@ public final class ApkOptimizeDialog {
         // activity inflater's app-font factory, and its compact rows need
         // explicit 48dp targets.
         applyBodyChrome(ll, dialogContext);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
-        final boolean[] sign = {settings.getBoolean("autosign", true)};
-        final boolean[] delFiles = {settings.getBoolean("delFiles", true)};
-        final boolean[] deepOpt = {settings.getBoolean("deep_optimize", false)};
+        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
+        final boolean[] sign = {settings.isAutosign()};
+        final boolean[] delFiles = {settings.isDeleteFilesEnabled()};
+        final boolean[] deepOpt = {settings.isDeepOptimizeEnabled()};
 
         CheckBox autosign = ll.findViewById(R.id.autosign);
         autosign.setChecked(sign[0]);
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+                settings.setAutosign(sign[0] = isChecked));
         ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
         CheckBox deleteFiles = ll.findViewById(R.id.files_to_delete);
@@ -107,7 +104,7 @@ public final class ApkOptimizeDialog {
         deleteFiles.setChecked(delFiles[0]);
         chooseFilesBtn.setEnabled(delFiles[0]);
         deleteFiles.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("delFiles", delFiles[0] = isChecked).apply();
+            settings.setDeleteFilesEnabled(delFiles[0] = isChecked);
             chooseFilesBtn.setEnabled(isChecked);
         });
         chooseFilesBtn.setOnClickListener(v -> showFilesToDeleteDialog(context, dialogUtil, settings));
@@ -117,49 +114,49 @@ public final class ApkOptimizeDialog {
         deepOptimize.setChecked(deepOpt[0]);
         deepContainer.setVisibility(deepOpt[0] ? View.VISIBLE : View.GONE);
         deepOptimize.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("deep_optimize", deepOpt[0] = isChecked).apply();
+            settings.setDeepOptimizeEnabled(deepOpt[0] = isChecked);
             deepContainer.setVisibility(isChecked ? View.VISIBLE : View.GONE);
         });
 
         MaterialCheckBox removeResources = ll.findViewById(R.id.deep_optimize_remove_resources);
         MaterialCheckBox safeMode = ll.findViewById(R.id.deep_optimize_safe_mode);
-        boolean rmResInit = settings.getBoolean("deep_opt_remove_resources", false);
+        boolean rmResInit = settings.isDeepOptRemoveResources();
         removeResources.setChecked(rmResInit);
         safeMode.setEnabled(rmResInit);
         removeResources.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("deep_opt_remove_resources", isChecked).apply();
+            settings.setDeepOptRemoveResources(isChecked);
             safeMode.setEnabled(isChecked);
         });
-        safeMode.setChecked(settings.getBoolean("deep_opt_safe_mode", true));
+        safeMode.setChecked(settings.isDeepOptSafeMode());
         safeMode.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("deep_opt_safe_mode", isChecked).apply());
+                settings.setDeepOptSafeMode(isChecked));
 
         MaterialCheckBox preserveDebug = ll.findViewById(R.id.deep_optimize_preserve_debug);
-        preserveDebug.setChecked(settings.getBoolean("deep_opt_preserve_debug", true));
+        preserveDebug.setChecked(settings.isDeepOptPreserveDebug());
         preserveDebug.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("deep_opt_preserve_debug", isChecked).apply());
+                settings.setDeepOptPreserveDebug(isChecked));
 
         MaterialCheckBox removeClasses = ll.findViewById(R.id.deep_optimize_remove_classes);
-        removeClasses.setChecked(settings.getBoolean("deep_opt_remove_classes", true));
+        removeClasses.setChecked(settings.isDeepOptRemoveClasses());
         removeClasses.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("deep_opt_remove_classes", isChecked).apply());
+                settings.setDeepOptRemoveClasses(isChecked));
 
         MaterialCheckBox removeMethods = ll.findViewById(R.id.deep_optimize_remove_methods);
         TextInputEditText passesInput = ll.findViewById(R.id.deep_optimize_passes);
-        boolean rmMethodsInit = settings.getBoolean("deep_opt_remove_methods", true);
+        boolean rmMethodsInit = settings.isDeepOptRemoveMethods();
         removeMethods.setChecked(rmMethodsInit);
         passesInput.setEnabled(rmMethodsInit);
         removeMethods.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("deep_opt_remove_methods", isChecked).apply();
+            settings.setDeepOptRemoveMethods(isChecked);
             passesInput.setEnabled(isChecked);
         });
 
         MaterialCheckBox removeFields = ll.findViewById(R.id.deep_optimize_remove_fields);
-        removeFields.setChecked(settings.getBoolean("deep_opt_remove_fields", true));
+        removeFields.setChecked(settings.isDeepOptRemoveFields());
         removeFields.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("deep_opt_remove_fields", isChecked).apply());
+                settings.setDeepOptRemoveFields(isChecked));
 
-        int initPasses = Math.max(0, Math.min(MAX_PASSES_LIMIT, settings.getInt("deep_opt_max_passes", 0)));
+        int initPasses = settings.getDeepOptMaxPasses();
         passesInput.setText(String.valueOf(initPasses));
         final boolean[] updatingPasses = new boolean[1];
         passesInput.addTextChangedListener(new TextWatcher() {
@@ -171,18 +168,18 @@ public final class ApkOptimizeDialog {
                 if (updatingPasses[0]) return;
                 String raw = s == null ? "" : s.toString().trim();
                 if (raw.isEmpty()) {
-                    settings.edit().putInt("deep_opt_max_passes", 0).apply();
+                    settings.setDeepOptMaxPasses(0);
                     return;
                 }
                 try {
                     int value = Integer.parseInt(raw);
-                    int clamped = Math.max(0, Math.min(MAX_PASSES_LIMIT, value));
+                    int clamped = settings.clampDeepOptMaxPasses(value);
                     if (clamped != value) {
                         updatingPasses[0] = true;
                         s.replace(0, s.length(), String.valueOf(clamped));
                         updatingPasses[0] = false;
                     }
-                    settings.edit().putInt("deep_opt_max_passes", clamped).apply();
+                    settings.setDeepOptMaxPasses(clamped);
                 } catch (NumberFormatException ignored) {
                 }
             }
@@ -195,13 +192,13 @@ public final class ApkOptimizeDialog {
                 .setView(KeyboardUtil.boundedScroll(dialogContext, ll))
                 .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                 .setPositiveButton(context.rss.getString(R.string.opt), (dialog, which) -> {
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    ReGateway.SigningSession[] session = new ReGateway.SigningSession[1];
                     Runnable doOpt = () -> runOptimize(context, targets, deepOpt[0], delFiles[0],
-                            sign[0], wrapper[0], settings);
+                            sign[0], session[0]);
                     Runnable startOpt = () -> {
                         if (sign[0]) {
-                            SignWrapper.requireAuth(context, sw -> {
-                                wrapper[0] = sw;
+                            ReGatewayHolder.gateway().requireSigningAuth(context, s -> {
+                                session[0] = s;
                                 doOpt.run();
                             });
                         } else {
@@ -226,10 +223,10 @@ public final class ApkOptimizeDialog {
     }
 
     private static void showFilesToDeleteDialog(MainActivity context, DialogUtil dialogUtil,
-                                                SharedPreferences settings) {
+                                                ApkOptSettings settings) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
-        List<String> filesFiDel = new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings));
+        List<String> filesFiDel = new ArrayList<>(settings.getFilesToDelete());
         Collections.sort(filesFiDel);
         ListView listView = new ListView(dialogContext);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, R.layout.item_bottom_bar_config, filesFiDel) {
@@ -273,7 +270,7 @@ public final class ApkOptimizeDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.reset, (d, w) -> {
                         filesFiDel.clear();
-                        filesFiDel.addAll(Arrays.asList(ApkOptimizer.DEFAULT_FILES_TO_DELETE));
+                        filesFiDel.addAll(settings.defaultFilesToDelete());
                         Collections.sort(filesFiDel);
                         adapter.notifyDataSetChanged();
                         updateListHeight(listView, filesFiDel.size(), dialogContext);
@@ -297,7 +294,7 @@ public final class ApkOptimizeDialog {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.add, null)
                 .setPositiveButton(R.string.save, (dialog, which) ->
-                        settings.edit().putStringSet("filesToDelete", new HashSet<>(filesFiDel)).apply())
+                        settings.setFilesToDelete(filesFiDel))
                 .setView(container);
         AlertDialog listDialog = DialogUtil.showHorizontal(builder);
         if (listDialog != null) {
@@ -328,6 +325,7 @@ public final class ApkOptimizeDialog {
 
     private static void showAddFileToDeleteDialog(MainActivity context, List<String> filesFiDel,
                                                   ArrayAdapter<String> adapter, ListView listView) {
+        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext, null, null, false);
@@ -352,18 +350,15 @@ public final class ApkOptimizeDialog {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 field.setError(null);
                 String entry = et == null || et.getText() == null ? "" : et.getText().toString().trim();
-                String body = regexRuleBody(entry);
-                if (body != null) {
-                    try {
-                        Pattern.compile(body);
-                    } catch (PatternSyntaxException e) {
-                        String message = e.getIndex() >= 0
-                                ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
-                                : context.getString(R.string.invalid_regex);
-                        field.setError(message);
-                        InvalidRegexDialog.show(context, e);
-                        return;
-                    }
+                try {
+                    settings.validateFilesToDeleteEntry(entry);
+                } catch (PatternSyntaxException e) {
+                    String message = e.getIndex() >= 0
+                            ? context.getString(R.string.invalid_regex_at_index, e.getIndex())
+                            : context.getString(R.string.invalid_regex);
+                    field.setError(message);
+                    InvalidRegexDialog.show(context, e);
+                    return;
                 }
                 if (!entry.isEmpty() && !filesFiDel.contains(entry)) {
                     filesFiDel.add(entry);
@@ -433,7 +428,7 @@ public final class ApkOptimizeDialog {
 
     private static void runOptimize(MainActivity context, List<File> targets,
                                     boolean deepOpt, boolean delFiles, boolean sign,
-                                    SignWrapper wrapper, SharedPreferences settings) {
+                                    ReGateway.SigningSession session) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.opt)
                 .setFile(targets.get(0))
@@ -443,97 +438,96 @@ public final class ApkOptimizeDialog {
                 .keepAliveInBackground()
                 .show();
         APKLogger logger = pm.getLogger();
-        TransferControl control = pm.control();
-        Set<String> filesToDelete = delFiles ? ApkOptimizer.resolveFilesToDelete(settings) : null;
+        ApkOptTaskControl control = () -> pm.isCancelling() || pm.control().isCancelled();
+        ApkOptOptimizePort optimizePort = ServiceLocator.get().apkOptOptimize();
+        ApkOptDeepOptimizePort deepPort = deepOpt
+                ? ServiceLocator.get().apkOptDeepOptimize() : null;
+
+        final int[] signRange = {0, 100};
+        ApkOptSigner signer = null;
+        if (sign && session != null) {
+            signer = new ApkOptSigner() {
+                @Override
+                public void sign(File input, File output) throws Exception {
+                    session.signApkPreAligned(input, output, pm, signRange[0], signRange[1]);
+                }
+            };
+        }
+        final ApkOptSigner batchSigner = signer;
+
+        ApkOptBatchCallback callback = new ApkOptBatchCallback() {
+            @Override
+            public void onProgress(long done, long total) {
+                pm.control().checkpoint();
+                signRange[0] = Math.max(0, Math.min((int) done, signRange[1]));
+                pm.setProgress((int) done, (int) total);
+            }
+
+            @Override
+            public void onItemStart(int index, int totalItems, String apkName) {
+                int items = Math.max(1, totalItems);
+                signRange[1] = ((index + 1) * 100) / items;
+                signRange[0] = (index * 100) / items;
+                pm.setFile(apkName);
+                if (totalItems > 1) {
+                    String msg = context.rss.getString(R.string.optimizing, apkName)
+                            + " (" + (index + 1) + '/' + totalItems + ')';
+                    pm.setText(msg);
+                    logger.logMessage(msg);
+                }
+                if (deepOpt) {
+                    logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
+                }
+            }
+
+            @Override
+            public void onItemCount(int completedItems, int totalItems) {
+                pm.setItems(completedItems, totalItems);
+            }
+
+            @Override
+            public void onCurrentFile(String name) {
+                pm.setFile(name);
+            }
+
+            @Override
+            public void onLog(String message) {
+                if (message != null) logger.logMessage(message);
+            }
+        };
+
         Future<?> worker = AppExecutors.io().submit(() -> {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
-            int failed = 0;
-            int fellBack = 0;
-            boolean cancelled = false;
-            Throwable lastError = null;
-            StringBuilder failures = new StringBuilder();
-            int totalTargets = Math.max(1, targets.size());
+            ApkOptBatchResult result;
             try {
-                for (int i = 0; i < targets.size(); i++) {
-                    control.checkpoint();
-                    File apk = targets.get(i);
-                    int itemStart = (i * 100) / totalTargets;
-                    int itemEnd = ((i + 1) * 100) / totalTargets;
-                    boolean willSign = sign && wrapper != null;
-                    int splitPct = willSign ? itemStart + ((itemEnd - itemStart) * 80) / 100 : itemEnd;
-                    pm.setFile(apk);
-                    pm.setProgress(itemStart, 100);
-                    pm.setItems(i, totalTargets);
-                    if (targets.size() > 1) {
-                        String msg = context.rss.getString(R.string.optimizing, apk.getName())
-                                + " (" + (i + 1) + '/' + targets.size() + ')';
-                        pm.setText(msg);
-                        logger.logMessage(msg);
-                    }
-                    try {
-                        File opt;
-                        if (deepOpt) {
-                            logger.logMessage(context.rss.getString(R.string.deep_optimize_running));
-                            pm.setProgress(itemStart + ((splitPct - itemStart) * 20) / 100, 100);
-                            ApkDeepOptimizer.Result res = ApkDeepOptimizer.optimizeWithReport(
-                                    context, apk, filesToDelete, settings, logger, control);
-                            opt = res.file;
-                            if (res.report.fellBackToRepack) fellBack++;
-                            pm.setProgress(splitPct, 100);
-                        } else {
-                            opt = ApkOptimizer.optimize(context, apk, delFiles, settings, logger, control,
-                                    (done, total, name) -> {
-                                        pm.setScaledProgress(done, total, itemStart, splitPct);
-                                        pm.setFile(name);
-                                    });
-                        }
-                        if (willSign) {
-                            control.checkpoint();
-                            wrapper.signApk(opt, pm, splitPct, itemEnd);
-                        }
-                        pm.setProgress(itemEnd, 100);
-                        pm.setItems(i + 1, totalTargets);
-                    } catch (TransferCancelledException cancelledEx) {
-                        cancelled = true;
-                        break;
-                    } catch (Throwable t) {
-                        failed++;
-                        lastError = t;
-                        failures.append(apk.getName()).append(": ").append(t.getMessage()).append('\n');
-                        logger.logMessage("FAILED: " + apk.getName() + " - " + t);
-                        if (t instanceof OutOfMemoryError) {
-                            System.gc();
-                            break;
-                        }
-                    }
-                }
-            } catch (TransferCancelledException cancelledEx) {
-                cancelled = true;
+                result = optimizePort.optimizeBatch(targets, deepOpt, delFiles, sign,
+                        deepPort, batchSigner, callback, control);
             } finally {
                 pm.onFinished();
                 pm.dismiss();
             }
-            int finalFailed = failed;
-            int finalFellBack = fellBack;
-            boolean finalCancelled = cancelled;
-            Throwable finalLastError = lastError;
-            StringBuilder finalFailures = failures;
             Activity liveHost = pm.getHostActivity();
             final Activity host = (liveHost == null || liveHost.isFinishing() || liveHost.isDestroyed())
                     ? context : liveHost;
             final MainActivity uiContext = host instanceof MainActivity ? (MainActivity) host : context;
+            final int finalFailed = result.getFailedCount();
+            Throwable lastError = result.getLastError();
+            if (result.isOutOfMemory() && lastError != null && lastError.getCause() != null) {
+                lastError = lastError.getCause();
+            }
+            final Throwable finalLastError = lastError;
             AppExecutors.runOnUiIfAlive(host, () -> {
-                if (finalCancelled) {
+                if (result.isCancelled()) {
                     if (host instanceof MainActivity main) main.refreshAllPanes();
                     return;
                 }
-                if (finalFailed == 1 && targets.size() == 1 && finalLastError != null) {
+                if (finalFailed == 1 && result.getTotalTargets() == 1 && finalLastError != null) {
                     new ErrorUtil(host).showError(finalLastError);
                 } else if (finalFailed > 0) {
                     feedback(host, uiContext.rss.getString(R.string.opt_done)
                             + " (" + finalFailed + " failed)");
-                    logger.logMessage("Failures:\n" + finalFailures);
-                } else if (finalFellBack > 0) {
+                    logger.logMessage("Failures:\n" + result.getFailureSummary());
+                } else if (result.getFellBackCount() > 0) {
                     feedback(host, uiContext.rss.getString(R.string.deep_optimize_fallback_notice));
                 } else if (targets.size() > 1 || deepOpt) {
                     feedback(host, uiContext.rss.getString(R.string.opt_done));
