@@ -144,7 +144,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig",
             "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher",
             "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog",
@@ -169,9 +168,6 @@ public class ArchRulesTest {
             // re.api.ReGateway) ----
             "io/github/abdurazaaqmohammed/feature/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity",
-            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
-            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine",
-            "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexActivity",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
@@ -350,13 +346,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/webpreview/livecoding/LiveCodingWorkspace.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/webpreview/livecoding/ProjectFileExplorer.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/webpreview/livecoding/ProjectFileExplorer.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/JavaScriptConsoleActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/JavaScriptConsoleActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/LiveReloadActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/ProjectPreviewActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/ResponsiveInspectorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/WebPreviewStudioActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/webpreview/ui/WebPreviewStudioActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/webpreview/ui/WebPreviewUiHelper.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/webpreview/ui/WebPreviewUiHelper.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity",
@@ -585,7 +574,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. All six editor UI
      * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web");
 
     /**
      * D4 scope: feature and re packages, dot form. Both full trees are
@@ -1363,7 +1352,7 @@ public class ArchRulesTest {
      * (and EditorSession/DexTreePort interfaces via session factories).
      */
     private static final List<String> EDITOR_DIP_SCOPE_DIRS =
-            List.of("ui/editor", "ui/database", "ui/organizer", "ui/reader");
+            List.of("ui/editor", "ui/database", "ui/organizer", "ui/reader", "ui/player");
 
     private static final List<String> EDITOR_DIP_SCOPE_FILES = List.of(
             "ui/apk/ApkManifestEditor.java",
@@ -1518,21 +1507,21 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 301 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 291 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 301);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 196 (current "
+                RULE1_ALLOWED.size() <= 291);
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 189 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 196);
+                RULE_A_ALLOWED.size() <= 189);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
-                "ui.common", "ui.database", "ui.organizer", "ui.reader");
+                "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web");
         assertTrue("D3 enrolled packages must never be removed",
                 D3_IN_SCOPE_UI_PACKAGES.containsAll(mandatoryD3));
         assertTrue("Strict-interface scope directories must never shrink",
                 EDITOR_DIP_SCOPE_DIRS.containsAll(List.of(
-                        "ui/editor", "ui/database", "ui/organizer", "ui/reader")));
+                        "ui/editor", "ui/database", "ui/organizer", "ui/reader", "ui/player")));
         List<String> mandatoryFiles = List.of(
                 "ui/apk/ApkManifestEditor.java",
                 "ui/viewer/ImageEditActivity.java",

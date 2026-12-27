@@ -41,7 +41,6 @@ import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
 
 /**
  * Runtime provisioning for the optional Capstone and Ghidra native libraries,
