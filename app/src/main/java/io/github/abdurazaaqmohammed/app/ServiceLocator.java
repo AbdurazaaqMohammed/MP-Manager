@@ -2,13 +2,20 @@ package io.github.abdurazaaqmohammed.app;
 
 import android.content.Context;
 
+import java.io.File;
 import java.util.List;
+import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.data.editor.SearchHistoryStoreAdapter;
+import io.github.abdurazaaqmohammed.data.editor.dex.ClassTreeDexImageRepository;
+import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexWorkspaceStoreAdapter;
+import io.github.abdurazaaqmohammed.data.editor.dex.RootedDexWorkspaceLayout;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 
 /**
  * Minimal service locator (convention only, no DI framework per user choice).
@@ -22,6 +29,9 @@ public final class ServiceLocator {
     private final Context appContext;
     private volatile DexWorkspaceRepository dexWorkspaceRepository;
     private volatile SearchHistoryStore searchHistoryStore;
+    private volatile DexImageRepository dexImageRepository;
+    private volatile ClassTree dexImageCompilerOwner;
+    private volatile File dexImageOutputRoot;
 
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
@@ -93,5 +103,35 @@ public final class ServiceLocator {
             }
         }
         return store;
+    }
+
+    /**
+     * Lazy editor DEX image repository. The layout root is supplied by
+     * the caller from the original input parent; the factory never pins
+     * an output root. A changed ClassTree rebinding swaps the compiler;
+     * a changed root swaps the layout. No cache beyond the last binding.
+     */
+    public DexImageRepository dexImageRepository(ClassTree compilerOwner, File outputRoot) {
+        DexImageRepository repository = dexImageRepository;
+        if (repository == null || dexImageCompilerOwner != compilerOwner
+                || !Objects.equals(dexImageOutputRoot, outputRoot)) {
+            synchronized (this) {
+                repository = dexImageRepository;
+                if (repository == null || dexImageCompilerOwner != compilerOwner
+                        || !Objects.equals(dexImageOutputRoot, outputRoot)) {
+                    repository = new ClassTreeDexImageRepository(
+                            compilerFor(compilerOwner), new RootedDexWorkspaceLayout(outputRoot));
+                    dexImageCompilerOwner = compilerOwner;
+                    dexImageOutputRoot = outputRoot;
+                    dexImageRepository = repository;
+                }
+            }
+        }
+        return repository;
+    }
+
+    /** Compiler seam backed by the ClassTree compileDexImage generation check. */
+    private static DexImageCompiler compilerFor(final ClassTree tree) {
+        return snapshot -> tree.compileDexImage(snapshot.dexFileName(), snapshot.generationSnapshot());
     }
 }
