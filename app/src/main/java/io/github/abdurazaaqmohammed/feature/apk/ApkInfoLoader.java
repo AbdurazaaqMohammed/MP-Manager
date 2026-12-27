@@ -10,14 +10,17 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoSnapshot;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSignatureDetails;
 import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import java.io.File;
 import java.io.IOException;
-import java.security.cert.X509Certificate;
 import java.util.Enumeration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -85,8 +88,8 @@ public final class ApkInfoLoader {
     public void start() {
         AppExecutors.io().execute(() -> {
             if (!live()) return;
-            ApkInfoCache.Snapshot cached = ApkInfoCache.get(apk, cacheKey);
-            if (cached != null && cached.complete) {
+            ApkInfoSnapshot cached = cacheStore().get(apk, cacheKey);
+            if (cached != null && cached.complete()) {
                 publishCached(cached);
                 return;
             }
@@ -94,31 +97,44 @@ public final class ApkInfoLoader {
         });
     }
 
-    private void publishCached(ApkInfoCache.Snapshot s) {
+    private static ApkInfoCacheStore cacheStore() {
+        return ServiceLocator.get().apkToolsInfoCache();
+    }
+
+    private void publishCached(ApkInfoSnapshot s) {
         long t = SystemClock.elapsedRealtime();
         if (!live()) return;
         Basic basic = new Basic();
         basic.fromCache = true;
-        basic.label = s.label;
-        basic.versionName = s.versionName;
-        basic.versionCode = s.versionCode;
-        basic.packageName = s.packageName;
-        basic.targetSdk = s.targetSdk;
-        basic.minSdk = s.minSdk;
+        basic.label = s.label();
+        basic.versionName = s.versionName();
+        basic.versionCode = s.versionCode();
+        basic.packageName = s.packageName();
+        basic.targetSdk = s.targetSdk();
+        basic.minSdk = s.minSdk();
         // Icons are never cached: always reload from the APK on the background
         // thread so a replaced APK never shows a stale generic placeholder.
         basic.icon = loadIcon();
         if (!live()) return;
         listener.onBasic(basic);
         if (!live()) return;
-        listener.onEntries(s.entryCount);
+        listener.onEntries(s.entryCount());
         if (!live()) return;
-        listener.onSignature(s.signatureLabel, s.signatureAnalyzed, s.certSha256, s.signatureAnalyzed);
+        listener.onSignature(s.signatureLabel(), s.signatureAnalyzed(), s.certSha256(), s.signatureAnalyzed());
         if (!live()) return;
-        listener.onProtection(s.protectedApk, s.protectionSummary);
+        listener.onProtection(s.protectedApk(), s.protectionSummary());
         if (!live()) return;
-        listener.onNative(s.hasIl2Cpp, s.hasNativeLibs, s.isFlutter);
+        listener.onNative(s.hasIl2Cpp(), s.hasNativeLibs(), s.isFlutter());
         debug("cached publish", t);
+    }
+
+    private static ApkInfoSnapshot toSnapshot(ApkInfoCache.Snapshot s) {
+        return new ApkInfoSnapshot(
+                s.packageName, s.label, s.versionName, s.versionCode, s.targetSdk, s.minSdk,
+                s.entryCount, s.signatureLabel, s.certSha256, s.signatureAnalyzed,
+                s.protectedApk, s.protectionSummary, s.protectionAnalyzed,
+                s.hasIl2Cpp, s.hasNativeLibs, s.isFlutter, s.nativeAnalyzed,
+                s.complete, s.storedAt);
     }
 
     /** Warm path: parse once to reload an icon that is never cached. */
@@ -207,7 +223,7 @@ public final class ApkInfoLoader {
                 // failed extractor is retried on the next open.
                 snapshot.complete = snapshot.signatureAnalyzed
                         && snapshot.protectionAnalyzed && snapshot.nativeAnalyzed;
-                ApkInfoCache.put(apk, cacheKey, snapshot);
+                cacheStore().put(apk, cacheKey, toSnapshot(snapshot));
             }
         };
         // Full verification is intentionally kept: the row's meaning is a
@@ -215,15 +231,11 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sigInfo = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(apk);
+                ApkSignatureDetails details = ServiceLocator.get().apkToolsSecurityInspection().analyzeSignature(apk);
                 if (live()) {
-                    String label = sigInfo == null ? "Unknown" : sigInfo.getStatusLabel();
-                    String fp = "";
-                    if (sigInfo != null) {
-                        X509Certificate primary = sigInfo.getPrimaryCertificate();
-                        if (primary != null) fp = CertUtil.getSha256(primary);
-                    }
-                    boolean ok = sigInfo != null;
+                    boolean ok = details != null && !isNullSignatureFallback(details);
+                    String label = details == null ? "Unknown" : details.statusLabel();
+                    String fp = ok ? details.certSha256() : "";
                     snapshot.signatureLabel = label;
                     snapshot.certSha256 = fp;
                     snapshot.signatureAnalyzed = ok;
@@ -241,10 +253,10 @@ public final class ApkInfoLoader {
         submit(() -> {
             long t0 = SystemClock.elapsedRealtime();
             try {
-                io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result result = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(apk);
+                ApkSecurityInspection security = ServiceLocator.get().apkToolsSecurityInspection();
+                boolean p = security.isProtected(apk);
+                String summary = p ? security.protectionSummary(apk) : null;
                 if (live()) {
-                    boolean p = result.isProtected;
-                    String summary = p ? result.getSummary() : null;
                     snapshot.protectedApk = p;
                     snapshot.protectionSummary = summary;
                     snapshot.protectionAnalyzed = true;
@@ -290,6 +302,11 @@ public final class ApkInfoLoader {
                 commit.run();
             }
         });
+    }
+
+    private static boolean isNullSignatureFallback(ApkSignatureDetails d) {
+        return "Unknown".equals(d.statusLabel()) && !d.hasSigningMaterial()
+                && d.schemes().isEmpty() && d.errors().isEmpty() && d.certSha256().isEmpty();
     }
 
     private void submit(Runnable task) {
