@@ -10,6 +10,10 @@ import java.io.File;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2DecompilePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDecompileResult;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -36,14 +40,15 @@ public final class Aapt2DecompileDialog {
 
     /** Runs {@code onReady} now when the binary is present, else after the download prompt. */
     public static void ensureBinaryThen(MainActivity activity, Runnable onReady) {
-        if (Aapt2BinaryManager.isReady(activity)) {
+        ApkOptBinaryPort binary = ServiceLocator.get().apkOptAapt2Binary();
+        if (binary.isReady()) {
             onReady.run();
             return;
         }
         AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
-                        Aapt2BinaryManager.approximateSizeMb()))
+                        binary.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, onReady)));
         applyChrome(installDialog);
@@ -58,9 +63,9 @@ public final class Aapt2DecompileDialog {
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                Aapt2BinaryManager.download(activity, (done, total) -> activity.handler.post(() -> {
+                ServiceLocator.get().apkOptAapt2Binary().download((done, total) -> activity.handler.post(() -> {
                     if (total > 0) progress.setProgress((int) Math.min(1000, done * 1000 / total), 1000);
-                }), progress.control());
+                }), progress::isCancelling);
                 activity.handler.post(() -> {
                     feedback(activity, activity.getString(R.string.aapt2_install_done));
                     onReady.run();
@@ -97,11 +102,12 @@ public final class Aapt2DecompileDialog {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 APKLogger logger = progress.getLogger();
-                Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompile(
-                        activity, input, logger, progress.control());
+                ApkOptAapt2DecompilePort decompilePort = ServiceLocator.get().apkOptAapt2Decompile();
+                ApkOptDecompileResult result = decompilePort.decompileResources(
+                        input, logger::logMessage, null, progress::isCancelling);
                 activity.handler.post(() -> {
                     feedback(activity, activity.getString(R.string.aapt2_decompile_done,
-                            result.dir.getName(), result.xmlFiles));
+                            result.getDir().getName(), result.getXmlFiles()));
                     activity.refreshAllPanes();
                 });
             } catch (TransferCancelledException e) {

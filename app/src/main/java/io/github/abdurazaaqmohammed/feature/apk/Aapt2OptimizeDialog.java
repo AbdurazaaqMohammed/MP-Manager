@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 
-import android.content.SharedPreferences;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -13,7 +12,6 @@ import android.widget.EditText;
 import android.widget.ListView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -24,10 +22,25 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2Filter;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2SpecPort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptInitialProfile;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfile;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileResolution;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileStore;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSpecs;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -60,11 +73,12 @@ final class Aapt2OptimizeDialog {
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                Aapt2ApkSpecs.Specs specs = Aapt2ApkSpecs.scan(input);
+                ApkOptSpecs scanned = ServiceLocator.get().apkOptAapt2Specs().scan(input);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 activity.handler.post(() -> {
                     if (pm.isCancelling() || activity.isFinishing() || activity.isDestroyed()) return;
-                    showDialog(activity, uiHelper, input, specs);
+                    showDialog(activity, uiHelper, input, new Aapt2ApkSpecs.Specs(
+                            scanned.getDensities(), scanned.getLanguages(), scanned.getAbis()));
                 });
             } catch (Throwable e) {
                 if (TransferCancelledException.isCancellation(e)
@@ -83,17 +97,18 @@ final class Aapt2OptimizeDialog {
 
     private static void showDialog(MainActivity activity, UIHelper uiHelper, File input,
                                    Aapt2ApkSpecs.Specs specs) {
+        ApkOptSpecs domainSpecs = new ApkOptSpecs(specs.densities, specs.languages, specs.abis);
+        ApkOptAapt2SpecPort specPort = ServiceLocator.get().apkOptAapt2Specs();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         View view = LayoutInflater.from(builder.getContext())
                 .inflate(R.layout.dialog_aapt2_optimize, null);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        Aapt2ProfileManager profiles = new Aapt2ProfileManager(activity);
+        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
+        ApkOptProfileStore profiles = ServiceLocator.get().apkOptAapt2Profiles();
         CheckBox sign = view.findViewById(R.id.aapt2_autosign);
-        sign.setChecked(prefs.getBoolean("autosign", true));
-        sign.setOnCheckedChangeListener((button, checked) ->
-                prefs.edit().putBoolean("autosign", checked).apply());
+        sign.setChecked(settings.isAutosign());
+        sign.setOnCheckedChangeListener((button, checked) -> settings.setAutosign(checked));
         view.findViewById(R.id.aapt2_sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-        setupFields(activity, view, profiles, specs);
+        setupFields(activity, view, profiles, domainSpecs);
 
         AlertDialog dialog = builder
                 .setTitle(R.string.aapt2_optimize)
@@ -106,21 +121,24 @@ final class Aapt2OptimizeDialog {
             DialogUtil.keepButtonsHorizontal(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
-                    final Aapt2Optimizer.Options options;
+                    ApkOptAapt2Filter options;
                     try {
-                        options = new Aapt2Optimizer.Options(selected(view, R.id.aapt2_densities),
-                                selected(view, R.id.aapt2_configurations), selected(view, R.id.aapt2_abis),
-                                text(view, R.id.aapt2_min_sdk), text(view, R.id.aapt2_target_sdk));
+                        String densities = selected(view, R.id.aapt2_densities);
+                        String configurations = selected(view, R.id.aapt2_configurations);
+                        String abis = selected(view, R.id.aapt2_abis);
+                        String minSdk = text(view, R.id.aapt2_min_sdk);
+                        String targetSdk = text(view, R.id.aapt2_target_sdk);
+                        ServiceLocator.get().apkOptAapt2Optimize().validateOptions(
+                                densities, configurations, abis, minSdk, targetSdk);
+                        options = new ApkOptAapt2Filter(densities, configurations, abis, minSdk, targetSdk);
                     } catch (IllegalArgumentException e) {
                         feedback(activity, e.getMessage());
                         return;
                     }
-                    Aapt2Profile current = currentProfile(view);
+                    ApkOptProfile current = currentProfile(view);
                     profiles.setLastUsed(current);
-                    List<String> missing = new ArrayList<>();
-                    missing.addAll(specs.missing(Aapt2ApkSpecs.split(options.densities), specs.densities));
-                    missing.addAll(specs.missing(Aapt2ApkSpecs.split(options.configurations), specs.languages));
-                    missing.addAll(specs.missing(options.abis, specs.abis));
+                    List<String> missing = specPort.findMissingFilters(options.getDensities(),
+                            options.getConfigurations(), specPort.split(options.getAbis()), domainSpecs);
                     if (!missing.isEmpty()) {
                         AlertDialog mismatch = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                                 .setTitle(R.string.aapt2_profile_mismatch_title)
@@ -143,19 +161,19 @@ final class Aapt2OptimizeDialog {
     }
 
     private static void setupFields(MainActivity activity, View view,
-                                    Aapt2ProfileManager profiles, Aapt2ApkSpecs.Specs specs) {
+                                    ApkOptProfileStore profiles, ApkOptSpecs specs) {
         view.setTag(R.id.aapt2_specs_tag, specs);
         setupMultiSelect(activity, view, R.id.aapt2_densities, R.id.aapt2_densities_layout,
                 R.string.aapt2_densities,
-                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.densities)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.getDensities())));
         setupMultiSelect(activity, view, R.id.aapt2_configurations, R.id.aapt2_configurations_layout,
                 R.string.aapt2_configurations,
-                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.languages)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.getLanguages())));
         setupMultiSelect(activity, view, R.id.aapt2_abis, R.id.aapt2_abis_layout,
                 R.string.aapt2_abis,
-                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.abis)));
+                new Aapt2MultiSelectAdapter(view.getContext(), new ArrayList<>(specs.getAbis())));
 
-        List<Aapt2Profile> list = profiles.getProfiles();
+        List<ApkOptProfile> list = profiles.getProfiles();
         MaterialAutoCompleteTextView profileField = view.findViewById(R.id.aapt2_profile);
         ArrayAdapter<String> profileAdapter = new ArrayAdapter<>(view.getContext(),
                 R.layout.dropdownitem, profileNames(list));
@@ -168,32 +186,11 @@ final class Aapt2OptimizeDialog {
         });
         profileField.setOnClickListener(v -> profileField.showDropDown());
 
-        int selected = Math.max(0, Math.min(profiles.lastSelectedIndex(), list.size() - 1));
-        Aapt2Profile lastUsed = profiles.getLastUsed();
-        int lastMatch = -1;
-        if (lastUsed != null) {
-            for (int i = 0; i < list.size(); i++) {
-                if (list.get(i).sameValues(lastUsed)) {
-                    lastMatch = i;
-                    break;
-                }
-            }
-        }
-        if (lastMatch >= 0) {
-            selected = lastMatch;
-            profileField.setText(profileAdapter.getItem(selected), false);
-            applyProfile(list.get(selected), view, specs);
-        } else if (lastUsed != null) {
-            // Restore the exact values from the previous run even when they
-            // were never saved as a named profile.
-            String name = lastUsed.getName();
-            if (TextUtils.isEmpty(name)) name = activity.getString(R.string.aapt2_profile_last_used);
-            profileField.setText(name, false);
-            applyProfile(lastUsed, view, specs);
-        } else {
-            profileField.setText(profileAdapter.getItem(selected), false);
-            applyProfile(list.get(selected), view, specs);
-        }
+        ApkOptInitialProfile initial = ServiceLocator.get().apkOptAapt2Specs().initialProfile(
+                list, profiles.lastSelectedIndex(), profiles.getLastUsed(),
+                activity.getString(R.string.aapt2_profile_last_used));
+        profileField.setText(initial.getProfileFieldText(), false);
+        applyProfile(initial.getProfileToApply(), view, specs);
 
         view.findViewById(R.id.aapt2_manage_profiles).setOnClickListener(v ->
                 showProfileManager(activity, profiles, view, profileAdapter, specs));
@@ -279,74 +276,17 @@ final class Aapt2OptimizeDialog {
         button.setText(allSelected(adapter) ? R.string.aapt2_clear_all : R.string.aapt2_select_all);
     }
 
-    private static void applyProfile(Aapt2Profile profile, View view, Aapt2ApkSpecs.Specs specs) {
+    private static void applyProfile(ApkOptProfile profile, View view, ApkOptSpecs specs) {
         if (profile == null) return;
-        List<String> missing = new ArrayList<>();
-        Aapt2Profile resolved = profile.isDeviceDefault()
-                ? resolveDeviceProfile(profile, specs, missing) : profile;
-        String densities = filterValues(specs, specs.densities, resolved.getDensities(), missing);
-        String languages = filterValues(specs, specs.languages, resolved.getConfigurations(), missing);
-        String abis = filterValues(specs, specs.abis, resolved.getAbis(), missing);
-
-        setMulti(view, R.id.aapt2_densities, densities);
-        setMulti(view, R.id.aapt2_configurations, languages);
-        setMulti(view, R.id.aapt2_abis, abis);
+        ApkOptProfileResolution resolution = ServiceLocator.get().apkOptAapt2Specs()
+                .resolveProfile(profile, specs);
+        ApkOptProfile resolved = resolution.getProfile();
+        setMulti(view, R.id.aapt2_densities, resolved.getDensities());
+        setMulti(view, R.id.aapt2_configurations, resolved.getConfigurations());
+        setMulti(view, R.id.aapt2_abis, resolved.getAbis());
         ((TextInputEditText) view.findViewById(R.id.aapt2_min_sdk)).setText(resolved.getMinSdk());
         ((TextInputEditText) view.findViewById(R.id.aapt2_target_sdk)).setText(resolved.getTargetSdk());
-        showWarning(view, missing);
-    }
-
-    /** Adapts the "this device" profile to what the APK actually contains. */
-    private static Aapt2Profile resolveDeviceProfile(Aapt2Profile profile,
-                                                     Aapt2ApkSpecs.Specs specs,
-                                                     List<String> missing) {
-        String density = profile.getDensities();
-        if (!density.isEmpty() && !specs.containsIgnoreCase(specs.densities, density)) {
-            missing.add(density);
-            density = "";
-        }
-        String language = profile.getConfigurations();
-        if (!language.isEmpty() && !specs.containsIgnoreCase(specs.languages, language)) {
-            String base = baseLanguage(language);
-            List<String> variants = new ArrayList<>();
-            for (String candidate : specs.languages) {
-                if (baseLanguage(candidate).equalsIgnoreCase(base)) variants.add(candidate);
-            }
-            if (variants.isEmpty()) {
-                missing.add(language);
-                language = "";
-            } else {
-                language = TextUtils.join(",", variants);
-            }
-        }
-        String abi = profile.getAbis();
-        if (!abi.isEmpty() && !specs.containsIgnoreCase(specs.abis, abi)) {
-            // Never pick another ABI here: that would make the result unusable
-            // on this device. Keeping all ABIs is the safe fallback.
-            missing.add(abi);
-            abi = "";
-        }
-        return new Aapt2Profile(profile.getName(), density, language, abi,
-                profile.getMinSdk(), profile.getTargetSdk(), true);
-    }
-
-    private static String filterValues(Aapt2ApkSpecs.Specs specs, Set<String> available,
-                                       String csv, List<String> missing) {
-        List<String> kept = new ArrayList<>();
-        for (String value : Aapt2ApkSpecs.split(csv)) {
-            if (specs.containsIgnoreCase(available, value)) kept.add(value);
-            else missing.add(value);
-        }
-        return TextUtils.join(",", kept);
-    }
-
-    private static String baseLanguage(String qualifier) {
-        if (qualifier.startsWith("b+")) {
-            String[] parts = qualifier.split("\\+");
-            return parts.length > 1 ? parts[1] : qualifier;
-        }
-        int dash = qualifier.indexOf("-r");
-        return dash > 0 ? qualifier.substring(0, dash) : qualifier;
+        showWarning(view, resolution.getMissing());
     }
 
     private static void showWarning(View view, List<String> missing) {
@@ -369,38 +309,38 @@ final class Aapt2OptimizeDialog {
         View field = view.findViewById(fieldId);
         if (!(field.getTag() instanceof Aapt2MultiSelectAdapter)) return;
         Aapt2MultiSelectAdapter multi = (Aapt2MultiSelectAdapter) field.getTag();
-        multi.setSelected(Aapt2ApkSpecs.split(values));
+        multi.setSelected(ServiceLocator.get().apkOptAapt2Specs().split(values));
         ((TextInputEditText) field).setText(multi.getCount() == 0
                 ? view.getContext().getString(R.string.aapt2_none_in_apk)
                 : multi.getValue());
     }
 
-    private static List<String> profileNames(List<Aapt2Profile> profiles) {
+    private static List<String> profileNames(List<ApkOptProfile> profiles) {
         List<String> names = new ArrayList<>();
-        for (Aapt2Profile profile : profiles) {
+        for (ApkOptProfile profile : profiles) {
             String name = profile.getName();
             names.add(TextUtils.isEmpty(name) ? "" : name);
         }
         return names;
     }
 
-    private static Aapt2Profile currentProfile(View view) {
-        return new Aapt2Profile(text(view, R.id.aapt2_profile),
+    private static ApkOptProfile currentProfile(View view) {
+        return new ApkOptProfile(text(view, R.id.aapt2_profile),
                 selected(view, R.id.aapt2_densities), selected(view, R.id.aapt2_configurations),
                 selected(view, R.id.aapt2_abis), text(view, R.id.aapt2_min_sdk),
                 text(view, R.id.aapt2_target_sdk), false);
     }
 
-    private static void showProfileManager(MainActivity activity, Aapt2ProfileManager manager,
+    private static void showProfileManager(MainActivity activity, ApkOptProfileStore manager,
                                            View view, ArrayAdapter<String> profileAdapter,
-                                           Aapt2ApkSpecs.Specs specs) {
-        List<Aapt2Profile> profiles = manager.getProfiles();
+                                           ApkOptSpecs specs) {
+        List<ApkOptProfile> profiles = manager.getProfiles();
         CharSequence[] names = profileNames(profiles).toArray(new String[0]);
         AlertDialog managerDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_profile_manage)
                 .setItems(names, (dialog, which) -> {
                     dialog.dismiss();
-                    Aapt2Profile profile = manager.getProfile(which);
+                    ApkOptProfile profile = manager.getProfile(which);
                     if (profile == null) return;
                     applyProfile(profile, view, specs);
                     if (profile.isDeviceDefault()) {
@@ -417,10 +357,10 @@ final class Aapt2OptimizeDialog {
         applyChrome(managerDialog);
     }
 
-    private static void showEditProfile(MainActivity activity, Aapt2ProfileManager manager,
+    private static void showEditProfile(MainActivity activity, ApkOptProfileStore manager,
                                         View view, ArrayAdapter<String> profileAdapter,
-                                        int index, Aapt2ApkSpecs.Specs specs) {
-        Aapt2Profile existing = index >= 0 ? manager.getProfile(index) : null;
+                                        int index, ApkOptSpecs specs) {
+        ApkOptProfile existing = index >= 0 ? manager.getProfile(index) : null;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         View edit = LayoutInflater.from(builder.getContext())
                 .inflate(R.layout.dialog_aapt2_profile_edit, null);
@@ -433,10 +373,10 @@ final class Aapt2OptimizeDialog {
                 .setView(KeyboardUtil.boundedScroll(builder.getContext(), edit))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    Aapt2Profile profile = currentProfile(view);
+                    ApkOptProfile profile = currentProfile(view);
                     String nameValue = name.getText().toString().trim();
                     if (nameValue.isEmpty()) nameValue = activity.getString(R.string.aapt2_profile_last_used);
-                    profile.setName(nameValue);
+                    profile = profile.withName(nameValue);
                     int selected;
                     if (index < 0) {
                         manager.add(profile);
@@ -467,10 +407,10 @@ final class Aapt2OptimizeDialog {
         applyChrome(editDialog);
     }
 
-    private static void refreshProfiles(MainActivity activity, Aapt2ProfileManager manager,
+    private static void refreshProfiles(MainActivity activity, ApkOptProfileStore manager,
                                         View view, ArrayAdapter<String> profileAdapter,
-                                        int selected, Aapt2ApkSpecs.Specs specs) {
-        List<Aapt2Profile> profiles = manager.getProfiles();
+                                        int selected, ApkOptSpecs specs) {
+        List<ApkOptProfile> profiles = manager.getProfiles();
         profileAdapter.clear();
         profileAdapter.addAll(profileNames(profiles));
         profileAdapter.notifyDataSetChanged();
@@ -483,14 +423,24 @@ final class Aapt2OptimizeDialog {
 
     private static void ensureBinaryThenStart(MainActivity activity, File input,
                                               Aapt2Optimizer.Options options, boolean shouldSign) {
-        if (Aapt2BinaryManager.isReady(activity)) {
+        ApkOptAapt2Filter filter = new ApkOptAapt2Filter(
+                options.densities, options.configurations, TextUtils.join(",", options.abis),
+                options.minSdk != null ? String.valueOf(options.minSdk) : "",
+                options.targetSdk != null ? String.valueOf(options.targetSdk) : "");
+        ensureBinaryThenStart(activity, input, filter, shouldSign);
+    }
+
+    private static void ensureBinaryThenStart(MainActivity activity, File input,
+                                              ApkOptAapt2Filter options, boolean shouldSign) {
+        ApkOptBinaryPort binary = ServiceLocator.get().apkOptAapt2Binary();
+        if (binary.isReady()) {
             requestSignAndStart(activity, input, options, shouldSign);
             return;
         }
         AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
-                        Aapt2BinaryManager.approximateSizeMb()))
+                        binary.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) ->
                         downloadAndStart(activity, input, options, shouldSign)));
@@ -498,16 +448,17 @@ final class Aapt2OptimizeDialog {
     }
 
     private static void requestSignAndStart(MainActivity activity, File input,
-                                            Aapt2Optimizer.Options options, boolean shouldSign) {
+                                            ApkOptAapt2Filter options, boolean shouldSign) {
         if (shouldSign) {
-            io.github.abdurazaaqmohammed.re.apk.SignWrapper.requireAuth(activity, wrapper -> start(activity, input, options, wrapper));
+            ReGatewayHolder.gateway().requireSigningAuth(activity,
+                    session -> start(activity, input, options, session));
         } else {
             start(activity, input, options, null);
         }
     }
 
     private static void downloadAndStart(MainActivity activity, File input,
-                                         Aapt2Optimizer.Options options, boolean shouldSign) {
+                                         ApkOptAapt2Filter options, boolean shouldSign) {
         ProgressManager progress = new ProgressManager(activity, false);
         progress.setOperation(R.string.aapt2_install_title)
                 .setText(activity.getString(R.string.aapt2_installing))
@@ -516,7 +467,7 @@ final class Aapt2OptimizeDialog {
                 .show();
         AppExecutors.io().execute(() -> {
             try {
-                Aapt2BinaryManager.download(activity, progress::setBytes, progress.control());
+                ServiceLocator.get().apkOptAapt2Binary().download(progress::setBytes, progress::isCancelling);
                 progress.onFinished();
                 progress.dismiss();
                 activity.handler.post(() -> {
@@ -563,7 +514,6 @@ final class Aapt2OptimizeDialog {
     }
 
     /** The selection, never the field text: the latter can hold a placeholder. */
-    /** The selection, never the field text: the latter can hold a placeholder. */
     private static String selected(View view, int id) {
         View field = view.findViewById(id);
         if (field != null && field.getTag() instanceof Aapt2MultiSelectAdapter) {
@@ -588,7 +538,7 @@ final class Aapt2OptimizeDialog {
     }
 
     private static void start(MainActivity activity, File input,
-                              Aapt2Optimizer.Options options, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) {
+                              ApkOptAapt2Filter options, ReGateway.SigningSession session) {
         ProgressManager progress = new ProgressManager(activity, false)
                 .setCancellable(true)
                 .setHideable(true)
@@ -600,13 +550,19 @@ final class Aapt2OptimizeDialog {
         Future<?> future = AppExecutors.io().submit(() -> {
             File output = null;
             try {
-                output = Aapt2Optimizer.optimize(activity, input, options, progress);
-                if (signer != null) {
-                    progress.setText(activity.getString(R.string.signing, output.getName()));
-                    Aapt2Optimizer.signOutput(activity, output, signer, progress);
-                } else {
-                    progress.setProgress(100, 100);
-                }
+                ApkOptProgressCallback progressCallback = (done, total) -> {
+                    if (total > 0) {
+                        progress.setProgress((int) Math.min(total, Math.max(0L, done)), (int) total);
+                    }
+                };
+                ApkOptTaskControl control = progress::isCancelling;
+                ApkOptSigner signer = session == null ? null : (in, out) -> {
+                    progress.setText(activity.getString(R.string.signing, in.getName()));
+                    session.signApkPreAligned(in, out, progress, 75, 100);
+                };
+                ApkOptAapt2OptimizePort optimizePort = ServiceLocator.get().apkOptAapt2Optimize();
+                output = optimizePort.optimize(input, options, session != null, signer,
+                        progressCallback, control);
                 File result = output;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     activity.refreshAllPanes();
