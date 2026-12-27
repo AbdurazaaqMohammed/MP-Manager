@@ -10,12 +10,14 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
+import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -32,6 +34,23 @@ public class DexEditorSession extends ViewModel {
     private volatile boolean parked;
 
     private final java.util.Map<String, EditorSessionImpl> editorSessions = new java.util.HashMap<>();
+
+    // Save futures are owned separately from editor sessions: closing a session
+    // must never complete an in-flight save.
+    private final java.util.Map<String, CompletableFuture<SaveResult>> saveFutures =
+            new java.util.HashMap<>();
+
+    public synchronized void trackSave(String documentKey, CompletableFuture<SaveResult> future) {
+        saveFutures.put(documentKey, future);
+    }
+
+    public synchronized CompletableFuture<SaveResult> existingSave(String documentKey) {
+        return saveFutures.get(documentKey);
+    }
+
+    public synchronized void clearSave(String documentKey) {
+        saveFutures.remove(documentKey);
+    }
 
     public synchronized EditorSession obtainEditorSession(String documentKey, String initialText) {
         EditorSessionImpl s = editorSessions.get(documentKey);

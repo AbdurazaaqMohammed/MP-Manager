@@ -16,11 +16,13 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
 import io.github.abdurazaaqmohammed.domain.editor.EditorDocument;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
 
 /**
@@ -123,6 +125,76 @@ public class DexEditorSessionTest {
         assertTrue(session.canUndo());
         assertTrue(session.undo());
         assertEquals("abc", session.document().text().region(0, 3).toString());
+    }
+
+    @Test
+    public void trackSaveKeepsLatestFuturePerDocumentKey() {
+        DexEditorSession holder = new DexEditorSession();
+        CompletableFuture<SaveResult> first = new CompletableFuture<>();
+        CompletableFuture<SaveResult> second = new CompletableFuture<>();
+
+        assertNull(holder.existingSave("a.smali"));
+        holder.trackSave("a.smali", first);
+        assertSame(first, holder.existingSave("a.smali"));
+        assertNull(holder.existingSave("other.smali"));
+
+        // A later save replaces the tracked future.
+        holder.trackSave("a.smali", second);
+        assertSame(second, holder.existingSave("a.smali"));
+    }
+
+    @Test
+    public void existingSaveReturnsTrackedFutureWithoutReplacingIt() {
+        DexEditorSession holder = new DexEditorSession();
+        CompletableFuture<SaveResult> future = new CompletableFuture<>();
+        holder.trackSave("a.smali", future);
+
+        assertSame(future, holder.existingSave("a.smali"));
+        assertSame(future, holder.existingSave("a.smali"));
+        // The holder never swaps futures on its own, even after completion.
+        future.complete(new SaveResult(SaveResult.Status.SAVED, null, 0L, 0L));
+        assertSame(future, holder.existingSave("a.smali"));
+    }
+
+    @Test
+    public void clearSaveDropsOwnershipWithoutCompletingTheFuture() {
+        DexEditorSession holder = new DexEditorSession();
+        CompletableFuture<SaveResult> future = new CompletableFuture<>();
+        holder.trackSave("a.smali", future);
+
+        holder.clearSave("a.smali");
+
+        assertNull(holder.existingSave("a.smali"));
+        assertFalse(future.isDone());
+        // The completer keeps full ownership after the holder drops it.
+        assertTrue(future.complete(
+                new SaveResult(SaveResult.Status.SAVED, null, 0L, 0L)));
+        assertTrue(holder.existingSave("a.smali") == null);
+    }
+
+    @Test
+    public void closingSessionsDoesNotCompleteOrDropSaveFutures() {
+        DexEditorSession holder = new DexEditorSession();
+        holder.obtainEditorSession("a.smali", "abc");
+        holder.obtainEditorSession("b.smali", "abc");
+        CompletableFuture<SaveResult> futureA = new CompletableFuture<>();
+        CompletableFuture<SaveResult> futureB = new CompletableFuture<>();
+        holder.trackSave("a.smali", futureA);
+        holder.trackSave("b.smali", futureB);
+
+        holder.closeEditorSession("a.smali");
+
+        assertFalse(futureA.isDone());
+        assertFalse(futureB.isDone());
+        assertSame(futureA, holder.existingSave("a.smali"));
+        assertSame(futureB, holder.existingSave("b.smali"));
+
+        holder.closeAllEditorSessions();
+
+        assertFalse(futureA.isDone());
+        assertFalse(futureB.isDone());
+        assertSame(futureA, holder.existingSave("a.smali"));
+        assertSame(futureB, holder.existingSave("b.smali"));
     }
 
     @Test
