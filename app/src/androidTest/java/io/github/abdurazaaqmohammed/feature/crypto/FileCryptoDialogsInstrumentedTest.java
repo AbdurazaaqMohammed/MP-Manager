@@ -113,7 +113,7 @@ public class FileCryptoDialogsInstrumentedTest {
         java.nio.file.Files.write(fixture.toPath(), new byte[64]);
         List<io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding> fabricated = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
-            fabricated.add(makeFinding("probe.bin", "/probe/file" + i, "ZIP", "probe-status", 2048L * (i + 1)));
+            fabricated.add(makeFinding("probe" + i, "/probe/file" + i, "ZIP", "probe-status", 2048L * (i + 1)));
         }
         Method applyRestored = FileCryptoActivity.class.getDeclaredMethod(
                 "applyRestoredWorkspace", File.class, String.class, List.class,
