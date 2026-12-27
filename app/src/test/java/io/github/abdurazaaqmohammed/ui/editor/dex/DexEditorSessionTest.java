@@ -18,12 +18,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.data.editor.dex.DexWorkspaceStoreAdapter;
 import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
 import io.github.abdurazaaqmohammed.domain.editor.EditorDocument;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 
 /**
  * Lifecycle checks for the DEX editor session holder.
@@ -36,7 +37,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void obtainStartsAtRevisionZeroAndCachesByDocumentKey() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         EditorSession first = holder.obtainEditorSession("a.smali", ".class public Lx;\n");
 
         EditorDocument document = first.document();
@@ -53,7 +54,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void existingEditorSessionReturnsNullForUnknownKey() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         assertNull(holder.existingEditorSession("missing.smali"));
         holder.obtainEditorSession("a.smali", "text");
         assertNull(holder.existingEditorSession("other.smali"));
@@ -61,7 +62,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void closeEditorSessionRemovesAndClosesThatSessionOnly() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         EditorSession target = holder.obtainEditorSession("a.smali", "abc");
         EditorSession kept = holder.obtainEditorSession("b.smali", "abc");
         assertTrue(target.apply(EditBatch.of(0L,
@@ -86,7 +87,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void closeAllEditorSessionsClosesEverySession() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         EditorSession one = holder.obtainEditorSession("a.smali", "abc");
         EditorSession two = holder.obtainEditorSession("b.smali", "abc");
         one.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
@@ -102,7 +103,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void clearedHolderClosesItsSessions() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         EditorSession session = holder.obtainEditorSession("a.smali", "abc");
         session.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
 
@@ -114,7 +115,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void clearedParkedHolderKeepsItsSessionsAlive() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         EditorSession session = holder.obtainEditorSession("a.smali", "abc");
         session.apply(EditBatch.of(0L, Collections.singletonList(TextEdit.replace(0, 1, "X"))));
         holder.setParked(true);
@@ -129,7 +130,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void trackSaveKeepsLatestFuturePerDocumentKey() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         CompletableFuture<SaveResult> first = new CompletableFuture<>();
         CompletableFuture<SaveResult> second = new CompletableFuture<>();
 
@@ -145,7 +146,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void existingSaveReturnsTrackedFutureWithoutReplacingIt() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         CompletableFuture<SaveResult> future = new CompletableFuture<>();
         holder.trackSave("a.smali", future);
 
@@ -158,7 +159,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void clearSaveDropsOwnershipWithoutCompletingTheFuture() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         CompletableFuture<SaveResult> future = new CompletableFuture<>();
         holder.trackSave("a.smali", future);
 
@@ -174,7 +175,7 @@ public class DexEditorSessionTest {
 
     @Test
     public void closingSessionsDoesNotCompleteOrDropSaveFutures() {
-        DexEditorSession holder = new DexEditorSession();
+        DexEditorSession holder = new DexEditorSession(new DexWorkspaceStoreAdapter());
         holder.obtainEditorSession("a.smali", "abc");
         holder.obtainEditorSession("b.smali", "abc");
         CompletableFuture<SaveResult> futureA = new CompletableFuture<>();
@@ -199,17 +200,17 @@ public class DexEditorSessionTest {
 
     @Test
     public void adoptFromMovesSessionsAndParkedDiscardLeavesThemOpen() throws Exception {
-        DexEditorSession parked = new DexEditorSession();
+        DexEditorSession parked = new DexEditorSession(new DexWorkspaceStoreAdapter());
         Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
         workspaceField.setAccessible(true);
-        workspaceField.set(parked,
-                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        workspaceField.set(parked, new DexWorkspaceStoreAdapter()
+                .create(folder.getRoot(), DexWorkspaceRepository.EDITOR_PREFIX));
         EditorSession session = parked.obtainEditorSession("a.smali", "abc");
         assertTrue(session.apply(EditBatch.of(0L,
                 Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
         parked.setParked(true);
 
-        DexEditorSession adopter = new DexEditorSession();
+        DexEditorSession adopter = new DexEditorSession(new DexWorkspaceStoreAdapter());
         adopter.adoptFrom(parked);
 
         // The adopter owns the session now; the parked holder must not keep it.
@@ -228,16 +229,16 @@ public class DexEditorSessionTest {
 
     @Test
     public void adoptFromTransfersSaveFuturesAndParkedDiscardKeepsThemObservable() throws Exception {
-        DexEditorSession parked = new DexEditorSession();
+        DexEditorSession parked = new DexEditorSession(new DexWorkspaceStoreAdapter());
         Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
         workspaceField.setAccessible(true);
-        workspaceField.set(parked,
-                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        workspaceField.set(parked, new DexWorkspaceStoreAdapter()
+                .create(folder.getRoot(), DexWorkspaceRepository.EDITOR_PREFIX));
         CompletableFuture<SaveResult> future = new CompletableFuture<>();
         parked.trackSave("a.smali", future);
         parked.setParked(true);
 
-        DexEditorSession adopter = new DexEditorSession();
+        DexEditorSession adopter = new DexEditorSession(new DexWorkspaceStoreAdapter());
         adopter.adoptFrom(parked);
 
         // The adopter owns the save now; the parked holder must not keep it.
@@ -252,11 +253,11 @@ public class DexEditorSessionTest {
 
     @Test
     public void adoptFromTransfersPathsSoParkedDiscardCannotFinishThem() throws Exception {
-        DexEditorSession parked = new DexEditorSession();
+        DexEditorSession parked = new DexEditorSession(new DexWorkspaceStoreAdapter());
         Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
         workspaceField.setAccessible(true);
-        workspaceField.set(parked,
-                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        workspaceField.set(parked, new DexWorkspaceStoreAdapter()
+                .create(folder.getRoot(), DexWorkspaceRepository.EDITOR_PREFIX));
         Field pathsField = DexEditorSession.class.getDeclaredField("paths");
         pathsField.setAccessible(true);
         List<String> inputPaths = new ArrayList<>(Collections.singletonList(
@@ -267,7 +268,7 @@ public class DexEditorSessionTest {
                 Collections.singletonList(TextEdit.replace(0, 1, "X")))).applied());
         parked.setParked(true);
 
-        DexEditorSession adopter = new DexEditorSession();
+        DexEditorSession adopter = new DexEditorSession(new DexWorkspaceStoreAdapter());
         adopter.adoptFrom(parked);
 
         // The adopter owns the input paths; the parked holder must not keep them.

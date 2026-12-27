@@ -12,20 +12,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Keeps the DEX tree and its files alive across configuration changes and minimized tasks. */
 public class DexEditorSession extends ViewModel {
     private static final String WORKSPACE_EXTRA = "dexEditorWorkspace";
-    private final List<DexWorkspaceStore.Lease> inputs = new ArrayList<>();
-    private DexWorkspaceStore.Lease workspace;
+    private final List<DexWorkspaceRepository.Lease> inputs = new ArrayList<>();
+    private final DexWorkspaceRepository workspaces;
+    private DexWorkspaceRepository.Lease workspace;
     private List<String> paths;
     private final Object loadLock = new Object();
     private volatile ClassTree tree;
@@ -39,6 +41,14 @@ public class DexEditorSession extends ViewModel {
     // must never complete an in-flight save.
     private final java.util.Map<String, CompletableFuture<SaveResult>> saveFutures =
             new java.util.HashMap<>();
+
+    public DexEditorSession() {
+        this(ServiceLocator.get().dexWorkspaceRepository());
+    }
+
+    DexEditorSession(DexWorkspaceRepository workspaces) {
+        this.workspaces = workspaces;
+    }
 
     public synchronized void trackSave(String documentKey, CompletableFuture<SaveResult> future) {
         saveFutures.put(documentKey, future);
@@ -80,29 +90,29 @@ public class DexEditorSession extends ViewModel {
     public synchronized void initialize(Context context, Intent intent, Bundle state) throws IOException {
         if (workspace != null) return;
         paths = intent.getStringArrayListExtra("SelectedDexFiles");
-        DexWorkspaceStore.initialize(context.getFilesDir());
+        workspaces.initialize(context.getFilesDir());
         if (paths == null || paths.isEmpty()) throw new IOException("No DEX files provided");
         String previous = state == null ? null : state.getString(WORKSPACE_EXTRA);
         if (previous == null) previous = intent.getStringExtra(WORKSPACE_EXTRA);
-        File directory = previous == null ? null : DexWorkspaceStore.workspaceFor(new File(previous));
-        File root = new File(context.getFilesDir(), DexWorkspaceStore.ROOT_NAME).getCanonicalFile();
+        File directory = previous == null ? null : workspaces.workspaceFor(new File(previous));
+        File root = new File(context.getFilesDir(), DexWorkspaceRepository.ROOT_NAME).getCanonicalFile();
         if (directory != null && directory.getParentFile().equals(root)
-                && directory.getName().startsWith(DexWorkspaceStore.EDITOR_PREFIX) && directory.isDirectory()) {
-            workspace = DexWorkspaceStore.retain(directory);
+                && directory.getName().startsWith(DexWorkspaceRepository.EDITOR_PREFIX) && directory.isDirectory()) {
+            workspace = workspaces.retain(directory);
         } else {
-            workspace = DexWorkspaceStore.create(context.getFilesDir(), DexWorkspaceStore.EDITOR_PREFIX);
+            workspace = workspaces.create(context.getFilesDir(), DexWorkspaceRepository.EDITOR_PREFIX);
         }
-        intent.putExtra(WORKSPACE_EXTRA, workspace.directory.getPath());
+        intent.putExtra(WORKSPACE_EXTRA, workspace.directory().getPath());
         // Claim before consuming a launch/result lease; a deferred delete may already be queued.
-        for (String path : paths) inputs.add(DexWorkspaceStore.retain(new File(path)));
-        for (String path : paths) DexWorkspaceStore.finishResult(new File(path));
-        DexWorkspaceStore.cleanup(context.getFilesDir(), context.getCacheDir());
+        for (String path : paths) inputs.add(workspaces.retain(new File(path)));
+        for (String path : paths) workspaces.finishResult(new File(path));
+        workspaces.cleanup(context.getFilesDir(), context.getCacheDir());
     }
 
     public ClassTree load() throws Exception {
         synchronized (loadLock) {
             if (closed) throw new IOException("DEX editor session has closed");
-            if (tree == null) tree = new ClassTree(paths, workspace.directory.getPath());
+            if (tree == null) tree = new ClassTree(paths, workspace.directory().getPath());
             return tree;
         }
     }
@@ -112,7 +122,7 @@ public class DexEditorSession extends ViewModel {
     }
 
     public synchronized String workDir() {
-        return workspace == null ? null : workspace.directory.getPath();
+        return workspace == null ? null : workspace.directory().getPath();
     }
 
     public void saveWorkspace(Bundle state) {
@@ -169,7 +179,7 @@ public class DexEditorSession extends ViewModel {
     }
 
     public synchronized void keepResult() {
-        if (paths != null) for (String path : paths) DexWorkspaceStore.keepForResult(new File(path));
+        if (paths != null) for (String path : paths) workspaces.keepForResult(new File(path));
     }
 
     @Override
@@ -184,14 +194,14 @@ public class DexEditorSession extends ViewModel {
                 if (tree != null) tree.clearAll();
                 tree = null;
                 if (workspace != null) {
-                    if (finishedCleanly) DexWorkspaceStore.deleteWhenUnused(workspace.directory);
+                    if (finishedCleanly) workspaces.deleteWhenUnused(workspace.directory());
                     workspace.close();
                 }
                 // Mark before releasing inputs so discard and delayed result delivery both clean safely.
                 if (finishedCleanly && paths != null) {
-                    for (String path : paths) DexWorkspaceStore.finishEditorInput(new File(path));
+                    for (String path : paths) workspaces.finishEditorInput(new File(path));
                 }
-                for (DexWorkspaceStore.Lease input : inputs) input.close();
+                for (DexWorkspaceRepository.Lease input : inputs) input.close();
                 inputs.clear();
             }
         });
