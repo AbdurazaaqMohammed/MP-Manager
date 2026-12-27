@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The interactive Cortex terminal: a line is sent to a shell that stays alive. -->
+    <string name="cortex_term_send">Send</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_opening">Opening the terminal</string>
+    <string name="cortex_term_closed">The terminal is closed. Send a line to open it again.</string>
+</resources>

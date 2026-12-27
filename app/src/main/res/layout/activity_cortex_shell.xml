@@ -38,6 +38,7 @@
             android:text="@string/cortex_shell_title"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
 
+        <!-- Only there while the rootfs is missing: it is hidden as soon as it is installed. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_install"
             android:layout_width="wrap_content"
@@ -82,7 +83,7 @@
         android:layout_marginBottom="8dp"
         android:orientation="vertical">
 
-        <!-- The command field takes the full width: sharing one row with three buttons left it
+        <!-- The line field takes the full width: sharing one row with three buttons left it
              about 90dp wide on a 360dp screen, which is too narrow to read a command in. -->
 
         <androidx.appcompat.widget.AppCompatEditText
@@ -90,9 +91,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/cortex_command_hint"
-            android:imeOptions="actionGo"
-            android:inputType="textVisiblePassword"
-            android:maxLines="3"
+            android:imeOptions="actionSend"
+            android:inputType="textVisiblePassword|textNoSuggestions"
+            android:maxLines="1"
             android:textSize="13sp" />
 
         <androidx.appcompat.widget.LinearLayoutCompat
@@ -102,19 +103,19 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_run"
+                android:id="@+id/cortex_send"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
-                android:text="@string/start" />
+                android:text="@string/cortex_term_send" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_stop"
+                android:id="@+id/cortex_interrupt"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"
                 android:enabled="false"
-                android:text="@string/stop" />
+                android:text="@string/cortex_term_interrupt" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_clear"

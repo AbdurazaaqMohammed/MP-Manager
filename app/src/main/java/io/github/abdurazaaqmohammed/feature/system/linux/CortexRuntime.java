@@ -38,7 +38,7 @@ public final class CortexRuntime {
     public static final String EXEC_SO = "libcortex-exec.so";
     /** Preloaded into every program; maps /usr, /etc and the rest into the rootfs. */
     public static final String HOOK_SO = "libcortex-hook.so";
-    /** Optional JNI library for a real PTY; unused by this proof of concept. */
+    /** The JNI library that creates a real PTY; the interactive shell runs on one. */
     public static final String PTY_SO = "libcortex-pty.so";
 
     /** Cortex's runtime is built for API 24 and newer. */
@@ -140,6 +140,44 @@ public final class CortexRuntime {
         argv.add("-c");
         argv.add(command);
         return argv;
+    }
+
+    /**
+     * Builds {@code libcortex-run.so --rootfs DIR -- /bin/sh -i}: the same start as
+     * {@link #buildCommand}, for a shell that stays alive instead of one command.
+     */
+    public static List<String> buildInteractiveCommand(Context context) {
+        List<String> argv = new ArrayList<>();
+        argv.add(runFile(context).getAbsolutePath());
+        argv.add("--rootfs");
+        argv.add(rootfsDir(context).getAbsolutePath());
+        argv.add("--");
+        argv.add("/bin/sh");
+        argv.add("-i");
+        return argv;
+    }
+
+    /**
+     * The whole environment of the interactive shell; a process started on a PTY gets nothing
+     * from the app unless it is listed here.
+     *
+     * <p>No {@code LD_LIBRARY_PATH} on purpose: the only paths this app has would point the
+     * rootfs's programs at Android's own libc. {@code TERM} is what makes a program draw its
+     * progress bar and colours, and {@code PS1} keeps the prompt short.
+     */
+    public static String[] interactiveEnvironment() {
+        return new String[]{
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "HOME=/root",
+                "TERM=xterm-256color",
+                "PS1=# ",
+                "LANG=C.UTF-8",
+                "LC_ALL=C.UTF-8",
+                "SHELL=/bin/sh",
+                "USER=root",
+                "LOGNAME=root",
+                "TMPDIR=/tmp",
+        };
     }
 
     /** Starts a command of the rootfs; the returned process is the program itself. */
