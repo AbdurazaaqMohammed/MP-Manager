@@ -26,6 +26,8 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher;
+import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.List;
@@ -192,7 +194,7 @@ public final class RuleEditorActivity extends BaseActivity {
         }
         OrganizerRule probe = editing.copy();
         readInto(probe);
-        if (probe.sourceDir == null || probe.sourceDir.trim().isEmpty()) {
+        if (!OrganizerRuleValidator.isSourceDirValid(probe.sourceDir)) {
             hitCountView.setText(R.string.org_hit_idle);
             return;
         }
@@ -512,28 +514,31 @@ public final class RuleEditorActivity extends BaseActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, UiButtons.dp(this, 4), 0, UiButtons.dp(this, 4));
 
-        sizeOptionValues = withCurrent(SIZE_PRESETS, editing.minSizeBytes);
+        sizeOptionValues = OrganizerRuleValidator.withCurrent(SIZE_PRESETS, editing.minSizeBytes);
         String[] sizeLabels = new String[sizeOptionValues.length];
         for (int i = 0; i < sizeOptionValues.length; i++) {
             sizeLabels[i] = sizeOptionValues[i] <= 0
                     ? getString(R.string.org_preset_any_size)
                     : Formatter.formatFileSize(this, sizeOptionValues[i]);
         }
-        sizeIndex = indexOfValue(sizeOptionValues, Math.max(0, editing.minSizeBytes));
+        sizeIndex = OrganizerRuleValidator.indexOfValue(sizeOptionValues,
+                Math.max(0, editing.minSizeBytes));
         minSizeField = MpFields.exposedSelect(this, null, sizeLabels, sizeIndex, index -> {
             sizeIndex = index;
             scheduleHitRefresh();
         });
         row.addView(rangeColumn(R.string.org_edit_minsize_hint, minSizeField), columnParams(true));
 
-        dayOptionValues = withCurrent(DAY_PRESETS, Math.max(0, editing.modifiedWithinDays));
+        dayOptionValues = OrganizerRuleValidator.withCurrent(DAY_PRESETS,
+                Math.max(0, editing.modifiedWithinDays));
         String[] dayLabels = new String[dayOptionValues.length];
         for (int i = 0; i < dayOptionValues.length; i++) {
             dayLabels[i] = dayOptionValues[i] <= 0
                     ? getString(R.string.org_preset_any_days)
                     : getString(R.string.org_preset_days, (int) dayOptionValues[i]);
         }
-        dayIndex = indexOfValue(dayOptionValues, Math.max(0, editing.modifiedWithinDays));
+        dayIndex = OrganizerRuleValidator.indexOfValue(dayOptionValues,
+                Math.max(0, editing.modifiedWithinDays));
         daysField = MpFields.exposedSelect(this, null, dayLabels, dayIndex, index -> {
             dayIndex = index;
             scheduleHitRefresh();
@@ -567,35 +572,6 @@ public final class RuleEditorActivity extends BaseActivity {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         params.setMarginEnd(withGap ? UiButtons.dp(this, 8) : 0);
         return params;
-    }
-
-    /** Presets plus the rule's own value when it is not a preset. */
-    private static long[] withCurrent(long[] presets, long current) {
-        long value = Math.max(0, current);
-        for (long preset : presets) {
-            if (preset == value) return presets.clone();
-        }
-        long[] merged = new long[presets.length + 1];
-        int at = 0;
-        while (at < presets.length && presets[at] < value) {
-            merged[at] = presets[at];
-            at++;
-        }
-        merged[at] = value;
-        for (int i = at; i < presets.length; i++) merged[i + 1] = presets[i];
-        return merged;
-    }
-
-    private static int indexOfValue(long[] values, long value) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == value) return i;
-        }
-        return 0;
-    }
-
-    private static long valueAt(long[] values, int index) {
-        if (values == null || index < 0 || index >= values.length) return 0;
-        return Math.max(0, values[index]);
     }
 
     /** Highlight a chip only (used when restoring a saved rule; keep its pattern). */
@@ -650,7 +626,8 @@ public final class RuleEditorActivity extends BaseActivity {
     /** Refresh the live, per-file "before → after" preview under the name field. */
     private void updateRenamePreview() {
         if (renamePreview == null || templateField == null) return;
-        boolean rename = actionForIndex(actionIndex) == OrganizerRule.Action.RENAME;
+        boolean rename = OrganizerRuleValidator.usesNameTemplate(
+                actionForIndex(actionIndex).name());
         if (!rename) { renamePreview.setVisibility(View.GONE); return; }
         renamePreview.setVisibility(View.VISIBLE);
         String template = textOf(templateField);
@@ -670,7 +647,7 @@ public final class RuleEditorActivity extends BaseActivity {
         actionIndex = Math.max(0, actionIndex(r.action));
         conflictIndex = Math.max(0, conflictIndex(r.conflict));
         // The two numeric filters are selects; buildRangeRow() already opened
-        // them on the stored value (or on a custom entry, see withCurrent()).
+        // them on the stored value (or a custom entry via OrganizerRuleValidator.withCurrent).
         if (r.name != null && nameField.getEditText() != null) nameField.getEditText().setText(r.name);
         if (r.sourceDir != null && sourceField.getEditText() != null) {
             sourceField.getEditText().setText(r.sourceDir);
@@ -680,10 +657,8 @@ public final class RuleEditorActivity extends BaseActivity {
         // explicit wildcard list so the field shows exactly what will run.
         OrganizerRule.Category storedCat = r.category == null
                 ? OrganizerRule.Category.ALL : r.category;
-        String pattern = r.pattern == null ? "" : r.pattern;
-        if (pattern.trim().isEmpty() && storedCat != OrganizerRule.Category.ALL) {
-            pattern = OrganizerRule.patternForCategory(storedCat);
-        }
+        String pattern = OrganizerRuleValidator.initialPattern(
+                r.pattern, storedCat.name(), OrganizerRule.patternForCategory(storedCat));
         if (patternField.getEditText() != null) patternField.getEditText().setText(pattern);
         recursiveCheck.setChecked(r.recursive);
         if (r.targetDir != null && targetField.getEditText() != null) {
@@ -707,20 +682,24 @@ public final class RuleEditorActivity extends BaseActivity {
 
     /** Find the broad category whose generated pattern equals {@code pattern}. */
     private static OrganizerRule.Category categoryForPattern(String pattern) {
-        if (pattern == null || pattern.trim().isEmpty()) return OrganizerRule.Category.ALL;
-        for (OrganizerRule.Category c : CATEGORIES) {
-            if (c != OrganizerRule.Category.ALL && OrganizerRule.patternForCategory(c).equals(pattern)) {
-                return c;
-            }
+        String[] names = new String[CATEGORIES.length];
+        String[] patterns = new String[CATEGORIES.length];
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            names[i] = CATEGORIES[i].name();
+            patterns[i] = OrganizerRule.patternForCategory(CATEGORIES[i]);
         }
-        return OrganizerRule.Category.ALL; // custom pattern: no chip highlighted
+        String name = OrganizerConditionMatcher.categoryForPattern(
+                pattern, names, patterns, OrganizerRule.Category.ALL.name());
+        for (OrganizerRule.Category c : CATEGORIES) {
+            if (c.name().equals(name)) return c;
+        }
+        return OrganizerRule.Category.ALL;
     }
 
     private void updateConditionalRows() {
-        OrganizerRule.Action action = actionForIndex(actionIndex);
-        boolean rename = action == OrganizerRule.Action.RENAME;
-        boolean target = action == OrganizerRule.Action.MOVE
-                || action == OrganizerRule.Action.COPY;
+        String actionName = actionForIndex(actionIndex).name();
+        boolean rename = OrganizerRuleValidator.usesNameTemplate(actionName);
+        boolean target = OrganizerRuleValidator.needsTargetDir(actionName);
         targetRow.setVisibility(target ? View.VISIBLE : View.GONE);
         // The template block belongs to RENAME only.
         templateRow.setVisibility(rename ? View.VISIBLE : View.GONE);
@@ -732,9 +711,10 @@ public final class RuleEditorActivity extends BaseActivity {
         }
         // The recycle-bin switch only makes sense for DELETE.
         if (trashRow != null) {
-            trashRow.setVisibility(action == OrganizerRule.Action.DELETE ? View.VISIBLE : View.GONE);
+            trashRow.setVisibility(OrganizerRuleValidator.usesTrash(actionName)
+                    ? View.VISIBLE : View.GONE);
         }
-        conflictField.setEnabled(action != OrganizerRule.Action.DELETE);
+        conflictField.setEnabled(OrganizerRuleValidator.usesConflict(actionName));
         updateRenamePreview();
     }
 
@@ -769,19 +749,24 @@ public final class RuleEditorActivity extends BaseActivity {
         // pattern is empty (i.e. the user picked "clear / all types").
         OrganizerRule.Category chipCategory = CATEGORIES[categoryIndex < 0
                 || categoryIndex >= CATEGORIES.length ? 0 : categoryIndex];
-        r.category = r.pattern.isEmpty() ? chipCategory : OrganizerRule.Category.ALL;
+        r.category = OrganizerRule.Category.valueOf(OrganizerRuleValidator.effectiveCategoryName(
+                r.pattern, chipCategory.name()));
         r.keyword = textOf(keywordField);
         r.excludeKeyword = textOf(excludeKeywordField);
-        r.minSizeBytes = valueAt(sizeOptionValues, sizeIndex);
-        r.modifiedWithinDays = (int) Math.min(Integer.MAX_VALUE, valueAt(dayOptionValues, dayIndex));
+        r.minSizeBytes = OrganizerRuleValidator.valueAt(sizeOptionValues, sizeIndex);
+        r.modifiedWithinDays = (int) Math.min(Integer.MAX_VALUE,
+                OrganizerRuleValidator.valueAt(dayOptionValues, dayIndex));
         r.recursive = recursiveCheck.isChecked();
         r.action = actionForIndex(actionIndex);
         r.conflict = CONFLICTS[conflictIndex < 0 || conflictIndex >= CONFLICTS.length
                 ? 0 : conflictIndex];
-        r.targetDir = r.needsTargetDir() ? textOf(targetField) : null;
-        r.renameTemplate = r.usesNameTemplate() ? textOf(templateField) : null;
-        r.trashOnDelete = r.action == OrganizerRule.Action.DELETE
-                && trashCheck != null && trashCheck.isChecked();
+        String actionName = r.action.name();
+        r.targetDir = OrganizerRuleValidator.needsTargetDir(actionName)
+                ? textOf(targetField) : null;
+        r.renameTemplate = OrganizerRuleValidator.usesNameTemplate(actionName)
+                ? textOf(templateField) : null;
+        r.trashOnDelete = OrganizerRuleValidator.trashOnDelete(actionName,
+                trashCheck != null && trashCheck.isChecked());
     }
 
     private static int categoryIndex(OrganizerRule.Category c) {
@@ -861,14 +846,20 @@ public final class RuleEditorActivity extends BaseActivity {
         stopHitScan();
         OrganizerRule draft = editing.copy();
         readInto(draft);
+        String actionName = draft.action == null ? null : draft.action.name();
         boolean valid = form.validate(
                 FormPageScaffold.FieldCheck.of(nameField,
-                        !draft.name.isEmpty(), getString(R.string.organizer_need_name)),
+                        OrganizerRuleValidator.isNameValid(draft.name),
+                        getString(R.string.organizer_need_name)),
                 FormPageScaffold.FieldCheck.of(sourceField,
-                        !draft.sourceDir.isEmpty(), getString(R.string.organizer_need_source)),
+                        OrganizerRuleValidator.isSourceDirValid(draft.sourceDir),
+                        getString(R.string.organizer_need_source)),
                 FormPageScaffold.FieldCheck.of(targetField,
-                        !draft.needsTargetDir() || !draft.targetDir.isEmpty(),
-                        getString(R.string.organizer_need_target)));
+                        OrganizerRuleValidator.isTargetDirValid(actionName, draft.targetDir),
+                        getString(R.string.organizer_need_target)),
+                FormPageScaffold.FieldCheck.of(patternField,
+                        OrganizerConditionMatcher.isValidPattern(draft.pattern),
+                        getString(R.string.org_edit_pattern_hint)));
         // No template check: an empty RENAME template uses the safe default
         // {name}_{index}.{ext}, and the live preview shows exactly that result.
         if (!valid) return;
