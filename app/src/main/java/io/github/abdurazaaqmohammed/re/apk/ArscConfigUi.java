@@ -11,6 +11,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.reandroid.arsc.chunk.TypeBlock;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -53,7 +57,7 @@ final class ArscConfigUi {
     }
 
     /** Shows Copy / Delete / Rename actions anchored on a config row. */
-    static void showSimpleConfigMenu(Activity activity, ArscData data, TypeBlock tb,
+    static void showSimpleConfigMenu(Activity activity, ArscDataPort data, TypeBlock tb,
                                      View anchor, Runnable onMutated) {
         if (activity == null || data == null || tb == null || anchor == null) return;
         PopupMenus.show(anchor, menu -> {
@@ -74,29 +78,29 @@ final class ArscConfigUi {
     }
 
     /** Prompts for target qualifiers and copies {@code tb} into that configuration. */
-    static void promptCopyConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+    static void promptCopyConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         promptQualifierOperation(activity, data, tb, true, onMutated);
     }
 
     /** Prompts for new qualifiers and renames {@code tb}. */
-    static void promptRenameConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+    static void promptRenameConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         promptQualifierOperation(activity, data, tb, false, onMutated);
     }
 
     /** Confirms and deletes {@code tb}, invoking {@code onMutated} on success. */
-    static void confirmDeleteConfig(Activity activity, ArscData data, TypeBlock tb, Runnable onMutated) {
+    static void confirmDeleteConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
-        String label = ArscData.configLabel(tb);
+        String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.deletex, label))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (d, w) -> {
-                    ArscData.ConfigOpResult res = data.removeTypeBlock(tb);
-                    if (res.status == ArscData.ConfigOpStatus.OK) {
+                    ArscConfigOpResult res = data.removeTypeBlock(tb);
+                    if (res.status() == ArscConfigOpStatus.OK) {
                         if (onMutated != null) onMutated.run();
-                        feedback(activity, res.entryCount > 0
-                                ? activity.getString(R.string.deleted_x_entries, res.entryCount)
+                        feedback(activity, res.entryCount() > 0
+                                ? activity.getString(R.string.deleted_x_entries, res.entryCount())
                                 : activity.getString(R.string.arsc_deleted_config_x, label));
                     } else {
                         feedback(activity, R.string.nothing_deleted);
@@ -104,10 +108,10 @@ final class ArscConfigUi {
                 })));
     }
 
-    private static void promptQualifierOperation(Activity activity, ArscData data, TypeBlock tb,
+    private static void promptQualifierOperation(Activity activity, ArscDataPort data, TypeBlock tb,
                                                  boolean isCopy, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
-        String currentLabel = ArscData.configLabel(tb);
+        String currentLabel = ServiceLocator.get().arscDataLoader().configLabel(tb);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
         EditText input = new EditText(dialogContext);
@@ -136,10 +140,10 @@ final class ArscConfigUi {
         applyDialogChrome(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString();
-            ArscData.ConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
-            if (res.status == ArscData.ConfigOpStatus.EXISTS) {
+            ArscConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
+            if (res.status() == ArscConfigOpStatus.EXISTS) {
                 dialog.dismiss();
-                confirmMergeCollision(activity, data, tb, raw, res.targetLabel, isCopy, onMutated);
+                confirmMergeCollision(activity, data, tb, raw, res.targetLabel(), isCopy, onMutated);
                 return;
             }
             if (handleResultToast(activity, res, isCopy, onMutated)) {
@@ -148,7 +152,7 @@ final class ArscConfigUi {
         });
     }
 
-    private static void confirmMergeCollision(Activity activity, ArscData data, TypeBlock tb,
+    private static void confirmMergeCollision(Activity activity, ArscDataPort data, TypeBlock tb,
                                               String rawTarget, String targetLabel,
                                               boolean isCopy, Runnable onMutated) {
         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -156,26 +160,26 @@ final class ArscConfigUi {
                 .setMessage(activity.getString(R.string.arsc_config_exists_merge, targetLabel))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.arsc_merge, (d, w) -> {
-                    ArscData.ConfigOpResult merged = runOperation(data, tb, rawTarget, isCopy, true);
+                    ArscConfigOpResult merged = runOperation(data, tb, rawTarget, isCopy, true);
                     handleResultToast(activity, merged, isCopy, onMutated);
                 })));
     }
 
-    private static ArscData.ConfigOpResult runOperation(ArscData data, TypeBlock tb,
-                                                        String rawTarget, boolean isCopy, boolean allowMerge) {
+    private static ArscConfigOpResult runOperation(ArscDataPort data, TypeBlock tb,
+                                                 String rawTarget, boolean isCopy, boolean allowMerge) {
         return isCopy
                 ? data.copyTypeBlock(tb, rawTarget, allowMerge)
                 : data.renameTypeBlock(tb, rawTarget, allowMerge);
     }
 
-    private static boolean handleResultToast(Activity activity, ArscData.ConfigOpResult res,
+    private static boolean handleResultToast(Activity activity, ArscConfigOpResult res,
                                              boolean isCopy, Runnable onMutated) {
-        switch (res.status) {
+        switch (res.status()) {
             case OK -> {
                 if (onMutated != null) onMutated.run();
                 feedback(activity, activity.getString(
                         isCopy ? R.string.arsc_copied_config_x : R.string.arsc_renamed_config_x,
-                        res.targetLabel));
+                        res.targetLabel()));
                 return true;
             }
             case SAME_CONFIG -> {
@@ -185,7 +189,7 @@ final class ArscConfigUi {
             case INVALID_INPUT -> {
                 feedback(activity, activity.getString(
                         R.string.arsc_invalid_qualifiers,
-                        res.errorDetail == null ? "" : res.errorDetail));
+                        res.errorDetail() == null ? "" : res.errorDetail()));
                 return false;
             }
             default -> {
