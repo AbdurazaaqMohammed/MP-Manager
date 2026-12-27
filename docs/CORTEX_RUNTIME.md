@@ -98,8 +98,10 @@ int exit = p.waitFor();          // the exit code is the program's own
 ```
 
 Exit codes 125 mean a bad argument or rootfs, 126/127 a program that could not start or was not
-found. `CortexShellActivity` (in `ui/system/linux`, reachable from the POC only) wraps that with an
-install button, a command field, a bounded transcript (200k chars) and a stop button.
+found. `CortexShellActivity` (in `ui/system/linux`) wraps that with an install button, a command
+field, a bounded transcript (200k chars) and a stop button. It is reachable from the sidebar and
+the Tools hub as the `cortex_shell` tool (`ToolRegistry` + `ToolLauncher`), which is also the id a
+launcher shortcut passes through `ToolShortcutActivity`.
 
 ## Limits worth knowing
 
@@ -119,8 +121,10 @@ install button, a command field, a bounded transcript (200k chars) and a stop bu
 
 ## Next steps
 
-1. **P1** — attach `CortexShellActivity` to the existing command shell entry, show install progress
-   there, and add a "reinstall / delete rootfs" action.
+1. **P1** — done for the entry itself: the sidebar and hub row (`cortex_shell`) launches
+   `CortexShellActivity`. Still open: inline install progress in the command shell, a
+   "reinstall / delete rootfs" action, and an interactive session (a persistent `/bin/sh` over a
+   pty instead of one `sh -c` per command).
 2. **P2** — route the `mp_apk_*` tools that shell out (`apktool`, `baksmali`, `zipalign`,
    `apksigner` via `java -jar`) through the rootfs toolchain instead of the bundled jars.
 3. Only then decide whether any rootfs packages should be preinstalled, which trades APK/download

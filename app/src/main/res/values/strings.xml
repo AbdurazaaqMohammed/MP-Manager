@@ -4512,6 +4512,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
 
     <!-- Cortex runtime (POC): a glibc/Ubuntu rootfs running without root, PRoot or a container. -->
     <string name="cortex_shell_title">Cortex shell</string>
+    <string name="cortex_shell_subtitle">Runs glibc commands in a private Ubuntu rootfs</string>
     <string name="cortex_command_hint">command</string>
     <string name="cortex_first_run_hint">The Ubuntu rootfs is not installed yet. Install it once, then commands run inside it.</string>
     <string name="cortex_shell_ready">Rootfs: %1$s</string>
