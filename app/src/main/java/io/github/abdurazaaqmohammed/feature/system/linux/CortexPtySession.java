@@ -9,9 +9,9 @@ import org.cortex.terminal.pty.PtyNative;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
-import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
@@ -132,7 +132,13 @@ public final class CortexPtySession {
             int offset = 0;
             try {
                 while (offset < data.length) {
-                    int written = Os.write(fd, data, offset, data.length - offset);
+                    int written;
+                    try {
+                        written = Os.write(fd, data, offset, data.length - offset);
+                    } catch (InterruptedIOException interrupted) {
+                        // A signal arrived mid-write; what is left of the buffer still goes out.
+                        continue;
+                    }
                     if (written <= 0) {
                         break;
                     }
@@ -197,7 +203,10 @@ public final class CortexPtySession {
      */
     private void readLoop() {
         byte[] chunk = new byte[READ_CHUNK];
-        ByteBuffer bytes = ByteBuffer.wrap(chunk);
+        // A character split across two reads is kept here: the decoder leaves its bytes in the
+        // buffer and the next read continues them, which is what stops a multi-byte character
+        // from being torn in half at a boundary.
+        ByteBuffer bytes = ByteBuffer.allocate(READ_CHUNK + 8);
         CharBuffer chars = CharBuffer.allocate(READ_CHUNK);
         CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPLACE)
@@ -212,19 +221,21 @@ public final class CortexPtySession {
                 } catch (ErrnoException end) {
                     // EIO once the other side of the terminal closed.
                     break;
+                } catch (InterruptedIOException retry) {
+                    // A signal interrupted the read, not the shell.
+                    continue;
                 }
                 if (read <= 0) {
                     break;
                 }
-                bytes.clear();
-                bytes.limit(read);
+                bytes.put(chunk, 0, read);
+                bytes.flip();
                 chars.clear();
-                try {
-                    decoder.decode(bytes, chars, false);
-                } catch (CharacterCodingException impossible) {
-                    // REPLACE above turns every malformed sequence into one replacement char.
+                if (decoder.decode(bytes, chars, false).isError()) {
+                    // REPLACE is set, so this cannot happen; stop instead of spinning on it.
                     break;
                 }
+                bytes.compact();
                 chars.flip();
                 String text = stripper.feed(chars.toString());
                 if (!text.isEmpty() && !closed) {
