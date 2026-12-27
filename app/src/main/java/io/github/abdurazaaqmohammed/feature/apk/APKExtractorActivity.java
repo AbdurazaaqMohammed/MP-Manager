@@ -1177,7 +1177,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .setOperation(progressTitle)
                 .setText(progressTitle)
                 .setCancellable(true)
-                .setHideable(false)
+                .setHideable(true)
                 .show();
         bpm.setProgress(0, Math.max(1, total));
         bpm.setItems(0, total);
@@ -1274,7 +1274,7 @@ public class APKExtractorActivity extends BaseActivity {
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
                         .setCancellable(true)
-                        .setHideable(false)
+                        .setHideable(true)
                         .show();
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
@@ -1325,11 +1325,13 @@ public class APKExtractorActivity extends BaseActivity {
                 int itemsToProcessSize = itemsToProcess.size();
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
-                        .setCancellable(true)
-                        .setHideable(false)
+                        .setControllable(true)
+                        .setHideable(true)
                         .show();
-                pm.setProgress(0, Math.max(1, itemsToProcessSize));
-                pm.setItems(0, itemsToProcessSize);
+                if (!singleItem) {
+                    pm.setProgress(0, Math.max(1, itemsToProcessSize));
+                    pm.setItems(0, itemsToProcessSize);
+                }
                 Future<?> futureDex = AppExecutors.io().submit(() -> {
                     ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
                     String lastDestName = null;
@@ -1342,7 +1344,7 @@ public class APKExtractorActivity extends BaseActivity {
                             File outFile = extract.unusedFile(appFolder, destName);
                             try {
                                 extract.extractDexZip(new File(ai.filePath), outFile,
-                                        dexProgress(pm, destName));
+                                        dexProgress(pm, destName, singleItem));
                                 if (pm.isCancelling()) {
                                     outFile.delete();
                                     break;
@@ -1358,8 +1360,10 @@ public class APKExtractorActivity extends BaseActivity {
                                     new ErrorUtil(APKExtractorActivity.this).showError(e);
                                 }
                             }
-                            pm.setProgress(j + 1, Math.max(1, itemsToProcessSize));
-                            pm.setItems(j + 1, itemsToProcessSize);
+                            if (!singleItem) {
+                                pm.setProgress(j + 1, Math.max(1, itemsToProcessSize));
+                                pm.setItems(j + 1, itemsToProcessSize);
+                            }
                         }
                     } finally {
                         pm.onFinished();
@@ -1382,7 +1386,7 @@ public class APKExtractorActivity extends BaseActivity {
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
                         .setCancellable(true)
-                        .setHideable(false)
+                        .setHideable(true)
                         .show();
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
@@ -1432,11 +1436,13 @@ public class APKExtractorActivity extends BaseActivity {
                 int itemsToProcessSize = itemsToProcess.size();
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
-                        .setCancellable(true)
-                        .setHideable(false)
+                        .setControllable(true)
+                        .setHideable(true)
                         .show();
-                pm.setProgress(0, Math.max(1, itemsToProcessSize));
-                pm.setItems(0, itemsToProcessSize);
+                if (!singleItem) {
+                    pm.setProgress(0, Math.max(1, itemsToProcessSize));
+                    pm.setItems(0, itemsToProcessSize);
+                }
                 Future<?> futureBase = AppExecutors.io().submit(() -> {
                     ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
                     try {
@@ -1449,7 +1455,7 @@ public class APKExtractorActivity extends BaseActivity {
                                 String name = (saveWithPkgName ? pkgName : ai.name) + " v" + ai.versionName + "_base.apk";
                                 pm.setText(rss.getString(R.string.extracting, name));
                                 extract.extractApk(new File(ai.filePath), pkgName, false, false,
-                                        extract.unusedFile(appFolder, name), operationProgress(pm, false));
+                                        extract.unusedFile(appFolder, name), operationProgress(pm, false, singleItem));
                             } catch (TransferCancelledException ignored) {
                                 break;
                             } catch (Exception e) {
@@ -1457,8 +1463,10 @@ public class APKExtractorActivity extends BaseActivity {
                                 errorOccurred = true;
                                 new ErrorUtil(APKExtractorActivity.this).showError(e);
                             }
-                            pm.setProgress(i + 1, Math.max(1, itemsToProcessSize));
-                            pm.setItems(i + 1, itemsToProcessSize);
+                            if (!singleItem) {
+                                pm.setProgress(i + 1, Math.max(1, itemsToProcessSize));
+                                pm.setItems(i + 1, itemsToProcessSize);
+                            }
                         }
                     } finally {
                         pm.onFinished();
@@ -1478,8 +1486,8 @@ public class APKExtractorActivity extends BaseActivity {
                 int itemsToProcessSize = itemsToProcess.size();
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
-                        .setCancellable(true)
-                        .setHideable(false)
+                        .setControllable(true)
+                        .setHideable(true)
                         .show();
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
@@ -1524,7 +1532,7 @@ public class APKExtractorActivity extends BaseActivity {
                 ProgressManager pm = new ProgressManager(this, false)
                         .setOperation(R.string.extract_apks)
                         .setCancellable(true)
-                        .setHideable(false)
+                        .setHideable(true)
                         .show();
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
@@ -1670,9 +1678,24 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private OperationProgress operationProgress(ProgressManager pm, boolean forwardMessages) {
+        return operationProgress(pm, forwardMessages, false, false);
+    }
+
+    private OperationProgress operationProgress(ProgressManager pm, boolean forwardMessages, boolean reportBytes) {
+        return operationProgress(pm, forwardMessages, reportBytes, false);
+    }
+
+    private OperationProgress operationProgress(ProgressManager pm, boolean forwardMessages,
+                                                boolean reportBytes, boolean formatExtracting) {
         return new OperationProgress() {
             @Override public void onMessage(String message) {
-                if (forwardMessages && pm != null && message != null) pm.setText(message);
+                if (forwardMessages && pm != null && message != null) {
+                    pm.setText(formatExtracting ? rss.getString(R.string.extracting, message) : message);
+                }
+            }
+
+            @Override public void update(long done, long total) {
+                if (reportBytes && pm != null && total > 0L) pm.setBytes(done, total);
             }
 
             @Override public boolean isCancelled() {
@@ -1692,12 +1715,16 @@ public class APKExtractorActivity extends BaseActivity {
         };
     }
 
-    private OperationProgress dexProgress(ProgressManager pm, String destName) {
+    private OperationProgress dexProgress(ProgressManager pm, String destName, boolean reportBytes) {
         return new OperationProgress() {
             @Override public void onMessage(String message) {
                 if (pm != null && message != null) {
                     pm.setText(rss.getString(R.string.extracting_to, message, destName));
                 }
+            }
+
+            @Override public void update(long done, long total) {
+                if (reportBytes && pm != null && total > 0L) pm.setBytes(done, total);
             }
 
             @Override public boolean isCancelled() {
@@ -1729,9 +1756,12 @@ public class APKExtractorActivity extends BaseActivity {
         final ApkExtractPort extractPort = ServiceLocator.get().apkExtractOperations();
         ProgressManager batch = new ProgressManager(this, false);
         batch.setOperation(R.string.extract_apks);
-        batch.setTotal(total);
-        batch.setProgress(0, total);
+        if (!singleItem) {
+            batch.setTotal(total);
+            batch.setProgress(0, total);
+        }
         batch.setControllable(true);
+        batch.setHideable(true);
         batch.setConfirmCancel(false);
         batch.show();
         final int workers = Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors()));
@@ -1757,7 +1787,8 @@ public class APKExtractorActivity extends BaseActivity {
         final List<File> toAutoSign = Collections.synchronizedList(new ArrayList<>());
         final java.util.concurrent.atomic.AtomicReference<File> singleOutput = new java.util.concurrent.atomic.AtomicReference<>();
         final Set<String> reservedOutputs = Collections.synchronizedSet(new HashSet<>());
-        final OperationProgress batchProgress = operationProgress(batch, false);
+        final boolean formatExtractingLabel = singleItem && !antisplit;
+        final OperationProgress batchProgress = operationProgress(batch, singleItem, singleItem, formatExtractingLabel);
         for (int i = 0; i < total; i++) {
             final AppInfo ai = a.filteredAppInfoList.get(itemsToProcess.get(i));
             batch.setText(ai.name);
@@ -1788,7 +1819,8 @@ public class APKExtractorActivity extends BaseActivity {
                     }
                     if (target != null) target.delete();
                 } finally {
-                    batch.setProgress(finished.incrementAndGet(), total);
+                    if (!singleItem) batch.setProgress(finished.incrementAndGet(), total);
+                    else finished.incrementAndGet();
                     latch.countDown();
                 }
             });
@@ -1860,7 +1892,7 @@ public class APKExtractorActivity extends BaseActivity {
         ProgressManager signPm = new ProgressManager(this, false)
                 .setOperation(R.string.signing_card)
                 .setCancellable(true)
-                .setHideable(false);
+                .setHideable(true);
         signPm.setProgress(0, 100);
         signPm.show();
         int totalSignTargets = Math.max(1, signTargets.size());
@@ -1919,7 +1951,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .setOperation(R.string.extract_apks)
                 .setText(rss.getString(R.string.extracting, fileNameString))
                 .setControllable(true)
-                .setHideable(false)
+                .setHideable(true)
                 .show();
 
         Future<?> future = AppExecutors.io().submit(() -> {
@@ -1928,7 +1960,7 @@ public class APKExtractorActivity extends BaseActivity {
                 ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
                 File target = extract.unusedFile(output.getParentFile(), output.getName());
                 finalOutput = extract.extractApk(new File(ai.filePath), ai.packageName, ai.isSplit,
-                        antisplit, target, operationProgress(pm, false));
+                        antisplit, target, operationProgress(pm, true, true, !(ai.isSplit && antisplit)));
             } catch (TransferCancelledException ignored) {
                 AppExecutors.runOnUiIfAlive(this, () -> feedback(getString(R.string.op_cancelled)));
                 return;
@@ -1967,7 +1999,7 @@ public class APKExtractorActivity extends BaseActivity {
         ProgressManager signPm = new ProgressManager(this, false)
                 .setOperation(R.string.signing_card)
                 .setCancellable(true)
-                .setHideable(false)
+                .setHideable(true)
                 .setProgress(0, 100)
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
@@ -2217,8 +2249,8 @@ public class APKExtractorActivity extends BaseActivity {
         ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.share_apk)
                 .setText(getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
+                .setControllable(true)
+                .setHideable(true)
                 .show();
         int totalItems = itemsToProcess.size();
         pm.setProgress(0, Math.max(1, totalItems));
@@ -2318,8 +2350,8 @@ public class APKExtractorActivity extends BaseActivity {
         ProgressManager pm = new ProgressManager(this, true)
                 .setOperation(R.string.share_apk)
                 .setText(getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
+                .setControllable(true)
+                .setHideable(true)
                 .show();
 
         Future<?> future = AppExecutors.io().submit(() -> {
