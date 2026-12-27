@@ -4,17 +4,15 @@ import android.content.res.Configuration;
 import android.os.Bundle;
 import android.view.View;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.Serializable;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodingWorkspace;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
@@ -33,6 +31,7 @@ public class LiveReloadActivity extends BaseActivity {
 
     private LiveCodingWorkspace workspace;
     private long snapshotId;
+    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -133,33 +132,16 @@ public class LiveReloadActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private File snapshotFile(long id) {
-        return new File(getCacheDir(), "wp_lc_snapshot_" + id + ".ser");
-    }
-
     private void writeSnapshot(long id, WorkspaceStateManager.Snapshot snapshot) {
-        File file = snapshotFile(id);
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(file))) {
-            out.writeObject(snapshot);
-        } catch (Exception ignored) {
-        }
+        webPreviewPort.writeLiveCodingSnapshot(id, snapshot);
     }
 
     private WorkspaceStateManager.Snapshot readSnapshot(long id) {
-        File file = snapshotFile(id);
-        if (!file.isFile()) return null;
-        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
-            Object value = in.readObject();
-            return value instanceof WorkspaceStateManager.Snapshot ? (WorkspaceStateManager.Snapshot) value : null;
-        } catch (Exception e) {
-            return null;
-        }
+        Serializable value = webPreviewPort.readLiveCodingSnapshot(id);
+        return value instanceof WorkspaceStateManager.Snapshot ? (WorkspaceStateManager.Snapshot) value : null;
     }
 
     private void deleteSnapshot(long id) {
-        try {
-            snapshotFile(id).delete();
-        } catch (Exception ignored) {
-        }
+        webPreviewPort.deleteLiveCodingSnapshot(id);
     }
 }

@@ -21,15 +21,18 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.File;
+import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ViewportProfile;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ViewportProfile;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -48,7 +51,8 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         return false;
     }
 
-    private final ResponsiveInspector inspector = new ResponsiveInspector();
+    private final WebPreviewViewportPort inspector = ServiceLocator.get().webPreviewViewportPort();
+    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
     private WebViewEngine engine;
     private WebProject currentProject;
 
@@ -122,15 +126,16 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         });
 
         ChipGroup presets = findViewById(R.id.ri_preset_chips);
+        final List<ViewportProfile> viewportPresets = inspector.getPresets();
         presets.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
             ViewportProfile chosen = null;
-            if (id == R.id.chip_mobile_s) chosen = ResponsiveInspector.PRESETS.get(0);
-            else if (id == R.id.chip_mobile_m) chosen = ResponsiveInspector.PRESETS.get(1);
-            else if (id == R.id.chip_mobile_l) chosen = ResponsiveInspector.PRESETS.get(2);
-            else if (id == R.id.chip_tablet) chosen = ResponsiveInspector.PRESETS.get(3);
-            else if (id == R.id.chip_desktop) chosen = ResponsiveInspector.PRESETS.get(4);
+            if (id == R.id.chip_mobile_s) chosen = viewportPresets.get(0);
+            else if (id == R.id.chip_mobile_m) chosen = viewportPresets.get(1);
+            else if (id == R.id.chip_mobile_l) chosen = viewportPresets.get(2);
+            else if (id == R.id.chip_tablet) chosen = viewportPresets.get(3);
+            else if (id == R.id.chip_desktop) chosen = viewportPresets.get(4);
             if (chosen != null) {
                 inspector.selectPreset(chosen);
                 syncInputsFromInspector();
@@ -242,7 +247,7 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         }
         emptyState.setVisibility(View.GONE);
         toolbar.setSubtitle(project.displayName + " · " + project.safeEntryPath());
-        WebPreviewManager.library(this).markPreviewed(project.id);
+        webPreviewPort.markProjectPreviewed(project.id);
 
         AppExecutors.io().execute(() -> {
             try {
