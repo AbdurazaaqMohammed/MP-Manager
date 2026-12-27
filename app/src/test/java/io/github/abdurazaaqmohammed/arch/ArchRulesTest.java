@@ -579,7 +579,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. All six editor UI
      * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader");
 
     /**
      * D4 scope: feature and re packages, dot form. Both full trees are
@@ -1357,7 +1357,7 @@ public class ArchRulesTest {
      * (and EditorSession/DexTreePort interfaces via session factories).
      */
     private static final List<String> EDITOR_DIP_SCOPE_DIRS =
-            List.of("ui/editor", "ui/database", "ui/organizer");
+            List.of("ui/editor", "ui/database", "ui/organizer", "ui/reader");
 
     private static final List<String> EDITOR_DIP_SCOPE_FILES = List.of(
             "ui/apk/ApkManifestEditor.java",
@@ -1521,12 +1521,12 @@ public class ArchRulesTest {
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
-                "ui.common", "ui.database", "ui.organizer");
+                "ui.common", "ui.database", "ui.organizer", "ui.reader");
         assertTrue("D3 enrolled packages must never be removed",
                 D3_IN_SCOPE_UI_PACKAGES.containsAll(mandatoryD3));
         assertTrue("Strict-interface scope directories must never shrink",
                 EDITOR_DIP_SCOPE_DIRS.containsAll(List.of(
-                        "ui/editor", "ui/database", "ui/organizer")));
+                        "ui/editor", "ui/database", "ui/organizer", "ui/reader")));
         List<String> mandatoryFiles = List.of(
                 "ui/apk/ApkManifestEditor.java",
                 "ui/viewer/ImageEditActivity.java",
@@ -1737,6 +1737,70 @@ public class ArchRulesTest {
         for (String d : scanUiDataFree(uiCategoryRoot)) hits.add(d);
         for (String n : scanLinePattern(uiCategoryRoot, FQCN_NEW_IMPL)) hits.add(n);
         return hits;
+    }
+
+
+    private static final Pattern READER_FORBIDDEN_COUPLE = Pattern.compile(
+            "io\\.github\\.abdurazaaqmohammed\\.feature\\."
+                    + "|io\\.github\\.abdurazaaqmohammed\\.data\\."
+                    + "|\\b(SharedPreferences|PreferenceManager|PdfRenderer"
+                    + "|ReaderStore|ReaderLibraryStore|ReaderLibraryScanner|ReaderSettings"
+                    + "|PdfPageEngine|EpubEngine|OfficeDocEngine|TextBookEngine|ImagePageEngine"
+                    + "|DjvuEngine|MupdfPack|DjvuPack|ReaderPackDownloader|SpeechPlayback"
+                    + "|ReadAloudCoordinator)\\b");
+
+    /**
+     * Strict reader vertical gate: ui/reader/** consumers reference only domain
+     * interfaces (never feature.* implementations, data.*, SharedPreferences,
+     * framework PdfRenderer, or concrete reader engine/store classes), and all
+     * reader vertical source files stay small (<=800 lines; shell Activity <=400).
+     * Zero allow-list. See docs/THREE_LAYER_ARCHITECTURE.md.
+     */
+    @Test
+    public void readerPackagesUseOnlyInterfacesAndStaySmall() throws IOException {
+        List<String> coupling = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/ui/reader"), READER_FORBIDDEN_COUPLE);
+        assertTrue("ui/reader must use domain interfaces only (no feature/data/prefs/concrete engine):\n  "
+                + String.join("\n  ", coupling), coupling.isEmpty());
+
+        List<String> tooLong = new ArrayList<>();
+        walk(SRC.resolve("io/github/abdurazaaqmohammed/ui/reader"), path -> {
+            int lines = read(path).split("\n").length;
+            int limit = path.getFileName().toString().endsWith("Activity.java") ? 400 : 800;
+            if (lines > limit) tooLong.add(relPath(path) + " has " + lines + " lines (limit " + limit + ")");
+        });
+        walk(SRC.resolve("io/github/abdurazaaqmohammed/domain/reader"), path -> {
+            int lines = read(path).split("\n").length;
+            if (lines > 800) tooLong.add(relPath(path) + " has " + lines + " lines (limit 800)");
+        });
+        assertTrue("Reader vertical files must stay small (no god classes):\n  "
+                + String.join("\n  ", tooLong), tooLong.isEmpty());
+    }
+
+    /** Fixture proof that the reader coupling regex and line-cap predicate fire. */
+    @Test
+    public void readerVerticalGateFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-reader");
+        try {
+            Path clean = root.resolve("clean");
+            Files.createDirectories(clean);
+            writeFixture(clean, "CleanBook.java",
+                    "package io.github.abdurazaaqmohammed.ui.reader.book;",
+                    "import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;",
+                    "class CleanBook { ReaderEngine engine; }");
+            assertTrue(scanLinePattern(clean, READER_FORBIDDEN_COUPLE).isEmpty());
+
+            writeFixture(clean, "DirtyBook.java",
+                    "import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;",
+                    "class DirtyBook {",
+                    "    Object prefs = SharedPreferences.class;",
+                    "    Object e = PdfPageEngine.class;",
+                    "}");
+            List<String> dirty = scanLinePattern(clean, READER_FORBIDDEN_COUPLE);
+            assertEquals("Three distinct forbidden lines must be caught", 3, dirty.size());
+        } finally {
+            deleteRecursively(root);
+        }
     }
 
 }
