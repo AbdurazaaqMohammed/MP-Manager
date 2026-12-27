@@ -36,12 +36,14 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -81,7 +83,8 @@ public class JavaScriptConsoleActivity extends BaseActivity {
     private static final int MAX_SAVED_ENTRIES = 200;
     private static final int MAX_SAVED_CHARS = 100_000;
 
-    private final JavaScriptConsole console = new JavaScriptConsole();
+    private final WebPreviewConsolePort console = ServiceLocator.get().webPreviewConsolePort();
+    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
     private WebViewEngine engine;
     private WebProject currentProject;
 
@@ -101,7 +104,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
     private android.os.Parcelable pendingScrollState;
     private int pendingScrollPosition = -1;
 
-    private final JavaScriptConsole.Listener consoleListener = () -> runOnUiThread(this::refreshLogs);
+    private final WebPreviewConsolePort.Listener consoleListener = () -> runOnUiThread(this::refreshLogs);
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -143,11 +146,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     return true;
                 }
                 case 3 -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, this::loadProject);
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(toDomainProject(p)));
                     return true;
                 }
                 case 4 -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, currentProject);
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, toFeatureProject(currentProject));
                     return true;
                 }
                 case 5 -> {
@@ -166,7 +169,8 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         consoleEmpty = findViewById(R.id.jc_empty);
 
         WebView webView = findViewById(R.id.jc_webview);
-        engine = new WebViewEngine(this, webView, console);
+        engine = new WebViewEngine(this, webView, null);
+        console.bindSharedConsole(engine.getConsole());
         engine.setCallbacks(new WebViewEngine.EngineCallbacks() {
             @Override
             public void onPageProgress(int progress) {
@@ -224,7 +228,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             previewContainer.setVisibility(parked.previewVisible ? View.VISIBLE : View.GONE);
             refreshLogs();
             loadProject(parked.project != null
-                    ? parked.project : WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+                    ? parked.project : resolveInitialProjectFromIntent());
             return;
         }
         if (pendingEntries != null) {
@@ -247,7 +251,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             pendingLevelFilter = null;
         }
         refreshLogs();
-        loadProject(WebPreviewManager.resolveProjectFromIntent(this, getIntent()));
+        loadProject(resolveInitialProjectFromIntent());
     }
 
     @Override
@@ -381,21 +385,72 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         }
         previewEmpty.setVisibility(View.GONE);
         toolbar.setSubtitle(project.displayName + " · " + project.safeEntryPath());
-        WebPreviewManager.library(this).markPreviewed(project.id);
+        webPreviewPort.markProjectPreviewed(project.id);
         console.clear();
 
         AppExecutors.io().execute(() -> {
             try {
-                File root = WebPreviewManager.prepareWorkspaceRoot(this, project);
+                File root = webPreviewPort.prepareWorkspaceRoot(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(project, root);
+                    engine.bindProject(toFeatureProject(project), root);
                     engine.loadEntry(project.safeEntryPath());
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> feedback(e.getMessage()));
             }
         });
+    }
+
+    private WebProject resolveInitialProjectFromIntent() {
+        String projectId = getIntent() != null
+                ? getIntent().getStringExtra(WebPreviewPort.EXTRA_PROJECT_ID) : null;
+        return webPreviewPort.resolveInitialProject(projectId);
+    }
+
+    private static WebProject toDomainProject(io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject src) {
+        if (src == null) return null;
+        WebProject dst = new WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type == null ? null
+                : io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType.valueOf(src.type.name());
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus == null ? null
+                : io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus.valueOf(src.detectionStatus.name());
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
+    }
+
+    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject toFeatureProject(WebProject src) {
+        if (src == null) return null;
+        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject dst =
+                new io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.detectionStatus.name());
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
     }
 
     // This layout has no bottom bar, so feedback is unanchored. A null

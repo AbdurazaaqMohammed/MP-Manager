@@ -30,14 +30,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsController;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -76,6 +76,7 @@ public class ProjectPreviewActivity extends BaseActivity {
     private ExplorerAdapter explorerAdapter;
     private MenuItem erudaOverflowItem;
 
+    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
     private WebViewEngine engine;
     private ErudaDevToolsController erudaController;
     private WebProject currentProject;
@@ -118,19 +119,19 @@ public class ProjectPreviewActivity extends BaseActivity {
                     return true;
                 }
                 case MENU_SWITCH_PROJECT -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, this::loadProject);
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(toDomainProject(p)));
                     return true;
                 }
                 case MENU_LIVE_RELOAD -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, currentProject);
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, toFeatureProject(currentProject));
                     return true;
                 }
                 case MENU_RESPONSIVE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, currentProject);
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, toFeatureProject(currentProject));
                     return true;
                 }
                 case MENU_CONSOLE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, currentProject);
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, toFeatureProject(currentProject));
                     return true;
                 }
             }
@@ -146,7 +147,7 @@ public class ProjectPreviewActivity extends BaseActivity {
         erudaCloseChip = findViewById(R.id.pp_eruda_close_chip);
 
         WebView webView = findViewById(R.id.pp_webview);
-        engine = new WebViewEngine(this, webView, new JavaScriptConsole());
+        engine = new WebViewEngine(this, webView, null);
         erudaController = new ErudaDevToolsController(engine, ErudaDevToolsController.LayoutMode.DOCKED_PANEL);
         erudaController.setStateListener(this::updateErudaUiState);
         updateErudaUiState(false);
@@ -193,7 +194,7 @@ public class ProjectPreviewActivity extends BaseActivity {
             if (currentProject == null) return;
             WebPreviewUiHelper.showEntryPointChooser(this, currentProject.availableEntries,
                     engine.getCurrentRelativePath(), chosen -> {
-                        WebPreviewManager.library(this).setEntryPoint(currentProject.id, chosen);
+                        webPreviewPort.setProjectEntryPoint(currentProject.id, chosen);
                         currentProject.entryPointRelativePath = chosen;
                         engine.loadEntry(chosen);
                     });
@@ -202,9 +203,9 @@ public class ProjectPreviewActivity extends BaseActivity {
         findViewById(R.id.pp_btn_inspect).setOnClickListener(v -> {
             if (currentProject == null) return;
             AppExecutors.io().execute(() -> {
-                ProjectStructureReport report = WebPreviewManager.rescanProject(this, currentProject);
-                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, report, entry -> {
-                    WebPreviewManager.library(this).setEntryPoint(currentProject.id, entry);
+                ProjectStructureReport report = webPreviewPort.rescanProject(currentProject);
+                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, toFeatureReport(report), entry -> {
+                    webPreviewPort.setProjectEntryPoint(currentProject.id, entry);
                     currentProject.entryPointRelativePath = entry;
                     engine.loadEntry(entry);
                 }));
@@ -225,8 +226,10 @@ public class ProjectPreviewActivity extends BaseActivity {
             loadProject(parked.project);
             return;
         }
-        WebProject initial = WebPreviewManager.resolveProjectFromIntent(this, getIntent());
-        String forcedEntry = getIntent() != null ? getIntent().getStringExtra(WebPreviewManager.EXTRA_ENTRY_PATH) : null;
+        String projectId = getIntent() != null
+                ? getIntent().getStringExtra(WebPreviewPort.EXTRA_PROJECT_ID) : null;
+        WebProject initial = webPreviewPort.resolveInitialProject(projectId);
+        String forcedEntry = getIntent() != null ? getIntent().getStringExtra(WebPreviewPort.EXTRA_ENTRY_PATH) : null;
         if (initial != null && forcedEntry != null && !forcedEntry.isEmpty()) {
             initial.entryPointRelativePath = forcedEntry;
         }
@@ -277,15 +280,15 @@ public class ProjectPreviewActivity extends BaseActivity {
         }
         emptyState.setVisibility(View.GONE);
         toolbar.setSubtitle(project.displayName);
-        WebPreviewManager.library(this).markPreviewed(project.id);
+        webPreviewPort.markProjectPreviewed(project.id);
 
         AppExecutors.io().execute(() -> {
             try {
-                File root = WebPreviewManager.prepareWorkspaceRoot(this, project);
-                List<String> files = WebPreviewManager.listProjectFiles(this, project);
+                File root = webPreviewPort.prepareWorkspaceRoot(project);
+                List<String> files = webPreviewPort.listProjectFiles(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(project, root);
+                    engine.bindProject(toFeatureProject(project), root);
                     engine.loadEntry(project.safeEntryPath());
                     currentPageLabel.setText(getString(R.string.wp_pp_current_page, project.safeEntryPath()));
                     explorerAdapter.submit(files);
@@ -312,6 +315,84 @@ public class ProjectPreviewActivity extends BaseActivity {
 
     private void feedback(@StringRes int messageRes) {
         feedback(getString(messageRes));
+    }
+
+    private static WebProject toDomainProject(io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject src) {
+        if (src == null) return null;
+        WebProject dst = new WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type == null ? null
+                : io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType.valueOf(src.type.name());
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus == null ? null
+                : io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus.valueOf(src.detectionStatus.name());
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
+    }
+
+    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject toFeatureProject(WebProject src) {
+        if (src == null) return null;
+        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject dst =
+                new io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.detectionStatus.name());
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
+    }
+
+    private static io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport toFeatureReport(
+            ProjectStructureReport src) {
+        if (src == null) return null;
+        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport dst =
+                new io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport();
+        dst.status = src.status == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.status.name());
+        dst.type = src.type == null ? null
+                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
+        dst.rootPath = src.rootPath;
+        dst.displayTitle = src.displayTitle;
+        dst.entryPoints = new ArrayList<>();
+        if (src.entryPoints != null) {
+            for (io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint ep : src.entryPoints) {
+                if (ep != null) {
+                    dst.entryPoints.add(new io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint(
+                            ep.relativePath, ep.displayName, ep.priorityScore, ep.isIndex));
+                }
+            }
+        }
+        dst.selectedEntry = src.selectedEntry;
+        dst.htmlCount = src.htmlCount;
+        dst.cssCount = src.cssCount;
+        dst.jsCount = src.jsCount;
+        dst.imageCount = src.imageCount;
+        dst.fontCount = src.fontCount;
+        dst.otherAssetCount = src.otherAssetCount;
+        dst.missingDependencies = src.missingDependencies == null
+                ? new ArrayList<>() : new ArrayList<>(src.missingDependencies);
+        dst.allFiles = src.allFiles == null ? new ArrayList<>() : new ArrayList<>(src.allFiles);
+        return dst;
     }
 
     private void toggleEruda() {
@@ -412,7 +493,7 @@ public class ProjectPreviewActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             String rel = files.get(position);
-            boolean isHtml = HtmlEntryPointResolver.isHtmlFileName(rel);
+            boolean isHtml = webPreviewPort.isHtmlFileName(rel);
             h.path.setText(rel);
 
             int primary = MaterialColors.getColor(h.itemView, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32);
@@ -437,7 +518,7 @@ public class ProjectPreviewActivity extends BaseActivity {
                     drawer.closeDrawer(GravityCompat.START);
                 } else {
                     ProjectPreviewActivity.this.feedback(
-                            rel + " (" + WebViewEngine.guessMimeType(rel) + ")");
+                            rel + " (" + webPreviewPort.guessMimeType(rel) + ")");
                 }
             });
         }
