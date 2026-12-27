@@ -33,7 +33,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQuery;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -234,12 +234,12 @@ public final class ArscQuerier {
                 .setNegativeButton(activity.getString(R.string.querier_close), null)
                 .setPositiveButton(activity.getString(R.string.querier_query), null)
                 .create();
-        SearchHistoryDropdown.attach(inputBox, input, SearchHistoryHelper.KEY_ARSC_QUERIER, activity, dialog);
+        SearchHistoryDropdown.attach(inputBox, input, "arsc_querier_history", activity, dialog);
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
                 }
                 dialog.dismiss();
                 activity.querierStringSearch(q);
@@ -247,7 +247,7 @@ public final class ArscQuerier {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
                 }
                 result.setText(runQuery(activity, q));
             });
