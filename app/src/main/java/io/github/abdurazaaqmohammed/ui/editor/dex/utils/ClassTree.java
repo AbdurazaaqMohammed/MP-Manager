@@ -120,7 +120,20 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.RemovedClassState;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 
-public class ClassTree extends DexTreePort {
+public class ClassTree implements DexTreePort {
+    public HashMap<String, ClassDef> classMap;
+    public List<DexBackedDexFile> dexFiles;
+    public final List<ClassDef> classDefList = new ArrayList<>();
+
+    @Override
+    public List<DexBackedDexFile> getDexFiles() {
+        return dexFiles;
+    }
+
+    @Override
+    public List<ClassDef> getClassDefList() {
+        return classDefList;
+    }
     public BiConsumer<Boolean, Boolean> saveStateListener = (changed, saved) -> {};
 	
 	/*

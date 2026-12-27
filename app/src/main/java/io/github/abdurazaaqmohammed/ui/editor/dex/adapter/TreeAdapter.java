@@ -290,7 +290,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                 toggleNode(node, pos);
             } else if (node.isSnippet()) {
                 if (isSearchList) {
-                    boolean isDeleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.classMap.containsKey(node.getFullName());
+                    boolean isDeleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.getClassMap().containsKey(node.getFullName());
                     if (isDeleted) {
                         showDeletedPrompt(node, pos);
                         return;
@@ -301,7 +301,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             } else {
                 if (!isSelectionMode) {
                     if ((isHistory || isSearchList) && !node.isDirectory()) {
-                        boolean isDeleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.classMap.containsKey(node.getFullName());
+                        boolean isDeleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.getClassMap().containsKey(node.getFullName());
                         if (isDeleted) {
                             showDeletedPrompt(node, pos);
                             return;
@@ -705,14 +705,14 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     private boolean isNodeDeleted(TreeNode node) {
-        return ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.classMap.containsKey(node.getFullName());
+        return ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.getClassMap().containsKey(node.getFullName());
     }
 
     private boolean isNodeDeletedCached(TreeNode node) {
         String fullName = node.getFullName();
         Boolean deleted = deletedStateCache.get(fullName);
         if (deleted == null) {
-            deleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.classMap.containsKey(fullName);
+            deleted = ((DexEditorActivity) context).classTree != null && !((DexEditorActivity) context).classTree.getClassMap().containsKey(fullName);
             deletedStateCache.put(fullName, deleted);
         }
         return deleted;

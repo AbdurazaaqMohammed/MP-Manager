@@ -117,7 +117,7 @@ public class DexEditorSaveDirtyDeviceTest {
         return support.onMain(() -> {
             try {
                 com.android.tools.smali.dexlib2.iface.ClassDef def =
-                        support.activity.classTree.classMap.get("com/example/Foo");
+                        support.activity.classTree.getClassMap().get("com/example/Foo");
                 assertNotNull("Fixture class in tree", def);
                 return support.activity.classTree.getSmaliByType(def);
             } catch (Exception e) {

@@ -875,7 +875,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         AppExecutors.io().execute(() -> {
             try {
                 String smaliCode = dexActivity.classTree.getSmaliByType(
-                        Objects.requireNonNull(dexActivity.classTree.classMap.get(className)));
+                        Objects.requireNonNull(dexActivity.classTree.getClassMap().get(className)));
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (!isAdded()) return;
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);

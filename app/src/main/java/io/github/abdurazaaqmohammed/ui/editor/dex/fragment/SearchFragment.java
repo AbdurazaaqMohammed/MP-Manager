@@ -810,9 +810,9 @@ public class SearchFragment extends Fragment {
             try {
                 List<ClassDef> all;
                 synchronized (activity.classTree) {
-                    all = new ArrayList<>(activity.classTree.classMap.values());
+                    all = new ArrayList<>(activity.classTree.getClassMap().values());
                 }
-                for (DexUsageHelper.OverrideEntry e : DexUsageHelper.findOverrides(declaring, methodName, proto, all, activity.classTree.classMap)) {
+                for (DexUsageHelper.OverrideEntry e : DexUsageHelper.findOverrides(declaring, methodName, proto, all, activity.classTree.getClassMap())) {
                     try {
                         defining.add(e.holder.getType());
                     } catch (Exception ignored) {
@@ -1007,7 +1007,7 @@ public class SearchFragment extends Fragment {
                 List<ClassDef> classesToSearch;
                 Set<String> pendingKeys = new HashSet<>();
                 synchronized (editorActivity.classTree) {
-                    classesToSearch = new ArrayList<>(editorActivity.classTree.classMap.values());
+                    classesToSearch = new ArrayList<>(editorActivity.classTree.getClassMap().values());
                     try {
                         pendingKeys.addAll(editorActivity.classTree.getPendingSmaliMap().keySet());
                     } catch (Exception ignored) {
@@ -1071,13 +1071,13 @@ public class SearchFragment extends Fragment {
             try {
                 List<ClassDef> all;
                 synchronized (activity.classTree) {
-                    all = new ArrayList<>(activity.classTree.classMap.values());
+                    all = new ArrayList<>(activity.classTree.getClassMap().values());
                 }
                 if (kind == KIND_SUBCLASS) {
                     String target = DexUsageHelper.toType(targetSlash);
                     List<ClassDef> subs;
                     synchronized (activity.classTree) {
-                        subs = DexUsageHelper.findSubclasses(target, all, activity.classTree.classMap);
+                        subs = DexUsageHelper.findSubclasses(target, all, activity.classTree.getClassMap());
                     }
                     int subTotal = subs.size();
                     int subDone = 0;
@@ -1101,7 +1101,7 @@ public class SearchFragment extends Fragment {
                     String declaring = DexUsageHelper.toType(targetSlash);
                     List<DexUsageHelper.OverrideEntry> overrides;
                     synchronized (activity.classTree) {
-                        overrides = DexUsageHelper.findOverrides(declaring, targetName, targetProto, all, activity.classTree.classMap);
+                        overrides = DexUsageHelper.findOverrides(declaring, targetName, targetProto, all, activity.classTree.getClassMap());
                     }
                     int ovTotal = overrides.size();
                     int ovDone = 0;
@@ -1580,7 +1580,7 @@ public class SearchFragment extends Fragment {
                 if (scopeClasses != null) {
                     classesToProcess.addAll(scopeClasses);
                 } else {
-                    for (ClassDef classDef : editorActivity.classTree.classDefList) {
+                    for (ClassDef classDef : editorActivity.classTree.getClassDefList()) {
                         String fullName = classDef.getType();
                         classesToProcess.add(fullName.substring(1, fullName.length() - 1));
                     }
@@ -1599,7 +1599,7 @@ public class SearchFragment extends Fragment {
                             if (openTabsContent.containsKey(className)) {
                                 originalText = openTabsContent.get(className);
                             } else {
-                                ClassDef classDef = editorActivity.classTree.classMap.get(className);
+                                ClassDef classDef = editorActivity.classTree.getClassMap().get(className);
                                 if (classDef != null) {
                                     originalText = generateSmali(classDef);
                                 }
@@ -2039,10 +2039,10 @@ public class SearchFragment extends Fragment {
                 }
 
                 try {
-                    POOL_TEXT_CACHE.keySet().retainAll(editorActivity.classTree.dexFiles);
-                    POOL_FILTER_CACHE.keySet().retainAll(editorActivity.classTree.dexFiles);
+                    POOL_TEXT_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
+                    POOL_FILTER_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
                     synchronized (POOL_MATCH_CACHE_LOCK) {
-                        POOL_MATCH_CACHE.keySet().retainAll(editorActivity.classTree.dexFiles);
+                        POOL_MATCH_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
                     }
                 } catch (Exception ignored) {
                 }
@@ -2052,13 +2052,13 @@ public class SearchFragment extends Fragment {
                 if (scopeClasses != null) {
                     for (String className : scopeClasses) {
                         synchronized (editorActivity.classTree) {
-                            ClassDef classDef = editorActivity.classTree.classMap.get(className);
+                            ClassDef classDef = editorActivity.classTree.getClassMap().get(className);
                             if (classDef != null) classesToSearch.add(classDef);
                         }
                     }
                 } else {
                     synchronized (editorActivity.classTree) {
-                        classesToSearch.addAll(editorActivity.classTree.classMap.values());
+                        classesToSearch.addAll(editorActivity.classTree.getClassMap().values());
                     }
                 }
 

@@ -13,28 +13,17 @@ import java.util.function.BiConsumer;
 /**
  * Domain port for the DEX class tree engine.
  *
- * <p>An abstract class rather than an interface only because existing callers
- * outside the port migration scope still dereference the live public fields
- * {@code classMap}, {@code dexFiles} and {@code classDefList} on the tree handle;
- * Java interfaces cannot declare instance fields. Port consumers call the
- * methods below; field access remains for legacy callers on the same instance.</p>
  */
-public abstract class DexTreePort {
-    /** Legacy live-field view kept for callers outside this slice; prefer port methods. */
-    public HashMap<String, ClassDef> classMap;
-    /** Legacy live-field view kept for callers outside this slice. */
-    public List<DexBackedDexFile> dexFiles;
-    /** Legacy live-field view kept for callers outside this slice. */
-    public final List<ClassDef> classDefList = new ArrayList<>();
+public interface DexTreePort {
 
-    public abstract CompilationOptions getCompilationOptions();
+    CompilationOptions getCompilationOptions();
 
-    public abstract void setCompilationOptions(CompilationOptions options);
+    void setCompilationOptions(CompilationOptions options);
 
-    public abstract boolean optionsWouldChangeOutput(CompilationOptions options);
+    boolean optionsWouldChangeOutput(CompilationOptions options);
 
     /** Instance counterpart of the legacy static options copy helper. */
-    public CompilationOptions copyOptions(CompilationOptions src) {
+    default CompilationOptions copyOptions(CompilationOptions src) {
         CompilationOptions copy = new CompilationOptions();
         if (src != null) {
             copy.dexVersion = src.dexVersion;
@@ -49,74 +38,78 @@ public abstract class DexTreePort {
     }
 
     /** Live map accessor; prefer {@link #snapshotClassMap()} for cross-thread iteration. */
-    public abstract Map<String, ClassDef> getClassMap();
+    Map<String, ClassDef> getClassMap();
 
-    public abstract Map<String, ClassDef> snapshotClassMap();
+    List<DexBackedDexFile> getDexFiles();
 
-    public abstract void setSaveStateListener(BiConsumer<Boolean, Boolean> listener);
+    List<ClassDef> getClassDefList();
 
-    public abstract void removeClasses(List<String> classNames);
+    Map<String, ClassDef> snapshotClassMap();
 
-    public abstract RemovalSnapshot removeClassesWithSnapshot(List<String> classNames);
+    void setSaveStateListener(BiConsumer<Boolean, Boolean> listener);
 
-    public abstract int restoreRemovedClasses(RemovalSnapshot snapshot);
+    void removeClasses(List<String> classNames);
 
-    public abstract void removeClass(String className);
+    RemovalSnapshot removeClassesWithSnapshot(List<String> classNames);
 
-    public abstract void saveSmali(String type, String smali);
+    int restoreRemovedClasses(RemovalSnapshot snapshot);
 
-    public abstract void saveClassDef(ClassDef classDef);
+    void removeClass(String className);
 
-    public abstract void applyClassRenames(Map<String, String> renameMap,
+    void saveSmali(String type, String smali);
+
+    void saveClassDef(ClassDef classDef);
+
+    void applyClassRenames(Map<String, String> renameMap,
                                            Map<String, ClassDef> assembledDefs,
                                            Map<String, String> rawPendingSmali);
 
-    public abstract void saveClassDefIfChanged(ClassDef classDef, String code);
+    void saveClassDefIfChanged(ClassDef classDef, String code);
 
-    public abstract boolean isSameAsCachedSmali(String typeKey, String smaliWithHeader);
+    boolean isSameAsCachedSmali(String typeKey, String smaliWithHeader);
 
-    public abstract String getSmaliByType(ClassDef classDef) throws Exception;
+    String getSmaliByType(ClassDef classDef) throws Exception;
 
-    public abstract String getPureSmaliCached(ClassDef classDef, String typeKey) throws Exception;
+    String getPureSmaliCached(ClassDef classDef, String typeKey) throws Exception;
 
-    public abstract void invalidateSmaliCache(String typeKey);
+    void invalidateSmaliCache(String typeKey);
 
-    public abstract String getPureSmaliFromClassDef(ClassDef classDef) throws Exception;
+    String getPureSmaliFromClassDef(ClassDef classDef) throws Exception;
 
-    public abstract String findDexFileNameForClass(ClassDef classDef);
+    String findDexFileNameForClass(ClassDef classDef);
 
-    public abstract void saveAllDexFiles(DexSaveProgress dexSaveProgress) throws Exception;
+    void saveAllDexFiles(DexSaveProgress dexSaveProgress) throws Exception;
 
-    public abstract void setAutoSaveEnabled(boolean enabled);
+    void setAutoSaveEnabled(boolean enabled);
 
-    public abstract boolean isAutoSaveEnabled();
+    boolean isAutoSaveEnabled();
 
-    public abstract void scheduleAutoSave();
+    void scheduleAutoSave();
 
-    public abstract long dexGeneration(String fileName);
+    long dexGeneration(String fileName);
 
-    public abstract byte[] compileDexImage(String fileName, long generationSnapshot) throws Exception;
+    byte[] compileDexImage(String fileName, long generationSnapshot) throws Exception;
 
-    public abstract byte[] compileDexImage(String fileName, long generationSnapshot,
+    byte[] compileDexImage(String fileName, long generationSnapshot,
                                            DexSaveProgress progress) throws Exception;
 
-    public abstract String deletedClassesJson();
+    String deletedClassesJson();
 
     /** Raw element type because the UI {@code TreeNode} model lives outside the domain layer. */
-    public abstract List buildFullTree();
+    List buildFullTree();
 
-    public abstract Map<String, String> getPendingSmaliMap();
+    Map<String, String> getPendingSmaliMap();
 
     /** Raw element type because the UI {@code TreeNode} model lives outside the domain layer. */
-    public abstract List buildEditedFullTree();
+    List buildEditedFullTree();
 
-    public abstract void clearAll();
+    void clearAll();
 
-    public abstract byte[] read(String fileName) throws IOException;
+    byte[] read(String fileName) throws IOException;
 
-    public abstract void saveFile(byte[] bfile, String filePath) throws Exception;
+    void saveFile(byte[] bfile, String filePath) throws Exception;
 
-    public abstract int getOpenedDexVersion();
+    int getOpenedDexVersion();
 
-    public abstract List<String> getAllStrings();
+    List<String> getAllStrings();
 }

@@ -799,9 +799,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             if (activity.classTree != null) {
                 List<ClassDef> all;
                 synchronized (activity.classTree) {
-                    all = new ArrayList<>(activity.classTree.classMap.values());
+                    all = new ArrayList<>(activity.classTree.getClassMap().values());
                 }
-                overrideCount = DexUsageHelper.findOverrides(declaring, parsed[0], parsed[1], all, activity.classTree.classMap).size();
+                overrideCount = DexUsageHelper.findOverrides(declaring, parsed[0], parsed[1], all, activity.classTree.getClassMap()).size();
             }
         } catch (Exception ignored) {
         }

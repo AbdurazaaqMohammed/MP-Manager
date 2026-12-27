@@ -113,7 +113,7 @@ public class DexEditorUndoInstrumentedTest {
         assertNotNull("DexEditorActivity launched", opened);
         activity = (DexEditorActivity) opened;
         assertTrue("Class tree loaded", pollMain(20_000,
-                () -> activity.classTree != null && !activity.classTree.classMap.isEmpty()));
+                () -> activity.classTree != null && !activity.classTree.getClassMap().isEmpty()));
         instrumentation.waitForIdleSync();
     }
 
