@@ -17,7 +17,6 @@ import java.nio.CharBuffer;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 /**
  * One interactive shell of the rootfs, on a real terminal.
@@ -120,11 +119,13 @@ public final class CortexPtySession {
         if (!CortexRuntime.isRootfsInstalled(context)) {
             throw new IOException("No rootfs installed at " + CortexRuntime.rootfsDir(context));
         }
-        List<String> argv = CortexRuntime.buildInteractiveCommand(context);
-        String cmd = argv.get(0);
-        String[] args = argv.subList(1, argv.size()).toArray(new String[0]);
-        int[] created = PtyNative.createPty(cmd, args, CortexRuntime.interactiveEnvironment(),
-                null, rows, cols, widthPx, heightPx);
+        CortexRuntime.ensureHookLibrary(context);
+        int[] created = PtyNative.createPty(
+                CortexRuntime.shellFile(context).getAbsolutePath(),
+                new String[]{"-l", "-i"},
+                CortexRuntime.interactiveEnvironment(context),
+                CortexRuntime.homeDir(context).getAbsolutePath(),
+                rows, cols, widthPx, heightPx);
         if (created == null || created.length < 2 || created[0] < 0 || created[1] <= 0) {
             throw new IOException("Cannot open a terminal in the rootfs");
         }

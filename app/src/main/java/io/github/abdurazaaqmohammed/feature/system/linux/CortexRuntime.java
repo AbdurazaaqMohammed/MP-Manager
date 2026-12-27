@@ -9,6 +9,7 @@ import android.system.StructStat;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -146,15 +147,47 @@ public final class CortexRuntime {
      * Builds {@code libcortex-run.so --rootfs DIR -- /bin/sh -i}: the same start as
      * {@link #buildCommand}, for a shell that stays alive instead of one command.
      */
-    public static List<String> buildInteractiveCommand(Context context) {
-        List<String> argv = new ArrayList<>();
-        argv.add(runFile(context).getAbsolutePath());
-        argv.add("--rootfs");
-        argv.add(rootfsDir(context).getAbsolutePath());
-        argv.add("--");
-        argv.add("/bin/sh");
-        argv.add("-i");
-        return argv;
+    /**
+     * The shell of the rootfs, as the host path it has in app-private storage. Cortex's PTY library
+     * only treats a program as part of the rootfs when the path starts with the rootfs, so passing
+     * {@code /bin/sh} would start Android's own shell instead.
+     */
+    public static File shellFile(Context context) {
+        File rootfs = rootfsDir(context);
+        File shell = new File(rootfs, "bin/sh");
+        return shell.exists() ? shell : new File(rootfs, "bin/bash");
+    }
+
+    /** The working directory of the shell; the rootfs has its own home, not the app's. */
+    public static File homeDir(Context context) {
+        File rootfs = rootfsDir(context);
+        File home = new File(rootfs, "root");
+        return home.isDirectory() ? home : rootfs;
+    }
+
+    /**
+     * Copies {@code libcortex-hook.so} into the rootfs. The loader reads it from there, and Android
+     * keeps the shipped copy in the APK's library directory, which is not inside the rootfs.
+     */
+    public static void ensureHookLibrary(Context context) throws IOException {
+        File target = new File(rootfsDir(context), "usr/lib/" + HOOK_SO);
+        File source = new File(context.getApplicationInfo().nativeLibraryDir, HOOK_SO);
+        if (target.length() > 0 && target.length() == source.length()) {
+            return;
+        }
+        File parent = target.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("Cannot create " + parent);
+        }
+        try (InputStream in = new FileInputStream(source);
+             OutputStream out = new FileOutputStream(target, false)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+        }
+        chmod(target, 0644);
     }
 
     /**
@@ -165,19 +198,66 @@ public final class CortexRuntime {
      * rootfs's programs at Android's own libc. {@code TERM} is what makes a program draw its
      * progress bar and colours, and {@code PS1} keeps the prompt short.
      */
-    public static String[] interactiveEnvironment() {
-        return new String[]{
-                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-                "HOME=/root",
-                "TERM=xterm-256color",
-                "PS1=# ",
-                "LANG=C.UTF-8",
-                "LC_ALL=C.UTF-8",
-                "SHELL=/bin/sh",
-                "USER=root",
-                "LOGNAME=root",
-                "TMPDIR=/tmp",
+    public static String[] interactiveEnvironment(Context context) {
+        String root = rootfsDir(context).getAbsolutePath();
+        List<String> env = new ArrayList<>();
+        env.add("TERM=xterm-256color");
+        env.add("COLORTERM=truecolor");
+        env.add("HOME=" + homeDir(context).getAbsolutePath());
+        env.add("CORTEX_ROOT=" + root);
+        env.add("TMPDIR=/tmp");
+        env.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/system/bin");
+        env.add("LD_LIBRARY_PATH=" + libraryPath(root));
+        // glibc 2.35+ restarts threads through rseq, which the hook cannot follow into the rootfs.
+        env.add("GLIBC_TUNABLES=glibc.pthread.rseq=0");
+        env.add("LANG=C.UTF-8");
+        env.add("LC_ALL=C.UTF-8");
+        env.add("LOCPATH=" + root + "/usr/lib/locale");
+        env.add("USER=root");
+        env.add("LOGNAME=root");
+        env.add("SHELL=/bin/sh");
+        env.add("HOSTNAME=localhost");
+        env.add("PS1=# ");
+        env.add("DPKG_DEB_THREADS_MAX=1");
+        env.add("XZ_OPT=-T1");
+        env.add("XZ_DEFAULTS=-T1");
+        env.add("DEBIAN_FRONTEND=noninteractive");
+        env.add("DEBCONF_FRONTEND=noninteractive");
+        env.add("DEBCONF_NONINTERACTIVE_SEEN=true");
+        env.add("TZDIR=" + root + "/usr/share/zoneinfo");
+        env.add("TERMINFO_DIRS=" + root + "/usr/share/terminfo:" + root + "/lib/terminfo");
+        env.add("GCONV_PATH=" + gconvPath(root));
+        File runner = new File(context.getApplicationInfo().nativeLibraryDir, EXEC_SO);
+        if (runner.isFile()) {
+            env.add("CORTEX_EXEC_RUNNER=" + runner.getAbsolutePath());
+        } else {
+            env.add("LD_PRELOAD=" + root + "/usr/lib/" + HOOK_SO);
+        }
+        return env.toArray(new String[0]);
+    }
+
+    /** Where a glibc program of the rootfs finds its libraries. */
+    private static String libraryPath(String root) {
+        String[] dirs = {
+                "/usr/lib", "/lib", "/usr/local/lib",
+                "/usr/lib/aarch64-linux-gnu", "/lib/aarch64-linux-gnu",
+                "/usr/lib/arm-linux-gnueabihf", "/lib/arm-linux-gnueabihf",
+                "/usr/lib/systemd", "/lib/systemd",
         };
+        StringBuilder path = new StringBuilder();
+        for (String dir : dirs) {
+            if (path.length() > 0) {
+                path.append(':');
+            }
+            path.append(root).append(dir);
+        }
+        return path.toString();
+    }
+
+    /** The locale conversion tables; apt prints its messages through them. */
+    private static String gconvPath(String root) {
+        String triplet = ABI_ARMHF.equals(preferredAbi()) ? "arm-linux-gnueabihf" : "aarch64-linux-gnu";
+        return root + "/usr/lib/" + triplet + "/gconv";
     }
 
     /** Starts a command of the rootfs; the returned process is the program itself. */
