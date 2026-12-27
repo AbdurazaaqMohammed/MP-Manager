@@ -25,9 +25,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,17 +35,14 @@ import java.util.concurrent.Future;
 
 import app.rive.runtime.kotlin.RiveAnimationView;
 import app.rive.runtime.kotlin.core.Alignment;
-import app.rive.runtime.kotlin.core.Artboard;
 import app.rive.runtime.kotlin.core.Direction;
 import app.rive.runtime.kotlin.core.Fit;
 import app.rive.runtime.kotlin.core.Loop;
-import app.rive.runtime.kotlin.core.Rive;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.rive.RiveRuntime;
-import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeFiles;
-import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
-import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
-import io.github.abdurazaaqmohammed.feature.rive.RiveThumbnailCache;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveArtboardInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveLoadResult;
+import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveViewerPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -91,6 +86,7 @@ public class RiveViewerActivity extends BaseActivity {
     private MaterialButton playButton;
     private MaterialButton restartButton;
 
+    private final RiveViewerPort rivePort = ServiceLocator.get().riveViewerPort();
     private RiveAnimationView riveView;
     private File source;
     /** Original (pre-staging) file, used ONLY as the thumbnail-cache key source. */
@@ -206,9 +202,9 @@ public class RiveViewerActivity extends BaseActivity {
     private void load() {
         // First .riv open in a process without the runtime: ask before any
         // download (modelled on MediaPlayerActivity.showSoftwareDecoderDialog).
-        // Installed-but-not-loaded falls through and loadFile() calls
-        // ensureLoaded(false) silently on its IO thread.
-        if (!RiveRuntimeLibs.isLoaded() && !RiveRuntimeLibs.isInstalled(this)) {
+        // Installed-but-not-loaded falls through and loadFile() initializes
+        // the runtime without downloading on its IO thread.
+        if (!rivePort.isRuntimeLoaded() && !rivePort.isRuntimeInstalled()) {
             // load() runs at the end of onCreate; post the dialog until the
             // window is attached instead of showing it during create.
             stage.post(this::showRiveDownloadDialog);
@@ -222,42 +218,7 @@ public class RiveViewerActivity extends BaseActivity {
         progress.setVisibility(View.VISIBLE);
         status.setVisibility(View.GONE);
         AppExecutors.io().execute(() -> {
-            LoadResult result = new LoadResult();
-            try {
-                if (source.length() > RiveSupport.MAX_FILE_BYTES) {
-                    throw new IOException("File is larger than "
-                            + RiveSupport.MAX_FILE_BYTES + " bytes");
-                }
-                if (!RiveSupport.isRiveFile(source)) {
-                    result.notRive = true;
-                } else {
-                    byte[] bytes = readAllBytes(source, RiveSupport.MAX_FILE_BYTES);
-                    RiveRuntime.ensureInitialized(RiveViewerActivity.this);
-                    result.file = new app.rive.runtime.kotlin.core.File(bytes,
-                            Rive.INSTANCE.getDefaultRendererType(), null);
-                    for (String artboardName : result.file.getArtboardNames()) {
-                        Artboard artboard = result.file.artboard(artboardName);
-                        List<Content> list = new ArrayList<>();
-                        for (String machine : artboard.getStateMachineNames()) {
-                            list.add(new Content(machine, true,
-                                    getString(R.string.rive_state_machine_label, machine)));
-                        }
-                        for (String animation : artboard.getAnimationNames()) {
-                            list.add(new Content(animation, false,
-                                    getString(R.string.rive_animation_label, animation)));
-                        }
-                        result.content.put(artboardName, list);
-                    }
-                }
-            } catch (RiveRuntimeLibs.UnavailableException e) {
-                // Never surface raw native-load text; attach() maps the reason
-                // to rive_not_downloaded / rive_download_failed.
-                result.runtimeUnavailable = true;
-                result.runtimeDownloadFailed = e.reason
-                        != RiveRuntimeLibs.UnavailableException.Reason.NOT_DOWNLOADED;
-            } catch (Throwable e) {
-                result.failure = Exceptions.briefMessage(e);
-            }
+            RiveLoadResult result = rivePort.load(source);
             AppExecutors.runOnUiIfAlive(this, () -> attach(result));
         });
     }
@@ -302,14 +263,12 @@ public class RiveViewerActivity extends BaseActivity {
         });
         riveDownloadDialog = pm;
         pm.show();
-        Context app = getApplicationContext();
         riveDownloadTask = AppExecutors.io().submit(() -> {
             boolean cancelled = false;
             boolean failed = false;
             try {
-                // Sole init entry: delegates to RiveRuntimeLibs.ensureLoaded(true).
                 // Interrupting this thread cancels between download chunks.
-                RiveRuntime.ensureInitialized(app, true, (done, total) -> {
+                rivePort.ensureRuntimeDownloaded((done, total) -> {
                     if (generation == riveDownloadGeneration) {
                         pm.setBytes(done, total);
                         if (total > 0) {
@@ -345,13 +304,8 @@ public class RiveViewerActivity extends BaseActivity {
     }
 
     private void showRiveLicense() {
-        try (InputStream input = getAssets().open("rive-MIT.txt")) {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            String notice = "Rive runtime " + RiveRuntimeFiles.VERSION + " - Rive\n\n"
-                    + output.toString("UTF-8");
+        try {
+            String notice = rivePort.readLicenseNotice();
             MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
             Context dialogContext = builder.getContext();
             TextView content = new TextView(builder.getContext());
@@ -399,7 +353,7 @@ public class RiveViewerActivity extends BaseActivity {
             // it (this viewer has no fallback content behind the license).
             dialog.setOnDismissListener(dismissed -> {
                 if (!isFinishing() && !isDestroyed() && !riveDownloadBusy
-                        && !RiveRuntimeLibs.isLoaded() && !RiveRuntimeLibs.isInstalled(this)) {
+                        && !rivePort.isRuntimeLoaded() && !rivePort.isRuntimeInstalled()) {
                     showRiveDownloadDialog();
                 }
             });
@@ -425,35 +379,53 @@ public class RiveViewerActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void attach(LoadResult result) {
+    private void attach(RiveLoadResult result) {
         loading = false;
         progress.setVisibility(View.GONE);
         if (result == null) {
             showFailure(getString(R.string.cannot_open_item));
             return;
         }
-        if (result.notRive) {
-            showFailure(getString(R.string.rive_not_rive));
-            return;
+        switch (result.status) {
+            case NOT_RIVE:
+                showFailure(getString(R.string.rive_not_rive));
+                return;
+            case RUNTIME_NOT_DOWNLOADED:
+                showFailure(getString(R.string.rive_not_downloaded));
+                return;
+            case RUNTIME_DOWNLOAD_FAILED:
+                showFailure(getString(R.string.rive_download_failed));
+                return;
+            case FAILED:
+                showFailure(getString(R.string.rive_failed, result.message));
+                return;
+            case OK:
+            default:
+                break;
         }
-        if (result.runtimeUnavailable) {
-            showFailure(getString(result.runtimeDownloadFailed
-                    ? R.string.rive_download_failed : R.string.rive_not_downloaded));
-            return;
+
+        Map<String, List<Content>> loadedContent = new LinkedHashMap<>();
+        for (RiveArtboardInfo artboardInfo : result.artboards) {
+            List<Content> list = new ArrayList<>();
+            for (String machine : artboardInfo.stateMachineNames) {
+                list.add(new Content(machine, true,
+                        getString(R.string.rive_state_machine_label, machine)));
+            }
+            for (String animation : artboardInfo.animationNames) {
+                list.add(new Content(animation, false,
+                        getString(R.string.rive_animation_label, animation)));
+            }
+            loadedContent.put(artboardInfo.name, list);
         }
-        if (result.failure != null) {
-            showFailure(getString(R.string.rive_failed, result.failure));
-            return;
-        }
-        if (result.file == null || result.content.isEmpty()) {
+        if (result.bytes == null || loadedContent.isEmpty()) {
             showFailure(getString(R.string.rive_failed, getString(R.string.rive_no_content)));
             return;
         }
 
         artboards.clear();
         contentByArtboard.clear();
-        artboards.addAll(result.content.keySet());
-        contentByArtboard.putAll(result.content);
+        artboards.addAll(loadedContent.keySet());
+        contentByArtboard.putAll(loadedContent);
 
         String artboard = pendingArtboard != null && contentByArtboard.containsKey(pendingArtboard)
                 ? pendingArtboard : artboards.get(0);
@@ -476,13 +448,10 @@ public class RiveViewerActivity extends BaseActivity {
             stage.addView(riveView, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            riveView.setRiveFile(result.file, artboard,
+            riveView.setRiveBytes(result.bytes, artboard,
                     content != null && !content.stateMachine ? content.name : null,
                     content != null && content.stateMachine ? content.name : null,
                     true, false, Fit.CONTAIN, Alignment.CENTER, Loop.AUTO);
-            // The view keeps its own reference; the loader reference is no
-            // longer needed once the scene has been set up.
-            result.file.release();
         } catch (Throwable e) {
             showFailure(getString(R.string.rive_failed,
                     Exceptions.briefMessage(e)));
@@ -509,7 +478,7 @@ public class RiveViewerActivity extends BaseActivity {
                 else animations++;
             }
         }
-        toolbar.setSubtitle(RiveSupport.summary(artboards.size(), animations, machines)
+        toolbar.setSubtitle(rivePort.summary(artboards.size(), animations, machines)
                 + " · " + Formatter.formatFileSize(this, source.length()));
 
         capturePreviewFrame();
@@ -524,11 +493,15 @@ public class RiveViewerActivity extends BaseActivity {
         stage.postDelayed(() -> {
             if (riveView == null || isFinishing() || isDestroyed()) return;
             try {
-                Bitmap frame = riveView.getBitmap(RiveThumbnailCache.THUMB_PX,
-                        RiveThumbnailCache.THUMB_PX);
+                int sizePx = rivePort.thumbnailSizePx();
+                Bitmap frame = riveView.getBitmap(sizePx, sizePx);
                 if (frame != null) {
-                    RiveThumbnailCache.storeAsync(this,
-                            cacheKeySource != null ? cacheKeySource : source, frame);
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    if (frame.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        rivePort.storeThumbnail(
+                                cacheKeySource != null ? cacheKeySource : source,
+                                out.toByteArray());
+                    }
                 }
             } catch (Throwable ignored) {
             }
@@ -639,23 +612,6 @@ public class RiveViewerActivity extends BaseActivity {
         restartButton.setEnabled(riveView != null && current != null);
     }
 
-    private static byte[] readAllBytes(File file, long cap) throws IOException {
-        long length = file.length();
-        if (length > cap) throw new IOException("File is larger than " + cap + " bytes");
-        ByteArrayOutputStream out = new ByteArrayOutputStream((int) Math.min(length, 1 << 16));
-        byte[] buffer = new byte[16 * 1024];
-        try (FileInputStream in = new FileInputStream(file)) {
-            int read;
-            long total = 0;
-            while ((read = in.read(buffer)) > 0) {
-                total += read;
-                if (total > cap) throw new IOException("File is larger than " + cap + " bytes");
-                out.write(buffer, 0, read);
-            }
-        }
-        return out.toByteArray();
-    }
-
     private void showFailure(String message) {        loading = false;
         progress.setVisibility(View.GONE);
         status.setText(message);
@@ -693,14 +649,5 @@ public class RiveViewerActivity extends BaseActivity {
         if (riveView != null) riveView.pause();
         playing = false;
         updatePlayButton();
-    }
-
-    private static final class LoadResult {
-        app.rive.runtime.kotlin.core.File file;
-        final Map<String, List<Content>> content = new LinkedHashMap<>();
-        String failure;
-        boolean notRive;
-        boolean runtimeUnavailable;
-        boolean runtimeDownloadFailed;
     }
 }
