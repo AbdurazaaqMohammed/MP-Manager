@@ -13,7 +13,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -121,8 +120,8 @@ public final class ReaderMarksDialogController {
                     session.bookState.quotes.add(quote);
                     session.savePosition();
                     host.feedback(host.getString(R.string.reader_quote_added));
-                    if (session.engine instanceof PdfPageEngine) {
-                        (session.engine).setQuoteRects(host.gestures.collectQuoteRects());
+                    if (session.engine != null && session.engine.format() == io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat.PDF) {
+                        session.engine.setQuoteRects(host.gestures.collectQuoteRects());
                         host.pages.refreshFixedPages();
                     }
                     host.web.reloadChapterKeepingPosition();
