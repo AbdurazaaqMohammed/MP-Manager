@@ -307,6 +307,56 @@ public final class ServiceLocator {
         };
     }
 
+    public io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory readerEngineFactory() {
+        return new io.github.abdurazaaqmohammed.data.reader.engine.ReaderEngineFactoryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules quoteMarkupRules() {
+        return io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules.defaultInstance();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository readerStoreRepository() {
+        return new io.github.abdurazaaqmohammed.data.reader.store.ReaderStoreRepositoryImpl(appContext);
+    }
+
+    /** Fresh per-screen library session (holds an in-memory index like ReaderLibraryStore). */
+    public io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository readerLibraryRepository() {
+        return new io.github.abdurazaaqmohammed.data.reader.store.ReaderLibraryRepositoryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository readerSettingsRepository() {
+        return new io.github.abdurazaaqmohammed.data.reader.settings.ReaderSettingsRepositoryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules readerDisplayRules() {
+        return io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules.defaultInstance();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort readerPack() {
+        return new io.github.abdurazaaqmohammed.data.reader.pack.ReaderPackPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository pdfTextCache() {
+        return new io.github.abdurazaaqmohammed.data.reader.pack.TextCacheRepositoryImpl(appContext);
+    }
+
+    /** Fresh read-aloud session per reader screen; never cache as a singleton. */
+    public io.github.abdurazaaqmohammed.domain.reader.tts.ReadAloudPort readAloud() {
+        return new io.github.abdurazaaqmohammed.data.reader.tts.ReadAloudPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.pdf.PdfRenderSessionFactory pdfRenderSessionFactory() {
+        return new io.github.abdurazaaqmohammed.data.reader.pdf.PdfRenderSessionFactoryImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPortFactory epubBookPortFactory() {
+        return new io.github.abdurazaaqmohammed.data.reader.epub.EpubBookPortFactoryImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs readerKeyValuePrefs() {
+        return new io.github.abdurazaaqmohammed.data.reader.settings.KeyValuePrefsImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory editorSessionFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
     }
