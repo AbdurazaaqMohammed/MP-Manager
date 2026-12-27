@@ -5,6 +5,8 @@ import java.util.List;
 public interface SearchHistoryStore {
     String KEY_DEX = "dex_search_history";
     String KEY_DEX_STRINGS_FILTER = "dex_strings_filter_history";
+    String KEY_COMPARE_TEXT = "compare_text_search_history";
+    String KEY_COMPARE_DEX = "compare_dex_search_history";
 
     final class Item {
         public String query;

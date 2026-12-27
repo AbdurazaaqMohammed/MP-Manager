@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 
 
 import android.app.Activity;
@@ -44,7 +45,7 @@ public final class SearchHistoryDropdown {
 
     public interface Listener {
         void onSelect(String query);
-        void onChanged(List<SearchHistoryHelper.Item> items);
+        void onChanged(List<SearchHistoryStore.Item> items);
     }
 
     public static void attach(TextInputLayout box, EditText input, String historyKey,
@@ -60,7 +61,7 @@ public final class SearchHistoryDropdown {
     public static void showForInput(Context context, View anchor, EditText input, String historyKey,
                                     @Nullable Activity activity, @Nullable Dialog messageDialog) {
         if (context == null || anchor == null || input == null) return;
-        List<SearchHistoryHelper.Item> hist = SearchHistoryHelper.load(context, historyKey);
+        List<SearchHistoryStore.Item> hist = ServiceLocator.get().searchHistoryStore().load(historyKey);
         if (hist.isEmpty()) {
             Activity host = activity != null ? activity
                     : findActivity(messageDialog != null ? messageDialog.getContext() : context);
@@ -81,13 +82,13 @@ public final class SearchHistoryDropdown {
             }
 
             @Override
-            public void onChanged(List<SearchHistoryHelper.Item> items) {
-                SearchHistoryHelper.save(context, historyKey, items);
+            public void onChanged(List<SearchHistoryStore.Item> items) {
+                ServiceLocator.get().searchHistoryStore().save(historyKey, items);
             }
         });
     }
 
-    public static void show(Context context, View anchor, List<SearchHistoryHelper.Item> items, Listener listener) {
+    public static void show(Context context, View anchor, List<SearchHistoryStore.Item> items, Listener listener) {
         if (context == null || anchor == null || items == null || items.isEmpty()) return;
         // Content builds in the shared popup overlay context (mirroring
         // PopupMenus); the custom-row dropdown stays a PopupWindow because
@@ -108,26 +109,26 @@ public final class SearchHistoryDropdown {
             popup.setElevation(16);
         }
         listView.setOnItemClickListener((parent, view, position, id) -> {
-            SearchHistoryHelper.Item it = adapter.getItem(position);
+            SearchHistoryStore.Item it = adapter.getItem(position);
             if (it != null && listener != null) listener.onSelect(it.query);
             popup.dismiss();
         });
         listView.setOnItemLongClickListener((parent, view, position, id) -> {
-            SearchHistoryHelper.Item it = adapter.getItem(position);
+            SearchHistoryStore.Item it = adapter.getItem(position);
             if (it != null) {
                 Haptics.perform(view, Haptics.Event.ACTION);
                 it.pinned = !it.pinned;
-                List<SearchHistoryHelper.Item> pinned = new ArrayList<>();
-                List<SearchHistoryHelper.Item> rest = new ArrayList<>();
+                List<SearchHistoryStore.Item> pinned = new ArrayList<>();
+                List<SearchHistoryStore.Item> rest = new ArrayList<>();
                 for (int i = 0; i < adapter.getCount(); i++) {
-                    SearchHistoryHelper.Item x = adapter.getItem(i);
+                    SearchHistoryStore.Item x = adapter.getItem(i);
                     if (x == it) continue;
                     if (x.pinned) pinned.add(x);
                     else rest.add(x);
                 }
                 if (it.pinned) pinned.add(0, it);
                 else rest.add(0, it);
-                List<SearchHistoryHelper.Item> all = new ArrayList<>(pinned.size() + rest.size());
+                List<SearchHistoryStore.Item> all = new ArrayList<>(pinned.size() + rest.size());
                 all.addAll(pinned);
                 all.addAll(rest);
                 adapter.setItems(all);
@@ -136,9 +137,9 @@ public final class SearchHistoryDropdown {
             return true;
         });
         adapter.setOnDelete(query -> {
-            List<SearchHistoryHelper.Item> kept = new ArrayList<>();
+            List<SearchHistoryStore.Item> kept = new ArrayList<>();
             for (int i = 0; i < adapter.getCount(); i++) {
-                SearchHistoryHelper.Item x = adapter.getItem(i);
+                SearchHistoryStore.Item x = adapter.getItem(i);
                 if (!x.query.equals(query)) kept.add(x);
             }
             adapter.setItems(kept);
@@ -168,19 +169,19 @@ public final class SearchHistoryDropdown {
 
     private static class HistoryAdapter extends BaseAdapter {
         private final Context context;
-        private List<SearchHistoryHelper.Item> items;
+        private List<SearchHistoryStore.Item> items;
         private OnDelete onDelete;
 
         interface OnDelete {
             void onDelete(String query);
         }
 
-        HistoryAdapter(Context context, List<SearchHistoryHelper.Item> items) {
+        HistoryAdapter(Context context, List<SearchHistoryStore.Item> items) {
             this.context = context;
             this.items = new ArrayList<>(items);
         }
 
-        void setItems(List<SearchHistoryHelper.Item> next) {
+        void setItems(List<SearchHistoryStore.Item> next) {
             this.items = new ArrayList<>(next);
             notifyDataSetChanged();
         }
@@ -195,7 +196,7 @@ public final class SearchHistoryDropdown {
         }
 
         @Override
-        public SearchHistoryHelper.Item getItem(int position) {
+        public SearchHistoryStore.Item getItem(int position) {
             return items.get(position);
         }
 
@@ -206,7 +207,7 @@ public final class SearchHistoryDropdown {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            SearchHistoryHelper.Item it = getItem(position);
+            SearchHistoryStore.Item it = getItem(position);
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
