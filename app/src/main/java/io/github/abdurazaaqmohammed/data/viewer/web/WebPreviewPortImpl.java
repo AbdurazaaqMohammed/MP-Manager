@@ -38,62 +38,76 @@ import io.github.abdurazaaqmohammed.util.io.SafFs;
 public final class WebPreviewPortImpl implements WebPreviewPort {
 
     private final Context appContext;
-    private final WebPreviewLibrary library;
+    private final java.io.File storeFileOverride;
 
     public WebPreviewPortImpl(Context context) {
         this.appContext = context.getApplicationContext();
-        this.library = new WebPreviewLibrary(appContext);
+        this.storeFileOverride = null;
+    }
+
+    /** Package-private JVM test seam: binds every fresh handle to one explicit store file. */
+    WebPreviewPortImpl(java.io.File storeFile) {
+        this.appContext = null;
+        this.storeFileOverride = storeFile;
+    }
+
+    /** Fresh per-call library handle so cross-instance writes are never overwritten by a stale cache,
+     * matching baseline WebPreviewManager.library(context) semantics. */
+    private WebPreviewLibrary library() {
+        return storeFileOverride != null
+                ? new WebPreviewLibrary(storeFileOverride)
+                : new WebPreviewLibrary(appContext);
     }
 
     @Override
     public List<WebProject> getAllProjects() {
-        return WebPreviewDataMapper.toDomainProjectList(library.getAllProjects());
+        return WebPreviewDataMapper.toDomainProjectList(library().getAllProjects());
     }
 
     @Override
     public List<WebProject> getRecentProjects() {
-        return WebPreviewDataMapper.toDomainProjectList(library.getRecentProjects());
+        return WebPreviewDataMapper.toDomainProjectList(library().getRecentProjects());
     }
 
     @Override
     public List<WebProject> searchProjects(String query) {
-        return WebPreviewDataMapper.toDomainProjectList(library.search(query));
+        return WebPreviewDataMapper.toDomainProjectList(library().search(query));
     }
 
     @Override
     public WebProject findProjectById(String id) {
-        return WebPreviewDataMapper.toDomainProject(library.findById(id));
+        return WebPreviewDataMapper.toDomainProject(library().findById(id));
     }
 
     @Override
     public WebProject findProjectByOriginalPath(String path, String subdir) {
-        return WebPreviewDataMapper.toDomainProject(library.findByOriginalPath(path, subdir));
+        return WebPreviewDataMapper.toDomainProject(library().findByOriginalPath(path, subdir));
     }
 
     @Override
     public void addOrUpdateProject(WebProject project) {
         if (project == null) return;
-        library.addOrUpdate(WebPreviewDataMapper.toFeatureProject(project));
+        library().addOrUpdate(WebPreviewDataMapper.toFeatureProject(project));
     }
 
     @Override
     public boolean removeProject(String id) {
-        return library.remove(id);
+        return library().remove(id);
     }
 
     @Override
     public void renameProject(String id, String newName) {
-        library.rename(id, newName);
+        library().rename(id, newName);
     }
 
     @Override
     public void setProjectEntryPoint(String projectId, String relativeEntryPath) {
-        library.setEntryPoint(projectId, relativeEntryPath);
+        library().setEntryPoint(projectId, relativeEntryPath);
     }
 
     @Override
     public void markProjectPreviewed(String projectId) {
-        library.markPreviewed(projectId);
+        library().markPreviewed(projectId);
     }
 
     @Override
@@ -158,7 +172,7 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
                 ArchiveProjectAnalyzer.extractProjectWorkspace(
                         archiveFile, project.archiveProjectSubdir, wsDir);
                 project.workspaceCachePath = wsDir.getAbsolutePath();
-                library.addOrUpdate(project);
+                library().addOrUpdate(project);
             }
             return wsDir;
         }
@@ -212,7 +226,7 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
         io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject fp =
                 WebPreviewDataMapper.toFeatureProject(project);
         io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport report =
-                rescanFeatureProject(library, fp);
+                rescanFeatureProject(library(), fp);
         WebPreviewDataMapper.copyWorkspaceState(fp, project);
         return WebPreviewDataMapper.toDomainReport(report);
     }
