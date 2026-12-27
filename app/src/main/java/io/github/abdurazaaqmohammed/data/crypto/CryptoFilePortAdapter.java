@@ -89,7 +89,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
                 }
             }
         }
-        throw new IOException("Entry not found inside archive: " + entryName);
+        throw new IOException(io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext().getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_entry_not_found));
     }
 
     @Override
@@ -185,7 +185,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
                     if (safe.isEmpty()) continue;
                     File target = new File(outDir, safe);
                     if (!target.getCanonicalPath().startsWith(canonicalOut)) {
-                        throw new IOException("Blocked archive entry: " + h.getFileName());
+                        throw new IOException(io.github.abdurazaaqmohammed.app.ServiceLocator.get().appContext().getString(io.github.abdurazaaqmohammed.MPManager.R.string.crypto_extract_blocked_entry, h.getFileName()));
                     }
                     File parent = target.getParentFile();
                     if (parent != null) parent.mkdirs();
