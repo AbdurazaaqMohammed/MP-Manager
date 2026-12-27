@@ -30,10 +30,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.reader.OfficeDocEngine;
-import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -58,7 +58,7 @@ public class OfficeReaderActivity extends BaseActivity {
     public static final String EXTRA_FILE_NAME = "office_file_name";
     private static final String UNIT_PREFIX = "https://office.invalid/unit/";
 
-    private OfficeDocEngine engine;
+    private ReaderEngine engine;
     private WebView webView;
     private ProgressBar loadingBar;
     private TextView unitLabel;
@@ -77,7 +77,7 @@ public class OfficeReaderActivity extends BaseActivity {
         String path = getIntent().getStringExtra(EXTRA_FILE_PATH);
         displayName = getIntent().getStringExtra(EXTRA_FILE_NAME);
         bookFile = path != null ? new File(path) : null;
-        OfficeDiagnosticLog.log(this, "OfficeReader.onCreate name=%s", displayName);
+        logOffice("OfficeReader.onCreate name=%s", displayName);
 
         if (savedInstanceState != null) {
             currentUnit = savedInstanceState.getInt("unit", 0);
@@ -207,17 +207,17 @@ public class OfficeReaderActivity extends BaseActivity {
     private void loadAsync() {
         loadingBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
-            OfficeDocEngine opened = null;
+            ReaderEngine opened = null;
             Throwable failure = null;
             try {
-                opened = OfficeDocEngine.open(bookFile,
+                opened = ServiceLocator.get().readerEngineFactory().openOffice(bookFile,
                         new File(getCacheDir(), "office-reader"));
             } catch (Exception | LinkageError e) {
                 failure = e;
-                OfficeDiagnosticLog.log(this, "OFFICE-OPEN-FAILED name=%s error=%s: %s",
-                        displayName, e.getClass().getSimpleName(), e.getMessage());
+                logOffice("OFFICE-OPEN-FAILED name=%s error=%s: %s",
+                        displayName, e.getClass().getSimpleName(), String.valueOf(e.getMessage()));
             }
-            OfficeDocEngine result = opened;
+            ReaderEngine result = opened;
             Throwable failureFinal = failure;
             AppExecutors.mainHandler().post(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -232,7 +232,7 @@ public class OfficeReaderActivity extends BaseActivity {
                     return;
                 }
                 engine = result;
-                OfficeDiagnosticLog.log(this, "OfficeReader.units=%d", engine.unitCount());
+                logOffice("OfficeReader.units=%d", engine.unitCount());
                 if (currentUnit >= engine.unitCount()) currentUnit = 0;
                 showCurrentUnit();
             });
@@ -324,7 +324,7 @@ public class OfficeReaderActivity extends BaseActivity {
                                     + "base-uri 'none'; form-action 'none'"),
                     in);
         } catch (IOException e) {
-            OfficeDiagnosticLog.log(this, "OfficeReader.serveMiss url=%s", url);
+            logOffice("OfficeReader.serveMiss url=%s", url);
             return null;
         }
     }
@@ -365,14 +365,20 @@ public class OfficeReaderActivity extends BaseActivity {
             return null;
         }
         if (unit < 0 || unit >= engine.unitCount()) return null;
-        return engine.chapterFile(unit);
+        try {
+            return engine.chapterFile(unit);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+    private void logOffice(String format, Object... args) {
+        ServiceLocator.get().readerEngineFactory().logOfficeDiagnostic(String.format(Locale.ROOT, format, args));
     }
 
     // ---------- Failure ----------
 
     private void fail(String message) {
-        OfficeDiagnosticLog.log(this, "OfficeReader.FAIL name=%s reason=%s",
-                displayName, message);
+        logOffice("OfficeReader.FAIL name=%s reason=%s", displayName, message);
         webView.setVisibility(View.GONE);
         statusText.setVisibility(View.VISIBLE);
         statusText.setText(getString(R.string.office_cannot_preview) + "\n" + message);
