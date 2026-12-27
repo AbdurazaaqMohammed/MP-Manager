@@ -405,6 +405,32 @@ Reader 是非编辑器模块的首个完整样板。它同时完成了三层独�
 
 ---
 
+### 4.2 第二轮非编辑器全量接口化（Player / Viewer / 工具模块，已落地）
+
+在 Reader 样板之后，Player、查看器、对比、APK 工具、网络、系统工具、加密、主设置、回收站与 MCP 也按同一三层标准完成了接口接入。
+
+| 模块 | UI 层（已独立目录或原包接口化） | Domain 接口位置 | 组合根入口（全部返回接口） |
+| --- | --- | --- | --- |
+| 播放器 | `ui/player/media/`（Activity、迷你播放、Service、队列与 PiP 均已接入） | `domain/player/media`（`PlayerSessionPort`） | `playerSession()` |
+| 图片 / Rive 查看器 | `ui/viewer/image/`、`ui/viewer/rive/` | `domain/viewer/image`、`domain/viewer/rive` | `imageViewerPort()`、`riveViewerPort()` |
+| Web 预览 | `ui/viewer/web/`（5 个页面已迁入独立目录） | `domain/viewer/web` | `webPreviewPort()` 等 3 个接口 |
+| RE 只读查看器 | `re/bytecode`、`re/dex`、`re/ui` 原包内接口化 | `domain/viewer/{bytecode,dex,nativecode}` | `viewerRe*Port()`（经 `ReGateway` 桥接） |
+| 对比工具 | `re/compare`、`re/ui/ElfCompareActivity` | `domain/compare/*` | `compare*Diff()`、`compareRules()` |
+| APK 工具 | `feature/apk`（含 Flutter 与提取/安装/优化/信息弹窗） | `domain/apk/{extract,optimize,tools}` | `apkExtract*`、`apkOpt*`、`apkTools*` |
+| 网络传输 | `ui/network/*` | `domain/network/*` | `net*Port()` |
+| 系统工具 | `appops`、`shell`、`logcat`、OCR、存储进程、工具中心等 | `domain/tools/*` | `tool*Port()` / `toolCatalog*` |
+| 加密 / 主设置 / 回收站 / MCP | 原界面类已接入对应仓储与算法接口 | `domain/crypto`、`domain/settings/main`、`domain/recyclebin`、`domain/mcp/tools` | `cryptoFilePort()`、`appSettingsPrefs()`、`recycleBinRepository()`、`mcpTool*` |
+
+组合根与桥接接线统一自动生成的工程经验（适合大规模并行改造）：
+
+- 大规模并行时先由端口子代理各写各的新 `domain` 与 `data` 或 `re/impl` 目录，不让它们直接改 `ServiceLocator` 或 `ReGateway`。
+- 约定实现类构造器统一只收一个 `Context` 或无参，并用机器可读清单汇报 getter 名、接口类型和返回表达式。主智能体用一个脚本生成全部组合根代码，一次编译冻结后所有 UI lane 都直接可用。
+- 调用 `re.*` 引擎的桥接实现放在 `re/impl/<模块>/` 下，经 `ReGateway` 暴露接口；`ServiceLocator` 通过 `ReGatewayHolder` 调用它们，既守 Rule 1 又守零静态注册规则。
+- `feature` 工具类里常被适配器底层直接调用的纯静态算法类必须保持原方法体不变，只把上层界面和对话框切到接口，防止循环委托造成栈溢出。
+- 并行改界面时冻结跨类方法签名：只改方法体内部与私有字段类型。全部合并后再统一做一轮编译、门禁 stale 清理与真机测试，避免边改边测反复重启模拟器。
+
+---
+
 ## 5. 智能体（AI Agent）标准作业流程（SOP）
 
 接到任何"加功能 / 改逻辑 / 写新页面 / 修 bug"任务，严格按下面 7 步走：
@@ -506,13 +532,13 @@ ANDROID_SERIAL=emulator-5556 ./gradlew :app:connectedLiteDebugAndroidTest -Pedit
 | `readerViewerPlayerFoldersUseThreeLayers`（新） | `data/{reader,viewer,player}/` 禁 `ui.*`；`ui/reader`、`ui/player` 必须有 `<family>/` 子目录且无根目录平铺文件、禁 `data.*`；`ui/viewer/<family>/` 子目录禁 `data.*` 和 `new *Impl` | **零白名单，新建目录自动纳管** |
 | `readerPackagesUseOnlyInterfacesAndStaySmall`（新） | `ui/reader` 禁 `feature.*`、禁 `data.*`、禁 `SharedPreferences`/`PdfRenderer` 直用、禁具体引擎与存储类名；`ui/reader` 与 `domain/reader` 所有文件 ≤800 行且 Activity ≤400 行 | **零白名单**，已纳入 D3 与严格接口范围 |
 | `ReaderDomainPortPurityTest`（`src/test` 纯反射测试） | 扫描 `domain/reader` 全部接口与值类型，禁方法参数/返回/异常类型含 `feature/data/ui`、禁 `Context`/`SharedPreferences`/Android UI 与 `*Impl` 返回、禁可变集合常量字段 | **零白名单**，新增接口自动被扫描覆盖 |
-| `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 301`、`RULE_A_ALLOWED.size() <= 196`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
+| `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 271`、`RULE_A_ALLOWED.size() <= 186`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
 | `editorSurfacesUseOnlyInterfaces`（已收紧） | 111+ 个编辑器消费者文件中：禁任何 `*Impl` 词（含 FQCN/强转/字符串）、禁规则/引擎静态业务调用、禁具体引擎类名（字段/参数/局部/泛型/强转全禁）、禁 `data.*` FQN。**无任何单文件行为豁免**（`DexEditorSession` 也已改为接口工厂） | 消费者零豁免；仅 2 个历史引擎实现源文件本身不作为消费者扫描 |
 | `domainEditorStaysIndependent`（D1） | `domain/editor/**` 不得引用 `ui.**`、`data.editor.**` 及 `ANDROID_UI_TYPE` | 零白名单，含临时目录正反例自测 |
 | `dataEditorStaysUiFree`（D2） | `data/editor/**` 不得引用 `ui.**` 和 Android UI 类型（含 `Context`） | 零白名单，含 fixture 自测 |
 | `enrolledUiPackagesStayDataFree`（D3） | `D3_IN_SCOPE_UI_PACKAGES` 中的包不得引用 `data.**` | 新建 `ui/<category>` 包应主动加入 D3 |
-| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 301 条，只减不增 |
-| `featureDomainsDeclareNoMainUi` 等 Rule A 系列 | `feature`/`mcp`/`re` 不得声明/继承宿主主界面类 | `RULE_A_ALLOWED` 上限冻结 196 条 |
+| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 271 条，只减不增 |
+| `featureDomainsDeclareNoMainUi` 等 Rule A 系列 | `feature`/`mcp`/`re` 不得声明/继承宿主主界面类 | `RULE_A_ALLOWED` 上限冻结 186 条 |
 
 三条设计红线（比单条门禁更重要）：
 1. **不要为了让测试变绿而改松门禁正则或删门禁。** 门禁失败是在指出分层错了；正确修法是把依赖挪到接口后面。
