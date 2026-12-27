@@ -102,44 +102,27 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/main/MainActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             // ---- W3 apkkit api reroute (feature.apk / feature.system /
             // ui.editor / ui.main consumers flip to the apkkit api) ----
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
-            "io/github/abdurazaaqmohammed/feature/apk/APKExtractorActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2ApkSpecs.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2OptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
             "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareArscDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.re.compare.CompareZipDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkEditorSwitcher.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.DexTools",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoLoader.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInfoLoader.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignaturePreserver",
             "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
-            "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
             "io/github/abdurazaaqmohammed/feature/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
             "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
@@ -240,12 +223,9 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallDialogHelper.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkInstallDialogHelper.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkMoreMenuCustomizer.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkMoreMenuCustomizer.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizeDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/apk/ApkProtectDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/apk/DptShellPack.java -> android.app.Activity",
@@ -1507,12 +1487,12 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 291 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 271 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 291);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 189 (current "
+                RULE1_ALLOWED.size() <= 271);
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 186 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 189);
+                RULE_A_ALLOWED.size() <= 186);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
