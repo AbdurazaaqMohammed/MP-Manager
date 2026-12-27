@@ -9,6 +9,7 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Library index + collections, persisted as one line-format file by book id

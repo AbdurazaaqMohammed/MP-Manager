@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -24,9 +24,10 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
-import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 
 /**
  * Real Huff/CDIC-compressed KF8 (compression 17480, FDST record present):

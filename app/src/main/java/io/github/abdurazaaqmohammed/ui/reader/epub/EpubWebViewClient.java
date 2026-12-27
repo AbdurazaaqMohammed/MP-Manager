@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.epub;
 
 import android.net.Uri;
 import android.webkit.MimeTypeMap;
@@ -17,15 +17,15 @@ import java.util.function.Supplier;
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
 
 /** API 23 navigation and resource callbacks share the same private-session boundary. */
-final class EpubWebViewClient extends WebViewClient {
-    interface Navigation {
+public final class EpubWebViewClient extends WebViewClient {
+    public interface Navigation {
         void open(int index, String fragment);
     }
 
     private final Supplier<EpubBook> session;
     private final Navigation navigation;
 
-    EpubWebViewClient(Supplier<EpubBook> session, Navigation navigation) {
+    public EpubWebViewClient(Supplier<EpubBook> session, Navigation navigation) {
         this.session = session;
         this.navigation = navigation;
     }

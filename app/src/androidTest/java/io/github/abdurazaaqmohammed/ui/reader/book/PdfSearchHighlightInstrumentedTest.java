@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
  * PDF search highlighting: before a search the page overlay is empty;

@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -31,8 +31,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
  * Real DJVU end-to-end: consent dialog, verified DjVuLibre pack download,

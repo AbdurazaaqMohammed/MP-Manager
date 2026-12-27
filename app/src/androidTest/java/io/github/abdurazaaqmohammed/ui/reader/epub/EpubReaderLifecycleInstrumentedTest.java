@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.epub;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
 import io.github.abdurazaaqmohammed.feature.epub.EpubFixtures;
+import io.github.abdurazaaqmohammed.ui.reader.epub.EpubReaderActivity;
 
 /** Deterministic ordering and ownership tests; run in the isolated regression package. */
 public class EpubReaderLifecycleInstrumentedTest {

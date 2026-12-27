@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.library;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -37,6 +37,8 @@ import java.util.zip.ZipOutputStream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderLibraryStore;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity;
 
 /**
  * Library end-to-end: scan a fixture folder, metadata titles show, tapping

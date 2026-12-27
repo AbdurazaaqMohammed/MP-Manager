@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Fixed-page PDF rendering on the platform PdfRenderer (no external library).

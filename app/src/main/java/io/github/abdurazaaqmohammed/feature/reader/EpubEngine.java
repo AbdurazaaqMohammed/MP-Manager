@@ -17,6 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /** EPUB engine over the existing hardened EpubBook session, plus NCX/nav TOC parsing. */
 public final class EpubEngine implements ReaderEngine {

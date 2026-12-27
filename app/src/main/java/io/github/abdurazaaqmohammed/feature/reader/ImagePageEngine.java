@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /** Fixed-page comic engine: CBZ (ZIP) and CBR (RAR via the bundled junrar). */
 public final class ImagePageEngine implements ReaderEngine {

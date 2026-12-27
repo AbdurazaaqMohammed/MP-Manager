@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.epub;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -32,6 +32,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
 import io.github.abdurazaaqmohammed.feature.epub.EpubFixtures;
+import io.github.abdurazaaqmohammed.ui.reader.epub.EpubWebViewClient;
 
 public class EpubWebViewClientInstrumentedTest {
     private File directory;

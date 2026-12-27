@@ -19,4 +19,3 @@ public interface UndoHistory {
      */
     void clear();
 }
-

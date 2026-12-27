@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.library;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -44,6 +44,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity;
 
 /**
  * Drives the real SAF folder-picker flow on device: opens the library via

@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.pdf;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -66,6 +66,8 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfViewerActivity;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
 
 /** Real PDF, gestures and dialog actions; requires the isolated regression application. */
 @SdkSuppress(minSdkVersion = 29)

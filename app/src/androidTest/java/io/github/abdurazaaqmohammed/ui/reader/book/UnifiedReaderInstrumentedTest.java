@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -30,9 +30,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.feature.epub.EpubFixtures;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
  * Unified reader smoke branches: EPUB chapter restore, TXT search + bookmark,

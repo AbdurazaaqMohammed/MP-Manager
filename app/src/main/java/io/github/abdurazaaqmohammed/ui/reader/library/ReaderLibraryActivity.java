@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.library;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -36,7 +36,6 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderLibraryScanner;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderLibraryStore;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
@@ -49,6 +48,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
  * ReadEra-style book library: scans Downloads plus a user-chosen folder,

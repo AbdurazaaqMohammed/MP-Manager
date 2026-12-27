@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -84,8 +84,6 @@ import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.ReadAloudCoordinator;
 import io.github.abdurazaaqmohammed.feature.reader.SpeechPlayback;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
@@ -102,6 +100,11 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.epub.EpubReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.epub.EpubWebViewClient;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
 
 /**
  * Unified reader for PDF, EPUB and the other book/document formats.
@@ -2752,14 +2755,14 @@ public class UnifiedReaderActivity extends BaseActivity {
      * Rectangles are stored in bitmap pixels and mapped through the page
      * image's own matrix, so they track zoom and pan exactly.
      */
-    static final class PdfHighlightOverlay extends View {
+    public static final class PdfHighlightOverlay extends View {
         private final PdfZoomImageView image;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private List<float[]> bitmapRects = Collections.emptyList();
 
-        PdfHighlightOverlay(Context context, PdfZoomImageView image) {
+        public PdfHighlightOverlay(Context context, PdfZoomImageView image) {
             super(context);
             this.image = image;
             fillPaint.setColor(0x66FFC107);
@@ -2777,7 +2780,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             invalidate();
         }
 
-        List<float[]> getBitmapRects() {
+        public List<float[]> getBitmapRects() {
             return bitmapRects;
         }
 

@@ -783,23 +783,23 @@
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.PdfViewerActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.reader.pdf.PdfViewerActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.EpubReaderActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.reader.epub.EpubReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.ReaderLibraryActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity

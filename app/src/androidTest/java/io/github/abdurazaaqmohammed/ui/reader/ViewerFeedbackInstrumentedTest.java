@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.reader.epub.EpubReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfViewerActivity;
 
 /**
  * Viewer feedback sweep (Wave F): the {@code cannot_open_item} Toasts in

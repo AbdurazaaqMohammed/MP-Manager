@@ -160,4 +160,3 @@ public class RealmEditorTest {
         file.delete();
     }
 }
-

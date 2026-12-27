@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.pdf;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -59,6 +59,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import java.io.File;
 import java.io.FileInputStream;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
  * Legacy PDF viewer. File opening now routes to {@link UnifiedReaderActivity};

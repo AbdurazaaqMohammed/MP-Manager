@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.book;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -24,18 +24,18 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
-import io.github.abdurazaaqmohammed.feature.reader.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderFormat;
 
 /**
- * Huffman/CDIC-compressed MOBI (compression 17480) opens and renders
- * through UnifiedReaderActivity with no engine pack.
- * Fixture: androidTest/assets/huffman-sample.mobi, generated with a
- * Huff/CDIC encoder and validated byte-exact against calibre's decoder.
+ * Real KF8/AZW3 file (Project Gutenberg Alice, public domain) opens and
+ * renders through UnifiedReaderActivity with no engine pack. The fixture
+ * was validated independently with KindleUnpack's PalmdocReader.
  */
 @SdkSuppress(minSdkVersion = 26)
-public class UnifiedHuffmanMobiInstrumentedTest {
+public class UnifiedKf8InstrumentedTest {
 
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
@@ -57,36 +57,41 @@ public class UnifiedHuffmanMobiInstrumentedTest {
     }
 
     @Test
-    public void huffmanMobiOpensInUnifiedReader() throws Exception {
+    public void kf8Az3OpensInUnifiedReader() throws Exception {
         File mobi = copyFixture();
         UnifiedReaderActivity activity = launch(mobi);
 
-        await(() -> onMain(() -> field(activity, "engine")) != null, "MOBI engine open");
+        await(() -> onMain(() -> field(activity, "engine")) != null, "KF8 engine open", 60_000);
         ReaderEngine engine = onMain(() -> field(activity, "engine"));
         assertEquals(ReaderFormat.MOBI, engine.format());
-        assertTrue("one chapter", engine.unitCount() >= 1);
+        assertEquals("Alice's Adventures in Wonderland", engine.title());
+        assertTrue("chapters generated", engine.unitCount() >= 3);
 
-        String text = engine.unitText(0);
-        assertNotNull(text);
-        assertTrue("decoded heading", text.contains("Huffman Chapter"));
-        assertTrue("decoded body", text.contains("Hello huffman world"));
-        assertTrue("decoded closing paragraph", text.contains("Numbers 0123456789"));
-        assertEquals(1, engine.search("huffman world").size());
+        assertTrue("story search hits", engine.search("Rabbit-Hole").size() >= 1);
+        assertTrue("wonderland search hits", engine.search("Wonderland").size() >= 1);
 
         File chapter = engine.chapterFile(0);
         assertNotNull(chapter);
         assertTrue("chapter file exists", chapter.isFile() && chapter.length() > 0);
+        StringBuilder combined = new StringBuilder();
+        for (int i = 0; i < engine.unitCount(); i++) {
+            combined.append(java.nio.file.Files.readString(engine.chapterFile(i).toPath()));
+        }
+        assertTrue("no unresolved kindle:flow refs",
+                !combined.toString().contains("kindle:flow:"));
+        assertTrue("css inlined", combined.toString().contains("<style>"));
         assertTrue("activity still open", !activity.isFinishing());
     }
 
     private File copyFixture() throws Exception {
-        File out = new File(context.getCacheDir(), "huffman-sample.mobi");
-        try (InputStream in = instrumentation.getContext().getAssets().open("huffman-sample.mobi");
+        File out = new File(context.getCacheDir(), "alice-kf8.azw3");
+        try (InputStream in = instrumentation.getContext().getAssets().open("alice-kf8.azw3");
              OutputStream os = new FileOutputStream(out)) {
             byte[] buffer = new byte[16 * 1024];
             int read;
             while ((read = in.read(buffer)) > 0) os.write(buffer, 0, read);
         }
+        assertEquals("fixture size", 255_536L, out.length());
         return out;
     }
 
@@ -113,11 +118,11 @@ public class UnifiedHuffmanMobiInstrumentedTest {
         return result.get();
     }
 
-    private static void await(Condition condition, String message) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 30_000;
+    private static void await(Condition condition, String message, long timeoutMs) throws Exception {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
         while (SystemClock.uptimeMillis() < deadline) {
             if (condition.check()) return;
-            Thread.sleep(50);
+            Thread.sleep(100);
         }
         assertTrue(message, condition.check());
     }

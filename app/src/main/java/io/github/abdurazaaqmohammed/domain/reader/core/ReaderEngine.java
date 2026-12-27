@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.reader;
+package io.github.abdurazaaqmohammed.domain.reader.core;
 
 import android.graphics.Bitmap;
 

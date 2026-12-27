@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.viewer;
+package io.github.abdurazaaqmohammed.ui.reader.pdf;
 
 import android.content.Context;
 import android.graphics.Bitmap;
