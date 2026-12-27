@@ -174,7 +174,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.UIHelper;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionWindow;
 import java.util.LinkedHashMap;

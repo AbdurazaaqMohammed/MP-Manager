@@ -83,7 +83,7 @@
             android:background="?attr/colorSurface"
             app:title="@string/opened_classes" />
 
-        <io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView
+        <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
             android:id="@+id/tabs_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"

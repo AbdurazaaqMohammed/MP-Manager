@@ -229,7 +229,7 @@ import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.ratul.topactivity.utils.PermissionUtil;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
