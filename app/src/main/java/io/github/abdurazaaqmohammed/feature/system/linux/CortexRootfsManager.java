@@ -1,7 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.system.linux;
 
 import android.content.Context;
+import android.os.StatFs;
 
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
+import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.cortex.terminal.pty.PtyNative;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -19,6 +23,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPInputStream;
@@ -120,6 +126,12 @@ public final class CortexRootfsManager {
             27120839L);
 
     /**
+     * Free space the unpack needs on top of the downloaded archive: the gunzipped tar and the tree
+     * the extractor builds from it are ~96 MB each, plus room for the old rootfs during the swap.
+     */
+    private static final long UNPACK_HEADROOM = 224L * 1024 * 1024;
+
+    /**
      * One install at a time for the whole app. The activity that started it can be recreated or
      * left behind while the download keeps running, so the state cannot live in the activity.
      */
@@ -211,6 +223,7 @@ public final class CortexRootfsManager {
         }
 
         File staging = new File(context.getFilesDir(), "rootfs.staging");
+        requireFreeSpace(context.getFilesDir(), UNPACK_HEADROOM + archive.length());
         unpack(archive, staging, listener);
         verify(staging, listener);
 
@@ -349,21 +362,49 @@ public final class CortexRootfsManager {
         long written = 0;
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive), 65536);
              GZIPInputStream gzip = new GZIPInputStream(raw, 65536);
-             OutputStream out = new BufferedOutputStream(new FileOutputStream(tar), 65536)) {
+             TarArchiveInputStream entries = new TarArchiveInputStream(gzip);
+             TarArchiveOutputStream out = new TarArchiveOutputStream(
+                     new BufferedOutputStream(new FileOutputStream(tar), 65536))) {
+            // The base image fits in the plain ustar limits, but a long name must not abort an
+            // install, so let the writer fall back to the portable way of storing one.
+            out.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX);
+            out.setBigNumberMode(TarArchiveOutputStream.BIGNUMBER_POSIX);
+            out.setAddPaxHeadersForNonAsciiNames(true);
             byte[] buffer = new byte[65536];
-            int read;
             long nextReport = 4L * 1024 * 1024;
-            while ((read = gzip.read(buffer)) != -1) {
+            TarArchiveEntry entry;
+            while ((entry = entries.getNextEntry()) != null) {
                 if (cancelled) {
                     throw new IOException("cancelled");
                 }
-                out.write(buffer, 0, read);
-                written += read;
+                if (entry.isSymbolicLink()) {
+                    // libcortex-pty.so's Tar-Slip guard rejects a link whose target leaves the
+                    // rootfs, and Ubuntu's base image stores ~20 links as absolute paths (/run,
+                    // /etc/alternatives/awk, ...), which made the whole unpack fail with a bare
+                    // status. Spell the same target relatively so the links and the guard agree.
+                    entry.setLinkName(relativeLink(entry.getName(), entry.getLinkName()));
+                }
+                out.putArchiveEntry(entry);
+                int read;
+                while ((read = entries.read(buffer, 0, buffer.length)) != -1) {
+                    out.write(buffer, 0, read);
+                }
+                out.closeArchiveEntry();
+                written = entries.getBytesRead();
                 if (written >= nextReport) {
                     report(listener, new Status(Phase.UNPACKING, written, 0, "gunzip"));
                     nextReport = written + 4L * 1024 * 1024;
                 }
             }
+            out.finish();
+        } catch (IOException error) {
+            if (cancelled) {
+                throw error;
+            }
+            // This half is plain Java, so a broken download can be named properly instead of
+            // showing up later as the extractor's bare status.
+            throw new IOException(
+                    "the rootfs archive could not be decompressed: " + message(error), error);
         }
 
         report(listener, new Status(Phase.UNPACKING, written, 0, "untar"));
@@ -380,9 +421,98 @@ public final class CortexRootfsManager {
             tar.delete();
         }
         if (status != 0) {
-            throw new IOException("the archive could not be unpacked (status " + status + ")");
+            throw new IOException("the rootfs archive was rejected by the native extractor"
+                    + " (status " + status + "); the symbolic links in " + tar.getName()
+                    + " were rewritten to relative targets before unpacking");
         }
         report(listener, new Status(Phase.UNPACKING, written, 0, null));
+    }
+
+    /**
+     * Spells a symbolic link target relative to the link's own directory.
+     *
+     * <p>Ubuntu's base image keeps about twenty links absolute ({@code /run}, {@code /var/run},
+     * {@code /etc/alternatives/awk}, ...). {@code libcortex-pty.so} rejects any entry that would
+     * lead out of the rootfs, and an absolute target always does, so the extractor gave up on the
+     * whole archive. A relative path that resolves to the same place inside the rootfs is accepted
+     * and behaves identically, because the rootfs becomes {@code /} for everything running in it.
+     *
+     * <p>Relative targets are returned untouched: they already resolve inside the rootfs.
+     */
+    static String relativeLink(String entryName, String linkName) {
+        if (linkName == null || !linkName.startsWith("/")) {
+            return linkName;
+        }
+        List<String> parents = components(entryName);
+        if (!parents.isEmpty()) {
+            parents.remove(parents.size() - 1);
+        }
+        List<String> target = components(linkName);
+        int common = 0;
+        while (common < parents.size() && common < target.size()
+                && parents.get(common).equals(target.get(common))) {
+            common++;
+        }
+        StringBuilder relative = new StringBuilder();
+        for (int i = common; i < parents.size(); i++) {
+            relative.append("../");
+        }
+        for (int i = common; i < target.size(); i++) {
+            if (i > common) {
+                relative.append('/');
+            }
+            relative.append(target.get(i));
+        }
+        return relative.length() == 0 ? "." : relative.toString();
+    }
+
+    /** Splits a tar entry name into its parts, dropping ".", ".." and empty segments. */
+    private static List<String> components(String path) {
+        List<String> parts = new ArrayList<>();
+        for (String part : path.split("/")) {
+            if (part.isEmpty() || ".".equals(part)) {
+                continue;
+            }
+            if ("..".equals(part)) {
+                if (!parts.isEmpty()) {
+                    parts.remove(parts.size() - 1);
+                }
+                continue;
+            }
+            parts.add(part);
+        }
+        return parts;
+    }
+
+    /**
+     * Fails with a readable reason when the unpack cannot fit. The tree the extractor builds is
+     * about the same size as the tar it reads, so a device that is short of space would otherwise
+     * fail deep inside the native side, after minutes of copying.
+     */
+    private static void requireFreeSpace(File dir, long needed) throws IOException {
+        File probe = dir;
+        while (probe != null && !probe.exists()) {
+            probe = probe.getParentFile();
+        }
+        if (probe == null) {
+            return;
+        }
+        long available;
+        try {
+            available = new StatFs(probe.getAbsolutePath()).getAvailableBytes();
+        } catch (RuntimeException ignored) {
+            // A filesystem that will not report its size is not a reason to refuse the install;
+            // the extractor still reports its own failure.
+            return;
+        }
+        if (available < needed) {
+            throw new IOException("the unpack needs " + megabytes(needed) + " MB free but only "
+                    + megabytes(available) + " MB is available");
+        }
+    }
+
+    private static long megabytes(long bytes) {
+        return bytes / (1024L * 1024L);
     }
 
     /** Fails early instead of leaving a rootfs Cortex would refuse to start. */
