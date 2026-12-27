@@ -19,17 +19,12 @@
              bind time; the id is the pre-existing page anchor. -->
         <include
             android:id="@+id/sectionHapticCard"
-            layout="@layout/view_settings_section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/mp_space_sm" />
+            layout="@layout/view_settings_section" />
 
         <!-- Signing section: autosign row plus the embedded signature form. -->
         <include
             android:id="@+id/sectionSigningCard"
-            layout="@layout/view_settings_section"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            layout="@layout/view_settings_section" />
 
         <!-- Composite signature form, not a settings row. Bind reparents it
              into the Signing section content; gone until then. -->
@@ -38,7 +33,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/mp_card_padding"
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_xs"
+            android:paddingBottom="@dimen/mp_space_xs"
             android:visibility="gone">
 
             <include layout="@layout/view_signature_fields" />
@@ -51,7 +49,8 @@
             style="@style/Widget.MPManager.SettingsTextField"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/search_history_limit"
+            app:hintEnabled="false"
+            app:placeholderText="50"
             android:visibility="gone">
 
             <com.google.android.material.textfield.TextInputEditText

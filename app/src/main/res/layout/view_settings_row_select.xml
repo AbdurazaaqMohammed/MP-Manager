@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Single-line select row, attached by MpFields.attachSelectRow from an
-     <include> tag. Three segments: icon column, title, value + chevron tail.
-     The row carries no horizontal padding. The container provides the
-     padding. No embedded label, no divider, no second line. -->
+<!-- Select row, attached by MpFields.attachSelectRow from an <include> tag.
+     Three segments: icon column, stacked title and value, chevron tail.
+     The row owns its 16dp horizontal padding for full-bleed card ripples. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/mp_row_root"
@@ -10,6 +9,13 @@
     android:layout_height="wrap_content"
     android:minHeight="@dimen/mp_list_row_min_height"
     android:gravity="center_vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="?attr/selectableItemBackground"
+    android:paddingStart="@dimen/mp_space_md"
+    android:paddingEnd="@dimen/mp_space_md"
+    android:paddingTop="@dimen/mp_space_sm"
+    android:paddingBottom="@dimen/mp_space_sm"
     android:orientation="horizontal">
 
     <ImageView
@@ -20,24 +26,30 @@
         android:importantForAccessibility="no"
         app:tint="?attr/colorOnSurfaceVariant" />
 
-    <TextView
-        android:id="@+id/mp_row_title"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginStart="@dimen/mp_space_sm"
-        android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
-        android:textColor="?attr/colorOnSurface" />
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/mp_row_select_value"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/mp_space_sm"
-        android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        <TextView
+            android:id="@+id/mp_row_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            android:id="@+id/mp_row_select_value"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mp_space_xxs"
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:maxLines="2"
+            android:ellipsize="end" />
+    </LinearLayout>
 
     <ImageView
         android:layout_width="@dimen/mp_icon_sm"

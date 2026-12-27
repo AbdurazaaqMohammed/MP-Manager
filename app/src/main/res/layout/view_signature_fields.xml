@@ -5,21 +5,29 @@
     tools:parentTag="android.widget.LinearLayout"
     tools:orientation="vertical">
 
-    <!-- Signature Versions Group Box with Floating Label -->
-    <FrameLayout
+    <!-- Signature Versions Group Box -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:orientation="vertical"
+        android:layout_marginTop="4dp"
         android:layout_marginBottom="6dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/signature_versions"
+            android:textAppearance="@style/TextAppearance.MPManager.LabelMedium"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             app:cardCornerRadius="@dimen/mp_radius_md_sm"
             app:cardElevation="0dp"
             app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutline"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:cardBackgroundColor="@android:color/transparent">
 
             <LinearLayout
@@ -153,19 +161,7 @@
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <!-- Floating Legend Label -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/signature_versions"
-            android:textSize="12sp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:background="?attr/colorSurface" />
-    </FrameLayout>
+    </LinearLayout>
 
     <!-- Zipalign -->
     <com.google.android.material.materialswitch.MaterialSwitch

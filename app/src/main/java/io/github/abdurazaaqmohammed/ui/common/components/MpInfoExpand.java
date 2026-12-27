@@ -3,9 +3,11 @@ package io.github.abdurazaaqmohammed.ui.common.components;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -21,8 +23,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 /**
- * Inline expandable explanation: a small ? toggle that flips to − when the
- * explanation below it is visible. Collapsed by default. Used for
+ * Inline expandable explanation: a borderless info toggle that highlights when
+ * the explanation below it is visible. Collapsed by default. Used for
  * explanatory copy under settings rows without permanently spending space.
  *
  * <p>Set the explanation from XML with {@code app:infoText="@string/..."}.
@@ -31,6 +33,8 @@ public final class MpInfoExpand extends LinearLayout {
 
     private final ImageButton toggle;
     private final TextView body;
+    private final int onSurfaceVariant;
+    private final int primary;
     private boolean expanded;
 
     public MpInfoExpand(@NonNull Context context) {
@@ -48,29 +52,37 @@ public final class MpInfoExpand extends LinearLayout {
             a.recycle();
         }
 
-        int onSurfaceVariant = MaterialColors.getColor(this,
+        onSurfaceVariant = MaterialColors.getColor(this,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
+        primary = MaterialColors.getColor(this,
+                androidx.appcompat.R.attr.colorPrimary, onSurfaceVariant);
 
         toggle = new AppCompatImageButton(context);
-        toggle.setImageResource(R.drawable.ic_help_outline_24);
+        TypedValue ripple = new TypedValue();
+        if (context.getTheme().resolveAttribute(
+                androidx.appcompat.R.attr.selectableItemBackgroundBorderless, ripple, true)
+                && ripple.resourceId != 0) {
+            toggle.setBackgroundResource(ripple.resourceId);
+        } else {
+            toggle.setBackground(null);
+        }
+        toggle.setImageResource(R.drawable.baseline_info_24);
+        toggle.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         toggle.setColorFilter(onSurfaceVariant);
         toggle.setContentDescription(context.getString(R.string.show_explanation));
-        // Bare 18dp glyph on a 48dp transparent hit box. The padding centers
+        // Bare 18dp glyph on a 48dp borderless hit box. The padding centers
         // the glyph and keeps the full touch target.
         int hitSize = UiButtons.dimen(context, R.dimen.mp_touch_target);
         int iconSize = UiButtons.dimen(context, R.dimen.mp_icon_sm);
         int pad = (hitSize - iconSize) / 2;
         toggle.setPadding(pad, pad, pad, pad);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(hitSize, hitSize);
-        int gap = UiButtons.dimen(context, R.dimen.mp_space_xxs);
-        tp.topMargin = gap;
-        tp.bottomMargin = gap;
-        addView(toggle, tp);
+        addView(toggle, new LinearLayout.LayoutParams(hitSize, hitSize));
 
         body = new TextView(context);
         body.setText(text);
         TextViewCompat.setTextAppearance(body, R.style.TextAppearance_MPManager_BodySmall);
         body.setTextColor(onSurfaceVariant);
+        body.setLineSpacing(0f, 1.15f);
         AppFont.applyTo(body);
         body.setVisibility(GONE);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
@@ -89,9 +101,11 @@ public final class MpInfoExpand extends LinearLayout {
     public void setExpanded(boolean value) {
         expanded = value;
         body.setVisibility(value ? VISIBLE : GONE);
-        toggle.setImageResource(value
-                ? R.drawable.ic_minus_24
-                : R.drawable.ic_help_outline_24);
+        if (body.getParent() instanceof ViewGroup host && host != this) {
+            host.setVisibility(value ? VISIBLE : GONE);
+        }
+        toggle.setImageResource(R.drawable.baseline_info_24);
+        toggle.setColorFilter(value ? primary : onSurfaceVariant);
         toggle.setContentDescription(getContext().getString(value
                 ? R.string.hide_explanation
                 : R.string.show_explanation));

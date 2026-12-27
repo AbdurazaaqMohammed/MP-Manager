@@ -12,12 +12,17 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="@dimen/mp_list_row_min_height"
+    android:gravity="center_vertical"
+    android:background="?attr/selectableItemBackground"
+    android:paddingStart="@dimen/mp_space_md"
+    android:paddingEnd="@dimen/mp_space_md"
+    android:paddingTop="@dimen/mp_space_sm"
+    android:paddingBottom="@dimen/mp_space_sm"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/mp_list_row_min_height"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -38,7 +43,7 @@
             android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
             android:textColor="?attr/colorOnSurface" />
 
-        <!-- tail order: [info toggle][8dp gap][switch/chevron/button] -->
+        <!-- tail order: [info toggle][2dp gap][switch/chevron/button] -->
         <LinearLayout
             android:id="@+id/mp_row_tail"
             android:layout_width="wrap_content"
@@ -49,11 +54,13 @@
     </LinearLayout>
 
     <!-- Hosts an attached explanation view, for example an MpInfoExpand body.
-         Full row width, below the title line. -->
+         Aligned with the row title below the title line. -->
     <FrameLayout
         android:id="@+id/mp_row_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/mp_space_xxs"
+        android:layout_marginStart="@dimen/mp_row_icon_column"
+        android:paddingStart="@dimen/mp_space_sm"
+        android:layout_marginTop="@dimen/mp_space_xs"
         android:visibility="gone" />
 </LinearLayout>

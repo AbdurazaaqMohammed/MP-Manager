@@ -1522,8 +1522,8 @@ Layout Inspector
     <string name="sidebar_tools">Tools Hub</string>
     <string name="sidebar_documents">Documents providers</string>
     <string name="show_plugin_groups_sidebar">Show plugins in sidebar</string>
-    <string name="left_menu_hide_headers">Left menu hide headers</string>
-    <string name="right_menu_hide_headers">Right menu hide headers</string>
+    <string name="left_menu_hide_headers">Hide left menu headers</string>
+    <string name="right_menu_hide_headers">Hide right menu headers</string>
     
     <string name="plugin_create_shortcut">Create shortcut</string>
     <string name="plugin_shortcut_done">Shortcut request sent</string>
@@ -3591,7 +3591,7 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="packs_delete">Delete</string>
     <string name="packs_installed_size">Installed • %1$s</string>
     <string name="packs_not_installed">Not installed</string>
-    <string name="packs_not_installed_size">Not installed ? %1$s</string>
+    <string name="packs_not_installed_size">Not installed • %1$s</string>
     <string name="packs_nothing_missing">All packages are already installed.</string>
     <string name="packs_delete_confirm">Delete %1$s? This frees %2$s.</string>
     <string name="packs_deleted_name">Deleted %1$s.</string>
@@ -4509,4 +4509,9 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="confirm_delete_selected_count">Delete %1$d selected items? Classes inside packages are included.</string>
     <string name="undo_delete_restored">Restored %1$d class(es)</string>
     <string name="deleted_count">Deleted %1$d item(s)</string>
+    <string name="settings_action_open">Open</string>
+    <string name="settings_storage_about">Storage &amp; About</string>
+    <string name="invalid_su_command_kept">Invalid su command, keeping previous</string>
+    <string name="rebooting">Rebooting…</string>
+    <string name="reboot_failed_fmt">Reboot failed: %1$s</string>
 </resources>

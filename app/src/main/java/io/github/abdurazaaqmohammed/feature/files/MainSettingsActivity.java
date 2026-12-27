@@ -12,6 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -339,6 +340,9 @@ public class MainSettingsActivity extends BaseActivity {
         if (root instanceof ViewGroup group && group.getChildCount() > 0) {
             View content = group.getChildAt(0);
             group.removeView(content);
+            int bottomPad = Math.round(4 * getResources().getDisplayMetrics().density);
+            content.setPaddingRelative(
+                    content.getPaddingStart(), 0, content.getPaddingEnd(), bottomPad);
             content.setLayoutParams(new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return content;
@@ -357,8 +361,9 @@ public class MainSettingsActivity extends BaseActivity {
         header.setTextColor(color);
         AppFont.applyTo(header);
         float density = getResources().getDisplayMetrics().density;
-        header.setPadding(Math.round(16 * density), Math.round(20 * density),
-                Math.round(16 * density), Math.round(4 * density));
+        int topDp = pageIndex == UNIFIED_ORDER[0] ? 12 : 16;
+        header.setPaddingRelative(Math.round(16 * density), Math.round(topDp * density),
+                Math.round(16 * density), Math.round(8 * density));
         header.setTag("section_header");
         return header;
     }
@@ -401,7 +406,8 @@ public class MainSettingsActivity extends BaseActivity {
         if (root == null) return;
         if (root instanceof MaterialSwitch sw && TextUtils.isEmpty(sw.getText())) {
             if (sw.getParent() instanceof LinearLayout row
-                    && !row.hasOnClickListeners() && !row.isClickable()) {
+                    && !row.hasOnClickListeners() && !row.isClickable()
+                    && !isInsideSettingsRow(row)) {
                 android.util.TypedValue ripple = new android.util.TypedValue();
                 getTheme().resolveAttribute(
                         androidx.appcompat.R.attr.selectableItemBackground, ripple, true);
@@ -419,6 +425,15 @@ public class MainSettingsActivity extends BaseActivity {
                 wireSwitchRowClicks(group.getChildAt(i));
             }
         }
+    }
+
+    private static boolean isInsideSettingsRow(View view) {
+        ViewParent parent = view.getParent();
+        for (int depth = 0; depth < 3 && parent instanceof View p; depth++) {
+            if (p.getTag(R.id.mp_settings_row_holder) != null) return true;
+            parent = p.getParent();
+        }
+        return false;
     }
 
     private void ensureAllPagesAttached() {
@@ -637,6 +652,7 @@ public class MainSettingsActivity extends BaseActivity {
         message.setText(R.string.settings_no_results);
         message.setTextColor(variant);
         message.setTextSize(15f);
+        AppFont.applyTo(message);
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         messageParams.topMargin = Math.round(12 * density);
