@@ -532,12 +532,12 @@ ANDROID_SERIAL=emulator-5556 ./gradlew :app:connectedLiteDebugAndroidTest -Pedit
 | `readerViewerPlayerFoldersUseThreeLayers`（新） | `data/{reader,viewer,player}/` 禁 `ui.*`；`ui/reader`、`ui/player` 必须有 `<family>/` 子目录且无根目录平铺文件、禁 `data.*`；`ui/viewer/<family>/` 子目录禁 `data.*` 和 `new *Impl` | **零白名单，新建目录自动纳管** |
 | `readerPackagesUseOnlyInterfacesAndStaySmall`（新） | `ui/reader` 禁 `feature.*`、禁 `data.*`、禁 `SharedPreferences`/`PdfRenderer` 直用、禁具体引擎与存储类名；`ui/reader` 与 `domain/reader` 所有文件 ≤800 行且 Activity ≤400 行 | **零白名单**，已纳入 D3 与严格接口范围 |
 | `ReaderDomainPortPurityTest`（`src/test` 纯反射测试） | 扫描 `domain/reader` 全部接口与值类型，禁方法参数/返回/异常类型含 `feature/data/ui`、禁 `Context`/`SharedPreferences`/Android UI 与 `*Impl` 返回、禁可变集合常量字段 | **零白名单**，新增接口自动被扫描覆盖 |
-| `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 271`、`RULE_A_ALLOWED.size() <= 186`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
+| `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 69`、`RULE2_ALLOWED.size() <= 9`、`RULE_A_ALLOWED.size() <= 186`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
 | `editorSurfacesUseOnlyInterfaces`（已收紧） | 111+ 个编辑器消费者文件中：禁任何 `*Impl` 词（含 FQCN/强转/字符串）、禁规则/引擎静态业务调用、禁具体引擎类名（字段/参数/局部/泛型/强转全禁）、禁 `data.*` FQN。**无任何单文件行为豁免**（`DexEditorSession` 也已改为接口工厂） | 消费者零豁免；仅 2 个历史引擎实现源文件本身不作为消费者扫描 |
 | `domainEditorStaysIndependent`（D1） | `domain/editor/**` 不得引用 `ui.**`、`data.editor.**` 及 `ANDROID_UI_TYPE` | 零白名单，含临时目录正反例自测 |
 | `dataEditorStaysUiFree`（D2） | `data/editor/**` 不得引用 `ui.**` 和 Android UI 类型（含 `Context`） | 零白名单，含 fixture 自测 |
 | `enrolledUiPackagesStayDataFree`（D3） | `D3_IN_SCOPE_UI_PACKAGES` 中的包不得引用 `data.**` | 新建 `ui/<category>` 包应主动加入 D3 |
-| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 271 条，只减不增 |
+| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 69 条，只减不增 |
 | `featureDomainsDeclareNoMainUi` 等 Rule A 系列 | `feature`/`mcp`/`re` 不得声明/继承宿主主界面类 | `RULE_A_ALLOWED` 上限冻结 186 条 |
 
 三条设计红线（比单条门禁更重要）：

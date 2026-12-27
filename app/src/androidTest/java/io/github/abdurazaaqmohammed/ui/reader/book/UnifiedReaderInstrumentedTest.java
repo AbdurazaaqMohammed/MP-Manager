@@ -51,6 +51,10 @@ public class UnifiedReaderInstrumentedTest {
         context = instrumentation.getTargetContext();
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
+        // Clear persisted state (including content-hash alias files) so re-runs on the
+        // same device with identical fixture bytes cannot inherit earlier bookmarks.
+        io.github.abdurazaaqmohammed.feature.reader.ReaderStore.deleteTree(
+                new File(context.getFilesDir(), "reader-store"));
     }
 
     @After

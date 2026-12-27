@@ -1487,9 +1487,12 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 271 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 69 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 271);
+                RULE1_ALLOWED.size() <= 69);
+        assertTrue("RULE2_ALLOWED must not exceed frozen cap 9 (current "
+                        + RULE2_ALLOWED.size() + ")",
+                RULE2_ALLOWED.size() <= 9);
         assertTrue("RULE_A_ALLOWED must not exceed frozen cap 186 (current "
                         + RULE_A_ALLOWED.size() + ")",
                 RULE_A_ALLOWED.size() <= 186);
