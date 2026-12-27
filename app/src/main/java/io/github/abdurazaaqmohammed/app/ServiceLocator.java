@@ -107,6 +107,11 @@ public final class ServiceLocator {
         return repository;
     }
 
+    /** Factory for one hex undo history per editor instance. */
+    public io.github.abdurazaaqmohammed.domain.editor.hex.HexHistory hexHistory() {
+        return new io.github.abdurazaaqmohammed.ui.editor.hex.HexUndoHistory();
+    }
+
     /** Lazy editor search history store. The adapter is stateless and thread-safe. */
     public SearchHistoryStore searchHistoryStore() {
         SearchHistoryStore store = searchHistoryStore;
