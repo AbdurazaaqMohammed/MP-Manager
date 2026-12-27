@@ -39,9 +39,10 @@ import java.util.Locale;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
-import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
-import io.github.abdurazaaqmohammed.re.diff.HexSource;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.hex.HexDiffResult;
+import io.github.abdurazaaqmohammed.domain.compare.hex.HexRun;
+import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -60,7 +61,7 @@ import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
  * a changed run carry a red left tint and a green right tint; individual
  * differing bytes inside a replacement get a stronger tint.
  *
- * <p>The view is read-only. Alignment is produced by {@link HexDiffEngine},
+ * <p>The view is read-only. Alignment is produced by the hex comparison port,
  * which anchors content-defined chunks and refines the gaps between them.
  */
 public class CompareHexActivity extends BaseActivity {
@@ -112,8 +113,10 @@ public class CompareHexActivity extends BaseActivity {
     private HexPageCache leftCache;
     private HexPageCache rightCache;
 
-    private HexDiffEngine.Result result;
-    private List<HexDiffEngine.Run> runs = Collections.emptyList();
+    private final CompareRules rules = ServiceLocator.get().compareRules();
+
+    private HexDiffResult result;
+    private List<HexRun> runs = Collections.emptyList();
     private long[] runFirstRow = new long[0];
     private long totalRows;
     private int[] filteredRows;
@@ -217,9 +220,10 @@ public class CompareHexActivity extends BaseActivity {
         progress.show();
 
         Future<?> future = AppExecutors.io().submit(() -> {
-            try (HexSource left = FileHexSource.open(new File(path1));
-                 HexSource right = FileHexSource.open(new File(path2))) {
-                HexDiffEngine.Result compared = HexDiffEngine.compare(left, right, progress.control(), progress::setBytes);
+            try {
+                HexDiffResult compared = ServiceLocator.get().compareHexDiff()
+                        .compareFiles(new File(path1), new File(path2),
+                                progress.control(), progress::setBytes);
                 AppExecutors.runOnUiIfAlive(this, () -> install(compared));
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -243,7 +247,7 @@ public class CompareHexActivity extends BaseActivity {
         progress.dismiss();
     }
 
-    private void install(HexDiffEngine.Result compared) {
+    private void install(HexDiffResult compared) {
         if (progressManager != null) dismissProgress(progressManager);
         if (destroyed) return;
         progressBar.setVisibility(View.GONE);
@@ -263,12 +267,11 @@ public class CompareHexActivity extends BaseActivity {
         long row = 0;
         for (int i = 0; i < runs.size(); i++) {
             runFirstRow[i] = row;
-            row += rowsFor(runs.get(i));
+            row += rules.hexRowCount(runs.get(i));
         }
         totalRows = row;
 
-        long largestOffset = Math.max(1, Math.max(compared.leftSize(), compared.rightSize()) - 1);
-        offsetWidth = Math.min(8, Math.max(4, Long.toHexString(largestOffset).length()));
+        offsetWidth = rules.hexOffsetWidth(compared.leftSize(), compared.rightSize());
 
         updateSummary();
         boolean empty = totalRows == 0;
@@ -289,12 +292,6 @@ public class CompareHexActivity extends BaseActivity {
             restoredScrollPosition = -1;
         }
         invalidateOptionsMenu();
-    }
-
-    private static long rowsFor(HexDiffEngine.Run run) {
-        long left = (run.aLength + BYTES_PER_ROW - 1) / BYTES_PER_ROW;
-        long right = (run.bLength + BYTES_PER_ROW - 1) / BYTES_PER_ROW;
-        return Math.max(left, right);
     }
 
     private void updateSummary() {
@@ -390,21 +387,10 @@ public class CompareHexActivity extends BaseActivity {
             invalidateOptionsMenu();
             return;
         }
-        long count = 0;
-        for (HexDiffEngine.Run run : runs) {
-            if (run.type != HexDiffEngine.TYPE_EQUAL) count += rowsFor(run);
-        }
-        if (count > MAX_FILTER_ROWS) {
+        int[] rows = rules.buildHexFilteredRows(runs, MAX_FILTER_ROWS);
+        if (rows == null) {
             feedback(R.string.hex_diff_too_many_rows);
             return;
-        }
-        int[] rows = new int[(int) count];
-        int cursor = 0;
-        for (int i = 0; i < runs.size(); i++) {
-            HexDiffEngine.Run run = runs.get(i);
-            if (run.type == HexDiffEngine.TYPE_EQUAL) continue;
-            long runRows = rowsFor(run);
-            for (long r = 0; r < runRows; r++) rows[cursor++] = (int) (runFirstRow[i] + r);
         }
         filteredRows = rows;
         differencesOnly = true;
@@ -416,43 +402,10 @@ public class CompareHexActivity extends BaseActivity {
     private void jumpToDifference(boolean forward) {
         if (result == null || runs.isEmpty()) return;
         long topRow = currentTopRow();
-        int runIndex = topRow < 0 ? -1 : findRun(topRow);
-        int target = -1;
-        if (forward) {
-            int start = runIndex < 0 ? 0 : runIndex;
-            if (runIndex >= 0 && runs.get(runIndex).type != HexDiffEngine.TYPE_EQUAL) start = runIndex + 1;
-            for (int i = start; i < runs.size(); i++) {
-                if (runs.get(i).type != HexDiffEngine.TYPE_EQUAL) {
-                    target = i;
-                    break;
-                }
-            }
-            if (target < 0) {
-                for (int i = 0; i <= runIndex && i < runs.size(); i++) {
-                    if (runs.get(i).type != HexDiffEngine.TYPE_EQUAL) {
-                        target = i;
-                        break;
-                    }
-                }
-            }
-        } else {
-            int start = runIndex < 0 ? runs.size() - 1 : runIndex - 1;
-            for (int i = start; i >= 0; i--) {
-                if (runs.get(i).type != HexDiffEngine.TYPE_EQUAL) {
-                    target = i;
-                    break;
-                }
-            }
-            if (target < 0) {
-                for (int i = runs.size() - 1; i >= 0; i--) {
-                    if (runs.get(i).type != HexDiffEngine.TYPE_EQUAL) {
-                        target = i;
-                        break;
-                    }
-                }
-            }
-        }
-        if (target >= 0) scrollToRow(runFirstRow[target]);
+        long target = forward
+                ? rules.nextHexDiffRow(runs, topRow)
+                : rules.prevHexDiffRow(runs, topRow);
+        if (target >= 0) scrollToRow(target);
     }
 
     private long currentTopRow() {
@@ -522,10 +475,10 @@ public class CompareHexActivity extends BaseActivity {
                 .setTitle(R.string.hex_diff_goto)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, box))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    long left = parseHex(leftInput.getText().toString());
-                    long right = parseHex(rightInput.getText().toString());
-                    long row = left >= 0 ? rowForOffset(true, left) : -1;
-                    if (row < 0 && right >= 0) row = rowForOffset(false, right);
+                    long left = rules.parseHexOffset(leftInput.getText().toString());
+                    long right = rules.parseHexOffset(rightInput.getText().toString());
+                    long row = left >= 0 ? rules.hexRowForOffset(runs, true, left) : -1;
+                    if (row < 0 && right >= 0) row = rules.hexRowForOffset(runs, false, right);
                     if (row < 0) {
                         feedback(R.string.hex_diff_offset_invalid);
                         return;
@@ -534,32 +487,6 @@ public class CompareHexActivity extends BaseActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         KeyboardUtil.resizeForIme(gotoDialog);
-    }
-
-    private static long parseHex(String raw) {
-        if (raw == null) return -1;
-        String text = raw.trim();
-        if (text.isEmpty()) return -1;
-        if (text.startsWith("0x") || text.startsWith("0X")) text = text.substring(2);
-        text = text.replace(" ", "");
-        if (text.isEmpty()) return -1;
-        try {
-            return Long.parseUnsignedLong(text, 16);
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-    }
-
-    private long rowForOffset(boolean leftSide, long offset) {
-        for (int i = 0; i < runs.size(); i++) {
-            HexDiffEngine.Run run = runs.get(i);
-            long start = leftSide ? run.aStart : run.bStart;
-            long length = leftSide ? run.aLength : run.bLength;
-            if (length > 0 && offset >= start && offset < start + length) {
-                return runFirstRow[i] + (offset - start) / BYTES_PER_ROW;
-            }
-        }
-        return -1;
     }
 
     // ------------------------------------------------------------------ rows
@@ -656,13 +583,13 @@ public class CompareHexActivity extends BaseActivity {
             holder.rightLine.setVisibility(View.GONE);
             return;
         }
-        HexDiffEngine.Run run = runs.get(runIndex);
+        HexRun run = runs.get(runIndex);
         long local = row - runFirstRow[runIndex];
         long leftOffset = run.aStart + local * BYTES_PER_ROW;
         long rightOffset = run.bStart + local * BYTES_PER_ROW;
-        int leftCount = run.type == HexDiffEngine.TYPE_INSERT ? 0
+        int leftCount = run.type == HexRun.TYPE_INSERT ? 0
                 : (int) Math.max(0, Math.min(BYTES_PER_ROW, run.aLength - local * BYTES_PER_ROW));
-        int rightCount = run.type == HexDiffEngine.TYPE_DELETE ? 0
+        int rightCount = run.type == HexRun.TYPE_DELETE ? 0
                 : (int) Math.max(0, Math.min(BYTES_PER_ROW, run.bLength - local * BYTES_PER_ROW));
 
         holder.leftLine.setVisibility(leftCount > 0 ? View.VISIBLE : View.GONE);
@@ -675,11 +602,11 @@ public class CompareHexActivity extends BaseActivity {
 
         int[] leftTint = new int[BYTES_PER_ROW];
         int[] rightTint = new int[BYTES_PER_ROW];
-        if (run.type == HexDiffEngine.TYPE_DELETE) {
+        if (run.type == HexRun.TYPE_DELETE) {
             for (int i = 0; i < leftCount; i++) leftTint[i] = tintLeftSoft;
-        } else if (run.type == HexDiffEngine.TYPE_INSERT) {
+        } else if (run.type == HexRun.TYPE_INSERT) {
             for (int i = 0; i < rightCount; i++) rightTint[i] = tintRightSoft;
-        } else if (run.type == HexDiffEngine.TYPE_MODIFIED) {
+        } else if (run.type == HexRun.TYPE_MODIFIED) {
             for (int i = 0; i < BYTES_PER_ROW; i++) {
                 boolean hasLeft = i < leftCount && leftBytes[i] >= 0;
                 boolean hasRight = i < rightCount && rightBytes[i] >= 0;
