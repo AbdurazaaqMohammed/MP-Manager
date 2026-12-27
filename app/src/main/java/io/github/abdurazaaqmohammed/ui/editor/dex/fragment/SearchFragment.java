@@ -108,11 +108,12 @@ import com.android.tools.smali.dexlib2.iface.value.*;
 import com.android.tools.smali.dexlib2.dexbacked.*;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.TreeAdapter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
@@ -527,7 +528,7 @@ public class SearchFragment extends Fragment {
         if (savedPath != null && !savedPath.isEmpty()) lastSearchPath = savedPath;
 
         if (lastSearchQuery == null || lastSearchQuery.isEmpty())
-            lastSearchQuery = SearchHistoryHelper.lastQuery(requireContext(), SearchHistoryHelper.KEY_DEX);
+            lastSearchQuery = ServiceLocator.get().searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
         etFind.setText(lastSearchQuery);
         if (searchInResults) {
             etPath.setText("");
@@ -596,7 +597,7 @@ public class SearchFragment extends Fragment {
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
-                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), dialog));
+                requireContext(), etFind, etFind, SearchHistoryStore.KEY_DEX, getActivity(), dialog));
 
         KeyboardUtil.focusOnShow(dialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
@@ -654,7 +655,7 @@ public class SearchFragment extends Fragment {
                 showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!query.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, query);
+            if (!query.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
             if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
             searchResults.clear(); currentQuery = null; adapter.refreshVisibleNodes(); updateUIState();
             task.start();
@@ -723,7 +724,7 @@ public class SearchFragment extends Fragment {
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
-                requireContext(), etFind, etFind, SearchHistoryHelper.KEY_DEX, getActivity(), replaceDialog));
+                requireContext(), etFind, etFind, SearchHistoryStore.KEY_DEX, getActivity(), replaceDialog));
         KeyboardUtil.focusOnShow(replaceDialog, etFind,
                 lastSearchQuery != null && !lastSearchQuery.isEmpty());
         replaceDialog.show();
@@ -768,7 +769,7 @@ public class SearchFragment extends Fragment {
                 showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!find.trim().isEmpty()) SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, find);
+            if (!find.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
             replaceDialog.dismiss();
             task.start();
         });
@@ -833,7 +834,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, lastSearchQuery);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -872,7 +873,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, lastSearchQuery);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -896,7 +897,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_DEX, lastSearchQuery);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
