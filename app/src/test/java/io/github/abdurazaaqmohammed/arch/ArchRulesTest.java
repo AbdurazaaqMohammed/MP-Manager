@@ -1748,7 +1748,7 @@ public class ArchRulesTest {
                     + "|ReaderStore|ReaderLibraryStore|ReaderLibraryScanner|ReaderSettings"
                     + "|PdfPageEngine|EpubEngine|OfficeDocEngine|TextBookEngine|ImagePageEngine"
                     + "|DjvuEngine|MupdfPack|DjvuPack|ReaderPackDownloader|SpeechPlayback"
-                    + "|ReadAloudCoordinator)\\b");
+                    + "|ReadAloudCoordinator|FileInputStream|FileOutputStream)\\b");
 
     /**
      * Strict reader vertical gate: ui/reader/** consumers reference only domain
@@ -1796,9 +1796,10 @@ public class ArchRulesTest {
                     "class DirtyBook {",
                     "    Object prefs = SharedPreferences.class;",
                     "    Object e = PdfPageEngine.class;",
+                    "    Object fs = FileInputStream.class;",
                     "}");
             List<String> dirty = scanLinePattern(clean, READER_FORBIDDEN_COUPLE);
-            assertEquals("Three distinct forbidden lines must be caught", 3, dirty.size());
+            assertEquals("Four distinct forbidden lines must be caught", 4, dirty.size());
         } finally {
             deleteRecursively(root);
         }
