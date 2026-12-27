@@ -166,6 +166,8 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     // Update the UI with the smali file path, class name, editor line number, and dex version
     public void updateUi(String smaliFilePath, String className, int editorLineNumber, int dexVersion) {
+        // File-based load: clear any snapshot stored by an earlier snapshot-based updateUi call.
+        this.navigationSnapshot = null;
         this.smaliFilePath = smaliFilePath;
         this.className = className;
         this.editorLineNumber = editorLineNumber;
@@ -180,8 +182,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     /** Updates navigation from one authoritative document snapshot. */
     public void updateUi(DocumentSnapshot snapshot, String className, int editorLineNumber, int dexVersion) {
-        this.navigationSnapshot = snapshot;
         updateUi("", className, editorLineNumber, dexVersion);
+        // Set the snapshot after the legacy call, which clears it.
+        this.navigationSnapshot = snapshot;
     }
 
     @NonNull
@@ -839,8 +842,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void clearMethod(HashMap<String, Object> item) {
         Activity act = getActivity();
         if (!(act instanceof DexEditorActivity) || item == null) return;
-        String methodOrFieldName = Objects.requireNonNull(item.get("MethodOrFieldName")).toString();
-        String[] parsed = splitMethodTarget(methodOrFieldName);
+        Object targetObj = item.get("MethodOrFieldName");
+        if (targetObj == null) return;
+        String[] parsed = splitMethodTarget(targetObj.toString());
         if (parsed == null) return;
         String mName = parsed[0];
         String proto = parsed[1];
@@ -896,7 +900,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     if (clearedLine >= 0) target.navigateTo(clearedLine, -1, null);
                     activity.refreshExplorerPage(1);
                     new LoadDataRunnable().run();
-                    MpFeedback.show(activity, "Method cleared", null);
+                    MpFeedback.show(activity, activity.getString(R.string.method_cleared), null);
                 });
             } catch (Throwable e) {
                 if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
@@ -913,7 +917,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void reportClearError(Activity activity, String message) {
         final String msg = message != null ? message : "Failed";
         AppExecutors.runOnUiIfAlive(activity, () ->
-                Notify_MT.Notify(activity, "Error", msg, "Close"));
+                Notify_MT.Notify(activity, activity.getString(R.string.error), msg, activity.getString(R.string.close)));
     }
 
     // shortcut: DexEditorActivity lacks indexOfTabByClassAndType in this
