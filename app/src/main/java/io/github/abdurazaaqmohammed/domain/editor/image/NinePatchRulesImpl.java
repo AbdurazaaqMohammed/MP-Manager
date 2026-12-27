@@ -40,7 +40,7 @@ public final class NinePatchRulesImpl implements NinePatchRules {
             if (!isValidGrid(pixels, width, height)) return new int[4];
             int innerWidth = width - 2;
             int innerHeight = height - 2;
-    
+
             int firstX = -1;
             int lastX = -1;
             int bottomOffset = (height - 1) * width;
@@ -60,7 +60,7 @@ public final class NinePatchRulesImpl implements NinePatchRules {
                 left = xDivs.length >= 2 ? xDivs[0] : 0;
                 right = xDivs.length >= 2 ? Math.max(0, innerWidth - xDivs[1]) : 0;
             }
-    
+
             int firstY = -1;
             int lastY = -1;
             int rightOffset = width - 1;

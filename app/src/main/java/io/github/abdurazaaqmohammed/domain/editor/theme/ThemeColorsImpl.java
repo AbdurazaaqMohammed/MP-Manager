@@ -38,14 +38,14 @@ public final class ThemeColorsImpl implements ThemeColors {
             if (hex.startsWith("#")) hex = hex.substring(1);
             int length = hex.length();
             if (length != 3 && length != 6 && length != 8) return null;
-    
+
             int value = 0;
             for (int i = 0; i < length; i++) {
                 int digit = hexDigit(hex.charAt(i));
                 if (digit < 0) return null;
                 value = (value << 4) | digit;
             }
-    
+
             int alpha = fallbackAlpha & 0xFF;
             if (length == 3) {
                 int r = ((value >> 8) & 0xF) * 17;

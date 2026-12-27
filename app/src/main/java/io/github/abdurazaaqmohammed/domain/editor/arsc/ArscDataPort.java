@@ -143,7 +143,7 @@ public interface ArscDataPort {
             this.text = text;
         }
     }
-    
+
 
     class TextApplyResult{
             public int updated;
