@@ -73,6 +73,7 @@ public class ArscEditorActivity extends BaseActivity {
 
     ArscData data;
     boolean dirty = false;
+    private long editSeq;
     boolean savedThisSession = false;
 
     private MaterialToolbar toolbar;
@@ -173,6 +174,7 @@ public class ArscEditorActivity extends BaseActivity {
         if (parked != null && parked.data != null) {
             data = parked.data;
             dirty = parked.dirty;
+            if (dirty) toolbar.setSubtitle(fileName + " *");
             savedThisSession = parked.savedThisSession;
             stack.clear();
             stack.addAll(parked.stack);
@@ -758,6 +760,7 @@ public class ArscEditorActivity extends BaseActivity {
 
 
     void markDirty() {
+        editSeq++;
         dirty = true;
         toolbar.setSubtitle(fileName + " *");
     }
@@ -771,17 +774,21 @@ public class ArscEditorActivity extends BaseActivity {
             if (onDone != null) onDone.run();
             return;
         }
+        final long seq = editSeq;
         feedback(getString(R.string.arsc_saving));
         AppExecutors.io().execute(() -> {
             try {
                 data.save();
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {
-                    dirty = false;
                     savedThisSession = true;
-                    toolbar.setSubtitle(fileName);
+                    boolean clean = editSeq == seq;
+                    if (clean) {
+                        dirty = false;
+                        toolbar.setSubtitle(fileName);
+                    }
                     render(false);
                     feedback(getString(R.string.arsc_saved));
-                    if (onDone != null) onDone.run();
+                    if (clean && onDone != null) onDone.run();
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> new ErrorUtil(this).showError(e));
@@ -804,12 +811,22 @@ public class ArscEditorActivity extends BaseActivity {
                 // Standalone file opened from the browser: edits live in the
                 // staged copy, so write it back over the original on exit.
                 // On failure stay open so the user can retry exiting.
+                final long seq = editSeq;
                 AppExecutors.io().execute(() -> {
                     try {
                         ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
-                        AppExecutors.runOnUiIfAlive(this, this::finish);
+                        AppExecutors.runOnUiIfAlive(this, () -> {
+                            if (editSeq == seq) {
+                                dirty = false;
+                                toolbar.setSubtitle(fileName);
+                                finish();
+                            }
+                        });
                     } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
+                        AppExecutors.runOnUiIfAlive(this, () -> {
+                            markDirty();
+                            new ErrorUtil(this).showError(e);
+                        });
                     }
                 });
                 return;
