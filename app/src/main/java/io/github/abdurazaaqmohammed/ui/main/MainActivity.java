@@ -5207,10 +5207,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 PrivilegeManager.Shizuku.invalidateListingTree(currentFolder.getAbsolutePath());
             }
         } catch (Exception ignored) { }
-        reloadOnePane(pane1, false);
         markRefreshLoad(pane1, true);
-        reloadOnePane(!pane1, false);
         markRefreshLoad(!pane1, false);
+        reloadOnePane(pane1, false);
+        reloadOnePane(!pane1, false);
     }
 
     private long refreshGen1 = -1;
