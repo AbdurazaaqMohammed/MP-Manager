@@ -12,7 +12,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Configures and loads reflowable chapters in the chapter WebView. */
@@ -63,10 +63,10 @@ public final class WebChapterController {
             String url;
             try {
                 File display;
-                if (current instanceof EpubEngine) {
+                if (current != null && current.format() == ReaderFormat.EPUB) {
                     display = wrapQuotesInChapter(
-                            (current).prepareChapter(unit, style), unit);
-                    url = (current).resourceUrl(display);
+                            current.prepareChapter(unit, style), unit);
+                    url = current.resourceUrl(display);
                 } else {
                     if (textClient == null) throw new java.io.IOException("webview unavailable");
                     display = wrapQuotesInChapter(current.chapterFile(unit), unit);
@@ -83,7 +83,7 @@ public final class WebChapterController {
             AppExecutors.mainHandler().post(() -> {
                 if (!session.isCurrentLoad(current, generation) || webView == null) return;
                 Uri.Builder uri = Uri.parse(url).buildUpon();
-                if (!(current instanceof EpubEngine)) {
+                if (current == null || current.format() != ReaderFormat.EPUB) {
                     uri.appendQueryParameter("v", Integer.toHexString(style.hashCode()));
                 }
                 if (fragment != null) uri.fragment(fragment);
@@ -133,32 +133,11 @@ public final class WebChapterController {
     }
 
     static String wrapQuoteTexts(String html, List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> quotes) {
-        List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> sorted = new ArrayList<>(quotes);
-        sorted.sort((a, b) -> Integer.compare(b.text.length(), a.text.length()));
-        String result = html;
-        String open = "<mark class=\"reader-quote\">";
-        for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : sorted) {
-            String[] variants = {quote.text, ReaderEngine.escapeHtml(quote.text)};
-            for (String variant : variants) {
-                if (variant.isEmpty()) continue;
-                int from = 0;
-                int wrappedCount = 0;
-                while (wrappedCount < 10) {
-                    int at = result.indexOf(variant, from);
-                    if (at < 0) break;
-                    if (insideMark(result, at)) {
-                        from = at + variant.length();
-                        continue;
-                    }
-                    result = result.substring(0, at) + open + variant + "</mark>"
-                            + result.substring(at + variant.length());
-                    from = at + open.length() + variant.length() + "</mark>".length();
-                    wrappedCount++;
-                }
-                if (wrappedCount > 0) break;
-            }
+        List<String> texts = new ArrayList<>();
+        for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : quotes) {
+            texts.add(quote.text);
         }
-        return result;
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().quoteMarkupRules().wrapQuoteTexts(html, texts);
     }
 
     static boolean insideMark(String html, int at) {
