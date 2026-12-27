@@ -1,0 +1,453 @@
+package io.github.abdurazaaqmohammed.feature.system.linux;
+
+import android.content.Context;
+
+import org.cortex.terminal.pty.PtyNative;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * Downloads and unpacks the Ubuntu base rootfs Cortex needs, once, on first use.
+ *
+ * <p>The rootfs is deliberately not shipped in the APK: the compressed archive is ~29 MB and
+ * ~100 MB unpacked, far more than the runtime libraries themselves (~1 MB). Everything lands in
+ * {@code getFilesDir()}, because Cortex refuses a rootfs on shared storage.
+ *
+ * <p>The archive is gunzipped here and then unpacked by {@code libcortex-pty.so}, which keeps the
+ * symbolic links glibc needs, turns hard links into copies or links, refuses entries that lead out
+ * of the directory, and restores the file modes. Doing that in Java would mean re-implementing all
+ * of it, so the native side owns it. The archive is unpacked into a staging directory and only
+ * moved into place once {@code /etc/os-release}, {@code /bin/sh} and {@code /usr/bin/apt} are
+ * there, so a failed download never leaves a half rootfs behind.
+ */
+public final class CortexRootfsManager {
+
+    /** Where the install currently is. */
+    public enum Phase {
+        /** Nothing started yet. */
+        IDLE,
+        /** Fetching the archive; {@link Status#progress} counts bytes. */
+        DOWNLOADING,
+        /** Checking the archive against the pinned SHA-256. */
+        VERIFYING,
+        /** Gunzipping and unpacking; {@link Status#progress} counts bytes written. */
+        UNPACKING,
+        /** Writing apt configuration and preparing the rootfs. */
+        CONFIGURING,
+        /** A usable rootfs is in place. */
+        READY,
+        /** Stopped with an error; {@link Status#detail} says why. */
+        FAILED
+    }
+
+    /** One progress report. Delivered on the worker thread. */
+    public static final class Status {
+        public final Phase phase;
+        public final long progress;
+        public final long total;
+        public final String detail;
+
+        Status(Phase phase, long progress, long total, String detail) {
+            this.phase = phase;
+            this.progress = progress;
+            this.total = total;
+            this.detail = detail;
+        }
+
+        /** Download percentage, or -1 when the server did not send a length. */
+        public int percent() {
+            if (total <= 0) {
+                return -1;
+            }
+            long value = progress * 100 / total;
+            return (int) Math.max(0, Math.min(100, value));
+        }
+    }
+
+    public interface Listener {
+        void onStatus(Status status);
+    }
+
+    /** Ubuntu base release this build is pinned to. */
+    private static final String BASE_URL =
+            "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/";
+
+    private static final class Image {
+        final String abi;
+        final String archive;
+        final String sha256;
+        final long size;
+
+        Image(String abi, String archive, String sha256, long size) {
+            this.abi = abi;
+            this.archive = archive;
+            this.sha256 = sha256;
+            this.size = size;
+        }
+
+        String url() {
+            return BASE_URL + archive;
+        }
+    }
+
+    private static final Image ARM64 = new Image(
+            "arm64-v8a",
+            "ubuntu-base-24.04.5-base-arm64.tar.gz",
+            "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2",
+            29936675L);
+
+    private static final Image ARMHF = new Image(
+            "armeabi-v7a",
+            "ubuntu-base-24.04.5-base-armhf.tar.gz",
+            "4fcee4d278f1c5232e085a021a85e4c6cef3853557a88d98ff380b5e5d5841bb",
+            0L);
+
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "cortex-rootfs");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    private volatile boolean cancelled;
+
+    public boolean isRunning() {
+        return running.get();
+    }
+
+    /**
+     * Asks the install to stop. Download and gunzip react between reads; the unpack of an archive
+     * that is already written out runs to its end inside the native library.
+     */
+    public void cancel() {
+        cancelled = true;
+    }
+
+    /**
+     * Installs the rootfs unless a usable one is already there. Safe to call repeatedly: a second
+     * call while an install is running only reports that one is running.
+     */
+    public void install(Context context, Listener listener) {
+        if (!running.compareAndSet(false, true)) {
+            report(listener, new Status(Phase.FAILED, 0, 0, "an install is already running"));
+            return;
+        }
+        cancelled = false;
+        Context app = context.getApplicationContext();
+        worker.execute(() -> {
+            try {
+                runInstall(app, listener);
+            } catch (Throwable error) {
+                report(listener, new Status(Phase.FAILED, 0, 0, message(error)));
+            } finally {
+                running.set(false);
+            }
+        });
+    }
+
+    private void runInstall(Context context, Listener listener) throws IOException {
+        if (!CortexRuntime.isSupported()) {
+            throw new IOException("this device cannot run Cortex's runtime");
+        }
+        if (!CortexRuntime.isRuntimeShipped(context)) {
+            throw new IOException("Cortex runtime libraries are missing from the APK");
+        }
+        if (CortexRuntime.isRootfsInstalled(context)) {
+            report(listener, new Status(Phase.READY, 0, 0, "rootfs already installed"));
+            return;
+        }
+        String abi = CortexRuntime.preferredAbi();
+        Image image = imageFor(abi);
+        if (image == null) {
+            throw new IOException("no rootfs image for " + abi);
+        }
+
+        File archive = new File(CortexRuntime.downloadDir(context), image.archive);
+        if (!archive.isFile() || !image.sha256.equalsIgnoreCase(sha256(archive))) {
+            report(listener, new Status(Phase.DOWNLOADING, 0, image.size, image.url()));
+            download(image.url(), archive, listener);
+        }
+
+        report(listener, new Status(Phase.VERIFYING, 0, 0, archive.getName()));
+        String actual = sha256(archive);
+        if (!image.sha256.equalsIgnoreCase(actual)) {
+            throw new IOException("SHA-256 mismatch for " + archive.getName() + ": " + actual);
+        }
+
+        File staging = new File(context.getFilesDir(), "rootfs.staging");
+        unpack(archive, staging, listener);
+        verify(staging, listener);
+
+        File target = CortexRuntime.rootfsDir(context);
+        deleteTree(target);
+        if (!staging.renameTo(target)) {
+            throw new IOException("cannot move " + staging + " to " + target);
+        }
+
+        report(listener, new Status(Phase.CONFIGURING, 0, 0, null));
+        CortexRuntime.applyAptConfig(context);
+        int prepared = CortexRuntime.prepareRootfs(context);
+        if (prepared != 0) {
+            throw new IOException("the rootfs could not be prepared (exit code " + prepared + ")");
+        }
+        try {
+            CortexRuntime.holdLibcPackages(context);
+        } catch (IOException ignored) {
+            // apt-mark is best effort here: apt still works, it is only not protected against
+            // a libc upgrade that would stop Cortex's loader from starting the programs.
+        }
+        CortexRuntime.markAptConfigured(context);
+        report(listener, new Status(Phase.READY, 0, 0, null));
+    }
+
+    private static Image imageFor(String abi) {
+        if ("arm64-v8a".equals(abi)) {
+            return ARM64;
+        }
+        if ("armeabi-v7a".equals(abi)) {
+            return ARMHF;
+        }
+        return null;
+    }
+
+    private void download(String url, File destination, Listener listener) throws IOException {
+        File parent = destination.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
+            throw new IOException("cannot create " + parent);
+        }
+        File part = new File(parent, destination.getName() + ".part");
+        long[] total = {-1};
+        long written = 0;
+        try (InputStream in = openStream(url, total);
+             OutputStream out = new FileOutputStream(part, false)) {
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                if (cancelled) {
+                    throw new IOException("cancelled");
+                }
+                out.write(buffer, 0, read);
+                written += read;
+                report(listener, new Status(Phase.DOWNLOADING, written, total[0], null));
+            }
+        }
+        if (destination.exists() && !destination.delete()) {
+            throw new IOException("cannot replace " + destination);
+        }
+        if (!part.renameTo(destination)) {
+            throw new IOException("cannot move " + part + " to " + destination);
+        }
+    }
+
+    /** Opens the URL, following the redirects the mirror chain uses, and reports the length. */
+    private InputStream openStream(String url, long[] totalOut) throws IOException {
+        String current = url;
+        for (int hop = 0; hop < 6; hop++) {
+            HttpURLConnection connection = (HttpURLConnection) new URL(current).openConnection();
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(30000);
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("User-Agent", "MP-Manager-cortex-rootfs");
+            int code = connection.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String location = connection.getHeaderField("Location");
+                connection.disconnect();
+                if (location == null) {
+                    throw new IOException("redirect without Location from " + current);
+                }
+                current = new URL(new URL(current), location).toString();
+                continue;
+            }
+            if (code != 200) {
+                connection.disconnect();
+                throw new IOException("HTTP " + code + " for " + current);
+            }
+            totalOut[0] = parseLong(connection.getHeaderField("Content-Length"));
+            return connection.getInputStream();
+        }
+        throw new IOException("too many redirects for " + url);
+    }
+
+    /**
+     * Gunzips the archive next to it and unpacks the plain tar with the runtime's own extractor.
+     * The gunzipped tar is ~100 MB, so it is deleted as soon as the unpack returns.
+     */
+    private void unpack(File archive, File rootfs, Listener listener) throws IOException {
+        deleteTree(rootfs);
+        if (!rootfs.mkdirs() && !rootfs.isDirectory()) {
+            throw new IOException("cannot create " + rootfs);
+        }
+        File parent = archive.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
+            throw new IOException("cannot create " + parent);
+        }
+        File tar = new File(parent, "rootfs.tar");
+        if (tar.exists() && !tar.delete()) {
+            throw new IOException("cannot replace " + tar);
+        }
+
+        report(listener, new Status(Phase.UNPACKING, 0, 0, "gunzip"));
+        long written = 0;
+        try (InputStream raw = new BufferedInputStream(new FileInputStream(archive), 65536);
+             GZIPInputStream gzip = new GZIPInputStream(raw, 65536);
+             OutputStream out = new BufferedOutputStream(new FileOutputStream(tar), 65536)) {
+            byte[] buffer = new byte[65536];
+            int read;
+            long nextReport = 4L * 1024 * 1024;
+            while ((read = gzip.read(buffer)) != -1) {
+                if (cancelled) {
+                    throw new IOException("cancelled");
+                }
+                out.write(buffer, 0, read);
+                written += read;
+                if (written >= nextReport) {
+                    report(listener, new Status(Phase.UNPACKING, written, 0, "gunzip"));
+                    nextReport = written + 4L * 1024 * 1024;
+                }
+            }
+        }
+
+        report(listener, new Status(Phase.UNPACKING, written, 0, "untar"));
+        int status;
+        try {
+            status = PtyNative.extractTar(tar.getAbsolutePath(), rootfs.getAbsolutePath());
+        } catch (UnsatisfiedLinkError error) {
+            throw new IOException("libcortex-pty.so could not be loaded", error);
+        } finally {
+            if (!tar.delete()) {
+                // Leaving a leftover tar behind is not fatal: the next install replaces it.
+                tar.deleteOnExit();
+            }
+        }
+        if (status != 0) {
+            throw new IOException("the archive could not be unpacked (status " + status + ")");
+        }
+        report(listener, new Status(Phase.UNPACKING, written, 0, null));
+    }
+
+    /** Fails early instead of leaving a rootfs Cortex would refuse to start. */
+    private void verify(File rootfs, Listener listener) throws IOException {
+        File osRelease = new File(rootfs, "etc/os-release");
+        File shell = new File(rootfs, "bin/sh");
+        File apt = new File(rootfs, "usr/bin/apt");
+        if (!osRelease.isFile()) {
+            throw new IOException("the archive has no /etc/os-release");
+        }
+        if (!shell.exists()) {
+            throw new IOException("the archive has no /bin/sh");
+        }
+        if (!apt.isFile()) {
+            throw new IOException("the archive has no /usr/bin/apt");
+        }
+        // The extractor restores the modes; this only covers an archive that lost them.
+        ensureExecutable(new File(rootfs, "bin/dash"));
+        ensureExecutable(new File(rootfs, "usr/bin/dash"));
+        ensureExecutable(apt);
+        ensureExecutable(new File(rootfs, "usr/bin/apt-get"));
+        ensureExecutable(new File(rootfs, "usr/bin/dpkg"));
+        if (listener != null) {
+            listener.onStatus(new Status(Phase.UNPACKING, 0, 0, "verified"));
+        }
+    }
+
+    private static void ensureExecutable(File file) {
+        if (file.isFile() && !file.canExecute()) {
+            CortexRuntime.chmod(file, 0755);
+        }
+    }
+
+    /** Removes a directory tree this class created itself (staging rootfs, stale download). */
+    private static void deleteTree(File file) throws IOException {
+        if (file == null) {
+            return;
+        }
+        if (CortexRuntime.isSymlink(file)) {
+            CortexRuntime.deleteIfPresent(file);
+            return;
+        }
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteTree(child);
+            }
+        }
+        if ((file.exists() || CortexRuntime.isSymlink(file)) && !file.delete()) {
+            throw new IOException("cannot delete " + file);
+        }
+    }
+
+    static String sha256(File file) throws IOException {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException("SHA-256 is not available", e);
+        }
+        byte[] buffer = new byte[65536];
+        try (InputStream in = new FileInputStream(file)) {
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                digest.update(buffer, 0, read);
+            }
+        }
+        byte[] hash = digest.digest();
+        StringBuilder text = new StringBuilder(hash.length * 2);
+        for (byte value : hash) {
+            text.append(Character.forDigit((value >> 4) & 0xF, 16));
+            text.append(Character.forDigit(value & 0xF, 16));
+        }
+        return text.toString();
+    }
+
+    private static long parseLong(String value) {
+        if (value == null || value.isEmpty()) {
+            return -1L;
+        }
+        try {
+            return Long.parseLong(value.trim());
+        } catch (NumberFormatException e) {
+            return -1L;
+        }
+    }
+
+    private static void report(Listener listener, Status status) {
+        if (listener != null) {
+            listener.onStatus(status);
+        }
+    }
+
+    private static String message(Throwable error) {
+        String text = error.getMessage();
+        if (text == null || text.isEmpty()) {
+            return error.getClass().getSimpleName();
+        }
+        return text;
+    }
+
+    /** The archive this build downloads for an ABI, for the unit test. */
+    static String expectedArchive(String abi) {
+        Image image = imageFor(abi);
+        return image == null ? null : image.archive;
+    }
+
+    /** The digest the download is checked against, for the unit test. */
+    static String expectedSha256(String abi) {
+        Image image = imageFor(abi);
+        return image == null ? null : image.sha256;
+    }
+}

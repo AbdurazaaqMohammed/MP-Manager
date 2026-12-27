@@ -1,0 +1,277 @@
+package io.github.abdurazaaqmohammed.feature.system.linux;
+
+import android.content.Context;
+import android.os.Build;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Entry point for Cortex's runtime package ({@code cortex-runtime-VERSION.zip}).
+ *
+ * <p>Cortex runs a glibc distribution with a Debian/Ubuntu layout without PRoot, container,
+ * namespace or root: {@code libcortex-run.so} prepares the rootfs inside app-private storage
+ * and then becomes the program itself, so its stdin, stdout, signals and exit code are the
+ * program's. Android only executes files from the app's library directory, therefore the four
+ * shipped libraries have to be unpacked there, which is what
+ * {@code packaging { jniLibs { useLegacyPackaging = true } }} in {@code app/build.gradle} does.
+ *
+ * <p>Nothing here touches the network; {@link CortexRootfsManager} owns downloads.
+ */
+public final class CortexRuntime {
+
+    /** The program the app starts. Everything else in the package is loaded by it. */
+    public static final String RUN_SO = "libcortex-run.so";
+    /** The ELF runner: libcortex-run.so executes this one to load a program of the rootfs. */
+    public static final String EXEC_SO = "libcortex-exec.so";
+    /** Preloaded into every program; maps /usr, /etc and the rest into the rootfs. */
+    public static final String HOOK_SO = "libcortex-hook.so";
+    /** Optional JNI library for a real PTY; unused by this proof of concept. */
+    public static final String PTY_SO = "libcortex-pty.so";
+
+    /** Cortex's runtime is built for API 24 and newer. */
+    public static final int MIN_API = 24;
+
+    /** Architecture of the rootfs must match the ABI of the app's process. */
+    private static final String ABI_ARM64 = "arm64-v8a";
+    private static final String ABI_ARMHF = "armeabi-v7a";
+
+    private static final String[] SHIPPED = {RUN_SO, EXEC_SO, HOOK_SO, PTY_SO};
+
+    private static final String APT_SANDBOX_CONF =
+            "APT::Sandbox::User \"root\";\nAPT::Sandbox::Seccomp \"false\";\n";
+
+    private static final String RESOLV_CONF = "nameserver 1.1.1.1\n";
+
+    private CortexRuntime() {
+    }
+
+    /** True when the device can run Cortex's runtime at all (API level and ABI). */
+    public static boolean isSupported() {
+        return Build.VERSION.SDK_INT >= MIN_API && preferredAbi() != null;
+    }
+
+    /** The ABI whose rootfs this device needs, or null when neither arm64 nor armhf is usable. */
+    public static String preferredAbi() {
+        String[] abis = Build.SUPPORTED_ABIS;
+        if (abis == null) {
+            return null;
+        }
+        for (String abi : abis) {
+            if (ABI_ARM64.equals(abi) || ABI_ARMHF.equals(abi)) {
+                return abi;
+            }
+        }
+        return null;
+    }
+
+    public static File runFile(Context context) {
+        return new File(context.getApplicationInfo().nativeLibraryDir, RUN_SO);
+    }
+
+    /** True when all four libraries were unpacked into the app's library directory. */
+    public static boolean isRuntimeShipped(Context context) {
+        String dir = context.getApplicationInfo().nativeLibraryDir;
+        if (dir == null || dir.isEmpty()) {
+            return false;
+        }
+        for (String name : SHIPPED) {
+            if (!new File(dir, name).isFile()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The rootfs. Cortex refuses one on /sdcard: it has to be app-private storage. */
+    public static File rootfsDir(Context context) {
+        return new File(context.getFilesDir(), "rootfs");
+    }
+
+    public static File downloadDir(Context context) {
+        return new File(context.getFilesDir(), "cortex-download");
+    }
+
+    public static File aptStampFile(Context context) {
+        return new File(context.getFilesDir(), "cortex-apt.stamp");
+    }
+
+    /** True when a usable glibc system is unpacked and its package manager is present. */
+    public static boolean isRootfsInstalled(Context context) {
+        File rootfs = rootfsDir(context);
+        return new File(rootfs, "etc/os-release").isFile()
+                && new File(rootfs, "bin/sh").exists()
+                && new File(rootfs, "usr/bin/apt").exists();
+    }
+
+    public static boolean isAptConfigured(Context context) {
+        return aptStampFile(context).isFile();
+    }
+
+    /**
+     * Builds {@code libcortex-run.so --rootfs DIR [-w CWD] -- /bin/sh -c COMMAND}.
+     *
+     * @param cwd directory of the rootfs to start in, or null/empty for the user's home
+     */
+    public static List<String> buildCommand(Context context, String command, String cwd) {
+        List<String> argv = new ArrayList<>();
+        argv.add(runFile(context).getAbsolutePath());
+        argv.add("--rootfs");
+        argv.add(rootfsDir(context).getAbsolutePath());
+        if (cwd != null && !cwd.isEmpty()) {
+            argv.add("-w");
+            argv.add(cwd);
+        }
+        argv.add("--");
+        argv.add("/bin/sh");
+        argv.add("-c");
+        argv.add(command);
+        return argv;
+    }
+
+    /** Starts a command of the rootfs; the returned process is the program itself. */
+    public static Process start(Context context, String command, String cwd) throws IOException {
+        if (!isRuntimeShipped(context)) {
+            throw new IOException("Cortex runtime libraries are missing from " + RUN_SO);
+        }
+        if (!isRootfsInstalled(context)) {
+            throw new IOException("No rootfs installed at " + rootfsDir(context));
+        }
+        ProcessBuilder builder = new ProcessBuilder(buildCommand(context, command, cwd));
+        builder.redirectErrorStream(true);
+        Map<String, String> env = builder.environment();
+        if (!env.containsKey("TERM")) {
+            env.put("TERM", "xterm-256color");
+        }
+        if (!env.containsKey("LANG")) {
+            env.put("LANG", "C.UTF-8");
+        }
+        return builder.start();
+    }
+
+    /** Runs a command and waits for it, discarding its output. Returns the exit code. */
+    public static int runAndWait(Context context, String command, String cwd) throws IOException {
+        Process process = start(context, command, cwd);
+        Thread drainer = new Thread(() -> drain(process.getInputStream()), "cortex-drain");
+        drainer.setDaemon(true);
+        drainer.start();
+        try {
+            return process.waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted while running: " + command, e);
+        } finally {
+            process.destroy();
+        }
+    }
+
+    /**
+     * Runs {@code --prepare}: makes the whole rootfs ready again, for instance after files were
+     * unpacked into it later. Every ordinary start already does the checks that are missing.
+     */
+    public static int prepareRootfs(Context context) throws IOException {
+        List<String> argv = new ArrayList<>();
+        argv.add(runFile(context).getAbsolutePath());
+        argv.add("--rootfs");
+        argv.add(rootfsDir(context).getAbsolutePath());
+        argv.add("--prepare");
+        ProcessBuilder builder = new ProcessBuilder(argv);
+        builder.redirectErrorStream(true);
+        Process process = builder.start();
+        Thread drainer = new Thread(() -> drain(process.getInputStream()), "cortex-prepare");
+        drainer.setDaemon(true);
+        drainer.start();
+        try {
+            return process.waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("interrupted while preparing the rootfs", e);
+        } finally {
+            process.destroy();
+        }
+    }
+
+    /**
+     * Writes what {@code apt} needs before it is used for the first time: its own sandbox cannot
+     * work under Android's seccomp filter, and the rootfs has no resolver of its own.
+     */
+    public static void applyAptConfig(Context context) throws IOException {
+        File rootfs = rootfsDir(context);
+        File sandbox = new File(rootfs, "etc/apt/apt.conf.d/99sandbox");
+        writeText(sandbox, APT_SANDBOX_CONF);
+        File resolv = new File(rootfs, "etc/resolv.conf");
+        deleteIfPresent(resolv);
+        writeText(resolv, RESOLV_CONF);
+    }
+
+    /**
+     * glibc and libc-bin have to be held: a newer libc replaces the files Cortex patched while
+     * apt runs, and the next program apt starts would be ended by Android.
+     */
+    public static int holdLibcPackages(Context context) throws IOException {
+        return runAndWait(context, "DEBIAN_FRONTEND=noninteractive apt-mark hold libc6 libc-bin", "/");
+    }
+
+    public static void markAptConfigured(Context context) throws IOException {
+        writeText(aptStampFile(context), "1\n");
+    }
+
+    static void writeText(File file, String text) throws IOException {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
+            throw new IOException("cannot create directory " + parent);
+        }
+        try (OutputStream out = new FileOutputStream(file, false)) {
+            out.write(text.getBytes(StandardCharsets.UTF_8));
+        }
+    }
+
+    static boolean isSymlink(File file) {
+        try {
+            StructStat stat = Os.lstat(file.getAbsolutePath());
+            return (stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Deletes a file or a symbolic link itself, never the file a link points at. */
+    static void deleteIfPresent(File file) throws IOException {
+        if (!file.exists() && !isSymlink(file)) {
+            return;
+        }
+        if (!file.delete() && (file.exists() || isSymlink(file))) {
+            throw new IOException("cannot delete " + file);
+        }
+    }
+
+    /** chmod with the permission bits of a tar entry; failures are not fatal for a rootfs. */
+    static void chmod(File file, int mode) {
+        try {
+            Os.chmod(file.getAbsolutePath(), mode & 07777);
+        } catch (Exception ignored) {
+            // A rootfs that keeps group/other bits is still usable; permissions of /bin/sh matter.
+        }
+    }
+
+    private static void drain(InputStream stream) {
+        byte[] buffer = new byte[8192];
+        try (InputStream in = stream) {
+            while (in.read(buffer) != -1) {
+                // Discard: the caller only needs the exit code.
+            }
+        } catch (IOException ignored) {
+            // The process may have been destroyed while we were reading.
+        }
+    }
+}

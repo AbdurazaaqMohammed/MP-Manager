@@ -4509,4 +4509,24 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="confirm_delete_selected_count">Delete %1$d selected items? Classes inside packages are included.</string>
     <string name="undo_delete_restored">Restored %1$d class(es)</string>
     <string name="deleted_count">Deleted %1$d item(s)</string>
+
+    <!-- Cortex runtime (POC): a glibc/Ubuntu rootfs running without root, PRoot or a container. -->
+    <string name="cortex_shell_title">Cortex shell</string>
+    <string name="cortex_command_hint">command</string>
+    <string name="cortex_first_run_hint">The Ubuntu rootfs is not installed yet. Install it once, then commands run inside it.</string>
+    <string name="cortex_shell_ready">Rootfs: %1$s</string>
+    <string name="cortex_installing">Installing the rootfs</string>
+    <string name="cortex_downloading">Downloading the rootfs</string>
+    <string name="cortex_downloading_percent">Downloading the rootfs: %1$d%%</string>
+    <string name="cortex_verifying">Checking the download</string>
+    <string name="cortex_unpacking">Unpacking the rootfs: %1$d bytes</string>
+    <string name="cortex_configuring">Preparing apt</string>
+    <string name="cortex_install_done">The rootfs is ready</string>
+    <string name="cortex_install_failed">Install failed: %1$s</string>
+    <string name="cortex_busy">A command is still running</string>
+    <string name="cortex_rootfs_missing">Install the rootfs first</string>
+    <string name="cortex_runtime_missing">Cortex runtime libraries are missing from this build</string>
+    <string name="cortex_rootfs_ready">Rootfs installed</string>
+    <string name="cortex_unsupported">This device cannot run Cortex: it needs a 64-bit or 32-bit ARM CPU and Android 7.0 or newer</string>
+    <string name="cortex_exit_code">exit code %1$d</string>
 </resources>
