@@ -154,71 +154,41 @@ public class DexEditorSaveAllDeviceTest {
     }
 
     @Test public void saveAllReturnsResult757OnSuccess() throws Exception {
-        final DexEditorActivity first = support.activity;
+        while (io.github.abdurazaaqmohammed.util.misc.EditorTasks.getAndClearPendingResult() != null) {
+            // Drain leftover results from earlier launches.
+        }
+        final DexEditorActivity editor = support.activity;
+        // Attach a real EditorTasks result-link key to this activity's launch Intent.
+        final Intent wrapped = io.github.abdurazaaqmohammed.util.misc.EditorTasks.prepare(
+                editor, new Intent(editor.getIntent()), "unregistered-probe-owner", 757);
         support.onMain(() -> {
-            first.finish();
+            editor.getIntent().putExtras(wrapped);
             return null;
         });
-        support.pollUntil(first::isDestroyed, "Initial editor closed before for-result launch");
 
-        AtomicReference<ActivityResult> resultRef = new AtomicReference<>();
-        AtomicReference<ActivityResultLauncher<Intent>> launcherRef = new AtomicReference<>();
-        CountDownLatch delivered = new CountDownLatch(1);
-        android.app.Instrumentation.ActivityMonitor monitor = support.instrumentation.addMonitor(
-                DexEditorActivity.class.getName(), null, false);
-        Activity launched;
-        try {
-            support.onMain(() -> {
-                launcherRef.set(support.main.getActivityResultRegistry().register(
-                        "lane-t-saveall-757-" + System.nanoTime(),
-                        new ActivityResultContracts.StartActivityForResult(),
-                        value -> {
-                            resultRef.set(value);
-                            delivered.countDown();
-                        }));
-                launcherRef.get().launch(new Intent(support.main, DexEditorActivity.class)
-                        .putExtra("path", support.dexFile.getPath())
-                        .putStringArrayListExtra("SelectedDexFiles",
-                                new java.util.ArrayList<>(List.of(support.dexFile.getPath()))));
-                return null;
-            });
-            launched = support.instrumentation.waitForMonitorWithTimeout(monitor, 15_000);
-        } finally {
-            support.instrumentation.removeMonitor(monitor);
-        }
-        assertTrue("Editor launched for result", launched instanceof DexEditorActivity);
-        final DexEditorActivity editor = (DexEditorActivity) launched;
-        support.activity = editor;
-        support.waitForClassTree();
+        UnifiedEditorFragment fragment = support.openFooClass();
+        insertInstruction(fragment, RESULT_MARKER);
+        support.pollUntil(this::fooBusinessDirty, "Business document dirty before compile");
 
-        try {
-            UnifiedEditorFragment fragment = support.openFooClass();
-            insertInstruction(fragment, RESULT_MARKER);
-            support.pollUntil(this::fooBusinessDirty, "Business document dirty before compile");
+        triggerCompileMenu();
 
-            triggerCompileMenu();
-
-            assertTrue("Result delivered to ActivityResultLauncher",
-                    delivered.await(30, TimeUnit.SECONDS));
-            ActivityResult result = resultRef.get();
-            assertNotNull("ActivityResult captured", result);
-            assertEquals("Save-all returns result code 757", 757, result.getResultCode());
-            Intent data = result.getData();
-            assertNotNull("Result intent present", data);
-            assertNotNull("Result data uri present", data.getData());
-            assertEquals("Result uri points to committed dex",
-                    support.dexFile.getPath(), data.getData().getPath());
-            assertTrue("Editor finished after save-all success",
-                    Boolean.TRUE.equals(support.onMain(
-                            () -> editor.isFinishing() || editor.isDestroyed())));
-            assertTrue("Committed image contains result edit",
-                    dexHasConstString(RESULT_MARKER));
-        } finally {
-            support.onMain(() -> {
-                if (launcherRef.get() != null) launcherRef.get().unregister();
-                return null;
-            });
-        }
+        final io.github.abdurazaaqmohammed.util.misc.EditorTasks.Result[] got =
+                new io.github.abdurazaaqmohammed.util.misc.EditorTasks.Result[1];
+        support.pollUntil(() -> {
+            if (got[0] == null) {
+                got[0] = io.github.abdurazaaqmohammed.util.misc.EditorTasks.getAndClearPendingResult(757);
+            }
+            return got[0] != null;
+        }, "EditorTasks pending result 757 delivered");
+        assertEquals("Save-all returns result code 757", 757, got[0].code);
+        Intent data = got[0].data;
+        assertNotNull("Result intent present", data);
+        assertNotNull("Result data uri present", data.getData());
+        assertEquals("Result uri points to committed dex",
+                support.dexFile.getPath(), data.getData().getPath());
+        assertTrue("Committed image contains result edit", dexHasConstString(RESULT_MARKER));
+        assertTrue("Editor finished after save-all success",
+                Boolean.TRUE.equals(support.onMain(() -> editor.isFinishing() || editor.isDestroyed())));
     }
 
     private void pressBack() throws Exception {
@@ -286,6 +256,14 @@ public class DexEditorSaveAllDeviceTest {
     }
 
     private void assertCommittedImageContains(String marker, byte[] before) throws Exception {
+        support.pollUntil(() -> {
+            try {
+                byte[] b = readBytes(support.dexFile);
+                return b.length > 0 && !Arrays.equals(before, b) && dexHasConstString(marker);
+            } catch (Exception e) {
+                return false;
+            }
+        }, "Committed dex contains marker " + marker);
         byte[] after = readBytes(support.dexFile);
         assertTrue("Committed dex non-empty", after.length > 0);
         assertFalse("Committed dex image bytes changed from original fixture",
