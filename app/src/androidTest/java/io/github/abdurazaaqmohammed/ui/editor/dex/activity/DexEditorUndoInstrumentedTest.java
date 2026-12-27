@@ -95,8 +95,12 @@ public class DexEditorUndoInstrumentedTest {
             store.close();
         }
 
+        // CLEAR_TASK guarantees a fresh MainActivity instance: singleTop
+        // would otherwise reuse a leftover one and startActivitySync would
+        // wait forever for a new instance that never comes.
         main = (MainActivity) instrumentation.startActivitySync(
-                new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                new Intent(context, MainActivity.class).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
                 DexEditorActivity.class.getName(), null, false);
         instrumentation.runOnMainSync(() -> main.startActivity(
@@ -114,11 +118,25 @@ public class DexEditorUndoInstrumentedTest {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         instrumentation.runOnMainSync(() -> {
             if (activity != null && !activity.isDestroyed()) activity.finish();
             if (main != null && !main.isDestroyed()) main.finish();
         });
+        // Do not return while either activity is still alive, or the next
+        // startActivitySync can time out on the leftover task.
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            boolean[] gone = {true};
+            instrumentation.runOnMainSync(() -> {
+                if (activity != null && !activity.isDestroyed()) gone[0] = false;
+                if (main != null && !main.isDestroyed()) gone[0] = false;
+            });
+            if (gone[0]) break;
+            Thread.sleep(100);
+        }
+        activity = null;
+        main = null;
         instrumentation.waitForIdleSync();
         if (prefsBefore != null) {
             prefs.edit().clear().commit();
@@ -136,8 +154,8 @@ public class DexEditorUndoInstrumentedTest {
         onMain(() -> clickTextInWindows(activity.getString(R.string.reload_file)));
         assertTrue("Reload replaces editor text", pollMain(15_000,
                 () -> !frag.getEditor().getText().toString().contains("# reloadMarker")));
-        assertTrue("Reload is undoable", frag.getEditor().canUndo());
-        onMain(() -> frag.getEditor().undo());
+        assertTrue("Reload is undoable", frag.canUndoFromBusiness());
+        onMain(frag::undoFromBusiness);
         assertTrue(frag.getEditor().getText().toString().contains("# reloadMarker"));
     }
 
@@ -163,9 +181,9 @@ public class DexEditorUndoInstrumentedTest {
         onMain(() -> start.invoke(task));
         assertTrue("Search replace applied", pollMain(30_000,
                 () -> frag.getEditor().getText().toString().contains("omegaValue")));
-        assertTrue("Open tab keeps undo after search replace", frag.getEditor().canUndo());
+        assertTrue("Open tab keeps undo after search replace", frag.canUndoFromBusiness());
         assertTrue(tab.isModified);
-        onMain(() -> frag.getEditor().undo());
+        onMain(frag::undoFromBusiness);
         assertTrue(frag.getEditor().getText().toString().contains("alphaValue"));
 
         Class<?> stringTaskClass = Class.forName("io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity$StringBatchTask");
@@ -178,8 +196,8 @@ public class DexEditorUndoInstrumentedTest {
         onMain(() -> stringStart.invoke(stringTask));
         assertTrue("String replace applied", pollMain(30_000,
                 () -> frag.getEditor().getText().toString().contains("sigmaValue")));
-        assertTrue("Open tab keeps undo after string replace", frag.getEditor().canUndo());
-        onMain(() -> frag.getEditor().undo());
+        assertTrue("Open tab keeps undo after string replace", frag.canUndoFromBusiness());
+        onMain(frag::undoFromBusiness);
         assertTrue(frag.getEditor().getText().toString().contains("alphaValue"));
     }
 
@@ -193,7 +211,7 @@ public class DexEditorUndoInstrumentedTest {
         onMain(() -> rename.invoke(activity, CLS, newCls, false, false));
         assertTrue("Rename updates open tab", pollMain(40_000,
                 () -> frag.getEditor().getText().toString().contains("L" + newCls + ";")));
-        assertTrue("Rename keeps undo history on open tab", frag.getEditor().canUndo());
+        assertTrue("Rename keeps undo history on open tab", frag.canUndoFromBusiness());
 
         // Snapshot/restore API for deleted classes.
         Class<?> removalSnapClass = Class.forName("io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree$RemovalSnapshot");

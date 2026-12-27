@@ -93,38 +93,36 @@ public class DexEditorSaveDirtyDeviceTest {
     }
 
     private boolean tabModified() {
-        boolean[] value = {false};
-        support.instrumentation.runOnMainSync(() -> {
-            DexEditorActivity.EditorTab tab = support.activity.getTabForClassName("com/example/Foo");
-            value[0] = tab != null && tab.isModified;
-        });
-        return value[0];
+        try {
+            return Boolean.TRUE.equals(support.onMain(() -> {
+                DexEditorActivity.EditorTab tab = support.activity.getTabForClassName("com/example/Foo");
+                return tab != null && tab.isModified;
+            }));
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private boolean saveEnabled() throws Exception {
-        boolean[] value = {false};
-        support.instrumentation.runOnMainSync(() -> {
+        return Boolean.TRUE.equals(support.onMain(() -> {
             androidx.appcompat.widget.Toolbar toolbar =
                     support.activity.findViewById(R.id._toolbar);
             assertNotNull("Editor toolbar present", toolbar);
             android.view.MenuItem save = toolbar.getMenu().findItem(R.id.save);
-            value[0] = save != null && save.isEnabled();
-        });
-        return value[0];
+            return save != null && save.isEnabled();
+        }));
     }
 
     private String treeSmali() throws Exception {
-        String[] value = {null};
-        support.instrumentation.runOnMainSync(() -> {
+        return support.onMain(() -> {
             try {
                 com.android.tools.smali.dexlib2.iface.ClassDef def =
                         support.activity.classTree.classMap.get("com/example/Foo");
                 assertNotNull("Fixture class in tree", def);
-                value[0] = support.activity.classTree.getSmaliByType(def);
+                return support.activity.classTree.getSmaliByType(def);
             } catch (Exception e) {
                 throw new AssertionError(e);
             }
         });
-        return value[0];
     }
 }
