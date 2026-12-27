@@ -37,6 +37,7 @@ import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfHighlightOverlay;
 import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
 
 /**
@@ -224,21 +225,21 @@ public class PdfSelectionQuoteInstrumentedTest {
         return engine instanceof PdfPageEngine ? (PdfPageEngine) engine : null;
     }
 
-    private UnifiedReaderActivity.PdfHighlightOverlay findMarkedOverlay(
+    private PdfHighlightOverlay findMarkedOverlay(
             UnifiedReaderActivity activity) {
         View decor = onMain(() -> activity.getWindow().getDecorView());
-        List<UnifiedReaderActivity.PdfHighlightOverlay> found = new ArrayList<>();
+        List<PdfHighlightOverlay> found = new ArrayList<>();
         collectOverlays(decor, found);
-        for (UnifiedReaderActivity.PdfHighlightOverlay overlay : found) {
+        for (PdfHighlightOverlay overlay : found) {
             if (!overlay.getBitmapRects().isEmpty()) return overlay;
         }
         return null;
     }
 
     private static void collectOverlays(View view,
-                                        List<UnifiedReaderActivity.PdfHighlightOverlay> out) {
-        if (view instanceof UnifiedReaderActivity.PdfHighlightOverlay) {
-            out.add((UnifiedReaderActivity.PdfHighlightOverlay) view);
+                                        List<PdfHighlightOverlay> out) {
+        if (view instanceof PdfHighlightOverlay) {
+            out.add((PdfHighlightOverlay) view);
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -335,15 +336,34 @@ public class PdfSelectionQuoteInstrumentedTest {
         assertTrue(message, condition.check());
     }
 
+    private static Object[] lookupTargets(Object object) {
+        if (object instanceof UnifiedReaderActivity) {
+            UnifiedReaderActivity activity = (UnifiedReaderActivity) object;
+            return new Object[]{
+                    activity, activity.session(), activity.pages, activity.chrome,
+                    activity.web, activity.selection, activity.gestures, activity.marks
+            };
+        }
+        return new Object[]{object};
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> T field(Object object, String name) {
-        try {
-            Field field = UnifiedReaderActivity.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(object);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
+        for (Object target : lookupTargets(object)) {
+            if (target == null) continue;
+            for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    Field field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return (T) field.get(target);
+                } catch (NoSuchFieldException ignored) {
+                    // Try next superclass or controller owner.
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
         }
+        throw new AssertionError(new NoSuchFieldException(name));
     }
 
     private interface Supplier<T> {
