@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer.image;
 
-import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
-
 import android.app.Activity;
 import android.view.Gravity;
 import android.view.View;
@@ -22,6 +20,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -92,8 +92,9 @@ public class StickerPreviewDialog {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
 
+        ImageViewerPort port = ServiceLocator.get().imageViewerPort();
         AppExecutors.io().execute(() -> {
-            String json = StickerUtil.extractLottieJson(stickerFile);
+            String json = port.extractStickerJson(stickerFile);
             LottieComposition composition = null;
             if (json != null) {
                 LottieResult<LottieComposition> result =
