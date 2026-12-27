@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.reader.epub;
 
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.net.Uri;
 import android.view.View;
@@ -14,13 +13,14 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
-import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.util.concurrent.Executor;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
+import io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -47,7 +47,7 @@ public class EpubReaderActivity extends BaseActivity {
 
     private File epubFile;
     private String displayName;
-    private volatile EpubBook book;
+    private volatile EpubBookPort book;
     private int chapterIndex;
     private int pendingScrollY;
     private long openGeneration;
@@ -63,7 +63,7 @@ public class EpubReaderActivity extends BaseActivity {
     private TextView chapterLabel;
     private Button prevButton;
     private Button nextButton;
-    private SharedPreferences prefs;
+    private final KeyValuePrefs prefs = ServiceLocator.get().readerKeyValuePrefs();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -78,7 +78,6 @@ public class EpubReaderActivity extends BaseActivity {
         if (displayName == null || displayName.isEmpty()) {
             displayName = epubFile != null ? epubFile.getName() : "EPUB";
         }
-        prefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -168,15 +167,15 @@ public class EpubReaderActivity extends BaseActivity {
     private void openBook() {
         long generation = ++openGeneration;
         ++chapterGeneration;
-        EpubBook previous = book;
+        EpubBookPort previous = book;
         book = null;
         if (previous != null) AppExecutors.io().execute(previous::close);
         progressBar.setVisibility(View.VISIBLE);
         bookExecutor.execute(() -> {
-            EpubBook opened;
+            EpubBookPort opened;
             try {
                 File cache = new File(getCacheDir(), "epub");
-                opened = EpubBook.open(epubFile, cache);
+                opened = ServiceLocator.get().epubBookPortFactory().open(epubFile, cache);
             } catch (Exception e) {
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
@@ -193,10 +192,10 @@ public class EpubReaderActivity extends BaseActivity {
                 }
                 book = opened;
                 progressBar.setVisibility(View.GONE);
-                toolbar.setTitle(opened.title);
+                toolbar.setTitle(opened.title());
                 toolbar.setSubtitle(displayName);
                 int saved = prefs.getInt(progressKey(), 0);
-                loadChapter(Math.max(0, Math.min(saved, opened.chapters.size() - 1)));
+                loadChapter(Math.max(0, Math.min(saved, opened.chapters().size() - 1)));
             });
         });
     }
@@ -207,7 +206,7 @@ public class EpubReaderActivity extends BaseActivity {
 
     private void goToChapter(int index) {
         if (book == null) return;
-        if (index < 0 || index >= book.chapters.size()) return;
+        if (index < 0 || index >= book.chapters().size()) return;
         loadChapter(index);
     }
 
@@ -216,14 +215,14 @@ public class EpubReaderActivity extends BaseActivity {
     }
 
     private void loadChapter(int index, String fragment) {
-        EpubBook session = book;
-        if (destroyed || session == null || index < 0 || index >= session.chapters.size()) return;
+        EpubBookPort session = book;
+        if (destroyed || session == null || index < 0 || index >= session.chapters().size()) return;
         long generation = ++chapterGeneration;
         chapterIndex = index;
         chapterLabel.setText(getString(R.string.epub_chapter_progress,
-                index + 1, session.chapters.size()));
+                index + 1, session.chapters().size()));
         prevButton.setEnabled(index > 0);
-        nextButton.setEnabled(index < session.chapters.size() - 1);
+        nextButton.setEnabled(index < session.chapters().size() - 1);
         String style = readingStyle();
 
         chapterExecutor.execute(() -> {
@@ -245,7 +244,7 @@ public class EpubReaderActivity extends BaseActivity {
                 Uri.Builder uri = Uri.parse(url).buildUpon();
                 if (fragment != null) uri.fragment(fragment);
                 webView.loadUrl(uri.build().toString());
-                prefs.edit().putInt(progressKey(), index).apply();
+                prefs.putInt(progressKey(), index);
                 if (pendingScrollY > 0) {
                     int targetY = pendingScrollY;
                     pendingScrollY = 0;
@@ -257,7 +256,7 @@ public class EpubReaderActivity extends BaseActivity {
 
     // The restored offset can only land once the chapter has laid out;
     // retry briefly (generation-guarded) until the scroll sticks.
-    private void restoreScrollWhenReady(EpubBook session, long generation, int targetY, int attempt) {
+    private void restoreScrollWhenReady(EpubBookPort session, long generation, int targetY, int attempt) {
         if (!isCurrentChapter(session, generation) || webView == null) return;
         int maxScroll = Math.max(0, webView.getContentHeight() - webView.getHeight());
         webView.scrollTo(0, Math.min(targetY, maxScroll));
@@ -274,7 +273,7 @@ public class EpubReaderActivity extends BaseActivity {
         }
     }
 
-    private boolean isCurrentChapter(EpubBook session, long generation) {
+    private boolean isCurrentChapter(EpubBookPort session, long generation) {
         return !destroyed && AppExecutors.isActivityAlive(this) && webView != null
                 && book == session && chapterGeneration == generation;
     }
@@ -318,7 +317,7 @@ public class EpubReaderActivity extends BaseActivity {
         destroyed = true;
         ++openGeneration;
         ++chapterGeneration;
-        EpubBook closing = book;
+        EpubBookPort closing = book;
         book = null;
         if (webView != null) {
             webView.stopLoading();
