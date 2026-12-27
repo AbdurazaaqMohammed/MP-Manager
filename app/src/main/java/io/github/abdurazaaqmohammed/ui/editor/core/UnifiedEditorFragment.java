@@ -1367,6 +1367,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 || !(getActivity() instanceof DexEditorActivity)) return;
         bindEditorSession(((DexEditorActivity) getActivity())
                 .obtainEditorSession(className, text != null ? text : ""));
+        projectFromDocument();
     }
 
     public EditorSession editorSession() {
