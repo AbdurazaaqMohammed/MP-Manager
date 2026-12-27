@@ -318,11 +318,7 @@ public class SearchFragment extends Fragment {
         List<DexEditorActivity.EditorTab> modifiedTabs = new ArrayList<>();
         DexEditorActivity activity = (DexEditorActivity) getActivity();
         if (activity != null) {
-            for (DexEditorActivity.EditorTab tab : activity.tabs) {
-                if (tab.isModified) {
-                    modifiedTabs.add(tab);
-                }
-            }
+            modifiedTabs.addAll(activity.businessDirtyTabs());
         }
 
         if (!modifiedTabs.isEmpty()) {
