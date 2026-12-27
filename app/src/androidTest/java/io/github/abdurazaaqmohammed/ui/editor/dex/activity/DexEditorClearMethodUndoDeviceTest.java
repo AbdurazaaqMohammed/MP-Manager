@@ -87,8 +87,12 @@ public class DexEditorClearMethodUndoDeviceTest {
         }, "Navigation lands on the restored method body");
     }
 
-    private String textOf(UnifiedEditorFragment fragment) throws Exception {
-        return support.editorText(fragment);
+    private String textOf(UnifiedEditorFragment fragment) {
+        try {
+            return support.editorText(fragment);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private SmaliMethodFieldListFragment openMethodList() throws Exception {

@@ -85,8 +85,12 @@ public class DexEditorUndoRedoDeviceTest {
         assertTrue("Redo available after undo", redoAvailable());
     }
 
-    private String textOf(UnifiedEditorFragment fragment) throws Exception {
-        return support.editorText(fragment);
+    private String textOf(UnifiedEditorFragment fragment) {
+        try {
+            return support.editorText(fragment);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private boolean undoAvailable() throws Exception {

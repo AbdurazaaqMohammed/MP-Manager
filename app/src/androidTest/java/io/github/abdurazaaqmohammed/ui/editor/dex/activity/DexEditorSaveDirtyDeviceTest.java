@@ -84,11 +84,15 @@ public class DexEditorSaveDirtyDeviceTest {
         support.pollUntil(() -> textOf(fragment).contains(INSERTED), "Edit visible in editor");
     }
 
-    private String textOf(UnifiedEditorFragment fragment) throws Exception {
-        return support.editorText(fragment);
+    private String textOf(UnifiedEditorFragment fragment) {
+        try {
+            return support.editorText(fragment);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
-    private boolean tabModified() throws Exception {
+    private boolean tabModified() {
         boolean[] value = {false};
         support.instrumentation.runOnMainSync(() -> {
             DexEditorActivity.EditorTab tab = support.activity.getTabForClassName("com/example/Foo");

@@ -61,8 +61,12 @@ public class DexEditorFontChangeDeviceTest {
         assertFalse("Undo removed the edit", edited.equals(textOf(fragment)));
     }
 
-    private String textOf(UnifiedEditorFragment fragment) throws Exception {
-        return support.editorText(fragment);
+    private String textOf(UnifiedEditorFragment fragment) {
+        try {
+            return support.editorText(fragment);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private boolean tabModified() throws Exception {
