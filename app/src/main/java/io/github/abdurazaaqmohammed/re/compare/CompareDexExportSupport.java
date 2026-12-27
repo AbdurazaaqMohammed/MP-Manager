@@ -1,74 +1,39 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort;
+import io.github.abdurazaaqmohammed.re.impl.compare.DexExportBridge;
 
-/** Pure Java helpers coordinating background cache export and atomic move for CompareDexActivity. */
+/** Helpers coordinating background cache export and atomic move for CompareDexActivity. */
 final class CompareDexExportSupport {
-
-    private static final int IO_BUFFER_SIZE = 131072;
-    private static final long STALE_CACHE_MAX_AGE_MS = 3600_000L;
 
     private CompareDexExportSupport() {}
 
+    private static DexExportPort exportPort() {
+        try {
+            return ServiceLocator.get().compareDexExport();
+        } catch (IllegalStateException notInitialized) {
+            // Pure JVM unit tests call these frozen helpers before App.onCreate binds ServiceLocator.
+            return new DexExportBridge();
+        }
+    }
+
     /** Moves {@code cacheFile} to {@code targetFile}, falling back to stream+delete across filesystems. */
     static void moveExportFile(File cacheFile, File targetFile) throws IOException {
-        if (cacheFile == null || targetFile == null) {
-            throw new IOException("Missing export path");
-        }
-        if (cacheFile.getAbsolutePath().equals(targetFile.getAbsolutePath())) return;
-        File parent = targetFile.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        if (!targetFile.exists() && cacheFile.renameTo(targetFile)) return;
-
-        File staging = new File(parent != null ? parent : cacheFile.getParentFile(),
-                "." + targetFile.getName() + "." + System.nanoTime() + ".tmp");
-        try (InputStream in = new BufferedInputStream(new FileInputStream(cacheFile), IO_BUFFER_SIZE);
-             OutputStream out = new BufferedOutputStream(new FileOutputStream(staging), IO_BUFFER_SIZE)) {
-            FileUtils.copyFile(in, out);
-            out.flush();
-        } catch (IOException e) {
-            deleteQuietly(staging);
-            throw e;
-        }
-        if (targetFile.exists() && !targetFile.delete()) {
-            deleteQuietly(staging);
-            throw new IOException("Cannot replace existing file: " + targetFile.getAbsolutePath());
-        }
-        if (!staging.renameTo(targetFile)) {
-            deleteQuietly(staging);
-            throw new IOException("Failed to finalize file: " + targetFile.getAbsolutePath());
-        }
-        deleteQuietly(cacheFile);
+        exportPort().moveExportFile(cacheFile, targetFile);
     }
 
     /** Deletes temporary export files older than one hour from {@code cacheDir}. */
     static void cleanupStaleExportCache(File cacheDir) {
-        if (cacheDir == null || !cacheDir.isDirectory()) return;
-        File[] children = cacheDir.listFiles();
-        if (children == null) return;
-        long cutoff = System.currentTimeMillis() - STALE_CACHE_MAX_AGE_MS;
-        for (File child : children) {
-            if (child.isFile() && child.lastModified() < cutoff) {
-                deleteQuietly(child);
-            }
-        }
+        exportPort().cleanupStaleExportCache(cacheDir);
     }
 
     /** Best-effort file deletion ignoring missing files. */
     static void deleteQuietly(File f) {
-        if (f != null && f.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
-        }
+        exportPort().deleteQuietly(f);
     }
 
     /** Thread-safe coordinator between background cache generation and Save-As picker confirmation. */
@@ -76,89 +41,52 @@ final class CompareDexExportSupport {
         enum Action {NONE, MOVE_TO_TARGET, SHOW_ERROR, CLEANUP_CACHE, WAIT_FOR_CACHE}
 
         final File cacheFile;
-        private boolean generationDone;
-        private boolean cancelled;
-        private boolean finalized;
-        private File chosenTarget;
-        private Throwable error;
-        private Runnable dismissWaitingUi;
+        private final io.github.abdurazaaqmohammed.domain.compare.dex.PendingSaveExport delegate;
 
         PendingSaveExport(File cacheFile) {
             this.cacheFile = cacheFile;
+            this.delegate = exportPort().newPendingSave(cacheFile);
         }
 
         synchronized boolean isCancelled() {
-            return cancelled;
+            return delegate.isCancelled();
         }
 
         synchronized Action onCacheGenerated(Throwable error) {
-            this.generationDone = true;
-            this.error = error;
-            if (cancelled) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            if (finalized || chosenTarget == null) return Action.NONE;
-            finalized = true;
-            return error != null ? Action.SHOW_ERROR : Action.MOVE_TO_TARGET;
+            return toAction(delegate.onCacheGenerated(error));
         }
 
         synchronized Action onTargetChosen(File target) {
-            if (cancelled) return Action.NONE;
-            this.chosenTarget = target;
-            if (!generationDone) return Action.WAIT_FOR_CACHE;
-            if (finalized) return Action.NONE;
-            finalized = true;
-            return error != null ? Action.SHOW_ERROR : Action.MOVE_TO_TARGET;
+            return toAction(delegate.onTargetChosen(target));
         }
 
         synchronized Action onUserCancelled() {
-            if (cancelled || chosenTarget != null || finalized) return Action.NONE;
-            cancelled = true;
-            if (generationDone) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            return Action.NONE;
+            return toAction(delegate.onUserCancelled());
         }
 
         synchronized Action onWaitingCancelled() {
-            if (cancelled || finalized) return Action.NONE;
-            cancelled = true;
-            dismissWaitingUi = null;
-            if (generationDone) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            return Action.NONE;
+            return toAction(delegate.onWaitingCancelled());
         }
 
         synchronized boolean attachWaitingDismiss(Runnable dismissCallback) {
-            if (generationDone || cancelled || finalized) return false;
-            this.dismissWaitingUi = dismissCallback;
-            return true;
+            return delegate.attachWaitingDismiss(dismissCallback);
         }
 
         void dismissWaiting() {
-            Runnable callback;
-            synchronized (this) {
-                callback = dismissWaitingUi;
-                dismissWaitingUi = null;
-            }
-            if (callback != null) {
-                try {
-                    callback.run();
-                } catch (Exception ignored) {
-                }
-            }
+            delegate.dismissWaiting();
         }
 
         synchronized File getChosenTarget() {
-            return chosenTarget;
+            return delegate.getChosenTarget();
         }
 
         synchronized Throwable getError() {
-            return error;
+            return delegate.getError();
+        }
+
+        private static Action toAction(
+                io.github.abdurazaaqmohammed.domain.compare.dex.PendingSaveExport.Action action) {
+            return Action.valueOf(action.name());
         }
     }
 }
