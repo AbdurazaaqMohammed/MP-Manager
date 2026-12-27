@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpInfoExpand;
 
 /**
  * Live-filter for the settings pages, shared by the tabbed and unified layouts.
@@ -72,6 +74,7 @@ public final class SettingsSearchController {
 
     private final List<Section> sections = new ArrayList<>();
     private final Map<View, Integer> hiddenBySearch = new LinkedHashMap<>();
+    private final List<MpFields.SettingsSection> expandedBySearch = new ArrayList<>();
     private final ViewGroup.OnHierarchyChangeListener hierarchyListener =
             new ViewGroup.OnHierarchyChangeListener() {
                 @Override
@@ -191,6 +194,17 @@ public final class SettingsSearchController {
     }
 
     private int filterCard(MaterialCardView card, String sectionTitle, String query) {
+        Object tag = card.getTag(R.id.mp_settings_section_holder);
+        if (tag instanceof MpFields.SettingsSection section) {
+            String context = sectionTitle + " " + section.titleView.getText();
+            if (!section.isExpanded()) {
+                section.setExpanded(true);
+                if (!expandedBySearch.contains(section)) expandedBySearch.add(section);
+            }
+            int matches = processContainer(section.contentGroup, context, query, true);
+            if (matches == 0) hideView(card);
+            return matches;
+        }
         View content = card.getChildCount() > 0 ? card.getChildAt(0) : null;
         String context = sectionTitle + " " + firstVisibleText(card);
         if (!(content instanceof ViewGroup group) || countInteractives(group) == 0) {
@@ -356,6 +370,10 @@ public final class SettingsSearchController {
             e.getKey().setVisibility(e.getValue());
         }
         hiddenBySearch.clear();
+        for (MpFields.SettingsSection section : expandedBySearch) {
+            section.setExpanded(false);
+        }
+        expandedBySearch.clear();
     }
 
     private static String firstVisibleText(View root) {
@@ -393,6 +411,10 @@ public final class SettingsSearchController {
             }
             // Skip Material's internal end/start icon labels ("Show dropdown menu", ...).
             return;
+        }
+        if (v instanceof MpInfoExpand info) {
+            CharSequence infoText = info.bodyView().getText();
+            if (!TextUtils.isEmpty(infoText)) sb.append(' ').append(infoText);
         }
         if (v instanceof TextView tv) {
             CharSequence text = tv.getText();

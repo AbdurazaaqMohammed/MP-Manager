@@ -24,8 +24,7 @@
         <!-- Dead man protection section. Fold state: settings_fold_root bit 1. -->
         <include
             android:id="@+id/cardDeadManProtection"
-            layout="@layout/view_settings_section"
-            android:layout_marginTop="@dimen/mp_space_sm" />
+            layout="@layout/view_settings_section" />
 
     </LinearLayout>
 </ScrollView>

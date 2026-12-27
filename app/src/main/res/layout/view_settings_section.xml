@@ -19,11 +19,15 @@
             android:id="@+id/mp_section_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/mp_list_row_compact_height"
+            android:minHeight="@dimen/mp_list_row_min_height"
             android:gravity="center_vertical"
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_md_sm"
+            android:paddingBottom="@dimen/mp_space_md_sm"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:background="?attr/selectableItemBackground">
 
             <TextView
                 android:id="@+id/mp_section_title"
@@ -43,11 +47,21 @@
                 app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
+        <View
+            android:id="@+id/mp_section_divider"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/mp_stroke_thin"
+            android:alpha="0.45"
+            android:background="?attr/colorOutlineVariant"
+            android:visibility="visible" />
+
         <LinearLayout
             android:id="@+id/mp_section_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:paddingTop="@dimen/mp_space_xs"
+            android:paddingBottom="@dimen/mp_space_sm"
             android:visibility="visible" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

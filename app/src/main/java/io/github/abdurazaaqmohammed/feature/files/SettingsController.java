@@ -61,6 +61,7 @@ import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
 
 import android.app.Activity;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -185,8 +186,12 @@ public class SettingsController {
     private void updateInstalledThemeButton(TextView valueView, ThemePacks.Snapshot pack) {
         // The row title carries the base label. The body shows only an
         // active theme pack name.
-        valueView.setText(pack == null ? ""
-                : activity.getString(R.string.installed_theme_current, pack.name));
+        CharSequence text = pack == null ? ""
+                : activity.getString(R.string.installed_theme_current, pack.name);
+        valueView.setText(text);
+        if (valueView.getParent() instanceof View host) {
+            host.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        }
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
@@ -531,14 +536,18 @@ public class SettingsController {
                                    int selected, MpFields.ValueListener<Integer> onPick) {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setSingleChoiceItems(options, current[0], (dialog, which) -> {
-                    current[0] = which;
-                    onPick.onChanged(which);
-                    row.valueView.setText(options[which]);
-                    dialog.dismiss();
-                })
-                .show());
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(row.title.getText())
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.onChanged(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /**
@@ -547,20 +556,34 @@ public class SettingsController {
      * dropdown had.
      */
     private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
-        EditText input = new EditText(activity);
-        input.setSingleLine(true);
-        input.setText(appPrefs().datePattern());
-        AppFont.applyTo(input);
-        BaseDialog.builder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padH = UiButtons.dimen(dialogContext, R.dimen.mp_space_lg);
+        int padT = UiButtons.dimen(dialogContext, R.dimen.mp_space_sm);
+        container.setPaddingRelative(padH, padT, padH, 0);
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.date_format), "yyyy-MM-dd HH:mm", false);
+        TextInputEditText input = (TextInputEditText) field.getEditText();
+        if (input != null) {
+            input.setSingleLine(true);
+            input.setText(appPrefs().datePattern());
+        }
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.date_format)
-                .setView(input)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    saveDateFormat(input.getText() != null ? input.getText().toString() : "");
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    String value = input != null && input.getText() != null
+                            ? input.getText().toString() : "";
+                    saveDateFormat(value);
                     dateRow.valueView.setText(appPrefs().datePattern());
                     onSaved.run();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(dialog);
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
@@ -868,18 +891,24 @@ public class SettingsController {
                                Consumer<Integer> onPick) {
         if (content == null || root.findViewById(rowId) != null) return;
         View r = LayoutInflater.from(activity).inflate(R.layout.view_settings_row_select, content, false);
-                content.addView(r);
+        content.addView(r);
         MpFields.SettingsSelectRow row = MpFields.attachSelectRow(r, activity.getString(titleRes));
         r.setId(rowId);
         row.iconView.setImageResource(iconRes);
-        row.valueView.setText(options[selectedIndex]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setTitle(titleRes)
-                .setItems(options, (dialog, which) -> {
-                    onPick.accept(which);
-                    row.valueView.setText(options[which]);
-                })
-                .show());
+        int[] current = {selectedIndex >= 0 && selectedIndex < options.length ? selectedIndex : 0};
+        row.valueView.setText(options[current[0]]);
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(titleRes)
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.accept(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /** Reparenting an inflated view requires leaving its XML parent first. */
@@ -901,7 +930,7 @@ public class SettingsController {
     private static final int[] OTHER_SECTION_TITLES = {
             R.string.bottom_bar_buttons_title, R.string.selection_bar_buttons_title,
             R.string.update, R.string.packs_settings_title, R.string.backup_restore_settings,
-            R.string.so_editor_settings_title, R.string.other};
+            R.string.so_editor_settings_title, R.string.settings_storage_about};
 
     /**
      * Attaches the seven collapsible Other page sections and moves each
@@ -1414,6 +1443,9 @@ public class SettingsController {
         LinearLayout top = new LinearLayout(activity);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int rowPadV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        top.setPaddingRelative(padH, rowPadV, padH, rowPadV);
 
         LinearLayout textCol = new LinearLayout(activity);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1423,6 +1455,8 @@ public class SettingsController {
         TextView name = new TextView(activity);
         name.setText(row.name);
         name.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
+        name.setTextColor(MaterialColors.getColor(name,
+                com.google.android.material.R.attr.colorOnSurface, 0));
         AppFont.applyTo(name);
         textCol.addView(name);
 
@@ -1442,6 +1476,8 @@ public class SettingsController {
         }
         status.setText(statusText);
         status.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
+        status.setTextColor(MaterialColors.getColor(status,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
         AppFont.applyTo(status);
         textCol.addView(status);
 
@@ -1629,45 +1665,22 @@ public class SettingsController {
         if (!(rootView instanceof ViewGroup container)) return;
         View existingCard = root.findViewById(R.id.sectionPluginsCard);
         if (existingCard != null) container.removeView(existingCard);
-        int pad = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_card_padding);
-        int spaceSm = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_space_sm);
-        int spaceXs = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_space_xs);
-        int radiusLg = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_radius_lg);
-        int surfaceColor = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorSurfaceContainer, 0);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int spaceSm = UiButtons.dimen(activity, R.dimen.mp_space_sm);
+        int spaceXs = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        int minTarget = UiButtons.dimen(activity, R.dimen.mp_touch_target);
         int onSurfaceColor = MaterialColors.getColor(
                 activity, com.google.android.material.R.attr.colorOnSurface, 0);
         int onSurfaceVariantColor = MaterialColors.getColor(
                 activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
-        int primaryColor = MaterialColors.getColor(
-                activity, androidx.appcompat.R.attr.colorPrimary, onSurfaceColor);
 
-        MaterialCardView card = new MaterialCardView(activity);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = spaceSm;
-        cardParams.bottomMargin = spaceSm;
-        card.setLayoutParams(cardParams);
-        card.setRadius(radiusLg);
-        card.setCardBackgroundColor(surfaceColor);
-        card.setStrokeWidth(0);
-        card.setCardElevation(0);
-
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad, pad, pad);
-        card.addView(box);
-
-        TextView header = new TextView(activity);
-        header.setText(activity.getString(R.string.plugins_section));
-        header.setTextAppearance(R.style.TextAppearance_MPManager_SectionHeader);
-        header.setTextColor(primaryColor);
-        AppFont.applyTo(header);
-        box.addView(header);
+        View card = LayoutInflater.from(activity)
+                .inflate(R.layout.view_settings_section, container, false);
+        MpFields.SettingsSection section = MpFields.attachSection(
+                card, activity.getString(R.string.plugins_section));
+        card.setId(R.id.sectionPluginsCard);
+        section.titleView.setTag("subsection_header");
+        LinearLayout box = section.contentGroup;
 
         if (toggles != null) {
             for (SettingToggle toggle : toggles) {
@@ -1675,18 +1688,18 @@ public class SettingsController {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rowParams.topMargin = spaceSm;
-                row.setLayoutParams(rowParams);
+                row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
+                row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
 
                 LinearLayout texts = new LinearLayout(activity);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                textsParams.setMarginEnd(spaceSm);
                 texts.setLayoutParams(textsParams);
+                String toggleTitle = toggle.title() == null ? toggle.id() : toggle.title();
                 TextView title = new TextView(activity);
-                title.setText(toggle.title() == null ? toggle.id() : toggle.title());
+                title.setText(toggleTitle);
                 title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
                 title.setTextColor(onSurfaceColor);
                 AppFont.applyTo(title);
@@ -1702,11 +1715,23 @@ public class SettingsController {
                 row.addView(texts);
 
                 MaterialSwitch sw = new MaterialSwitch(activity);
+                sw.setMinimumWidth(minTarget);
+                sw.setMinimumHeight(minTarget);
+                sw.setContentDescription(toggleTitle);
                 sw.setChecked(settings.getBoolean(toggle.key(), toggle.defaultValue()));
                 final String key = toggle.key();
                 sw.setOnCheckedChangeListener((buttonView, isChecked) ->
                         settings.putBoolean(key, isChecked));
                 row.addView(sw);
+                android.util.TypedValue ripple = new android.util.TypedValue();
+                if (activity.getTheme().resolveAttribute(
+                        androidx.appcompat.R.attr.selectableItemBackground, ripple, true)
+                        && ripple.resourceId != 0) {
+                    row.setBackgroundResource(ripple.resourceId);
+                }
+                row.setOnClickListener(v -> {
+                    if (sw.isEnabled()) sw.toggle();
+                });
                 box.addView(row);
             }
         }
@@ -1719,22 +1744,23 @@ public class SettingsController {
                     summary.setText(action.title() + "\n" + action.summary());
                     summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
                     summary.setTextColor(onSurfaceVariantColor);
+                    summary.setPaddingRelative(padH, spaceSm, padH, 0);
                     AppFont.applyTo(summary);
-                    LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    sp.topMargin = spaceSm;
-                    summary.setLayoutParams(sp);
                     box.addView(summary);
                 }
-                MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                MaterialButton btn = UiButtons.create(
                         activity,
                         action.buttonText() == null || action.buttonText().isEmpty()
                                 ? (action.title() == null ? action.id() : action.title())
                                 : action.buttonText(),
-                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
+                        UiButtons.Variant.TONAL);
+                AppFont.applyTo(btn);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bp.setMarginStart(padH);
+                bp.setMarginEnd(padH);
                 bp.topMargin = spaceXs;
+                bp.bottomMargin = spaceXs;
                 btn.setLayoutParams(bp);
                 btn.setOnClickListener(v -> {
                     try {
@@ -1757,10 +1783,8 @@ public class SettingsController {
                     LinearLayout row = new LinearLayout(activity);
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setGravity(Gravity.CENTER_VERTICAL);
-                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rowParams.topMargin = spaceSm;
-                    row.setLayoutParams(rowParams);
+                    row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
+                    row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
                     TextView title = new TextView(activity);
                     title.setText(tl);
                     title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
@@ -1768,22 +1792,30 @@ public class SettingsController {
                     AppFont.applyTo(title);
                     LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    titleParams.setMarginEnd(spaceSm);
                     title.setLayoutParams(titleParams);
                     row.addView(title);
                     MaterialSwitch sw = new MaterialSwitch(activity);
+                    sw.setMinimumWidth(minTarget);
+                    sw.setMinimumHeight(minTarget);
+                    sw.setContentDescription(tl);
                     sw.setChecked(settings.getBoolean(key, false));
                     sw.setOnCheckedChangeListener((buttonView, isChecked) ->
                             settings.putBoolean(key, isChecked));
                     row.addView(sw);
                     box.addView(row);
                 }
-                MaterialButton setup = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                MaterialButton setup = UiButtons.create(
                         activity,
                         isAction ? tl : activity.getString(R.string.setup),
-                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
+                        UiButtons.Variant.TONAL);
+                AppFont.applyTo(setup);
                 LinearLayout.LayoutParams setupParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                setupParams.setMarginStart(padH);
+                setupParams.setMarginEnd(padH);
                 setupParams.topMargin = spaceXs;
+                setupParams.bottomMargin = spaceXs;
                 setup.setLayoutParams(setupParams);
                 setup.setOnClickListener(v -> openExternalSetting(e, key, isAction, settings));
                 box.addView(setup);
@@ -1792,7 +1824,6 @@ public class SettingsController {
         }
 
         container.addView(card);
-        card.setId(R.id.sectionPluginsCard);
     }
 
     /** Opens an external setting config screen after consent; persists booleans. */
@@ -1844,18 +1875,22 @@ public class SettingsController {
             options[langLabels.length] = activity.getString(R.string.language_pack_import);
             int[] currentIndex = {selected >= 0 ? selected : 0};
             languageRow.valueView.setText(langLabels[currentIndex[0]]);
-            languageRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                    .setItems(options, (dialog, which) -> {
-                        if (which == langLabels.length) {
-                            pickLanguagePack(root);
-                        } else {
-                            currentIndex[0] = which;
-                            languageRow.valueView.setText(langLabels[which]);
-                            handleLanguageTagChoice(langTags[which]);
-                        }
-                        dialog.dismiss();
-                    })
-                    .show());
+            languageRow.root.setOnClickListener(v -> {
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(languageRow.title.getText())
+                        .setSingleChoiceItems(options, currentIndex[0], (d, which) -> {
+                            if (which == langLabels.length) {
+                                pickLanguagePack(root);
+                            } else {
+                                currentIndex[0] = which;
+                                languageRow.valueView.setText(langLabels[which]);
+                                handleLanguageTagChoice(langTags[which]);
+                            }
+                            d.dismiss();
+                        })
+                        .show();
+                applyChrome(dialog);
+            });
         }
         updateImportedPackControls(root);
         View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
@@ -2195,7 +2230,8 @@ public class SettingsController {
                     if (trackW > 0) {
                         float frac = defaultSizeProgress / (float) Math.max(1, sizeSeek.getMax());
                         float x = sizeSeek.getPaddingStart() + trackW * frac - sizeTick.getWidth() / 2f;
-                        sizeTick.setTranslationX(x);
+                        boolean isRtl = sizeSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        sizeTick.setTranslationX(isRtl ? -x : x);
                     }
                 });
             }
@@ -2205,7 +2241,8 @@ public class SettingsController {
                     if (trackW > 0) {
                         float frac = defaultLinesProgress / (float) Math.max(1, linesSeek.getMax());
                         float x = linesSeek.getPaddingStart() + trackW * frac - linesTick.getWidth() / 2f;
-                        linesTick.setTranslationX(x);
+                        boolean isRtl = linesSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        linesTick.setTranslationX(isRtl ? -x : x);
                     }
                 });
             }
@@ -2376,18 +2413,30 @@ public class SettingsController {
             dateRow.valueView.setText(appPrefs().datePattern());
             CharSequence[] options = Arrays.copyOf(presets, presets.length + 1);
             options[presets.length] = activity.getString(R.string.custom);
-            dateRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                    .setItems(options, (dialog, which) -> {
-                        if (which == presets.length) {
-                            showDatePatternDialog(dateRow, updatePreview);
-                        } else {
-                            saveDateFormat(presets[which]);
-                            dateRow.valueView.setText(appPrefs().datePattern());
-                            updatePreview.run();
-                        }
-                        dialog.dismiss();
-                    })
-                    .show());
+            dateRow.root.setOnClickListener(v -> {
+                String currentPattern = appPrefs().datePattern();
+                int checked = presets.length;
+                for (int i = 0; i < presets.length; i++) {
+                    if (presets[i].equals(currentPattern)) {
+                        checked = i;
+                        break;
+                    }
+                }
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(dateRow.title.getText())
+                        .setSingleChoiceItems(options, checked, (d, which) -> {
+                            if (which == presets.length) {
+                                showDatePatternDialog(dateRow, updatePreview);
+                            } else {
+                                saveDateFormat(presets[which]);
+                                dateRow.valueView.setText(appPrefs().datePattern());
+                                updatePreview.run();
+                            }
+                            d.dismiss();
+                        })
+                        .show();
+                applyChrome(dialog);
+            });
         }
         updatePreview.run();
     }
@@ -2455,8 +2504,11 @@ public class SettingsController {
                 CharSequence[] options = new CharSequence[labels.size() + 1];
                 for (int i = 0; i < labels.size(); i++) options[i] = labels.get(i);
                 options[labels.size()] = activity.getString(R.string.font_pick);
-                BaseDialog.builder(activity)
-                        .setItems(options, (dialog, which) -> {
+                String currentFont = settings.appFont();
+                int checked = values.indexOf(currentFont);
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(fontRow.title.getText())
+                        .setSingleChoiceItems(options, checked >= 0 ? checked : 0, (d, which) -> {
                             if (which == labels.size()) {
                                 pickCustomFont(settings);
                             } else if (which >= 0 && which < values.size()) {
@@ -2464,9 +2516,10 @@ public class SettingsController {
                                 AppFont.invalidate();
                                 activity.recreate();
                             }
-                            dialog.dismiss();
+                            d.dismiss();
                         })
                         .show();
+                applyChrome(dialog);
             });
         }
 
@@ -2601,9 +2654,15 @@ public class SettingsController {
      * id. The tail holds the label, so the button keeps no own text.
      */
     private MaterialButton mpButton(MpFields.SettingsRow row, int buttonId, int labelRes) {
-        MaterialButton button = UiButtons.create(activity, labelRes, UiButtons.Variant.TONAL);
+        return mpButton(row, buttonId, labelRes, labelRes);
+    }
+
+    private MaterialButton mpButton(MpFields.SettingsRow row, int buttonId,
+                                    int buttonTextRes, int contentDescRes) {
+        MaterialButton button = UiButtons.create(activity, buttonTextRes, UiButtons.Variant.TONAL);
         button.setId(buttonId);
-        button.setContentDescription(activity.getString(labelRes));
+        button.setContentDescription(activity.getString(contentDescRes));
+        AppFont.applyTo(button);
         row.tailGroup.addView(button);
         return button;
     }
@@ -2649,7 +2708,7 @@ public class SettingsController {
         ViewGroup infoLayout = (ViewGroup) info.bodyView().getParent();
         infoLayout.removeView(info.bodyView());
         row.bodyContainer.addView(info.bodyView());
-        row.bodyContainer.setVisibility(View.VISIBLE);
+        row.bodyContainer.setVisibility(View.GONE);
         row.tailGroup.addView(info, 0);
         row.tailGroup.addView(mpTailGap(row.root.getContext()), 1);
     }
@@ -2676,11 +2735,11 @@ public class SettingsController {
         row.bodyContainer.setVisibility(View.VISIBLE);
     }
 
-    /** 8dp spacer between the info toggle and the switch in a tail. */
+    /** 2dp spacer between the info toggle hit box and the switch in a tail. */
     private View mpTailGap(Context context) {
         Space gap = new Space(context);
         gap.setLayoutParams(new LinearLayout.LayoutParams(
-                UiButtons.dimen(context, R.dimen.mp_space_sm), 0));
+                UiButtons.dimen(context, R.dimen.mp_space_xxs), 0));
         return gap;
     }
 
@@ -2784,15 +2843,20 @@ public class SettingsController {
      */
     private void wireSingleSelect(MpFields.SettingsSelectRow row, CharSequence[] options,
                                   int selected, MpFields.ValueListener<Integer> onPick) {
-        int safe = selected >= 0 && selected < options.length ? selected : 0;
-        row.valueView.setText(options[safe]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setSingleChoiceItems(options, safe, (dialog, which) -> {
-                    onPick.onChanged(which);
-                    row.valueView.setText(options[which]);
-                    dialog.dismiss();
-                })
-                .show());
+        int[] current = {selected >= 0 && selected < options.length ? selected : 0};
+        row.valueView.setText(options[current[0]]);
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(row.title.getText())
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.onChanged(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /** Fold bitset for the root page sections: bit set = folded. */
@@ -2869,6 +2933,9 @@ public class SettingsController {
     private TextView rootStatusLine(ViewGroup parent, int id) {
         TextView status = new TextView(activity);
         status.setId(id);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int padV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        status.setPaddingRelative(padH, padV, padH, padV);
         androidx.core.widget.TextViewCompat.setTextAppearance(
                 status, R.style.TextAppearance_MPManager_BodySmall);
         status.setTextColor(MaterialColors.getColor(status,
@@ -2984,10 +3051,22 @@ public class SettingsController {
         int[] rootLoc = new int[2];
         tv.getLocationOnScreen(tvLoc);
         root.getLocationOnScreen(rootLoc);
-        int textStart = tv.getTotalPaddingLeft();
-        int popupLeft = tvLoc[0] + textStart;
-        int popupRight = rootLoc[0] + root.getWidth();
-        tv.setDropDownHorizontalOffset(textStart);
+        boolean isRtl = tv.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int popupLeft;
+        int popupRight;
+        int offset;
+        if (isRtl) {
+            int textEndPad = tv.getTotalPaddingRight();
+            popupLeft = rootLoc[0];
+            popupRight = tvLoc[0] + tv.getWidth() - textEndPad;
+            offset = -textEndPad;
+        } else {
+            int textStart = tv.getTotalPaddingLeft();
+            popupLeft = tvLoc[0] + textStart;
+            popupRight = rootLoc[0] + root.getWidth();
+            offset = textStart;
+        }
+        tv.setDropDownHorizontalOffset(offset);
         tv.setDropDownWidth(Math.max(0, popupRight - popupLeft));
     }
 
@@ -3214,18 +3293,27 @@ public class SettingsController {
         MaterialButton grantShizukuBtn = mpButton(
                 inflateRootRow(groupShizukuChannel, R.id.grantShizukuRow,
                         R.string.grant_shizuku, R.drawable.ic_shell),
-                R.id.grantShizukuBtn, R.string.grant_shizuku);
+                R.id.grantShizukuBtn, R.string.grant, R.string.grant_shizuku);
         MpFields.SettingsRow grantDhizukuRow = inflateRootRow(groupDhizukuChannel,
                 R.id.grantDhizukuRow, R.string.grant_dhizuku, R.drawable.ic_shield_24);
         MaterialButton grantDhizukuBtn = mpButton(grantDhizukuRow,
-                R.id.grantDhizukuBtn, R.string.grant_dhizuku);
+                R.id.grantDhizukuBtn, R.string.grant, R.string.grant_dhizuku);
         // Static hint under the grant row; visible whenever the channel is on.
         mpStaticBody(grantDhizukuRow, R.string.dhizuku_channel_hint, R.id.dhizukuHintTv);
         TextInputLayout suCommandLayout = MpFields.outlinedText(activity,
                 activity.getString(R.string.su_command), null, false);
         TextInputEditText suCommandEt = (TextInputEditText) suCommandLayout.getEditText();
         suCommandEt.setId(R.id.suCommandEt);
-        groupRootChannel.addView(suCommandLayout);
+        LinearLayout.LayoutParams suLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int fieldH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int fieldTop = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        int fieldBottom = UiButtons.dimen(activity, R.dimen.mp_space_sm);
+        suLp.setMarginStart(fieldH);
+        suLp.setMarginEnd(fieldH);
+        suLp.topMargin = fieldTop;
+        suLp.bottomMargin = fieldBottom;
+        groupRootChannel.addView(suCommandLayout, suLp);
         MaterialSwitch silentInstallToggle = mpSwitch(
                 inflateRootRow(groupRootChannel, R.id.silentInstallRow,
                         R.string.root_install, R.drawable.apk_document_24px),
@@ -3242,7 +3330,13 @@ public class SettingsController {
         TextInputEditText installerCustomPkgEt =
                 (TextInputEditText) installerCustomPkgLayout.getEditText();
         installerCustomPkgEt.setId(R.id.installerCustomPkgEt);
-        groupInstall.addView(installerCustomPkgLayout);
+        LinearLayout.LayoutParams pkgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pkgLp.setMarginStart(fieldH);
+        pkgLp.setMarginEnd(fieldH);
+        pkgLp.topMargin = fieldTop;
+        pkgLp.bottomMargin = fieldBottom;
+        groupInstall.addView(installerCustomPkgLayout, pkgLp);
         MaterialSwitch rootFileOpsToggle = mpSwitch(
                 inflateRootRow(groupRootChannel, R.id.rootFileOpsRow,
                         R.string.root_file_operations, R.drawable.folder_24px),
@@ -3258,7 +3352,7 @@ public class SettingsController {
         MpFields.SettingsRow rebootMenuRow = inflateRootRow(groupRootChannel, R.id.rebootMenuRow,
                 R.string.reboot_options, R.drawable.baseline_refresh_24);
         MaterialButton rebootMenuBtn = mpButton(rebootMenuRow,
-                R.id.rebootMenuBtn, R.string.reboot_options);
+                R.id.rebootMenuBtn, R.string.settings_action_open, R.string.reboot_options);
         suCommandEt.setText(settings.suCommand());
         // The listener feedback guard is the suppressChannelListeners field
         // (shared with revertChannel).
@@ -3334,7 +3428,8 @@ public class SettingsController {
             @Override public void afterTextChanged(Editable s) {
                 String v = s == null ? "" : s.toString().trim();
                 if (!v.isEmpty() && !PackageGuards.isPackageNameValid(v)) {
-                    installerCustomPkgEt.setError("Invalid package name");
+                    installerCustomPkgEt.setError(
+                            activity.getString(R.string.installer_invalid_package));
                     return;
                 }
                 settings.setInstallerCustomPackage(v);
@@ -3476,9 +3571,7 @@ public class SettingsController {
                 else if (!running) shizukuStatusTv.setText(labelUnavailable);
                 else shizukuStatusTv.setText(shizukuReady
                         ? activity.getString(R.string.shizuku_ready)
-                        : activity.getString(R.string.dhizuku_pending).length() > 0
-                            ? activity.getString(R.string.shizuku_running_no_perm)
-                            : labelUnavailable);
+                        : activity.getString(R.string.shizuku_running_no_perm));
             }
         };
 
@@ -3628,6 +3721,9 @@ public class SettingsController {
                 UiButtons.dimen(activity, R.dimen.mp_space_sm);
         TextView statusTv = new TextView(activity);
         statusTv.setId(R.id.deadManStatusTv);
+        int statusPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int statusPadV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        statusTv.setPaddingRelative(statusPadH, statusPadV, statusPadH, statusPadV);
         androidx.core.widget.TextViewCompat.setTextAppearance(
                 statusTv, R.style.TextAppearance_MPManager_LabelMedium);
         AppFont.applyTo(statusTv);
@@ -3646,7 +3742,7 @@ public class SettingsController {
         MaterialButton rulesBtn = mpButton(
                 newRow(deadManSection, R.id.deadManRulesRow,
                         R.string.dead_man_rules_button, R.drawable.ic_shield_24),
-                R.id.deadManRulesBtn, R.string.dead_man_rules_button);
+                R.id.deadManRulesBtn, R.string.view, R.string.dead_man_rules_button);
         if (guardToggle == null) return;
 
         Runnable refreshStatus = () -> {
@@ -3779,7 +3875,7 @@ public class SettingsController {
             if (suCommandEt == null) return;
             String cmd = suCommandEt.getText() != null ? suCommandEt.getText().toString().trim() : "";
             if (!cmd.isEmpty() && !cmd.matches("^[A-Za-z0-9_./-]+$")) {
-                MpFeedback.show(activity, "Invalid su command, keeping previous", null);
+                MpFeedback.show(activity, activity.getString(R.string.invalid_su_command_kept), null);
                 return;
             }
             appPrefs().setSuCommand(cmd);
@@ -3879,9 +3975,11 @@ public class SettingsController {
                                 case 2: PrivilegeManager.Root.reboot(activity, "bootloader"); break;
                                 case 3: PrivilegeManager.Root.reboot(activity, "-p"); break;
                             }
-                            MpFeedback.show(activity, "Rebooting...", null);
+                            MpFeedback.show(activity, activity.getString(R.string.rebooting), null);
                         } catch (Exception e) {
-                            MpFeedback.show(activity, "Reboot failed: " + e.getMessage(), null);
+                            MpFeedback.show(activity,
+                                    activity.getString(R.string.reboot_failed_fmt, String.valueOf(e.getMessage())),
+                                    null);
                         }
                     };
                     if (DeadManProtectionManager.isEnabled(activity)) {

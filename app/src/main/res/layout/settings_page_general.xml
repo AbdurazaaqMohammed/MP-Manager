@@ -35,8 +35,10 @@
             android:id="@+id/themeToggleGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="@dimen/mp_space_md_sm"
-            android:paddingBottom="@dimen/mp_space_md_sm"
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_sm"
+            android:paddingBottom="@dimen/mp_space_sm"
             app:singleSelection="true"
             app:selectionRequired="true">
 
@@ -93,8 +95,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="@dimen/mp_space_md_sm"
-            android:paddingBottom="@dimen/mp_space_md_sm">
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_sm"
+            android:paddingBottom="@dimen/mp_space_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -103,9 +107,10 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="@dimen/mp_icon_md"
-                    android:layout_height="@dimen/mp_icon_md"
-                    android:layout_marginEnd="@dimen/mp_space_md"
+                    android:layout_width="@dimen/mp_row_icon_column"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
+                    android:scaleType="centerInside"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_size_select"
                     app:tint="?attr/colorOnSurfaceVariant" />
@@ -170,8 +175,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="@dimen/mp_space_md_sm"
-            android:paddingBottom="@dimen/mp_space_md_sm">
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_sm"
+            android:paddingBottom="@dimen/mp_space_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -180,9 +187,10 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="@dimen/mp_icon_md"
-                    android:layout_height="@dimen/mp_icon_md"
-                    android:layout_marginEnd="@dimen/mp_space_md"
+                    android:layout_width="@dimen/mp_row_icon_column"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
+                    android:scaleType="centerInside"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_palette_wand"
                     app:tint="?attr/colorOnSurfaceVariant" />
@@ -236,8 +244,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="@dimen/mp_space_md_sm"
-            android:paddingBottom="@dimen/mp_space_md_sm">
+            android:paddingStart="@dimen/mp_space_md"
+            android:paddingEnd="@dimen/mp_space_md"
+            android:paddingTop="@dimen/mp_space_sm"
+            android:paddingBottom="@dimen/mp_space_sm">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -246,9 +256,10 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="@dimen/mp_icon_md"
-                    android:layout_height="@dimen/mp_icon_md"
-                    android:layout_marginEnd="@dimen/mp_space_md"
+                    android:layout_width="@dimen/mp_row_icon_column"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mp_space_sm"
+                    android:scaleType="centerInside"
                     android:importantForAccessibility="no"
                     android:src="@drawable/baseline_text_snippet_24"
                     app:tint="?attr/colorOnSurfaceVariant" />
@@ -315,6 +326,8 @@
             style="@style/Widget.MPManager.Button.Text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/mp_space_md"
+            android:layout_marginEnd="@dimen/mp_space_md"
             android:minHeight="@dimen/mp_touch_target"
             android:text="@string/language_pack_remove_imported" />
 

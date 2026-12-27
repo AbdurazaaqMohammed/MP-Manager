@@ -9,15 +9,18 @@
     android:gravity="center_vertical"
     android:minHeight="56dp"
     android:orientation="horizontal"
-    android:paddingVertical="4dp"
-    android:paddingHorizontal="4dp">
+    android:paddingVertical="@dimen/mp_space_xs"
+    android:paddingStart="@dimen/mp_space_md"
+    android:paddingEnd="@dimen/mp_space_sm">
 
     <ImageView
         android:id="@+id/bottomBarButtonIcon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginEnd="14dp"
-        app:tint="?attr/colorPrimary" />
+        android:layout_width="@dimen/mp_row_icon_column"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/mp_space_sm"
+        android:scaleType="centerInside"
+        android:importantForAccessibility="no"
+        app:tint="?attr/colorOnSurfaceVariant" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -31,19 +34,18 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodyLarge"
+            android:textColor="?attr/colorOnSurface" />
 
         <TextView
             android:id="@+id/bottomBarButtonSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/mp_space_xxs"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="13sp" />
+            android:textAppearance="@style/TextAppearance.MPManager.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <ImageButton
