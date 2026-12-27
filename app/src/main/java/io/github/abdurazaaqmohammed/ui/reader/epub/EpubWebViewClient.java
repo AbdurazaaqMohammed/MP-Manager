@@ -14,7 +14,7 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
+import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
 
 /** API 23 navigation and resource callbacks share the same private-session boundary. */
 public final class EpubWebViewClient extends WebViewClient {
@@ -22,10 +22,10 @@ public final class EpubWebViewClient extends WebViewClient {
         void open(int index, String fragment);
     }
 
-    private final Supplier<EpubBook> session;
+    private final Supplier<EpubBookPort> session;
     private final Navigation navigation;
 
-    public EpubWebViewClient(Supplier<EpubBook> session, Navigation navigation) {
+    public EpubWebViewClient(Supplier<EpubBookPort> session, Navigation navigation) {
         this.session = session;
         this.navigation = navigation;
     }
@@ -42,7 +42,7 @@ public final class EpubWebViewClient extends WebViewClient {
     }
 
     private boolean navigate(String url) {
-        EpubBook book = session.get();
+        EpubBookPort book = session.get();
         if (book != null) {
             File target = book.resolveResource(url);
             int index = book.chapterIndex(target);
@@ -60,7 +60,7 @@ public final class EpubWebViewClient extends WebViewClient {
     }
 
     private WebResourceResponse resource(String url) {
-        EpubBook book = session.get();
+        EpubBookPort book = session.get();
         File file = book == null ? null : book.resolveResource(url);
         if (file == null) return blocked();
         try {

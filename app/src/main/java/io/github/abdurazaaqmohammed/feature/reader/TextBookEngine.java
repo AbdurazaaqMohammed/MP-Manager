@@ -104,6 +104,7 @@ public final class TextBookEngine implements ReaderEngine {
         ReaderStore.deleteTree(sessionDir);
     }
 
+    @Override
     public File sessionDir() {
         return sessionDir;
     }

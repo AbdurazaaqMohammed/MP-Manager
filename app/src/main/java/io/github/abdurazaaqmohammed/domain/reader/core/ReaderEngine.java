@@ -83,6 +83,16 @@ public interface ReaderEngine extends AutoCloseable {
     default void setPageTexts(String[] texts) {
     }
 
+    /** Session directory for reflowable engines (null when not applicable). */
+    default File sessionDir() {
+        return null;
+    }
+
+    /** Open EPUB book handle exposed through domain port (null when not an EPUB engine). */
+    default io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort bookPort() {
+        return null;
+    }
+
     /** Whether PDF text layer is available for text search; false by default. */
     default boolean hasPageTexts() {
         return false;
