@@ -10,7 +10,6 @@ import android.view.WindowManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
@@ -31,7 +30,7 @@ public final class ReaderThemeController {
     }
 
     void cycleTheme() {
-        ReaderSettings.ThemeMode[] modes = ReaderSettings.ThemeMode.values();
+        io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.ThemeMode[] modes = io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.ThemeMode.values();
         int next = (session.settings.themeMode().ordinal() + 1) % modes.length;
         session.settings.setThemeMode(modes[next]);
         applyTheme(true);
@@ -41,16 +40,16 @@ public final class ReaderThemeController {
         host.feedback(host.getString(labels[next]));
     }
 
-    ReaderSettings.Palette themePalette() {
-        ReaderSettings.Palette base = session.settings.palette(isSystemNight());
-        if (session.settings.themeMode() == ReaderSettings.ThemeMode.SYSTEM
+    io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors themePalette() {
+        io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors base = session.settings.palette(isSystemNight());
+        if (session.settings.themeMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.ThemeMode.SYSTEM
                 && ThemePacks.active(host) != null) {
             int bg = ThemeRegistry.packColor(host, "colorSurface", base.background);
             int fg = ThemeRegistry.packColor(host, "colorOnSurface", base.foreground);
             int muted = ThemeRegistry.packColor(host, "colorOnSurfaceVariant", base.muted);
             int link = ThemeRegistry.packColor(host, "colorPrimary", base.link);
             int selection = ThemeRegistry.packColor(host, "colorPrimaryContainer", base.selection);
-            return new ReaderSettings.Palette(bg, fg, muted, link, selection);
+            return new io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors(bg, fg, muted, link, selection);
         }
         return base;
     }
@@ -59,7 +58,7 @@ public final class ReaderThemeController {
         return ThemeRegistry.isDarkTheme(host);
     }
 
-    boolean isDarkPalette(ReaderSettings.Palette palette) {
+    boolean isDarkPalette(io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors palette) {
         int r = Color.red(palette.background);
         int g = Color.green(palette.background);
         int b = Color.blue(palette.background);
@@ -68,7 +67,7 @@ public final class ReaderThemeController {
     }
 
     void applyTheme(boolean reloadChapter) {
-        ReaderSettings.Palette palette = themePalette();
+        io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors palette = themePalette();
         applyPalette(palette);
         if (session.engine != null && session.engine.isFixedPage()) {
             host.pages.refreshFixedPages();
@@ -77,7 +76,7 @@ public final class ReaderThemeController {
         }
     }
 
-    void applyPalette(ReaderSettings.Palette palette) {
+    void applyPalette(io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors palette) {
         if (host.chrome.contentContainer != null) {
             host.chrome.contentContainer.setBackgroundColor(palette.background);
         }
@@ -134,7 +133,7 @@ public final class ReaderThemeController {
             return;
         }
         int alpha = (int) (session.settings.eyeIntensity() * 2.55f);
-        alpha = ReaderSettings.clamp(alpha, 35, 190);
+        alpha = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(alpha, 35, 190);
         eyeOverlay.setBackgroundColor(Color.argb(alpha, 245, 178, 84));
         eyeOverlay.setVisibility(View.VISIBLE);
     }
@@ -145,7 +144,7 @@ public final class ReaderThemeController {
 
     void applyFitToVisible() {
         applyToVisibleImages(image -> image.setFitPage(
-                session.settings.fitMode() == ReaderSettings.FitMode.PAGE));
+                session.settings.fitMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FitMode.PAGE));
     }
 
     private interface ImageAction {

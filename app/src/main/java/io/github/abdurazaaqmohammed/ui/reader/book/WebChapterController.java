@@ -13,8 +13,6 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Configures and loads reflowable chapters in the chapter WebView. */
@@ -67,8 +65,8 @@ public final class WebChapterController {
                 File display;
                 if (current instanceof EpubEngine) {
                     display = wrapQuotesInChapter(
-                            ((EpubEngine) current).prepareChapter(unit, style), unit);
-                    url = ((EpubEngine) current).resourceUrl(display);
+                            (current).prepareChapter(unit, style), unit);
+                    url = (current).resourceUrl(display);
                 } else {
                     if (textClient == null) throw new java.io.IOException("webview unavailable");
                     display = wrapQuotesInChapter(current.chapterFile(unit), unit);
@@ -106,14 +104,14 @@ public final class WebChapterController {
      */
     private File wrapQuotesInChapter(File source, int unit) throws Exception {
         if (source == null || session.bookState == null) return source;
-        List<ReaderStore.Quote> quotes = new ArrayList<>();
-        for (ReaderStore.Quote quote : session.bookState.quotes) {
+        List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> quotes = new ArrayList<>();
+        for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : session.bookState.quotes) {
             if (quote.unit == unit && quote.text != null && !quote.text.isEmpty()) {
                 quotes.add(quote);
             }
         }
         if (quotes.isEmpty()) return source;
-        String html = ReaderStore.readTextFile(source, 16L * 1024 * 1024);
+        String html = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readTextFile(source, 16L * 1024 * 1024);
         String wrapped = wrapQuoteTexts(html, quotes);
         if (wrapped.equals(html)) return source;
         File dir = source.getParentFile();
@@ -134,12 +132,12 @@ public final class WebChapterController {
         return out;
     }
 
-    static String wrapQuoteTexts(String html, List<ReaderStore.Quote> quotes) {
-        List<ReaderStore.Quote> sorted = new ArrayList<>(quotes);
+    static String wrapQuoteTexts(String html, List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> quotes) {
+        List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> sorted = new ArrayList<>(quotes);
         sorted.sort((a, b) -> Integer.compare(b.text.length(), a.text.length()));
         String result = html;
         String open = "<mark class=\"reader-quote\">";
-        for (ReaderStore.Quote quote : sorted) {
+        for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : sorted) {
             String[] variants = {quote.text, ReaderEngine.escapeHtml(quote.text)};
             for (String variant : variants) {
                 if (variant.isEmpty()) continue;
@@ -183,7 +181,7 @@ public final class WebChapterController {
     float webFraction() {
         if (webView == null || webView.getHeight() <= 0) return session.currentFraction;
         int maxScroll = Math.max(1, webView.getContentHeight() - webView.getHeight());
-        return ReaderSettings.clamp(Math.round(webView.getScrollY() * 1000f / maxScroll), 0, 1000) / 1000f;
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(Math.round(webView.getScrollY() * 1000f / maxScroll), 0, 1000) / 1000f;
     }
 
     void reloadChapterKeepingPosition() {

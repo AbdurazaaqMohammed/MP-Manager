@@ -63,10 +63,12 @@ public final class EpubEngine implements ReaderEngine {
     }
 
     /** Styled chapter via the existing EpubBook publisher (style injection). */
+    @Override
     public File prepareChapter(int unit, String style) throws IOException {
         return book.prepareChapter(unit, style);
     }
 
+    @Override
     public String resourceUrl(File file) throws IOException {
         return book.resourceUrl(file);
     }

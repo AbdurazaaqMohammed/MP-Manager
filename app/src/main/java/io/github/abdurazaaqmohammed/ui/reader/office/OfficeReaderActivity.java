@@ -34,7 +34,6 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDocEngine;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -343,13 +342,13 @@ public class OfficeReaderActivity extends BaseActivity {
         return "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 + "<style>"
                 + "html,body{margin:0;padding:12px 14px 64px;background:#"
-                + ReaderSettings.hex(bg) + ";color:#" + ReaderSettings.hex(fg)
+                + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(bg) + ";color:#" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(fg)
                 + ";font-family:system-ui,sans-serif;font-size:15px;"
                 + "overflow-wrap:break-word;}"
                 + "table{border-collapse:collapse;max-width:100%;}"
-                + "td{border:1px solid #" + ReaderSettings.hex(muted)
+                + "td{border:1px solid #" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(muted)
                 + ";padding:6px 10px;overflow-wrap:break-word;}"
-                + "tr:first-child td{background:#" + ReaderSettings.hex(header)
+                + "tr:first-child td{background:#" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(header)
                 + ";font-weight:600;}"
                 + "</style>";
     }

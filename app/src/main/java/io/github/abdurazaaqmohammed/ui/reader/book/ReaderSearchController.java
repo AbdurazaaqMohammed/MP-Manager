@@ -69,7 +69,7 @@ public final class ReaderSearchController {
     void showSearchDialog() {
         ReaderEngine engine = session.engine;
         if (engine == null) return;
-        if (engine.format() == ReaderFormat.PDF && !((PdfPageEngine) engine).hasPageTexts()) {
+        if (engine.format() == ReaderFormat.PDF && !(engine).hasPageTexts()) {
             if (!MupdfPack.isInstalled(host)) {
                 host.tts.showPdfTextPackConsent(() -> showSearchDialog());
                 return;
@@ -109,7 +109,7 @@ public final class ReaderSearchController {
             AppExecutors.mainHandler().post(() -> {
                 if (session.destroyed || session.engine != engine) return;
                 host.chrome.loadingBar.setVisibility(View.GONE);
-                if (engine instanceof PdfPageEngine && ((PdfPageEngine) engine).hasPageTexts()) {
+                if (engine instanceof PdfPageEngine && (engine).hasPageTexts()) {
                     loadPdfSearchQuads((PdfPageEngine) engine, query);
                 }
                 showSearchResults(query, results);

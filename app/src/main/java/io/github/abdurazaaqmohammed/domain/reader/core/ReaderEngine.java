@@ -67,6 +67,37 @@ public interface ReaderEngine extends AutoCloseable {
         return java.util.Collections.emptyList();
     }
 
+    /** Optional PDF quote highlight rectangles; no-op for engines without overlay support. */
+    default void setQuoteRects(java.util.Map<Integer, java.util.List<float[]>> rects) {
+    }
+
+    /** Optional outline injection for PDF text/outline pack; no-op by default. */
+    default void setOutline(java.util.List<TocEntry> entries) {
+    }
+
+    /** Optional search quads injection for PDF overlay; no-op by default. */
+    default void setSearchQuads(java.util.Map<Integer, java.util.List<float[]>> quads) {
+    }
+
+    /** Optional plain page texts injection for search/TTS; no-op by default. */
+    default void setPageTexts(String[] texts) {
+    }
+
+    /** Whether PDF text layer is available for text search; false by default. */
+    default boolean hasPageTexts() {
+        return false;
+    }
+
+    /** Prepares a styled chapter file; reflowable default delegates to chapterFile(unit). */
+    default File prepareChapter(int unit, String style) throws Exception {
+        return chapterFile(unit);
+    }
+
+    /** Resolves an internal resource reference to a URL string. */
+    default String resourceUrl(File file) throws Exception {
+        return file.toURI().toString();
+    }
+
     @Override
     void close();
 

@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfHighlightOverlay;
 import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -85,7 +84,7 @@ public final class FixedPageAdapter {
         contentContainer.addView(pageList, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         host.chrome.applyPageModeVisibility();
-        if (session.settings.pageMode() == ReaderSettings.PageMode.PAGED) {
+        if (session.settings.pageMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.PAGED) {
             viewPager.setCurrentItem(session.currentUnit, false);
         } else {
             listManager.scrollToPosition(session.currentUnit);
@@ -141,7 +140,7 @@ public final class FixedPageAdapter {
         boolean dark = host.theme.isDarkPalette(host.theme.themePalette());
         holder.image.setNightMode(dark);
         holder.image.setContrast(session.settings.contrast() / 100f);
-        holder.image.setFitPage(session.settings.fitMode() == ReaderSettings.FitMode.PAGE);
+        holder.image.setFitPage(session.settings.fitMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FitMode.PAGE);
         holder.image.setAllowUnzoomedVerticalScroll(pagerMode);
         holder.overlay.setBitmapRects(Collections.emptyList());
         holder.image.setScaleChangeListener(scale -> {

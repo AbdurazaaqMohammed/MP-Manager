@@ -14,8 +14,6 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Touch tap zones, PDF long-press word selection and volume-key paging. */
@@ -103,7 +101,7 @@ public final class ReaderGestureController {
     boolean isZoomedFixedPage() {
         ReaderEngine engine = session.engine;
         if (engine == null || !engine.isFixedPage()) return false;
-        if (session.settings.pageMode() == ReaderSettings.PageMode.PAGED && host.pages.viewPager != null) {
+        if (session.settings.pageMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.PAGED && host.pages.viewPager != null) {
             RecyclerView rv = (RecyclerView) host.pages.viewPager.getChildAt(0);
             if (rv != null) {
                 RecyclerView.ViewHolder holder = rv.findViewHolderForAdapterPosition(
@@ -157,7 +155,7 @@ public final class ReaderGestureController {
     }
 
     private FixedPageAdapter.PageAdapter.Holder findPageHolderAt(float windowX, float windowY) {
-        if (session.settings.pageMode() == ReaderSettings.PageMode.PAGED && host.pages.viewPager != null) {
+        if (session.settings.pageMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.PAGED && host.pages.viewPager != null) {
             RecyclerView rv = (RecyclerView) host.pages.viewPager.getChildAt(0);
             if (rv == null) return null;
             RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(
@@ -203,7 +201,7 @@ public final class ReaderGestureController {
     Map<Integer, List<float[]>> collectQuoteRects() {
         Map<Integer, List<float[]>> rects = new HashMap<>();
         if (session.bookState != null) {
-            for (ReaderStore.Quote quote : session.bookState.quotes) {
+            for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : session.bookState.quotes) {
                 if (quote.hasRect()) {
                     rects.computeIfAbsent(quote.unit, key -> new ArrayList<>())
                             .add(quote.rect());
@@ -236,7 +234,7 @@ public final class ReaderGestureController {
         ReaderEngine engine = session.engine;
         if (engine == null) return;
         if (engine.isFixedPage()) {
-            if (session.settings.pageMode() == ReaderSettings.PageMode.PAGED) {
+            if (session.settings.pageMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.PAGED) {
                 session.goRelative(direction);
             } else if (host.pages.pageList != null) {
                 host.pages.pageList.smoothScrollBy(0, direction * Math.max(1, host.pages.pageList.getHeight() - host.dp(48)));

@@ -17,7 +17,6 @@ import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.slider.Slider;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -47,7 +46,7 @@ public final class ReaderSettingsDialogController {
                         host.getString(R.string.reader_theme_night), host.getString(R.string.reader_theme_sepia),
                         host.getString(R.string.reader_theme_console)},
                 session.settings.themeMode().ordinal(), index -> {
-                    session.settings.setThemeMode(ReaderSettings.ThemeMode.values()[index]);
+                    session.settings.setThemeMode(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.ThemeMode.values()[index]);
                     host.theme.applyTheme(true);
                 });
 
@@ -56,21 +55,21 @@ public final class ReaderSettingsDialogController {
                             host.getString(R.string.reader_font_serif), host.getString(R.string.reader_font_sans),
                             host.getString(R.string.reader_font_mono), host.getString(R.string.reader_font_system)},
                     session.settings.fontFamily().ordinal(), index -> {
-                        session.settings.setFontFamily(ReaderSettings.FontFamily.values()[index]);
+                        session.settings.setFontFamily(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FontFamily.values()[index]);
                         reloadChapterKeepingPosition();
                     });
-            addSliderRow(box, ctx, R.string.reader_font_size, ReaderSettings.FONT_SIZE_MIN,
-                    ReaderSettings.FONT_SIZE_MAX, session.settings.fontSize(), v -> "" + v, value -> {
+            addSliderRow(box, ctx, R.string.reader_font_size, io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.FONT_SIZE_MIN,
+                    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.FONT_SIZE_MAX, session.settings.fontSize(), v -> "" + v, value -> {
                         session.settings.setFontSize(value);
                         reloadChapterKeepingPosition();
                     });
-            addSliderRow(box, ctx, R.string.reader_line_spacing, ReaderSettings.LINE_SPACING_MIN_X10,
-                    ReaderSettings.LINE_SPACING_MAX_X10, session.settings.lineSpacingX10(), v -> (v * 10) + "%", value -> {
+            addSliderRow(box, ctx, R.string.reader_line_spacing, io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.LINE_SPACING_MIN_X10,
+                    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.LINE_SPACING_MAX_X10, session.settings.lineSpacingX10(), v -> (v * 10) + "%", value -> {
                         session.settings.setLineSpacingX10(value);
                         reloadChapterKeepingPosition();
                     });
-            addSliderRow(box, ctx, R.string.reader_margins, ReaderSettings.MARGIN_MIN,
-                    ReaderSettings.MARGIN_MAX, session.settings.marginDp(), v -> "" + v, value -> {
+            addSliderRow(box, ctx, R.string.reader_margins, io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.MARGIN_MIN,
+                    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.MARGIN_MAX, session.settings.marginDp(), v -> "" + v, value -> {
                         session.settings.setMarginDp(value);
                         reloadChapterKeepingPosition();
                     });
@@ -78,7 +77,7 @@ public final class ReaderSettingsDialogController {
                             host.getString(R.string.reader_align_start), host.getString(R.string.reader_align_justify),
                             host.getString(R.string.reader_align_center)},
                     session.settings.alignment().ordinal(), index -> {
-                        session.settings.setAlignment(ReaderSettings.Alignment.values()[index]);
+                        session.settings.setAlignment(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.Alignment.values()[index]);
                         reloadChapterKeepingPosition();
                     });
             box.addView(switchRow(ctx, R.string.reader_bold_text, session.settings.boldText(), value -> {
@@ -88,21 +87,21 @@ public final class ReaderSettingsDialogController {
         }
 
         if (fixed) {
-            addSliderRow(box, ctx, R.string.pdf_settings_contrast, ReaderSettings.CONTRAST_MIN,
-                    ReaderSettings.CONTRAST_MAX, session.settings.contrast(), v -> v + "%", value -> {
+            addSliderRow(box, ctx, R.string.pdf_settings_contrast, io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.CONTRAST_MIN,
+                    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository.CONTRAST_MAX, session.settings.contrast(), v -> v + "%", value -> {
                         session.settings.setContrast(value);
                         host.theme.applyContrastToVisible();
                     });
             addRadioRow(box, ctx, R.string.pdf_settings_fit, new String[]{
                             host.getString(R.string.pdf_settings_fit_width), host.getString(R.string.pdf_settings_fit_page)},
                     session.settings.fitMode().ordinal(), index -> {
-                        session.settings.setFitMode(ReaderSettings.FitMode.values()[index]);
+                        session.settings.setFitMode(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.FitMode.values()[index]);
                         host.theme.applyFitToVisible();
                     });
             addRadioRow(box, ctx, R.string.reader_page_mode, new String[]{
                             host.getString(R.string.reader_mode_scroll), host.getString(R.string.reader_mode_paged)},
                     session.settings.pageMode().ordinal(), index -> {
-                        session.settings.setPageMode(ReaderSettings.PageMode.values()[index]);
+                        session.settings.setPageMode(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.values()[index]);
                         host.chrome.applyPageModeVisibility();
                         session.goToUnit(session.currentUnit, 0f, null);
                     });
@@ -111,7 +110,7 @@ public final class ReaderSettingsDialogController {
                         host.getString(R.string.reader_orient_auto), host.getString(R.string.reader_orient_portrait),
                         host.getString(R.string.reader_orient_landscape)},
                 session.settings.orientation().ordinal(), index -> {
-                    session.settings.setOrientation(ReaderSettings.Orientation.values()[index]);
+                    session.settings.setOrientation(io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.Orientation.values()[index]);
                     host.theme.applyWindowSettings();
                 });
         box.addView(switchRow(ctx, R.string.reader_keep_screen_on, session.settings.keepScreenOn(), value -> {

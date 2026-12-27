@@ -12,7 +12,6 @@ import java.util.Collections;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 
 /** Serves generated TextBookEngine chapters from the private session dir only. */
 public final class GeneratedBookWebClient extends WebViewClient {
@@ -93,7 +92,7 @@ public final class GeneratedBookWebClient extends WebViewClient {
         File file = resolve(url);
         if (file == null) return blocked();
         try {
-            String html = ReaderStore.readTextFile(file, 16L * 1024 * 1024);
+            String html = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readTextFile(file, 16L * 1024 * 1024);
             String styled = html.replace("<!--READER_STYLE-->", style);
             return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
                     Collections.singletonMap("Content-Security-Policy",

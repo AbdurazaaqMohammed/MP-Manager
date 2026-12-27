@@ -22,8 +22,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.feature.reader.DjvuEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -86,9 +84,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         if (session.displayName == null || session.displayName.isEmpty()) {
             session.displayName = session.bookFile != null ? session.bookFile.getName() : "Reader";
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        session.settings = new ReaderSettings(prefs);
-        session.store = new ReaderStore(new File(getFilesDir(), "reader-store"));
+
 
         chrome.buildChrome();
         setContentView(chrome.rootView);
@@ -198,7 +194,7 @@ public class UnifiedReaderActivity extends BaseActivity {
         return session;
     }
 
-    static String wrapQuoteTexts(String html, List<ReaderStore.Quote> quotes) {
+    static String wrapQuoteTexts(String html, List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> quotes) {
         return WebChapterController.wrapQuoteTexts(html, quotes);
     }
 

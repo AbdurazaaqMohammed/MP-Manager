@@ -21,8 +21,6 @@ import io.github.abdurazaaqmohammed.feature.reader.DjvuPack;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.feature.reader.ReadAloudCoordinator;
 import io.github.abdurazaaqmohammed.feature.reader.SpeechPlayback;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -101,7 +99,7 @@ public final class ReaderTtsController {
         if (!session.destroyed) readAloud.textReady();
     }
 
-    private String[] extractPdfTextsWithOutline(PdfPageEngine pdf) throws Exception {
+    private String[] extractPdfTextsWithOutline(ReaderEngine pdf) throws Exception {
         String[] texts = MupdfPack.extractPageTexts(host, session.bookFile);
         try {
             java.util.List<ReaderEngine.TocEntry> outline = MupdfPack.pdfOutline(host, session.bookFile);
@@ -125,7 +123,7 @@ public final class ReaderTtsController {
         try {
             File file = pdfTextCacheFile();
             if (!file.isFile()) return null;
-            String joined = ReaderStore.readTextFile(file, 256L * 1024 * 1024);
+            String joined = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readTextFile(file, 256L * 1024 * 1024);
             return joined.split("\f", -1);
         } catch (Exception e) {
             return null;
@@ -357,7 +355,7 @@ public final class ReaderTtsController {
             return;
         }
         int offset = (int) (session.currentFraction * text.length());
-        offset = ReaderSettings.clamp(offset, 0, text.length());
+        offset = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(offset, 0, text.length());
         while (offset > 0 && offset < text.length() && !Character.isWhitespace(text.charAt(offset - 1))) {
             offset--;
         }

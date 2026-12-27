@@ -18,8 +18,6 @@ import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
 import io.github.abdurazaaqmohammed.feature.reader.ImagePageEngine;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.feature.reader.TextBookEngine;
 import io.github.abdurazaaqmohammed.ui.reader.epub.EpubWebViewClient;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -36,10 +34,10 @@ public final class ReaderSessionCoordinator {
     File bookFile;
     String displayName;
     ReaderFormat format;
-    ReaderSettings settings;
-    ReaderStore store;
+    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository settings = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerSettingsRepository();
+    io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository store = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository();
     volatile ReaderEngine engine;
-    ReaderStore.BookState bookState;
+    io.github.abdurazaaqmohammed.domain.reader.library.BookState bookState;
     int currentUnit;
     float currentFraction;
     boolean destroyed;
@@ -116,10 +114,10 @@ public final class ReaderSessionCoordinator {
             } else if (currentUnit == 0 && currentFraction == 0f) {
                 currentFraction = bookState.fraction;
             }
-            currentUnit = ReaderSettings.clamp(restored, 0, opened.unitCount() - 1);
+            currentUnit = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(restored, 0, opened.unitCount() - 1);
         }
         if (opened instanceof PdfPageEngine) {
-            ((PdfPageEngine) opened).setQuoteRects(host.gestures.collectQuoteRects());
+            (opened).setQuoteRects(host.gestures.collectQuoteRects());
         }
         buildEngineContent(opened);
         host.chrome.updateProgressUi();
@@ -185,7 +183,7 @@ public final class ReaderSessionCoordinator {
         if (session.isFixedPage()) {
             currentUnit = unit;
             currentFraction = fraction;
-            if (settings.pageMode() == ReaderSettings.PageMode.PAGED && host.pages.viewPager != null) {
+            if (settings.pageMode() == io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs.PageMode.PAGED && host.pages.viewPager != null) {
                 host.pages.viewPager.setCurrentItem(unit, true);
             } else if (host.pages.pageList != null) {
                 host.pages.listManager.scrollToPosition(unit);
@@ -200,7 +198,7 @@ public final class ReaderSessionCoordinator {
     void goRelative(int delta) {
         ReaderEngine session = engine;
         if (session == null) return;
-        int target = ReaderSettings.clamp(currentUnit + delta, 0, session.unitCount() - 1);
+        int target = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(currentUnit + delta, 0, session.unitCount() - 1);
         goToUnit(target, delta > 0 ? 0f : 0f, null);
     }
 

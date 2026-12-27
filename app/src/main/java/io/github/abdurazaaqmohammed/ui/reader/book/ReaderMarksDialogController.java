@@ -14,7 +14,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -37,7 +36,7 @@ public final class ReaderMarksDialogController {
                 ? host.getString(R.string.reader_page_label, session.currentUnit + 1, session.engine.unitCount())
                 : host.getString(R.string.reader_chapter_label, session.currentUnit + 1, session.engine.unitCount()))
                 + " · " + session.displayName;
-        session.bookState.bookmarks.add(new ReaderStore.Bookmark(
+        session.bookState.bookmarks.add(new io.github.abdurazaaqmohammed.domain.reader.library.Bookmark(
                 session.currentUnit, session.currentFraction, label, System.currentTimeMillis()));
         session.savePosition();
         host.feedback(host.getString(R.string.reader_bookmark_added));
@@ -53,7 +52,7 @@ public final class ReaderMarksDialogController {
         LinearLayout box = host.dialogBox(builder.getContext());
         for (int i = 0; i < session.bookState.bookmarks.size(); i++) {
             final int index = i;
-            ReaderStore.Bookmark bookmark = session.bookState.bookmarks.get(i);
+            io.github.abdurazaaqmohammed.domain.reader.library.Bookmark bookmark = session.bookState.bookmarks.get(i);
             LinearLayout row = new LinearLayout(ReaderShareHandler.botoContext(box));
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -114,16 +113,16 @@ public final class ReaderMarksDialogController {
                 .setPositiveButton(R.string.save, (d, which) -> {
                     int quoteUnit = unitArg >= 0 ? unitArg : session.currentUnit;
                     String[] anchor = quoteAnchor(excerpt, quoteUnit);
-                    ReaderStore.Quote quote = rect != null
-                            ? new ReaderStore.Quote(quoteUnit, excerpt, UnifiedReaderActivity.textOf(note), 0,
+                    io.github.abdurazaaqmohammed.domain.reader.library.Quote quote = rect != null
+                            ? new io.github.abdurazaaqmohammed.domain.reader.library.Quote(quoteUnit, excerpt, UnifiedReaderActivity.textOf(note), 0,
                                     System.currentTimeMillis(), anchor[0], anchor[1], rect)
-                            : new ReaderStore.Quote(quoteUnit, excerpt, UnifiedReaderActivity.textOf(note), 0,
+                            : new io.github.abdurazaaqmohammed.domain.reader.library.Quote(quoteUnit, excerpt, UnifiedReaderActivity.textOf(note), 0,
                                     System.currentTimeMillis(), anchor[0], anchor[1]);
                     session.bookState.quotes.add(quote);
                     session.savePosition();
                     host.feedback(host.getString(R.string.reader_quote_added));
                     if (session.engine instanceof PdfPageEngine) {
-                        ((PdfPageEngine) session.engine).setQuoteRects(host.gestures.collectQuoteRects());
+                        (session.engine).setQuoteRects(host.gestures.collectQuoteRects());
                         host.pages.refreshFixedPages();
                     }
                     host.web.reloadChapterKeepingPosition();
@@ -182,7 +181,7 @@ public final class ReaderMarksDialogController {
         LinearLayout box = host.dialogBox(builder.getContext());
         for (int i = 0; i < session.bookState.quotes.size(); i++) {
             final int index = i;
-            ReaderStore.Quote quote = session.bookState.quotes.get(i);
+            io.github.abdurazaaqmohammed.domain.reader.library.Quote quote = session.bookState.quotes.get(i);
             LinearLayout row = new LinearLayout(ReaderShareHandler.botoContext(box));
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
