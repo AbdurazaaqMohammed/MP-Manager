@@ -6,7 +6,6 @@ import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -44,7 +43,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import androidx.preference.PreferenceManager;
 
 import androidx.core.widget.NestedScrollView;
 
@@ -67,6 +65,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -97,8 +96,7 @@ public class WifiManagerActivity extends BaseActivity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        showPass = !prefs.getBoolean("wifi_hide_pass", false);
+        showPass = !ServiceLocator.get().readerKeyValuePrefs().getBoolean("wifi_hide_pass", false);
         Intent launching = getIntent();
         if (launching != null && DnsManager.APPLY_ACTION.equals(launching.getAction())) {
             String id = launching.getStringExtra(DnsManager.EXTRA_PROFILE_ID);
@@ -551,7 +549,7 @@ public class WifiManagerActivity extends BaseActivity {
         });
         hide.setOnCheckedChangeListener((b, checked) -> {
             showPass = !checked;
-            PreferenceManager.getDefaultSharedPreferences(WifiManagerActivity.this).edit().putBoolean("wifi_hide_pass", checked).apply();
+            ServiceLocator.get().readerKeyValuePrefs().putBoolean("wifi_hide_pass", checked);
             passAdapter.notifyDataSetChanged();
         });
         search.addTextChangedListener(new TextWatcher() {
