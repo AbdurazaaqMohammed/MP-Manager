@@ -12,6 +12,7 @@ import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.support.v4.media.MediaMetadataCompat;
@@ -20,14 +21,18 @@ import android.support.v4.media.session.PlaybackStateCompat;
 
 import androidx.core.app.NotificationCompat;
 
+import java.io.File;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
-import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 
-public class MusicService extends Service implements PlayerManager.PlaybackCallback {
+public class MusicService extends Service implements PlayerSessionListener {
 
     private static final String CHANNEL_ID = "music_playback";
     private static final int NOTIF_ID = 1001;
@@ -40,29 +45,29 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
 
     private NotificationManager notifManager;
     private MediaSessionCompat mediaSession;
-    private PlayerManager playerManager;
+    private PlayerSessionPort playerSession;
     private boolean isForeground;
     private final Object sessionLock = new Object();
 
     @Override
     public void onCreate() {
         super.onCreate();
-        playerManager = PlayerManager.getInstance(this);
-        playerManager.registerCallback(this);
+        playerSession = ServiceLocator.get().playerSession();
+        playerSession.addListener(this);
         notifManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         createNotificationChannel();
 
         mediaSession = new MediaSessionCompat(this, "MusicService");
         mediaSession.setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS | MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS);
         mediaSession.setCallback(new MediaSessionCompat.Callback() {
-            @Override public void onPlay() { playerManager.play(); }
-            @Override public void onPause() { playerManager.pause(); }
+            @Override public void onPlay() { playerSession.play(); }
+            @Override public void onPause() { playerSession.pause(); }
 
 
 
-            @Override public void onSkipToNext() { playerManager.next(); }
-            @Override public void onSkipToPrevious() { playerManager.previous(); }
-            @Override public void onSeekTo(long pos) { playerManager.seekTo((int) pos); }
+            @Override public void onSkipToNext() { playerSession.next(); }
+            @Override public void onSkipToPrevious() { playerSession.previous(); }
+            @Override public void onSeekTo(long pos) { playerSession.seekTo(pos); }
         });
         mediaSession.setActive(true);
 
@@ -87,11 +92,11 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getAction() != null) {
             switch (intent.getAction()) {
-                case ACTION_PLAY_PAUSE: playerManager.playPause(); break;
-                case ACTION_NEXT: playerManager.next(); break;
-                case ACTION_PREV: playerManager.previous(); break;
-                case ACTION_STOP: playerManager.clearQueue(); break;
-                case ACTION_CLOSE: playerManager.clearQueue(); stopSelf(); break;
+                case ACTION_PLAY_PAUSE: playerSession.playPause(); break;
+                case ACTION_NEXT: playerSession.next(); break;
+                case ACTION_PREV: playerSession.previous(); break;
+                case ACTION_STOP: playerSession.clearQueue(); break;
+                case ACTION_CLOSE: playerSession.clearQueue(); stopSelf(); break;
                 default: updateNotification(); break;
             }
         } else {
@@ -105,7 +110,7 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
 
     @Override
     public void onDestroy() {
-        playerManager.unregisterCallback(this);
+        playerSession.removeListener(this);
         try { unregisterReceiver(notificationReceiver); } catch (Exception ignored) {}
         if (mediaSession != null) {
             mediaSession.setActive(false);
@@ -126,20 +131,12 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
 
     @SuppressWarnings("deprecation")
     private void updateNotification() {
-//        if (playerManager.isUIVisible()) {
-//            if (isForeground) {
-//                stopForeground(true);
-//                isForeground = false;
-//            }
-//            return;
-//        }
-
-        MediaItem item = playerManager.getCurrentItem();
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
         if (item == null) { if (isForeground) { stopForeground(true); isForeground = false; } stopSelf(); return; }
 
-        boolean playing = playerManager.getState() == PlayerManager.PlayState.PLAYING;
-        int position = playerManager.getCurrentPosition();
-        int duration = playerManager.getDuration();
+        boolean playing = playerSession.isPlaying();
+        int position = playerSession.getCurrentPosition();
+        int duration = playerSession.getDuration();
 
         PendingIntent openIntent = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -227,11 +224,13 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
         }
     }
 
-    private Bitmap loadArtwork(MediaItem item) {
-        if (item.path == null) return null;
+    private Bitmap loadArtwork(PlayerQueueItem item) {
+        Uri uri = item.uriString != null ? Uri.parse(item.uriString)
+                : (item.path != null ? Uri.fromFile(new File(item.path)) : null);
+        if (uri == null) return null;
         MediaMetadataRetriever mmr = new MediaMetadataRetriever();
         try {
-            mmr.setDataSource(this, item.uri);
+            mmr.setDataSource(this, uri);
             return BitmapUtils.decodeSampled(mmr.getEmbeddedPicture(), 512);
         } catch (Exception ignored) {
             return null;
@@ -245,23 +244,23 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
         public void onReceive(Context context, Intent intent) {
             if (intent == null) return;
             String action = intent.getAction();
-            if (ACTION_PLAY_PAUSE.equals(action)) playerManager.playPause();
-            else if (ACTION_NEXT.equals(action)) playerManager.next();
-            else if (ACTION_PREV.equals(action)) playerManager.previous();
-            else if (ACTION_STOP.equals(action) || ACTION_CLOSE.equals(action)) { playerManager.clearQueue(); stopSelf(); }
+            if (ACTION_PLAY_PAUSE.equals(action)) playerSession.playPause();
+            else if (ACTION_NEXT.equals(action)) playerSession.next();
+            else if (ACTION_PREV.equals(action)) playerSession.previous();
+            else if (ACTION_STOP.equals(action) || ACTION_CLOSE.equals(action)) { playerSession.clearQueue(); stopSelf(); }
             else if (ACTION_REFRESH.equals(action)) updateNotification();
         }
     };
 
     @Override
-    public void onStateChanged(PlayerManager.PlayState newState) {
-        if (newState == PlayerManager.PlayState.PLAYING || newState == PlayerManager.PlayState.PAUSED) {
+    public void onStateChanged(PlayerPlaybackState newState) {
+        if (newState == PlayerPlaybackState.PLAYING || newState == PlayerPlaybackState.PAUSED) {
             updateNotification();
-        } else if (newState == PlayerManager.PlayState.ENDED && playerManager.getQueue().isEmpty()) {
+        } else if (newState == PlayerPlaybackState.ENDED && playerSession.getQueueSnapshot().isEmpty()) {
             stopSelf();
-        } else if (newState == PlayerManager.PlayState.STOPPED
-                || newState == PlayerManager.PlayState.ERROR
-                || newState == PlayerManager.PlayState.IDLE) {
+        } else if (newState == PlayerPlaybackState.STOPPED
+                || newState == PlayerPlaybackState.ERROR
+                || newState == PlayerPlaybackState.IDLE) {
             // Nothing to show and nothing playing: don't linger in background.
             try {
                 stopForeground(true);
@@ -273,25 +272,25 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
     }
 
     @Override
-    public void onProgress(int position, int duration) {
+    public void onPositionChanged(long positionMs, long durationMs) {
         if (isForeground) {
             PlaybackStateCompat.Builder psb = new PlaybackStateCompat.Builder();
-            boolean playing = playerManager.getState() == PlayerManager.PlayState.PLAYING;
+            boolean playing = playerSession.isPlaying();
             psb.setState(playing ? PlaybackStateCompat.STATE_PLAYING : PlaybackStateCompat.STATE_PAUSED,
-                    position, playing ? 1f : 0f);
+                    positionMs, playing ? 1f : 0f);
             psb.setActions(PlaybackStateCompat.ACTION_PLAY | PlaybackStateCompat.ACTION_PLAY_PAUSE
                     | PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS | PlaybackStateCompat.ACTION_SKIP_TO_NEXT
                     | PlaybackStateCompat.ACTION_SEEK_TO | PlaybackStateCompat.ACTION_STOP);
             synchronized (sessionLock) {
                 mediaSession.setPlaybackState(psb.build());
             }
-            MediaItem item = playerManager.getCurrentItem();
-            if (item != null && duration > 0) {
+            PlayerQueueItem item = playerSession.getCurrentQueueItem();
+            if (item != null && durationMs > 0) {
                 MediaMetadataCompat.Builder mmBuilder = new MediaMetadataCompat.Builder();
                 mmBuilder.putString(MediaMetadataCompat.METADATA_KEY_TITLE, item.title);
                 mmBuilder.putString(MediaMetadataCompat.METADATA_KEY_ARTIST, item.artist);
                 mmBuilder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM, item.album);
-                mmBuilder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration);
+                mmBuilder.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs);
                 synchronized (sessionLock) {
                     mediaSession.setMetadata(mmBuilder.build());
                 }
@@ -299,7 +298,7 @@ public class MusicService extends Service implements PlayerManager.PlaybackCallb
         }
     }
 
-    @Override public void onMediaItemChanged(MediaItem item) { updateNotification(); }
+    @Override public void onTrackChanged(PlayerQueueItem item) { updateNotification(); }
     @Override public void onError(String message) {}
     @Override public void onBufferUpdate(int percent) {}
 }

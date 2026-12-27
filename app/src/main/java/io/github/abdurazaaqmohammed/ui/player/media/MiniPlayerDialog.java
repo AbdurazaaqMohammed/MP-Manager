@@ -12,12 +12,15 @@ import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
-import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 
 public class MiniPlayerDialog {
 
@@ -26,25 +29,25 @@ public class MiniPlayerDialog {
     private TextView titleView, artistView, currentTime, totalTime;
     private ImageButton btnPlayPause, btnNext, btnExpand, btnMinimize;
     private SeekBar seekBar;
-    private final PlayerManager playerManager;
+    private final PlayerSessionPort playerSession;
     private boolean isShowing;
     private boolean isMinimizing;
     private boolean isExpanding;
 
-    private final PlayerManager.PlaybackCallback callback = new PlayerManager.PlaybackCallback() {
-        @Override public void onStateChanged(PlayerManager.PlayState newState) {
+    private final PlayerSessionListener callback = new PlayerSessionListener() {
+        @Override public void onStateChanged(PlayerPlaybackState newState) {
             if (dialog != null && dialog.isShowing()) {
-                btnPlayPause.setImageResource(newState == PlayerManager.PlayState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
+                btnPlayPause.setImageResource(newState == PlayerPlaybackState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
             }
         }
-        @Override public void onProgress(int position, int duration) {
-            if (dialog != null && dialog.isShowing() && duration > 0) {
-                seekBar.setProgress((int) ((long) position * 1000 / duration));
-                currentTime.setText(formatTime(position));
-                totalTime.setText(formatTime(duration));
+        @Override public void onPositionChanged(long positionMs, long durationMs) {
+            if (dialog != null && dialog.isShowing() && durationMs > 0) {
+                seekBar.setProgress((int) (positionMs * 1000 / durationMs));
+                currentTime.setText(formatTime(positionMs));
+                totalTime.setText(formatTime(durationMs));
             }
         }
-        @Override public void onMediaItemChanged(MediaItem item) {
+        @Override public void onTrackChanged(PlayerQueueItem item) {
             if (dialog != null && dialog.isShowing()) updateUI(item);
         }
         @Override public void onError(String message) {
@@ -57,7 +60,7 @@ public class MiniPlayerDialog {
 
     public MiniPlayerDialog(Activity activity) {
         this.activity = activity;
-        this.playerManager = PlayerManager.getInstance(activity);
+        this.playerSession = ServiceLocator.get().playerSession();
     }
 
     public void show() {
@@ -65,8 +68,8 @@ public class MiniPlayerDialog {
         isShowing = true;
         isMinimizing = false;
         isExpanding = false;
-        playerManager.incrementUIVisible();
-        playerManager.registerCallback(callback);
+        playerSession.incrementUIVisible();
+        playerSession.addListener(callback);
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
@@ -85,8 +88,8 @@ public class MiniPlayerDialog {
         btnMinimize = view.findViewById(R.id.btnMinimize);
         seekBar = view.findViewById(R.id.seekBar);
 
-        btnPlayPause.setOnClickListener(v1 -> playerManager.playPause());
-        btnNext.setOnClickListener(v1 -> playerManager.next());
+        btnPlayPause.setOnClickListener(v1 -> playerSession.playPause());
+        btnNext.setOnClickListener(v1 -> playerSession.next());
         btnExpand.setOnClickListener(v1 -> {
             isExpanding = true;
             dismiss();
@@ -99,8 +102,8 @@ public class MiniPlayerDialog {
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
                 if (fromUser) {
-                    int dur = playerManager.getDuration();
-                    if (dur > 0) playerManager.seekTo((int) ((long) progress * dur / 1000));
+                    int dur = playerSession.getDuration();
+                    if (dur > 0) playerSession.seekTo((long) progress * dur / 1000);
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
@@ -111,23 +114,23 @@ public class MiniPlayerDialog {
                 .setView(view)
                 .setOnDismissListener(d -> {
                     isShowing = false;
-                    playerManager.unregisterCallback(callback);
-                    playerManager.decrementUIVisible();
+                    playerSession.removeListener(callback);
+                    playerSession.decrementUIVisible();
                     if (!isMinimizing && !isExpanding) {
-                        playerManager.clearQueue();
+                        playerSession.clearQueue();
                     }
                     isMinimizing = false;
                     isExpanding = false;
                 }));
 
-        MediaItem current = playerManager.getCurrentItem();
+        PlayerQueueItem current = playerSession.getCurrentQueueItem();
         if (current != null) {
             updateUI(current);
-            currentTime.setText(formatTime(playerManager.getCurrentPosition()));
-            totalTime.setText(formatTime(playerManager.getDuration()));
+            currentTime.setText(formatTime(playerSession.getCurrentPosition()));
+            totalTime.setText(formatTime(playerSession.getDuration()));
         }
-        PlayerManager.PlayState state = playerManager.getState();
-        btnPlayPause.setImageResource(state == PlayerManager.PlayState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
+        PlayerPlaybackState state = playerSession.getPlaybackState();
+        btnPlayPause.setImageResource(state == PlayerPlaybackState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
     }
 
     public void dismiss() {
@@ -152,7 +155,7 @@ public class MiniPlayerDialog {
         }
     }
 
-    private void updateUI(MediaItem item) {
+    private void updateUI(PlayerQueueItem item) {
         titleView.setText(item.title != null ? item.title : activity.getString(R.string.media_unknown));
         artistView.setText(item.artist != null ? item.artist : activity.getString(R.string.music_unknown_artist));
     }
