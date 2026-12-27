@@ -21,6 +21,41 @@ public class EditorSessionUndoTest {
     }
 
     @Test
+    public void defaultUndoStackCapsAt500DroppingOldest() {
+        EditorSessionImpl session = sessionWith("");
+        for (int i = 0; i < 520; i++) {
+            long len = session.document().text().length();
+            session.apply(EditBatch.of(session.document().revision(),
+                    Collections.singletonList(TextEdit.replace(len, len, "a"))));
+        }
+        assertEquals(500, session.history().size());
+    }
+
+    @Test
+    public void largeFileUndoStackCapsAt50AndDropsOldest() {
+        EditorSessionImpl session = sessionWith("0123456789");
+        session.setMaxUndoStackSize(50);
+        StringBuilder sb = new StringBuilder("0123456789");
+        for (int i = 0; i < 60; i++) {
+            String piece = String.valueOf(i % 10);
+            sb.append(piece);
+            long len = session.document().text().length();
+            session.apply(EditBatch.of(session.document().revision(),
+                    Collections.singletonList(TextEdit.replace(len, len, piece))));
+        }
+        assertEquals(50, session.history().size());
+        for (int i = 0; i < 50; i++) {
+            assertTrue("undo #" + i + " should succeed", session.undo());
+        }
+        assertFalse("51st undo must be refused after cap", session.undo());
+        String actual = session.document().text().region(0, session.document().text().length()).toString();
+        // After 50 undos out of 60 appends, the first 10 appended chars remain.
+        StringBuilder exp = new StringBuilder("0123456789");
+        for (int i = 0; i < 10; i++) exp.append((char) ('0' + (i % 10)));
+        assertEquals(exp.toString(), actual);
+    }
+
+    @Test
     public void initialTextIsNotHistoryEntry() {
         EditorSessionImpl session = sessionWith("abc");
         assertFalse(session.canUndo());
