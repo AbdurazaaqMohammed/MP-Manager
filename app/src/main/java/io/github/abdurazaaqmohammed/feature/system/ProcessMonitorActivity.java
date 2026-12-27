@@ -1,15 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
-import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
-import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Debug;
 import android.os.Handler;
 import android.provider.Settings;
 import android.text.Editable;
@@ -37,23 +32,25 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.process.ForegroundTrackerPort;
+import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
+import io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessFilter;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessMetricsPort;
+import io.github.abdurazaaqmohammed.domain.tools.process.ProcessSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
  * Live RAM & Process Monitor displaying real-time PSS, VmRSS, and Java Heap usage,
@@ -66,16 +63,18 @@ public class ProcessMonitorActivity extends BaseActivity {
     private static final String KEY_SCROLL_POS = "process_monitor_scroll_pos";
     private static final String KEY_QUERY = "process_monitor_query";
 
+    private final ProcessMetricsPort processMetrics = ServiceLocator.get().toolProcessMetrics();
+    private final ForegroundTrackerPort foregroundTracker = ServiceLocator.get().toolProcessForegroundTracker();
     private final Handler handler = AppExecutors.mainHandler();
-    private final List<ProcessMetricsReader.ProcessEntry> allEntries = new ArrayList<>();
-    private final List<ProcessMetricsReader.ProcessEntry> displayedEntries = new ArrayList<>();
+    private final List<ProcessEntry> allEntries = new ArrayList<>();
+    private final List<ProcessEntry> displayedEntries = new ArrayList<>();
 
     private TextView ramSummaryText;
     private TextView ramSubText;
     private LinearProgressIndicator ramProgress;
     private Chip permissionChip;
     private MaterialSwitch autoRefreshSwitch;
-    private ProcessMetricsReader.ProcessFilter currentFilter = ProcessMetricsReader.ProcessFilter.ALL;
+    private ProcessFilter currentFilter = ProcessFilter.ALL;
     private String currentQuery = "";
     private String pendingQuery;
     private RecyclerView list;
@@ -83,7 +82,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     private int pendingScrollPosition = -1;
     private ProcessAdapter adapter;
     private final AtomicBoolean refreshing = new AtomicBoolean();
-    private volatile PrivilegeManager.Backend cachedBackend = PrivilegeManager.Backend.NONE;
+    private volatile PrivilegeMode cachedPrivilege = PrivilegeMode.NONE;
     private boolean isResumedActivity = false;
 
     private final Runnable autoRefreshTask = new Runnable() {
@@ -193,11 +192,11 @@ public class ProcessMonitorActivity extends BaseActivity {
         filterGroup.addView(systemChip);
         filterGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(userChip.getId())) {
-                currentFilter = ProcessMetricsReader.ProcessFilter.USER;
+                currentFilter = ProcessFilter.USER;
             } else if (checkedIds.contains(systemChip.getId())) {
-                currentFilter = ProcessMetricsReader.ProcessFilter.SYSTEM;
+                currentFilter = ProcessFilter.SYSTEM;
             } else {
-                currentFilter = ProcessMetricsReader.ProcessFilter.ALL;
+                currentFilter = ProcessFilter.ALL;
             }
             applyFilter();
         });
@@ -277,6 +276,7 @@ public class ProcessMonitorActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        foregroundTracker.reset();
         super.onDestroy();
     }
 
@@ -289,10 +289,10 @@ public class ProcessMonitorActivity extends BaseActivity {
         return chip;
     }
 
-    private void applyPrivilegeBadge(PrivilegeManager.Backend backend) {
-        if (backend == PrivilegeManager.Backend.ROOT) {
+    private void applyPrivilegeBadge(PrivilegeMode privilege) {
+        if (privilege == PrivilegeMode.ROOT) {
             permissionChip.setText(R.string.process_priv_root);
-        } else if (backend == PrivilegeManager.Backend.SHIZUKU) {
+        } else if (privilege == PrivilegeMode.SHIZUKU) {
             permissionChip.setText(R.string.process_priv_shizuku);
         } else {
             permissionChip.setText(R.string.process_priv_standard);
@@ -303,45 +303,28 @@ public class ProcessMonitorActivity extends BaseActivity {
         if (!refreshing.compareAndSet(false, true)) return;
         AppExecutors.io().execute(() -> {
             try {
-                PrivilegeManager.Backend backend = PrivilegeManager.active(this);
-                cachedBackend = backend;
-
-                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-                ActivityManager.MemoryInfo sysMem = new ActivityManager.MemoryInfo();
-                if (am != null) {
-                    try {
-                        am.getMemoryInfo(sysMem);
-                    } catch (RuntimeException ignored) {
-                        // Restricted or unavailable services fall back to /proc/meminfo.
-                    }
-                }
-                long totalKb = sysMem.totalMem > 0 ? sysMem.totalMem / 1024L : 0L;
-                long availKb = sysMem.availMem > 0 ? sysMem.availMem / 1024L : 0L;
-                if (totalKb <= 0L || availKb <= 0L) {
-                    ProcessMetricsReader.MemSummary procMem = ProcessMetricsReader.readSystemMemInfo();
-                    if (totalKb <= 0L) totalKb = procMem.totalKb;
-                    if (availKb <= 0L) availKb = procMem.availableKb;
-                }
-                ProcessMetricsReader.MemSummary summary = new ProcessMetricsReader.MemSummary(totalKb, availKb);
-
-                List<ProcessMetricsReader.ProcessEntry> collected = collectRunningProcesses(am, backend);
-                long appHeapUsedKb = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1024L;
-                long appHeapMaxKb = Runtime.getRuntime().maxMemory() / 1024L;
+                ProcessSnapshot snapshot = processMetrics.collectSnapshot();
+                PrivilegeMode privilege = snapshot.privilege;
+                cachedPrivilege = privilege;
+                MemSummary summary = snapshot.memory;
+                List<ProcessEntry> collected = snapshot.processes;
+                long appHeapUsedKb = snapshot.appHeapUsedKb;
+                long appHeapMaxKb = snapshot.appHeapMaxKb;
 
                 AppExecutors.runOnUiIfAlive(this, () -> {
-                    applyPrivilegeBadge(backend);
+                    applyPrivilegeBadge(privilege);
                     allEntries.clear();
                     allEntries.addAll(collected);
                     int pct = summary.totalKb > 0
                             ? (int) Math.min(100L, (summary.usedKb * 100L) / summary.totalKb) : 0;
                     ramProgress.setProgress(pct);
                     ramSummaryText.setText(getString(R.string.process_ram_summary,
-                            ProcessMetricsReader.formatKb(summary.usedKb),
-                            ProcessMetricsReader.formatKb(summary.totalKb),
+                            processMetrics.formatKb(summary.usedKb),
+                            processMetrics.formatKb(summary.totalKb),
                             pct));
                     ramSubText.setText(getString(R.string.process_heap_summary,
-                            ProcessMetricsReader.formatKb(appHeapUsedKb),
-                            ProcessMetricsReader.formatKb(appHeapMaxKb),
+                            processMetrics.formatKb(appHeapUsedKb),
+                            processMetrics.formatKb(appHeapMaxKb),
                             collected.size()));
                     applyFilter();
                 });
@@ -351,156 +334,9 @@ public class ProcessMonitorActivity extends BaseActivity {
         });
     }
 
-    @NonNull
-    private List<ProcessMetricsReader.ProcessEntry> collectRunningProcesses(
-            @Nullable ActivityManager am, @NonNull PrivilegeManager.Backend backend) {
-        if (backend == PrivilegeManager.Backend.ROOT || backend == PrivilegeManager.Backend.SHIZUKU) {
-            List<ProcessMetricsReader.ProcessEntry> privileged = collectPrivilegedProcesses(backend);
-            if (!privileged.isEmpty()) {
-                return privileged;
-            }
-        }
-        return collectStandardProcesses(am);
-    }
-
-    @NonNull
-    private List<ProcessMetricsReader.ProcessEntry> collectPrivilegedProcesses(@NonNull PrivilegeManager.Backend backend) {
-        String psOutput = null;
-        try {
-            String cmd = "ps -A -o PID,UID,RSS,NAME 2>/dev/null";
-            if (backend == PrivilegeManager.Backend.ROOT) {
-                ShellSession.ShellResult res = PrivilegeManager.Root.execute(this, cmd, 10);
-                if (res != null && res.isSuccess()) psOutput = res.output();
-            } else {
-                ShellSession.Result res = PrivilegeManager.shell().exec(cmd, 10L);
-                if (res != null && res.success) psOutput = res.stdout;
-            }
-        } catch (Exception ignored) {
-        }
-        List<ProcessMetricsReader.RawProcess> rawList = ProcessMetricsReader.parsePsOutput(psOutput);
-        if (rawList.isEmpty()) return Collections.emptyList();
-
-        PackageManager pm = getPackageManager();
-        Map<String, ApplicationInfo> appCache = new HashMap<>();
-        List<ProcessMetricsReader.ProcessEntry> out = new ArrayList<>(rawList.size());
-        for (ProcessMetricsReader.RawProcess raw : rawList) {
-            String processName = raw.name;
-            if ("ps".equals(processName) || "sh".equals(processName) || "su".equals(processName)) {
-                continue;
-            }
-            int slash = processName.lastIndexOf('/');
-            String baseName = slash >= 0 ? processName.substring(slash + 1) : processName;
-            int colon = baseName.indexOf(':');
-            String pkg = colon >= 0 ? baseName.substring(0, colon) : baseName;
-            if (pkg.isEmpty()) continue;
-
-            String label = baseName;
-            boolean isSystem = raw.uid >= 0 ? ProcessMetricsReader.isSystemUid(raw.uid) : slash >= 0;
-            if (pkg.indexOf('.') >= 0 || "android".equals(pkg)) {
-                ApplicationInfo ai;
-                if (appCache.containsKey(pkg)) {
-                    ai = appCache.get(pkg);
-                } else {
-                    try {
-                        ai = pm.getApplicationInfo(pkg, 0);
-                    } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
-                        ai = null;
-                    }
-                    appCache.put(pkg, ai);
-                }
-                if (ai != null) {
-                    CharSequence cs = pm.getApplicationLabel(ai);
-                    if (cs != null && cs.length() > 0) label = cs.toString();
-                    isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
-                            || (raw.uid >= 0 && ProcessMetricsReader.isSystemUid(raw.uid));
-                }
-            }
-            long pssKb = ProcessMetricsReader.readProcPssKb(raw.pid);
-            out.add(new ProcessMetricsReader.ProcessEntry(
-                    raw.pid, raw.uid, processName, pkg, label,
-                    pssKb, raw.rssKb, 0L, isSystem));
-        }
-        return out;
-    }
-
-    @NonNull
-    private List<ProcessMetricsReader.ProcessEntry> collectStandardProcesses(@Nullable ActivityManager am) {
-        if (am == null) return Collections.emptyList();
-        List<ActivityManager.RunningAppProcessInfo> running;
-        try {
-            running = am.getRunningAppProcesses();
-        } catch (RuntimeException ignored) {
-            return Collections.emptyList();
-        }
-        if (running == null || running.isEmpty()) return Collections.emptyList();
-
-        List<ActivityManager.RunningAppProcessInfo> procs = new ArrayList<>(running.size());
-        for (ActivityManager.RunningAppProcessInfo info : running) {
-            if (info != null && info.pid > 0) procs.add(info);
-        }
-        if (procs.isEmpty()) return Collections.emptyList();
-
-        int[] pids = new int[procs.size()];
-        for (int i = 0; i < procs.size(); i++) pids[i] = procs.get(i).pid;
-        Debug.MemoryInfo[] memInfos = null;
-        try {
-            memInfos = am.getProcessMemoryInfo(pids);
-        } catch (RuntimeException ignored) {
-            // A process can exit or its memory details can be restricted between reads.
-        }
-
-        PackageManager pm = getPackageManager();
-        List<ProcessMetricsReader.ProcessEntry> out = new ArrayList<>(procs.size());
-        for (int i = 0; i < procs.size(); i++) {
-            ActivityManager.RunningAppProcessInfo info = procs.get(i);
-            String processName = info.processName != null ? info.processName : "";
-            String pkg = (info.pkgList != null && info.pkgList.length > 0)
-                    ? info.pkgList[0] : null;
-            if (pkg == null || pkg.isEmpty()) {
-                int separator = processName.indexOf(':');
-                pkg = separator >= 0 ? processName.substring(0, separator) : processName;
-            }
-            if (pkg.isEmpty()) continue;
-            String label = pkg;
-            boolean isSystem = ProcessMetricsReader.isSystemUid(info.uid);
-            try {
-                ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                CharSequence cs = pm.getApplicationLabel(ai);
-                if (cs != null && cs.length() > 0) label = cs.toString();
-                isSystem = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
-                        || ProcessMetricsReader.isSystemUid(info.uid);
-            } catch (PackageManager.NameNotFoundException | RuntimeException ignored) {
-            }
-
-            long pssKb = 0L;
-            long javaHeapKb = 0L;
-            if (memInfos != null && i < memInfos.length && memInfos[i] != null) {
-                pssKb = memInfos[i].getTotalPss();
-                String javaHeapStat = memInfos[i].getMemoryStat("summary.java-heap");
-                if (javaHeapStat != null) {
-                    try {
-                        javaHeapKb = Long.parseLong(javaHeapStat);
-                    } catch (NumberFormatException ignored) {
-                    }
-                } else {
-                    javaHeapKb = memInfos[i].dalvikPss;
-                }
-            }
-            if (pssKb <= 0L) {
-                pssKb = ProcessMetricsReader.readProcPssKb(info.pid);
-            }
-            long vmRssKb = ProcessMetricsReader.readProcVmRssKb(info.pid);
-
-            out.add(new ProcessMetricsReader.ProcessEntry(
-                    info.pid, info.uid, processName, pkg, label,
-                    pssKb, vmRssKb, javaHeapKb, isSystem));
-        }
-        return out;
-    }
-
     private void applyFilter() {
         displayedEntries.clear();
-        displayedEntries.addAll(ProcessMetricsReader.filterAndSort(allEntries, currentFilter, currentQuery));
+        displayedEntries.addAll(processMetrics.filterAndSort(allEntries, currentFilter, currentQuery));
         adapter.notifyDataSetChanged();
         if (pendingScrollState != null && pendingScrollPosition >= 0
                 && displayedEntries.size() > pendingScrollPosition && list != null) {
@@ -514,12 +350,12 @@ public class ProcessMonitorActivity extends BaseActivity {
         }
     }
 
-    private void confirmForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
+    private void confirmForceStop(@NonNull ProcessEntry entry) {
         if (getPackageName().equals(entry.packageName)) {
             feedback(getString(R.string.process_cannot_stop_self));
             return;
         }
-        boolean hasPrivilege = cachedBackend != PrivilegeManager.Backend.NONE;
+        boolean hasPrivilege = cachedPrivilege != PrivilegeMode.NONE;
         if (!hasPrivilege) {
             androidx.appcompat.app.AlertDialog unprivilegedDialog =
                     DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -563,24 +399,9 @@ public class ProcessMonitorActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void executeForceStop(@NonNull ProcessMetricsReader.ProcessEntry entry) {
+    private void executeForceStop(@NonNull ProcessEntry entry) {
         AppExecutors.io().execute(() -> {
-            // Android reserves 100000 UIDs per user; only stop this entry's profile when UID is known.
-            String userArg = entry.uid >= 0 ? ("--user " + (entry.uid / 100000) + " ") : "";
-            String cmd = "am force-stop " + userArg + ShellQuote.escapeShellArg(entry.packageName);
-            boolean ok = false;
-            try {
-                PrivilegeManager.Backend backend = PrivilegeManager.active(this);
-                if (backend == PrivilegeManager.Backend.ROOT) {
-                    ShellSession.ShellResult res = PrivilegeManager.Root.execute(this, cmd, 15);
-                    ok = res != null && res.isSuccess();
-                } else if (backend == PrivilegeManager.Backend.SHIZUKU) {
-                    ShellSession.Result res = PrivilegeManager.shell().exec(cmd, 15L);
-                    ok = res != null && res.success;
-                }
-            } catch (Exception ignored) {
-            }
-            boolean stopped = ok;
+            final boolean stopped = processMetrics.forceStopProcess(entry.packageName, entry.uid);
             AppExecutors.runOnUiIfAlive(this, () -> {
                 feedback(stopped ? getString(R.string.process_stopped_ok, entry.displayName)
                         : getString(R.string.process_stopped_fail, entry.displayName));
@@ -590,8 +411,8 @@ public class ProcessMonitorActivity extends BaseActivity {
     }
 
     @NonNull
-    private static String formatProcessMetric(long kb) {
-        return kb > 0L ? ProcessMetricsReader.formatKb(kb) : "—";
+    private String formatProcessMetric(long kb) {
+        return processMetrics.formatProcessMetric(kb);
     }
 
     private int dp(int v) {
@@ -648,7 +469,7 @@ public class ProcessMonitorActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull ProcessHolder h, int position) {
-            ProcessMetricsReader.ProcessEntry e = displayedEntries.get(position);
+            ProcessEntry e = displayedEntries.get(position);
             h.title.setText(e.displayName);
             String kind = getString(e.systemProcess ? R.string.process_filter_system : R.string.process_filter_user);
             h.meta.setText(String.format(Locale.US, "%s • PID %d • UID %d • %s",

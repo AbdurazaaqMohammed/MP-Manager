@@ -59,12 +59,16 @@ import java.util.Set;
 import java.util.regex.Matcher;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrDownloadListener;
+import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrDownloadState;
+import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrLanguage;
+import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrModelsPort;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.feature.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrResult;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
-import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.plugins.packs.PackPrompts;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -100,9 +104,10 @@ public final class ScreenOcrActivity extends BaseActivity {
     private boolean loadingImage;
     private boolean askingOverlay;
     private boolean projectionRequested;
-    private OcrModels.Language language;
+    private OcrLanguage language;
+    private final OcrModelsPort ocrModels = ServiceLocator.get().toolOcrModels();
     private final OcrSession.Listener sessionListener = this::renderSession;
-    private final OcrModelDownloads.Listener downloadListener = this::updateDownloads;
+    private final OcrDownloadListener downloadListener = this::updateDownloads;
 
     private final ActivityResultLauncher<String[]> imagePicker = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> { if (uri != null) importImage(uri); });
@@ -150,7 +155,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             return true;
         });
         content = findViewById(R.id.ocr_content);
-        language = OcrModels.selected(this);
+        language = ocrModels.selectedLanguage();
         if (state != null) {
             askingOverlay = state.getBoolean("asking_overlay");
             projectionRequested = state.getBoolean("projection_requested");
@@ -163,7 +168,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         ScreenOcrService.setUiVisible(true);
         OcrSession.keepEngineWarm();
         OcrSession.observe(sessionListener);
-        OcrModelDownloads.observe(downloadListener);
+        ocrModels.observeDownloads(downloadListener);
     }
 
     @Override protected void onResume() {
@@ -180,7 +185,7 @@ public final class ScreenOcrActivity extends BaseActivity {
 
     @Override protected void onStop() {
         OcrSession.removeObserver(sessionListener);
-        OcrModelDownloads.removeObserver(downloadListener);
+        ocrModels.removeDownloadObserver(downloadListener);
         ScreenOcrService.setUiVisible(false);
         OcrSession.scheduleIdleRelease();
         super.onStop();
@@ -210,14 +215,14 @@ public final class ScreenOcrActivity extends BaseActivity {
         cropActions = null;
         resultActions = null;
         smartActions = null;
-        language = OcrModels.selected(this);
+        language = ocrModels.selectedLanguage();
         addText(content, R.string.ocr_intro, 20);
         addText(content, R.string.ocr_privacy, 14);
         if (Build.VERSION.SDK_INT < 24) {
             addText(content, R.string.ocr_android_required, 16);
             return;
         }
-        if (!PackManager.isInstalled(this, "ocr")) {
+        if (!ocrModels.isRuntimePackInstalled()) {
             LinearLayout runtime = card(content);
             addText(runtime, R.string.ocr_runtime_title, 18);
             addText(runtime, R.string.ocr_runtime_description, 14);
@@ -246,30 +251,31 @@ public final class ScreenOcrActivity extends BaseActivity {
         dropdown.setHint(getString(R.string.ocr_language));
         MaterialAutoCompleteTextView field = new MaterialAutoCompleteTextView(dropdown.getContext());
         field.setInputType(InputType.TYPE_NULL);
+        List<OcrLanguage> languages = ocrModels.languages();
         List<String> labels = new ArrayList<>();
-        for (OcrModels.Language item : OcrModels.LANGUAGES) labels.add(getString(item.label()));
+        for (OcrLanguage item : languages) labels.add(getString(item.label()));
         field.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels));
         field.setText(getString(language.label()), false);
         field.setOnItemClickListener((parent, view, position, id) -> {
-            language = OcrModels.LANGUAGES.get(position);
-            OcrModels.select(this, language);
+            language = languages.get(position);
+            ocrModels.selectLanguage(language.id());
             OcrSession.releaseEngine();
             showHome();
         });
         dropdown.addView(field, new LinearLayout.LayoutParams(-1, -2));
         models.addView(dropdown, new LinearLayout.LayoutParams(-1, -2));
-        status = addText(models, OcrModels.ready(this, language) ? R.string.ocr_model_ready : R.string.ocr_model_missing, 14);
+        status = addText(models, ocrModels.isModelReady(language.id()) ? R.string.ocr_model_ready : R.string.ocr_model_missing, 14);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         models.addView(progress, new LinearLayout.LayoutParams(-1, dp(8)));
         downloadButton = button(models, R.string.ocr_download_model, true);
         downloadButton.setOnClickListener(v -> {
-            if (OcrModelDownloads.state().running()) OcrModelDownloads.cancel();
+            if (ocrModels.downloadState().running()) ocrModels.cancelDownload();
             else applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_download_model)
                     .setMessage(getString(R.string.ocr_download_confirm, getString(language.label())))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.ocr_download_model,
-                            (dialog, which) -> OcrModelDownloads.download(this, language))));
+                            (dialog, which) -> ocrModels.downloadModel(language.id()))));
         });
         startButton = button(content, ScreenOcrService.isRunning() ? R.string.ocr_stop : R.string.ocr_start, false);
         startButton.setIconResource(R.drawable.screen_ocr_24px);
@@ -280,15 +286,15 @@ public final class ScreenOcrActivity extends BaseActivity {
             } else startCapture();
         });
         MaterialButton importButton = button(content, R.string.ocr_import, true);
-        importButton.setEnabled(OcrModels.ready(this, language));
+        importButton.setEnabled(ocrModels.isModelReady(language.id()));
         importButton.setOnClickListener(v -> imagePicker.launch(new String[]{"image/*"}));
         addText(content, R.string.ocr_capture_help, 14);
-        updateDownloads(OcrModelDownloads.state());
+        updateDownloads(ocrModels.downloadState());
     }
 
-    private void updateDownloads(OcrModelDownloads.State state) {
+    private void updateDownloads(OcrDownloadState state) {
         if (displayedImage != null || status == null || progress == null || downloadButton == null || isDestroyed()) return;
-        boolean ready = OcrModels.ready(this, language);
+        boolean ready = ocrModels.isModelReady(language.id());
         progress.setVisibility(state.running() ? View.VISIBLE : View.GONE);
         progress.setIndeterminate(state.total() <= 0);
         if (state.total() > 0) progress.setProgress((int) Math.min(100, state.bytes() * 100 / state.total()));
@@ -306,7 +312,7 @@ public final class ScreenOcrActivity extends BaseActivity {
     }
 
     private void startCapture() {
-        if (askingOverlay || projectionRequested || !OcrModels.ready(this, language)) return;
+        if (askingOverlay || projectionRequested || !ocrModels.isModelReady(language.id())) return;
         if (!Settings.canDrawOverlays(this)) {
             applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
                     .setMessage(R.string.ocr_overlay_explanation).setNegativeButton(android.R.string.cancel, null)
@@ -570,12 +576,12 @@ public final class ScreenOcrActivity extends BaseActivity {
     }
 
     private void removeModel() {
-        if (OcrSession.busy() || OcrModelDownloads.state().running() || ScreenOcrService.isRunning()) return;
+        if (OcrSession.busy() || ocrModels.downloadState().running() || ScreenOcrService.isRunning()) return;
         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_remove_model)
                 .setMessage(R.string.ocr_remove_model_confirm).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.tools_hub_remove, (dialog, which) -> {
                     OcrSession.clear();
-                    OcrModels.file(this, OcrModels.selected(this).model()).delete();
+                    ocrModels.deleteModelFiles(ocrModels.selectedLanguage().id());
                     showHome();
                 })));
     }
@@ -618,7 +624,7 @@ public final class ScreenOcrActivity extends BaseActivity {
 
     @Override protected void onDestroy() {
         OcrSession.removeObserver(sessionListener);
-        OcrModelDownloads.removeObserver(downloadListener);
+        ocrModels.removeDownloadObserver(downloadListener);
         if (isFinishing()) OcrSession.clear();
         super.onDestroy();
     }

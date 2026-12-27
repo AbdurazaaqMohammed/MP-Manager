@@ -461,8 +461,16 @@ public class SqlitePickersInstrumentedTest {
     }
 
     private void closeFixtureHost() {
-        if (host != null && !host.isDestroyed()) {
-            instrumentation.runOnMainSync(() -> host.finish());
+        if (host != null) {
+            final SqliteViewerActivity closing = host;
+            if (!closing.isDestroyed()) {
+                instrumentation.runOnMainSync(closing::finish);
+                long deadline = android.os.SystemClock.uptimeMillis() + 10_000;
+                while (!closing.isDestroyed()
+                        && android.os.SystemClock.uptimeMillis() < deadline) {
+                    android.os.SystemClock.sleep(50);
+                }
+            }
             instrumentation.waitForIdleSync();
         }
         host = null;

@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 
 import android.content.SharedPreferences;
@@ -31,8 +31,9 @@ import com.reandroid.arsc.model.ResourceEntry;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQuery;
+import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -233,12 +234,12 @@ public final class ArscQuerier {
                 .setNegativeButton(activity.getString(R.string.querier_close), null)
                 .setPositiveButton(activity.getString(R.string.querier_query), null)
                 .create();
-        SearchHistoryDropdown.attach(inputBox, input, SearchHistoryHelper.KEY_ARSC_QUERIER, activity, dialog);
+        SearchHistoryDropdown.attach(inputBox, input, "arsc_querier_history", activity, dialog);
         dialog.setOnShowListener(d -> {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
                 }
                 dialog.dismiss();
                 activity.querierStringSearch(q);
@@ -246,7 +247,7 @@ public final class ArscQuerier {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_ARSC_QUERIER, q);
+                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
                 }
                 result.setText(runQuery(activity, q));
             });
@@ -309,51 +310,58 @@ public final class ArscQuerier {
     }
 
     static String runQuery(ArscEditorPlusActivity activity, String input) {
-        ArscData data = activity.data;
-        if (data == null || data.table == null) return activity.getString(R.string.querier_no_file);
-        String t = input == null ? "" : input.trim();
-        if (t.isEmpty()) return activity.getString(R.string.querier_enter_query);
-        if (t.startsWith("@") || t.startsWith("?")) return queryReference(activity, data, t);
-        if (t.startsWith("#")) return queryColor(activity, t);
-        return queryNumber(activity, data, t);
+        ArscDataPort data = activity.data;
+        if (data == null || data.table() == null) return activity.getString(R.string.querier_no_file);
+        ArscQuery q = ServiceLocator.get().arscQueryParser().parse(input);
+        switch (q.mode) {
+            case EMPTY:
+                return activity.getString(R.string.querier_enter_query);
+            case REFERENCE_ID:
+            case REFERENCE_NAME:
+                return queryReference(activity, data, q);
+            case COLOR:
+                return queryColor(activity, q.text);
+            case NUMBER:
+                return queryNumber(activity, data, q);
+            case BAD_ID:
+                return activity.getString(R.string.querier_bad_id, q.ref);
+            case USE_FORMAT:
+                return activity.getString(R.string.querier_use_format);
+            case NOT_NUMBER:
+                return activity.getString(R.string.querier_not_number);
+            case OUT_OF_RANGE:
+                return activity.getString(R.string.querier_out_of_range);
+            case ONLY_DECIMAL_NEGATIVE:
+                return activity.getString(R.string.querier_only_decimal_negative);
+            default:
+                throw new AssertionError(q.mode);
+        }
     }
 
-    private static String queryReference(ArscEditorPlusActivity activity, ArscData data, String t) {
-        String ref = t.substring(1);
-        if (ref.startsWith("0x") || ref.startsWith("0X") || ref.matches("(?i)[0-9a-f]{1,8}")) {
-            String hex = ref.startsWith("0x") || ref.startsWith("0X") ? ref.substring(2) : ref;
+    private static String queryReference(ArscEditorPlusActivity activity, ArscDataPort data, ArscQuery q) {
+        if (q.mode == ArscQuery.Mode.REFERENCE_ID) {
             try {
-                int id = (int) (Long.parseLong(hex, 16) & 0xFFFFFFFFL);
-                ResourceEntry found = data.table.getResource(id);
+                ResourceEntry found = data.table().getResource(q.id);
                 if (found != null) return resourceInfo(data, found);
-                return activity.getString(R.string.querier_no_res_id, hex.toUpperCase(Locale.US));
+                return activity.getString(R.string.querier_no_res_id, q.hex.toUpperCase(Locale.US));
             } catch (Exception e) {
-                return activity.getString(R.string.querier_bad_id, ref);
+                return activity.getString(R.string.querier_bad_id, q.ref);
             }
         }
-        int slash = ref.indexOf('/');
-        if (slash <= 0) return activity.getString(R.string.querier_use_format);
-        String type = ref.substring(0, slash);
-        String name = ref.substring(slash + 1);
-        if (type.startsWith("?")) type = type.substring(1);
-        if (type.contains(":")) type = type.substring(type.indexOf(':') + 1);
-        if (type.equals("attr") && t.startsWith("?")) {
-            type = "attr";
-        }
-        for (PackageBlock pkg : data.table.listPackages()) {
+        for (PackageBlock pkg : data.table().listPackages()) {
             try {
-                int id = data.table.resolveResourceId(pkg.getName(), type, name);
+                int id = data.table().resolveResourceId(pkg.getName(), q.type, q.name);
                 if (id != 0) {
-                    ResourceEntry found = data.table.getResource(id);
+                    ResourceEntry found = data.table().getResource(id);
                     if (found != null) return resourceInfo(data, found);
                 }
             } catch (Exception ignored) {
             }
         }
-        return activity.getString(R.string.querier_not_found, ref);
+        return activity.getString(R.string.querier_not_found, q.ref);
     }
 
-    static String resourceInfo(ArscData data, ResourceEntry re) {
+    static String resourceInfo(ArscDataPort data, ResourceEntry re) {
         return String.format(Locale.US, "0x%08X", re.getResourceId()) + '\n' +
                 re.getPackageName() + '/' + re.getType() + '/' + re.getName() + '\n' +
                 data.entryDisplay(re);
@@ -361,7 +369,7 @@ public final class ArscQuerier {
 
     private static String queryColor(ArscEditorPlusActivity activity, String t) {
         try {
-            int argb = ArscData.parseColor(t);
+            int argb = ServiceLocator.get().arscDataLoader().parseColor(t);
             int a = (argb >> 24) & 0xFF;
             int r = (argb >> 16) & 0xFF;
             int g = (argb >> 8) & 0xFF;
@@ -373,38 +381,9 @@ public final class ArscQuerier {
         }
     }
 
-    private static String queryNumber(ArscEditorPlusActivity activity, ArscData data, String t) {
-        String clean = t.replace("_", "").replace(" ", "");
-        boolean negative = clean.startsWith("-");
-        String body = negative ? clean.substring(1) : clean;
-        String format;
-        long value;
-        try {
-            if (body.startsWith("0b") || body.startsWith("0B")) {
-                format = "binary";
-                value = Long.parseLong(body.substring(2), 2);
-            } else if (body.startsWith("0x") || body.startsWith("0X")) {
-                format = "hex";
-                value = Long.parseLong(body.substring(2), 16);
-            } else if (body.length() > 1 && body.startsWith("0") && body.matches("[0-7]+")) {
-                format = "octal";
-                value = Long.parseLong(body, 8);
-            } else if (body.matches("[0-9]+")) {
-                format = "decimal";
-                value = Long.parseLong(body, 10);
-            } else if (body.matches("(?i)[0-9a-f]+")) {
-                format = "hex";
-                value = Long.parseLong(body, 16);
-            } else {
-                return activity.getString(R.string.querier_not_number);
-            }
-        } catch (Exception e) {
-            return activity.getString(R.string.querier_out_of_range);
-        }
-        if (negative) {
-            if (!format.equals("decimal")) return activity.getString(R.string.querier_only_decimal_negative);
-            value = -value;
-        }
+    private static String queryNumber(ArscEditorPlusActivity activity, ArscDataPort data, ArscQuery q) {
+        String format = q.format;
+        long value = q.value;
         int intValue = (int) (value & 0xFFFFFFFFL);
         boolean showBin = false;
         boolean showOct = false;
@@ -422,7 +401,7 @@ public final class ArscQuerier {
         if (showBin) sb.append("bin: 0b").append(Integer.toBinaryString(intValue)).append('\n');
         if (value >= 0x7F000000L && value <= 0x7FFFFFFFL) {
             try {
-                ResourceEntry found = data.table.getResource(intValue);
+                ResourceEntry found = data.table().getResource(intValue);
                 if (found != null) {
                     sb.append("---\n").append(resourceInfo(data, found));
                 }

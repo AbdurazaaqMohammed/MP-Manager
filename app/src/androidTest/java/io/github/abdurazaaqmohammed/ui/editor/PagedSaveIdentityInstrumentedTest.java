@@ -17,7 +17,7 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFile;
 
 /**
  * Paged save identity (§8.78 deferral, §8.120): {@code saveTo} preserves the

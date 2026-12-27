@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.re.apk.ArscData;
-import modder.hub.dexeditor.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 
 /**
  * Pure Java engine for MT-Manager-style {@code resources.arsc} translation mode:

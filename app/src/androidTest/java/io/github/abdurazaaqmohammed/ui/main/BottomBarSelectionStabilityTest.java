@@ -409,7 +409,7 @@ public class BottomBarSelectionStabilityTest {
 
     private Activity tapRowChildOpensEditor(int position, int childId) throws Exception {
         Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
-                "io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity", null, false);
+                "io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity", null, false);
         try {
             Activity activity = null;
             for (int attempt = 0; attempt < 6 && activity == null; attempt++) {

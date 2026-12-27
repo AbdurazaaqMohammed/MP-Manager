@@ -1493,4 +1493,3 @@ public class OverlaySmaliAuditTest {
         return slots;
     }
 }
-

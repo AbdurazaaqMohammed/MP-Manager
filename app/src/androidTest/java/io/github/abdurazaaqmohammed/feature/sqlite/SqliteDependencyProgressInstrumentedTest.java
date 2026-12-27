@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
-import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -12,13 +9,7 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.database.sqlite.SQLiteDatabase;
-import android.os.SystemClock;
-import android.view.View;
-import android.view.inspector.WindowInspector;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -31,15 +22,16 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicReference;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
- * Dependency-progress dialog (§8.158, #162 cipher cluster remainder):
- * retained-instance semantics on shared construction — first status creates
- * and shows the dialog, later statuses reuse the same instance updating
- * label/bar, hide dismisses and clears the fields, and a later status
- * creates a fresh instance. Driven reflectively on a launched viewer
- * (the dialog normally appears only during SQLCipher provisioning).
+ * Covers the current ProgressManager-based dependency progress holder on
+ * SqliteViewerActivity: ensureDependencyProgress retains one instance,
+ * hideDependencyProgress clears and dismisses it, and a later ensure creates
+ * a fresh instance. Replaces the legacy AlertDialog-reflection version that
+ * referenced removed private fields/methods.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class SqliteDependencyProgressInstrumentedTest {
@@ -75,6 +67,7 @@ public class SqliteDependencyProgressInstrumentedTest {
 
     @After public void tearDown() {
         if (host != null && !host.isDestroyed()) {
+            try { invokeHideOnMain(); } catch (Exception ignored) {}
             instrumentation.runOnMainSync(() -> host.finish());
             instrumentation.waitForIdleSync();
         }
@@ -88,139 +81,74 @@ public class SqliteDependencyProgressInstrumentedTest {
         }
     }
 
-    @Test public void dependencyProgressDialogLifecycleReusesInstance()
-            throws Exception {
-        invokeShow("Downloading SQLCipher", 0, 0);
-        AlertDialog first = dependencyDialog();
-        assertNotNull("Dependency dialog created", first);
-        assertTrue("Dependency dialog showing", first.isShowing());
-        assertNotNull("Cipher title window shown",
-                pollDialog(context.getString(R.string.sqlite_cipher_title), 15_000));
-        TextView label = dependencyLabel();
-        assertNotNull("Status label present", label);
-        assertEquals("Status label text", "Downloading SQLCipher",
-                label.getText().toString());
-        assertTrue("Bar indeterminate without total",
-                dependencyBar().isIndeterminate());
-
-        // Second status reuses the retained instance and updates determinate state.
-        invokeShow("Downloading SQLCipher", 50, 100);
-        assertSame("Dialog instance retained across statuses", first, dependencyDialog());
-        ProgressBar bar = dependencyBar();
-        assertFalse("Bar determinate with total", bar.isIndeterminate());
-        assertEquals("Bar max", 100, bar.getMax());
-        assertEquals("Bar progress", 50, bar.getProgress());
-
-        // Hide clears the retained fields and dismisses the window.
-        invokeHide();
-        assertNull("Dialog field cleared on hide", dependencyDialog());
-        assertNull("Label field cleared on hide", dependencyLabel());
-        assertTrue("Cipher window gone after hide",
-                pollDialog(context.getString(R.string.sqlite_cipher_title), 5_000) == null);
-
-        // A later status creates a fresh instance.
-        invokeShow("Retrying download", 0, 0);
-        AlertDialog second = dependencyDialog();
-        assertNotNull("Dependency dialog recreated", second);
-        assertTrue("Recreated dialog showing", second.isShowing());
-        assertTrue("Recreated instance differs", second != first);
-        assertEquals("Recreated status label", "Retrying download",
-                dependencyLabel().getText().toString());
-        invokeHide();
-        assertNull("Dialog cleared after final hide", dependencyDialog());
+    @Test public void dependencyProgressReusesRetainedInstance() throws Exception {
+        ProgressManager first = ensureOnMain();
+        assertNotNull("ProgressManager created", first);
+        assertSame("Retained field holds same instance", first, fieldOnMain());
+        ProgressManager second = ensureOnMain();
+        assertSame("Second ensure reuses retained instance", first, second);
+        invokeHideOnMain();
+        assertNull("Field cleared after hide", fieldOnMain());
     }
 
-    private void invokeShow(String status, long bytes, long total) throws Exception {
-        Method show = SqliteViewerActivity.class.getDeclaredMethod(
-                "showDependencyProgress", String.class, long.class, long.class);
-        show.setAccessible(true);
+    @Test public void afterHideEnsureCreatesFreshInstance() throws Exception {
+        ProgressManager first = ensureOnMain();
+        invokeHideOnMain();
+        ProgressManager second = ensureOnMain();
+        assertNotNull("Fresh ProgressManager after hide", second);
+        assertTrue("New instance differs from pre-hide one", first != second);
+        assertSame("Field updated to new instance", second, fieldOnMain());
+        invokeHideOnMain();
+        assertNull("Field cleared again", fieldOnMain());
+    }
+
+    @Test public void repeatedHideIsSafeAndLeavesNull() throws Exception {
+        ensureOnMain();
+        invokeHideOnMain();
+        invokeHideOnMain();
+        assertNull("Repeated hide keeps field null", fieldOnMain());
+    }
+
+    private ProgressManager ensureOnMain() {
+        AtomicReference<ProgressManager> value = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             try {
-                show.invoke(host, status, bytes, total);
+                Method m = SqliteViewerActivity.class.getDeclaredMethod(
+                        "ensureDependencyProgress", TransferControl.class);
+                m.setAccessible(true);
+                value.set((ProgressManager) m.invoke(host, (TransferControl) null));
             } catch (Exception e) {
-                throw new AssertionError("showDependencyProgress failed", e);
+                throw new AssertionError("ensureDependencyProgress failed", e);
             }
         });
         instrumentation.waitForIdleSync();
+        return value.get();
     }
 
-    private void invokeHide() throws Exception {
-        Method hide = SqliteViewerActivity.class.getDeclaredMethod("hideDependencyProgress");
-        hide.setAccessible(true);
+    private ProgressManager fieldOnMain() {
+        AtomicReference<ProgressManager> value = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> {
             try {
-                hide.invoke(host);
+                Field f = SqliteViewerActivity.class.getDeclaredField("dependencyProgressPm");
+                f.setAccessible(true);
+                value.set((ProgressManager) f.get(host));
+            } catch (Exception e) {
+                throw new AssertionError(e);
+            }
+        });
+        return value.get();
+    }
+
+    private void invokeHideOnMain() {
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Method m = SqliteViewerActivity.class.getDeclaredMethod("hideDependencyProgress");
+                m.setAccessible(true);
+                m.invoke(host);
             } catch (Exception e) {
                 throw new AssertionError("hideDependencyProgress failed", e);
             }
         });
         instrumentation.waitForIdleSync();
-    }
-
-    private AlertDialog dependencyDialog() throws Exception {
-        AtomicReference<AlertDialog> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Field field = SqliteViewerActivity.class.getDeclaredField("dependencyDialog");
-                field.setAccessible(true);
-                value.set((AlertDialog) field.get(host));
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-        return value.get();
-    }
-
-    private TextView dependencyLabel() throws Exception {
-        AtomicReference<TextView> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Field field = SqliteViewerActivity.class.getDeclaredField("dependencyLabel");
-                field.setAccessible(true);
-                value.set((TextView) field.get(host));
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-        return value.get();
-    }
-
-    private ProgressBar dependencyBar() throws Exception {
-        AtomicReference<ProgressBar> value = new AtomicReference<>();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Field field = SqliteViewerActivity.class.getDeclaredField("dependencyBar");
-                field.setAccessible(true);
-                value.set((ProgressBar) field.get(host));
-            } catch (Exception e) {
-                throw new AssertionError(e);
-            }
-        });
-        return value.get();
-    }
-
-    private View pollDialog(String title, long timeoutMs) throws InterruptedException {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
-            for (View root : WindowInspector.getGlobalWindowViews()) {
-                if (ownerActivity(root) != host) continue;
-                View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
-                if (titleView instanceof TextView textView
-                        && title.equals(textView.getText().toString())) {
-                    return root;
-                }
-            }
-            Thread.sleep(200);
-        }
-        return null;
-    }
-
-    private static android.app.Activity ownerActivity(View root) {
-        Context c = root.getContext();
-        while (c instanceof android.content.ContextWrapper wrapper) {
-            if (c instanceof android.app.Activity activity) return activity;
-            c = wrapper.getBaseContext();
-        }
-        return c instanceof android.app.Activity activity ? activity : null;
     }
 }

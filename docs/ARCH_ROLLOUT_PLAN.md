@@ -4,7 +4,7 @@ Status: plan only. Each wave is one PR. This file orders the work. The design
 file "Target Architecture Design — 2026-12-22"
 ([`ARCH_DESIGN_2026-12-22.md`](ARCH_DESIGN_2026-12-22.md)) decides the shape.
 Terminology follows [`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) §5 and the
-"Re-scan 2026-12-22" section of [`DOMAIN_BOUNDARIES_PLAN.md`](DOMAIN_BOUNDARIES_PLAN.md).
+"Re-scan 2026-12-22" section of [`docs/DOMAIN_BOUNDARIES_PLAN.md`](archive/DOMAIN_BOUNDARIES_PLAN.md).
 Do not change those files. Do not start a wave before its gate passes.
 
 ## 1. Wave order and gates

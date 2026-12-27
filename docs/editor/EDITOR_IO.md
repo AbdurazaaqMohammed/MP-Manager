@@ -59,8 +59,8 @@ buffer.
 
 ```bat
 gradlew.bat :app:testFullDebugUnitTest ^
-  --tests "io.github.abdurazaaqmohammed.util.io.ChannelPagedSourceTest" ^
-  --tests "io.github.abdurazaaqmohammed.util.io.PagedLineReaderTest"
+  --tests "io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSourceTest" ^
+  --tests "io.github.abdurazaaqmohammed.domain.editor.text.PagedLineReaderTest"
 ```
 
 ## Diff kernel

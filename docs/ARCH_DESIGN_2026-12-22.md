@@ -1,7 +1,7 @@
 # Target Architecture Design — 2026-12-22
 
 **Status: plan only.** No code change starts from this file. Each wave lands as its own PR.
-Related: `MODULE_SPLIT_PLAN.md` (§5 review + resequence), `DOMAIN_BOUNDARIES_PLAN.md` (re-scan 2026-12-22), `plugin_plan.md`.
+Related: `MODULE_SPLIT_PLAN.md` (§5 review + resequence), `docs/DOMAIN_BOUNDARIES_PLAN.md` (re-scan 2026-12-22), `plugin_plan.md`.
 
 All counts in this document are re-measured on this checkout on 2026-12-22.
 See §9 for the exact commands. Counts that differ from older scans are noted.

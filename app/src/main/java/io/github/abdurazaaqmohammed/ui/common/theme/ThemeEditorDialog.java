@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -40,10 +41,10 @@ import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -691,21 +692,12 @@ public final class ThemeEditorDialog {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                 @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
                 @Override public void afterTextChanged(Editable s) {
-                    String text = s.toString().trim();
-                    if (text.startsWith("#")) text = text.substring(1);
-                    if (text.matches("[0-9a-fA-F]{6}|[0-9a-fA-F]{8}")) {
-                        try {
-                            int parsed = (int) Long.parseLong(text, 16);
-                            if (text.length() == 6) {
-                                parsed |= chosen[0] & 0xFF000000;
-                            }
-                            if (parsed != chosen[0]) {
-                                chosen[0] = parsed;
-                                wheel.setColor(parsed);
-                                swatch.setBackgroundColor(parsed);
-                            }
-                        } catch (Exception ignored) {
-                        }
+                    Integer parsed = ServiceLocator.get().themeColors().parseHex(
+                            s.toString(), ServiceLocator.get().themeColors().alpha(chosen[0]));
+                    if (parsed != null && parsed != chosen[0]) {
+                        chosen[0] = parsed;
+                        wheel.setColor(parsed);
+                        swatch.setBackgroundColor(parsed);
                     }
                 }
             });
@@ -1653,13 +1645,7 @@ public final class ThemeEditorDialog {
         }
 
         private int blend(int overlay, int base) {
-            int alpha = Color.alpha(overlay);
-            if (alpha == 0) return base;
-            float ratio = alpha / 255f;
-            float r = Color.red(overlay) * ratio + Color.red(base) * (1 - ratio);
-            float g = Color.green(overlay) * ratio + Color.green(base) * (1 - ratio);
-            float b = Color.blue(overlay) * ratio + Color.blue(base) * (1 - ratio);
-            return Color.rgb((int) r, (int) g, (int) b);
+            return ServiceLocator.get().themeColors().blend(overlay, base);
         }
 
         private void drawIconTile(Canvas canvas, float left, float top, float size,
@@ -1905,7 +1891,7 @@ public final class ThemeEditorDialog {
     }
 
     private static String hex(int argb) {
-        return String.format(Locale.US, "#%08X", argb);
+        return ServiceLocator.get().themeColors().toHex(argb);
     }
 
     private static int dp(Context context, int value) {

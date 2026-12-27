@@ -58,12 +58,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
-import modder.hub.dexeditor.views.TextActionWindow;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 
 /**
  * Focused integration tests for the V2 symbol-drawer integration on the real

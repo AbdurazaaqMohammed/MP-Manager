@@ -19,7 +19,7 @@ import android.util.LruCache;
 
 import androidx.core.graphics.ColorUtils;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
@@ -41,18 +41,18 @@ public final class FileIconArt {
 
     /** Returns a {@link Drawable} for {@code spec} in the active icon style. */
     public static Drawable drawable(Context context, FileIconSpec spec) {
-        return switch (UiPrefs.fileIconStyle(context)) {
-            case UiPrefs.ICON_STYLE_MODERN -> FileIconModernArt.drawable(context, spec, false);
-            case UiPrefs.ICON_STYLE_3D -> drawable(context, spec, false);
+        return switch (ServiceLocator.get().fileIconStyle()) {
+            case "modern" -> FileIconModernArt.drawable(context, spec, false);
+            case "3d" -> drawable(context, spec, false);
             default -> spec.flatDrawable(context);
         };
     }
 
     /** Returns the parent folder ("..") drawable in the active icon style. */
     public static Drawable parentFolderDrawable(Context context) {
-        return switch (UiPrefs.fileIconStyle(context)) {
-            case UiPrefs.ICON_STYLE_MODERN -> FileIconModernArt.drawable(context, FileIconSpec.FOLDER, true);
-            case UiPrefs.ICON_STYLE_3D -> drawable(context, FileIconSpec.FOLDER, true);
+        return switch (ServiceLocator.get().fileIconStyle()) {
+            case "modern" -> FileIconModernArt.drawable(context, FileIconSpec.FOLDER, true);
+            case "3d" -> drawable(context, FileIconSpec.FOLDER, true);
             default -> FileIconSpec.flatParentDrawable(context);
         };
     }
@@ -62,12 +62,12 @@ public final class FileIconArt {
                                     boolean parentUp, float sizePx,
                                     boolean includeCardBg, int customCardBg) {
         if (canvas == null || spec == null || sizePx <= 0f) return;
-        String style = UiPrefs.fileIconStyle(context);
-        if (UiPrefs.ICON_STYLE_MODERN.equals(style)) {
+        String style = ServiceLocator.get().fileIconStyle();
+        if ("modern".equals(style)) {
             FileIconModernArt.drawToCanvas(context, canvas, spec, parentUp, sizePx, includeCardBg, customCardBg);
             return;
         }
-        if (!UiPrefs.ICON_STYLE_3D.equals(style)) {
+        if (!"3d".equals(style)) {
             Drawable flat = parentUp ? FileIconSpec.flatParentDrawable(context) : spec.flatDrawable(context);
             if (flat != null) {
                 int s = Math.max(1, Math.round(sizePx));

@@ -17,15 +17,16 @@ import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
 
 /** One launch path for built-in tools, regardless of where the user opens them. */
 public final class ToolLauncher {
@@ -110,7 +111,7 @@ public final class ToolLauncher {
             // /data/data, where tapping a database opens the editor automatically.
             case "sqlite_editor" -> MainActivity.class;
             case "native_re" -> io.github.abdurazaaqmohammed.re.ui.NativeReActivity.class;
-            case "reader_library" -> io.github.abdurazaaqmohammed.ui.viewer.ReaderLibraryActivity.class;
+            case "reader_library" -> io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity.class;
             default -> null;
         };
         if (destination == null) return null;

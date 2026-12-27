@@ -24,7 +24,7 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <io.github.abdurazaaqmohammed.ui.editor.DualDiffCanvasView
+            <io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasView
                 android:id="@+id/text_diff_canvas"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -46,7 +46,7 @@
                     android:paddingEnd="14dp"
                     android:paddingBottom="16dp" />
 
-                <io.github.abdurazaaqmohammed.ui.editor.DiffMinimapScrollerView
+                <io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView
                     android:id="@+id/text_diff_minimap"
                     android:layout_width="22dp"
                     android:layout_height="match_parent"

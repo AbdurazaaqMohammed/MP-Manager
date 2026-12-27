@@ -36,8 +36,12 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigation;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
@@ -49,33 +53,35 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import modder.hub.dexeditor.activity.TranslationModeActivity;
 
 /**
  * MT-Manager-style {@code resources.arsc} Translation Mode entry screen: lists string
  * configurations ({@code [DEFAULT]}, {@code af}, {@code ar}, …), opens two-column editing per
- * config via {@link TranslationModeActivity}, and provides {@code Generate dictionary},
+ * config via {@code TranslationModeActivity}, and provides {@code Generate dictionary},
  * {@code Dictionary manager}, and atomic {@code resources.arsc} persistence.
  */
 public class ArscTranslationActivity extends BaseActivity {
 
     private static final AtomicLong SESSION_SEQ = new AtomicLong(1L);
-    private static final ConcurrentHashMap<Long, ArscData> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, ArscDataPort> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
     private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
-    /** Returns the live in-memory {@link ArscData} session for {@link TranslationModeActivity}. */
+    static {
+    }
+
+    /** Returns the live in-memory {@link ArscDataPort} session for {@code TranslationModeActivity}. */
     @Nullable
-    public static ArscData getSessionData(long sessionId) {
+    public static io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort getSessionData(long sessionId) {
         return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
     }
 
-    /** Marks a parent ARSC session dirty when {@link TranslationModeActivity} applied changes in memory. */
+    /** Marks a parent ARSC session dirty when {@code TranslationModeActivity} applied changes in memory. */
     public static void markSessionDirty(long sessionId) {
         if (sessionId != 0L && ACTIVE_SESSIONS.containsKey(sessionId)) {
             DIRTY_SESSIONS.add(sessionId);
@@ -88,7 +94,7 @@ public class ArscTranslationActivity extends BaseActivity {
     private final List<ConfigEntry> configs = new ArrayList<>();
 
     private long mySessionId;
-    private ArscData data;
+    private ArscDataPort data;
     private File arscFile;
     private File apkFile;
     private String zipEntryPath;
@@ -124,9 +130,9 @@ public class ArscTranslationActivity extends BaseActivity {
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         int applied = result.getData().getIntExtra(
-                                TranslationModeActivity.EXTRA_ARSC_APPLIED_COUNT, 0);
+                                EditorNavigation.EXTRA_ARSC_APPLIED_COUNT, 0);
                         boolean savedToDisk = result.getData().getBooleanExtra(
-                                TranslationModeActivity.EXTRA_ARSC_SAVED_TO_DISK, false);
+                                EditorNavigation.EXTRA_ARSC_SAVED_TO_DISK, false);
                         if (savedToDisk) {
                             dirty = false;
                             savedThisSession = true;
@@ -196,12 +202,12 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private static final class ParkedArscTranslationState implements MinimizedEditors.ParkedState {
-        final ArscData data;
+        final ArscDataPort data;
         final long sessionId;
         final boolean dirty;
         final boolean savedThisSession;
 
-        ParkedArscTranslationState(ArscData data, long sessionId, boolean dirty, boolean savedThisSession) {
+        ParkedArscTranslationState(ArscDataPort data, long sessionId, boolean dirty, boolean savedThisSession) {
             this.data = data;
             this.sessionId = sessionId;
             this.dirty = dirty;
@@ -239,10 +245,10 @@ public class ArscTranslationActivity extends BaseActivity {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(10, 100);
-                ArscData loaded = ArscData.load(arscFile, apkFile, zipEntryPath);
+                ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arscFile, apkFile, zipEntryPath);
                 pm.control().checkpoint();
                 pm.setProgress(70, 100);
-                List<ConfigEntry> entries = ArscTranslationEngine.listStringConfigs(loaded.table);
+                List<ConfigEntry> entries = ArscTranslationEngine.listStringConfigs(loaded.table());
                 pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     data = loaded;
@@ -279,8 +285,8 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void refreshConfigList() {
-        if (data == null || data.table == null) return;
-        List<ConfigEntry> updated = ArscTranslationEngine.listStringConfigs(data.table);
+        if (data == null || data.table() == null) return;
+        List<ConfigEntry> updated = ArscTranslationEngine.listStringConfigs(data.table());
         configs.clear();
         configs.addAll(updated);
         adapter.notifyDataSetChanged();
@@ -298,14 +304,9 @@ public class ArscTranslationActivity extends BaseActivity {
             mySessionId = SESSION_SEQ.getAndIncrement();
         }
         ACTIVE_SESSIONS.put(mySessionId, data);
-        Intent intent = new Intent(this, TranslationModeActivity.class);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_FILE, arscFile.getAbsolutePath());
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_PACKAGE, config.packageName);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_QUALIFIERS, config.qualifiers);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_TITLE, config.displayLabel);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_SESSION_ID, mySessionId);
-        if (apkFile != null) intent.putExtra("zipFilePath", apkFile.getAbsolutePath());
-        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
+        Intent intent = EditorNavigationHolder.gateway().arscTranslationModeIntent(
+                this, arscFile, config.packageName, config.qualifiers, config.displayLabel,
+                mySessionId, apkFile, zipEntryPath);
         editorLauncher.launch(intent);
     }
 
@@ -480,7 +481,7 @@ public class ArscTranslationActivity extends BaseActivity {
             try {
                 pm.setProgress(10, 100);
                 File out = ArscTranslationEngine.generateDictionaryFile(
-                        data.table,
+                        data.table(),
                         pkgName,
                         dictionaryBaseName(),
                         qualifiers,
@@ -504,7 +505,7 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void showAddLanguageDialog() {
-        if (data == null || data.table == null) return;
+        if (data == null || data.table() == null) return;
         Set<String> pkgs = new LinkedHashSet<>();
         for (ConfigEntry c : configs) {
             if (c.packageName != null && !c.packageName.isEmpty()) pkgs.add(c.packageName);
@@ -541,7 +542,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 Extensions.showMessage(dialog, getString(R.string.arsc_add_language_hint));
                 return;
             }
-            AddConfigResult res = ArscTranslationEngine.createConfig(data.table, targetPkg, raw);
+            AddConfigResult res = ArscTranslationEngine.createConfig(data.table(), targetPkg, raw);
             if (!res.success) {
                 Extensions.showMessage(dialog, res.errorMessage);
                 return;
@@ -612,12 +613,12 @@ public class ArscTranslationActivity extends BaseActivity {
     }
 
     private void finishWithApkResult() {
-        if (data != null && savedThisSession && data.arscFile != null) {
-            if (data.apkFile != null) {
+        if (data != null && savedThisSession && data.arscFile() != null) {
+            if (data.apkFile() != null) {
                 Intent result = new Intent();
-                result.setData(Uri.fromFile(data.arscFile));
-                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                result.setData(Uri.fromFile(data.arscFile()));
+                result.putExtra("zipFilePath", data.apkFile().getAbsolutePath());
+                if (data.zipEntryPath() != null) result.putExtra("zipEntryPath", data.zipEntryPath());
                 setEditorResult(757, result);
                 finish();
                 return;
@@ -628,7 +629,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 // On failure stay open so the user can retry exiting.
                 AppExecutors.io().execute(() -> {
                     try {
-                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        ArscWriteBack.writeBack(this, data.arscFile(), sourceFilePath);
                         AppExecutors.runOnUiIfAlive(this, this::finish);
                     } catch (Exception e) {
                         AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));

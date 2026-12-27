@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
+import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareOptions;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -101,12 +101,13 @@ public class CompareDexOptionsDialog {
                             .putBoolean(KEY_IGNORE_REGISTERS, ignoreRegisters.isChecked())
                             .putBoolean(KEY_IGNORE_NOP, ignoreNop.isChecked())
                             .apply();
-                    DexCompareEngine.Options options = new DexCompareEngine.Options(
+                    DexCompareOptions options = new DexCompareOptions(
                             ignoreDebug.isChecked(),
                             ignoreOptimizations.isChecked(),
                             ignoreRegisters.isChecked(),
                             ignoreNop.isChecked());
-                    context.startActivity(CompareDexActivity.intent(context, left, right, options));
+                    context.startActivity(
+                            CompareDexActivity.intentWithOptions(context, left, right, options));
                 })
                 .setNegativeButton(android.R.string.cancel, null)));
     }

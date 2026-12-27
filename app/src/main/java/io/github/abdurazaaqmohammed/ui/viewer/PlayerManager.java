@@ -30,11 +30,19 @@ import java.util.Random;
 
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerRepeatMode;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerStateSnapshot;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.player.media.MusicService;
 
-public class PlayerManager {
+public class PlayerManager implements PlayerSessionPort {
 
     public enum RepeatMode { OFF, ONE, ALL }
     public enum PlayState { IDLE, PREPARING, PLAYING, PAUSED, STOPPED, ENDED, ERROR }
@@ -78,6 +86,7 @@ public class PlayerManager {
 
     private final Handler handler = AppExecutors.mainHandler();
     private final List<PlaybackCallback> callbacks = new ArrayList<>();
+    private final List<PlayerSessionListener> sessionListeners = new ArrayList<>();
     private final Random random = new Random();
     private List<Integer> shuffleOrder;
 
@@ -142,12 +151,24 @@ public class PlayerManager {
             } catch (Exception ignored) {
             }
         }
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onSubtitleCue(text);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void notifySubtitleTracksChanged() {
         for (SubtitleListener l : new ArrayList<>(subtitleListeners)) {
             try {
                 l.onSubtitleTracksChanged();
+            } catch (Exception ignored) {
+            }
+        }
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onSubtitlesChanged();
             } catch (Exception ignored) {
             }
         }
@@ -597,22 +618,54 @@ public class PlayerManager {
     private void notifyState(PlayState s) {
         state = s;
         for (PlaybackCallback cb : callbacks) cb.onStateChanged(s);
+        PlayerPlaybackState sessionState = toPlaybackState(s);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onStateChanged(sessionState);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void notifyProgress(int pos, int dur) {
         for (PlaybackCallback cb : callbacks) cb.onProgress(pos, dur);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onPositionChanged(pos, dur);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void notifyMediaItem(MediaItem item) {
         for (PlaybackCallback cb : callbacks) cb.onMediaItemChanged(item);
+        PlayerQueueItem queueItem = fromMediaItem(item);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onTrackChanged(queueItem);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void notifyError(String msg) {
         for (PlaybackCallback cb : callbacks) cb.onError(msg);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onError(msg);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private void notifyBuffer(int pct) {
         for (PlaybackCallback cb : callbacks) cb.onBufferUpdate(pct);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onBufferUpdate(pct);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public void play(List<MediaItem> items, int startIndex) {
@@ -1105,6 +1158,12 @@ public class PlayerManager {
             lastVideoWidth = w;
             lastVideoHeight = h;
             if (videoSizeChangedListener != null) videoSizeChangedListener.onVideoSizeChanged(w, h);
+            for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+                try {
+                    l.onVideoSizeChanged(w, h);
+                } catch (Exception ignored) {
+                }
+            }
         });
 
         try {
@@ -1142,6 +1201,7 @@ public class PlayerManager {
         }
         if (!CodecPackManager.isInstalled(appContext)) {
             for (PlaybackCallback cb : new ArrayList<>(callbacks)) cb.onSoftwareDecoderSuggested(getCurrentItem());
+            notifySessionSoftwareDecoderSuggested(getCurrentItem());
             return;
         }
         final int generation = playGeneration;
@@ -1227,6 +1287,7 @@ public class PlayerManager {
             for (PlaybackCallback cb : new ArrayList<>(callbacks)) {
                 cb.onSoftwareDecoderSuggested(item);
             }
+            notifySessionSoftwareDecoderSuggested(item);
         });
     }
 
@@ -1401,5 +1462,179 @@ public class PlayerManager {
             title = logicalNameFor(filePath);
         }
         return new MediaItem(uri, filePath, title, artist, album, duration, isVideo);
+    }
+
+    // --- PlayerSessionPort domain adapters ---
+
+    @Override
+    public void seekTo(long positionMs) {
+        long clamped = Math.max(0L, Math.min(Integer.MAX_VALUE, positionMs));
+        seekTo((int) clamped);
+    }
+
+    @Override
+    public void playItem(PlayerQueueItem item) {
+        MediaItem mediaItem = toMediaItem(item);
+        if (mediaItem != null) play(mediaItem);
+    }
+
+    @Override
+    public void playQueue(List<PlayerQueueItem> items, int startIndex) {
+        List<MediaItem> mapped = toMediaItemList(items);
+        if (mapped.isEmpty()) return;
+        int safeIndex = Math.max(0, Math.min(startIndex, mapped.size() - 1));
+        play(mapped, safeIndex);
+    }
+
+    @Override
+    public void addItemToQueue(PlayerQueueItem item) {
+        MediaItem mediaItem = toMediaItem(item);
+        if (mediaItem != null) addToQueue(mediaItem);
+    }
+
+    @Override
+    public void addItemsToQueue(List<PlayerQueueItem> items) {
+        List<MediaItem> mapped = toMediaItemList(items);
+        if (!mapped.isEmpty()) addToQueue(mapped);
+    }
+
+    @Override
+    public void setQueueItems(List<PlayerQueueItem> items, int startIndex) {
+        List<MediaItem> mapped = toMediaItemList(items);
+        if (!mapped.isEmpty()) setQueue(mapped, startIndex);
+    }
+
+    @Override
+    public PlayerQueueItem buildItem(String filePath) {
+        return fromMediaItem(buildMediaItem(appContext, filePath));
+    }
+
+    @Override
+    public PlayerQueueItem buildItemFast(String filePath) {
+        return fromMediaItem(buildMediaItemFast(filePath));
+    }
+
+    @Override
+    public PlayerPlaybackState getPlaybackState() {
+        return toPlaybackState(state);
+    }
+
+    @Override
+    public boolean isPlaying() {
+        return state == PlayState.PLAYING;
+    }
+
+    @Override
+    public List<PlayerQueueItem> getQueueSnapshot() {
+        List<PlayerQueueItem> out = new ArrayList<>(queue.size());
+        for (MediaItem item : queue) out.add(fromMediaItem(item));
+        return out;
+    }
+
+    @Override
+    public PlayerQueueItem getCurrentQueueItem() {
+        return fromMediaItem(getCurrentItem());
+    }
+
+    @Override
+    public PlayerStateSnapshot getSnapshot() {
+        return new PlayerStateSnapshot(getPlaybackState(), getCurrentPosition(), getDuration(),
+                currentIndex, queue.size(), getCurrentQueueItem(), isVideo, shuffle,
+                getPlayerRepeatMode(), playbackSpeed);
+    }
+
+    @Override
+    public PlayerRepeatMode getPlayerRepeatMode() {
+        return PlayerRepeatMode.valueOf(repeatMode.name());
+    }
+
+    @Override
+    public void setPlayerRepeatMode(PlayerRepeatMode mode) {
+        if (mode != null) setRepeatMode(RepeatMode.valueOf(mode.name()));
+    }
+
+    @Override
+    public void setVideoSurface(Object surface) {
+        if (surface == null || surface instanceof Surface) setSurface((Surface) surface);
+    }
+
+    @Override
+    public boolean markSoftwareDecoderPrompted(PlayerQueueItem item) {
+        return markSoftwareDecoderPrompted(toMediaItem(item));
+    }
+
+    @Override
+    public boolean isCodecPackLoaded() {
+        return CodecPackManager.isLoaded();
+    }
+
+    @Override
+    public boolean isCodecPackInstalled() {
+        return CodecPackManager.isInstalled(appContext);
+    }
+
+    @Override
+    public List<PlayerSubtitleTrack> sessionSubtitleTracks() {
+        List<SubtitleTrack> tracks = getSubtitleTracks();
+        List<PlayerSubtitleTrack> out = new ArrayList<>(tracks.size());
+        for (SubtitleTrack t : tracks) {
+            if (t != null) out.add(new PlayerSubtitleTrack(t.playerTrackIndex, t.label, t.external));
+        }
+        return out;
+    }
+
+    @Override
+    public void addListener(PlayerSessionListener listener) {
+        if (listener != null && !sessionListeners.contains(listener)) sessionListeners.add(listener);
+    }
+
+    @Override
+    public void removeListener(PlayerSessionListener listener) {
+        sessionListeners.remove(listener);
+    }
+
+    private void notifySessionSoftwareDecoderSuggested(MediaItem item) {
+        PlayerQueueItem queueItem = fromMediaItem(item);
+        for (PlayerSessionListener l : new ArrayList<>(sessionListeners)) {
+            try {
+                l.onSoftwareDecoderSuggested(queueItem);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private static PlayerPlaybackState toPlaybackState(PlayState s) {
+        return s == null ? PlayerPlaybackState.IDLE : PlayerPlaybackState.valueOf(s.name());
+    }
+
+    private static PlayerQueueItem fromMediaItem(MediaItem item) {
+        if (item == null) return null;
+        return new PlayerQueueItem(item.uri != null ? item.uri.toString() : null, item.path,
+                item.title, item.artist, item.album, item.duration, item.isVideo);
+    }
+
+    private static MediaItem toMediaItem(PlayerQueueItem item) {
+        if (item == null) return null;
+        Uri uri = null;
+        if (item.uriString != null && !item.uriString.isEmpty()) {
+            try {
+                uri = Uri.parse(item.uriString);
+            } catch (Exception ignored) {
+            }
+        }
+        if (uri == null && item.path != null) uri = Uri.fromFile(new File(item.path));
+        if (uri == null) return null;
+        return new MediaItem(uri, item.path, item.title, item.artist, item.album,
+                item.duration, item.isVideo);
+    }
+
+    private static List<MediaItem> toMediaItemList(List<PlayerQueueItem> items) {
+        List<MediaItem> out = new ArrayList<>();
+        if (items == null) return out;
+        for (PlayerQueueItem item : items) {
+            MediaItem mapped = toMediaItem(item);
+            if (mapped != null) out.add(mapped);
+        }
+        return out;
     }
 }

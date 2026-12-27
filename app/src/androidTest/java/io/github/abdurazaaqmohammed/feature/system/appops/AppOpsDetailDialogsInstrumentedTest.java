@@ -176,16 +176,16 @@ public class AppOpsDetailDialogsInstrumentedTest {
     }
 
     private void rebindFabricatedData() throws Exception {
-        AppOpsDetailData fabricated = new AppOpsDetailData();
+        io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsDetailInfo fabricated = new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsDetailInfo();
         fabricated.packageName = context.getPackageName();
         fabricated.label = "ProbeApp";
         for (int i = 0; i < 40; i++) {
-            fabricated.systemPermissions.add(new AppOpsDetailData.PermissionEntry(
+            fabricated.systemPermissions.add(new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo(
                     "probe_perm_" + i, "probemarker Perm " + i, "Probe description",
                     false, false, "android:probe_op_" + i, "default", ""));
         }
         for (int i = 0; i < 5; i++) {
-            fabricated.systemPermissions.add(new AppOpsDetailData.PermissionEntry(
+            fabricated.systemPermissions.add(new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo(
                     "other_perm_" + i, "Other Perm " + i, "Other description",
                     false, false, "android:other_op_" + i, "default", ""));
         }
@@ -225,9 +225,9 @@ public class AppOpsDetailDialogsInstrumentedTest {
     }
 
     @Test public void opModeAndKernelPickersChrome() throws Exception {
-        AppOpsDetailData.AppOpEntry op = new AppOpsDetailData.AppOpEntry(
+        io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsEntryInfo op = new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsEntryInfo(
                 "android:probe_op", "ProbeOp", "probe description", "default", "", "");
-        invokeHost("showOpModeDialog", new Class<?>[]{AppOpsDetailData.AppOpEntry.class}, op);
+        invokeHost("showOpModeDialog", new Class<?>[]{io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsEntryInfo.class}, op);
         View opDialog = pollByTitle("ProbeOp", 30_000);
         assertNotNull("Op-mode dialog shown", opDialog);
         pollUntil(() -> findTextExact(opDialog,
@@ -237,11 +237,11 @@ public class AppOpsDetailDialogsInstrumentedTest {
         clickButton(opDialog, android.R.id.button2);
         awaitDetached(opDialog);
 
-        AppOpsDetailData.PermissionEntry perm = new AppOpsDetailData.PermissionEntry(
+        io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo perm = new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo(
                 "probe_perm", "ProbePerm", "Probe description", false, false,
                 "android:probe_op", "allow", "");
         invokeHost("showKernelOpModeDialog",
-                new Class<?>[]{AppOpsDetailData.PermissionEntry.class}, perm);
+                new Class<?>[]{io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo.class}, perm);
         View kernel = pollByTitle(
                 context.getString(R.string.app_ops_kernel_op_title, "ProbePerm"), 30_000);
         assertNotNull("Kernel op dialog shown", kernel);
@@ -321,11 +321,11 @@ public class AppOpsDetailDialogsInstrumentedTest {
     }
 
     @Test public void permissionRowTitleUsesOnSurfaceToken() throws Exception {
-        AppOpsDetailData.PermissionEntry perm = new AppOpsDetailData.PermissionEntry(
+        io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo perm = new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo(
                 "probe_perm", "ProbePerm", "Probe description", false, false,
                 "android:probe_op", "allow", "");
         Method create = AppOpsDetailActivity.class.getDeclaredMethod("createPermissionRow",
-                AppOpsDetailData.PermissionEntry.class, boolean.class);
+                io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo.class, boolean.class);
         create.setAccessible(true);
         View[] rowHolder = {null};
         instrumentation.runOnMainSync(() -> {

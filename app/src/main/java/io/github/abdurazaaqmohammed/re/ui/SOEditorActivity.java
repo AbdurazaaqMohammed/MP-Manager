@@ -44,6 +44,7 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -68,7 +69,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodec;
+import io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRules;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
@@ -247,7 +250,7 @@ public class SOEditorActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        boolean showExtra = UiPrefs.soEditorShowExtra(this);
+        boolean showExtra = soEditorShowExtraPref();
         if (showExtra != extraVisible) {
             extraVisible = showExtra;
             if (structureBuilt && currentTab == TAB_STRUCTURE && structureListContainer != null) {
@@ -2275,21 +2278,12 @@ public class SOEditorActivity extends BaseActivity {
                 getString(p.enabled
                         ? R.string.so_editor_patch_state_enabled
                         : R.string.so_editor_patch_state_disabled),
-                shortHex(p.original, 8), shortHex(p.replacement, 8)));
+                ServiceLocator.get().soHexCodec().formatHexPreview(p.original, 8), ServiceLocator.get().soHexCodec().formatHexPreview(p.replacement, 8)));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setTextColor(onSurfaceVariant);
         AppFont.applyTo(sub);
         row.addView(sub);
         return row;
-    }
-
-    private static String shortHex(byte[] data, int maxBytes) {
-        if (data == null || data.length == 0) return "(none)";
-        int n = Math.min(data.length, maxBytes);
-        byte[] slice = new byte[n];
-        System.arraycopy(data, 0, slice, 0, n);
-        String hex = ElfPatchQueue.toHex(slice);
-        return data.length > maxBytes ? hex + " …" : hex;
     }
 
     private LinearLayout makeSectionHeaderRow(int iconRes, String title, String trailing,
@@ -2894,7 +2888,7 @@ public class SOEditorActivity extends BaseActivity {
             String raw = addrInput.getText() != null ? addrInput.getText().toString().trim() : "";
             boolean isVa = typeSpinner.getSelectedItemPosition() == 0;
             String other = isVa ? "OFF" : "VA";
-            long parsed = parseHexAddress(raw);
+            long parsed = ServiceLocator.get().soNumericRules().parseHexAddress(raw);
             if (parsed < 0) {
                 previewTv.setText("→ " + other + " Invalid");
                 return;
@@ -2924,7 +2918,7 @@ public class SOEditorActivity extends BaseActivity {
         b.setNegativeButton("CANCEL", null);
         b.setPositiveButton("OK", (d, w) -> {
             String raw = addrInput.getText() != null ? addrInput.getText().toString().trim() : "";
-            long parsed = parseHexAddress(raw);
+            long parsed = ServiceLocator.get().soNumericRules().parseHexAddress(raw);
             if (parsed < 0) {
                 MpFeedback.show(this, "Invalid hex address", null);
                 return;
@@ -2943,15 +2937,29 @@ public class SOEditorActivity extends BaseActivity {
         showDialog(b);
     }
 
-    private long parseHexAddress(String raw) {
-        if (raw == null) return -1;
-        String s = raw.trim();
-        if (s.startsWith("0x") || s.startsWith("0X")) s = s.substring(2);
-        if (s.isEmpty()) return 0;
+    private boolean soEditorShowExtraPref() {
         try {
-            return Long.parseUnsignedLong(s, 16);
-        } catch (NumberFormatException e) {
-            return -1;
+            return PreferenceManager.getDefaultSharedPreferences(this)
+                    .getBoolean("so_editor_show_extra", true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private boolean soEditorReadableNamesPref() {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(this)
+                    .getBoolean("so_editor_readable_names", false);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void setSoEditorReadableNamesPref(boolean readable) {
+        try {
+            PreferenceManager.getDefaultSharedPreferences(this).edit()
+                    .putBoolean("so_editor_readable_names", readable).apply();
+        } catch (Exception ignored) {
         }
     }
 
@@ -3724,7 +3732,7 @@ public class SOEditorActivity extends BaseActivity {
             try {
                 boolean rootDifferent = rootOriginal != null
                         && !rootOriginal.equals(target.getAbsolutePath());
-                if (rootDifferent && UiPrefs.genBackup(appContext)
+                if (rootDifferent && ServiceLocator.get().genBackup()
                         && PrivilegeManager.Files.fileOpsOn(appContext)
                         && PrivilegeManager.Files.exists(appContext, rootOriginal)
                         && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {
@@ -4410,7 +4418,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = indexOfBytes(data, queryBytes, idx)) >= 0) {
+            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, queryBytes, idx)) >= 0) {
                 int end = Math.min(idx + queryBytes.length + 32, data.length);
                 String preview = new String(data, idx, end - idx,
                         java.nio.charset.StandardCharsets.UTF_8);
@@ -4432,13 +4440,11 @@ public class SOEditorActivity extends BaseActivity {
 
     private List<SearchResult> searchHex(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
-        String hex = query.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
-        if (hex.isEmpty() || hex.length() % 2 != 0) {
-            throw new Exception(getString(R.string.so_editor_search_invalid_hex));
-        }
-        byte[] pattern = new byte[hex.length() / 2];
-        for (int i = 0; i < pattern.length; i++) {
-            pattern[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        byte[] pattern;
+        try {
+            pattern = ServiceLocator.get().soHexCodec().parseHexBytes(query);
+        } catch (IllegalArgumentException e) {
+            throw new Exception(getString(R.string.so_editor_search_invalid_hex), e);
         }
 
         ElfParser.Section[] sections = localElf.sections();
@@ -4449,7 +4455,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = indexOfBytes(data, pattern, idx)) >= 0) {
+            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
                 StringBuilder sb = new StringBuilder();
                 int end = Math.min(idx + pattern.length, data.length);
                 for (int j = idx; j < end; j++) {
@@ -4474,22 +4480,14 @@ public class SOEditorActivity extends BaseActivity {
     private List<SearchResult> searchInteger(ElfParser localElf, String query) throws Exception {
         List<SearchResult> results = new ArrayList<>();
         long value;
-        boolean isHex = query.startsWith("0x") || query.startsWith("0X");
-        String numStr = isHex ? query.substring(2) : query;
         try {
-            value = isHex ? Long.parseLong(numStr, 16) : Long.parseLong(numStr);
-        } catch (NumberFormatException e) {
+            value = ServiceLocator.get().soNumericRules().parseIntegerInRange(query, Long.MIN_VALUE, Long.MAX_VALUE);
+        } catch (IllegalArgumentException e) {
             throw new Exception("Invalid integer: " + query);
         }
 
-        int width = value > 0xFFFFFFFFL ? 8 : 4;
-        boolean littleEndian = true; // ELF default assumption
-
-        byte[] pattern = new byte[width];
-        for (int i = 0; i < width; i++) {
-            int shift = littleEndian ? (i * 8) : ((width - 1 - i) * 8);
-            pattern[i] = (byte) ((value >> shift) & 0xFF);
-        }
+        int width = ServiceLocator.get().soNumericRules().integerByteWidth(value);
+        byte[] pattern = ServiceLocator.get().soNumericRules().toLittleEndianBytes(value, width);
 
         ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
@@ -4499,7 +4497,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = indexOfBytes(data, pattern, idx)) >= 0) {
+            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
                 StringBuilder sb = new StringBuilder();
                 int end = Math.min(idx + width, data.length);
                 for (int j = idx; j < end; j++) {
@@ -4519,18 +4517,6 @@ public class SOEditorActivity extends BaseActivity {
             }
         }
         return results;
-    }
-
-    private static int indexOfBytes(byte[] haystack, byte[] needle, int fromIndex) {
-        if (needle.length == 0 || fromIndex < 0 || fromIndex > haystack.length - needle.length) return -1;
-        outer:
-        for (int i = fromIndex; i <= haystack.length - needle.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) continue outer;
-            }
-            return i;
-        }
-        return -1;
     }
 
     private void renderSearchResults(List<SearchResult> results) {
@@ -4682,7 +4668,7 @@ public class SOEditorActivity extends BaseActivity {
 
         // Use the ARM64 Disassembler discovery path so SO editor rows and
         // function detail code use the same functions, names and addresses.
-        boolean readableNames = UiPrefs.soEditorReadableNames(this);
+        boolean readableNames = soEditorReadableNamesPref();
         List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
         for (Arm64Function af : discovered) {
             FunctionEntry fe = new FunctionEntry();
@@ -5089,10 +5075,10 @@ public class SOEditorActivity extends BaseActivity {
         if (hasDemangledFunctionNames()) {
             appendCheckPanelRow(panel, overlay,
                     getString(R.string.so_editor_sort_readable_names),
-                    UiPrefs.soEditorReadableNames(this),
+                    soEditorReadableNamesPref(),
                     onSurface, onSurfaceVariant, colorPrimary, outline, popupRef, () -> {
-                        boolean next = !UiPrefs.soEditorReadableNames(this);
-                        UiPrefs.setSoEditorReadableNames(this, next);
+                        boolean next = !soEditorReadableNamesPref();
+                        setSoEditorReadableNamesPref(next);
                         applyFunctionNames();
                         rebuildFunctionList();
                     });
@@ -5295,7 +5281,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void applyFunctionNames() {
-        boolean readable = UiPrefs.soEditorReadableNames(this);
+        boolean readable = soEditorReadableNamesPref();
         for (FunctionEntry f : allFunctions) {
             boolean hasDemangled = f.demangledName != null && !f.demangledName.isEmpty()
                     && !f.demangledName.equals(f.rawName);

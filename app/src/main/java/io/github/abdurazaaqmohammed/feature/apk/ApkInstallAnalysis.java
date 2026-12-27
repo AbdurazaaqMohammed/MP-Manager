@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 
@@ -17,7 +18,6 @@ import androidx.annotation.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.security.MessageDigest;
@@ -265,7 +265,7 @@ public final class ApkInstallAnalysis {
             } catch (Throwable ignored) {
             }
 
-            String infoMode = InstallerConfig.getInstallInfoMode(context);
+            String infoMode = ServiceLocator.get().apkExtractInstallAnalysis().getInstallInfoMode();
 
             ApkSignatureInfo archiveSig = null;
             try {
@@ -396,8 +396,8 @@ public final class ApkInstallAnalysis {
     private static boolean shouldComputeChecksums(String infoMode, boolean installed,
                                                   int signerRelation, int versionRelation,
                                                   io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan) {
-        if (InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode)) return true;
-        if (!InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode)) return false;
+        if (ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(infoMode)) return true;
+        if (!ApkInstallAnalysisPort.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode)) return false;
         boolean highRisk = scan != null
                 && scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH;
         return signerRelation == SIGNER_DIFFERENT || highRisk
@@ -627,16 +627,7 @@ public final class ApkInstallAnalysis {
     }
 
     public static String sha256(File file) {
-        if (file == null || !file.isFile()) return "";
-        try (InputStream in = new FileInputStream(file)) {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) md.update(buf, 0, n);
-            return CertUtil.formatHex(md.digest());
-        } catch (Throwable t) {
-            return "";
-        }
+        return ServiceLocator.get().apkExtractInstallAnalysis().sha256Hex(file);
     }
 
     private static String shortHash(String full) {
@@ -655,16 +646,6 @@ public final class ApkInstallAnalysis {
 
     /** Signer fingerprints of every archive in the list, for a bulk comparison. */
     public static List<String> signerFingerprints(List<File> apks) {
-        List<String> out = new ArrayList<>();
-        if (apks == null) return out;
-        for (File f : apks) {
-            try {
-                ApkSignatureInfo info = ApkSignatureInfo.analyze(f);
-                out.add(info == null ? null : sha256(info.getPrimaryCertificate()));
-            } catch (Throwable t) {
-                out.add(null);
-            }
-        }
-        return out;
+        return ServiceLocator.get().apkExtractInstallAnalysis().signerFingerprints(apks);
     }
 }

@@ -26,7 +26,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /** EPUB 2/3 manifest and spine, with an independently owned private extraction session. */
-public final class EpubBook implements AutoCloseable {
+public final class EpubBook implements AutoCloseable, io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort {
     static final Limits DEFAULT_LIMITS = new Limits(
             2L * 1024 * 1024, 8L * 1024 * 1024, 64L * 1024 * 1024,
             512L * 1024 * 1024, 10_000);
@@ -368,6 +368,21 @@ public final class EpubBook implements AutoCloseable {
 
     private static void deleteTree(File file) {
         FileUtils.deleteTreeParallel(file, null);
+    }
+
+    @Override
+    public String title() {
+        return title;
+    }
+
+    @Override
+    public List<String> chapters() {
+        return chapters;
+    }
+
+    @Override
+    public File rootDir() {
+        return rootDir;
     }
 
     public String describe() {

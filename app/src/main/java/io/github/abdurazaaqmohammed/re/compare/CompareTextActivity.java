@@ -1,25 +1,30 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
-import io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
+import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
+import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
+import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
+import io.github.abdurazaaqmohammed.domain.compare.text.LoadedText;
+import io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort;
+import io.github.abdurazaaqmohammed.domain.compare.text.TextDiffHunk;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.DiffMinimapScrollerView;
-import io.github.abdurazaaqmohammed.ui.editor.DualDiffCanvasView;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView;
+import io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasView;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.text.AbxUtil;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 
@@ -47,30 +52,18 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.apk.axml.ResourceTableParser;
-import com.apk.axml.aXMLDecoder;
-import com.apk.axml.serializableItems.ResEntry;
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Future;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -100,17 +93,20 @@ public class CompareTextActivity extends BaseActivity {
     /** Layout used by the diff view. */
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
-    private final List<TextDiffEngine.DiffLine> diffLines = new ArrayList<>();
-    /** The rows the current {@link TextDiffEngine.FilterMode} shows. */
-    private final List<TextDiffEngine.DiffLine> visibleLines = new ArrayList<>();
+    private final TextComparePort textCompare = ServiceLocator.get().compareTextDiff();
+    private final CompareRules compareRules = ServiceLocator.get().compareRules();
+
+    private final List<LineDiff> diffLines = new ArrayList<>();
+    /** The rows the current {@link LineFilterMode} shows. */
+    private final List<LineDiff> visibleLines = new ArrayList<>();
     /** Positions inside {@link #visibleLines} that are actual differences. */
     private final List<Integer> diffPositions = new ArrayList<>();
-    private final List<TextDiffEngine.DiffHunk> visibleHunks = new ArrayList<>();
+    private final List<TextDiffHunk> visibleHunks = new ArrayList<>();
     private final List<Integer> diffHunkIndices = new ArrayList<>();
     private int currentDiffHunkCursor = -1;
 
-    private TextDiffEngine.IgnoreMode ignoreMode = TextDiffEngine.IgnoreMode.NONE;
-    private TextDiffEngine.FilterMode filterMode = TextDiffEngine.FilterMode.ALL;
+    private LineIgnoreMode ignoreMode = LineIgnoreMode.NONE;
+    private LineFilterMode filterMode = LineFilterMode.ALL;
     private int pendingScrollPos = -1;
     private int pendingScrollOffset;
     private int pendingHunkCursor = -1;
@@ -147,19 +143,9 @@ public class CompareTextActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             String savedFilter = savedInstanceState.getString(KEY_FILTER);
-            if (savedFilter != null) {
-                try {
-                    filterMode = TextDiffEngine.FilterMode.valueOf(savedFilter);
-                } catch (Exception ignored) {
-                }
-            }
+            filterMode = compareRules.parseLineFilterMode(savedFilter, filterMode);
             String savedIgnore = savedInstanceState.getString(KEY_IGNORE);
-            if (savedIgnore != null) {
-                try {
-                    ignoreMode = TextDiffEngine.IgnoreMode.valueOf(savedIgnore);
-                } catch (Exception ignored) {
-                }
-            }
+            ignoreMode = compareRules.parseLineIgnoreMode(savedIgnore, ignoreMode);
             pendingScrollPos = savedInstanceState.getInt(KEY_SCROLL_POS, -1);
             pendingScrollOffset = savedInstanceState.getInt(KEY_SCROLL_OFFSET, 0);
             pendingHunkCursor = savedInstanceState.getInt(KEY_HUNK_CURSOR, -1);
@@ -290,13 +276,13 @@ public class CompareTextActivity extends BaseActivity {
                 // Read straight into line lists: buffering a multi-megabyte file
                 // into one String and re-splitting it duplicates the whole file
                 // in memory and was a large part of the compare time on phones.
-                textLeft = loadText(path1, isZip1, zip1);
+                textLeft = textCompare.loadText(path1, isZip1, zip1);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 pm.setProgress(30, 100);
-                textRight = loadText(path2, isZip2, zip2);
+                textRight = textCompare.loadText(path2, isZip2, zip2);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 pm.setProgress(60, 100);
-                final List<TextDiffEngine.DiffLine> built = buildDiff();
+                final List<LineDiff> built = buildDiff();
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
@@ -360,123 +346,6 @@ public class CompareTextActivity extends BaseActivity {
         }
     }
 
-    /** Lines of one side plus whether the content ends with a line terminator. */
-    private static final class LoadedText {
-        final List<String> lines;
-        final boolean endsWithNewline;
-
-        LoadedText(List<String> lines, boolean endsWithNewline) {
-            this.lines = lines;
-            this.endsWithNewline = endsWithNewline;
-        }
-    }
-
-    private LoadedText loadText(String path, boolean isZip, String zipPath) throws Exception {
-        ArrayList<String> lines = new ArrayList<>(4096);
-        if (isZip) {
-            try (ZipFile zf = new ZipFile(zipPath)) {
-                ZipEntry ze = zf.getEntry(path);
-                if (ze != null) {
-                    try (BufferedInputStream bis = new BufferedInputStream(zf.getInputStream(ze), 65536)) {
-                        if (AbxUtil.isAbxStream(bis)) {
-                            return loadedFromString(AbxUtil.decodeToString(bis));
-                        }
-                        if (FileUtils.isAxml(bis)) {
-                            List<ResEntry> res = loadZipResources(zf);
-                            String decoded = new aXMLDecoder(bis, res).decodeAsString();
-                            decoded = ManifestPermissionCommenter.annotate(this, decoded, path);
-                            return loadedFromString(decoded);
-                        }
-                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(bis))) {
-                            appendLines(lines, reader);
-                        }
-                    }
-                    return new LoadedText(lines, entryEndsWithNewline(zf, ze));
-                }
-            }
-            return new LoadedText(lines, true);
-        }
-        File file = new File(path);
-        try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(file), 65536)) {
-            if (AbxUtil.isAbxStream(bis)) {
-                return loadedFromString(AbxUtil.decodeToString(bis));
-            }
-            if (FileUtils.isAxml(bis)) {
-                String decoded = new aXMLDecoder(bis).decodeAsString();
-                decoded = ManifestPermissionCommenter.annotate(this, decoded, file.getName());
-                return loadedFromString(decoded);
-            }
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(bis))) {
-                appendLines(lines, reader);
-            }
-        }
-        return new LoadedText(lines, fileEndsWithNewline(file));
-    }
-
-    private static LoadedText loadedFromString(String text) throws Exception {
-        ArrayList<String> lines = new ArrayList<>();
-        if (text != null) {
-            try (BufferedReader reader = new BufferedReader(new StringReader(text))) {
-                appendLines(lines, reader);
-            }
-        }
-        boolean endsWithNewline = text != null && (text.endsWith("\n") || text.endsWith("\r"));
-        return new LoadedText(lines, endsWithNewline);
-    }
-
-    @Nullable
-    private static List<ResEntry> loadZipResources(ZipFile zf) {
-        try {
-            ZipEntry arsc = zf.getEntry("resources.arsc");
-            if (arsc == null) return null;
-            try (InputStream ris = zf.getInputStream(arsc)) {
-                return new ResourceTableParser(ris).parse();
-            }
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    /** Last byte of a plain file, without loading it. readLine() also splits on CR. */
-    private static boolean fileEndsWithNewline(File file) throws Exception {
-        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
-            long length = raf.length();
-            if (length == 0) return false;
-            raf.seek(length - 1);
-            int last = raf.read();
-            return last == '\n' || last == '\r';
-        }
-    }
-
-    /** Last byte of a zip entry, skipping ahead when the size is known. */
-    private static boolean entryEndsWithNewline(ZipFile zf, ZipEntry ze) throws Exception {
-        long size = ze.getSize();
-        try (java.io.InputStream in = zf.getInputStream(ze)) {
-            if (size == 0) return false;
-            if (size > 0) {
-                long remaining = size - 1;
-                while (remaining > 0) {
-                    long skipped = in.skip(remaining);
-                    if (skipped <= 0) break;
-                    remaining -= skipped;
-                }
-                if (remaining == 0) return in.read() == '\n';
-                // Could not skip reliably (rare): fall through to the scan.
-            }
-            int last = -1;
-            int b;
-            while ((b = in.read()) != -1) last = b;
-            return last == '\n' || last == '\r';
-        }
-    }
-
-    private static void appendLines(ArrayList<String> out, BufferedReader reader) throws Exception {
-        String line;
-        while ((line = reader.readLine()) != null) {
-            out.add(line);
-        }
-    }
-
     // ==========================================
     // Diff building
     // ==========================================
@@ -487,15 +356,15 @@ public class CompareTextActivity extends BaseActivity {
         return getResources().getConfiguration().screenWidthDp < 600;
     }
 
-    private List<TextDiffEngine.DiffLine> buildDiff() {
-        return TextDiffEngine.buildDiff(textLeft.lines, textLeft.endsWithNewline,
+    private List<LineDiff> buildDiff() {
+        return textCompare.buildDiff(textLeft.lines, textLeft.endsWithNewline,
                 textRight.lines, textRight.endsWithNewline, ignoreMode, matchCase);
     }
 
     /** Recomputes the visible rows, difference positions and empty state for the current filter. */
     private void applyFilter() {
         visibleLines.clear();
-        visibleLines.addAll(TextDiffEngine.filter(diffLines, filterMode));
+        visibleLines.addAll(textCompare.filter(diffLines, filterMode));
         diffPositions.clear();
         visibleHunks.clear();
         diffHunkIndices.clear();
@@ -505,7 +374,7 @@ public class CompareTextActivity extends BaseActivity {
         List<DualDiffCanvasView.PaneLine> rightPane = new ArrayList<>();
         List<DiffRow.Tag> unifiedTags = new ArrayList<>(visibleLines.size());
         for (int i = 0; i < visibleLines.size(); i++) {
-            TextDiffEngine.DiffLine line = visibleLines.get(i);
+            LineDiff line = visibleLines.get(i);
             unifiedTags.add(line.tag);
             if (line.tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
             if (line.oldNumber > 0) {
@@ -515,14 +384,14 @@ public class CompareTextActivity extends BaseActivity {
                 rightPane.add(new DualDiffCanvasView.PaneLine(line.newLine, line.newNumber));
             }
         }
-        visibleHunks.addAll(TextDiffEngine.buildHunks(visibleLines));
+        visibleHunks.addAll(textCompare.buildHunks(visibleLines));
         for (int i = 0; i < visibleHunks.size(); i++) {
             if (visibleHunks.get(i).tag != DiffRow.Tag.EQUAL) {
                 diffHunkIndices.add(i);
             }
         }
 
-        diffCanvasView.setData(leftPane, rightPane, visibleHunks);
+        diffCanvasView.setData(leftPane, rightPane, toCanvasHunks(visibleHunks));
         if (diffMinimapView != null) {
             diffMinimapView.setDiffTags(unifiedTags);
         }
@@ -536,6 +405,16 @@ public class CompareTextActivity extends BaseActivity {
         invalidateOptionsMenu();
     }
 
+    /** Projects domain hunks into the parameter type of DualDiffCanvasView.setData. */
+    private static List<TextDiffEngine.DiffHunk> toCanvasHunks(List<TextDiffHunk> hunks) {
+        List<TextDiffEngine.DiffHunk> out = new ArrayList<>(hunks.size());
+        for (TextDiffHunk hunk : hunks) {
+            out.add(new TextDiffEngine.DiffHunk(hunk.tag, hunk.leftStart, hunk.leftEnd,
+                    hunk.rightStart, hunk.rightEnd, hunk.firstDiffIndex));
+        }
+        return out;
+    }
+
     private void syncActiveViewVisibility() {
         boolean empty = visibleLines.isEmpty();
         boolean unified = isUnified();
@@ -547,7 +426,7 @@ public class CompareTextActivity extends BaseActivity {
         }
         emptyView.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (empty) {
-            emptyView.setText(filterMode == TextDiffEngine.FilterMode.DIFFERENT
+            emptyView.setText(filterMode == LineFilterMode.DIFFERENT
                     ? R.string.compare_text_no_differences
                     : R.string.compare_text_filter_empty);
         }
@@ -571,8 +450,8 @@ public class CompareTextActivity extends BaseActivity {
     /** Shows the search bar, pre-filled with the last searched string. */
     private void openSearchBar() {
         searchBar.setVisibility(View.VISIBLE);
-        List<SearchHistoryHelper.Item> history =
-                SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_TEXT);
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         String last = history.isEmpty() ? "" : history.get(0).query;
         searchInput.setText(last);
         searchInput.setSelection(last.length());
@@ -600,8 +479,8 @@ public class CompareTextActivity extends BaseActivity {
     }
 
     private void showSearchHistory(View anchor) {
-        List<SearchHistoryHelper.Item> history =
-                SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_TEXT);
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         if (history.isEmpty()) {
             feedback(R.string.history);
             return;
@@ -615,9 +494,9 @@ public class CompareTextActivity extends BaseActivity {
             }
 
             @Override
-            public void onChanged(List<SearchHistoryHelper.Item> items) {
-                SearchHistoryHelper.save(CompareTextActivity.this,
-                        SearchHistoryHelper.KEY_COMPARE_TEXT, items);
+            public void onChanged(List<SearchHistoryStore.Item> items) {
+                ServiceLocator.get().searchHistoryStore().save(
+                        SearchHistoryStore.KEY_COMPARE_TEXT, items);
             }
         });
     }
@@ -633,7 +512,7 @@ public class CompareTextActivity extends BaseActivity {
             activeSearchQuery = query;
             lastSearchIndex = direction > 0 ? -1 : visibleLines.size();
             diffCanvasView.setSearchQuery(query, matchCase);
-            SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_COMPARE_TEXT, query);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
         }
         String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
         int size = visibleLines.size();
@@ -642,7 +521,7 @@ public class CompareTextActivity extends BaseActivity {
             int index = direction > 0
                     ? Math.floorMod(lastSearchIndex + 1 + offset, size)
                     : Math.floorMod(lastSearchIndex - 1 - offset, size);
-            TextDiffEngine.DiffLine line = visibleLines.get(index);
+            LineDiff line = visibleLines.get(index);
             if (contains(line.oldLine, needle) || contains(line.newLine, needle)) {
                 found = index;
                 break;
@@ -704,7 +583,7 @@ public class CompareTextActivity extends BaseActivity {
     private void scrollToDiffLine(int index) {
         if (index < 0 || index >= visibleLines.size()) return;
         if (!isUnified()) {
-            TextDiffEngine.DiffLine row = visibleLines.get(index);
+            LineDiff row = visibleLines.get(index);
             int targetNum = row.oldNumber > 0 ? row.oldNumber : row.newNumber;
             if (targetNum > 0) {
                 diffCanvasView.scrollToLineNumber(targetNum);
@@ -790,9 +669,9 @@ public class CompareTextActivity extends BaseActivity {
         // position lives in filtered space; viewMode/wordWrap are
         // prefs-persisted and deliberately not bundled.
         outState.putString(KEY_FILTER,
-                filterMode != null ? filterMode.name() : TextDiffEngine.FilterMode.ALL.name());
+                filterMode != null ? filterMode.name() : LineFilterMode.ALL.name());
         outState.putString(KEY_IGNORE,
-                ignoreMode != null ? ignoreMode.name() : TextDiffEngine.IgnoreMode.NONE.name());
+                ignoreMode != null ? ignoreMode.name() : LineIgnoreMode.NONE.name());
         int scrollPos = isUnified() ? firstVisibleDiffLine() : -1;
         outState.putInt(KEY_SCROLL_POS, scrollPos);
         int offset = 0;
@@ -824,21 +703,14 @@ public class CompareTextActivity extends BaseActivity {
     }
 
     private boolean hasDifferences() {
-        for (TextDiffEngine.DiffLine line : diffLines) {
+        for (LineDiff line : diffLines) {
             if (line.tag != DiffRow.Tag.EQUAL) return true;
         }
         return false;
     }
 
     private String suggestedDiffName() {
-        String a = sanitize(names1.isEmpty() ? "old" : names1);
-        String b = sanitize(names2.isEmpty() ? "new" : names2);
-        String name = a + "_vs_" + b + ".diff";
-        return name.length() > 96 ? "compare_text.diff" : name;
-    }
-
-    private static String sanitize(String s) {
-        return s.replaceAll("[\\\\/:*?\"<>|]+", "_");
+        return compareRules.suggestedTextDiffName(names1, names2);
     }
 
     @Override
@@ -847,7 +719,7 @@ public class CompareTextActivity extends BaseActivity {
         if (requestCode != REQUEST_EXPORT_DIFF || resultCode != RESULT_OK
                 || data == null || data.getData() == null) return;
         android.net.Uri target = data.getData();
-        List<TextDiffEngine.DiffLine> rows = new ArrayList<>(diffLines);
+        List<LineDiff> rows = new ArrayList<>(diffLines);
         List<String> left = textLeft.lines;
         List<String> right = textRight.lines;
         Intent intent = getIntent();
@@ -856,7 +728,7 @@ public class CompareTextActivity extends BaseActivity {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             try {
-                String diff = TextDiffEngine.toUnifiedDiff(rows, left, right, oldName, newName,
+                String diff = textCompare.toUnifiedDiff(rows, left, right, oldName, newName,
                         textLeft.endsWithNewline, textRight.endsWithNewline);
                 try (OutputStream out = getContentResolver().openOutputStream(target)) {
                     if (out == null) throw new java.io.IOException("Provider returned no output stream");
@@ -914,9 +786,9 @@ public class CompareTextActivity extends BaseActivity {
     private static final class ParkedCompareTextState implements MinimizedEditors.ParkedState {
         final LoadedText textLeft;
         final LoadedText textRight;
-        final List<TextDiffEngine.DiffLine> diffLines;
-        final TextDiffEngine.IgnoreMode ignoreMode;
-        final TextDiffEngine.FilterMode filterMode;
+        final List<LineDiff> diffLines;
+        final LineIgnoreMode ignoreMode;
+        final LineFilterMode filterMode;
         final boolean matchCase;
         final ViewMode viewMode;
         final boolean wordWrap;
@@ -929,9 +801,9 @@ public class CompareTextActivity extends BaseActivity {
 
         ParkedCompareTextState(LoadedText textLeft,
                                LoadedText textRight,
-                               List<TextDiffEngine.DiffLine> diffLines,
-                               TextDiffEngine.IgnoreMode ignoreMode,
-                               TextDiffEngine.FilterMode filterMode,
+                               List<LineDiff> diffLines,
+                               LineIgnoreMode ignoreMode,
+                               LineFilterMode filterMode,
                                boolean matchCase,
                                ViewMode viewMode,
                                boolean wordWrap,
@@ -986,17 +858,17 @@ public class CompareTextActivity extends BaseActivity {
         MenuItem ignoreTrim = menu.findItem(R.id.action_ignore_trim);
         MenuItem ignoreWs = menu.findItem(R.id.action_ignore_whitespace);
         MenuItem ignoreWsEmpty = menu.findItem(R.id.action_ignore_whitespace_empty);
-        if (ignoreNone != null) ignoreNone.setChecked(ignoreMode == TextDiffEngine.IgnoreMode.NONE);
-        if (ignoreTrim != null) ignoreTrim.setChecked(ignoreMode == TextDiffEngine.IgnoreMode.TRIM);
-        if (ignoreWs != null) ignoreWs.setChecked(ignoreMode == TextDiffEngine.IgnoreMode.WHITESPACE);
-        if (ignoreWsEmpty != null) ignoreWsEmpty.setChecked(ignoreMode == TextDiffEngine.IgnoreMode.WHITESPACE_EMPTY);
+        if (ignoreNone != null) ignoreNone.setChecked(ignoreMode == LineIgnoreMode.NONE);
+        if (ignoreTrim != null) ignoreTrim.setChecked(ignoreMode == LineIgnoreMode.TRIM);
+        if (ignoreWs != null) ignoreWs.setChecked(ignoreMode == LineIgnoreMode.WHITESPACE);
+        if (ignoreWsEmpty != null) ignoreWsEmpty.setChecked(ignoreMode == LineIgnoreMode.WHITESPACE_EMPTY);
 
         MenuItem filterAll = menu.findItem(R.id.action_filter_all);
         MenuItem filterDiff = menu.findItem(R.id.action_filter_differences);
         MenuItem filterSame = menu.findItem(R.id.action_filter_same);
-        if (filterAll != null) filterAll.setChecked(filterMode == TextDiffEngine.FilterMode.ALL);
-        if (filterDiff != null) filterDiff.setChecked(filterMode == TextDiffEngine.FilterMode.DIFFERENT);
-        if (filterSame != null) filterSame.setChecked(filterMode == TextDiffEngine.FilterMode.SAME);
+        if (filterAll != null) filterAll.setChecked(filterMode == LineFilterMode.ALL);
+        if (filterDiff != null) filterDiff.setChecked(filterMode == LineFilterMode.DIFFERENT);
+        if (filterSame != null) filterSame.setChecked(filterMode == LineFilterMode.SAME);
 
         MenuItem match = menu.findItem(R.id.action_match_case);
         if (match != null) match.setChecked(matchCase);
@@ -1038,22 +910,22 @@ public class CompareTextActivity extends BaseActivity {
         }
         if (id == R.id.action_ignore_none) {
             item.setChecked(true);
-            setIgnoreMode(TextDiffEngine.IgnoreMode.NONE);
+            setIgnoreMode(LineIgnoreMode.NONE);
             return true;
         }
         if (id == R.id.action_ignore_trim) {
             item.setChecked(true);
-            setIgnoreMode(TextDiffEngine.IgnoreMode.TRIM);
+            setIgnoreMode(LineIgnoreMode.TRIM);
             return true;
         }
         if (id == R.id.action_ignore_whitespace) {
             item.setChecked(true);
-            setIgnoreMode(TextDiffEngine.IgnoreMode.WHITESPACE);
+            setIgnoreMode(LineIgnoreMode.WHITESPACE);
             return true;
         }
         if (id == R.id.action_ignore_whitespace_empty) {
             item.setChecked(true);
-            setIgnoreMode(TextDiffEngine.IgnoreMode.WHITESPACE_EMPTY);
+            setIgnoreMode(LineIgnoreMode.WHITESPACE_EMPTY);
             return true;
         }
         if (id == R.id.action_match_case) {
@@ -1073,17 +945,17 @@ public class CompareTextActivity extends BaseActivity {
         }
         if (id == R.id.action_filter_all) {
             item.setChecked(true);
-            setFilterMode(TextDiffEngine.FilterMode.ALL);
+            setFilterMode(LineFilterMode.ALL);
             return true;
         }
         if (id == R.id.action_filter_differences) {
             item.setChecked(true);
-            setFilterMode(TextDiffEngine.FilterMode.DIFFERENT);
+            setFilterMode(LineFilterMode.DIFFERENT);
             return true;
         }
         if (id == R.id.action_filter_same) {
             item.setChecked(true);
-            setFilterMode(TextDiffEngine.FilterMode.SAME);
+            setFilterMode(LineFilterMode.SAME);
             return true;
         }
         if (id == R.id.action_export_diff) {
@@ -1119,13 +991,13 @@ public class CompareTextActivity extends BaseActivity {
         invalidateOptionsMenu();
     }
 
-    private void setIgnoreMode(TextDiffEngine.IgnoreMode mode) {
+    private void setIgnoreMode(LineIgnoreMode mode) {
         ignoreMode = mode;
         invalidateOptionsMenu();
         rebuildDiff();
     }
 
-    private void setFilterMode(TextDiffEngine.FilterMode mode) {
+    private void setFilterMode(LineFilterMode mode) {
         filterMode = mode;
         invalidateOptionsMenu();
         applyFilter();
@@ -1140,7 +1012,7 @@ public class CompareTextActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             try {
                 // Only the engine options change here, so the raw text is reused.
-                final List<TextDiffEngine.DiffLine> built = buildDiff();
+                final List<LineDiff> built = buildDiff();
                 AppExecutors.runOnUiIfAlive(CompareTextActivity.this, () -> {
                     diffLines.clear();
                     diffLines.addAll(built);
@@ -1188,7 +1060,7 @@ public class CompareTextActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-            TextDiffEngine.DiffLine line = visibleLines.get(position);
+            LineDiff line = visibleLines.get(position);
             if (holder instanceof SideHolder side) {
                 side.numOld.setText(line.oldNumber == 0 ? "" : String.valueOf(line.oldNumber));
                 side.numNew.setText(line.newNumber == 0 ? "" : String.valueOf(line.newNumber));
@@ -1222,7 +1094,7 @@ public class CompareTextActivity extends BaseActivity {
             }
         }
 
-        private void bindUnified(UnifiedHolder holder, TextDiffEngine.DiffLine line) {
+        private void bindUnified(UnifiedHolder holder, LineDiff line) {
             switch (line.tag) {
                 case EQUAL -> {
                     showOld(holder, line, "", 0);
@@ -1243,7 +1115,7 @@ public class CompareTextActivity extends BaseActivity {
             }
         }
 
-        private void showOld(UnifiedHolder holder, TextDiffEngine.DiffLine line, String marker, int background) {
+        private void showOld(UnifiedHolder holder, LineDiff line, String marker, int background) {
             holder.rowOld.setVisibility(View.VISIBLE);
             holder.numOld.setText(line.oldNumber == 0 ? "" : String.valueOf(line.oldNumber));
             holder.markerOld.setText(marker);
@@ -1251,7 +1123,7 @@ public class CompareTextActivity extends BaseActivity {
             holder.rowOld.setBackgroundColor(background);
         }
 
-        private void showNew(UnifiedHolder holder, TextDiffEngine.DiffLine line, String marker, int background) {
+        private void showNew(UnifiedHolder holder, LineDiff line, String marker, int background) {
             holder.rowNew.setVisibility(View.VISIBLE);
             holder.numNew.setText(line.newNumber == 0 ? "" : String.valueOf(line.newNumber));
             holder.markerNew.setText(marker);

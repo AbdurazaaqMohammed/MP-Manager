@@ -33,6 +33,11 @@ import java.util.Date;
 import java.util.concurrent.Callable;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsDetailInfo;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsEntryInfo;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -56,9 +61,10 @@ public class AppOpsDetailActivity extends BaseActivity {
     }
 
     private final Handler mainHandler = AppExecutors.mainHandler();
+    private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
 
     private String packageName;
-    private AppOpsDetailData data;
+    private AppOpsDetailInfo data;
 
     private MaterialToolbar toolbar;
     private ProgressBar progressBar;
@@ -202,7 +208,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         switchBatteryOpt.setOnCheckedChangeListener((btn, isChecked) -> {
             if (!btn.isPressed()) return;
             AppExecutors.io().execute(() -> {
-                boolean ok = AppOpsEngine.setIgnoreBatteryOptimization(this, packageName, isChecked);
+                boolean ok = appOpsPort.setIgnoreBatteryOptimization(packageName, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
                         feedback(getString(isChecked ? R.string.app_ops_toast_battery_whitelisted : R.string.app_ops_toast_battery_optimized));
@@ -217,7 +223,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             if (!btn.isPressed()) return;
             if (data == null) return;
             AppExecutors.io().execute(() -> {
-                boolean ok = AppOpsEngine.setNetworkBlocked(this, data.uid, isChecked);
+                boolean ok = appOpsPort.setNetworkBlocked(data.uid, isChecked);
                 mainHandler.post(() -> {
                     if (ok) {
                         feedback(getString(isChecked ? R.string.app_ops_toast_net_blocked : R.string.app_ops_toast_net_unblocked));
@@ -229,7 +235,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         });
 
         btnForceStop.setOnClickListener(v -> AppExecutors.io().execute(() -> {
-            CommandOutcome ok = runChecked(() -> AppOpsEngine.forceStopApp(this, packageName));
+            CommandOutcome ok = runChecked(() -> appOpsPort.forceStopApp(packageName));
             mainHandler.post(() -> {
                 if (ok.success) {
                     feedback(getString(R.string.app_ops_toast_force_stopped));
@@ -244,8 +250,8 @@ public class AppOpsDetailActivity extends BaseActivity {
         btnSuspend.setOnClickListener(v -> {
             boolean suspend = data == null || !data.isSuspended;
             AppExecutors.io().execute(() -> {
-                CommandOutcome ok = runChecked(() -> AppOpsEngine.suspendApp(this, packageName, suspend));
-                if (ok.success) AppOpsCache.invalidateAppList();
+                CommandOutcome ok = runChecked(() -> appOpsPort.suspendApp(packageName, suspend));
+                if (ok.success) appOpsPort.invalidateAppListCache();
                 mainHandler.post(() -> {
                     if (ok.success) {
                         feedback(getString(suspend ? R.string.app_ops_toast_suspended : R.string.app_ops_toast_unsuspended));
@@ -278,8 +284,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                 .setTitle(R.string.app_ops_action_clear_data)
                 .setMessage(getString(R.string.app_ops_clear_data_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
-                    CommandOutcome ok = runChecked(() -> AppOpsEngine.clearAppData(this, packageName));
-                    if (ok.success) AppOpsCache.invalidateAppList();
+                    CommandOutcome ok = runChecked(() -> appOpsPort.clearAppData(packageName));
+                    if (ok.success) appOpsPort.invalidateAppListCache();
                     mainHandler.post(() -> {
                         if (ok.success) {
                             feedback(getString(R.string.app_ops_toast_data_cleared));
@@ -299,8 +305,8 @@ public class AppOpsDetailActivity extends BaseActivity {
                 .setTitle(R.string.app_ops_action_uninstall)
                 .setMessage(getString(R.string.app_ops_uninstall_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
-                    CommandOutcome ok = runChecked(() -> AppOpsEngine.uninstallApp(this, packageName));
-                    if (ok.success) AppOpsCache.invalidateAppList();
+                    CommandOutcome ok = runChecked(() -> appOpsPort.uninstallApp(packageName));
+                    if (ok.success) appOpsPort.invalidateAppListCache();
                     mainHandler.post(() -> {
                         if (ok.success) {
                             feedback(getString(R.string.app_ops_toast_uninstalled));
@@ -317,8 +323,8 @@ public class AppOpsDetailActivity extends BaseActivity {
 
     private void runEnableDisable(boolean enable) {
         AppExecutors.io().execute(() -> {
-            CommandOutcome ok = runChecked(() -> AppOpsEngine.enableDisableApp(this, packageName, enable));
-            if (ok.success) AppOpsCache.invalidateAppList();
+            CommandOutcome ok = runChecked(() -> appOpsPort.enableDisableApp(packageName, enable));
+            if (ok.success) appOpsPort.invalidateAppListCache();
             mainHandler.post(() -> {
                 if (ok.success) {
                     feedback(getString(enable ? R.string.app_ops_toast_enabled : R.string.app_ops_toast_disabled));
@@ -349,7 +355,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         try {
             boolean ok = action.call();
             if (ok) return new CommandOutcome(true, "");
-            return new CommandOutcome(false, AppOpsEngine.lastError());
+            return new CommandOutcome(false, appOpsPort.lastError());
         } catch (Exception e) {
             return new CommandOutcome(false, e.getMessage());
         }
@@ -393,7 +399,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         if (!TextUtils.equals(detail, getString(R.string.app_ops_no_capable_channel))) {
             message.append('\n').append(detail);
         }
-        for (String line : AppOpsEngine.channelStatusLines(this)) {
+        for (String line : appOpsPort.channelStatusLines()) {
             message.append('\n').append(line);
         }
         DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -405,13 +411,13 @@ public class AppOpsDetailActivity extends BaseActivity {
     /** Puts a switch back where it was after its action failed. */
     private void revertSwitch(CompoundButton btn, boolean attempted) {
         btn.setChecked(!attempted);
-        toastFailure(new CommandOutcome(false, AppOpsEngine.lastError()));
+        toastFailure(new CommandOutcome(false, appOpsPort.lastError()));
     }
 
     private void loadData() {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
-            data = AppOpsEngine.loadAppDetails(this, packageName);
+            data = appOpsPort.loadAppDetails(packageName);
             mainHandler.post(() -> {
                 progressBar.setVisibility(View.GONE);
                 bindData();
@@ -434,7 +440,7 @@ public class AppOpsDetailActivity extends BaseActivity {
             bannerError.setVisibility(elevated ? View.GONE : View.VISIBLE);
             if (!elevated && bannerErrorText != null) {
                 StringBuilder banner = new StringBuilder(getString(R.string.app_ops_requires_elevated));
-                for (String line : AppOpsEngine.channelStatusLines(this)) {
+                for (String line : appOpsPort.channelStatusLines()) {
                     banner.append('\n').append(line);
                 }
                 bannerErrorText.setText(banner);
@@ -466,7 +472,7 @@ public class AppOpsDetailActivity extends BaseActivity {
 
         // Populate System Permissions
         containerSystemPerms.removeAllViews();
-        for (AppOpsDetailData.PermissionEntry p : data.systemPermissions) {
+        for (AppOpsPermissionInfo p : data.systemPermissions) {
             containerSystemPerms.addView(createPermissionRow(p, true));
         }
 
@@ -479,14 +485,14 @@ public class AppOpsDetailActivity extends BaseActivity {
             none.setTextColor(secondaryLabelColor());
             containerRuntimePerms.addView(none);
         } else {
-            for (AppOpsDetailData.PermissionEntry p : data.runtimePermissions) {
+            for (AppOpsPermissionInfo p : data.runtimePermissions) {
                 containerRuntimePerms.addView(createPermissionRow(p, false));
             }
         }
 
         // Populate Granular AppOps
         containerAppOps.removeAllViews();
-        for (AppOpsDetailData.AppOpEntry op : data.appOps) {
+        for (AppOpsEntryInfo op : data.appOps) {
             containerAppOps.addView(createAppOpRow(op));
         }
 
@@ -503,7 +509,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
     }
 
-    private View createPermissionRow(AppOpsDetailData.PermissionEntry p, boolean isSpecialSystem) {
+    private View createPermissionRow(AppOpsPermissionInfo p, boolean isSpecialSystem) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -559,20 +565,20 @@ public class AppOpsDetailActivity extends BaseActivity {
                     // the UID mode here: it silently affects every app sharing
                     // the uid and creates the "fake granted" state this screen
                     // warns about.
-                    ok = AppOpsEngine.setAppOpMode(this, packageName, p.opName, isChecked ? "allow" : "ignore");
+                    ok = appOpsPort.setAppOpMode(packageName, p.opName, isChecked ? "allow" : "ignore");
                 } else {
                     // Runtime permissions are platform-managed: grant/revoke
                     // through pm and reset the op to "default" so an earlier
                     // forced ignore/deny does not keep silently dropping the
                     // permission after re-granting. The kernel-level dialog
                     // (long press) is the place for UID-wide modes.
-                    ok = AppOpsEngine.setPermissionGranted(this, packageName, p.name, isChecked)
-                            && AppOpsEngine.setAppOpMode(this, packageName, p.opName, "default");
+                    ok = appOpsPort.setPermissionGranted(packageName, p.name, isChecked)
+                            && appOpsPort.setAppOpMode(packageName, p.opName, "default");
                 }
                 mainHandler.post(() -> {
                     if (!ok) {
                         btn.setChecked(!isChecked);
-                        toastFailure(new CommandOutcome(false, AppOpsEngine.lastError()));
+                        toastFailure(new CommandOutcome(false, appOpsPort.lastError()));
                         return;
                     }
                     // Re-read from the platform instead of trusting the toggle:
@@ -595,7 +601,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         return row;
     }
 
-    private void showKernelOpModeDialog(AppOpsDetailData.PermissionEntry p) {
+    private void showKernelOpModeDialog(AppOpsPermissionInfo p) {
         String[] modes = {
                 getString(R.string.app_ops_mode_allow_normal),
                 getString(R.string.app_ops_mode_ignore_silent),
@@ -624,7 +630,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                         // Explicit kernel-level control chosen by the user: apply
                         // to the UID layer and package layer, and verify.
                         CommandOutcome ok = runChecked(() ->
-                                AppOpsEngine.setAppOpMode(this, packageName, p.opName, newMode, true));
+                                appOpsPort.setAppOpMode(packageName, p.opName, newMode, true));
                         mainHandler.post(() -> {
                             if (ok.success) {
                                 feedback(getString(R.string.app_ops_toast_mode_set, p.label, newMode));
@@ -639,7 +645,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         applyChrome(kernelDialog);
     }
 
-    private View createAppOpRow(AppOpsDetailData.AppOpEntry op) {
+    private View createAppOpRow(AppOpsEntryInfo op) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -704,7 +710,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         return row;
     }
 
-    private void showOpModeDialog(AppOpsDetailData.AppOpEntry op) {
+    private void showOpModeDialog(AppOpsEntryInfo op) {
         String[] modes = {
                 getString(R.string.app_ops_mode_default),
                 getString(R.string.app_ops_mode_allow),
@@ -730,7 +736,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     String newMode = cmdModes[selected[0]];
                     AppExecutors.io().execute(() -> {
                         CommandOutcome ok = runChecked(() ->
-                                AppOpsEngine.setAppOpMode(this, packageName, op.opName, newMode));
+                                appOpsPort.setAppOpMode(packageName, op.opName, newMode));
                         mainHandler.post(() -> {
                             if (ok.success) {
                                 loadData();
@@ -767,7 +773,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     String chosen = bucketCmds[selected[0]];
                     AppExecutors.io().execute(() -> {
                         CommandOutcome ok = runChecked(() ->
-                                AppOpsEngine.setStandbyBucket(this, packageName, chosen));
+                                appOpsPort.setStandbyBucket(packageName, chosen));
                         mainHandler.post(() -> {
                             if (ok.success) {
                                 loadData();

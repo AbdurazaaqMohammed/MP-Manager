@@ -1,12 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.network.sftp;
 
-import android.Manifest;
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.net.wifi.WifiManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.ClipboardManager;
 import android.widget.EditText;
@@ -15,19 +8,16 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.util.Collections;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerSettings;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerStatus;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -36,10 +26,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /** Configuration panel for the user-started SFTP server. */
 public final class SftpServerActivity extends BaseActivity {
-    private static final String PREFS = "sftp_server_settings";
-    private static final String PREF_PORT = "port";
-    private static final String PREF_USERNAME = "username";
-    private static final String PREF_ROOT = "root";
+    private final SftpServerPort sftpPort = ServiceLocator.get().netSftpServerPort();
 
     private TextView status;
     private TextView address;
@@ -85,19 +72,20 @@ public final class SftpServerActivity extends BaseActivity {
         usernameInput = findViewById(R.id.sftpServerUsername);
         passwordInput = findViewById(R.id.sftpServerPassword);
 
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        portInput.setText(String.valueOf(prefs.getInt(PREF_PORT, 2222)));
-        rootInput.setText(prefs.getString(PREF_ROOT, defaultRoot().getAbsolutePath()));
-        usernameInput.setText(prefs.getString(PREF_USERNAME, "mpmanager"));
-        if (SftpServerService.isActive()) {
-            portInput.setText(String.valueOf(SftpServerService.getActivePort()));
-            rootInput.setText(SftpServerService.getActiveRoot());
-            usernameInput.setText(SftpServerService.getActiveUsername());
+        SftpServerSettings saved = sftpPort.loadSettings();
+        portInput.setText(String.valueOf(saved.port()));
+        rootInput.setText(saved.rootPath());
+        usernameInput.setText(saved.username());
+        SftpServerStatus current = sftpPort.status();
+        if (current.active()) {
+            portInput.setText(String.valueOf(current.activePort()));
+            rootInput.setText(current.activeRoot());
+            usernameInput.setText(current.activeUsername());
         }
         address.setOnClickListener(v -> copy(address.getText().toString()));
         toggle.setOnClickListener(v -> {
-            if (SftpServerService.isActive()) {
-                stopService(new Intent(this, SftpServerService.class));
+            if (sftpPort.status().active()) {
+                sftpPort.stop();
                 feedback(R.string.sftp_server_stopped_toast);
             } else {
                 requestStartPermissions();
@@ -107,71 +95,57 @@ public final class SftpServerActivity extends BaseActivity {
     }
 
     private void requestStartPermissions() {
-        if (Build.VERSION.SDK_INT >= 37
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_LOCAL_NETWORK)
-                != PackageManager.PERMISSION_GRANTED) {
-            localNetworkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK);
+        if (sftpPort.needsLocalNetworkPermission()) {
+            localNetworkPermission.launch(sftpPort.localNetworkPermissionName());
             return;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        if (sftpPort.needsNotificationPermission()) {
+            notificationPermission.launch(sftpPort.notificationPermissionName());
             return;
         }
         startServerFromForm();
     }
 
     private void startServerFromForm() {
-        final int port;
-        try {
-            port = Integer.parseInt(portInput.getText().toString().trim());
-            if (port < 1024 || port > 65535) throw new NumberFormatException();
-        } catch (NumberFormatException e) {
-            portInput.setError(getString(R.string.sftp_server_port_invalid));
-            portInput.requestFocus();
-            return;
-        }
+        final String portText = portInput.getText().toString().trim();
+        final String username = usernameInput.getText().toString().trim();
+        final String password = passwordInput.getText().toString();
+        final String rootPath = rootInput.getText().toString().trim();
 
-        final SftpServerConfig config;
-        String username = usernameInput.getText().toString().trim();
-        String password = passwordInput.getText().toString();
-        java.io.File root = new java.io.File(rootInput.getText().toString().trim());
-        if (!SftpServerConfig.isValidUsername(username)) {
-            usernameInput.setError(getString(R.string.sftp_server_username_invalid));
-            usernameInput.requestFocus();
+        ValidationResult checked = sftpPort.validate(portText, username, password, rootPath);
+        if (!checked.valid()) {
+            showValidationError(checked);
             return;
         }
-        if (!SftpServerConfig.isValidPassword(password)) {
-            passwordInput.setError(getString(R.string.sftp_server_password_invalid));
-            passwordInput.requestFocus();
-            return;
-        }
-        if (!SftpServerConfig.isValidRoot(root)) {
-            rootInput.setError(getString(R.string.sftp_server_root_invalid));
-            rootInput.requestFocus();
-            return;
-        }
-        try {
-            config = new SftpServerConfig(port, username, password, root);
-        } catch (IllegalArgumentException e) {
-            rootInput.setError(getString(R.string.sftp_server_root_invalid));
-            rootInput.requestFocus();
-            return;
-        }
-
-        if (SftpServerService.needsSharedRootConfirmation(this, config.root)) {
+        final SftpServerSettings settings = new SftpServerSettings(
+                sftpPort.parsePortOrDefault(portText), username, password, rootPath);
+        if (sftpPort.needsSharedRootConfirmation(settings.rootPath())) {
             applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.sftp_server_continue, (dialog, which) -> {
-                        SftpServerService.markSharedRootConfirmed(this, config.root);
-                        startServer(config);
+                        sftpPort.markSharedRootConfirmed(settings.rootPath());
+                        startServer(settings);
                     })));
             return;
         }
-        startServer(config);
+        startServer(settings);
+    }
+
+    private void showValidationError(ValidationResult result) {
+        String field = result.errorField();
+        EditText target;
+        if ("port".equals(field)) target = portInput;
+        else if ("username".equals(field)) target = usernameInput;
+        else if ("password".equals(field)) target = passwordInput;
+        else if ("root".equals(field)) target = rootInput;
+        else {
+            feedback(result.message());
+            return;
+        }
+        target.setError(result.message());
+        target.requestFocus();
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
@@ -185,40 +159,33 @@ public final class SftpServerActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void startServer(SftpServerConfig config) {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putInt(PREF_PORT, config.port)
-                .putString(PREF_USERNAME, config.username)
-                .putString(PREF_ROOT, config.root.getAbsolutePath())
-                .apply();
+    private void startServer(SftpServerSettings settings) {
+        ValidationResult started = sftpPort.start(settings);
+        if (!started.valid()) {
+            showValidationError(started);
+            refreshStatus();
+            return;
+        }
         passwordInput.setError(null);
         passwordInput.setText(""); // The password is held only by the running service, never saved in preferences.
-        ContextCompat.startForegroundService(this, SftpServerService.startIntent(this, config));
         // Actual startup is reported asynchronously via the service state/notification,
         // which refreshStatus() reflects. Do not claim success before the server is running.
         refreshStatus();
     }
 
-    private java.io.File defaultRoot() {
-        java.io.File external = getExternalFilesDir(null);
-        java.io.File root = external == null ? new java.io.File(getFilesDir(), "SftpShared")
-                : new java.io.File(external, "SftpShared");
-        if (!root.isDirectory()) root.mkdirs();
-        return root;
-    }
-
     private void refreshStatus() {
-        boolean active = SftpServerService.isActive();
-        String state = SftpServerService.getState();
+        SftpServerStatus snapshot = sftpPort.status();
+        boolean active = snapshot.active();
+        String state = snapshot.state();
         if ("starting".equals(state)) status.setText(R.string.sftp_server_status_starting);
         else if ("running".equals(state)) status.setText(R.string.sftp_server_status_running);
         else if ("stopping".equals(state)) status.setText(R.string.sftp_server_status_stopping);
         else if ("error".equals(state)) status.setText(getString(R.string.sftp_server_status_error,
-                SftpServerService.getLastError()));
+                snapshot.lastError()));
         else status.setText(R.string.sftp_server_status_stopped);
 
-        int port = active ? SftpServerService.getActivePort() : parsePortOrDefault();
-        address.setText("sftp://" + currentAddress() + ":" + port);
+        int port = active ? snapshot.activePort() : parsePortOrDefault();
+        address.setText(sftpPort.serverUrl(port));
         toggle.setText(active ? R.string.sftp_server_stop : R.string.sftp_server_start);
         portInput.setEnabled(!active);
         rootInput.setEnabled(!active);
@@ -228,28 +195,7 @@ public final class SftpServerActivity extends BaseActivity {
     }
 
     private int parsePortOrDefault() {
-        try { return Integer.parseInt(portInput.getText().toString().trim()); }
-        catch (Exception ignored) { return 2222; }
-    }
-
-    private String currentAddress() {
-        try {
-            for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                if (!network.isUp() || network.isLoopback()) continue;
-                for (InetAddress candidate : Collections.list(network.getInetAddresses())) {
-                    if (candidate instanceof Inet4Address && candidate.isSiteLocalAddress()
-                            && !candidate.isLoopbackAddress()) return candidate.getHostAddress();
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-        if (wifi != null) {
-            int ip = wifi.getConnectionInfo().getIpAddress();
-            if (ip != 0) return (ip & 0xff) + "." + ((ip >> 8) & 0xff) + "."
-                    + ((ip >> 16) & 0xff) + "." + ((ip >> 24) & 0xff);
-        }
-        return "127.0.0.1";
+        return sftpPort.parsePortOrDefault(portInput.getText().toString());
     }
 
     // This form layout has no bottom bar, so feedback is unanchored.

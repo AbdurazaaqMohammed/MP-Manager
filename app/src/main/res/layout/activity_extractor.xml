@@ -136,7 +136,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <modder.hub.dexeditor.views.FastScrollerRecyclerView
+                <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
                     android:id="@+id/user_app_list_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
@@ -148,7 +148,7 @@
                 android:layout_height="match_parent"
                 android:visibility="gone">
 
-                <modder.hub.dexeditor.views.FastScrollerRecyclerView
+                <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
                     android:id="@+id/system_app_list_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />
@@ -160,7 +160,7 @@
                 android:layout_height="match_parent"
                 android:visibility="gone">
 
-                <modder.hub.dexeditor.views.FastScrollerRecyclerView
+                <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
                     android:id="@+id/package_list_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent" />

@@ -1,11 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.AppDetailsConfig;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -20,14 +21,11 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import android.content.ClipData;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.InstallSourceInfo;
-import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
-import android.os.Environment;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 import android.util.TypedValue;
@@ -48,7 +46,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 
 import java.io.File;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public final class AppDetailsDialog {
@@ -57,6 +58,58 @@ public final class AppDetailsDialog {
     }
 
     private static boolean isEditMode = false;
+
+    private static PackageInstallQueryPort detailsQuery() {
+        return ServiceLocator.get().apkExtractPackageInstallQuery();
+    }
+
+    /** UI-owned label and icon resources for each detail/action id (domain items carry pure values only). */
+    private static final Map<String, int[]> ITEM_RESOURCES;
+
+    static {
+        Map<String, int[]> m = new HashMap<>();
+        m.put("detail:version", new int[]{R.string.version_name, R.drawable.baseline_info_24});
+        m.put("detail:apk_size", new int[]{R.string.apk_size, R.drawable.baseline_info_24});
+        m.put("detail:signature", new int[]{R.string.signature, R.drawable.baseline_check_circle_24});
+        m.put("detail:first_install", new int[]{R.string.first_install_date, R.drawable.baseline_info_24});
+        m.put("detail:last_updated", new int[]{R.string.last_updated_date, R.drawable.baseline_info_24});
+        m.put("detail:apk_dir", new int[]{R.string.apk_dir, R.drawable.folder_24px});
+        m.put("detail:data_dir", new int[]{R.string.data_dir, R.drawable.folder_24px});
+        m.put("detail:ext_data", new int[]{R.string.ext_data_dir, R.drawable.folder_24px});
+        m.put("detail:target_sdk", new int[]{R.string.target_sdk, R.drawable.baseline_info_24});
+        m.put("detail:min_sdk", new int[]{R.string.min_sdk, R.drawable.baseline_info_24});
+        m.put("detail:installer", new int[]{R.string.installer, R.drawable.baseline_info_24});
+        m.put("detail:initiator", new int[]{R.string.install_initiator, R.drawable.baseline_info_24});
+        m.put("detail:origin", new int[]{R.string.install_origin, R.drawable.baseline_info_24});
+        m.put("detail:status", new int[]{R.string.status_label, R.drawable.baseline_info_24});
+
+        m.put("action:extract", new int[]{R.string.extract_apk, R.drawable.save_24px});
+        m.put("action:share", new int[]{R.string.share_apk, R.drawable.baseline_share_24});
+        m.put("action:play_store", new int[]{R.string.open_in_play_store, R.drawable.baseline_open_in_new_24});
+        m.put("action:launch", new int[]{R.string.launch, R.drawable.baseline_open_in_new_24});
+        m.put("action:app_info", new int[]{R.string.app_info, R.drawable.baseline_info_24});
+        m.put("action:uninstall", new int[]{R.string.uninstall, R.drawable.baseline_delete_24});
+
+        m.put("action:extract_icon", new int[]{R.string.extract_icon, R.drawable.image_24px});
+        m.put("action:extract_res", new int[]{R.string.extract_resources, R.drawable.inventory_2_24px});
+        m.put("action:extract_dex", new int[]{R.string.extract_dex, R.drawable.baseline_folder_zip_24});
+        m.put("action:extract_manifest", new int[]{R.string.extract_manifest, R.drawable.baseline_text_snippet_24});
+        m.put("action:extract_base", new int[]{R.string.extract_base_apk, R.drawable.apk_document_24px});
+        m.put("action:extract_split", new int[]{R.string.choose_split_apk, R.drawable.baseline_arrow_drop_down_24});
+        m.put("action:extract_libs", new int[]{R.string.extract_libs, R.drawable.baseline_folder_zip_24});
+        m.put("action:launch_activity", new int[]{R.string.launch_activity, R.drawable.baseline_open_in_new_24});
+
+        m.put("action:open_apk_dir", new int[]{R.string.open_apk_dir, R.drawable.folder_24px});
+        m.put("action:open_data_dir", new int[]{R.string.open_data_dir, R.drawable.folder_24px});
+        m.put("action:open_ext_data_dir", new int[]{R.string.open_ext_data_dir, R.drawable.folder_24px});
+
+        m.put("action:clear_data", new int[]{R.string.clear_app_data, R.drawable.baseline_delete_24});
+        m.put("action:force_stop", new int[]{R.string.force_stop, R.drawable.stop_circle_24px});
+        m.put("action:enable_app", new int[]{R.string.enable_app, R.drawable.baseline_check_circle_24});
+        m.put("action:disable_app", new int[]{R.string.disable_app, R.drawable.visibility_off_24px});
+        m.put("action:uninstall_root", new int[]{R.string.uninstall_roots, R.drawable.baseline_delete_24});
+        ITEM_RESOURCES = Collections.unmodifiableMap(m);
+    }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
@@ -130,23 +183,14 @@ public final class AppDetailsDialog {
         if (ai.icon == null && ai.packageName != null) {
             AppExecutors.io().execute(() -> {
                 try {
-                    PackageManager pm = act.getPackageManager();
-                    Drawable d = act.iconCache.getDisk(act, ai.packageName, ai.getVersionCode());
-                    if (d == null) {
-                        try {
-                            ApplicationInfo info = ai.appInfo != null ? ai.appInfo : pm.getApplicationInfo(ai.packageName, 0);
-                            if (info != null) {
-                                d = info.loadIcon(pm);
-                                act.iconCache.put(act, ai.packageName, ai.getVersionCode(), d);
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                    if (d != null) {
+                    Bitmap bm = ServiceLocator.get().apkExtractOperations()
+                            .getCachedOrLoadIcon(ai.packageName, ai.getVersionCode());
+                    if (bm != null) {
+                        Drawable d = new BitmapDrawable(act.getResources(), bm);
                         ai.icon = d;
-                        Drawable finalD = d;
                         act.handler.post(() -> {
                             try {
-                                icon.setImageDrawable(finalD);
+                                icon.setImageDrawable(d);
                                 if (adapter != null) adapter.notifyItemChanged(adapter.filteredAppInfoList.indexOf(ai));
                             } catch (Exception ignored) {}
                         });
@@ -202,86 +246,54 @@ public final class AppDetailsDialog {
 
     private static void ensureDetailsLoaded(APKExtractorActivity act, AppInfo ai, Set<String> hidden) {
         if (ai == null || ai.packageName == null) return;
-        PackageManager pm = act.getPackageManager();
+        boolean needSize = !hidden.contains("detail:apk_size") && ai.totalSize <= 0 && ai.filePath != null;
 
-        // Check if installer/initiator/origin are needed and not yet loaded
-        boolean needInstaller = (!hidden.contains("detail:installer") && ai.installer == null)
-                || (!hidden.contains("detail:initiator") && ai.installInitiator == null)
-                || (!hidden.contains("detail:origin") && ai.installOrigin == null);
+        PackageDetails details = new PackageDetails();
+        details.packageName = ai.packageName;
+        details.filePath = ai.filePath;
+        details.installer = ai.installer;
+        details.installInitiator = ai.installInitiator;
+        details.installOrigin = ai.installOrigin;
+        details.dataDir = ai.dataDir;
+        details.extDataDir = ai.extDataDir;
+        details.baseSize = ai.baseSize;
+        details.totalSize = ai.totalSize;
+        details.apkDir = ai.apkDir;
 
-        if (needInstaller) {
-            try {
-                String inst = null;
-                String initiator = null;
-                String origin = null;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    try {
-                        InstallSourceInfo si = pm.getInstallSourceInfo(ai.packageName);
-                        if (si != null) {
-                            inst = si.getInstallingPackageName();
-                            initiator = si.getInitiatingPackageName();
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                try {
-                                    int src = si.getPackageSource();
-                                    if (src == 1) origin = "Local file";
-                                    else if (src == 2) origin = "Downloaded file";
-                                    else if (src == 3) origin = "Other";
-                                } catch (Exception ignored) {}
-                            }
-                        }
-                    } catch (Exception ignored) {}
-                }
-                if (inst == null) inst = pm.getInstallerPackageName(ai.packageName);
-                ai.installer = inst;
-                ai.installInitiator = initiator;
-                ai.installOrigin = origin;
-            } catch (Exception ignored) {}
-        }
+        detailsQuery().fillMissingPackageDetails(details, hidden);
 
-        // Check if dataDir or extDataDir are needed and missing
-        if ((!hidden.contains("detail:data_dir") || !hidden.contains("action:open_data_dir")) && ai.dataDir == null) {
-            try {
-                if (ai.appInfo != null) ai.dataDir = ai.appInfo.dataDir;
-                else {
-                    ApplicationInfo appInfo = pm.getApplicationInfo(ai.packageName, 0);
-                    ai.dataDir = appInfo.dataDir;
-                    ai.appInfo = appInfo;
-                }
-            } catch (Exception ignored) {}
-        }
-
-        if ((!hidden.contains("detail:ext_data") || !hidden.contains("action:open_ext_data_dir")) && ai.extDataDir == null) {
-            try {
-                ai.extDataDir = new File(Environment.getExternalStorageDirectory(), "Android/data/" + ai.packageName).getAbsolutePath();
-            } catch (Exception ignored) {}
-        }
-
-        // Check if size is needed and missing
-        if (!hidden.contains("detail:apk_size") && ai.totalSize <= 0 && ai.filePath != null) {
-            try {
-                File f = new File(ai.filePath);
-                ai.baseSize = f.length();
-                ai.totalSize = ai.baseSize;
-                ai.apkDir = f.getParent();
-            } catch (Exception ignored) {}
+        ai.installer = details.installer;
+        ai.installInitiator = details.installInitiator;
+        ai.installOrigin = details.installOrigin;
+        ai.dataDir = details.dataDir;
+        ai.extDataDir = details.extDataDir;
+        if (needSize) {
+            ai.baseSize = details.baseSize;
+            ai.totalSize = details.totalSize;
+            ai.apkDir = details.apkDir;
         }
     }
 
     private static void renderNormalMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, AppInfo ai, AppRecyclerViewAdapter adapter, AlertDialog dialog) {
-        List<String> order = AppDetailsConfig.getOrder(act);
-        Set<String> hidden = AppDetailsConfig.getHiddenKeys(act);
+        List<String> order = detailsQuery().getDetailOrder();
+        Set<String> hidden = detailsQuery().getHiddenDetailKeys();
 
         // Dynamically load any details that were previously hidden and are now visible
         ensureDetailsLoaded(act, ai, hidden);
+
+        Map<String, AppDetailItemInfo> catalog = new HashMap<>();
+        for (AppDetailItemInfo info : detailsQuery().getDetailItems()) {
+            if (info != null) catalog.put(info.id, info);
+        }
 
         boolean hasAddedActionHeader = false;
 
         for (String id : order) {
             if (hidden.contains(id)) continue;
-            AppDetailsConfig.ConfigItem item = AppDetailsConfig.findItem(id);
-            if (item == null) continue;
+            AppDetailItemInfo item = catalog.get(id);
+            if (item == null || !ITEM_RESOURCES.containsKey(id)) continue;
 
-            if (item.category == AppDetailsConfig.ItemCategory.DETAIL) {
+            if (item.category == AppDetailItemInfo.Category.DETAIL) {
                 renderDetailRow(act, dialogContext, container, id, ai, dialog);
             } else {
                 if (!hasAddedActionHeader) {
@@ -353,7 +365,8 @@ public final class AppDetailsDialog {
                     AppExecutors.io().execute(() -> {
                         String sig;
                         try {
-                            sig = APKExtractorActivity.resolveSigType(new File(ai.filePath));
+                            sig = ServiceLocator.get().apkExtractInstallAnalysis()
+                                    .resolveSignatureLabel(new File(ai.filePath));
                         } catch (Exception e) {
                             sig = "Unknown";
                         }
@@ -404,14 +417,14 @@ public final class AppDetailsDialog {
             }
             case "detail:target_sdk": {
                 if (ai.targetSdk > 0) {
-                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.target_sdk), ApkInfoUtil.getAndroidVersionName(ai.targetSdk), null, false);
+                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.target_sdk), detailsQuery().getAndroidVersionName(ai.targetSdk), null, false);
                     v.setOnLongClickListener(copy);
                 }
                 break;
             }
             case "detail:min_sdk": {
                 if (ai.minSdk >= 0) {
-                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.min_sdk), ApkInfoUtil.getAndroidVersionName(ai.minSdk), null, false);
+                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.min_sdk), detailsQuery().getAndroidVersionName(ai.minSdk), null, false);
                     v.setOnLongClickListener(copy);
                 }
                 break;
@@ -452,15 +465,14 @@ public final class AppDetailsDialog {
 
         // Skip root actions if root not available
         if (actionId >= 200 && actionId <= 204) {
-            if (!PrivilegeManager.Root.isRootExtractorEnabled(act)
-                    || !PrivilegeManager.Root.isRootAvailable(act)) return;
+            if (!detailsQuery().isRootExtractorAvailable()) return;
         }
 
         // Special split condition
         if (id.equals("action:extract_split") && !ai.isSplit) return;
 
-        AppDetailsConfig.ConfigItem item = AppDetailsConfig.findItem(id);
-        if (item == null) return;
+        int[] itemRes = ITEM_RESOURCES.get(id);
+        if (itemRes == null) return;
 
         LayoutInflater inflater = LayoutInflater.from(dialogContext);
         View row = inflater.inflate(R.layout.item_dropdown_option, container, false);
@@ -468,14 +480,14 @@ public final class AppDetailsDialog {
         rowIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         TextView rowText = row.findViewById(R.id.optionText);
 
-        int iconRes = item.defaultIconResId;
+        int iconRes = itemRes[1];
         if (id.equals("action:extract") && ai.isSplit && !act.antisplit) {
             iconRes = R.drawable.archive_24px;
         }
         rowIcon.setImageResource(iconRes);
         MarqueeTextHelper.configure(rowText);
         AppFont.applyTo(rowText);
-        MarqueeTextHelper.setTextPreservingMarquee(rowText, dialogContext.getString(item.labelResId), true);
+        MarqueeTextHelper.setTextPreservingMarquee(rowText, dialogContext.getString(itemRes[0]), true);
         row.setFocusable(true);
 
         row.setOnClickListener(v -> {
@@ -486,37 +498,14 @@ public final class AppDetailsDialog {
     }
 
     private static Integer getActionId(String id) {
-        switch (id) {
-            case "action:extract": return 0;
-            case "action:share": return 1;
-            case "action:play_store": return 111;
-            case "action:launch": return 100;
-            case "action:app_info": return 101;
-            case "action:uninstall": return 102;
-            case "action:extract_icon": return 7;
-            case "action:extract_res": return 2;
-            case "action:extract_dex": return 3;
-            case "action:extract_manifest": return 4;
-            case "action:extract_base": return 5;
-            case "action:extract_split": return 103;
-            case "action:extract_libs": return 6;
-            case "action:launch_activity": return 107;
-            case "action:open_apk_dir": return 108;
-            case "action:open_data_dir": return 109;
-            case "action:open_ext_data_dir": return 110;
-            case "action:clear_data": return 200;
-            case "action:force_stop": return 201;
-            case "action:enable_app": return 202;
-            case "action:disable_app": return 203;
-            case "action:uninstall_root": return 204;
-            default: return null;
-        }
+        int code = detailsQuery().detailActionCode(id);
+        return code < 0 ? null : code;
     }
 
     // --- Edit Mode (Organize & Toggle Visibility) ---
     private static void renderEditMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, AppInfo ai, Runnable refreshCallback) {
-        List<String> order = AppDetailsConfig.getOrder(act);
-        Set<String> hidden = AppDetailsConfig.getHiddenKeys(act);
+        List<String> order = detailsQuery().getDetailOrder();
+        Set<String> hidden = detailsQuery().getHiddenDetailKeys();
 
         TextView info = new TextView(dialogContext);
         info.setText(R.string.edit_app_details);
@@ -533,8 +522,8 @@ public final class AppDetailsDialog {
 
         for (int i = 0; i < order.size(); i++) {
             final String id = order.get(i);
-            AppDetailsConfig.ConfigItem item = AppDetailsConfig.findItem(id);
-            if (item == null) continue;
+            int[] itemRes = ITEM_RESOURCES.get(id);
+            if (itemRes == null) continue;
 
             View row = inflater.inflate(R.layout.item_dropdown_option, container, false);
             ImageView rowIcon = row.findViewById(R.id.optionIcon);
@@ -544,12 +533,12 @@ public final class AppDetailsDialog {
 
             boolean isHidden = hidden.contains(id);
 
-            rowIcon.setImageResource(isHidden ? R.drawable.visibility_off_24px : item.defaultIconResId);
+            rowIcon.setImageResource(isHidden ? R.drawable.visibility_off_24px : itemRes[1]);
             rowIcon.setAlpha(isHidden ? 0.45f : 1f);
             rowIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             MarqueeTextHelper.configure(rowText);
             AppFont.applyTo(rowText);
-            MarqueeTextHelper.setTextPreservingMarquee(rowText, act.getString(item.labelResId), true);
+            MarqueeTextHelper.setTextPreservingMarquee(rowText, act.getString(itemRes[0]), true);
             rowText.setAlpha(isHidden ? 0.45f : 1f);
             row.setAlpha(isHidden ? 0.6f : 1f);
 
@@ -559,9 +548,9 @@ public final class AppDetailsDialog {
             dragHandle.setOnTouchListener(null);
 
             row.setContentDescription(act.getString(
-                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + act.getString(item.labelResId));
+                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + act.getString(itemRes[0]));
             row.setOnClickListener(v -> {
-                AppDetailsConfig.toggleHidden(act, id);
+                detailsQuery().toggleDetailHidden(id);
                 refreshCallback.run();
             });
 
@@ -587,7 +576,7 @@ public final class AppDetailsDialog {
                             if (srcIdx >= 0 && tgtIdx >= 0) {
                                 order.remove(srcIdx);
                                 order.add(tgtIdx, sourceId);
-                                AppDetailsConfig.setOrder(act, order);
+                                detailsQuery().setDetailOrder(order);
                                 refreshCallback.run();
                             }
                         }
@@ -602,14 +591,7 @@ public final class AppDetailsDialog {
     }
 
     private static String installerDisplay(APKExtractorActivity act, String pkg) {
-        if (pkg == null || pkg.isEmpty()) return pkg;
-        try {
-            PackageManager pm = act.getPackageManager();
-            ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
-            CharSequence label = info == null ? null : pm.getApplicationLabel(info);
-            if (label != null && !label.toString().equals(pkg)) return label + " (" + pkg + ")";
-        } catch (Exception ignored) {}
-        return pkg;
+        return detailsQuery().getInstallerDisplayName(pkg);
     }
 
     private static TextView addRow(APKExtractorActivity act, Context dialogContext, LinearLayout root, String label, String value, String tapPath, boolean isExpandable) {

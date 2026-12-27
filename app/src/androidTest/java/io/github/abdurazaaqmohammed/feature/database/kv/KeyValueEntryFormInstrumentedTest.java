@@ -374,9 +374,7 @@ public class KeyValueEntryFormInstrumentedTest {
             while (!stop.get()) {
                 for (View root : WindowInspector.getGlobalWindowViews()) {
                     if (ownerActivity(root) != host) continue;
-                    View titleView = root.findViewById(androidx.appcompat.R.id.alertTitle);
-                    if (titleView instanceof TextView textView
-                            && savingTitle.equals(textView.getText().toString())) {
+                    if (containsText(root, savingTitle)) {
                         seenSaving.set(true);
                     }
                 }
@@ -949,5 +947,15 @@ public class KeyValueEntryFormInstrumentedTest {
         }
         //noinspection ResultOfMethodCallIgnored
         file.delete();
+    }
+
+    private static boolean containsText(View view, String text) {
+        if (view instanceof TextView tv && text.equals(tv.getText().toString())) return true;
+        if (view instanceof android.view.ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (containsText(vg.getChildAt(i), text)) return true;
+            }
+        }
+        return false;
     }
 }

@@ -81,7 +81,7 @@
             android:maxLines="1" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <modder.hub.dexeditor.views.FastScrollerRecyclerView
+    <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
         android:id="@+id/file_picker_list"
         android:layout_width="match_parent"
         android:layout_height="400dp"

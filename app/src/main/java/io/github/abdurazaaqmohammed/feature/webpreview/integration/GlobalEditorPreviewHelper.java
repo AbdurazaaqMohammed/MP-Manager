@@ -23,11 +23,11 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
 
 /**
  * Coordinates Web Preview Eye-button visibility checks and project-aware preview launching
- * for {@link io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity}, reusing MP Manager's
+ * for {@link io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity}, reusing MP Manager's
  * existing detection cache, library, and {@link ProjectPreviewActivity} without modifying editor tabs.
  */
 public final class GlobalEditorPreviewHelper {

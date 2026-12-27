@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Fixed-page PDF rendering on the platform PdfRenderer (no external library).
@@ -62,18 +64,22 @@ public final class PdfPageEngine implements ReaderEngine {
         return engine;
     }
 
+    @Override
     public void setPageTexts(String[] texts) {
         pageTexts = texts;
     }
 
+    @Override
     public void setOutline(List<TocEntry> entries) {
         outline = entries;
     }
 
+    @Override
     public void setSearchQuads(java.util.Map<Integer, List<float[]>> quads) {
         searchQuads = quads == null ? java.util.Collections.emptyMap() : quads;
     }
 
+    @Override
     public void setQuoteRects(java.util.Map<Integer, List<float[]>> rects) {
         quoteRects = rects == null ? java.util.Collections.emptyMap() : rects;
     }
@@ -91,6 +97,7 @@ public final class PdfPageEngine implements ReaderEngine {
         return combined;
     }
 
+    @Override
     public boolean hasPageTexts() {
         return pageTexts != null;
     }

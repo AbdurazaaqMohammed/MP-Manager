@@ -13,7 +13,7 @@
         app:title="@string/translation_mode"
         app:subtitle="@string/loading" />
 
-    <modder.hub.dexeditor.views.FastScrollerRecyclerView
+    <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
         android:id="@+id/translation_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"

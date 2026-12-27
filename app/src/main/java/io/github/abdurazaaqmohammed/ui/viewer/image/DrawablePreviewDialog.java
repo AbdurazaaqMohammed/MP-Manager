@@ -7,7 +7,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.view.LayoutInflater;
@@ -34,11 +37,15 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableRenderSession;
+import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerException;
+import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -151,6 +158,7 @@ public final class DrawablePreviewDialog {
         final String entryPath;
         final Runnable viewSource;
         final String fileName;
+        final ImageViewerPort port = ServiceLocator.get().imageViewerPort();
         Context dialogContext;
 
         LinearLayout stateRow;
@@ -166,7 +174,7 @@ public final class DrawablePreviewDialog {
         SeekBar levelSeek;
 
         AlertDialog dialog;
-        volatile ApkDrawableRenderer.Result result;
+        volatile DrawableRenderSession session;
         volatile Bitmap lastBitmap;
         volatile String fallbackXml;
         final List<StateChip> chips = new ArrayList<>();
@@ -211,7 +219,7 @@ public final class DrawablePreviewDialog {
                 AppFont.applyTo(levelLabel);
             }
 
-            frame.setBackground(ApkDrawableRenderer.checkerboardTile(dialogContext));
+            frame.setBackground(checkerboardBackground());
             defaultChipTextColor = new TextView(dialogContext).getCurrentTextColor();
             buildStateChips();
 
@@ -247,6 +255,7 @@ public final class DrawablePreviewDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .create();
             dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
+            dialog.setOnDismissListener(d -> closeSession());
             dialog.show();
             applyChrome(dialog);
             info.setText(fileName);
@@ -343,11 +352,24 @@ public final class DrawablePreviewDialog {
                     label = R.string.drawable_bg_theme;
                     break;
                 default:
-                    frame.setBackground(ApkDrawableRenderer.checkerboardTile(dialogContext));
+                    frame.setBackground(checkerboardBackground());
                     label = R.string.drawable_bg_checkerboard;
                     break;
             }
             backgroundBtn.setText(label);
+        }
+
+        private Drawable checkerboardBackground() {
+            BitmapDrawable tile = new BitmapDrawable(dialogContext.getResources(),
+                    port.checkerboardTileBitmap());
+            tile.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            return tile;
+        }
+
+        private void closeSession() {
+            DrawableRenderSession s = session;
+            session = null;
+            if (s != null) s.close();
         }
 
         // ------------------------------------------------------------ rendering
@@ -356,30 +378,44 @@ public final class DrawablePreviewDialog {
             progress.setVisibility(View.VISIBLE);
             error.setVisibility(View.GONE);
             AppExecutors.io().execute(() -> {
+                DrawableRenderSession opened = null;
                 try {
-                    ApkDrawableRenderer.Result r = ApkDrawableRenderer.render(
-                            activity.getApplicationContext(), archive, entryPath, RENDER_PX);
-                    Bitmap bm = ApkDrawableRenderer.rasterize(r,
-                            chips.get(selectedChip).state, level, RENDER_PX);
-                    result = r;
+                    opened = archive == null
+                            ? port.renderDrawableFile(new File(entryPath), RENDER_PX)
+                            : port.renderDrawable(archive, entryPath, RENDER_PX);
+                    Bitmap bm = opened.rasterize(chips.get(selectedChip).state, level, RENDER_PX);
+                    if (!alive()) {
+                        opened.close();
+                        return;
+                    }
+                    session = opened;
                     lastBitmap = bm;
-                    post(() -> apply(r, bm));
-                } catch (ApkDrawableRenderer.RenderException e) {
+                    final DrawableInfo meta = opened.info();
+                    post(() -> {
+                        if (!alive()) {
+                            closeSession();
+                            return;
+                        }
+                        apply(meta, bm);
+                    });
+                } catch (ImageViewerException e) {
+                    if (opened != null) opened.close();
                     fallbackXml = e.xml;
                     post(() -> fail(e.getMessage(), e.xml));
                 } catch (Throwable t) {
+                    if (opened != null) opened.close();
                     post(() -> fail(String.valueOf(t.getMessage()), null));
                 }
             });
         }
 
         private void rasterize() {
-            final ApkDrawableRenderer.Result r = result;
-            if (r == null) return;
+            final DrawableRenderSession s = session;
+            if (s == null) return;
             final int[] state = chips.get(selectedChip).state;
             final int lvl = level;
             AppExecutors.io().execute(() -> {
-                Bitmap bm = ApkDrawableRenderer.rasterize(r, state, lvl, RENDER_PX);
+                Bitmap bm = s.rasterize(state, lvl, RENDER_PX);
                 lastBitmap = bm;
                 post(() -> {
                     if (alive() && bm != null) image.setImageBitmap(bm);
@@ -387,24 +423,24 @@ public final class DrawablePreviewDialog {
             });
         }
 
-        private void apply(ApkDrawableRenderer.Result r, Bitmap bm) {
+        private void apply(DrawableInfo meta, Bitmap bm) {
             if (!alive()) return;
             progress.setVisibility(View.GONE);
             if (bm != null) image.setImageBitmap(bm);
-            String renderer = "APK resources".equals(r.source)
+            String renderer = "APK resources".equals(meta.source)
                     ? activity.getString(R.string.drawable_preview_renderer_apk)
                     : activity.getString(R.string.drawable_preview_renderer_xml);
             StringBuilder sb = new StringBuilder();
             sb.append(activity.getString(R.string.drawable_preview_info,
-                    r.resourceRef == null ? fileName : r.resourceRef,
-                    r.rootTag,
-                    r.intrinsicWidth > 0 ? r.intrinsicWidth : (bm == null ? 0 : bm.getWidth()),
-                    r.intrinsicHeight > 0 ? r.intrinsicHeight : (bm == null ? 0 : bm.getHeight())));
+                    meta.resourceRef == null ? fileName : meta.resourceRef,
+                    meta.rootTag,
+                    meta.intrinsicWidth > 0 ? meta.intrinsicWidth : (bm == null ? 0 : bm.getWidth()),
+                    meta.intrinsicHeight > 0 ? meta.intrinsicHeight : (bm == null ? 0 : bm.getHeight())));
             sb.append('\n').append(activity.getString(R.string.drawable_preview_rendered_with, renderer));
-            if (r.note != null && !r.note.isEmpty()) sb.append('\n').append(r.note);
+            if (meta.note != null && !meta.note.isEmpty()) sb.append('\n').append(meta.note);
             info.setText(sb.toString());
 
-            String tag = r.rootTag;
+            String tag = meta.rootTag;
             boolean levelBased = "level-list".equals(tag) || "clip".equals(tag)
                     || "scale".equals(tag) || "rotate".equals(tag)
                     || "transition".equals(tag) || "animation-list".equals(tag);
@@ -431,8 +467,9 @@ public final class DrawablePreviewDialog {
                 viewSource.run();
                 return;
             }
-            ApkDrawableRenderer.Result r = result;
-            String xml = r != null ? r.xml : fallbackXml;
+            DrawableRenderSession s = session;
+            DrawableInfo meta = s != null ? s.info() : null;
+            String xml = meta != null ? meta.xml : fallbackXml;
             if (xml == null || xml.isEmpty()) {
                 MpFeedback.show(activity, activity.getString(R.string.cannot_open_item), null);
                 return;

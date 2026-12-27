@@ -7,7 +7,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.views.MarqueeTextView;
 
 /**
@@ -47,7 +47,7 @@ public final class MarqueeTextHelper {
         // under reduced motion / touch exploration / tight-button auto-size,
         // stay on the static END ellipsis (full text remains in getText()).
         if (active && (MarqueeTextView.computeMotionSuppressed(tv.getContext())
-                || UiPrefs.smallerFontInTightButtons(tv.getContext()))) {
+                || ServiceLocator.get().smallerFontInTightButtons())) {
             active = false;
         }
         if (active) {
@@ -93,7 +93,7 @@ public final class MarqueeTextHelper {
                                             int defaultMaxLines,
                                             float baseTextSizePx) {
         if (tv == null) return;
-        if (UiPrefs.smallerFontInTightButtons(tv.getContext())) {
+        if (ServiceLocator.get().smallerFontInTightButtons()) {
             // setSingleLine(true) turns on horizontal scrolling, preventing
             // TextView auto-size from shrinking against the real view width.
             tv.setSingleLine(false);

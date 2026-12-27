@@ -77,11 +77,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort;
+import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptLaunchPlan;
+import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptMode;
+import io.github.abdurazaaqmohammed.domain.tools.shell.TerminalKey;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
  * Full Command Shell Activity honoring Root and Shizuku modes,
@@ -141,6 +145,7 @@ public class CommandShellActivity extends BaseActivity {
     private SharedPreferences prefs;
     private final Set<String> bookmarkSet = new HashSet<>();
     private final List<String> historyList = new ArrayList<>();
+    private final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
 
     private ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ExecutorService stdinExecutor = Executors.newSingleThreadExecutor();
@@ -155,7 +160,7 @@ public class CommandShellActivity extends BaseActivity {
     private Boolean runAsRootOverride = null;
     private int modInsertStart = -1;
     private char modInsertChar;
-    private float terminalFontSp = TerminalKeyMapper.DEFAULT_FONT_SP;
+    private float terminalFontSp = shellCommandPort.defaultTerminalFontSp();
     private int historyBrowseIdx = -1;
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
@@ -195,7 +200,7 @@ public class CommandShellActivity extends BaseActivity {
     private final Object autoPromptLock = new Object();
     private final Queue<String> autoOptionQueue = new ArrayDeque<>();
     private final StringBuilder autoPromptBuffer = new StringBuilder();
-    private ShellScriptOptionHelper.ScriptMode activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+    private ShellScriptMode activeScriptMode = ShellScriptMode.NONE;
     private long autoOutputSeq = 0L;
     private Runnable pendingAutoPromptRunnable;
 
@@ -285,7 +290,7 @@ public class CommandShellActivity extends BaseActivity {
             if (intent.hasExtra("script_path")) {
                 String scriptPath = intent.getStringExtra("script_path");
                 if (scriptPath != null && !scriptPath.trim().isEmpty()) {
-                    commandEdit.setText("sh " + ShellQuote.escapeShellArg(scriptPath.trim()));
+                    commandEdit.setText("sh " + shellCommandPort.quoteShellArg(scriptPath.trim()));
                     commandEdit.setSelection(commandEdit.getText().length());
                 }
             }
@@ -500,7 +505,7 @@ public class CommandShellActivity extends BaseActivity {
                     int idx = modInsertStart;
                     char ch = modInsertChar;
                     modInsertStart = -1;
-                    String seq = TerminalKeyMapper.applyModifiers(ch, ctrlSticky, altSticky);
+                    String seq = shellCommandPort.applyModifiers(ch, ctrlSticky, altSticky);
                     ctrlSticky = false;
                     altSticky = false;
                     refreshModifierButtons();
@@ -837,10 +842,10 @@ public class CommandShellActivity extends BaseActivity {
             Integer processExitCode = null;
             try {
                 if (!runState.shouldRun(runId)) return;
-                ShellScriptOptionHelper.LaunchPlan plan = ShellScriptOptionHelper.planCommand(nativeCmd);
+                ShellScriptLaunchPlan plan = shellCommandPort.planCommand(nativeCmd);
                 configureAutoPromptState(runId, plan);
                 // Fail closed if the audited directory is unavailable in this backend.
-                final String execCmd = ShellExecutionCommand.inDirectory(plan.commandToRun, executionCwd);
+                final String execCmd = shellCommandPort.inDirectory(plan.commandToRun, executionCwd);
 
                 // Priority resolution (ROOT > DHIZUKU > SHIZUKU > standard),
                 // consistent with AppOpsEngine: each channel serves only
@@ -862,8 +867,7 @@ public class CommandShellActivity extends BaseActivity {
                 boolean rootAvailable = (rootMode || Boolean.TRUE.equals(intentRunAsRoot) || explicitRootToggle)
                         && PrivilegeManager.Root.isRootAvailable(this);
                 boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
-                boolean dhizukuReady = io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
-                        this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
+                boolean dhizukuReady = isDhizukuChannelEnabled()
                         && PrivilegeManager.Dhizuku.isPermissionGranted(this);
                 boolean useRoot;
                 boolean useDhizuku = false;
@@ -945,7 +949,7 @@ public class CommandShellActivity extends BaseActivity {
             suBinary = "su";
         }
         String payload = "export MP_SHELL_INTERACTIVE=1; " + cmd;
-        String quotedPayload = ShellQuote.quoteForSh(payload);
+        String quotedPayload = shellCommandPort.quoteForShell(payload);
         // Enter PID 1's global mount namespace when nsenter is available so root commands
         // can access /data/user/0/* and /storage/emulated/0/Android/data/* outside Android 11+
         // app data isolation, falling back cleanly on older/restricted environments.
@@ -1058,14 +1062,14 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void configureAutoPromptState(long runId, ShellScriptOptionHelper.LaunchPlan plan) {
+    private void configureAutoPromptState(long runId, ShellScriptLaunchPlan plan) {
         synchronized (autoPromptLock) {
             cancelPendingAutoPromptLocked();
             autoOptionQueue.clear();
             autoPromptBuffer.setLength(0);
             autoOutputSeq++;
-            if (activeRunId != runId || plan == null || !plan.hasQueuedOptions()) {
-                activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+            if (activeRunId != runId || plan == null || !plan.hasQueuedOptions) {
+                activeScriptMode = ShellScriptMode.NONE;
                 return;
             }
             activeScriptMode = plan.mode;
@@ -1078,7 +1082,7 @@ public class CommandShellActivity extends BaseActivity {
             cancelPendingAutoPromptLocked();
             autoOptionQueue.clear();
             autoPromptBuffer.setLength(0);
-            activeScriptMode = ShellScriptOptionHelper.ScriptMode.NONE;
+            activeScriptMode = ShellScriptMode.NONE;
             autoOutputSeq++;
         }
     }
@@ -1094,12 +1098,12 @@ public class CommandShellActivity extends BaseActivity {
         if (TextUtils.isEmpty(chunk)) return;
         synchronized (autoPromptLock) {
             if (activeRunId != runId || userStopped
-                    || activeScriptMode == ShellScriptOptionHelper.ScriptMode.NONE
-                    || activeScriptMode == ShellScriptOptionHelper.ScriptMode.CLI_ARGS
+                    || activeScriptMode == ShellScriptMode.NONE
+                    || activeScriptMode == ShellScriptMode.CLI_ARGS
                     || autoOptionQueue.isEmpty()) {
                 return;
             }
-            String clean = ShellScriptOptionHelper.stripAnsi(chunk);
+            String clean = shellCommandPort.stripAnsi(chunk);
             if (!clean.isEmpty()) {
                 autoPromptBuffer.append(clean);
                 if (autoPromptBuffer.length() > 512) {
@@ -1108,7 +1112,7 @@ public class CommandShellActivity extends BaseActivity {
             }
             cancelPendingAutoPromptLocked();
             final long token = ++autoOutputSeq;
-            long delayMs = ShellScriptOptionHelper.computePromptDelayMs(autoPromptBuffer.toString(), activeScriptMode);
+            long delayMs = shellCommandPort.computePromptDelayMs(autoPromptBuffer.toString(), activeScriptMode);
             if (delayMs >= 0L) {
                 Runnable check = () -> dispatchPendingOptionIfSettled(runId, token);
                 pendingAutoPromptRunnable = check;
@@ -1475,9 +1479,12 @@ public class CommandShellActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
+    private boolean isDhizukuChannelEnabled() {
+        return ServiceLocator.get().appSettingsPrefs().isDhizukuChannelEnabled();
+    }
+
     private String currentModeLabel() {
-        boolean dhizukuGranted = io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
-                this, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.DHIZUKU)
+        boolean dhizukuGranted = isDhizukuChannelEnabled()
                 && Boolean.TRUE.equals(PrivilegeManager.Dhizuku.peekGranted());
         if (Boolean.TRUE.equals(intentRunAsRoot)) {
             return "Root (su) [Run as root]";
@@ -1803,7 +1810,7 @@ public class CommandShellActivity extends BaseActivity {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.run_script, (d, w) -> {
                         tabLayout.selectTab(tabLayout.getTabAt(0));
-                        executeCommand("sh " + ShellQuote.escapeShellArg(file.getAbsolutePath()));
+                        executeCommand("sh " + shellCommandPort.quoteShellArg(file.getAbsolutePath()));
                     })));
         } else {
             feedback( file.getName());
@@ -1824,7 +1831,7 @@ public class CommandShellActivity extends BaseActivity {
             String path = uri.getPath();
             if (path != null) {
                 tabLayout.selectTab(tabLayout.getTabAt(0));
-                executeCommand("sh " + ShellQuote.escapeShellArg(path));
+                executeCommand("sh " + shellCommandPort.quoteShellArg(path));
             }
         }
     }
@@ -2275,8 +2282,8 @@ public class CommandShellActivity extends BaseActivity {
 
     private void setupExtendedTerminalToolbar() {
         exitBadgeView = findViewById(R.id.shell_exit_badge);
-        terminalFontSp = TerminalKeyMapper.clampFontSizeSp(
-                prefs.getFloat("terminal_font_sp", TerminalKeyMapper.DEFAULT_FONT_SP));
+        terminalFontSp = shellCommandPort.clampFontSizeSp(
+                prefs.getFloat("terminal_font_sp", shellCommandPort.defaultTerminalFontSp()));
         if (terminalOutputTv != null) {
             terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
         }
@@ -2292,7 +2299,8 @@ public class CommandShellActivity extends BaseActivity {
         View tmpBtn = findViewById(R.id.shell_btn_tmp);
         if (tmpBtn != null) {
             tmpBtn.setOnClickListener(v -> {
-                if (TerminalKeyMapper.LOCAL_TMP_DIR.equals(currentDirectoryPath)) {
+                final String tmpDir = shellCommandPort.localTmpDirectory();
+                if (tmpDir.equals(currentDirectoryPath)) {
                     currentDirectoryPath = "/sdcard";
                     if (isProcessRunning) {
                         sendInteractiveInput("cd /sdcard");
@@ -2304,17 +2312,17 @@ public class CommandShellActivity extends BaseActivity {
                 }
                 AppExecutors.io().execute(() -> {
                     boolean privileged = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
-                    boolean readable = new File(TerminalKeyMapper.LOCAL_TMP_DIR).canRead();
+                    boolean readable = new File(tmpDir).canRead();
                     AppExecutors.runOnUiIfAlive(this, () -> {
                         if (!privileged && !readable) {
                             feedback(R.string.shell_tmp_requires_privilege);
                             return;
                         }
-                        currentDirectoryPath = TerminalKeyMapper.LOCAL_TMP_DIR;
+                        currentDirectoryPath = tmpDir;
                         if (isProcessRunning) {
-                            sendInteractiveInput("cd " + TerminalKeyMapper.LOCAL_TMP_DIR);
+                            sendInteractiveInput("cd " + tmpDir);
                         } else {
-                            commandEdit.setText("cd " + TerminalKeyMapper.LOCAL_TMP_DIR + " && ls -la");
+                            commandEdit.setText("cd " + tmpDir + " && ls -la");
                             commandEdit.setSelection(commandEdit.getText().length());
                         }
                     });
@@ -2329,22 +2337,22 @@ public class CommandShellActivity extends BaseActivity {
         android.widget.LinearLayout keyStrip = findViewById(R.id.shell_extended_keys);
         if (keyStrip == null) return;
         Object[][] keySpecs = {
-                {"Esc", TerminalKeyMapper.Key.ESC},
-                {"Tab", TerminalKeyMapper.Key.TAB},
-                {"Ctrl", TerminalKeyMapper.Key.CTRL},
-                {"Alt", TerminalKeyMapper.Key.ALT},
-                {"↑", TerminalKeyMapper.Key.UP},
-                {"↓", TerminalKeyMapper.Key.DOWN},
-                {"←", TerminalKeyMapper.Key.LEFT},
-                {"→", TerminalKeyMapper.Key.RIGHT},
-                {"PgUp", TerminalKeyMapper.Key.PGUP},
-                {"PgDn", TerminalKeyMapper.Key.PGDN},
-                {"Home", TerminalKeyMapper.Key.HOME},
-                {"End", TerminalKeyMapper.Key.END}
+                {"Esc", TerminalKey.ESC},
+                {"Tab", TerminalKey.TAB},
+                {"Ctrl", TerminalKey.CTRL},
+                {"Alt", TerminalKey.ALT},
+                {"↑", TerminalKey.UP},
+                {"↓", TerminalKey.DOWN},
+                {"←", TerminalKey.LEFT},
+                {"→", TerminalKey.RIGHT},
+                {"PgUp", TerminalKey.PGUP},
+                {"PgDn", TerminalKey.PGDN},
+                {"Home", TerminalKey.HOME},
+                {"End", TerminalKey.END}
         };
         for (Object[] spec : keySpecs) {
             String label = (String) spec[0];
-            TerminalKeyMapper.Key key = (TerminalKeyMapper.Key) spec[1];
+            TerminalKey key = (TerminalKey) spec[1];
             MaterialButton btn = new MaterialButton(this, null,
                     com.google.android.material.R.attr.materialButtonOutlinedStyle);
             btn.setText(label);
@@ -2362,8 +2370,8 @@ public class CommandShellActivity extends BaseActivity {
             lp.setMarginEnd((int) android.util.TypedValue.applyDimension(
                     android.util.TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics()));
             btn.setLayoutParams(lp);
-            if (key == TerminalKeyMapper.Key.CTRL) ctrlKeyBtn = btn;
-            if (key == TerminalKeyMapper.Key.ALT) altKeyBtn = btn;
+            if (key == TerminalKey.CTRL) ctrlKeyBtn = btn;
+            if (key == TerminalKey.ALT) altKeyBtn = btn;
             btn.setOnClickListener(v -> handleExtendedKey(key));
             keyStrip.addView(btn);
         }
@@ -2371,7 +2379,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void adjustTerminalFont(float deltaSp) {
-        terminalFontSp = TerminalKeyMapper.clampFontSizeSp(terminalFontSp + deltaSp);
+        terminalFontSp = shellCommandPort.clampFontSizeSp(terminalFontSp + deltaSp);
         prefs.edit().putFloat("terminal_font_sp", terminalFontSp).apply();
         if (terminalOutputTv != null) {
             terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
@@ -2389,19 +2397,19 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void handleExtendedKey(TerminalKeyMapper.Key key) {
-        if (key == TerminalKeyMapper.Key.CTRL) {
+    private void handleExtendedKey(TerminalKey key) {
+        if (key == TerminalKey.CTRL) {
             ctrlSticky = !ctrlSticky;
             refreshModifierButtons();
             return;
         }
-        if (key == TerminalKeyMapper.Key.ALT) {
+        if (key == TerminalKey.ALT) {
             altSticky = !altSticky;
             refreshModifierButtons();
             return;
         }
         if (isProcessRunning) {
-            String seq = TerminalKeyMapper.escapeSequenceFor(key, ctrlSticky, altSticky);
+            String seq = shellCommandPort.escapeSequenceFor(key, ctrlSticky, altSticky);
             ctrlSticky = false;
             altSticky = false;
             refreshModifierButtons();
@@ -2504,7 +2512,7 @@ public class CommandShellActivity extends BaseActivity {
     private void updateExitBadge(long runId, int code) {
         mainHandler.post(() -> {
             if (exitBadgeView == null || activeRunId != runId) return;
-            exitBadgeView.setText(TerminalKeyMapper.formatExitBadge(code));
+            exitBadgeView.setText(shellCommandPort.formatExitBadge(code));
             int color = code == 0
                     ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, 0xFF2E7D32)
                     : MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, 0xFFD32F2F);
@@ -2514,7 +2522,7 @@ public class CommandShellActivity extends BaseActivity {
 
     private void openTermuxWithCommand() {
         try {
-            getPackageManager().getPackageInfo(TerminalKeyMapper.TERMUX_PACKAGE, 0);
+            getPackageManager().getPackageInfo(shellCommandPort.termuxPackageName(), 0);
         } catch (Exception e) {
             feedback(R.string.shell_termux_not_installed);
             return;
@@ -2545,10 +2553,10 @@ public class CommandShellActivity extends BaseActivity {
                 || currentDirectoryPath.startsWith("/storage/"))) {
             workdir = currentDirectoryPath;
         }
-        Intent intent = new Intent(TerminalKeyMapper.TERMUX_RUN_COMMAND_ACTION);
-        intent.setClassName(TerminalKeyMapper.TERMUX_PACKAGE, TerminalKeyMapper.TERMUX_RUN_COMMAND_SERVICE);
-        intent.putExtra("com.termux.RUN_COMMAND_PATH", TerminalKeyMapper.TERMUX_BASH_PATH);
-        intent.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", TerminalKeyMapper.buildTermuxArguments(cmd));
+        Intent intent = new Intent(shellCommandPort.termuxRunCommandAction());
+        intent.setClassName(shellCommandPort.termuxPackageName(), shellCommandPort.termuxRunCommandService());
+        intent.putExtra("com.termux.RUN_COMMAND_PATH", shellCommandPort.termuxBashPath());
+        intent.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", shellCommandPort.buildTermuxArguments(cmd));
         intent.putExtra("com.termux.RUN_COMMAND_WORKDIR", workdir);
         intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
         try {

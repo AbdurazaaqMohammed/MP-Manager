@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -86,7 +87,17 @@ public class PagedEditorDialogsInstrumentedTest {
 
         // Deterministic dirty state (the dialog, not dirty detection, is the
         // surface under test; reflection mirrors NavigationRegressionTest).
-        setBooleanField(activity, "dirty", true);
+        instrumentation.runOnMainSync(() -> {
+            try {
+                Object fragment = getField(activity, "editorFragment");
+                Object editor = fragment.getClass().getMethod("getEditor").invoke(fragment);
+                Object content = editor.getClass().getMethod("getText").invoke(editor);
+                content.getClass().getMethod("insert", int.class, int.class, CharSequence.class)
+                        .invoke(content, 0, 0, "dialog-unsaved-marker");
+            } catch (Exception e) {
+                throw new AssertionError("Editor insert failed", e);
+            }
+        });
         instrumentation.runOnMainSync(activity::onBackPressed);
         View dialog = pollDialog(activity, context.getString(R.string.paged_editor_unsaved_title),
                 30_000);

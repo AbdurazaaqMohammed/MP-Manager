@@ -1274,4 +1274,3 @@ public final class FileSearch {
         return false;
     }
 }
-

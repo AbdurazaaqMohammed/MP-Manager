@@ -256,7 +256,7 @@ public class TextComparisonRegressionTest {
             AtomicReference<Object> restoredFilter = new AtomicReference<>();
             instrumentation.runOnMainSync(() ->
                     restoredFilter.set(textFieldValueOnMain(current.get(), "filterMode")));
-            assertEquals(TextDiffEngine.FilterMode.DIFFERENT, restoredFilter.get());
+            assertEquals(io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode.DIFFERENT, restoredFilter.get());
             awaitOnMain("recreated activity did not restore scroll row 150", 15000,
                     () -> textLayoutManagerOnMain(current.get()).findFirstVisibleItemPosition() == 150);
 

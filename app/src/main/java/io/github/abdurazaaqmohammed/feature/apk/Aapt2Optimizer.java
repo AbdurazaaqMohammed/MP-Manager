@@ -78,12 +78,28 @@ public final class Aapt2Optimizer {
         throw new IllegalArgumentException(label + " must be a positive API level");
     }
 
-    /** Writes a new unsigned APK beside the input; the input is never overwritten. */
-    public static File optimize(Context context, File input, Options options) throws Exception {
-        return optimize(context, input, options, null);
+    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressManager. */
+    public interface Bridge {
+        void checkpoint();
+
+        void setProgress(int progress, int max);
     }
 
-    public static File optimize(Context context, File input, Options options, ProgressManager pm) throws Exception {
+    private static Bridge toBridge(final ProgressManager pm) {
+        if (pm == null) return null;
+        return new Bridge() {
+            @Override public void checkpoint() { pm.control().checkpoint(); }
+
+            @Override public void setProgress(int progress, int max) { pm.setProgress(progress, max); }
+        };
+    }
+
+    /** Writes a new unsigned APK beside the input; the input is never overwritten. */
+    public static File optimize(Context context, File input, Options options) throws Exception {
+        return optimize(context, input, options, (ProgressManager) null);
+    }
+
+    public static File optimize(Context context, File input, Options options, Bridge bridge) throws Exception {
         File binary = Aapt2BinaryManager.binary(context);
         if (binary == null) {
             if (Aapt2BinaryManager.is16KbPageDevice()) {
@@ -92,18 +108,27 @@ public final class Aapt2Optimizer {
             throw new IOException("AAPT2 is not installed on this device");
         }
         return optimize(binary, context.getCacheDir(), input, options,
-                Aapt2BinaryManager.mainOffset(context), pm);
+                Aapt2BinaryManager.mainOffset(context), bridge);
+    }
+
+    public static File optimize(Context context, File input, Options options, ProgressManager pm) throws Exception {
+        return optimize(context, input, options, toBridge(pm));
     }
 
     static File optimize(File binary, File cacheDir, File input, Options options,
                          long mainOffset) throws Exception {
-        return optimize(binary, cacheDir, input, options, mainOffset, null);
+        return optimize(binary, cacheDir, input, options, mainOffset, (ProgressManager) null);
     }
 
     /** Separated from Context so the complete pipeline can also be tested on the host. */
     static File optimize(File binary, File cacheDir, File input, Options options,
                          long mainOffset, ProgressManager pm) throws Exception {
-        if (pm != null) pm.control().checkpoint();
+        return optimize(binary, cacheDir, input, options, mainOffset, toBridge(pm));
+    }
+
+    static File optimize(File binary, File cacheDir, File input, Options options,
+                         long mainOffset, Bridge pm) throws Exception {
+        if (pm != null) pm.checkpoint();
         if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
         if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
@@ -121,7 +146,7 @@ public final class Aapt2Optimizer {
         boolean complete = false;
         try {
             if (pm != null) {
-                pm.control().checkpoint();
+                pm.checkpoint();
                 pm.setProgress(10, 100);
             }
             File aaptInput = input;
@@ -135,7 +160,7 @@ public final class Aapt2Optimizer {
                 aaptInput = prepared;
             }
             if (pm != null) {
-                pm.control().checkpoint();
+                pm.checkpoint();
                 pm.setProgress(40, 100);
             }
             List<String> command = new ArrayList<>();
@@ -153,7 +178,7 @@ public final class Aapt2Optimizer {
             }
             command.add(aaptInput.getAbsolutePath());
             run(binary, mainOffset, cacheDir, command);
-            if (pm != null) pm.control().checkpoint();
+            if (pm != null) pm.checkpoint();
             if (!optimized.isFile() || optimized.length() == 0) throw new IOException("AAPT2 produced no output");
 
             String name = input.getName();
@@ -163,7 +188,7 @@ public final class Aapt2Optimizer {
             outputCreated = true;
             ApkZipAlignUtil.rebuildApk(optimized, output, null, null, null, entriesToRemove(optimized, options.abis));
             if (pm != null) {
-                pm.control().checkpoint();
+                pm.checkpoint();
                 pm.setProgress(75, 100);
             }
             complete = true;

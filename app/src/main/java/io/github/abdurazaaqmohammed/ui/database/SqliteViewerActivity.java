@@ -63,7 +63,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
@@ -112,7 +113,6 @@ public class SqliteViewerActivity extends BaseActivity {
     private static final String STATE_FINGERPRINT = "sqlite:fingerprint";
     private static final String WORK_DIR = "sqlite_editor";
     private static final long STALE_COPY_MS = 2L * 24L * 60L * 60L * 1000L;
-    private static final Object INVALID = new Object();
 
     private String dbPath;
     private String originalPath;
@@ -1588,14 +1588,12 @@ public class SqliteViewerActivity extends BaseActivity {
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
                 .setOnClickListener(v -> {
                     int selected = selectedMode[0];
-                    if (selected == 4) {
-                        dialog.dismiss();
-                        applyCell(reference, column, null);
-                        return;
-                    }
-                    Object value = parseCellValue(column, field.input.getText().toString(), selected);
-                    if (value == INVALID) {
-                        field.layout.setError(getString(selected == 2
+                    final Object value;
+                    try {
+                        value = ServiceLocator.get().cellValueRules().parseSqliteCell(column.typeLabel(),
+                                field.input.getText().toString(), selected);
+                    } catch (IllegalArgumentException e) {
+                        field.layout.setError(getString(selected == CellValueRules.MODE_INTEGER
                                 ? R.string.sqlite_invalid_integer : R.string.sqlite_invalid_real));
                         return;
                     }
@@ -2249,10 +2247,14 @@ public class SqliteViewerActivity extends BaseActivity {
                         }
                         String text = formField.field.input.getText().toString();
                         if (key == null) {
-                            if (!text.isEmpty()) values.put(name, autoValue(formField.column, text));
+                            if (!text.isEmpty()) {
+                                values.put(name, ServiceLocator.get().cellValueRules().autoValue(
+                                        formField.column.typeLabel(), text));
+                            }
                         } else {
                             if (old != null && !old.isNull() && text.equals(old.text)) continue;
-                            values.put(name, autoValue(formField.column, text));
+                            values.put(name, ServiceLocator.get().cellValueRules().autoValue(
+                                    formField.column.typeLabel(), text));
                         }
                     }
                     dialog.dismiss();
@@ -2314,57 +2316,6 @@ public class SqliteViewerActivity extends BaseActivity {
                 });
             }
         });
-    }
-
-    private Object autoValue(SqliteEditor.Column column, String text) {
-        String type = column.typeLabel();
-        if (type.contains("INT")) {
-            try {
-                return Long.parseLong(text.trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (type.contains("REAL") || type.contains("FLOA") || type.contains("DOUB")) {
-            try {
-                return Double.parseDouble(text.trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        if (type.contains("NUM") || type.contains("DEC")) {
-            try {
-                return Long.parseLong(text.trim());
-            } catch (NumberFormatException ignored) {
-            }
-            try {
-                return Double.parseDouble(text.trim());
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return text;
-    }
-
-    private Object parseCellValue(SqliteEditor.Column column, String text, int mode) {
-        switch (mode) {
-            case 1:
-                return text;
-            case 2:
-                try {
-                    return Long.parseLong(text.trim());
-                } catch (NumberFormatException e) {
-                    return INVALID;
-                }
-            case 3:
-                try {
-                    return Double.parseDouble(text.trim());
-                } catch (NumberFormatException e) {
-                    return INVALID;
-                }
-            case 4:
-                return null;
-            case 0:
-            default:
-                return autoValue(column, text);
-        }
     }
 
     // ----------------------------------------------------------------- schema
@@ -2493,7 +2444,7 @@ public class SqliteViewerActivity extends BaseActivity {
         DialogUtil.keepButtonsHorizontal(saving);
         applyDialogChrome(saving);
 
-        final boolean backup = UiPrefs.genBackup(this);
+        final boolean backup = ServiceLocator.get().genBackup();
         AppExecutors.io().execute(() -> {
             String failure = null;
             SqliteSave.SaveResult result = null;
@@ -2646,11 +2597,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private String rowAsInsert(List<String> names, Cell[] cells) {
         StringBuilder out = new StringBuilder("INSERT INTO ")
-                .append(SqliteSqlUtils.quoteIdentifier(table == null ? "table" : table.name))
+                .append(ServiceLocator.get().cellValueRules().quoteIdentifier(table == null ? "table" : table.name))
                 .append(" (");
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) out.append(", ");
-            out.append(SqliteSqlUtils.quoteIdentifier(names.get(i)));
+            out.append(ServiceLocator.get().cellValueRules().quoteIdentifier(names.get(i)));
         }
         out.append(") VALUES (");
         for (int i = 0; i < cells.length; i++) {
@@ -2661,7 +2612,7 @@ public class SqliteViewerActivity extends BaseActivity {
             } else if (cell.numeric) {
                 out.append(cell.text);
             } else {
-                out.append(SqliteSqlUtils.quoteStringLiteral(cell.text));
+                out.append(ServiceLocator.get().cellValueRules().quoteStringLiteral(cell.text));
             }
         }
         return out.append(");").toString();

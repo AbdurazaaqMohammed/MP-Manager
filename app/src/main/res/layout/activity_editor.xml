@@ -105,7 +105,7 @@
             android:layout_height="?attr/actionBarSize"
             app:title="@string/opened_files" />
 
-        <modder.hub.dexeditor.views.FastScrollerRecyclerView
+        <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
             android:id="@+id/tabs_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />

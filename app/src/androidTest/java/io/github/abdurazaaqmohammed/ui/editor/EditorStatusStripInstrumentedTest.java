@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -59,6 +61,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -1334,7 +1337,7 @@ public class EditorStatusStripInstrumentedTest {
                 fakeList.add(resolveInfo);
             }
             instrumentation.runOnMainSync(() ->
-                    UnifiedEditorFragment.translationServicesOverrideForTest = () -> fakeList);
+                    setTranslationServicesOverride(() -> fakeList));
             instrumentation.runOnMainSync(() -> assertTrue(
                     "Preset translation package saved",
                     translationPrefs.edit()
@@ -1468,7 +1471,7 @@ public class EditorStatusStripInstrumentedTest {
                     translationPrefs.contains("selectedPackage"));
         } finally {
             instrumentation.runOnMainSync(() -> {
-                UnifiedEditorFragment.translationServicesOverrideForTest = null;
+                setTranslationServicesOverride(null);
                 AppFont.invalidate();
                 SharedPreferences.Editor edit = translationPrefs.edit();
                 if (hadSelectedPackage) {
@@ -2008,6 +2011,19 @@ public class EditorStatusStripInstrumentedTest {
             }
         });
         return value.get();
+    }
+
+    // The override seam is package-private in ui.editor.core; reach it
+    // reflectively, matching the showAvailableTranslationDlg invocation above.
+    private static void setTranslationServicesOverride(Supplier<List<ResolveInfo>> supplier) {
+        try {
+            Field field = UnifiedEditorFragment.class
+                    .getDeclaredField("translationServicesOverrideForTest");
+            field.setAccessible(true);
+            field.set(null, supplier);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static boolean boolField(Object target, String name) throws Exception {

@@ -21,8 +21,8 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -312,7 +312,7 @@ public final class Aapt2ApkBuilder {
         } catch (IOException missing) {
             // Fall through to whatever frameworks are already downloaded.
         }
-        File dir = UiPrefs.frameworkDir(context);
+        File dir = ServiceLocator.get().apkExtractFrameworkResources().frameworksDirectory();
         File[] files = dir.listFiles();
         List<File> downloaded = new ArrayList<>();
         if (files != null) {

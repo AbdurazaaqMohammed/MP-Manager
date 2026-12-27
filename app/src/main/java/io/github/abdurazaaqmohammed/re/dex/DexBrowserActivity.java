@@ -32,14 +32,15 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -51,12 +52,16 @@ public class DexBrowserActivity extends BaseActivity {
     public static final String EXTRA_APK = "apk_path";
 
     private File source;
-    private DexAnalyzer.Report report;
-    private final List<DexAnalyzer.ClassInfo> filtered = new ArrayList<>();
+    private DexBrowsePort.Report report;
+    private final List<DexBrowsePort.ClassInfo> filtered = new ArrayList<>();
     private ArrayAdapter<String> adapter;
     private TextView summary;
     private ProgressBar progress;
     private EditText search;
+
+    private DexBrowsePort port() {
+        return ServiceLocator.get().viewerReDexBrowsePort();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -135,7 +140,7 @@ public class DexBrowserActivity extends BaseActivity {
         }
         progress.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
-            DexAnalyzer.Report loaded = DexAnalyzer.analyze(this, source,
+            DexBrowsePort.Report loaded = port().analyze(source,
                     (done, total, name) -> AppExecutors.runOnUiIfAlive(this,
                             () -> summary.setText(getString(R.string.dex_browser_analyzing, name, done, total))));
             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -157,7 +162,7 @@ public class DexBrowserActivity extends BaseActivity {
         adapter.clear();
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         if (report != null) {
-            for (DexAnalyzer.ClassInfo info : report.classes) {
+            for (DexBrowsePort.ClassInfo info : report.classes) {
                 if (q.isEmpty() || info.type.toLowerCase(Locale.ROOT).contains(q)) {
                     filtered.add(info);
                     adapter.add(getString(R.string.dex_browser_item, info.type, info.methods, info.fields));
@@ -172,10 +177,10 @@ public class DexBrowserActivity extends BaseActivity {
         }
     }
 
-    private void showDetail(DexAnalyzer.ClassInfo info) {
+    private void showDetail(DexBrowsePort.ClassInfo info) {
         progress.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
-            DexAnalyzer.Detail detail = DexAnalyzer.describe(this, source, info.type);
+            DexBrowsePort.Detail detail = port().describe(source, info.type);
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
@@ -225,7 +230,7 @@ public class DexBrowserActivity extends BaseActivity {
 
     private void decompileClassToJava(String classType, String dexEntryName) {
         if (source == null || classType == null || classType.isEmpty()) return;
-        MultiEngineDecompiler.Backend[] backends = MultiEngineDecompiler.Backend.values();
+        DexBrowsePort.Backend[] backends = port().backends();
         String[] labels = new String[backends.length];
         for (int i = 0; i < backends.length; i++) {
             labels[i] = backends[i].displayName;
@@ -241,23 +246,23 @@ public class DexBrowserActivity extends BaseActivity {
     }
 
     private void runDecompileClassToJava(String classType, String dexEntryName,
-                                         MultiEngineDecompiler.Backend backend) {
+                                         DexBrowsePort.Backend backend) {
         if (source == null || classType == null || classType.isEmpty()) return;
         final ProgressManager pm = new ProgressManager(this, true)
                 .setOperation(R.string.decompiling)
-                .setText(backend.displayName + ": " + DexBrowserDecompiler.descriptorToDotName(classType))
+                .setText(backend.displayName + ": " + port().descriptorToDotName(classType))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
 
         java.util.concurrent.Future<?> task = AppExecutors.io().submit(() -> {
             try {
-                String javaCode = DexBrowserDecompiler.decompileDexEntryClass(
+                String javaCode = port().decompileClass(
                         source, dexEntryName, classType, backend);
                 if (pm.isCancelling()) return;
                 AppExecutors.runOnUiIfAlive(this, () -> showDecompiledJavaDialog(classType, javaCode));
             } catch (Exception | LinkageError e) {
-                if (pm.isCancelling() || TransferCancelledException.isCancellation(e)) return;
+                if (pm.isCancelling() || port().isCancellation(e)) return;
                 AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));
             } finally {
                 pm.onFinished();
@@ -268,7 +273,7 @@ public class DexBrowserActivity extends BaseActivity {
     }
 
     private void showDecompiledJavaDialog(String classType, String javaCode) {
-        String dotName = DexBrowserDecompiler.descriptorToDotName(classType);
+        String dotName = port().descriptorToDotName(classType);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
         TextView codeView = new TextView(dialogContext);
@@ -276,8 +281,8 @@ public class DexBrowserActivity extends BaseActivity {
         codeView.setTextSize(12f);
         codeView.setTextIsSelectable(true);
         codeView.setPadding(dp(16), dp(12), dp(16), dp(12));
-        String previewCode = DexBrowserDecompiler.truncateForPreview(
-                javaCode, DexBrowserDecompiler.MAX_PREVIEW_CHARS);
+        String previewCode = port().truncateForPreview(
+                javaCode, port().maxPreviewChars());
         codeView.setText(previewCode);
 
         HorizontalScrollView hScroll = new HorizontalScrollView(dialogContext);
@@ -327,8 +332,8 @@ public class DexBrowserActivity extends BaseActivity {
         if (fallbackDir == null || (!fallbackDir.exists() && !fallbackDir.mkdirs()) || !fallbackDir.canWrite()) {
             fallbackDir = getFilesDir();
         }
-        File targetDir = DexBrowserDecompiler.resolveWritableOutputDir(preferredDir, fallbackDir);
-        File baseFile = DexBrowserDecompiler.buildSafeOutputFile(targetDir, classType);
+        File targetDir = port().resolveWritableOutputDir(preferredDir, fallbackDir);
+        File baseFile = port().buildSafeOutputFile(targetDir, classType);
         File outFile = io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedFile(baseFile);
         AppExecutors.io().execute(() -> {
             try (FileOutputStream fos = new FileOutputStream(outFile)) {

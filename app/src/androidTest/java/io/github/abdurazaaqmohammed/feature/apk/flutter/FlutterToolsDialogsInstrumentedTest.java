@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk.flutter;
 
+import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterVersionInfo;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -67,7 +69,7 @@ import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
 /**
- * FlutterTools dialogs over a MainActivity host with synthetic FlutterInfo and
+ * FlutterTools dialogs over a MainActivity host with synthetic FlutterVersionInfo and
  * Dart string items: APK and library action dialogs, snapshot-info dialog,
  * and the strings list (search filtering, row copy toast). SSL bypass,
  * asset/string extraction to disk, and export are never invoked.
@@ -172,9 +174,9 @@ public class FlutterToolsDialogsInstrumentedTest {
             for (boolean customFont : new boolean[]{false, true}) {
                 configureAppearance(theme, customFont);
                 launch();
-                FlutterInfo info = syntheticInfo();
+                FlutterVersionInfo info = syntheticInfo();
 
-                invokeStatic("displayApkDialog", new Class<?>[]{MainActivity.class, File.class, String.class, FlutterInfo.class},
+                invokeStatic("displayApkDialog", new Class<?>[]{android.app.Activity.class, File.class, String.class, FlutterVersionInfo.class},
                         host, apkFile, "flutter.apk", info);
                 View apkDialog = requireDialog(context.getString(R.string.flutter_tools_title));
                 assertApkDialog(apkDialog, info, theme, customFont, defaultStyles);
@@ -183,7 +185,7 @@ public class FlutterToolsDialogsInstrumentedTest {
                 assertSnapshotInfo(infoDialog, info, theme, customFont, defaultStyles);
                 clickButton(infoDialog, android.R.id.button1);
 
-                invokeStatic("displayLibraryDialog", new Class<?>[]{MainActivity.class, File.class, String.class, FlutterInfo.class},
+                invokeStatic("displayLibraryDialog", new Class<?>[]{android.app.Activity.class, File.class, String.class, FlutterVersionInfo.class},
                         host, libFile, "libflutter.so", info);
                 View libDialog = requireDialog(context.getString(R.string.flutter_tools_title));
                 assertLibraryDialog(libDialog, info, theme, customFont, defaultStyles);
@@ -199,7 +201,7 @@ public class FlutterToolsDialogsInstrumentedTest {
 
     // ---------- contracts ----------
 
-    private void assertApkDialog(View dialog, FlutterInfo info, String theme, boolean customFont,
+    private void assertApkDialog(View dialog, FlutterVersionInfo info, String theme, boolean customFont,
                                  Map<String, Integer> defaultStyles) {
         instrumentation.runOnMainSync(() -> {
             assertEquals("Requested built-in theme applied", theme, ThemeRegistry.appliedBaseId(host));
@@ -220,8 +222,8 @@ public class FlutterToolsDialogsInstrumentedTest {
             assertNotNull("APK header present", headerView);
             assertEquals("Header is bold", Typeface.BOLD, headerView.getTypeface().getStyle());
             String expectedDetails = "Architectures: arm64-v8a, armeabi-v7a\n"
-                    + context.getString(R.string.flutter_engine_version, truncate(info.engineCommit, 16)) + "\n"
-                    + context.getString(R.string.flutter_dart_version, truncate(info.dartSnapshotHash, 16)) + "\n"
+                    + context.getString(R.string.flutter_engine_version, truncate(info.engineCommit(), 16)) + "\n"
+                    + context.getString(R.string.flutter_dart_version, truncate(info.dartSnapshotHash(), 16)) + "\n"
                     + "Flutter assets: 3 files";
             TextView details = findTextView(dialog, expectedDetails);
             assertNotNull("APK details present", details);
@@ -251,11 +253,11 @@ public class FlutterToolsDialogsInstrumentedTest {
         });
     }
 
-    private void assertLibraryDialog(View dialog, FlutterInfo info, String theme, boolean customFont,
+    private void assertLibraryDialog(View dialog, FlutterVersionInfo info, String theme, boolean customFont,
                                      Map<String, Integer> defaultStyles) {
         instrumentation.runOnMainSync(() -> {
             TextView details = findTextView(dialog,
-                    context.getString(R.string.flutter_engine_version, info.engineCommit));
+                    context.getString(R.string.flutter_engine_version, info.engineCommit()));
             assertNotNull("Library engine details present", details);
             ListView list = first(dialog, ListView.class);
             assertNotNull("Library action list present", list);
@@ -269,11 +271,11 @@ public class FlutterToolsDialogsInstrumentedTest {
         });
     }
 
-    private void assertSnapshotInfo(View dialog, FlutterInfo info, String theme, boolean customFont,
+    private void assertSnapshotInfo(View dialog, FlutterVersionInfo info, String theme, boolean customFont,
                                     Map<String, Integer> defaultStyles) {
-        String expected = "• Engine Commit: \n  " + info.engineCommit + "\n\n"
-                + "• Dart Snapshot Hash: \n  " + info.dartSnapshotHash + "\n\n"
-                + "• Snapshot Features: \n  " + info.dartFeatures + "\n\n"
+        String expected = "• Engine Commit: \n  " + info.engineCommit() + "\n\n"
+                + "• Dart Snapshot Hash: \n  " + info.dartSnapshotHash() + "\n\n"
+                + "• Snapshot Features: \n  " + info.dartFeatures() + "\n\n"
                 + "• Target ABIs: \n  arm64-v8a, armeabi-v7a\n\n"
                 + "• Assets: \n  3 files (Manifest: yes)";
         instrumentation.runOnMainSync(() -> {
@@ -378,8 +380,8 @@ public class FlutterToolsDialogsInstrumentedTest {
 
     // ---------- harness ----------
 
-    private static FlutterInfo syntheticInfo() {
-        return new FlutterInfo("abcdef0123456789ABCDEF", "fedcba9876543210XYZ", "features-x",
+    private static FlutterVersionInfo syntheticInfo() {
+        return new FlutterVersionInfo("abcdef0123456789ABCDEF", "fedcba9876543210XYZ", "features-x",
                 List.of("arm64-v8a", "armeabi-v7a"), 3, true);
     }
 
@@ -402,12 +404,12 @@ public class FlutterToolsDialogsInstrumentedTest {
     }
 
     private void invokeStringsList() throws Exception {
-        List<DartStringsExtractor.DartStringItem> items = List.of(
-                new DartStringsExtractor.DartStringItem("hello_dart_world", "text"),
-                new DartStringsExtractor.DartStringItem("another_string_here", "url"),
-                new DartStringsExtractor.DartStringItem("hello_second_match", "text"));
+        List<io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry> items = List.of(
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_dart_world", "text"),
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("another_string_here", "url"),
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_second_match", "text"));
         invokeStatic("displayStringsList",
-                new Class<?>[]{MainActivity.class, File.class, List.class}, host, apkFile, items);
+                new Class<?>[]{android.app.Activity.class, File.class, List.class}, host, apkFile, items);
     }
 
     private void configureAppearance(String theme, boolean customFont) throws InterruptedException {

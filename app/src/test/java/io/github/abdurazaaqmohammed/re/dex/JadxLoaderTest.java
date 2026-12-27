@@ -19,7 +19,7 @@ import java.util.Collections;
 import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.core.dex.attributes.AFlag;
-import modder.hub.dexeditor.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 public class JadxLoaderTest {
 

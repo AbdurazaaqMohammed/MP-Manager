@@ -102,7 +102,7 @@
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$DialogOptions { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$AdvWidget { *; }
 -keep class io.github.abdurazaaqmohammed.data.prefs.** { *; }
--keep class modder.hub.dexeditor.utils.EditorPositionManager$Position { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager$Position { *; }
 
 # Compile-time-only references from vendored jars (apkzlib's AutoValue
 # annotations); the classes are never used.
@@ -241,8 +241,8 @@
 -keep class io.github.abdurazaaqmohammed.util.archive.Aapt2Jni { *; }
 # AAPT2 profiles are stored as JSON by Gson.
 -keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor$IndentGuideRenderer { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor$IndentGuideRenderer { *; }
 -keep class com.caverock.androidsvg.** { *; }
 -keep class org.videolan.libvlc.** { *; }
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path

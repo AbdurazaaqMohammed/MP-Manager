@@ -96,7 +96,7 @@ public class ProcessMonitorDialogsInstrumentedTest {
     }
 
     @After public void tearDown() throws Exception {
-        setCachedBackend(PrivilegeManager.Backend.NONE);
+        setCachedBackend(io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode.NONE);
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(() -> host.finish());
             instrumentation.waitForIdleSync();
@@ -134,14 +134,14 @@ public class ProcessMonitorDialogsInstrumentedTest {
     }
 
     @Test public void selfStopShowsNoDialog() throws Exception {
-        ProcessMetricsReader.ProcessEntry self = entry(context.getPackageName(), "SelfApp");
+        io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry self = entry(context.getPackageName(), "SelfApp");
         invokeConfirmForceStop(self);
         Thread.sleep(800);
         assertTrue("Self-stop guard shows no dialog", !hasDialogWindow());
     }
 
     @Test public void unprivilegedDialogChrome() throws Exception {
-        setCachedBackend(PrivilegeManager.Backend.NONE);
+        setCachedBackend(io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode.NONE);
         invokeConfirmForceStop(entry("com.probe.app", "ProbeApp"));
         View dialog = pollByTitle("ProbeApp", 30_000);
         assertNotNull("Unprivileged force-stop dialog shown", dialog);
@@ -170,7 +170,7 @@ public class ProcessMonitorDialogsInstrumentedTest {
     }
 
     @Test public void privilegedConfirmChrome() throws Exception {
-        setCachedBackend(PrivilegeManager.Backend.ROOT);
+        setCachedBackend(io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode.ROOT);
         invokeConfirmForceStop(entry("com.probe.app", "ProbeApp"));
         View dialog = pollByTitle(
                 context.getString(R.string.process_force_stop_title, "ProbeApp"), 30_000);
@@ -197,7 +197,7 @@ public class ProcessMonitorDialogsInstrumentedTest {
 
         clickButton(dialog, android.R.id.button2);
         awaitDetached(dialog);
-        setCachedBackend(PrivilegeManager.Backend.NONE);
+        setCachedBackend(io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode.NONE);
     }
 
     @Test public void listScrollRestoredAcrossRecreation() throws Exception {
@@ -292,8 +292,8 @@ public class ProcessMonitorDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             try {
                 @SuppressWarnings("unchecked")
-                List<ProcessMetricsReader.ProcessEntry> all =
-                        (List<ProcessMetricsReader.ProcessEntry>) fieldOf(host, "allEntries");
+                List<io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry> all =
+                        (List<io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry>) fieldOf(host, "allEntries");
                 all.clear();
                 for (int i = 0; i < count; i++) {
                     all.add(entry("com.probe.app" + i, "Probe" + i));
@@ -324,15 +324,15 @@ public class ProcessMonitorDialogsInstrumentedTest {
         return (T) field.get(target);
     }
 
-    private ProcessMetricsReader.ProcessEntry entry(String pkg, String label) {
-        return new ProcessMetricsReader.ProcessEntry(4242, 10200,
+    private io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry entry(String pkg, String label) {
+        return new io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry(4242, 10200,
                 pkg, pkg, label, 1024, 2048, 512, false);
     }
 
-    private void invokeConfirmForceStop(ProcessMetricsReader.ProcessEntry entry)
+    private void invokeConfirmForceStop(io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry entry)
             throws Exception {
         Method method = ProcessMonitorActivity.class.getDeclaredMethod(
-                "confirmForceStop", ProcessMetricsReader.ProcessEntry.class);
+                "confirmForceStop", io.github.abdurazaaqmohammed.domain.tools.process.ProcessEntry.class);
         method.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
@@ -344,8 +344,8 @@ public class ProcessMonitorDialogsInstrumentedTest {
         instrumentation.waitForIdleSync();
     }
 
-    private void setCachedBackend(PrivilegeManager.Backend backend) throws Exception {
-        Field field = ProcessMonitorActivity.class.getDeclaredField("cachedBackend");
+    private void setCachedBackend(io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode backend) throws Exception {
+        Field field = ProcessMonitorActivity.class.getDeclaredField("cachedPrivilege");
         field.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {

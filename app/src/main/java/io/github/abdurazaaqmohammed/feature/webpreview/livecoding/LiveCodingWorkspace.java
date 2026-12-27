@@ -34,7 +34,6 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureRep
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsController;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.appcompat.app.AlertDialog;
@@ -46,6 +45,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
 
 /**
  * Top-level orchestrator combining {@link LiveWebPreview}, {@link LiveCodeEditor},

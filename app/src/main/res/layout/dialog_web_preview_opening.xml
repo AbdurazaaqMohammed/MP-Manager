@@ -89,7 +89,7 @@
                 android:paddingEnd="12dp"
                 android:paddingBottom="10dp">
 
-                <!-- Intentional warning amber literal (UI_STANDARD.md §8: no Material 3 warning role). -->
+                <!-- Intentional warning amber literal (docs/UI_STANDARD.md §8: no Material 3 warning role). -->
                 <ImageView
                     app:tint="#E6A100"
                     android:layout_width="20dp"

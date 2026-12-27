@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -76,12 +75,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
-import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.MiniPlayerDialog;
-import io.github.abdurazaaqmohammed.ui.viewer.MusicService;
-import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -229,7 +223,11 @@ import io.github.ratul.topactivity.repository.DataRepository;
 import io.github.ratul.topactivity.services.PackageMonitoringService;
 import io.github.ratul.topactivity.ui.UiAnalysisFlow;
 import io.github.ratul.topactivity.utils.PermissionUtil;
-import modder.hub.dexeditor.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
+import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
+import io.github.abdurazaaqmohammed.ui.player.media.MusicService;
+import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
@@ -519,10 +517,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void playMediaFile(String filePath) {
         String lower = filePath == null ? "" : filePath.toLowerCase(Locale.ROOT);
         boolean isVideo = FileUtils.matchExt(fileExtension(lower), FileUtils.VIDEO_EXTS);
-        boolean useActivity = isVideo || PreferenceManager.getDefaultSharedPreferences(this).getBoolean("player_open_activity", false);
+        boolean useActivity = isVideo || io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().getBoolean("player_open_activity", false);
         if (useActivity) MediaPlayerActivity.openAndPlay(this, filePath);
         else {
-            PlayerManager pm = PlayerManager.getInstance(this);
+            io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort pm = io.github.abdurazaaqmohammed.app.ServiceLocator.get().playerSession();
             try {
                 File cur = new File(filePath);
                 if (!PrivilegeManager.Staging.isStagingFile(this, cur)) {
@@ -538,12 +536,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                 if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
                                         || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) media.add(f);
                             }
-                            ListPrefs lp = new ListPrefs(this);
                             String dirPath = dir.getAbsolutePath();
                             File[] arr = media.toArray(new File[0]);
-                            FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
+                            FileSorting.sortFiles(arr, io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath), io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath));
                             if (arr.length > 0) {
-                                List<MediaItem> q = new ArrayList<>();
+                                List<io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem> q = new ArrayList<>();
                                 int start = 0;
                                 String curAbs = cur.getAbsolutePath();
                                 String curName = cur.getName();
@@ -551,12 +548,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     String path = arr[i].getAbsolutePath();
                                     if (path.equals(curAbs) || arr[i].getName().equalsIgnoreCase(curName)) {
                                         start = i;
-                                        q.add(PlayerManager.buildMediaItem(this, path));
+                                        q.add(pm.buildItem(path));
                                     } else {
-                                        q.add(PlayerManager.buildMediaItemFast(path));
+                                        q.add(pm.buildItemFast(path));
                                     }
                                 }
-                                pm.play(q, start);
+                                pm.playQueue(q, start);
                                 showMiniPlayer();
                                 return;
                             }
@@ -564,7 +561,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                 }
             } catch (Exception ignored) {}
-            pm.play(PlayerManager.buildMediaItem(this, filePath));
+            pm.playItem(pm.buildItem(filePath));
             showMiniPlayer();
         }
     }
@@ -6561,7 +6558,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // Player: release the MediaPlayer, then drop the foreground service and
         // its media notification.
         try {
-            PlayerManager.getInstance(this).clearQueue();
+            io.github.abdurazaaqmohammed.app.ServiceLocator.get().playerSession().clearQueue();
         } catch (Exception ignored) {
         }
         try {

@@ -10,6 +10,7 @@ Read the documents in this table before you change code.
 | --- | --- |
 | `docs/UI_STANDARD.md` | Mandatory standard for all UI work. This document governs new screens and new dialogs. |
 | `docs/UI_THEME_CONSISTENCY_PLAN.md` | Archived UI plan. Historical record only. Do not add new work to it. |
+| `docs/THREE_LAYER_ARCHITECTURE.md` | Mandatory standard for three-layer ownership, interfaces, and dependencies. |
 
 If two documents conflict, obey the document in the higher row.
 Report the conflict to the user in the same message.
@@ -178,3 +179,14 @@ Follow these rules when several agents work on the repository at once.
 3. **User-request handling.** Carry each user request verbatim into the delegated task. Do not paraphrase a request in a way that changes its scope.
 4. **Evidence discipline.** Cite paths and line numbers in reports, not file contents. Keep project documents as a factual record of results. Record agent-process narration in these rules, not in project documents.
 5. **Change discipline.** Keep move diffs honestly mechanical. Land refactors as their own commits. Update the import; never lengthen call-site class names to survive a move.
+
+## 9. Three-Layer Architecture
+
+Read `docs/THREE_LAYER_ARCHITECTURE.md` before you write domain, data, or interface code.
+Keep editor code in `ui/editor/<family>/`, `domain/editor/<family>/`, and `data/editor/<family>/`.
+Follow the same three-layer split for readers, viewers, and players.
+Keep main UI screens in `ui/` and business rules behind domain interfaces.
+Reuse existing engines through interfaces and adapters. Do not rewrite working algorithms.
+Obtain rule and engine instances through `ServiceLocator` or the documented factory interface.
+Do not reference concrete `*Impl` classes from consumer code.
+`ArchRulesTest` enforces these layer boundaries.

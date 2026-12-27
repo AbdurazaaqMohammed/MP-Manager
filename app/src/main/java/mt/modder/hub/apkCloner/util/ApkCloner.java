@@ -350,4 +350,3 @@ public class ApkCloner {
 		void onMessage(String name); // Message notification method
 	}
 }
-

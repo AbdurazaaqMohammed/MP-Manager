@@ -1,14 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.apk.flutter;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry;
+import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterSslPatchResult;
+import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterVersionInfo;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -39,12 +42,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import modder.hub.dexeditor.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.Locale;
 import java.util.concurrent.Future;
 
 import java.io.File;
@@ -53,8 +52,6 @@ import java.util.List;
 
 import android.app.Activity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-
-import net.lingala.zip4j.model.FileHeader;
 
 /**
  * Interactive UI dialog for inspecting, modding, bypassing SSL pinning,
@@ -102,7 +99,7 @@ public final class FlutterToolsDialog {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                FlutterInfo info = FlutterInfo.parseFromApk(apkFile);
+                FlutterVersionInfo info = ServiceLocator.get().apkToolsFlutterInspect().parseFromApk(apkFile);
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (pm.isCancelling()) return;
                     displayApkDialog(context, apkFile, fileName, info);
@@ -127,7 +124,7 @@ public final class FlutterToolsDialog {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                FlutterInfo info = FlutterInfo.parseFromLibrary(libFile);
+                FlutterVersionInfo info = ServiceLocator.get().apkToolsFlutterInspect().parseFromLibrary(libFile);
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (pm.isCancelling()) return;
                     displayLibraryDialog(context, libFile, fileName, info);
@@ -140,7 +137,7 @@ public final class FlutterToolsDialog {
         pm.bindFuture(future);
     }
 
-    private static void displayApkDialog(Activity context, File apkFile, String fileName, FlutterInfo info) {
+    private static void displayApkDialog(Activity context, File apkFile, String fileName, FlutterVersionInfo info) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         LinearLayout root = new LinearLayout(dialogContext);
@@ -163,13 +160,13 @@ public final class FlutterToolsDialog {
         details.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         StringBuilder sb = new StringBuilder();
-        if (!info.abis.isEmpty()) {
-            sb.append("Architectures: ").append(String.join(", ", info.abis)).append("\n");
+        if (!info.abis().isEmpty()) {
+            sb.append("Architectures: ").append(String.join(", ", info.abis())).append("\n");
         }
-        sb.append(context.getString(R.string.flutter_engine_version, truncate(info.engineCommit, 16))).append("\n");
-        sb.append(context.getString(R.string.flutter_dart_version, truncate(info.dartSnapshotHash, 16))).append("\n");
-        if (info.assetsCount > 0) {
-            sb.append("Flutter assets: ").append(info.assetsCount).append(" files");
+        sb.append(context.getString(R.string.flutter_engine_version, truncate(info.engineCommit(), 16))).append("\n");
+        sb.append(context.getString(R.string.flutter_dart_version, truncate(info.dartSnapshotHash(), 16))).append("\n");
+        if (info.assetsCount() > 0) {
+            sb.append("Flutter assets: ").append(info.assetsCount()).append(" files");
         }
         details.setText(sb.toString().trim());
         details.setPadding(0, UiButtons.dp(dialogContext, 8), 0, UiButtons.dp(dialogContext, 16));
@@ -213,8 +210,8 @@ public final class FlutterToolsDialog {
         dialogHolder[0] = dialog;
     }
 
-    private static void displayLibraryDialog(Activity context, File libFile, String fileName, FlutterInfo info) {
-        boolean isEngine = fileName.equals(FlutterDetector.LIB_FLUTTER);
+    private static void displayLibraryDialog(Activity context, File libFile, String fileName, FlutterVersionInfo info) {
+        boolean isEngine = "libflutter.so".equals(fileName);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         LinearLayout root = new LinearLayout(dialogContext);
@@ -236,9 +233,9 @@ public final class FlutterToolsDialog {
         details.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
         if (isEngine) {
-            details.setText(context.getString(R.string.flutter_engine_version, info.engineCommit));
+            details.setText(context.getString(R.string.flutter_engine_version, info.engineCommit()));
         } else {
-            details.setText(context.getString(R.string.flutter_dart_version, info.dartSnapshotHash) + "\nFeatures: " + info.dartFeatures);
+            details.setText(context.getString(R.string.flutter_dart_version, info.dartSnapshotHash()) + "\nFeatures: " + info.dartFeatures());
         }
         details.setPadding(0, UiButtons.dp(dialogContext, 8), 0, UiButtons.dp(dialogContext, 16));
         root.addView(details);
@@ -274,7 +271,7 @@ public final class FlutterToolsDialog {
     }
 
     private static void performSslBypassApk(Activity context, File apkFile) {
-        SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context, sw -> {
+        ReGatewayHolder.gateway().requireSigningAuth((androidx.appcompat.app.AppCompatActivity) context, session -> {
             ProgressManager pm = new ProgressManager(context, false)
                     .setOperation(R.string.flutter_ssl_unpin)
                     .setFile(apkFile.getName())
@@ -288,15 +285,22 @@ public final class FlutterToolsDialog {
                 File outApk = null;
                 try {
                     pm.control().checkpoint();
-                    String outName = apkFile.getName().replaceFirst("(?i)\\.apk$", "_ssl_unpinned.apk");
-                    if (outName.equals(apkFile.getName())) outName = apkFile.getName() + "_ssl_unpinned.apk";
+                    String outName = ServiceLocator.get().apkToolsFlutterSsl().defaultUnpinnedApkName(apkFile.getName());
                     outApk = new File(apkFile.getParentFile(), outName);
-                    int patched = FlutterSslPatcher.patchApk(apkFile, outApk, pm);
+                    io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress opProg =
+                            new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+                                @Override public void onMessage(String message) { pm.setText(message); }
+
+                                @Override public void update(long done, long total) {
+                                    if (total > 0) pm.setProgress((int) Math.min(total, Math.max(0L, done)), (int) total);
+                                }
+                            };
+                    int patched = ServiceLocator.get().apkToolsFlutterSsl().patchApk(apkFile, outApk, pm.control(), opProg);
                     pm.control().checkpoint();
                     if (patched > 0) {
                         pm.setText(context.getString(R.string.signing, outApk.getName()));
-                        if (sw != null) {
-                            sw.signApk(outApk, pm);
+                        if (session != null) {
+                            session.signApkPreAligned(outApk, outApk, pm, 0, 100);
                         }
                         File finalOut = outApk;
                         AppExecutors.runOnUiIfAlive(context, () -> {
@@ -328,7 +332,7 @@ public final class FlutterToolsDialog {
 
     private static void performSslBypassLibrary(Activity context, File libFile) {
         try {
-            FlutterSslPatcher.PatchResult res = FlutterSslPatcher.patchLibrary(libFile);
+            FlutterSslPatchResult res = ServiceLocator.get().apkToolsFlutterSsl().patchLibrary(libFile);
             if (res.success()) {
                 feedback(context, context.getString(R.string.flutter_ssl_unpin_success, libFile.getName()) + "\n" + res.message());
             } else {
@@ -349,12 +353,15 @@ public final class FlutterToolsDialog {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                DartStringsExtractor.ProgressCallback cb = (done, total) -> {
-                    if (total > 0) pm.setBytes(done, total);
-                };
-                List<DartStringsExtractor.DartStringItem> items = isApk
-                        ? DartStringsExtractor.extractFromApk(targetFile, 5, pm.control(), cb)
-                        : DartStringsExtractor.extractFromLibrary(targetFile, 5, pm.control(), cb);
+                io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress opProgress =
+                        new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+                            @Override public void update(long done, long total) {
+                                if (total > 0) pm.setBytes(done, total);
+                            }
+                        };
+                List<DartStringEntry> items = isApk
+                        ? ServiceLocator.get().apkToolsDartStrings().extractFromApk(targetFile, 5, pm.control(), opProgress)
+                        : ServiceLocator.get().apkToolsDartStrings().extractFromLibrary(targetFile, 5, pm.control(), opProgress);
 
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (pm.isCancelling()) return;
@@ -375,7 +382,7 @@ public final class FlutterToolsDialog {
         pm.bindFuture(future);
     }
 
-    private static void displayStringsList(Activity context, File targetFile, List<DartStringsExtractor.DartStringItem> allItems) {
+    private static void displayStringsList(Activity context, File targetFile, List<DartStringEntry> allItems) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         LinearLayout root = new LinearLayout(dialogContext);
@@ -396,7 +403,7 @@ public final class FlutterToolsDialog {
         countView.setPadding(0, UiButtons.dp(dialogContext, 4), 0, UiButtons.dp(dialogContext, 4));
         root.addView(countView);
 
-        List<DartStringsExtractor.DartStringItem> filtered = new ArrayList<>(allItems);
+        List<DartStringEntry> filtered = new ArrayList<>(allItems);
         FastScrollerRecyclerView recyclerView = new FastScrollerRecyclerView(dialogContext);
         recyclerView.setLayoutManager(new LinearLayoutManager(dialogContext));
         recyclerView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, UiButtons.dp(dialogContext, 380)));
@@ -446,7 +453,7 @@ public final class FlutterToolsDialog {
 
             @Override
             public void onBindViewHolder(@NonNull StringViewHolder holder, int position) {
-                DartStringsExtractor.DartStringItem item = filtered.get(position);
+                DartStringEntry item = filtered.get(position);
                 holder.t1.setText(item.text());
                 holder.t2.setText(item.category());
                 holder.itemView.setFocusable(true);
@@ -473,17 +480,8 @@ public final class FlutterToolsDialog {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override
             public void afterTextChanged(Editable s) {
-                String q = s.toString().trim().toLowerCase(Locale.ROOT);
                 filtered.clear();
-                if (q.isEmpty()) {
-                    filtered.addAll(allItems);
-                } else {
-                    for (DartStringsExtractor.DartStringItem item : allItems) {
-                        if (item.text().toLowerCase(Locale.ROOT).contains(q) || item.category().toLowerCase(Locale.ROOT).contains(q)) {
-                            filtered.add(item);
-                        }
-                    }
-                }
+                filtered.addAll(ServiceLocator.get().apkToolsDartStrings().filterByQuery(allItems, s.toString()));
                 countView.setText(context.getString(R.string.flutter_strings_count, filtered.size()));
                 adapter.notifyDataSetChanged();
             }
@@ -495,7 +493,7 @@ public final class FlutterToolsDialog {
                 .setNeutralButton("Export .txt", (dialog, which) -> {
                     File out = new File(targetFile.getParentFile(), targetFile.getName() + "_strings.txt");
                     try {
-                        DartStringsExtractor.exportToFile(filtered, out);
+                        ServiceLocator.get().apkToolsDartStrings().exportToFile(filtered, out);
                         feedback(context, context.getString(R.string.flutter_exported_to, out.getName()));
                         refreshHostPane(context);
                     } catch (Exception e) {
@@ -506,7 +504,8 @@ public final class FlutterToolsDialog {
     }
 
     private static void extractAssets(Activity context, File apkFile) {
-        File outDir = new File(apkFile.getParentFile(), "flutter_assets_" + apkFile.getName().replace(".apk", ""));
+        File outDir = new File(apkFile.getParentFile(),
+                ServiceLocator.get().apkToolsFlutterInspect().defaultAssetsDirName(apkFile.getName()));
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.flutter_extract_assets)
                 .setText(context.getString(R.string.flutter_extract_assets))
@@ -516,38 +515,9 @@ public final class FlutterToolsDialog {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                outDir.mkdirs();
-                List<FileHeader> headers = ZipCompat.listHeaders(apkFile);
-                List<FileHeader> assetHeaders = new ArrayList<>();
-                for (FileHeader fh : headers) {
-                    String name = fh.getFileName();
-                    if (name != null && name.startsWith(FlutterDetector.FLUTTER_ASSETS_DIR) && !fh.isDirectory()) {
-                        assetHeaders.add(fh);
-                    }
-                }
-                int total = Math.max(1, assetHeaders.size());
-                pm.setProgress(0, total);
-                pm.setItems(0, assetHeaders.size());
-                for (int i = 0; i < assetHeaders.size(); i++) {
-                    pm.control().checkpoint();
-                    FileHeader fh = assetHeaders.get(i);
-                    String name = fh.getFileName();
-                    String rel = name.substring(FlutterDetector.FLUTTER_ASSETS_DIR.length());
-                    File target = new File(outDir, rel);
-                    File parent = target.getParentFile();
-                    if (parent != null && !parent.exists()) parent.mkdirs();
-                    try (InputStream is = ZipCompat.openEntry(apkFile, name);
-                         OutputStream os = new FileOutputStream(target)) {
-                        byte[] buf = new byte[64 * 1024];
-                        int n;
-                        while ((n = is.read(buf)) != -1) {
-                            pm.control().checkpoint();
-                            os.write(buf, 0, n);
-                        }
-                    }
-                    pm.setProgress(i + 1, total);
-                    pm.setItems(i + 1, assetHeaders.size());
-                }
+                pm.control().checkpoint();
+                ServiceLocator.get().apkToolsFlutterInspect().extractAssets(apkFile, outDir);
+                pm.control().checkpoint();
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     feedback(context, context.getString(R.string.flutter_assets_extracted_to, outDir.getName()));
                     refreshHostPane(context);
@@ -565,27 +535,17 @@ public final class FlutterToolsDialog {
         pm.bindFuture(future);
     }
 
-    private static void showFullInfoDialog(Activity context, FlutterInfo info) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("• Engine Commit: \n  ").append(info.engineCommit).append("\n\n");
-        sb.append("• Dart Snapshot Hash: \n  ").append(info.dartSnapshotHash).append("\n\n");
-        if (!info.dartFeatures.isEmpty()) {
-            sb.append("• Snapshot Features: \n  ").append(info.dartFeatures).append("\n\n");
-        }
-        if (!info.abis.isEmpty()) {
-            sb.append("• Target ABIs: \n  ").append(String.join(", ", info.abis)).append("\n\n");
-        }
-        sb.append("• Assets: \n  ").append(info.assetsCount).append(" files (Manifest: ").append(info.hasManifest ? "yes" : "no").append(")");
+    private static void showFullInfoDialog(Activity context, FlutterVersionInfo info) {
+        String text = ServiceLocator.get().apkToolsFlutterInspect().formatFullInfo(info);
 
         showDialog(BaseDialog.builder(context)
                 .setTitle(R.string.flutter_snapshot_info)
-                .setMessage(sb.toString())
+                .setMessage(text)
                 .setPositiveButton(android.R.string.ok, null));
     }
 
     private static String truncate(String s, int max) {
-        if (s == null) return "Unknown";
-        return s.length() > max ? s.substring(0, max) + "…" : s;
+        return ServiceLocator.get().apkToolsFlutterInspect().truncate(s, max);
     }
 
     /** Refreshes the host pane when the caller is the file-manager shell. */

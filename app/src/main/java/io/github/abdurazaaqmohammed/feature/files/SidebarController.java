@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import static android.app.Activity.RESULT_OK;
 
+import static android.app.Activity.RESULT_OK;
+
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 
 import android.content.BroadcastReceiver;
@@ -46,7 +48,7 @@ import com.google.gson.reflect.TypeToken;
 
 import android.net.Uri;
 
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;

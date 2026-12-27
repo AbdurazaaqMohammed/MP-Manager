@@ -731,7 +731,7 @@
                     android:layout_marginEnd="4dp"
                     android:hint="@string/title_color">
 
-                    <!-- Intentional default hex input text (UI_STANDARD.md §8). -->
+                    <!-- Intentional default hex input text (docs/UI_STANDARD.md §8). -->
                     <com.google.android.material.textfield.TextInputEditText
                         android:text="#FF111111"
                         android:id="@+id/overlayTitleColorHex"

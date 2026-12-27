@@ -34,16 +34,30 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgBlock;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DisasmLine;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfJniSymbolInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfProbeInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfRelocationInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfSectionInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfSegmentInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfStringInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfSymbolInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfVersionDefinitionInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfVersionNeedInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.FunctionCode;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.JniNameInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeAnalysisResult;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFileFacts;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeXrefInfo;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
-import io.github.abdurazaaqmohammed.re.arm64.util.CppDemangler;
+import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.disasm.NativeDisassembler;
-import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
-import io.github.abdurazaaqmohammed.re.elf.ElfRelocation;
-import io.github.abdurazaaqmohammed.re.elf.ElfVersionInfo;
-import io.github.abdurazaaqmohammed.re.elf.FileFacts;
-import io.github.abdurazaaqmohammed.re.elf.JniNames;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -51,7 +65,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -105,15 +119,15 @@ public class NativeReActivity extends BaseActivity {
 
         volatile String path;
         volatile File workFile;
-        volatile ElfAnalysis analysis;
-        volatile NativeAnalyzer.Result result;
-        volatile List<ElfParser.ElfString> strings;
-        volatile FileFacts facts;
+        volatile NativeInspectPort.ElfSession analysis;
+        volatile NativeAnalysisResult result;
+        volatile List<ElfStringInfo> strings;
+        volatile NativeFileFacts facts;
         volatile String reportText = "";
         volatile String error;
         volatile boolean loaded;
         volatile boolean loading;
-        volatile NativeAnalyzer.CancelToken cancelToken;
+        volatile NativeInspectPort.CancelToken cancelToken;
         volatile LoadCallback callback;
         Intent editResult;
 
@@ -173,7 +187,7 @@ public class NativeReActivity extends BaseActivity {
     private TextView status;
     private NativeReRowAdapter adapter;
 
-    private volatile NativeAnalyzer.CancelToken cancelToken;
+    private volatile NativeInspectPort.CancelToken cancelToken;
     private volatile boolean loading;
     /**
      * Set once the download-on-demand gate has run for this activity instance,
@@ -181,11 +195,10 @@ public class NativeReActivity extends BaseActivity {
      */
     private boolean reLibrariesChecked;
 
-    private ElfAnalysis analysis;
-    private ElfParser elf;
-    private NativeAnalyzer.Result result;
-    private List<ElfParser.ElfString> strings;
-    private FileFacts facts;
+    private NativeInspectPort.ElfSession elf;
+    private NativeAnalysisResult result;
+    private List<ElfStringInfo> strings;
+    private NativeFileFacts facts;
     private int selectedTab;
     private String reportText = "";
     private String pendingReport;
@@ -257,8 +270,7 @@ public class NativeReActivity extends BaseActivity {
 
     /** Copies the retained (already computed) analysis into live UI fields. */
     private void adoptRetained() {
-        analysis = retained.analysis;
-        elf = analysis == null ? null : analysis.parser();
+        elf = retained.analysis;
         result = retained.result;
         strings = retained.strings;
         facts = retained.facts;
@@ -487,7 +499,7 @@ public class NativeReActivity extends BaseActivity {
             return true;
         }
         if (id == R.id.action_hex_view) {
-            openHexAt(result != null ? elf.entry : 0);
+            openHexAt(result != null && elf != null ? elf.entryAddress() : 0);
             return true;
         }
         if (id == R.id.action_export_report) {
@@ -646,8 +658,8 @@ public class NativeReActivity extends BaseActivity {
         updateFileLabel(file);
         resetState();
         setStatus(getString(R.string.native_re_reading_headers), true, 0);
-        cancelToken = new NativeAnalyzer.CancelToken();
-        final NativeAnalyzer.CancelToken token = cancelToken;
+        cancelToken = port().newCancelToken();
+        final NativeInspectPort.CancelToken token = cancelToken;
         if (retained != null) {
             retained.cancelToken = token;
             retained.loading = true;
@@ -657,39 +669,37 @@ public class NativeReActivity extends BaseActivity {
         final RetainedState state = retained;
         final Context appContext = getApplicationContext();
         AppExecutors.io().execute(() -> {
-            ElfAnalysis a = null;
+            NativeInspectPort.ElfSession session = null;
             try {
-                a = new ElfAnalysis(file);
-                final ElfAnalysis loaded = a;
+                session = port().openElfSession(file);
                 postProgress(appContext.getString(R.string.native_re_hashing_file), 0);
-                FileFacts fileFacts = null;
+                NativeFileFacts fileFacts = null;
                 try {
-                    fileFacts = FileFacts.compute(file);
+                    fileFacts = port().computeFileFacts(file);
                 } catch (Exception ignored) {
                     // hashes are informative; analysis continues without them
                 }
-                final FileFacts factsFound = fileFacts;
-                List<ElfParser.ElfString> found = new ArrayList<>();
+                final NativeFileFacts factsFound = fileFacts;
+                List<ElfStringInfo> found = new ArrayList<>();
                 try {
-                    found = loaded.parser().allStrings(4, 20000);
+                    found = session.allStrings(4, 20000);
                 } catch (Exception ignored) {
                     // string scan is best-effort; analysis continues
                 }
-                final List<ElfParser.ElfString> stringsFound = found;
-                NativeAnalyzer.Result res = NativeAnalyzer.analyze(loaded,
-                        this::postProgress, token);
+                final List<ElfStringInfo> stringsFound = found;
+                NativeAnalysisResult res = session.analyze(this::postProgress, token);
                 if (token.isCancelled()) {
-                    closeQuietly(a);
+                    closeQuietly(session);
                     if (state != null) state.loading = false;
                     postFinished();
                     return;
                 }
                 // Report building (relocation/symbol/version parsing included)
                 // runs here on the worker, never on the UI thread.
-                String report = buildReportText(appContext, loaded, loaded.parser(), res,
+                String report = buildReportText(appContext, port(), session, res,
                         stringsFound, factsFound, file, file.getAbsolutePath());
                 if (state != null) {
-                    state.analysis = a;
+                    state.analysis = session;
                     state.result = res;
                     state.strings = stringsFound;
                     state.facts = factsFound;
@@ -700,10 +710,10 @@ public class NativeReActivity extends BaseActivity {
                     state.path = file.getAbsolutePath();
                     state.workFile = file;
                 }
-                a = null;
+                session = null;
                 postFinished();
             } catch (Exception e) {
-                closeQuietly(a);
+                closeQuietly(session);
                 if (state != null) {
                     state.loading = false;
                     state.loaded = false;
@@ -725,10 +735,10 @@ public class NativeReActivity extends BaseActivity {
             retained.facts = null;
             retained.reportText = "";
             retained.loaded = false;
-        } else if (analysis != null) {
-            closeQuietly(analysis);
         }
-        analysis = null;
+        if (elf != null) {
+            closeQuietly(elf);
+        }
         elf = null;
         result = null;
         strings = null;
@@ -818,15 +828,15 @@ public class NativeReActivity extends BaseActivity {
 
     private List<NativeReRowAdapter.Row> buildOverviewRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
-        String arch = analysis.archName();
+        String arch = elf.archName();
         rows.add(row(getString(R.string.native_re_fact_architecture),
-                arch + " · " + analysis.abiName(), null, 0));
+                arch + " · " + elf.abiName(), null, 0));
         rows.add(row(getString(R.string.native_re_fact_decoder),
-                NativeDisassembler.engineName(), null, 0));
+                port().decoderEngineName(), null, 0));
         rows.add(row(getString(R.string.native_re_fact_format),
-                getString(R.string.native_re_fact_format_value, elf.is64 ? "ELF64" : "ELF32"),
+                getString(R.string.native_re_fact_format_value, elf.is64() ? "ELF64" : "ELF32"),
                 null, 0));
-        rows.add(row(getString(R.string.native_re_fact_entry_point), analysis.entryHex(), null, 0));
+        rows.add(row(getString(R.string.native_re_fact_entry_point), elf.entryHex(), null, 0));
         rows.add(row(getString(R.string.native_re_fact_build_id), safeBuildId(), null, 0));
         rows.add(row(getString(R.string.native_re_fact_file_size),
                 humanSize(workFile != null ? workFile.length() : 0), null, 0));
@@ -871,16 +881,16 @@ public class NativeReActivity extends BaseActivity {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         rows.add(sectionHeader(getString(R.string.native_re_elf_header)));
         rows.add(row(getString(R.string.native_re_elf_machine),
-                analysis.archName() + " (" + hex(elf.machine, 2) + ")", null, 0));
+                elf.archName() + " (" + hex(elf.machine(), 2) + ")", null, 0));
         rows.add(new NativeReRowAdapter.Row(getString(R.string.native_re_elf_entry),
-                analysis.entryHex(),
+                elf.entryHex(),
                 getString(R.string.native_re_elf_entry_copy_tag), 0xFF0284C7, true, null,
-                analysis.entryHex()));
+                elf.entryHex()));
         rows.add(row(getString(R.string.native_re_fact_build_id), safeBuildId(), null, 0));
 
         rows.add(sectionHeader(getString(R.string.native_re_elf_sections)));
         try {
-            for (ElfParser.Section s : elf.sections()) {
+            for (ElfSectionInfo s : elf.sections()) {
                 final long start = s.addr;
                 final boolean canOpen = s.size > 0 && s.addr > 0;
                 rows.add(new NativeReRowAdapter.Row("[" + s.index + "] " + s.name,
@@ -900,7 +910,7 @@ public class NativeReActivity extends BaseActivity {
 
         rows.add(sectionHeader(getString(R.string.native_re_elf_segments)));
         try {
-            for (ElfParser.ProgramHeader ph : elf.segments()) {
+            for (ElfSegmentInfo ph : elf.segments()) {
                 rows.add(row(ph.typeName(),
                         getString(R.string.native_re_elf_segment_meta, hex(ph.offset, 8),
                                 hex(ph.vaddr, 8), ph.filesz, ph.memsz),
@@ -923,11 +933,11 @@ public class NativeReActivity extends BaseActivity {
 
         rows.add(sectionHeader(getString(R.string.native_re_elf_relocations)));
         try {
-            List<ElfRelocation> relocs = analysis.relocations();
+            List<ElfRelocationInfo> relocs = elf.relocations();
             rows.add(row(getString(R.string.native_re_elf_total),
                     String.valueOf(relocs.size()), null, 0));
             int shown = 0;
-            for (ElfRelocation r : relocs) {
+            for (ElfRelocationInfo r : relocs) {
                 rows.add(row(r.typeName,
                         getString(R.string.native_re_elf_reloc_meta,
                                 r.symbolName.isEmpty()
@@ -948,10 +958,10 @@ public class NativeReActivity extends BaseActivity {
 
         rows.add(sectionHeader(getString(R.string.native_re_elf_symbol_versions)));
         try {
-            for (ElfVersionInfo.Need n : analysis.versionNeeds()) {
+            for (ElfVersionNeedInfo n : elf.versionNeeds()) {
                 rows.add(row(n.library, n.toString(), null, 0));
             }
-            for (ElfVersionInfo.Definition d : analysis.versionDefinitions()) {
+            for (ElfVersionDefinitionInfo d : elf.versionDefinitions()) {
                 rows.add(row(getString(R.string.native_re_elf_version_defined, d.name),
                         d.toString(), "VER", 0xFF0284C7));
             }
@@ -965,11 +975,11 @@ public class NativeReActivity extends BaseActivity {
     private List<NativeReRowAdapter.Row> buildFunctionsRows() {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         if (!hasAnyData()) return new ArrayList<>();
-        for (NativeAnalyzer.Function f : result.functions) {
+        for (NativeFunctionInfo f : result.functions) {
             rows.add(new NativeReRowAdapter.Row(
                     hex(f.address, 8) + "  " + f.displayName,
                     getString(R.string.native_re_functions_row_meta, f.size,
-                            f.blocks.size(), f.instructionCount)
+                            f.blockCount, f.instructionCount)
                             + (f.rawName != null && !f.rawName.equals(f.displayName)
                             ? " · " + f.rawName : ""),
                     f.jni ? "JNI" : (f.exported ? "EXP" : null),
@@ -987,8 +997,8 @@ public class NativeReActivity extends BaseActivity {
         if (!hasAnyData()) return new ArrayList<>();
         try {
             Set<String> seen = new LinkedHashSet<>();
-            for (ElfParser.Symbol s : elf.symbols(".dynsym")) addSymbolRow(rows, s, seen, "DYN");
-            for (ElfParser.Symbol s : elf.symbols(".symtab")) {
+            for (ElfSymbolInfo s : elf.symbols(".dynsym")) addSymbolRow(rows, s, seen, "DYN");
+            for (ElfSymbolInfo s : elf.symbols(".symtab")) {
                 addSymbolRow(rows, s, seen, "SYM");
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
@@ -999,14 +1009,14 @@ public class NativeReActivity extends BaseActivity {
         return rows;
     }
 
-    private void addSymbolRow(List<NativeReRowAdapter.Row> rows, ElfParser.Symbol s,
+    private void addSymbolRow(List<NativeReRowAdapter.Row> rows, ElfSymbolInfo s,
                               Set<String> seen, String source) {
         if (rows.size() >= MAX_SHOWN_ROWS) return;
         String name = s.name == null ? "" : s.name;
         if (name.isEmpty()) return;
         String key = source + ":" + name + ":" + s.value;
         if (!seen.add(key)) return;
-        String display = CppDemangler.demangle(name);
+        String display = port().demangle(name);
         rows.add(new NativeReRowAdapter.Row(display.isEmpty()
                         ? getString(R.string.native_re_symbol_unnamed) : display,
                 getString(R.string.native_re_symbol_meta, hex(s.value, 8), s.size,
@@ -1020,13 +1030,13 @@ public class NativeReActivity extends BaseActivity {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         if (!hasAnyData()) return new ArrayList<>();
         try {
-            for (String lib : analysis.neededLibraries()) {
+            for (String lib : elf.neededLibraries()) {
                 rows.add(row(lib, "DT_NEEDED", "LIB", 0xFFB45309));
             }
             Set<String> seen = new LinkedHashSet<>();
-            for (ElfParser.Symbol s : analysis.importedSymbols()) {
+            for (ElfSymbolInfo s : elf.importedSymbols()) {
                 if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
-                rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
+                rows.add(new NativeReRowAdapter.Row(port().demangle(s.name),
                         s.typeName(), null, 0, true, null, s.name));
                 if (rows.size() >= MAX_SHOWN_ROWS) break;
             }
@@ -1042,10 +1052,10 @@ public class NativeReActivity extends BaseActivity {
         if (!hasAnyData()) return new ArrayList<>();
         try {
             Set<String> seen = new LinkedHashSet<>();
-            for (ElfParser.Symbol s : analysis.exportedSymbols()) {
+            for (ElfSymbolInfo s : elf.exportedSymbols()) {
                 if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
-                boolean jni = ElfAnalysis.isJniSymbol(s.name);
-                rows.add(new NativeReRowAdapter.Row(CppDemangler.demangle(s.name),
+                boolean jni = port().isJniSymbol(s.name);
+                rows.add(new NativeReRowAdapter.Row(port().demangle(s.name),
                         getString(R.string.native_re_export_meta, hex(s.value, 8), s.size,
                                 s.typeName()),
                         jni ? "JNI" : "EXP", jni ? 0xFF7C3AED : 0xFF22C55E, true,
@@ -1064,12 +1074,12 @@ public class NativeReActivity extends BaseActivity {
         if (strings == null) return new ArrayList<>();
         Map<Long, Integer> refCounts = new HashMap<>();
         if (result != null) {
-            for (NativeAnalyzer.Xref x : result.xrefs) {
+            for (NativeXrefInfo x : result.xrefs) {
                 Integer count = refCounts.get(x.to);
                 refCounts.put(x.to, count == null ? 1 : count + 1);
             }
         }
-        for (ElfParser.ElfString s : strings) {
+        for (ElfStringInfo s : strings) {
             String value = s.value == null ? "" : s.value.trim();
             if (value.isEmpty()) continue;
             Integer refs = refCounts.get(s.vaddr);
@@ -1082,7 +1092,7 @@ public class NativeReActivity extends BaseActivity {
         return rows;
     }
 
-    private void rowWithDataXref(String value, ElfParser.ElfString s, String xrefNote,
+    private void rowWithDataXref(String value, ElfStringInfo s, String xrefNote,
                                  List<NativeReRowAdapter.Row> rows) {
         rows.add(new NativeReRowAdapter.Row(value,
                 getString(R.string.native_re_string_meta, hex(s.vaddr, 8),
@@ -1100,8 +1110,8 @@ public class NativeReActivity extends BaseActivity {
     }
 
     /**
-     * Decoded JNI entry points. Names are parsed with {@link JniNames}; the raw
-     * symbol stays visible beside the Java declaration. No registration or
+     * Decoded JNI entry points. Names are decoded through the inspection port;
+     * the raw symbol stays visible beside the Java declaration. No registration or
      * loading happens here.
      */
     private List<NativeReRowAdapter.Row> buildJniRows() {
@@ -1109,9 +1119,9 @@ public class NativeReActivity extends BaseActivity {
         if (!hasAnyData()) return rows;
         Set<String> seen = new LinkedHashSet<>();
         try {
-            for (ElfParser.Symbol s : analysis.exportedSymbols()) {
+            for (ElfSymbolInfo s : elf.exportedSymbols()) {
                 if (s.name == null || s.name.isEmpty() || !seen.add(s.name)) continue;
-                JniNames.Parsed parsed = JniNames.parse(s.name);
+                JniNameInfo parsed = port().parseJniName(s.name);
                 if (parsed == null) continue;
                 rows.add(new NativeReRowAdapter.Row(parsed.display(),
                         hex(s.value, 8) + " · " + s.name
@@ -1130,17 +1140,18 @@ public class NativeReActivity extends BaseActivity {
         return rows;
     }
 
-    private List<NativeReRowAdapter.Row> buildXrefsRows() {        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
+    private List<NativeReRowAdapter.Row> buildXrefsRows() {
+        List<NativeReRowAdapter.Row> rows = new ArrayList<>();
         if (!hasAnyData()) return new ArrayList<>();
-        for (NativeAnalyzer.Xref x : result.xrefs) {
-            String kind = x.kind == NativeAnalyzer.Xref.CALL ? "CALL"
-                    : x.kind == NativeAnalyzer.Xref.BRANCH ? "BRANCH" : "DATA";
-            NativeAnalyzer.Function target = result.byAddress.get(x.to);
+        for (NativeXrefInfo x : result.xrefs) {
+            String kind = x.kind == NativeInspectPort.XREF_CALL ? "CALL"
+                    : x.kind == NativeInspectPort.XREF_BRANCH ? "BRANCH" : "DATA";
+            NativeFunctionInfo target = result.byAddress.get(x.to);
             String label = target != null ? target.displayName : null;
             rows.add(new NativeReRowAdapter.Row(
                     hex(x.from, 8) + " → " + hex(x.to, 8),
                     (label != null ? label + " · " : "") + kind,
-                    kind, x.kind == NativeAnalyzer.Xref.CALL ? 0xFF0284C7 : 0xFF6B7280, true,
+                    kind, x.kind == NativeInspectPort.XREF_CALL ? 0xFF0284C7 : 0xFF6B7280, true,
                     null, hex(x.from, 8) + " " + kind + " " + hex(x.to, 8)));
             if (rows.size() >= MAX_SHOWN_ROWS) break;
         }
@@ -1165,9 +1176,9 @@ public class NativeReActivity extends BaseActivity {
      * thread (symbol/relocation/version parsing included); never call it
      * from the UI thread.
      */
-    private static String buildReportText(Context ctx, ElfAnalysis a, ElfParser e,
-                                          NativeAnalyzer.Result r,
-                                          List<ElfParser.ElfString> strs, FileFacts fcts,
+    private static String buildReportText(Context ctx, NativeInspectPort port, NativeInspectPort.ElfSession a,
+                                          NativeAnalysisResult r,
+                                          List<ElfStringInfo> strs, NativeFileFacts fcts,
                                           File wf, String pth) {
         StringBuilder sb = new StringBuilder(1024);
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
@@ -1178,8 +1189,8 @@ public class NativeReActivity extends BaseActivity {
         sb.append('\n');
         sb.append("Architecture: ").append(a.archName())
                 .append(" (").append(a.abiName()).append(")\n");
-        sb.append("Decoder: ").append(NativeDisassembler.engineName()).append('\n');
-        sb.append("Format: ").append(e.is64 ? "ELF64" : "ELF32").append(" little-endian\n");
+        sb.append("Decoder: ").append(port.decoderEngineName()).append('\n');
+        sb.append("Format: ").append(a.is64() ? "ELF64" : "ELF32").append(" little-endian\n");
         sb.append("Entry point: ").append(a.entryHex()).append('\n');
         sb.append("Build ID: ").append(safeBuildId(a)).append('\n');
         if (fcts != null) {
@@ -1189,8 +1200,8 @@ public class NativeReActivity extends BaseActivity {
             sb.append("Entropy: ").append(fcts.entropyText()).append('\n');
         }
         sb.append('\n');
-        sb.append("Sections: ").append(safeSectionCount(e)).append('\n');
-        sb.append("Segments: ").append(safeSegmentCount(e)).append('\n');
+        sb.append("Sections: ").append(safeSectionCount(a)).append('\n');
+        sb.append("Segments: ").append(safeSegmentCount(a)).append('\n');
         sb.append("Functions: ").append(r.functions.size()).append('\n');
         sb.append("Instructions: ").append(r.instructionCount).append('\n');
         sb.append("Cross references: ").append(r.xrefs.size()).append('\n');
@@ -1224,9 +1235,9 @@ public class NativeReActivity extends BaseActivity {
         sb.append('\n');
         sb.append("JNI symbols:\n");
         try {
-            List<ElfAnalysis.JniSymbol> jni = a.jniSymbols();
+            List<ElfJniSymbolInfo> jni = a.jniSymbols();
             if (jni.isEmpty()) sb.append("  (none)\n");
-            for (ElfAnalysis.JniSymbol s : jni) {
+            for (ElfJniSymbolInfo s : jni) {
                 sb.append("  ").append(hex(s.address, 8)).append("  ").append(s.readable).append('\n');
             }
         } catch (Exception ex) {
@@ -1234,10 +1245,10 @@ public class NativeReActivity extends BaseActivity {
         }
         sb.append('\n');
         sb.append("Largest functions:\n");
-        List<NativeAnalyzer.Function> ranked = new ArrayList<>(r.functions);
+        List<NativeFunctionInfo> ranked = new ArrayList<>(r.functions);
         ranked.sort((x, y) -> Long.compare(y.size, x.size));
         int shown = 0;
-        for (NativeAnalyzer.Function f : ranked) {
+        for (NativeFunctionInfo f : ranked) {
             if (f.rawName != null && f.rawName.startsWith("sub_") && shown > 10) break;
             sb.append("  ").append(hex(f.address, 8)).append("  ")
                     .append(f.size).append(" bytes  ").append(f.displayName).append('\n');
@@ -1254,9 +1265,9 @@ public class NativeReActivity extends BaseActivity {
             toast(getString(R.string.native_re_open_elf_first));
             return;
         }
-        NativeAnalyzer.Function found = result.byAddress.get(address);
+        NativeFunctionInfo found = result.byAddress.get(address);
         if (found == null) {
-            for (NativeAnalyzer.Function candidate : result.functions) {
+            for (NativeFunctionInfo candidate : result.functions) {
                 long end = candidate.address + Math.max(candidate.size, 1);
                 if (address >= candidate.address && address < end) {
                     found = candidate;
@@ -1269,11 +1280,49 @@ public class NativeReActivity extends BaseActivity {
                     "0x" + Long.toHexString(address)));
             return;
         }
-        final NativeAnalyzer.Function function = found;
-        boolean armMachine = elf.machine == 0xB7 || elf.machine == 0x28;
+        final NativeFunctionInfo function = found;
+        final File targetFile = workFile;
+        final NativeInspectPort.ElfSession session = elf;
+        boolean armMachine = elf != null && (elf.machine() == 0xB7 || elf.machine() == 0x28);
         Runnable disassembler = armMachine ? () -> openFunction(function.address) : null;
         Runnable hex = () -> openHexAt(function.address);
-        FunctionDetailDialog.show(this, function, result, workFile, disassembler, hex);
+        // FunctionDetailDialog still takes legacy NativeAnalyzer models; decode the
+        // selected function through the inspection port off the UI thread and adapt
+        // only at this dialog boundary (legacy Result is package-private to construct).
+        AppExecutors.io().execute(() -> {
+            NativeAnalyzer.Function dialogFunction = new NativeAnalyzer.Function(
+                    function.address, function.size, function.rawName, function.displayName,
+                    function.exported, function.jni);
+            dialogFunction.instructionCount = function.instructionCount;
+            try {
+                NativeInspectPort inspectPort = port();
+                ElfProbeInfo probe = inspectPort.probeElf(targetFile);
+                long offset = session != null ? session.vaddrToFileOffset(function.address) : -1L;
+                boolean thumb = !probe.arm64 && (function.address & 1L) != 0;
+                ArmFunction target = new ArmFunction(function.rawName, function.displayName,
+                        function.address, offset, function.size, null,
+                        function.exported, !probe.arm64, thumb, true, false);
+                FunctionCode code = inspectPort.decodeFunction(targetFile, target, probe.arm64);
+                CfgSnapshot cfg = inspectPort.buildCfg(function.address, code.model);
+                for (CfgBlock block : cfg.nodes) {
+                    NativeAnalyzer.BasicBlock legacyBlock =
+                            new NativeAnalyzer.BasicBlock(block.start);
+                    legacyBlock.end = block.end;
+                    for (DisasmLine line : block.instructions) {
+                        legacyBlock.instructions.add(
+                                new DisasmInsn(line.address, line.size, line.text));
+                    }
+                    dialogFunction.blocks.add(legacyBlock);
+                }
+            } catch (Exception ignored) {
+                // Dialog still opens with function metadata if block decoding fails.
+            }
+            AppExecutors.runOnUiIfAlive(this, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                FunctionDetailDialog.show(this, dialogFunction, null, targetFile,
+                        disassembler, hex);
+            });
+        });
     }
 
     private void gotoAddressDialog() {
@@ -1315,17 +1364,7 @@ public class NativeReActivity extends BaseActivity {
             toast(getString(R.string.native_re_open_elf_first));
             return;
         }
-        long offset = -1;
-        try {
-            for (ElfParser.Section s : elf.sections()) {
-                if (vaddr >= s.addr && vaddr < s.addr + s.size && s.size > 0) {
-                    offset = s.offset + (vaddr - s.addr);
-                    break;
-                }
-            }
-        } catch (Exception ignored) {
-            // header-less section table: open at the start
-        }
+        long offset = elf.vaddrToFileOffset(vaddr);
         Intent intent = new Intent(this, HexEditorActivity.class)
                 .putExtra("path", workFile.getAbsolutePath())
                 .putExtra("offset", offset);
@@ -1495,17 +1534,21 @@ public class NativeReActivity extends BaseActivity {
             if (retained != null && retained.cancelToken != null) {
                 retained.cancelToken.cancel();
             }
-            if (analysis != null) {
-                closeQuietly(analysis);
-                analysis = null;
+            if (elf != null) {
+                closeQuietly(elf);
+                elf = null;
             }
-            // The retained ViewModel closes the parser again in onCleared();
-            // closing a RandomAccessFile twice is harmless.
+            // The retained ViewModel closes the session again in onCleared();
+            // ElfSession.close() is idempotent.
         }
         super.onDestroy();
     }
 
     // --------------------------------------------------------------- helpers
+
+    private static NativeInspectPort port() {
+        return ServiceLocator.get().viewerReNativeInspectPort();
+    }
 
     private void setStatus(String text, boolean busy, int percent) {
         status.setText(text);
@@ -1522,10 +1565,10 @@ public class NativeReActivity extends BaseActivity {
     }
 
     private String safeBuildId() {
-        return safeBuildId(analysis);
+        return safeBuildId(elf);
     }
 
-    private static String safeBuildId(ElfAnalysis a) {
+    private static String safeBuildId(NativeInspectPort.ElfSession a) {
         if (a == null) return "—";
         try {
             String id = a.buildId();
@@ -1536,13 +1579,13 @@ public class NativeReActivity extends BaseActivity {
     }
 
     private int safeJniCount() {
-        return safeJniCount(analysis);
+        return safeJniCount(elf);
     }
 
-    private static int safeJniCount(ElfAnalysis a) {
+    private static int safeJniCount(NativeInspectPort.ElfSession a) {
         if (a == null) return 0;
         try {
-            return a.jniSymbols().size();
+            return a.jniCount();
         } catch (Exception e) {
             return 0;
         }
@@ -1552,10 +1595,10 @@ public class NativeReActivity extends BaseActivity {
         return safeSectionCount(elf);
     }
 
-    private static int safeSectionCount(ElfParser e) {
+    private static int safeSectionCount(NativeInspectPort.ElfSession e) {
         if (e == null) return 0;
         try {
-            return e.sections().length;
+            return e.sectionCount();
         } catch (Exception ex) {
             return 0;
         }
@@ -1565,16 +1608,16 @@ public class NativeReActivity extends BaseActivity {
         return safeSegmentCount(elf);
     }
 
-    private static int safeSegmentCount(ElfParser e) {
+    private static int safeSegmentCount(NativeInspectPort.ElfSession e) {
         if (e == null) return 0;
         try {
-            return e.segments().length;
+            return e.segmentCount();
         } catch (Exception ex) {
             return 0;
         }
     }
 
-    private static void closeQuietly(ElfAnalysis a) {
+    private static void closeQuietly(NativeInspectPort.ElfSession a) {
         if (a == null) return;
         try {
             a.close();

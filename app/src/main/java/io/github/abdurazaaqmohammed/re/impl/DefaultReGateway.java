@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
@@ -228,6 +229,14 @@ public final class DefaultReGateway implements ReGateway {
         return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
     }
 
+    @Override
+    public void discardMinimizedSession(Intent intent) {
+        try {
+            ArscTextActivity.discardSession(intent);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     private final NativeReFacade nativeReFacade = new DefaultNativeReFacade();
 
     @Override
@@ -250,4 +259,150 @@ public final class DefaultReGateway implements ReGateway {
             }
         }));
     }
+    @Override
+    public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader() {
+        return new io.github.abdurazaaqmohammed.re.apk.ArscData.ArscDataLoaderImpl();
+    }
+
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort apkExtractInstallAnalysisPort(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.extract.ApkInstallAnalysisBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAbiRules apkOptAbiRules() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.optimize.ApkOptAbiBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort apkOptDeepOptimize(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.optimize.ApkOptDeepOptimizeBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectionInspectPort apkOptProtectionInspect() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.optimize.ApkOptProtectionInspectBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkDeepOptimizeTools apkToolsDeepOptimize(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkDeepOptimizeToolsBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkDexPatchTools apkToolsDexPatch() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkDexPatchToolsBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkFridaTools apkToolsFrida(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkFridaToolsBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools apkToolsIl2Cpp(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkIl2CppToolsBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectTools apkToolsLogInject() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkLogInjectToolsBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools apkToolsNativeLib() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkNativeLibToolsBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkPrivacyTools apkToolsPrivacy() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkPrivacyToolsBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools apkToolsResGuard() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkResGuardToolsBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection apkToolsSecurityInspection() {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkSecurityInspectionBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkSigningTools apkToolsSigning(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.apktools.misc.ApkSigningToolsBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.arsc.ArscComparePort compareArscDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.ArscCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.axml.AxmlComparePort compareAxmlDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.AxmlCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.dex.DexComparePort compareDexDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.DexCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort compareDexExport() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.DexExportBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.elf.ElfComparePort compareElfDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.ElfCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.hex.HexComparePort compareHexDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.HexCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort compareTextDiff(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.TextCompareBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.compare.zip.ZipComparePort compareZipDiff() {
+        return new io.github.abdurazaaqmohammed.re.impl.compare.ZipCompareBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort mcpToolApkSign(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.mcp.McpApkSignBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort mcpToolApkSignature() {
+        return new io.github.abdurazaaqmohammed.re.impl.mcp.McpApkSignatureBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguToolPort mcpToolJiagu(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.mcp.McpJiaguToolBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.viewer.bytecode.BytecodeInspectPort viewerReBytecodePort() {
+        return new io.github.abdurazaaqmohammed.re.impl.viewers.BytecodeInspectBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort viewerReDexBrowsePort(android.content.Context context) {
+        return new io.github.abdurazaaqmohammed.re.impl.viewers.DexBrowseBridge(context);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort viewerReNativeInspectPort() {
+        return new io.github.abdurazaaqmohammed.re.impl.viewers.NativeInspectBridge();
+    }
+
 }

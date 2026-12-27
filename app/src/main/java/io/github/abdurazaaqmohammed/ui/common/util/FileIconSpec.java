@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.icon.FileIconModernArt;
@@ -301,7 +301,7 @@ public record FileIconSpec(int glyph, int background, int foreground, int label)
     public Drawable drawable(Context context, @Nullable String extWithDot) {
         Bitmap pack = packBitmap(context, iconKey());
         if (pack != null) return new BitmapDrawable(context.getResources(), pack);
-        if (this != FOLDER && UiPrefs.ICON_STYLE_MODERN.equals(UiPrefs.fileIconStyle(context))) {
+        if (this != FOLDER && "modern".equals(ServiceLocator.get().fileIconStyle())) {
             return FileIconModernArt.drawableForExtension(context, this, extWithDot);
         }
         return FileIconArt.drawable(context, this);

@@ -118,10 +118,11 @@ public class DexBrowserDialogsInstrumentedTest {
 
     @Test public void missingClassDetailShowsErrorDialog() throws Exception {
         Method showDetail = DexBrowserActivity.class.getDeclaredMethod(
-                "showDetail", DexAnalyzer.ClassInfo.class);
+                "showDetail", io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo.class);
         showDetail.setAccessible(true);
-        DexAnalyzer.ClassInfo missing =
-                new DexAnalyzer.ClassInfo("Lcom/probe/Missing;", "classes.dex", 0, 0, null);
+        io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo missing =
+                new io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo(
+                        "Lcom/probe/Missing;", "classes.dex", 0, 0, null, null);
         instrumentation.runOnMainSync(() -> {
             try {
                 showDetail.invoke(host, missing);
@@ -140,10 +141,11 @@ public class DexBrowserDialogsInstrumentedTest {
 
     @Test public void realClassDetailShowsViewer() throws Exception {
         Method showDetail = DexBrowserActivity.class.getDeclaredMethod(
-                "showDetail", DexAnalyzer.ClassInfo.class);
+                "showDetail", io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo.class);
         showDetail.setAccessible(true);
-        DexAnalyzer.ClassInfo real =
-                new DexAnalyzer.ClassInfo(REAL_TYPE, "classes.dex", 0, 0, null);
+        io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo real =
+                new io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort.ClassInfo(
+                        REAL_TYPE, "classes.dex", 0, 0, null, null);
         instrumentation.runOnMainSync(() -> {
             try {
                 showDetail.invoke(host, real);
