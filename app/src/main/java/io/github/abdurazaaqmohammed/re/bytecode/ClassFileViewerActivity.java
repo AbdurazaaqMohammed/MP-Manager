@@ -14,9 +14,8 @@ import com.google.android.material.appbar.MaterialToolbar;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.jasm.ClassArchiveEditSession;
-import io.github.abdurazaaqmohammed.re.jasm.ClassFileInfo;
-import io.github.abdurazaaqmohammed.re.jasm.ClassFileParser;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.bytecode.BytecodeInspectPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -54,7 +53,7 @@ public class ClassFileViewerActivity extends BaseActivity {
     private String displayText = "";
     private String filePath;
     private String fileLabel;
-    private ClassArchiveEditSession session;
+    private BytecodeInspectPort.ArchiveSession session;
     private long loadedModified = -1L;
     private long loadedLength = -1L;
 
@@ -93,7 +92,7 @@ public class ClassFileViewerActivity extends BaseActivity {
         if (label == null || label.isEmpty()) {
             label = path == null ? getString(R.string.class_viewer) : new File(path).getName();
         }
-        session = new ClassArchiveEditSession(
+        session = ServiceLocator.get().viewerReBytecodePort().openArchiveSession(
                 intent == null ? null : intent.getStringExtra(EXTRA_ZIP_FILE),
                 intent == null ? null : intent.getStringExtra(EXTRA_ZIP_ENTRY));
         if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_MODIFIED, false)) {
@@ -161,7 +160,7 @@ public class ClassFileViewerActivity extends BaseActivity {
 
     /** Editors save the staged copy; the viewer forwards the archive halves. */
     private void attachArchiveContext(Intent intent) {
-        if (session == null || !session.hasArchiveContext()) return;
+        if (session == null || !session.hasArchive()) return;
         intent.putExtra(EXTRA_ZIP_FILE, session.zipPath());
         intent.putExtra(EXTRA_ZIP_ENTRY, session.entryPath());
     }
@@ -222,7 +221,8 @@ public class ClassFileViewerActivity extends BaseActivity {
             long len = target.length();
             String text;
             try {
-                ClassFileInfo info = ClassFileParser.parse(target);
+                BytecodeInspectPort.ClassSummary info =
+                        ServiceLocator.get().viewerReBytecodePort().parseClass(target);
                 text = info.toDisplayText();
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
