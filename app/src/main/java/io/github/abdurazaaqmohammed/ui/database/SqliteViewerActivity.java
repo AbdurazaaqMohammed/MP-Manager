@@ -1590,7 +1590,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     int selected = selectedMode[0];
                     final Object value;
                     try {
-                        value = CellValueRules.parseSqliteCell(column.typeLabel(),
+                        value = ServiceLocator.get().cellValueRules().parseSqliteCell(column.typeLabel(),
                                 field.input.getText().toString(), selected);
                     } catch (IllegalArgumentException e) {
                         field.layout.setError(getString(selected == CellValueRules.MODE_INTEGER
@@ -2248,12 +2248,12 @@ public class SqliteViewerActivity extends BaseActivity {
                         String text = formField.field.input.getText().toString();
                         if (key == null) {
                             if (!text.isEmpty()) {
-                                values.put(name, CellValueRules.autoValue(
+                                values.put(name, ServiceLocator.get().cellValueRules().autoValue(
                                         formField.column.typeLabel(), text));
                             }
                         } else {
                             if (old != null && !old.isNull() && text.equals(old.text)) continue;
-                            values.put(name, CellValueRules.autoValue(
+                            values.put(name, ServiceLocator.get().cellValueRules().autoValue(
                                     formField.column.typeLabel(), text));
                         }
                     }
@@ -2597,11 +2597,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private String rowAsInsert(List<String> names, Cell[] cells) {
         StringBuilder out = new StringBuilder("INSERT INTO ")
-                .append(CellValueRules.quoteIdentifier(table == null ? "table" : table.name))
+                .append(ServiceLocator.get().cellValueRules().quoteIdentifier(table == null ? "table" : table.name))
                 .append(" (");
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) out.append(", ");
-            out.append(CellValueRules.quoteIdentifier(names.get(i)));
+            out.append(ServiceLocator.get().cellValueRules().quoteIdentifier(names.get(i)));
         }
         out.append(") VALUES (");
         for (int i = 0; i < cells.length; i++) {
@@ -2612,7 +2612,7 @@ public class SqliteViewerActivity extends BaseActivity {
             } else if (cell.numeric) {
                 out.append(cell.text);
             } else {
-                out.append(CellValueRules.quoteStringLiteral(cell.text));
+                out.append(ServiceLocator.get().cellValueRules().quoteStringLiteral(cell.text));
             }
         }
         return out.append(");").toString();

@@ -15,6 +15,8 @@ import java.util.Arrays;
  * synthetic ARGB matrices (3x3, 5x5 and edge-case grids). No Android runtime.
  */
 public class NinePatchRulesTest {
+    private static final io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRules svc_ninePatchRules = new io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRulesImpl();
+
 
     private static final int BLACK = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;
@@ -22,12 +24,12 @@ public class NinePatchRulesTest {
 
     @Test
     public void blackBorderPixelMatchesOnlyOpaqueBlack() {
-        assertTrue(NinePatchRules.isBlackBorderPixel(BLACK));
-        assertFalse(NinePatchRules.isBlackBorderPixel(TRANSPARENT));
-        assertFalse(NinePatchRules.isBlackBorderPixel(WHITE));
-        assertFalse(NinePatchRules.isBlackBorderPixel(0xFFFF0000));
-        assertFalse(NinePatchRules.isBlackBorderPixel(0x80000000));
-        assertFalse(NinePatchRules.isBlackBorderPixel(0xFF010101));
+        assertTrue(svc_ninePatchRules.isBlackBorderPixel(BLACK));
+        assertFalse(svc_ninePatchRules.isBlackBorderPixel(TRANSPARENT));
+        assertFalse(svc_ninePatchRules.isBlackBorderPixel(WHITE));
+        assertFalse(svc_ninePatchRules.isBlackBorderPixel(0xFFFF0000));
+        assertFalse(svc_ninePatchRules.isBlackBorderPixel(0x80000000));
+        assertFalse(svc_ninePatchRules.isBlackBorderPixel(0xFF010101));
     }
 
     @Test
@@ -36,8 +38,8 @@ public class NinePatchRulesTest {
         p[1] = BLACK; // top border interior x=1
         p[3] = BLACK; // left border interior y=1
 
-        assertArrayEquals(new int[]{0, 1}, NinePatchRules.stretchDivs(p, 3, 3, true));
-        assertArrayEquals(new int[]{0, 1}, NinePatchRules.stretchDivs(p, 3, 3, false));
+        assertArrayEquals(new int[]{0, 1}, svc_ninePatchRules.stretchDivs(p, 3, 3, true));
+        assertArrayEquals(new int[]{0, 1}, svc_ninePatchRules.stretchDivs(p, 3, 3, false));
     }
 
     @Test
@@ -47,8 +49,8 @@ public class NinePatchRulesTest {
         p[3] = BLACK; // top x=3 -> interior [2, 3)
         p[2 * 5] = BLACK; // left y=2 -> interior [1, 2)
 
-        assertArrayEquals(new int[]{0, 1, 2, 3}, NinePatchRules.stretchDivs(p, 5, 5, true));
-        assertArrayEquals(new int[]{1, 2}, NinePatchRules.stretchDivs(p, 5, 5, false));
+        assertArrayEquals(new int[]{0, 1, 2, 3}, svc_ninePatchRules.stretchDivs(p, 5, 5, true));
+        assertArrayEquals(new int[]{1, 2}, svc_ninePatchRules.stretchDivs(p, 5, 5, false));
     }
 
     @Test
@@ -61,12 +63,12 @@ public class NinePatchRulesTest {
         p[1] = 0xFFFF0000;     // red is not a black border pixel
         p[2 * 5 + 2] = BLACK;  // interior pixel is not a border pixel
 
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(p, 5, 5, true));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(p, 5, 5, false));
-        assertArrayEquals(new int[4], NinePatchRules.inferPadding(p, 5, 5));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(p, 5, 5, true));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(p, 5, 5, false));
+        assertArrayEquals(new int[4], svc_ninePatchRules.inferPadding(p, 5, 5));
 
         for (int x = 1; x <= 3; x++) p[x] = BLACK;
-        assertArrayEquals(new int[]{0, 3}, NinePatchRules.stretchDivs(p, 5, 5, true));
+        assertArrayEquals(new int[]{0, 3}, svc_ninePatchRules.stretchDivs(p, 5, 5, true));
     }
 
     @Test
@@ -76,11 +78,11 @@ public class NinePatchRulesTest {
         p[1 * 5 + 4] = BLACK;  // right border y=1..2 -> top=0, bottom=1
         p[2 * 5 + 4] = BLACK;
 
-        int[] padding = NinePatchRules.inferPadding(p, 5, 5);
+        int[] padding = svc_ninePatchRules.inferPadding(p, 5, 5);
         assertArrayEquals(new int[]{1, 1, 0, 1}, padding);
 
         // Interior bitmap is 3x3; content box covers interior x=1, y=0..1.
-        assertArrayEquals(new int[]{1, 0, 2, 2}, NinePatchRules.contentBox(padding, 3, 3));
+        assertArrayEquals(new int[]{1, 0, 2, 2}, svc_ninePatchRules.contentBox(padding, 3, 3));
     }
 
     @Test
@@ -91,59 +93,59 @@ public class NinePatchRulesTest {
         p[2 * 5] = BLACK;      // left y=2,3 -> yDivs [1, 3]
         p[3 * 5] = BLACK;
 
-        assertArrayEquals(new int[]{0, 1, 1, 0}, NinePatchRules.inferPadding(p, 5, 5));
+        assertArrayEquals(new int[]{0, 1, 1, 0}, svc_ninePatchRules.inferPadding(p, 5, 5));
     }
 
     @Test
     public void pairedDivsDeduplicatesSortsAndRejectsOddCounts() {
-        assertArrayEquals(new int[]{1, 2, 5}, NinePatchRules.dedupeSorted(new int[]{1, 1, 2, 2, 2, 5}));
-        assertArrayEquals(new int[0], NinePatchRules.dedupeSorted(null));
+        assertArrayEquals(new int[]{1, 2, 5}, svc_ninePatchRules.dedupeSorted(new int[]{1, 1, 2, 2, 2, 5}));
+        assertArrayEquals(new int[0], svc_ninePatchRules.dedupeSorted(null));
 
-        int[][] ok = NinePatchRules.pairedDivs(new int[]{10, 4, 10}, new int[]{9, 3});
+        int[][] ok = svc_ninePatchRules.pairedDivs(new int[]{10, 4, 10}, new int[]{9, 3});
         assertNotNull(ok);
         assertArrayEquals(new int[]{4, 10}, ok[0]);
         assertArrayEquals(new int[]{3, 9}, ok[1]);
 
-        int[][] collapsedEven = NinePatchRules.pairedDivs(new int[]{4, 4, 10}, new int[0]);
+        int[][] collapsedEven = svc_ninePatchRules.pairedDivs(new int[]{4, 4, 10}, new int[0]);
         assertNotNull(collapsedEven);
         assertArrayEquals(new int[]{4, 10}, collapsedEven[0]);
 
-        assertNull(NinePatchRules.pairedDivs(new int[]{4, 10, 20}, new int[]{3, 9}));
-        assertNull(NinePatchRules.pairedDivs(new int[]{4, 10}, new int[]{3}));
+        assertNull(svc_ninePatchRules.pairedDivs(new int[]{4, 10, 20}, new int[]{3, 9}));
+        assertNull(svc_ninePatchRules.pairedDivs(new int[]{4, 10}, new int[]{3}));
     }
 
     @Test
     public void contentBoxAndPaddingValidationBounds() {
         assertArrayEquals(new int[]{1, 2, 4, 3},
-                NinePatchRules.contentBox(new int[]{1, 1, 2, 2}, 5, 5));
-        assertNull(NinePatchRules.contentBox(new int[]{3, 2, 0, 0}, 5, 5));
-        assertNull(NinePatchRules.contentBox(new int[]{-1, 0, 0, 0}, 5, 5));
-        assertNull(NinePatchRules.contentBox(new int[]{0, 0, -2, 0}, 5, 5));
-        assertNull(NinePatchRules.contentBox(new int[]{0, Integer.MIN_VALUE, 0, 0}, 5, 5));
-        assertNull(NinePatchRules.contentBox(null, 5, 5));
-        assertNull(NinePatchRules.contentBox(new int[3], 5, 5));
+                svc_ninePatchRules.contentBox(new int[]{1, 1, 2, 2}, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(new int[]{3, 2, 0, 0}, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(new int[]{-1, 0, 0, 0}, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(new int[]{0, 0, -2, 0}, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(new int[]{0, Integer.MIN_VALUE, 0, 0}, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(null, 5, 5));
+        assertNull(svc_ninePatchRules.contentBox(new int[3], 5, 5));
 
-        assertTrue(NinePatchRules.isPaddingValid(0, 0, 0, 0, 5, 5));
-        assertTrue(NinePatchRules.isPaddingValid(1, 1, 1, 1, 5, 5));
-        assertFalse(NinePatchRules.isPaddingValid(2, 3, 0, 0, 5, 5));
-        assertFalse(NinePatchRules.isPaddingValid(0, 0, 3, 2, 5, 5));
-        assertFalse(NinePatchRules.isPaddingValid(-1, 0, 0, 0, 5, 5));
-        assertFalse(NinePatchRules.isPaddingValid(Integer.MAX_VALUE, Integer.MAX_VALUE, 0, 0, 5, 5));
+        assertTrue(svc_ninePatchRules.isPaddingValid(0, 0, 0, 0, 5, 5));
+        assertTrue(svc_ninePatchRules.isPaddingValid(1, 1, 1, 1, 5, 5));
+        assertFalse(svc_ninePatchRules.isPaddingValid(2, 3, 0, 0, 5, 5));
+        assertFalse(svc_ninePatchRules.isPaddingValid(0, 0, 3, 2, 5, 5));
+        assertFalse(svc_ninePatchRules.isPaddingValid(-1, 0, 0, 0, 5, 5));
+        assertFalse(svc_ninePatchRules.isPaddingValid(Integer.MAX_VALUE, Integer.MAX_VALUE, 0, 0, 5, 5));
     }
 
     @Test
     public void invalidDimensionsAndShortBuffersAreProtected() {
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(null, 5, 5, true));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(new int[10], 2, 5, true));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(new int[10], 5, 2, false));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(new int[10], 5, 5, true));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(new int[10], -5, 5, true));
-        assertArrayEquals(new int[0], NinePatchRules.stretchDivs(
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(null, 5, 5, true));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(new int[10], 2, 5, true));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(new int[10], 5, 2, false));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(new int[10], 5, 5, true));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(new int[10], -5, 5, true));
+        assertArrayEquals(new int[0], svc_ninePatchRules.stretchDivs(
                 new int[10], Integer.MAX_VALUE, Integer.MAX_VALUE, true));
 
-        assertArrayEquals(new int[4], NinePatchRules.inferPadding(null, 5, 5));
-        assertArrayEquals(new int[4], NinePatchRules.inferPadding(new int[8], 3, 3));
-        assertArrayEquals(new int[4], NinePatchRules.inferPadding(new int[4], 2, 2));
+        assertArrayEquals(new int[4], svc_ninePatchRules.inferPadding(null, 5, 5));
+        assertArrayEquals(new int[4], svc_ninePatchRules.inferPadding(new int[8], 3, 3));
+        assertArrayEquals(new int[4], svc_ninePatchRules.inferPadding(new int[4], 2, 2));
     }
 
     private static int[] grid(int width, int height, int fill) {

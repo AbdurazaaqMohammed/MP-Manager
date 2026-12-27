@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.organizer;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
@@ -110,13 +111,13 @@ public final class OrganizerBatchDialog {
         }
         OrganizerRule rule = rules.get(index);
         String action = rule.action == null ? null : rule.action.name();
-        if (!OrganizerRuleValidator.isSourceDirValid(rule.sourceDir)) {
+        if (!ServiceLocator.get().organizerRuleValidator().isSourceDirValid(rule.sourceDir)) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_source));
             runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);
             return;
         }
-        if (!OrganizerRuleValidator.isTargetDirValid(action, rule.targetDir)) {
+        if (!ServiceLocator.get().organizerRuleValidator().isTargetDirValid(action, rule.targetDir)) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_target));
             runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);

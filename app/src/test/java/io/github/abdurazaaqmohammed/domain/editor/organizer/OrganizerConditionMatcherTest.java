@@ -13,121 +13,123 @@ import io.github.abdurazaaqmohammed.feature.organizer.OrganizerRule;
 
 /** Plain JUnit4 tests for {@link OrganizerConditionMatcher}. */
 public class OrganizerConditionMatcherTest {
+    private static final io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher svc_organizerConditionMatcher = new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcherImpl();
+
 
     @Test
     public void validWildcardPatternsAreAccepted() {
-        assertTrue(OrganizerConditionMatcher.isValidPattern(null));
-        assertTrue(OrganizerConditionMatcher.isValidPattern(""));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("   "));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("*.apk,*.zip"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("*.jpg *.png"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("IMG*"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("report?.txt"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("*"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern("apk"));
-        assertTrue(OrganizerConditionMatcher.isValidPattern(".tar.gz"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern(null));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern(""));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("   "));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("*.apk,*.zip"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("*.jpg *.png"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("IMG*"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("report?.txt"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("*"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern("apk"));
+        assertTrue(svc_organizerConditionMatcher.isValidPattern(".tar.gz"));
     }
 
     @Test
     public void illegalWildcardPatternsAreRejected() {
-        assertFalse(OrganizerConditionMatcher.isValidPattern("dir/*.apk"));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("foo\\bar*"));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("*.jpg, sub/*.png"));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("*."));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("."));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("*.jpg,."));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("a\u0000b"));
-        assertFalse(OrganizerConditionMatcher.isValidPattern("a\u0007b*"));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("dir/*.apk"));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("foo\\bar*"));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("*.jpg, sub/*.png"));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("*."));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("."));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("*.jpg,."));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("a\u0000b"));
+        assertFalse(svc_organizerConditionMatcher.isValidPattern("a\u0007b*"));
     }
 
     @Test
     public void patternMatchingHandlesCaseAndExtensionForms() {
-        assertTrue(OrganizerConditionMatcher.matchesPattern("*.APK", "app.apk"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern("*.apk", "APP.APK"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern("apk", "app.apk"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern(".apk", "app.apk"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("apk", "app.apk.zip"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("*.apk", "apk"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("*.apk", "noext"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("*.APK", "app.apk"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("*.apk", "APP.APK"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("apk", "app.apk"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern(".apk", "app.apk"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("apk", "app.apk.zip"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("*.apk", "apk"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("*.apk", "noext"));
 
-        assertTrue(OrganizerConditionMatcher.matchesPattern(".jpg *.png", "shot.PNG"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern("*.jpg, *.png ,GIF", "anim.GIF"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("*.jpg, *.png", "clip.mp4"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern(".jpg *.png", "shot.PNG"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("*.jpg, *.png ,GIF", "anim.GIF"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("*.jpg, *.png", "clip.mp4"));
 
-        assertTrue(OrganizerConditionMatcher.matchesPattern("IMG*", "img_2024.jpg"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("IMG*", "photo.jpg"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern("report?.txt", "REPORT1.txt"));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("report?.txt", "report12.txt"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("IMG*", "img_2024.jpg"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("IMG*", "photo.jpg"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern("report?.txt", "REPORT1.txt"));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("report?.txt", "report12.txt"));
 
         // Empty filter matches everything, even null file names; non-empty does not.
-        assertTrue(OrganizerConditionMatcher.matchesPattern(null, "anything.bin"));
-        assertTrue(OrganizerConditionMatcher.matchesPattern(" , ", null));
-        assertFalse(OrganizerConditionMatcher.matchesPattern("*.apk", null));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern(null, "anything.bin"));
+        assertTrue(svc_organizerConditionMatcher.matchesPattern(" , ", null));
+        assertFalse(svc_organizerConditionMatcher.matchesPattern("*.apk", null));
     }
 
     @Test
     public void globMatchingBoundaries() {
-        assertTrue(OrganizerConditionMatcher.globMatch("*", ""));
-        assertTrue(OrganizerConditionMatcher.globMatch("**a*", "xxa"));
-        assertFalse(OrganizerConditionMatcher.globMatch("?", ""));
-        assertTrue(OrganizerConditionMatcher.globMatch("?", "x"));
-        assertFalse(OrganizerConditionMatcher.globMatch("?", "xy"));
-        assertTrue(OrganizerConditionMatcher.globMatch("a*b?c", "a123bXc"));
-        assertFalse(OrganizerConditionMatcher.globMatch("a*b?c", "a123bc"));
-        assertFalse(OrganizerConditionMatcher.globMatch("*", null));
-        assertTrue(OrganizerConditionMatcher.globMatch("", ""));
-        assertFalse(OrganizerConditionMatcher.globMatch(null, "a"));
-        assertFalse(OrganizerConditionMatcher.globMatch("a*", null));
+        assertTrue(svc_organizerConditionMatcher.globMatch("*", ""));
+        assertTrue(svc_organizerConditionMatcher.globMatch("**a*", "xxa"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("?", ""));
+        assertTrue(svc_organizerConditionMatcher.globMatch("?", "x"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("?", "xy"));
+        assertTrue(svc_organizerConditionMatcher.globMatch("a*b?c", "a123bXc"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("a*b?c", "a123bc"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("*", null));
+        assertTrue(svc_organizerConditionMatcher.globMatch("", ""));
+        assertFalse(svc_organizerConditionMatcher.globMatch(null, "a"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("a*", null));
 
-        assertTrue(OrganizerConditionMatcher.matchesGlob("IMG_??.JPG", "img_01.jpg"));
-        assertFalse(OrganizerConditionMatcher.matchesGlob("IMG_??.JPG", "img_1.jpg"));
-        assertTrue(OrganizerConditionMatcher.globMatch("*.*", "a.txt"));
-        assertFalse(OrganizerConditionMatcher.globMatch("*.*", "noext"));
+        assertTrue(svc_organizerConditionMatcher.matchesGlob("IMG_??.JPG", "img_01.jpg"));
+        assertFalse(svc_organizerConditionMatcher.matchesGlob("IMG_??.JPG", "img_1.jpg"));
+        assertTrue(svc_organizerConditionMatcher.globMatch("*.*", "a.txt"));
+        assertFalse(svc_organizerConditionMatcher.globMatch("*.*", "noext"));
     }
 
     @Test
     public void keywordAndExcludeMatchingSemantics() {
         // Include keywords: AND, case-insensitive.
-        assertTrue(OrganizerConditionMatcher.matchesKeywords("invoice 2024", "Invoice_2024.pdf"));
-        assertFalse(OrganizerConditionMatcher.matchesKeywords("invoice 2024", "invoice_2025.pdf"));
-        assertTrue(OrganizerConditionMatcher.matchesKeywords("a, b", "B-A.txt"));
-        assertTrue(OrganizerConditionMatcher.matchesKeywords(null, null));
-        assertTrue(OrganizerConditionMatcher.matchesKeywords("  ", "anything"));
-        assertFalse(OrganizerConditionMatcher.matchesKeywords("a", null));
+        assertTrue(svc_organizerConditionMatcher.matchesKeywords("invoice 2024", "Invoice_2024.pdf"));
+        assertFalse(svc_organizerConditionMatcher.matchesKeywords("invoice 2024", "invoice_2025.pdf"));
+        assertTrue(svc_organizerConditionMatcher.matchesKeywords("a, b", "B-A.txt"));
+        assertTrue(svc_organizerConditionMatcher.matchesKeywords(null, null));
+        assertTrue(svc_organizerConditionMatcher.matchesKeywords("  ", "anything"));
+        assertFalse(svc_organizerConditionMatcher.matchesKeywords("a", null));
 
         // Exclude keywords: OR, case-insensitive, never matches null file name.
-        assertTrue(OrganizerConditionMatcher.matchesExcludeKeywords("thumb,temp", "IMG_TEMP.jpg"));
-        assertFalse(OrganizerConditionMatcher.matchesExcludeKeywords("thumb,temp", "IMG_2024.jpg"));
-        assertFalse(OrganizerConditionMatcher.matchesExcludeKeywords("", "anything.pdf"));
-        assertFalse(OrganizerConditionMatcher.matchesExcludeKeywords("thumb", null));
+        assertTrue(svc_organizerConditionMatcher.matchesExcludeKeywords("thumb,temp", "IMG_TEMP.jpg"));
+        assertFalse(svc_organizerConditionMatcher.matchesExcludeKeywords("thumb,temp", "IMG_2024.jpg"));
+        assertFalse(svc_organizerConditionMatcher.matchesExcludeKeywords("", "anything.pdf"));
+        assertFalse(svc_organizerConditionMatcher.matchesExcludeKeywords("thumb", null));
     }
 
     @Test
     public void tokensSplitOnCommasAndWhitespace() {
         assertEquals(Arrays.asList("*.jpg", "*.png", "gif"),
-                OrganizerConditionMatcher.tokens(" *.JPG, \t *.PNG\nGIF "));
-        assertEquals(Collections.emptyList(), OrganizerConditionMatcher.tokens(null));
-        assertEquals(Collections.emptyList(), OrganizerConditionMatcher.tokens(" , \n "));
+                svc_organizerConditionMatcher.tokens(" *.JPG, \t *.PNG\nGIF "));
+        assertEquals(Collections.emptyList(), svc_organizerConditionMatcher.tokens(null));
+        assertEquals(Collections.emptyList(), svc_organizerConditionMatcher.tokens(" , \n "));
     }
 
     @Test
     public void categoryForPatternLookup() {
         String[] names = {"ALL", "IMAGE", "APK"};
         String[] patterns = {"", "*.jpg,*.png", "*.apk,*.xapk"};
-        assertEquals("IMAGE", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("IMAGE", svc_organizerConditionMatcher.categoryForPattern(
                 "*.jpg,*.png", names, patterns, "ALL"));
-        assertEquals("APK", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("APK", svc_organizerConditionMatcher.categoryForPattern(
                 "*.apk,*.xapk", names, patterns, "ALL"));
-        assertEquals("ALL", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("ALL", svc_organizerConditionMatcher.categoryForPattern(
                 "", names, patterns, "ALL"));
-        assertEquals("ALL", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("ALL", svc_organizerConditionMatcher.categoryForPattern(
                 null, names, patterns, "ALL"));
-        assertEquals("ALL", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("ALL", svc_organizerConditionMatcher.categoryForPattern(
                 "*.custom", names, patterns, "ALL"));
         // Length mismatch never indexes out of bounds.
-        assertEquals("ALL", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("ALL", svc_organizerConditionMatcher.categoryForPattern(
                 "*.apk,*.xapk", names, new String[]{""}, "ALL"));
-        assertEquals("ALL", OrganizerConditionMatcher.categoryForPattern(
+        assertEquals("ALL", svc_organizerConditionMatcher.categoryForPattern(
                 "*.jpg", null, patterns, "ALL"));
     }
 
@@ -150,11 +152,11 @@ public class OrganizerConditionMatcherTest {
                     for (String f : files) {
                         String label = "p=" + p + " k=" + k + " e=" + e + " f=" + f;
                         assertEquals(label, rule.matchesPattern(f),
-                                OrganizerConditionMatcher.matchesPattern(p, f));
+                                svc_organizerConditionMatcher.matchesPattern(p, f));
                         assertEquals(label, rule.matchesKeyword(f),
-                                OrganizerConditionMatcher.matchesKeywords(k, f));
+                                svc_organizerConditionMatcher.matchesKeywords(k, f));
                         assertEquals(label, rule.matchesExcludeKeyword(f),
-                                OrganizerConditionMatcher.matchesExcludeKeywords(e, f));
+                                svc_organizerConditionMatcher.matchesExcludeKeywords(e, f));
                     }
                 }
             }

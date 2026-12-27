@@ -26,12 +26,15 @@ import io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules;
  * annotations.
  *
  * <p>Only scalar elements are writable: byte, boolean, char, short, int, long,
- * float, double, String and class literals ({@link Type}). Array, enum and
+ * float, double, String and class literals ({
+@link Type}). Array, enum and
  * nested-annotation values stay read-only because their text form would need a
  * whole annotation grammar. Saves keep the same one-time {@code .bak} and
  * atomic replace as the method and access-flag editors.</p>
  */
 public final class ClassAnnotationEditor {
+    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules ANNOTATION_VALUE_RULES = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
+
 
     /** Which row of the class file the annotation belongs to. */
     public enum Target { CLASS, FIELD, METHOD }
@@ -121,7 +124,7 @@ public final class ClassAnnotationEditor {
             for (int i = 0; i + 1 < node.values.size(); i += 2) {
                 String name = String.valueOf(node.values.get(i));
                 Object value = node.values.get(i + 1);
-                boolean editable = AnnotationValueRules.isScalar(value) && !duplicate;
+                boolean editable = ANNOTATION_VALUE_RULES.isScalar(value) && !duplicate;
                 out.add(new Entry(target, memberName, memberDesc, node.desc, visible, false,
                         name, value, name + " = " + valueText(value), editable,
                         editable ? null : duplicate ? "duplicate annotation descriptor"
@@ -131,7 +134,7 @@ public final class ClassAnnotationEditor {
     }
 
     public static String valueText(Object value) {
-        return AnnotationValueRules.valueText(value);
+        return ANNOTATION_VALUE_RULES.valueText(value);
     }
 
     /**
@@ -224,7 +227,7 @@ public final class ClassAnnotationEditor {
     }
 
     static Object parseValue(Object current, String text) throws IOException {
-        return AnnotationValueRules.parseValue(current, text);
+        return ANNOTATION_VALUE_RULES.parseValue(current, text);
     }
 
     private static boolean matches(Entry entry, String desc, boolean visible) {

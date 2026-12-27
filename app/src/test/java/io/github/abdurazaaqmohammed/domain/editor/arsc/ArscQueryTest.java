@@ -5,23 +5,25 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class ArscQueryTest {
+    private static final io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParser svc_arscQueryParser = new io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParserImpl();
+
 
     @Test
     public void atReferenceHexIdParsesIdAndHex() {
-        ArscQuery q = ArscQuery.parse("@0x7f010001");
+        ArscQuery q = svc_arscQueryParser.parse("@0x7f010001");
         assertEquals(ArscQuery.Mode.REFERENCE_ID, q.mode);
         assertEquals(0x7f010001, q.id);
         assertEquals("7f010001", q.hex);
         assertEquals("0x7f010001", q.ref);
 
-        q = ArscQuery.parse("@0XFFFFFFFF");
+        q = svc_arscQueryParser.parse("@0XFFFFFFFF");
         assertEquals(ArscQuery.Mode.REFERENCE_ID, q.mode);
         assertEquals(-1, q.id);
         assertEquals("FFFFFFFF", q.hex);
 
-        q = ArscQuery.parse("deadBeef");
+        q = svc_arscQueryParser.parse("deadBeef");
         assertEquals(ArscQuery.Mode.NUMBER, q.mode);
-        q = ArscQuery.parse("@deadBeef");
+        q = svc_arscQueryParser.parse("@deadBeef");
         assertEquals(ArscQuery.Mode.REFERENCE_ID, q.mode);
         assertEquals(0xdeadbeef, q.id);
         assertEquals("deadBeef", q.hex);
@@ -29,23 +31,23 @@ public class ArscQueryTest {
 
     @Test
     public void referenceNameParsesNormalizedTypeAndName() {
-        ArscQuery q = ArscQuery.parse("@string/app_name");
+        ArscQuery q = svc_arscQueryParser.parse("@string/app_name");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("string", q.type);
         assertEquals("app_name", q.name);
         assertEquals("string/app_name", q.ref);
 
-        q = ArscQuery.parse("?attr/foo");
+        q = svc_arscQueryParser.parse("?attr/foo");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("attr", q.type);
         assertEquals("foo", q.name);
 
-        q = ArscQuery.parse("?android:attr/foo");
+        q = svc_arscQueryParser.parse("?android:attr/foo");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("attr", q.type);
         assertEquals("foo", q.name);
 
-        q = ArscQuery.parse("@?layout/main");
+        q = svc_arscQueryParser.parse("@?layout/main");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("layout", q.type);
         assertEquals("main", q.name);
@@ -53,11 +55,11 @@ public class ArscQueryTest {
 
     @Test
     public void questionPrefixUsesHexBranchWhenBodyLooksHex() {
-        ArscQuery q = ArscQuery.parse("?0x10");
+        ArscQuery q = svc_arscQueryParser.parse("?0x10");
         assertEquals(ArscQuery.Mode.REFERENCE_ID, q.mode);
         assertEquals(16, q.id);
 
-        q = ArscQuery.parse("??attr/foo");
+        q = svc_arscQueryParser.parse("??attr/foo");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("attr", q.type);
         assertEquals("foo", q.name);
@@ -65,31 +67,31 @@ public class ArscQueryTest {
 
     @Test
     public void referenceErrorsMatchLegacyBranches() {
-        ArscQuery q = ArscQuery.parse("@0xZZ");
+        ArscQuery q = svc_arscQueryParser.parse("@0xZZ");
         assertEquals(ArscQuery.Mode.BAD_ID, q.mode);
         assertEquals("0xZZ", q.ref);
 
-        q = ArscQuery.parse("@0xffffffffffffffff");
+        q = svc_arscQueryParser.parse("@0xffffffffffffffff");
         assertEquals(ArscQuery.Mode.BAD_ID, q.mode);
         assertEquals("0xffffffffffffffff", q.ref);
 
-        q = ArscQuery.parse("@noslash");
+        q = svc_arscQueryParser.parse("@noslash");
         assertEquals(ArscQuery.Mode.USE_FORMAT, q.mode);
 
-        q = ArscQuery.parse("@/name");
+        q = svc_arscQueryParser.parse("@/name");
         assertEquals(ArscQuery.Mode.USE_FORMAT, q.mode);
 
-        q = ArscQuery.parse("@123456789");
+        q = svc_arscQueryParser.parse("@123456789");
         assertEquals(ArscQuery.Mode.USE_FORMAT, q.mode);
     }
 
     @Test
     public void hashColorKeepsTrimmedTextForColorParser() {
-        ArscQuery q = ArscQuery.parse("  #FF00FF00 \n");
+        ArscQuery q = svc_arscQueryParser.parse("  #FF00FF00 \n");
         assertEquals(ArscQuery.Mode.COLOR, q.mode);
         assertEquals("#FF00FF00", q.text);
 
-        q = ArscQuery.parse("#notacolor");
+        q = svc_arscQueryParser.parse("#notacolor");
         assertEquals(ArscQuery.Mode.COLOR, q.mode);
         assertEquals("#notacolor", q.text);
     }
@@ -113,42 +115,42 @@ public class ArscQueryTest {
 
     @Test
     public void numberErrorsAndBoundaries() {
-        assertEquals(ArscQuery.Mode.NOT_NUMBER, ArscQuery.parse("xyz").mode);
-        assertEquals(ArscQuery.Mode.NOT_NUMBER, ArscQuery.parse("12g").mode);
-        assertEquals(ArscQuery.Mode.NOT_NUMBER, ArscQuery.parse("-").mode);
-        assertEquals(ArscQuery.Mode.NOT_NUMBER, ArscQuery.parse("--1").mode);
-        assertEquals(ArscQuery.Mode.NOT_NUMBER, ArscQuery.parse("_").mode);
+        assertEquals(ArscQuery.Mode.NOT_NUMBER, svc_arscQueryParser.parse("xyz").mode);
+        assertEquals(ArscQuery.Mode.NOT_NUMBER, svc_arscQueryParser.parse("12g").mode);
+        assertEquals(ArscQuery.Mode.NOT_NUMBER, svc_arscQueryParser.parse("-").mode);
+        assertEquals(ArscQuery.Mode.NOT_NUMBER, svc_arscQueryParser.parse("--1").mode);
+        assertEquals(ArscQuery.Mode.NOT_NUMBER, svc_arscQueryParser.parse("_").mode);
 
-        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, ArscQuery.parse("99999999999999999999999").mode);
-        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, ArscQuery.parse("0x").mode);
-        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, ArscQuery.parse("0b").mode);
-        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, ArscQuery.parse("-9223372036854775808").mode);
+        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, svc_arscQueryParser.parse("99999999999999999999999").mode);
+        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, svc_arscQueryParser.parse("0x").mode);
+        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, svc_arscQueryParser.parse("0b").mode);
+        assertEquals(ArscQuery.Mode.OUT_OF_RANGE, svc_arscQueryParser.parse("-9223372036854775808").mode);
 
-        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, ArscQuery.parse("-0xff").mode);
-        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, ArscQuery.parse("-0b1").mode);
-        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, ArscQuery.parse("-010").mode);
+        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, svc_arscQueryParser.parse("-0xff").mode);
+        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, svc_arscQueryParser.parse("-0b1").mode);
+        assertEquals(ArscQuery.Mode.ONLY_DECIMAL_NEGATIVE, svc_arscQueryParser.parse("-010").mode);
     }
 
     @Test
     public void emptyNullAndWhitespaceInputs() {
-        assertEquals(ArscQuery.Mode.EMPTY, ArscQuery.parse(null).mode);
-        assertEquals(ArscQuery.Mode.EMPTY, ArscQuery.parse("").mode);
-        assertEquals(ArscQuery.Mode.EMPTY, ArscQuery.parse("   ").mode);
-        assertEquals(ArscQuery.Mode.EMPTY, ArscQuery.parse("\t\n").mode);
+        assertEquals(ArscQuery.Mode.EMPTY, svc_arscQueryParser.parse(null).mode);
+        assertEquals(ArscQuery.Mode.EMPTY, svc_arscQueryParser.parse("").mode);
+        assertEquals(ArscQuery.Mode.EMPTY, svc_arscQueryParser.parse("   ").mode);
+        assertEquals(ArscQuery.Mode.EMPTY, svc_arscQueryParser.parse("\t\n").mode);
 
-        ArscQuery q = ArscQuery.parse("  ?string/app_name  ");
+        ArscQuery q = svc_arscQueryParser.parse("  ?string/app_name  ");
         assertEquals(ArscQuery.Mode.REFERENCE_NAME, q.mode);
         assertEquals("string", q.type);
         assertEquals("app_name", q.name);
 
-        q = ArscQuery.parse(" 123 ");
+        q = svc_arscQueryParser.parse(" 123 ");
         assertEquals(ArscQuery.Mode.NUMBER, q.mode);
         assertEquals("decimal", q.format);
         assertEquals(123L, q.value);
     }
 
     private static void assertNumber(String input, String format, long value) {
-        ArscQuery q = ArscQuery.parse(input);
+        ArscQuery q = svc_arscQueryParser.parse(input);
         assertEquals(ArscQuery.Mode.NUMBER, q.mode);
         assertEquals(format, q.format);
         assertEquals(value, q.value);

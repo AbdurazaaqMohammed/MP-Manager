@@ -23,7 +23,8 @@ import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
  * touching any other structure.
  *
  * <p>Only flags that do not change the meaning of existing code can be edited:
- * visibility, {@code final}, {@code synthetic} for the class; visibility,
+ * visibility, {
+@code final}, {@code synthetic} for the class; visibility,
  * {@code volatile}, {@code transient}, {@code synthetic} for fields; visibility,
  * {@code final}, {@code synchronized}, {@code bridge}, {@code varargs},
  * {@code strictfp}, {@code synthetic} for methods. {@code static},
@@ -35,6 +36,8 @@ import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
  * byte-level form. Saves are atomic and keep the once-only {@code .bak}.</p>
  */
 public final class ClassAccessEditor {
+    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules ACCESS_FLAG_RULES = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRulesImpl();
+
 
     /** Which row of the class file the flags belong to. */
     public enum Target { CLASS, FIELD, METHOD }
@@ -80,7 +83,7 @@ public final class ClassAccessEditor {
                     true, null));
         }
         for (MethodNode method : node.methods) {
-            boolean hasCode = AccessFlagRules.hasCode(method.access);
+            boolean hasCode = ACCESS_FLAG_RULES.hasCode(method.access);
             out.add(new Entry(Target.METHOD, method.name, method.desc, method.access,
                     prefix(method.access, ClassFileInfo.AccessTarget.METHOD)
                             + ClassFileInfo.methodName(method.name)
@@ -93,7 +96,7 @@ public final class ClassAccessEditor {
 
     /** Flags this target may toggle; all other bits are preserved unchanged. */
     public static int editableMask(Target target) {
-        return AccessFlagRules.editableMask(AccessFlagRules.Target.valueOf(target.name()));
+        return ACCESS_FLAG_RULES.editableMask(AccessFlagRules.Target.valueOf(target.name()));
     }
 
     /**
@@ -101,7 +104,7 @@ public final class ClassAccessEditor {
      * editable mask, and rejects more than one visibility flag.
      */
     public static int merge(Target target, int original, int requested) throws IOException {
-        return AccessFlagRules.merge(
+        return ACCESS_FLAG_RULES.merge(
                 AccessFlagRules.Target.valueOf(target.name()), original, requested);
     }
 
@@ -121,7 +124,7 @@ public final class ClassAccessEditor {
         int current = existingAccess(node, target, name, descriptor);
         if (target == Target.METHOD) {
             MethodNode method = findMethod(node, name, descriptor);
-            if (!AccessFlagRules.hasCode(method.access)) {
+            if (!ACCESS_FLAG_RULES.hasCode(method.access)) {
                 throw new IOException("Abstract and native methods keep their flags.");
             }
         }

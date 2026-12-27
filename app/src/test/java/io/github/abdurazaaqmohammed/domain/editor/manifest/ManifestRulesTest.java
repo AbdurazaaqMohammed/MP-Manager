@@ -8,126 +8,128 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class ManifestRulesTest {
+    private static final io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules svc_manifestRules = new io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRulesImpl();
+
 
     @Test
     public void installLocationIndexMapsNamesNumbersAndCase() {
-        assertEquals(0, ManifestRules.installLocationIndex("auto"));
-        assertEquals(0, ManifestRules.installLocationIndex(" AUTO "));
-        assertEquals(0, ManifestRules.installLocationIndex("autoInstall"));
-        assertEquals(1, ManifestRules.installLocationIndex("internalOnly"));
-        assertEquals(1, ManifestRules.installLocationIndex("INTERNAL"));
-        assertEquals(2, ManifestRules.installLocationIndex("preferExternal"));
-        assertEquals(2, ManifestRules.installLocationIndex("Prefer"));
-        assertEquals(0, ManifestRules.installLocationIndex("0"));
-        assertEquals(2, ManifestRules.installLocationIndex(" 2 "));
-        assertEquals(7, ManifestRules.installLocationIndex("7"));
-        assertEquals(-1, ManifestRules.installLocationIndex("-1"));
-        assertEquals(3, ManifestRules.installLocationIndex("unspecified"));
-        assertEquals(0, ManifestRules.installLocationIndex("autoish2"));
-        assertEquals(3, ManifestRules.installLocationIndex("manual"));
+        assertEquals(0, svc_manifestRules.installLocationIndex("auto"));
+        assertEquals(0, svc_manifestRules.installLocationIndex(" AUTO "));
+        assertEquals(0, svc_manifestRules.installLocationIndex("autoInstall"));
+        assertEquals(1, svc_manifestRules.installLocationIndex("internalOnly"));
+        assertEquals(1, svc_manifestRules.installLocationIndex("INTERNAL"));
+        assertEquals(2, svc_manifestRules.installLocationIndex("preferExternal"));
+        assertEquals(2, svc_manifestRules.installLocationIndex("Prefer"));
+        assertEquals(0, svc_manifestRules.installLocationIndex("0"));
+        assertEquals(2, svc_manifestRules.installLocationIndex(" 2 "));
+        assertEquals(7, svc_manifestRules.installLocationIndex("7"));
+        assertEquals(-1, svc_manifestRules.installLocationIndex("-1"));
+        assertEquals(3, svc_manifestRules.installLocationIndex("unspecified"));
+        assertEquals(0, svc_manifestRules.installLocationIndex("autoish2"));
+        assertEquals(3, svc_manifestRules.installLocationIndex("manual"));
     }
 
     @Test
     public void installLocationIndexHandlesNullAndEmpty() {
-        assertEquals(3, ManifestRules.installLocationIndex(null));
-        assertEquals(3, ManifestRules.installLocationIndex(""));
-        assertEquals(3, ManifestRules.installLocationIndex("   "));
+        assertEquals(3, svc_manifestRules.installLocationIndex(null));
+        assertEquals(3, svc_manifestRules.installLocationIndex(""));
+        assertEquals(3, svc_manifestRules.installLocationIndex("   "));
     }
 
     @Test
     public void escapeXmlAttrEscapesOnlyBareEntitiesAndSpecialChars() {
-        assertEquals("", ManifestRules.escapeXmlAttr(null));
-        assertEquals("", ManifestRules.escapeXmlAttr(""));
-        assertEquals("a &amp; b", ManifestRules.escapeXmlAttr("a & b"));
-        assertEquals("&lt;tag attr=&quot;x&quot;&gt;", ManifestRules.escapeXmlAttr("<tag attr=\"x\">"));
+        assertEquals("", svc_manifestRules.escapeXmlAttr(null));
+        assertEquals("", svc_manifestRules.escapeXmlAttr(""));
+        assertEquals("a &amp; b", svc_manifestRules.escapeXmlAttr("a & b"));
+        assertEquals("&lt;tag attr=&quot;x&quot;&gt;", svc_manifestRules.escapeXmlAttr("<tag attr=\"x\">"));
         String alreadyEscaped = "&amp; &lt; &gt; &quot; &apos; &#123; &#x1Fa;";
-        assertEquals(alreadyEscaped, ManifestRules.escapeXmlAttr(alreadyEscaped));
+        assertEquals(alreadyEscaped, svc_manifestRules.escapeXmlAttr(alreadyEscaped));
     }
 
     @Test
     public void inlineAttrValueReadsExactNameAndHandlesMissingOrNull() {
         String tag = "<uses-permission android:name=\"android.permission.INTERNET\" />";
         assertEquals("android.permission.INTERNET",
-                ManifestRules.inlineAttrValue(tag, "android:name"));
-        assertNull(ManifestRules.inlineAttrValue(null, "android:name"));
-        assertNull(ManifestRules.inlineAttrValue(tag, null));
-        assertNull(ManifestRules.inlineAttrValue(tag, "android:label"));
-        assertNull(ManifestRules.inlineAttrValue("<x android:name=unquoted/>", "android:name"));
+                svc_manifestRules.inlineAttrValue(tag, "android:name"));
+        assertNull(svc_manifestRules.inlineAttrValue(null, "android:name"));
+        assertNull(svc_manifestRules.inlineAttrValue(tag, null));
+        assertNull(svc_manifestRules.inlineAttrValue(tag, "android:label"));
+        assertNull(svc_manifestRules.inlineAttrValue("<x android:name=unquoted/>", "android:name"));
 
         String similar = "<x android:nameExtra=\"first\" android:name=\"second\">";
-        assertEquals("second", ManifestRules.inlineAttrValue(similar, "android:name"));
-        assertEquals("first", ManifestRules.inlineAttrValue(similar, "android:nameExtra"));
+        assertEquals("second", svc_manifestRules.inlineAttrValue(similar, "android:name"));
+        assertEquals("first", svc_manifestRules.inlineAttrValue(similar, "android:nameExtra"));
 
         String cased = "<x Android:Name=\"upper\" android:name=\"lower\">";
-        assertEquals("upper", ManifestRules.inlineAttrValue(cased, "Android:Name"));
-        assertEquals("lower", ManifestRules.inlineAttrValue(cased, "android:name"));
+        assertEquals("upper", svc_manifestRules.inlineAttrValue(cased, "Android:Name"));
+        assertEquals("lower", svc_manifestRules.inlineAttrValue(cased, "android:name"));
     }
 
     @Test
     public void withInlineAttrInsertsIntoTagForms() {
         assertEquals("<uses-sdk android:minSdkVersion=\"21\"/>",
-                ManifestRules.withInlineAttr("<uses-sdk/>", "android:minSdkVersion", "21"));
+                svc_manifestRules.withInlineAttr("<uses-sdk/>", "android:minSdkVersion", "21"));
         assertEquals("<application android:label=\"Demo\">",
-                ManifestRules.withInlineAttr("<application>", "android:label", "Demo"));
+                svc_manifestRules.withInlineAttr("<application>", "android:label", "Demo"));
         assertEquals("<application android:label=\"Demo\"",
-                ManifestRules.withInlineAttr("<application", "android:label", "Demo"));
-        assertNull(ManifestRules.withInlineAttr(null, "android:label", "Demo"));
-        assertEquals("<uses-sdk/>", ManifestRules.withInlineAttr("<uses-sdk/>", null, "21"));
+                svc_manifestRules.withInlineAttr("<application", "android:label", "Demo"));
+        assertNull(svc_manifestRules.withInlineAttr(null, "android:label", "Demo"));
+        assertEquals("<uses-sdk/>", svc_manifestRules.withInlineAttr("<uses-sdk/>", null, "21"));
     }
 
     @Test
     public void withInlineAttrUpdatesDuplicateTargetWithoutAddingSecondCopy() {
-        String updated = ManifestRules.withInlineAttr(
+        String updated = svc_manifestRules.withInlineAttr(
                 "<uses-sdk android:minSdkVersion=\"21\"/>", "android:minSdkVersion", "A & \"B\"");
         assertEquals("<uses-sdk android:minSdkVersion=\"A &amp; &quot;B&quot;\"/>", updated);
         assertEquals("A &amp; &quot;B&quot;",
-                ManifestRules.inlineAttrValue(updated, "android:minSdkVersion"));
-        assertEquals(updated, ManifestRules.withInlineAttr(updated, "android:minSdkVersion", "A & \"B\""));
+                svc_manifestRules.inlineAttrValue(updated, "android:minSdkVersion"));
+        assertEquals(updated, svc_manifestRules.withInlineAttr(updated, "android:minSdkVersion", "A & \"B\""));
     }
 
     @Test
     public void replaceInlineAttrOnlyTouchesExistingAttribute() {
         assertEquals("<x android:name=\"new\"/>",
-                ManifestRules.replaceInlineAttr("<x android:name=\"old\"/>", "android:name", "new"));
+                svc_manifestRules.replaceInlineAttr("<x android:name=\"old\"/>", "android:name", "new"));
         String absent = "<x android:label=\"L\"/>";
-        assertEquals(absent, ManifestRules.replaceInlineAttr(absent, "android:name", "new"));
+        assertEquals(absent, svc_manifestRules.replaceInlineAttr(absent, "android:name", "new"));
         assertEquals("<x android:name=\"\"/>",
-                ManifestRules.replaceInlineAttr("<x android:name=\"old\"/>", "android:name", null));
-        assertNull(ManifestRules.replaceInlineAttr(null, "android:name", "v"));
+                svc_manifestRules.replaceInlineAttr("<x android:name=\"old\"/>", "android:name", null));
+        assertNull(svc_manifestRules.replaceInlineAttr(null, "android:name", "v"));
     }
 
     @Test
     public void withoutInlineAttrRemovesOnlyTargetAttribute() {
         String tag = "<application android:label=\"A\" android:debuggable=\"true\">";
-        String removed = ManifestRules.withoutInlineAttr(tag, "android:label");
+        String removed = svc_manifestRules.withoutInlineAttr(tag, "android:label");
         assertEquals("<application android:debuggable=\"true\">", removed);
-        assertNull(ManifestRules.inlineAttrValue(removed, "android:label"));
-        assertEquals("true", ManifestRules.inlineAttrValue(removed, "android:debuggable"));
-        assertEquals(tag, ManifestRules.withoutInlineAttr(tag, "android:theme"));
-        assertNull(ManifestRules.withoutInlineAttr(null, "android:label"));
+        assertNull(svc_manifestRules.inlineAttrValue(removed, "android:label"));
+        assertEquals("true", svc_manifestRules.inlineAttrValue(removed, "android:debuggable"));
+        assertEquals(tag, svc_manifestRules.withoutInlineAttr(tag, "android:theme"));
+        assertNull(svc_manifestRules.withoutInlineAttr(null, "android:label"));
     }
 
     @Test
     public void disabledNameRulesRoundTripAndRespectCaseAndNull() {
         assertEquals("__DISABLED__", ManifestRules.DISABLED_PREFIX);
-        assertFalse(ManifestRules.isDisabledName(null));
-        assertFalse(ManifestRules.isDisabledName(""));
-        assertFalse(ManifestRules.isDisabledName("android.permission.CAMERA"));
-        assertFalse(ManifestRules.isDisabledName("__disabled__android.permission.CAMERA"));
-        assertTrue(ManifestRules.isDisabledName("__DISABLED__android.permission.CAMERA"));
+        assertFalse(svc_manifestRules.isDisabledName(null));
+        assertFalse(svc_manifestRules.isDisabledName(""));
+        assertFalse(svc_manifestRules.isDisabledName("android.permission.CAMERA"));
+        assertFalse(svc_manifestRules.isDisabledName("__disabled__android.permission.CAMERA"));
+        assertTrue(svc_manifestRules.isDisabledName("__DISABLED__android.permission.CAMERA"));
 
-        assertNull(ManifestRules.stripDisabledPrefix(null));
+        assertNull(svc_manifestRules.stripDisabledPrefix(null));
         assertEquals("android.permission.CAMERA",
-                ManifestRules.stripDisabledPrefix("android.permission.CAMERA"));
+                svc_manifestRules.stripDisabledPrefix("android.permission.CAMERA"));
         assertEquals("android.permission.CAMERA",
-                ManifestRules.stripDisabledPrefix("__DISABLED__android.permission.CAMERA"));
+                svc_manifestRules.stripDisabledPrefix("__DISABLED__android.permission.CAMERA"));
         assertEquals("__DISABLED__x",
-                ManifestRules.stripDisabledPrefix("__DISABLED____DISABLED__x"));
+                svc_manifestRules.stripDisabledPrefix("__DISABLED____DISABLED__x"));
 
         String perm = "android.permission.READ_CONTACTS";
         String disabledTag = "<uses-permission android:name=\"" + ManifestRules.DISABLED_PREFIX + perm + "\"/>";
-        String rawName = ManifestRules.inlineAttrValue(disabledTag, "android:name");
-        assertTrue(ManifestRules.isDisabledName(rawName));
-        assertEquals(perm, ManifestRules.stripDisabledPrefix(rawName));
+        String rawName = svc_manifestRules.inlineAttrValue(disabledTag, "android:name");
+        assertTrue(svc_manifestRules.isDisabledName(rawName));
+        assertEquals(perm, svc_manifestRules.stripDisabledPrefix(rawName));
     }
 }

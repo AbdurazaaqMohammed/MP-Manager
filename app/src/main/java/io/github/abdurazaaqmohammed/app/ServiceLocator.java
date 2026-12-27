@@ -237,4 +237,54 @@ public final class ServiceLocator {
     private static DexImageCompiler compilerFor(final ClassTree tree) {
         return snapshot -> tree.compileDexImage(snapshot.dexFileName(), snapshot.generationSnapshot());
     }
+
+    /** Stateless domain rule services: UI depends only on the interface. */
+    public io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules accessFlagRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules annotationValueRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules manifestRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules cellValueRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.database.CellValueRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator organizerRuleValidator() {
+        return new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidatorImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher organizerConditionMatcher() {
+        return new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcherImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRules ninePatchRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors themeColors() {
+        return new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodec soHexCodec() {
+        return new io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodecImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRules soNumericRules() {
+        return new io.github.abdurazaaqmohammed.domain.editor.so.SoNumericRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParser arscQueryParser() {
+        return new io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParserImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory editorSessionFactory() {
+        return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
+    }
+
 }

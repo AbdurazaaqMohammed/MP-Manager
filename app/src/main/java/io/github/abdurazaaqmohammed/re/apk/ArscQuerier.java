@@ -312,7 +312,7 @@ public final class ArscQuerier {
     static String runQuery(ArscEditorPlusActivity activity, String input) {
         ArscData data = activity.data;
         if (data == null || data.table == null) return activity.getString(R.string.querier_no_file);
-        ArscQuery q = ArscQuery.parse(input);
+        ArscQuery q = ServiceLocator.get().arscQueryParser().parse(input);
         switch (q.mode) {
             case EMPTY:
                 return activity.getString(R.string.querier_enter_query);

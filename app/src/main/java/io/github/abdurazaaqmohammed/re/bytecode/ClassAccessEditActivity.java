@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.bytecode;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -193,7 +194,7 @@ public class ClassAccessEditActivity extends BaseActivity {
 
     private void showFlags(ClassAccessEditor.Entry entry) {
         if (saving) return;
-        int[] bits = AccessFlagRules.editableBits(
+        int[] bits = ServiceLocator.get().accessFlagRules().editableBits(
                 AccessFlagRules.Target.valueOf(entry.target.name()));
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -210,12 +211,12 @@ public class ClassAccessEditActivity extends BaseActivity {
             box.addView(check);
         }
         for (int i = 0; i < bits.length; i++) {
-            if (!AccessFlagRules.isVisibility(bits[i])) continue;
+            if (!ServiceLocator.get().accessFlagRules().isVisibility(bits[i])) continue;
             final int index = i;
             boxes[i].setOnCheckedChangeListener((button, checked) -> {
                 if (!checked) return;
                 for (int other = 0; other < boxes.length; other++) {
-                    if (other != index && AccessFlagRules.isVisibility(bits[other])
+                    if (other != index && ServiceLocator.get().accessFlagRules().isVisibility(bits[other])
                             && boxes[other].isChecked()) {
                         boxes[other].setChecked(false);
                     }

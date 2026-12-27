@@ -125,7 +125,7 @@ public class ApkManifestEditor {
 
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
     private static String inlineAttrValue(String line, String name) {
-        return ManifestRules.inlineAttrValue(line, name);
+        return ServiceLocator.get().manifestRules().inlineAttrValue(line, name);
     }
 
     /**
@@ -139,12 +139,12 @@ public class ApkManifestEditor {
 
     /** Rewrites {@code name="..."} inside an inlined element line. */
     private static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
-        if (e.getTag() != null) e.setTag(ManifestRules.replaceInlineAttr(e.getTag(), attrName, newValue));
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
     }
 
     /** Inserts or updates {@code name="..."} inside an inlined element line. */
     private static void upsertInlineAttr(XMLEntry e, String attrName, String newValue) {
-        if (e.getTag() != null) e.setTag(ManifestRules.withInlineAttr(e.getTag(), attrName, newValue));
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withInlineAttr(e.getTag(), attrName, newValue));
     }
 
     private static int findApplicationStart(List<XMLEntry> entries) {
@@ -228,7 +228,7 @@ public class ApkManifestEditor {
 
     /** Deletes {@code name="..."} (with its leading space) from an inlined element line. */
     private static void removeInlineAttr(XMLEntry e, String attrName) {
-        if (e.getTag() != null) e.setTag(ManifestRules.withoutInlineAttr(e.getTag(), attrName));
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withoutInlineAttr(e.getTag(), attrName));
     }
 
     private ManifestData decodeManifestWithRes(File apkFile) {
@@ -468,7 +468,7 @@ public class ApkManifestEditor {
         targetSdk.setAdapter(adapter);
         minSdk.setAdapter(adapter);
         String[] items = rss.getStringArray(R.array.install_locations);
-        int locIdx = ManifestRules.installLocationIndex(installLoc);
+        int locIdx = ServiceLocator.get().manifestRules().installLocationIndex(installLoc);
         if (locIdx < 0 || locIdx >= items.length) locIdx = 3;
         installLocationTextView.setText(items[locIdx]);
 
@@ -529,7 +529,7 @@ public class ApkManifestEditor {
                     boolean targetSdkVersionChanged = targetSdkVersionSelected[0] != null && (!finalTargetSdkVersion.equals(targetSdkVersionSelected[0]));
 
                     boolean installLocationChanged = installLocationSelected[0] != null
-                            && !installLocationSelected[0].equals(String.valueOf(ManifestRules.installLocationIndex(finalInstallLoc)));
+                            && !installLocationSelected[0].equals(String.valueOf(ServiceLocator.get().manifestRules().installLocationIndex(finalInstallLoc)));
                     StringBuilder sb = new StringBuilder();
                     String[] options = {
                             rss.getString(R.string.me_icon),
@@ -1320,10 +1320,10 @@ public class ApkManifestEditor {
 
     private boolean isDisabledEntry(XMLEntry entry) {
         if ("=\"".equals(entry.getMiddleTag())) {
-            return ManifestRules.isDisabledName(entry.getValue());
+            return ServiceLocator.get().manifestRules().isDisabledName(entry.getValue());
         }
         if (isInlinedElement(entry)) {
-            return ManifestRules.isDisabledName(inlineAttrValue(entry.getTag(), "android:name"));
+            return ServiceLocator.get().manifestRules().isDisabledName(inlineAttrValue(entry.getTag(), "android:name"));
         }
         return false;
     }
@@ -1335,13 +1335,13 @@ public class ApkManifestEditor {
         String current = inline ? inlineAttrValue(entry.getTag(), "android:name") : entry.getValue();
         if (current == null) current = "";
         if (disable) {
-            if (!ManifestRules.isDisabledName(current)) {
+            if (!ServiceLocator.get().manifestRules().isDisabledName(current)) {
                 if (inline) setInlineAttr(entry, "android:name", DISABLED_PREFIX + current);
                 else entry.setValue(DISABLED_PREFIX + current);
             }
         } else {
-            if (ManifestRules.isDisabledName(current)) {
-                String restored = ManifestRules.stripDisabledPrefix(current);
+            if (ServiceLocator.get().manifestRules().isDisabledName(current)) {
+                String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(current);
                 if (inline) setInlineAttr(entry, "android:name", restored);
                 else entry.setValue(restored);
             }
@@ -1524,9 +1524,9 @@ public class ApkManifestEditor {
                     if (inline) setInlineAttr(attr, "android:name", DISABLED_PREFIX + v);
                     else attr.setValue(DISABLED_PREFIX + v);
                     changed++;
-                } else if (ManifestRules.isDisabledName(v)
-                        && enableSet.contains(ManifestRules.stripDisabledPrefix(v))) {
-                    String restored = ManifestRules.stripDisabledPrefix(v);
+                } else if (ServiceLocator.get().manifestRules().isDisabledName(v)
+                        && enableSet.contains(ServiceLocator.get().manifestRules().stripDisabledPrefix(v))) {
+                    String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(v);
                     if (!restored.isEmpty()) {
                         if (inline) setInlineAttr(attr, "android:name", restored);
                         else attr.setValue(restored);

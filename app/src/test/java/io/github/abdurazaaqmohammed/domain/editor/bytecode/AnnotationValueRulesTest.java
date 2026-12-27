@@ -12,6 +12,8 @@ import java.io.IOException;
 
 /** Pure JVM tests for {@link AnnotationValueRules}. */
 public class AnnotationValueRulesTest {
+    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules svc_annotationValueRules = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
+
 
     @Test
     public void isScalarAcceptsOnlySupportedElementTypes() {
@@ -20,52 +22,52 @@ public class AnnotationValueRulesTest {
                 Type.getType(String.class), Type.getType("I")
         };
         for (Object value : scalars) {
-            assertTrue("expected scalar: " + value, AnnotationValueRules.isScalar(value));
+            assertTrue("expected scalar: " + value, svc_annotationValueRules.isScalar(value));
         }
         Object[] nonScalars = {
                 null, new int[]{1}, new String[]{"a"}, new Object(),
                 "enum-value-list".toCharArray(), new StringBuilder("x")
         };
         for (Object value : nonScalars) {
-            assertFalse("expected non-scalar", AnnotationValueRules.isScalar(value));
+            assertFalse("expected non-scalar", svc_annotationValueRules.isScalar(value));
         }
     }
 
     @Test
     public void valueTextFormatsStringsCharsAndTypesExactly() {
-        assertEquals("null", AnnotationValueRules.valueText(null));
-        assertEquals("42", AnnotationValueRules.valueText(42));
-        assertEquals("true", AnnotationValueRules.valueText(Boolean.TRUE));
-        assertEquals("\"\"", AnnotationValueRules.valueText(""));
+        assertEquals("null", svc_annotationValueRules.valueText(null));
+        assertEquals("42", svc_annotationValueRules.valueText(42));
+        assertEquals("true", svc_annotationValueRules.valueText(Boolean.TRUE));
+        assertEquals("\"\"", svc_annotationValueRules.valueText(""));
         assertEquals("\"a\\\"b\\\\c\\nd\\te\\r\\u0001\u007f\"",
-                AnnotationValueRules.valueText("a\"b\\c\nd\te\r\u0001\u007f"));
+                svc_annotationValueRules.valueText("a\"b\\c\nd\te\r\u0001\u007f"));
 
-        assertEquals("' '", AnnotationValueRules.valueText(' '));
-        assertEquals("'~'", AnnotationValueRules.valueText('~'));
-        assertEquals("'A'", AnnotationValueRules.valueText('A'));
-        assertEquals("'\\u001f'", AnnotationValueRules.valueText('\u001f'));
-        assertEquals("'\\u007f'", AnnotationValueRules.valueText('\u007f'));
-        assertEquals("'\\u0027'", AnnotationValueRules.valueText('\''));
-        assertEquals("'\\u005c'", AnnotationValueRules.valueText('\\'));
-        assertEquals("'\\u000a'", AnnotationValueRules.valueText('\n'));
+        assertEquals("' '", svc_annotationValueRules.valueText(' '));
+        assertEquals("'~'", svc_annotationValueRules.valueText('~'));
+        assertEquals("'A'", svc_annotationValueRules.valueText('A'));
+        assertEquals("'\\u001f'", svc_annotationValueRules.valueText('\u001f'));
+        assertEquals("'\\u007f'", svc_annotationValueRules.valueText('\u007f'));
+        assertEquals("'\\u0027'", svc_annotationValueRules.valueText('\''));
+        assertEquals("'\\u005c'", svc_annotationValueRules.valueText('\\'));
+        assertEquals("'\\u000a'", svc_annotationValueRules.valueText('\n'));
 
         Type arrayType = Type.getType("[[Ljava/lang/String;");
         assertEquals("type([[Ljava/lang/String;)",
-                AnnotationValueRules.valueText(arrayType));
-        assertEquals("type(I)", AnnotationValueRules.typeText(Type.getType("I")));
+                svc_annotationValueRules.valueText(arrayType));
+        assertEquals("type(I)", svc_annotationValueRules.typeText(Type.getType("I")));
     }
 
     @Test
     public void kindNameMatchesDialogTitleLabels() {
-        assertEquals("value", AnnotationValueRules.kindName(null));
-        assertEquals("class", AnnotationValueRules.kindName(Type.getType("I")));
-        assertEquals("String", AnnotationValueRules.kindName("abc"));
-        assertEquals("integer", AnnotationValueRules.kindName(1));
-        assertEquals("byte", AnnotationValueRules.kindName((byte) 1));
-        assertEquals("character", AnnotationValueRules.kindName('c'));
-        assertEquals("boolean", AnnotationValueRules.kindName(false));
-        assertEquals("long", AnnotationValueRules.kindName(9L));
-        assertEquals("object", AnnotationValueRules.kindName(new Object()));
+        assertEquals("value", svc_annotationValueRules.kindName(null));
+        assertEquals("class", svc_annotationValueRules.kindName(Type.getType("I")));
+        assertEquals("String", svc_annotationValueRules.kindName("abc"));
+        assertEquals("integer", svc_annotationValueRules.kindName(1));
+        assertEquals("byte", svc_annotationValueRules.kindName((byte) 1));
+        assertEquals("character", svc_annotationValueRules.kindName('c'));
+        assertEquals("boolean", svc_annotationValueRules.kindName(false));
+        assertEquals("long", svc_annotationValueRules.kindName(9L));
+        assertEquals("object", svc_annotationValueRules.kindName(new Object()));
     }
 
     @Test
@@ -80,14 +82,14 @@ public class AnnotationValueRulesTest {
                 Type.getType("Ljava/lang/String;")
         };
         for (Object value : values) {
-            String text = AnnotationValueRules.valueText(value);
-            Object parsed = AnnotationValueRules.parseValue(value, text);
+            String text = svc_annotationValueRules.valueText(value);
+            Object parsed = svc_annotationValueRules.parseValue(value, text);
             assertEquals(value, parsed);
             // Outer whitespace is tolerated by parseValue.
-            assertEquals(value, AnnotationValueRules.parseValue(value, "  " + text + "  "));
+            assertEquals(value, svc_annotationValueRules.parseValue(value, "  " + text + "  "));
         }
-        assertEquals("A", AnnotationValueRules.parseValue("x", "\"\\u0041\""));
-        assertEquals('J', AnnotationValueRules.parseValue('x', "'\\u004a'"));
+        assertEquals("A", svc_annotationValueRules.parseValue("x", "\"\\u0041\""));
+        assertEquals('J', svc_annotationValueRules.parseValue('x', "'\\u004a'"));
     }
 
     @Test
@@ -124,7 +126,7 @@ public class AnnotationValueRulesTest {
         };
         for (String desc : valid) {
             assertTrue("expected valid: " + desc,
-                    AnnotationValueRules.isValidClassTypeDescriptor(desc));
+                    svc_annotationValueRules.isValidClassTypeDescriptor(desc));
         }
         String[] invalid = {
                 null, "", "V[]", "[V", "[[V", "Q", "I;", "(I)V", "()V",
@@ -134,17 +136,17 @@ public class AnnotationValueRulesTest {
         };
         for (String desc : invalid) {
             assertFalse("expected invalid: " + desc,
-                    AnnotationValueRules.isValidClassTypeDescriptor(desc));
+                    svc_annotationValueRules.isValidClassTypeDescriptor(desc));
         }
     }
 
     @Test
     public void typeValuesAndNonEditableKindsFollowParseContract() throws Exception {
         assertEquals(Type.getType("Ljava/lang/Integer;"),
-                AnnotationValueRules.parseValue(Type.getType(String.class),
+                svc_annotationValueRules.parseValue(Type.getType(String.class),
                         " type( Ljava/lang/Integer; ) "));
         assertEquals(Type.getType("V"),
-                AnnotationValueRules.parseValue(Type.getType("I"), "type(V)"));
+                svc_annotationValueRules.parseValue(Type.getType("I"), "type(V)"));
         assertParseFails(Type.getType("I"), "type([V)",
                 "Bad Type value: invalid type descriptor: [V");
         assertParseFails(Type.getType("I"), "type()",
@@ -172,7 +174,7 @@ public class AnnotationValueRulesTest {
 
     private static String parseFailureMessage(Object current, String text) {
         try {
-            AnnotationValueRules.parseValue(current, text);
+            svc_annotationValueRules.parseValue(current, text);
             fail("Expected parse failure for value: " + text);
             return null;
         } catch (IOException expected) {

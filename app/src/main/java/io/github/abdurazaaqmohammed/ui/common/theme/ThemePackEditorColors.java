@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -223,7 +224,7 @@ public final class ThemePackEditorColors {
 
     /** Formats an ARGB as a theme color string (#RRGGBB when opaque). */
     public static String toThemeColor(int argb) {
-        return ThemeColors.toThemeColor(argb);
+        return ServiceLocator.get().themeColors().toThemeColor(argb);
     }
 
     /**
@@ -476,12 +477,12 @@ public final class ThemePackEditorColors {
      * indent guides stay readable without competing with syntax tokens.
      */
     public static int deriveIndentGuideColor(int backgroundArgb, int foregroundArgb, boolean active) {
-        return ThemeColors.deriveIndentGuideColor(backgroundArgb, foregroundArgb, active);
+        return ServiceLocator.get().themeColors().deriveIndentGuideColor(backgroundArgb, foregroundArgb, active);
     }
 
     /** Returns true when {@code argb} has perceptual luminance below mid-grey. */
     public static boolean isColorDark(int argb) {
-        return ThemeColors.isColorDark(argb);
+        return ServiceLocator.get().themeColors().isColorDark(argb);
     }
 
     /** True when the active pack ships any syntax category at all. */

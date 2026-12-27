@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.bytecode;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -193,7 +194,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         EditText input = inputBox.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setTypeface(Typeface.MONOSPACE);
-        input.setText(AnnotationValueRules.valueText(entry.value));
+        input.setText(ServiceLocator.get().annotationValueRules().valueText(entry.value));
         input.setSelection(input.getText().length());
         AppFont.applyTo(input);
         root.addView(inputBox, new LinearLayout.LayoutParams(
@@ -206,7 +207,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                 .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
         activeDialog = DialogUtil.showHorizontal(builder
-                .setTitle(entry.elementName + " : " + AnnotationValueRules.kindName(entry.value))
+                .setTitle(entry.elementName + " : " + ServiceLocator.get().annotationValueRules().kindName(entry.value))
                 .setMessage(R.string.jasm_annotations_note)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)

@@ -661,7 +661,7 @@ public class H2ViewerActivity extends BaseActivity {
                         if (text.isEmpty() && column.nullable && !column.primaryKey) {
                             values.put(column.name, null);
                         } else if (!insert || !text.isEmpty()) {
-                            values.put(column.name, CellValueRules.parseH2Value(column.type, text));
+                            values.put(column.name, ServiceLocator.get().cellValueRules().parseH2Value(column.type, text));
                         }
                     }
                     dialog.dismiss();

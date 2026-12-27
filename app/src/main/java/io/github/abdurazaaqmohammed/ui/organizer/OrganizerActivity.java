@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.organizer;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -150,11 +151,11 @@ public final class OrganizerActivity extends BaseActivity {
 
     private void runRule(OrganizerRule rule) {
         String action = rule.action == null ? null : rule.action.name();
-        if (!OrganizerRuleValidator.isSourceDirValid(rule.sourceDir)) {
+        if (!ServiceLocator.get().organizerRuleValidator().isSourceDirValid(rule.sourceDir)) {
             feedback(getString(R.string.organizer_need_source));
             return;
         }
-        if (!OrganizerRuleValidator.isTargetDirValid(action, rule.targetDir)) {
+        if (!ServiceLocator.get().organizerRuleValidator().isTargetDirValid(action, rule.targetDir)) {
             feedback(getString(R.string.organizer_need_target));
             return;
         }
