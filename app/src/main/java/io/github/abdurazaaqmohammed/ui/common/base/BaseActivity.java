@@ -368,6 +368,7 @@ public abstract class BaseActivity extends AppCompatActivity {
                 TranslationViews.translateDecorMenus(decor, getResources());
             });
         }
+        ProgressManager.restoreFromIntent(this, getIntent());
     }
 
     @Override
@@ -400,9 +401,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent != null && intent.getBooleanExtra("restore_progress", false)) {
-            ProgressManager.restoreHidden();
-        }
+        ProgressManager.restoreFromIntent(this, intent);
         MinimizedEditors.ParkedState incoming = MinimizedEditors.takePendingParkedState(intent);
         if (incoming != null) {
             if (pendingParkedState != null && pendingParkedState != incoming) {

@@ -56,6 +56,15 @@ public interface PackageInstallQueryPort {
 
     List<PackageDetails> loadInstalledPackages(int sortMode, Set<String> hiddenDetailIds);
 
+    /**
+     * Variant reusing an already-fetched {@code PackageInfo} list to avoid a second
+     * {@code getInstalledPackages(0)} IPC call on initial Extract load.
+     */
+    default List<PackageDetails> loadInstalledPackages(
+            int sortMode, Set<String> hiddenDetailIds, List<android.content.pm.PackageInfo> preloaded) {
+        return loadInstalledPackages(sortMode, hiddenDetailIds);
+    }
+
     /** Fills optional installer/data-dir/size fields omitted from an earlier snapshot. */
     void fillMissingPackageDetails(PackageDetails details, Set<String> hiddenDetailIds);
 

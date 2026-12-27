@@ -73,6 +73,7 @@
         // Pending translations use the shared diff-added token (green);
         // the literal is only the fallback when a theme omits the attr.
         private static final int FALLBACK_MODIFIED = 0xFF2E7D32; // green
+        private static final int MAX_PREVIEW_CHARS = 240;
         private int modifiedColor;
         private int resolvedHintColor;
         private final int COLOR_NORMAL;
@@ -424,9 +425,31 @@
             lastRegexError = null;
             FilterSpec spec = currentSpec;
             currentFilter = spec != null && spec.active ? spec.query : null;
+            boolean hasQuery = spec != null && spec.query != null && !spec.query.isEmpty();
+            boolean hasSpecFilter = spec != null
+                    && (spec.whitelist != null || spec.status != 0 || hasQuery);
+            if (!hasSpecFilter && !untranslatedOnly) {
+                displayedStrings = allStrings;
+                if (selectionMode && !selected.isEmpty()) {
+                    int before = selected.size();
+                    selected.retainAll(allStrings);
+                    if (selected.isEmpty()) {
+                        exitSelectionMode();
+                        notifyCountChanged();
+                        return;
+                    }
+                    if (selected.size() != before) {
+                        notifySelectionChanged();
+                    }
+                }
+                notifyDataSetChanged();
+                notifyCountChanged();
+                return;
+            }
             List<String> filtered = new ArrayList<>();
             Pattern regex = null;
-            if (spec != null && spec.regex && spec.query != null && !spec.query.isEmpty()) {
+            String queryLower = null;
+            if (spec != null && spec.regex && hasQuery) {
                 try {
                     regex = Pattern.compile(spec.query,
                             spec.matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
@@ -437,6 +460,8 @@
                     lastRegexError = e;
                     return;
                 }
+            } else if (spec != null && hasQuery && !spec.matchCase && !spec.exact) {
+                queryLower = spec.query.toLowerCase(Locale.ROOT);
             }
             for (String s : allStrings) {
                 if (s == null) continue;
@@ -446,7 +471,7 @@
                     if (spec.status == 1 && !translated) continue;
                     if (spec.status == 2 && translated) continue;
                     boolean match = true;
-                    if (spec.query != null && !spec.query.isEmpty()) {
+                    if (hasQuery) {
                         if (spec.exact) {
                             match = spec.matchCase ? s.equals(spec.query)
                                     : s.equalsIgnoreCase(spec.query);
@@ -454,7 +479,7 @@
                             match = RegexGuard.boundedMatcher(regex, s).find();
                         } else {
                             match = spec.matchCase ? s.contains(spec.query)
-                                    : s.toLowerCase(Locale.ROOT).contains(spec.query.toLowerCase(Locale.ROOT));
+                                    : s.toLowerCase(Locale.ROOT).contains(queryLower);
                         }
                         if (spec.exclude) match = !match;
                     }
@@ -511,9 +536,9 @@
             final boolean hasPending = modifiedStrings.containsKey(original);
             final String pending = hasPending ? modifiedStrings.get(original) : baselineTranslations.get(original);
 
-            holder.original.setText(original);
+            holder.original.setText(formatPreview(original));
             if (pending != null && (!pending.isEmpty() || (hasPending && countEmptyAsTranslated))) {
-                holder.translation.setText(pending);
+                holder.translation.setText(formatPreview(pending));
                 holder.translation.setTextColor(hasPending ? modifiedColor(holder.itemView) : COLOR_NORMAL);
             } else {
                 holder.translation.setText("—");
@@ -543,6 +568,38 @@
                 }
                 return false;
             });
+        }
+
+        private static String formatPreview(String value) {
+            if (value == null) return "";
+            int len = value.length();
+            boolean truncated = len > MAX_PREVIEW_CHARS;
+            int limit = truncated ? MAX_PREVIEW_CHARS : len;
+            if (truncated && Character.isHighSurrogate(value.charAt(limit - 1))) {
+                limit--;
+            }
+            boolean hasControl = false;
+            for (int i = 0; i < limit; i++) {
+                char c = value.charAt(i);
+                if (c == '\n' || c == '\r' || c == '\t' || (c < 0x20)) {
+                    hasControl = true;
+                    break;
+                }
+            }
+            if (!truncated && !hasControl) return value;
+            StringBuilder sb = new StringBuilder(limit + (truncated ? 1 : 0));
+            for (int i = 0; i < limit; i++) {
+                char c = value.charAt(i);
+                if (c == '\n' || c == '\r' || c == '\t') {
+                    sb.append(' ');
+                } else if (c < 0x20) {
+                    sb.append('\uFFFD');
+                } else {
+                    sb.append(c);
+                }
+            }
+            if (truncated) sb.append('\u2026');
+            return sb.toString();
         }
 
         private int modifiedColor(View anchor) {
