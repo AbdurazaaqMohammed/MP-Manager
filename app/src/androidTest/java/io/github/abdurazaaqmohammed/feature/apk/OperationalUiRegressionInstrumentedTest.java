@@ -137,14 +137,10 @@ public class OperationalUiRegressionInstrumentedTest {
 
         assertTrue("Path label sits in the top toolbar band, got top=" + path.top,
                 path.top >= 0 && path.centerY() < dp(160));
-        if (hamburger != null) {
-            Rect hb = rectOf(hamburger, "hamburgerMenu");
-            assertTrue("Hamburger menu sits left of folder path", hb.right <= path.left + dp(8));
-        }
-        if (more != null) {
-            Rect mr = rectOf(more, "moreOptionsMenu");
-            assertTrue("More menu button sits right of folder path", mr.left >= path.right - dp(8));
-        }
+        Rect hb = rectOf(hamburger, "hamburgerMenu");
+        assertTrue("Hamburger menu sits left of folder path", hb.right <= path.left + dp(8));
+        Rect mr = rectOf(more, "moreOptionsMenu");
+        assertTrue("More menu button sits right of folder path", mr.left >= path.right - dp(8));
         assertTrue("Bottom toolbar buttons stay in bottom 25% of screen, got centerY=" + add.centerY(),
                 add.centerY() > rectOf(root, "root").height() * 0.75f);
         assertTrue("Add button sits left of Up button", add.centerX() < up.centerX());

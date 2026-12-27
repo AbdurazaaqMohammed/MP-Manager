@@ -34,7 +34,7 @@ public class FileCryptoOperationalLogicTest {
 
     @Test
     public void encryptThenDecryptRestoresExactBytes() throws Exception {
-        byte[] original = sampleBytes(180_000); // Crosses chunk boundaries.
+        byte[] original = sampleBytes(1_200_000); // Crosses the 1 MiB chunk boundary.
         File source = temp.newFile("notes.dat");
         Files.write(source.toPath(), original);
 
@@ -71,7 +71,7 @@ public class FileCryptoOperationalLogicTest {
             assertNotNullMessage(expected);
         }
         assertFalse("Failed decrypt must not publish target plaintext", wrongOut.exists());
-        File[] leftovers = temp.getRoot().listFiles((dir, name) -> name.startsWith("wrong-out.bin") && !name.equals("wrong-out.bin"));
+        File[] leftovers = temp.getRoot().listFiles((dir, name) -> name.contains("wrong-out.bin") && !name.equals("wrong-out.bin"));
         assertTrue("Failed decrypt must clean staged partial files", leftovers == null || leftovers.length == 0);
     }
 

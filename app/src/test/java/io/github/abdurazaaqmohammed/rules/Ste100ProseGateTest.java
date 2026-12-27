@@ -27,7 +27,8 @@ public class Ste100ProseGateTest {
     private static final List<String> TARGETS = List.of(
             "AGENTS.md",
             "docs/UI_STANDARD.md",
-            "docs/THREE_LAYER_ARCHITECTURE.md");
+            "docs/THREE_LAYER_ARCHITECTURE.md",
+            "docs/UI_OPERATIONAL_REGRESSION.md");
 
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();

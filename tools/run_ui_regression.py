@@ -25,12 +25,10 @@ Subcommands:
 Pure Python standard library. Never touches a non-.editorregression package in `device` mode.
 """
 
-import glob
 import re
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -135,6 +133,20 @@ def run_device(argv):
     flavor = args.flavor.lower()
     cap_flavor = flavor.capitalize()
 
+    if args.classes:
+        try:
+            classes = [resolve_class_name(c.strip()) for c in args.classes.split(',') if c.strip()]
+        except ValueError as exc:
+            print(f'[device] ERROR: {exc}', file=sys.stderr)
+            return 2
+    else:
+        classes = list(DEFAULT_DEVICE_CLASSES)
+        if args.with_dialogs:
+            classes += EXTRA_DIALOG_CLASSES
+    if not classes:
+        print('[device] ERROR: no test classes selected.', file=sys.stderr)
+        return 2
+
     if not args.no_build:
         t0 = time.time()
         rc, out = run([gradlew, f':app:assemble{cap_flavor}Debug', f':app:assemble{cap_flavor}DebugAndroidTest',
@@ -158,21 +170,24 @@ def run_device(argv):
             print(f'[device] Install failed for {apk.name}: {out}', file=sys.stderr)
             return 1
 
-    pkg = f'io.github.abdurazaaqmohammed.MPManager.editorregression'
+    pkg = 'io.github.abdurazaaqmohammed.MPManager.editorregression'
     runner = f'{pkg}.test/androidx.test.runner.AndroidJUnitRunner'
+    rc, out = adb_shell(serial, f'pm path {pkg}', timeout=15)
+    if 'package:' not in out:
+        print(f'[device] ERROR: isolated package {pkg} is not installed after install step. '
+              f'(--no-build may have installed stale APKs.) Output: {out.strip()}', file=sys.stderr)
+        return 1
+    rc, out = adb_shell(serial, f'pm path {pkg}.test', timeout=15)
+    if 'package:' not in out:
+        print(f'[device] ERROR: test package {pkg}.test is not installed after install step. '
+              f'(--no-build may have installed stale APKs.) Output: {out.strip()}', file=sys.stderr)
+        return 1
     adb_shell(serial, f'appops set {pkg} MANAGE_EXTERNAL_STORAGE allow')
     adb_shell(serial, 'settings put global window_animation_scale 0')
     adb_shell(serial, 'settings put global transition_animation_scale 0')
     adb_shell(serial, 'settings put global animator_duration_scale 0')
     adb_shell(serial, 'logcat -c -b all')
     adb_shell(serial, 'logcat -b crash -c')
-
-    if args.classes:
-        classes = [resolve_class_name(c.strip()) for c in args.classes.split(',') if c.strip()]
-    else:
-        classes = list(DEFAULT_DEVICE_CLASSES)
-        if args.with_dialogs:
-            classes += EXTRA_DIALOG_CLASSES
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -194,12 +209,13 @@ def run_device(argv):
             adb_shell(serial, f'am force-stop {pkg}')
             adb_shell(serial, f'am force-stop {pkg}.test')
         elif m_ok and 'FAILURES' not in out and 'initializationError' not in out:
-            status, passed, fails = 'PASS', int(m_ok.group(1)), 0
+            n = int(m_ok.group(1))
+            status, passed, fails = ('PASS' if n >= 1 else 'FAIL'), n, (0 if n >= 1 else 1)
         elif m_run:
             n_run, n_fail = int(m_run.group(1)), int(m_run.group(2))
             n_err = int(m_run.group(3) or 0)
             bad = n_fail + n_err
-            is_pass = (bad == 0 and 'FAILURES' not in out and 'initializationError' not in out)
+            is_pass = (n_run >= 1 and bad == 0 and 'FAILURES' not in out and 'initializationError' not in out)
             status = 'PASS' if is_pass else 'FAIL'
             passed, fails = max(0, n_run - bad), bad
         else:
@@ -211,17 +227,27 @@ def run_device(argv):
                     print('    ' + line[:200], flush=True)
         results.append((cls, status, passed, fails))
 
+    adb_shell(serial, 'settings put global window_animation_scale 1')
+    adb_shell(serial, 'settings put global transition_animation_scale 1')
+    adb_shell(serial, 'settings put global animator_duration_scale 1')
+
     _, logcat = run(['adb', '-s', serial, 'logcat', '-d', '-b', 'crash'], timeout=20)
     # Count only crash blocks belonging to this isolated regression package.
     crash_blocks = logcat.split('FATAL EXCEPTION')[1:]
     fatal_count = sum(1 for blk in crash_blocks if pkg in blk[:2000])
+    _, mainlog = run(['adb', '-s', serial, 'logcat', '-d', '-b', 'main'], timeout=20)
+    if 'ADB_TIMEOUT' in mainlog:
+        anr_count = -1
+    else:
+        anr_count = sum(1 for line in mainlog.splitlines() if f'ANR in {pkg}' in line)
     ok_n = sum(1 for r in results if r[1] == 'PASS')
     tests_n = sum(r[2] for r in results)
     fails_n = sum(max(0, r[3]) for r in results)
     print(f'\nDEVICE UI REGRESSION SUMMARY: {ok_n}/{len(classes)} classes PASS, '
-          f'{tests_n} tests passed, {fails_n} test failures, {fatal_count} crash-buffer FATAL lines.')
+          f'{tests_n} tests passed, {fails_n} test failures, {fatal_count} crash-buffer FATAL lines, '
+          f'{anr_count} ANR lines for {pkg}.')
     print(f'Logs: {out_dir}')
-    return 0 if (ok_n == len(classes) and fails_n == 0 and fatal_count == 0) else 1
+    return 0 if (classes and ok_n == len(classes) and tests_n > 0 and fails_n == 0 and fatal_count == 0 and anr_count == 0) else 1
 
 
 def run_parity(rest):

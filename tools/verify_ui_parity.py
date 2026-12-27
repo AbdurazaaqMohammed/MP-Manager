@@ -159,7 +159,9 @@ def cert_sha(apk):
 
 
 def harmonize_signatures(base_apk, cur_apk, out_dir):
-    if cert_sha(base_apk) == cert_sha(cur_apk):
+    base_sha = cert_sha(base_apk)
+    cur_sha = cert_sha(cur_apk)
+    if base_sha is not None and base_sha == cur_sha:
         return base_apk, cur_apk
     keytool = shutil.which('keytool')
     apksigner, zipalign = find_build_tool('apksigner'), find_build_tool('zipalign')
@@ -222,7 +224,7 @@ def descendant_label(item, by_el):
     own = item['text'] or (item['desc'] if item['desc'] not in BOILERPLATE_DESC else '')
     if own:
         return own
-    for child in by_el.get(item['el'], []):
+    for child in by_el.get(id(item['el']), []):
         lbl = descendant_label(child, by_el)
         if lbl:
             return lbl
@@ -242,15 +244,17 @@ def capture_fingerprint(adb, save_dir=None, label='snap'):
         if rc == 0 and tmp_path.is_file():
             try:
                 root = ET.parse(tmp_path).getroot()
-            except ET.ParseError:
-                root = None
+            except ET.ParseError as e:
+                raise RuntimeError(f'uiautomator dump parse failed: {e}') from e
+        else:
+            raise RuntimeError(f'uiautomator dump pull failed (rc={rc})')
         if save_dir is not None:
             save_dir.mkdir(parents=True, exist_ok=True)
-            if root is not None:
-                (save_dir / f'{label}.xml').write_text(ET.tostring(root, encoding='unicode'), encoding='utf-8')
+            (save_dir / f'{label}.xml').write_text(ET.tostring(root, encoding='unicode'), encoding='utf-8')
             png = adb.screenshot()
-            if png:
-                (save_dir / f'{label}.png').write_bytes(png)
+            if not png:
+                raise RuntimeError('screenshot failed (empty PNG)')
+            (save_dir / f'{label}.png').write_bytes(png)
     finally:
         try:
             tmp_path.unlink()
@@ -728,9 +732,19 @@ def p90(vals):
 
 def compare_point(b_fp, c_fp, args):
     reasons = []
-    if b_fp['short_comp'] != c_fp['short_comp']:
-        reasons.append(f'Activity differs: baseline={b_fp["short_comp"]} vs candidate={c_fp["short_comp"]}')
-    pairs, missing, extra = match_actions(b_fp['actions'], c_fp['actions'])
+    b_comp = (b_fp.get('short_comp') or '').strip()
+    c_comp = (c_fp.get('short_comp') or '').strip()
+    if not b_comp or not c_comp:
+        reasons.append(f'Activity unknown (empty dumpsys result): baseline={b_comp!r} candidate={c_comp!r}')
+    elif b_comp != c_comp:
+        reasons.append(f'Activity differs: baseline={b_comp} vs candidate={c_comp}')
+    b_actions = b_fp.get('actions') or []
+    c_actions = c_fp.get('actions') or []
+    if not b_actions:
+        reasons.append('Empty interactive actions on baseline')
+    if not c_actions:
+        reasons.append('Empty interactive actions on candidate')
+    pairs, missing, extra = match_actions(b_actions, c_actions)
     shifts = [math.hypot(b['cx'] - c['cx'], b['cy'] - c['cy']) for b, c in pairs]
     ious = [iou(b['box'], c['box']) for b, c in pairs]
     shift_p90, shift_max, iou_med = p90(shifts), (max(shifts) if shifts else 0.0), median(ious)
@@ -755,10 +769,23 @@ def compare_point(b_fp, c_fp, args):
     if len(pairs) >= 3 and order < args.min_order_ratio:
         reasons.append(f'Control reading order LCS {order:.2f} < {args.min_order_ratio:.2f}')
 
+    b_texts = set(b_fp.get('texts') or [])
+    c_texts = set(c_fp.get('texts') or [])
+    missing_texts = sorted(b_texts - c_texts)
+    extra_texts = sorted(c_texts - b_texts)
+    max_missing_texts = getattr(args, 'max_missing_texts', 0)
+    max_extra_texts = getattr(args, 'max_extra_texts', 2)
+    if len(missing_texts) > max_missing_texts:
+        reasons.append(f'Missing {len(missing_texts)} baseline texts (> {max_missing_texts}): {missing_texts[:8]}')
+    if len(extra_texts) > max_extra_texts:
+        reasons.append(f'Extra {len(extra_texts)} candidate texts (> {max_extra_texts}): {extra_texts[:8]}')
+
     return {
         'ok': not reasons, 'reasons': reasons,
         'matched': len(pairs), 'missing_count': len(missing), 'extra_count': len(extra),
         'missing_sample': missing[:10], 'extra_sample': extra[:10],
+        'missing_texts_count': len(missing_texts), 'extra_texts_count': len(extra_texts),
+        'missing_texts_sample': missing_texts[:10], 'extra_texts_sample': extra_texts[:10],
         'shift_p90': round(shift_p90, 4), 'shift_max': round(shift_max, 4),
         'iou_median': round(iou_med, 4), 'order_ratio': round(order, 4),
     }
@@ -793,12 +820,20 @@ def main(argv=None):
     p.add_argument('--skip-install', action='store_true', help='Do not install APKs (assumes packages already installed per side in two-device mode)')
     p.add_argument('--max-missing-actions', type=int, default=0, help='Allowed missing baseline interactive actions (default 0)')
     p.add_argument('--max-extra-actions', type=int, default=2, help='Allowed extra candidate interactive actions (default 2)')
+    p.add_argument('--max-missing-texts', type=int, default=0, help='Allowed missing baseline text labels (default 0)')
+    p.add_argument('--max-extra-texts', type=int, default=2, help='Allowed extra candidate text labels (default 2)')
+    p.add_argument('--allow-production-package', action='store_true', help='Allow pm clear, /sdcard/MP Manager deletion, and possible uninstall of the production package on the target device')
     p.add_argument('--max-p90-shift', type=float, default=0.06, help='Max p90 center shift ratio (default 0.06)')
     p.add_argument('--max-max-shift', type=float, default=0.18, help='Max single-control center shift ratio (default 0.18)')
     p.add_argument('--min-median-iou', type=float, default=0.50, help='Min median bounding-box IoU (default 0.50)')
     p.add_argument('--min-order-ratio', type=float, default=0.95, help='Min relative-order LCS ratio (default 0.95)')
     p.add_argument('--out-dir', type=Path, default=Path('build/ui-parity-report'), help='Report directory')
     args = p.parse_args(argv)
+
+    if not PKG.endswith('.editorregression') and not args.allow_production_package:
+        print('ERROR: this tool clears app data, deletes /sdcard/MP Manager, and may uninstall the production package. '
+              'Run only on a test emulator/device and re-run with --allow-production-package to confirm.', file=sys.stderr)
+        return 2
 
     out_dir = args.out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -853,6 +888,10 @@ def main(argv=None):
             if args.save_baseline_json:
                 minimal = {k: v['points'] for k, v in base_res.items() if v.get('ok')}
                 args.save_baseline_json.write_text(json.dumps(minimal, ensure_ascii=False, indent=2), encoding='utf-8')
+                failed_names = [k for k, v in base_res.items() if not v.get('ok')]
+                if failed_names or not minimal:
+                    print(f'ERROR: baseline capture incomplete; failed/empty scenarios: {failed_names}', file=sys.stderr, flush=True)
+                    return 1
                 print(f'Saved baseline UI fingerprints to {args.save_baseline_json}', flush=True)
                 return 0
 
@@ -870,13 +909,14 @@ def main(argv=None):
 
 
 def write_report(base_res, cur_res, out_dir, args):
-    all_names = sorted(set(base_res.keys()) & set(cur_res.keys()))
+    all_names = sorted(set(base_res.keys()) | set(cur_res.keys()))
     report = {'summary': {}, 'scenarios': {}}
     passed = failed = 0
     lines = ['# UI Parity & Operational Flow Report', '']
 
     for name in all_names:
-        b, c = base_res[name], cur_res[name]
+        b = base_res.get(name, {'ok': False, 'error': f'missing scenario on baseline: {name}'})
+        c = cur_res.get(name, {'ok': False, 'error': f'missing scenario on candidate: {name}'})
         entry = {'ok': True, 'checkpoints': {}}
         details = []
 
@@ -887,7 +927,15 @@ def write_report(base_res, cur_res, out_dir, args):
             details.append(f'- Candidate error: {c.get("error")}')
             print(f'SCENARIO FAIL {name}: base_err={b.get("error")} cur_err={c.get("error")}', flush=True)
         else:
-            for extra_k in sorted(set(b.get('extra', {})) & set(c.get('extra', {}))):
+            extra_keys = sorted(set((b.get('extra') or {}).keys()) | set((c.get('extra') or {}).keys()))
+            for extra_k in extra_keys:
+                b_has = extra_k in (b.get('extra') or {})
+                c_has = extra_k in (c.get('extra') or {})
+                if not b_has or not c_has:
+                    side = 'candidate' if b_has else 'baseline'
+                    entry['ok'] = False
+                    details.append(f'- Operational result `{extra_k}` exists only on {"baseline" if b_has else "candidate"}')
+                    continue
                 bv = b['extra'][extra_k].get('value')
                 cv = c['extra'][extra_k].get('value')
                 same_extra = (bv == cv)
@@ -897,8 +945,10 @@ def write_report(base_res, cur_res, out_dir, args):
                     details.append(f'  - baseline: {str(bv)[:120]!r}')
                     details.append(f'  - candidate: {str(cv)[:120]!r}')
 
-            for label, b_fp in b['points'].items():
-                c_fp = c['points'].get(label)
+            b_points = b.get('points') or {}
+            c_points = c.get('points') or {}
+            for label, b_fp in b_points.items():
+                c_fp = c_points.get(label)
                 if c_fp is None:
                     entry['ok'] = False
                     entry['checkpoints'][label] = {'ok': False, 'reasons': ['Missing checkpoint in candidate']}
@@ -914,6 +964,10 @@ def write_report(base_res, cur_res, out_dir, args):
                     details.append(f'- Checkpoint `{label}` FAIL: ' + '; '.join(res['reasons']))
                 else:
                     details.append(f'- Checkpoint `{label}` PASS (shiftP90={res["shift_p90"]}, iouMed={res["iou_median"]}, order={res["order_ratio"]})')
+            for label in sorted(set(c_points.keys()) - set(b_points.keys())):
+                entry['ok'] = False
+                entry['checkpoints'][label] = {'ok': False, 'reasons': ['Extra checkpoint in candidate']}
+                details.append(f'- Checkpoint `{label}` FAIL: extra checkpoint in candidate')
 
         report['scenarios'][name] = entry
         status = 'PASS' if entry['ok'] else 'FAIL'

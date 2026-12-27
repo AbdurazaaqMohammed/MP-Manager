@@ -164,6 +164,7 @@ public final class EditorSessionImpl implements EditorSession {
         entry.expectedText = target;
         from.pop();
         to.push(entry);
+        trimStackLocked(to);
         Entry next = from.peek();
         if (next != null) {
             // Deeper entries stay reachable in a normal chain. Their stored
@@ -212,13 +213,18 @@ public final class EditorSessionImpl implements EditorSession {
         synchronized (document) {
             requireOpen();
             this.maxUndoStackSize = Math.max(1, maxStackSize);
-            trimUndoStackLocked();
+            trimStackLocked(history.undoStack);
+            trimStackLocked(history.redoStack);
         }
     }
 
     private void trimUndoStackLocked() {
-        while (history.undoStack.size() > maxUndoStackSize) {
-            history.undoStack.pollLast();
+        trimStackLocked(history.undoStack);
+    }
+
+    private void trimStackLocked(Deque<Entry> stack) {
+        while (stack.size() > maxUndoStackSize) {
+            stack.pollLast();
         }
     }
 

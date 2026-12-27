@@ -269,8 +269,10 @@
 -keep class io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs$Specs { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager { *; }
--keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager {
+    <init>(android.content.Context);
+    *;
+}
 -keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler {
     static java.io.File unusedOutputDir(java.io.File);
 }

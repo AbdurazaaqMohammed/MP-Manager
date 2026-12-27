@@ -56,6 +56,48 @@ public class EditorSessionUndoTest {
     }
 
     @Test
+    public void redoStackIsCappedWhenMaxShrinksAndWhileStepping() {
+        EditorSessionImpl session = sessionWith("0");
+        session.setMaxUndoStackSize(50);
+        for (int i = 1; i <= 10; i++) {
+            long len = session.document().text().length();
+            session.apply(EditBatch.of(session.document().revision(),
+                    Collections.singletonList(TextEdit.replace(len, len, String.valueOf(i % 10)))));
+        }
+        for (int i = 0; i < 10; i++) {
+            assertTrue("undo #" + i + " should succeed", session.undo());
+        }
+        assertFalse(session.undo());
+        assertTrue(session.canRedo());
+        session.setMaxUndoStackSize(3);
+        for (int i = 0; i < 3; i++) {
+            assertTrue("redo #" + i + " should succeed", session.redo());
+        }
+        assertFalse("4th redo must be refused after shrink cap", session.redo());
+        assertEquals("0123", session.document().text().region(0, session.document().text().length()).toString());
+
+        EditorSessionImpl capped = sessionWith("");
+        capped.setMaxUndoStackSize(3);
+        for (int i = 0; i < 5; i++) {
+            long len = capped.document().text().length();
+            capped.apply(EditBatch.of(capped.document().revision(),
+                    Collections.singletonList(TextEdit.replace(len, len, String.valueOf(i + 1)))));
+        }
+        int undoCount = 0;
+        while (capped.undo()) {
+            undoCount++;
+        }
+        assertEquals(3, undoCount);
+        int redoCount = 0;
+        while (capped.redo()) {
+            redoCount++;
+        }
+        assertEquals(3, redoCount);
+        assertFalse(capped.redo());
+        assertEquals("12345", capped.document().text().region(0, capped.document().text().length()).toString());
+    }
+
+    @Test
     public void initialTextIsNotHistoryEntry() {
         EditorSessionImpl session = sessionWith("abc");
         assertFalse(session.canUndo());
