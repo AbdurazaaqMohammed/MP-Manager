@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.hex;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSaveState;
 import io.github.abdurazaaqmohammed.domain.editor.hex.HexFileStore;
+import io.github.abdurazaaqmohammed.domain.editor.hex.HexHistory;
 
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -127,9 +128,9 @@ public class HexEditorActivity extends BaseActivity {
     /** Size of the file when it was opened / last saved; the chunk model resets to this. */
     private long originalSize;
 
-    private final HexUndoHistory history = new HexUndoHistory();
+    private final HexHistory history = ServiceLocator.get().hexHistory();
     // HexEditorDialogsInstrumentedTest reflects this shared ArrayDeque reference.
-    private final ArrayDeque<HexUndoHistory.EditOp> undoStack = history.undoStack();
+    private final ArrayDeque<HexHistory.EditOp> undoStack = history.undoStack();
 
     /**
      * Virtual file model used after structural edits: the content is a sequence of
@@ -866,7 +867,7 @@ public class HexEditorActivity extends BaseActivity {
 
     private void undo() {
         if (readOnly || busy || !history.canUndo()) return;
-        HexUndoHistory.EditOp e = history.undo();
+        HexHistory.EditOp e = history.undo();
         splice(e.pos(), e.after().length, e.before());
         if (!history.canUndo() && !pendingRootWrite) resetChunks();
         nibbleHigh = true;
@@ -876,7 +877,7 @@ public class HexEditorActivity extends BaseActivity {
 
     private void redo() {
         if (readOnly || busy || !history.canRedo()) return;
-        HexUndoHistory.EditOp e = history.redo();
+        HexHistory.EditOp e = history.redo();
         splice(e.pos(), e.before().length, e.after());
         nibbleHigh = true;
         if (adapter != null) adapter.notifyDataSetChanged();
@@ -1960,7 +1961,7 @@ public class HexEditorActivity extends BaseActivity {
         final long size;
         final long originalSize;
         final List<Chunk> chunks;
-        final HexUndoHistory.Snapshot history;
+        final HexHistory.Snapshot history;
         final long cursorPos;
         final boolean nibbleHigh;
         final long selStart;
@@ -1969,7 +1970,7 @@ public class HexEditorActivity extends BaseActivity {
         final boolean readOnly;
 
         ParkedHexState(TreeMap<Long, Integer> mods, boolean structural, long size, long originalSize,
-                       List<Chunk> chunks, HexUndoHistory.Snapshot history,
+                       List<Chunk> chunks, HexHistory.Snapshot history,
                        long cursorPos, boolean nibbleHigh, long selStart, long selEnd,
                        boolean pendingRootWrite, boolean readOnly) {
             this.mods = mods;
