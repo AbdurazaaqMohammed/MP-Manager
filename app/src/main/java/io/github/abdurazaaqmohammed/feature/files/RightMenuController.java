@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 
 

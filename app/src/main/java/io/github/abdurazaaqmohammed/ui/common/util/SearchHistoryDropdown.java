@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.data.prefs;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;

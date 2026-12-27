@@ -23,7 +23,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ViewportProfile;

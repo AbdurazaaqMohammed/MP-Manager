@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscData;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 
 import android.content.Intent;
 import android.content.SharedPreferences;

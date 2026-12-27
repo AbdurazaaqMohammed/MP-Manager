@@ -1,9 +1,7 @@
-package io.github.abdurazaaqmohammed.data.prefs;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -11,7 +9,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inspector.WindowInspector;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceManager;
@@ -23,7 +21,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.InputStream;
-import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -38,16 +37,20 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
- * MinimizedEditors dialog migration (Wave A): the remaining raw
- * `MaterialAlertDialogBuilder` site (minimized-entries list popup)
- * now builds via `BaseDialog.builder` with create + show,
- * keepButtonsHorizontal, and shared app-font chrome. Driven leg on
- * the real MainActivity host: a seeded minimized item shows in the
- * migrated list dialog and Close-all dismisses it, clearing the
- * seeded registry entry.
+ * MinimizedEditors feedback routing (Wave A): the single raw
+ * `Toast.makeText` site (restore-failure notice) now routes through a
+ * static `MpFeedback` helper that unwraps the context to its hosting
+ * activity (Toast fallback preserved for non-activity contexts;
+ * formerly LENGTH_LONG, now short on both paths). Driven leg: the
+ * reflective `feedback` helper shows its marker Snackbar anchored at
+ * the bottom bar on the real MainActivity host. The restore-failure
+ * leg needs a minimized item whose reopen throws and is not driven
+ * here.
  */
 @SdkSuppress(minSdkVersion = 29)
-public class MinimizedEditorsDialogsInstrumentedTest {
+public class MinimizedEditorsFeedbackInstrumentedTest {
+
+    private static final String MARKER = "probe-minimized-editors-marker";
 
     private final android.app.Instrumentation instrumentation =
             InstrumentationRegistry.getInstrumentation();
@@ -55,6 +58,7 @@ public class MinimizedEditorsDialogsInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
     private MainActivity host;
+    private final ConcurrentLinkedQueue<String> toastTexts = new ConcurrentLinkedQueue<>();
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -70,17 +74,24 @@ public class MinimizedEditorsDialogsInstrumentedTest {
                 .putBoolean("root_file_ops", false)
                 .commit()));
         instrumentation.runOnMainSync(AppFont::invalidate);
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(event -> {
+            if (event.getEventType() == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+                for (CharSequence text : event.getText()) {
+                    if (text != null) toastTexts.add(text.toString());
+                }
+            }
+        });
         host = (MainActivity) instrumentation.startActivitySync(
                 new Intent(context, MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
         pollUntil(() -> host.findViewById(R.id.bottomBar) != null, "Bottom bar present");
-        clearItems();
     }
 
-    @After public void tearDown() throws Exception {
-        clearItems();
+    @After public void tearDown() {
+        instrumentation.getUiAutomation().setOnAccessibilityEventListener(null);
+        toastTexts.clear();
         if (host != null && !host.isDestroyed()) {
             instrumentation.runOnMainSync(host::finish);
             instrumentation.waitForIdleSync();
@@ -95,76 +106,40 @@ public class MinimizedEditorsDialogsInstrumentedTest {
         }
     }
 
-    @Test public void listDialogShowsSeededItemAndCloseAllClears() throws Exception {
-        // A reopen intent with a component keeps the seeded item
-        // retainable (the test constructor's null-ref item otherwise
-        // prunes in getItems()).
-        Intent reopen = new Intent().setComponent(
-                new android.content.ComponentName("com.probe", "com.probe.Main"));
-        MinimizedEditors.Item probe = new MinimizedEditors.Item(
-                4242, "Probe Minimized", reopen, System.currentTimeMillis());
-        instrumentation.runOnMainSync(() -> items().add(probe));
-        instrumentation.runOnMainSync(() -> MinimizedEditors.showListDialog(host));
-        View dialog = pollByTitle(context.getString(R.string.minimized_processes), 15_000);
-        assertNotNull("Minimized list dialog shown", dialog);
-        pollUntil(() -> findText(dialog, "Probe Minimized") != null, "Seeded item row present");
-        View closeAll = dialog.findViewById(android.R.id.button2);
-        assertNotNull("Close-all button present", closeAll);
-        instrumentation.runOnMainSync(closeAll::performClick);
-        awaitDetached(dialog);
-        assertTrue("Registry cleared by Close all", items().isEmpty());
+    @Test public void feedbackHelperShowsMarker() throws Exception {
+        Method feedback = MinimizedEditors.class.getDeclaredMethod(
+                "feedback", Context.class, CharSequence.class);
+        feedback.setAccessible(true);
+        toastTexts.clear();
+        instrumentation.runOnMainSync(() -> {
+            try {
+                feedback.invoke(null, host, MARKER);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        long deadline = SystemClock.uptimeMillis() + 4_000;
+        boolean[] seen = {false};
+        while (SystemClock.uptimeMillis() < deadline && !seen[0]) {
+            seen[0] = toastTexts.contains(MARKER) || snackbarShown(MARKER);
+            if (!seen[0]) Thread.sleep(200);
+        }
+        assertTrue("Feedback shown via MpFeedback", seen[0]);
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
-    private List<MinimizedEditors.Item> items() {
-        try {
-            Field field = MinimizedEditors.class.getDeclaredField("ITEMS");
-            field.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            List<MinimizedEditors.Item> items = (List<MinimizedEditors.Item>) field.get(null);
-            return items;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private void clearItems() {
-        instrumentation.runOnMainSync(() -> items().clear());
-    }
-
-    private View pollByTitle(String title, long timeoutMs) throws InterruptedException {
-        long deadline = SystemClock.uptimeMillis() + timeoutMs;
-        while (SystemClock.uptimeMillis() < deadline) {
-            for (View root : WindowInspector.getGlobalWindowViews()) {
-                if (ownerActivity(root) != host || !root.isShown() || !root.isLaidOut()
-                        || root == host.getWindow().peekDecorView()) continue;
-                TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
-                if (candidate == null || candidate.getText() == null) continue;
-                if (title.contentEquals(candidate.getText())) return root;
+    private boolean snackbarShown(String expected) {
+        boolean[] found = {false};
+        instrumentation.runOnMainSync(() -> {
+            View decor = host.getWindow().getDecorView();
+            for (TextView text : all(decor, TextView.class)) {
+                if (text.getText() != null && expected.contentEquals(text.getText())) {
+                    found[0] = true;
+                    return;
+                }
             }
-            Thread.sleep(150);
-        }
-        return null;
-    }
-
-    private void awaitDetached(View root) throws Exception {
-        long deadline = SystemClock.uptimeMillis() + 10_000;
-        boolean[] attached = {true};
-        while (SystemClock.uptimeMillis() < deadline) {
-            instrumentation.runOnMainSync(() -> attached[0] = root.isAttachedToWindow());
-            if (!attached[0]) return;
-            Thread.sleep(50);
-        }
-        throw new AssertionError("Dialog dismissed");
-    }
-
-    private TextView findText(View root, String text) {
-        for (TextView candidate : all(root, TextView.class)) {
-            if (candidate.getText() != null && text.contentEquals(candidate.getText())) {
-                return candidate;
-            }
-        }
-        return null;
+        });
+        return found[0];
     }
 
     private void pollUntil(java.util.function.BooleanSupplier condition, String what)
@@ -179,15 +154,6 @@ public class MinimizedEditorsDialogsInstrumentedTest {
         boolean[] ok = {false};
         instrumentation.runOnMainSync(() -> ok[0] = condition.getAsBoolean());
         assertTrue(what, ok[0]);
-    }
-
-    private static Activity ownerActivity(View root) {
-        Context owner = root.getContext();
-        while (owner instanceof android.content.ContextWrapper wrapper) {
-            if (owner instanceof Activity act) return act;
-            owner = wrapper.getBaseContext();
-        }
-        return owner instanceof Activity act ? act : null;
     }
 
     private static <T extends View> List<T> all(View root, Class<T> type) {

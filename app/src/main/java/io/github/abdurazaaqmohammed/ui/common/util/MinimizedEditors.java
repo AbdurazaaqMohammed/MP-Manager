@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.data.prefs;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 
 import android.app.Activity;
@@ -26,7 +26,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -739,7 +739,7 @@ public final class MinimizedEditors {
         }
         String ws = item.reopenIntent.getStringExtra(EXTRA_DEX_WORKSPACE);
         if (!TextUtils.isEmpty(ws)) {
-            DexWorkspaceStore.deleteWhenUnused(new File(ws));
+            ServiceLocator.get().dexWorkspaceRepository().deleteWhenUnused(new File(ws));
         }
     }
 
