@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  * {@code ui/common}. Entries go stale as the cleanup lanes land; the
  * integrator prunes them.</p>
  *
- * <p>Gates D1 to D4 (docs/archive/THREE_LAYER_ARCHITECTURE.md section 18 and the
+ * <p>Gates D1 to D4 (docs/THREE_LAYER_ARCHITECTURE.md and the
  * frozen contracts section 6): the editor business packages stay
  * independent, the editor storage adapters stay UI-free, the migrated UI
  * packages stay data-free, and enrolled feature/re packages keep out of
@@ -1357,25 +1357,40 @@ public class ArchRulesTest {
      * and no direct data.* imports. Composition lives in ServiceLocator
      * (and EditorSession/DexTreePort interfaces via session factories).
      */
+    private static final List<String> EDITOR_DIP_SCOPE_DIRS =
+            List.of("ui/editor", "ui/database", "ui/organizer");
+
+    private static final List<String> EDITOR_DIP_SCOPE_FILES = List.of(
+            "ui/apk/ApkManifestEditor.java",
+            "ui/viewer/ImageEditActivity.java",
+            "ui/viewer/image/NinePatchEditorDialog.java",
+            "ui/common/theme/ThemeEditorDialog.java",
+            "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
+            "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
+            "re/apk/ArscConfigUi.java",
+            "re/bytecode/ClassMethodEditActivity.java",
+            "re/bytecode/ClassAnnotationEditActivity.java",
+            "re/bytecode/ClassAccessEditActivity.java",
+            "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
+            "re/ui/SOEditorActivity.java",
+            "re/translation/ArscTranslationActivity.java");
+
+    private static final Pattern DOMAIN_UI_REF = Pattern.compile(
+            "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\."
+                    + "|(?<![\\w.])(?:android\\.app|android\\.view|android\\.widget"
+                    + "|androidx\\.appcompat|androidx\\.fragment\\.app"
+                    + "|com\\.google\\.android\\.material)\\.[A-Za-z_]");
+
+    private static final Pattern STATIC_RULE_CALL = Pattern.compile(
+            "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*[A-Za-z_]\\w*\\s*\\(");
+
+    private static final Pattern COMPOSITION_METHOD = Pattern.compile(
+            "\\bpublic\\s+(?:static\\s+)?([A-Za-z0-9_.<>\\[\\]]+)\\s+[a-zA-Z_]\\w*\\s*\\(");
+
     @Test
     public void editorSurfacesUseOnlyInterfaces() throws IOException {
-        List<String> scopeDirs = List.of("ui/editor", "ui/database", "ui/organizer");
-        List<String> scopeSingles = List.of(
-                "ui/apk/ApkManifestEditor.java",
-                "ui/viewer/ImageEditActivity.java",
-                "ui/viewer/image/NinePatchEditorDialog.java",
-                "ui/common/theme/ThemeEditorDialog.java",
-                "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
-                "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
-                "re/apk/ArscConfigUi.java",
-                "re/bytecode/ClassMethodEditActivity.java",
-                "re/bytecode/ClassAnnotationEditActivity.java",
-                "re/bytecode/ClassAccessEditActivity.java",
-                "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
-                "re/ui/SOEditorActivity.java",
-                "re/translation/ArscTranslationActivity.java");
         List<Path> files = new ArrayList<>();
-        for (String dir : scopeDirs) {
+        for (String dir : EDITOR_DIP_SCOPE_DIRS) {
             walk(SRC.resolve("io/github/abdurazaaqmohammed/" + dir), path -> {
                 String s = path.toString();
                 // Concrete engine implementation sources live with their packages;
@@ -1384,7 +1399,7 @@ public class ArchRulesTest {
                 if (s.endsWith(".java")) files.add(path);
             });
         }
-        for (String rel : scopeSingles) {
+        for (String rel : EDITOR_DIP_SCOPE_FILES) {
             Path p = SRC.resolve("io/github/abdurazaaqmohammed/" + rel);
             if (Files.exists(p)) files.add(p);
         }
@@ -1424,6 +1439,156 @@ public class ArchRulesTest {
         assertTrue("Editor UI must not call static rule/engine methods directly:\n  " + String.join("\n  ", staticCalls), staticCalls.isEmpty());
         assertTrue("Editor UI must use domain interfaces for engine types:\n  " + String.join("\n  ", concreteTypes), concreteTypes.isEmpty());
         assertTrue("Editor UI must not import data.* directly:\n  " + String.join("\n  ", dataImports), dataImports.isEmpty());
+    }
+
+
+    /**
+     * Three-layer gate G1 (docs/THREE_LAYER_ARCHITECTURE.md): the whole domain
+     * tree stays free of app UI classes and Android UI widget/activity types.
+     * No allow-list; applies to every current and future domain package.
+     */
+    @Test
+    public void domainMayNotDependOnUiOrAndroidViews() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_UI_REF);
+        assertTrue("domain/ must not reference app UI or Android UI types:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /**
+     * Three-layer gate G2: UI classes never call *Rules classes statically.
+     * Rules are interfaces exposed through ServiceLocator (or an interface-typed
+     * field in non-Android helpers). Lowercase instance calls do not match.
+     */
+    @Test
+    public void uiMayNotCallStaticRuleHelpers() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/ui"), STATIC_RULE_CALL);
+        assertTrue("ui/ must not call *Rules static methods directly:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /**
+     * Three-layer gate G3: the composition root returns interfaces to callers,
+     * never concrete *Impl types. Internal 'new XxxImpl()' bodies are fine.
+     */
+    @Test
+    public void compositionRootExposesInterfacesOnly() throws IOException {
+        Path sl = SRC.resolve("io/github/abdurazaaqmohammed/app/ServiceLocator.java");
+        List<String> hits = scanCompositionRootImplReturns(sl);
+        assertTrue("ServiceLocator public methods must return interface types:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /**
+     * Ratchet guard: legacy Rule 1 and Rule A allow-lists may only shrink,
+     * never grow. D3 and strict-interface scope lists may only grow and must
+     * retain every originally enrolled entry. Zero new exemptions for new code.
+     */
+    @Test
+    public void threeLayerRatchetsNeverShrinkOrGrow() {
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 302 (current "
+                        + RULE1_ALLOWED.size() + ")",
+                RULE1_ALLOWED.size() <= 302);
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 196 (current "
+                        + RULE_A_ALLOWED.size() + ")",
+                RULE_A_ALLOWED.size() <= 196);
+        List<String> mandatoryD3 = List.of(
+                "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
+                "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
+                "ui.common", "ui.database", "ui.organizer");
+        assertTrue("D3 enrolled packages must never be removed",
+                D3_IN_SCOPE_UI_PACKAGES.containsAll(mandatoryD3));
+        assertTrue("Strict-interface scope directories must never shrink",
+                EDITOR_DIP_SCOPE_DIRS.containsAll(List.of(
+                        "ui/editor", "ui/database", "ui/organizer")));
+        List<String> mandatoryFiles = List.of(
+                "ui/apk/ApkManifestEditor.java",
+                "ui/viewer/ImageEditActivity.java",
+                "ui/viewer/image/NinePatchEditorDialog.java",
+                "ui/common/theme/ThemeEditorDialog.java",
+                "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
+                "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
+                "re/apk/ArscConfigUi.java",
+                "re/bytecode/ClassMethodEditActivity.java",
+                "re/bytecode/ClassAnnotationEditActivity.java",
+                "re/bytecode/ClassAccessEditActivity.java",
+                "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
+                "re/ui/SOEditorActivity.java",
+                "re/translation/ArscTranslationActivity.java");
+        assertTrue("Strict-interface scope files must never be removed",
+                EDITOR_DIP_SCOPE_FILES.containsAll(mandatoryFiles));
+    }
+
+    /** Fixture proofs for G1, G2 and G3 against temp-dir sources. */
+    @Test
+    public void globalThreeLayerGatesFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-3layer");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "class Clean {",
+                    "    // AccessFlagRules.staticCall() in comment must be masked",
+                    "    int check(AccessFlagRules rules) {",
+                    "        return rules.isPublic(1) ? 1 : 0;",
+                    "    }",
+                    "}");
+            assertTrue(scanLinePattern(root, DOMAIN_UI_REF).isEmpty());
+            assertTrue(scanLinePattern(root, STATIC_RULE_CALL).isEmpty());
+
+            writeFixture(root, "DirtyUi.java",
+                    "import io.github.abdurazaaqmohammed.ui.main.MainActivity;",
+                    "class DirtyUi {",
+                    "    android.view.View view;",
+                    "    int run() { return AccessFlagRules.isPublic(1); }",
+                    "}");
+            List<String> domainHits = scanLinePattern(root, DOMAIN_UI_REF);
+            assertEquals(2, domainHits.size());
+            assertTrue(domainHits.stream().allMatch(h -> h.startsWith("DirtyUi.java")));
+            List<String> staticHits = scanLinePattern(root, STATIC_RULE_CALL);
+            assertEquals(1, staticHits.size());
+
+            // G3 scanner: constructors and interface returns pass, *Impl returns fail.
+            writeFixture(root, "SampleLocator.java",
+                    "public class SampleLocator {",
+                    "    public SampleLocator() {}",
+                    "    public Clean themeColors() { return new Clean(); }",
+                    "    public DirtyImpl editorSessionFactory() { return new DirtyImpl(); }",
+                    "}");
+            List<String> slHits = scanCompositionRootImplReturns(
+                    root.resolve("SampleLocator.java"));
+            assertEquals(1, slHits.size());
+            assertTrue(slHits.get(0).contains("DirtyImpl"));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /** Line-based masked scanner shared by G1, G2 and their fixture. */
+    private static List<String> scanLinePattern(Path root, Pattern pattern)
+            throws IOException {
+        List<String> hits = new ArrayList<>();
+        walk(root, path -> {
+            String rel = root.relativize(path).toString().replace('\\', '/');
+            for (String line : maskComments(read(path)).split("\n")) {
+                if (pattern.matcher(line).find()) hits.add(rel + " -> " + line.trim());
+            }
+        });
+        return hits;
+    }
+
+    /** Checks public method return types on one composition-root source file. */
+    private static List<String> scanCompositionRootImplReturns(Path file)
+            throws IOException {
+        List<String> hits = new ArrayList<>();
+        String masked = maskComments(read(file));
+        Matcher m = COMPOSITION_METHOD.matcher(masked);
+        while (m.find()) {
+            String type = m.group(1);
+            String simple = type.substring(type.lastIndexOf('.') + 1);
+            if (simple.endsWith("Impl")) hits.add(type + " in " + file.getFileName());
+        }
+        return hits;
     }
 
 }
