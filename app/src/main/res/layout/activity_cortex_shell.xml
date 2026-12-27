@@ -80,40 +80,48 @@
         android:layout_marginEnd="12dp"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="vertical">
+
+        <!-- The command field takes the full width: sharing one row with three buttons left it
+             about 90dp wide on a 360dp screen, which is too narrow to read a command in. -->
 
         <androidx.appcompat.widget.AppCompatEditText
             android:id="@+id/cortex_command"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:hint="@string/cortex_command_hint"
             android:imeOptions="actionGo"
             android:inputType="textVisiblePassword"
             android:maxLines="3"
             android:textSize="13sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cortex_run"
-            android:layout_width="wrap_content"
+        <androidx.appcompat.widget.LinearLayoutCompat
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:text="@string/start" />
+            android:gravity="end"
+            android:orientation="horizontal">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cortex_stop"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:enabled="false"
-            android:text="@string/stop" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_run"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/start" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cortex_clear"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:text="@string/clear" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_stop"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:enabled="false"
+                android:text="@string/stop" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_clear"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/clear" />
+        </androidx.appcompat.widget.LinearLayoutCompat>
     </androidx.appcompat.widget.LinearLayoutCompat>
 </androidx.appcompat.widget.LinearLayoutCompat>

@@ -83,6 +83,12 @@ reinstall does not download 29 MB again.
 that is already running inside the native library is not interruptible, which is acceptable for a
 one-off first run.
 
+The manager is a process-wide singleton (`CortexRootfsManager.shared()`), because the install
+outlives the screen that started it: a rotation, a resize or leaving the POC does not cancel it,
+and `install()` called again replays the last status instead of failing with "already running".
+A cancelled or failed download drops its `.part` file, and a failed swap of `rootfs.staging`
+puts the previous rootfs back rather than leaving the device with none.
+
 ## Running a command
 
 ```java
@@ -105,6 +111,11 @@ install button, a command field, a bounded transcript (200k chars) and a stop bu
   feature at run time rather than raising the floor for everyone.
 - Everything past the four libraries (desktop, terminal UI, package wrappers) is Cortex's own app,
   not this package.
+- `stop` signals the process this activity started and escalates to `destroyForcibly()` after
+  3 s on API 26+; nothing can reach grandchildren that were detached from the process group.
+- The transcript is flushed to the `TextView` at most every 120 ms, so a flooding command no
+  longer costs a full re-layout per 8 KB read, and output is decoded as characters rather than
+  as fixed byte blocks, which used to split multi-byte UTF-8 at the boundary.
 
 ## Next steps
 

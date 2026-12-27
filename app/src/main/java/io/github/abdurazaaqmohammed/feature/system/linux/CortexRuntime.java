@@ -111,7 +111,8 @@ public final class CortexRuntime {
     /** True when a usable glibc system is unpacked and its package manager is present. */
     public static boolean isRootfsInstalled(Context context) {
         File rootfs = rootfsDir(context);
-        return new File(rootfs, "etc/os-release").isFile()
+        // exists() follows links: /bin/sh and /usr/bin/apt are symlinks in the Ubuntu base.
+        return new File(rootfs, "etc/os-release").exists()
                 && new File(rootfs, "bin/sh").exists()
                 && new File(rootfs, "usr/bin/apt").exists();
     }

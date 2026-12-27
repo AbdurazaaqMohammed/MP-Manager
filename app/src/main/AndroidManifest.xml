@@ -101,6 +101,7 @@
         <activity
             android:name="io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
             android:windowSoftInputMode="adjustResize">
         </activity>

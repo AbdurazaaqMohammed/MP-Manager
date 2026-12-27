@@ -10,6 +10,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilterInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -116,15 +117,32 @@ public final class CortexRootfsManager {
             "armeabi-v7a",
             "ubuntu-base-24.04.5-base-armhf.tar.gz",
             "4fcee4d278f1c5232e085a021a85e4c6cef3853557a88d98ff380b5e5d5841bb",
-            0L);
+            27120839L);
+
+    /**
+     * One install at a time for the whole app. The activity that started it can be recreated or
+     * left behind while the download keeps running, so the state cannot live in the activity.
+     */
+    private static final CortexRootfsManager SHARED = new CortexRootfsManager();
+
+    public static CortexRootfsManager shared() {
+        return SHARED;
+    }
 
     private final ExecutorService worker = AppExecutors.io();
 
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile boolean cancelled;
+    /** Last status handed out, so a recreated UI can pick the install up where it is. */
+    private volatile Status lastStatus;
 
     public boolean isRunning() {
         return running.get();
+    }
+
+    /** Last status of the current install, or null when nothing has run yet. */
+    public Status lastStatus() {
+        return lastStatus;
     }
 
     /**
@@ -141,7 +159,12 @@ public final class CortexRootfsManager {
      */
     public void install(Context context, Listener listener) {
         if (!running.compareAndSet(false, true)) {
-            report(listener, new Status(Phase.FAILED, 0, 0, "an install is already running"));
+            // An install already owns the rootfs; it reports its own progress. Replaying the last
+            // status keeps a recreated screen in sync instead of showing a bogus failure.
+            Status current = lastStatus;
+            if (current != null) {
+                report(listener, current);
+            }
             return;
         }
         cancelled = false;
@@ -165,7 +188,8 @@ public final class CortexRootfsManager {
             throw new IOException("Cortex runtime libraries are missing from the APK");
         }
         if (CortexRuntime.isRootfsInstalled(context)) {
-            report(listener, new Status(Phase.READY, 0, 0, "rootfs already installed"));
+            // No detail: the UI then shows the normal "ready" wording, not a failure.
+            report(listener, new Status(Phase.READY, 0, 0, null));
             return;
         }
         String abi = CortexRuntime.preferredAbi();
@@ -190,10 +214,26 @@ public final class CortexRootfsManager {
         unpack(archive, staging, listener);
         verify(staging, listener);
 
+        // Swap rather than delete-then-rename: if the rename fails the device would be left
+        // without any rootfs at all, so the old tree is parked and restored on failure.
         File target = CortexRuntime.rootfsDir(context);
-        deleteTree(target);
+        File previous = new File(context.getFilesDir(), "rootfs.previous");
+        deleteTree(previous);
+        if (target.exists() || CortexRuntime.isSymlink(target)) {
+            if (!target.renameTo(previous)) {
+                throw new IOException("cannot move " + target + " aside");
+            }
+        }
         if (!staging.renameTo(target)) {
+            if (previous.exists()) {
+                previous.renameTo(target);
+            }
             throw new IOException("cannot move " + staging + " to " + target);
+        }
+        try {
+            deleteTree(previous);
+        } catch (IOException ignored) {
+            // A leftover previous tree costs space; it does not break the new install.
         }
 
         report(listener, new Status(Phase.CONFIGURING, 0, 0, null));
@@ -230,6 +270,7 @@ public final class CortexRootfsManager {
         File part = new File(parent, destination.getName() + ".part");
         long[] total = {-1};
         long written = 0;
+        boolean complete = false;
         try (InputStream in = openStream(url, total);
              OutputStream out = new FileOutputStream(part, false)) {
             byte[] buffer = new byte[65536];
@@ -241,6 +282,12 @@ public final class CortexRootfsManager {
                 out.write(buffer, 0, read);
                 written += read;
                 report(listener, new Status(Phase.DOWNLOADING, written, total[0], null));
+            }
+            complete = true;
+        } finally {
+            if (!complete) {
+                // ~29 MB would otherwise sit in files/ forever after a cancel or a dropped link.
+                part.delete();
             }
         }
         if (destination.exists() && !destination.delete()) {
@@ -275,7 +322,7 @@ public final class CortexRootfsManager {
                 throw new IOException("HTTP " + code + " for " + current);
             }
             totalOut[0] = parseLong(connection.getHeaderField("Content-Length"));
-            return connection.getInputStream();
+            return new DisconnectingStream(connection.getInputStream(), connection);
         }
         throw new IOException("too many redirects for " + url);
     }
@@ -323,13 +370,14 @@ public final class CortexRootfsManager {
         int status;
         try {
             status = PtyNative.extractTar(tar.getAbsolutePath(), rootfs.getAbsolutePath());
-        } catch (UnsatisfiedLinkError error) {
+        } catch (LinkageError error) {
+            // System.loadLibrary in PtyNative's static block surfaces as
+            // ExceptionInInitializerError, which is a LinkageError but not an
+            // UnsatisfiedLinkError, so the narrower catch would let it escape.
             throw new IOException("libcortex-pty.so could not be loaded", error);
         } finally {
-            if (!tar.delete()) {
-                // Leaving a leftover tar behind is not fatal: the next install replaces it.
-                tar.deleteOnExit();
-            }
+            // ~100 MB unpacked tar, and deleteOnExit() is a no-op on Android: delete it here.
+            tar.delete();
         }
         if (status != 0) {
             throw new IOException("the archive could not be unpacked (status " + status + ")");
@@ -357,9 +405,7 @@ public final class CortexRootfsManager {
         ensureExecutable(apt);
         ensureExecutable(new File(rootfs, "usr/bin/apt-get"));
         ensureExecutable(new File(rootfs, "usr/bin/dpkg"));
-        if (listener != null) {
-            listener.onStatus(new Status(Phase.UNPACKING, 0, 0, "verified"));
-        }
+        report(listener, new Status(Phase.UNPACKING, 0, 0, "verified"));
     }
 
     private static void ensureExecutable(File file) {
@@ -422,7 +468,28 @@ public final class CortexRootfsManager {
         }
     }
 
-    private static void report(Listener listener, Status status) {
+    /** Closes the connection together with the stream, so the socket is released at once. */
+    private static final class DisconnectingStream extends FilterInputStream {
+
+        private final HttpURLConnection connection;
+
+        DisconnectingStream(InputStream in, HttpURLConnection connection) {
+            super(in);
+            this.connection = connection;
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                super.close();
+            } finally {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private void report(Listener listener, Status status) {
+        lastStatus = status;
         if (listener != null) {
             listener.onStatus(status);
         }
