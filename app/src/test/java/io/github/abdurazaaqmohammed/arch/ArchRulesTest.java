@@ -1274,20 +1274,6 @@ public class ArchRulesTest {
     }
 
     /**
-     * UI ratchet placeholder for the freeze period: once the maintainer's
-     * UI-consistency waves close, re/ screens must rebuild on the shared
-     * components and raw {@code new MaterialAlertDialogBuilder(} /
-     * {@code new AlertDialog.Builder(} / {@code new EditText(} inside domain
-     * code start failing here. Sketched, not enforced — see
-     * DOMAIN_BOUNDARIES_PLAN.md "Enforcement".
-     */
-    @org.junit.Ignore("UI freeze: enable when the owning waves close")
-    @Test
-    public void reScreensUseSharedUiComponentsOnly() {
-        throw new UnsupportedOperationException("enable after the UI freeze lifts");
-    }
-
-    /**
      * Guards against missing framework APK crashes (e.g. ENOENT for android_XX.apk)
      * by requiring every {@code ApkModule.loadApkFile(...)} call site in production
      * code to disable default framework loading on the returned module.
