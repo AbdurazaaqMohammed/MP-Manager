@@ -28,9 +28,12 @@ import java.util.Set;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferClient;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdRegistration;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTarget;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferControl;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -39,7 +42,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -58,8 +60,9 @@ public final class QuickTransferDialog {
     private final Set<String> seen = new HashSet<>();
     private final LinearLayout peerList;
     private final TextView status;
+    private final LanTransferPort transferPort = ServiceLocator.get().netLanTransferPort();
     private AlertDialog dialog;
-    private LanTransferNsd.Registration discovery;
+    private LanNsdRegistration discovery;
 
     private static void feedback(MainActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -152,8 +155,12 @@ public final class QuickTransferDialog {
     public static void show(MainActivity activity, List<File> selected) {
         List<File> sendable = new ArrayList<>();
         if (selected != null) {
+            List<String> paths = new ArrayList<>();
             for (File file : selected) {
-                if (file != null && file.isFile() && file.canRead()) sendable.add(file);
+                if (file != null) paths.add(file.getPath());
+            }
+            for (String path : ServiceLocator.get().netLanTransferPort().filterSendableFiles(paths)) {
+                sendable.add(new File(path));
             }
         }
         if (sendable.isEmpty()) {
@@ -182,7 +189,7 @@ public final class QuickTransferDialog {
     }
 
     private void startDiscovery() {
-        discovery = LanTransferNsd.discover(activity, new LanTransferNsd.DiscoveryListener() {
+        discovery = transferPort.discoverPeers(new LanDiscoveryListener() {
             @Override public void onPeer(String name, String host, int port) {
                 AppExecutors.runOnUiIfAlive(activity, () -> addPeer(name, host, port));
             }
@@ -343,17 +350,9 @@ public final class QuickTransferDialog {
                         pin.setText("");
                         manual.dismiss();
                         dismiss();
-                        String name = address;
-                        int port = LanTransferProtocol.DEFAULT_PORT;
-                        int colon = address.lastIndexOf(':');
-                        if (colon > 0 && address.indexOf(':') == colon) {
-                            try {
-                                port = Integer.parseInt(address.substring(colon + 1));
-                                name = address.substring(0, colon);
-                            } catch (NumberFormatException ignored2) {
-                            }
-                        }
-                        send(name, port, value, address);
+                        LanTarget target = transferPort.parseManualTarget(
+                                address, value, transferPort.defaultPort());
+                        send(target.host(), target.port(), target.pin(), address);
                     });
                 }
             };
@@ -372,33 +371,35 @@ public final class QuickTransferDialog {
         long totalBytes = 0;
         for (File file : files) totalBytes += Math.max(0, file.length());
         final long overall = Math.max(1, totalBytes);
+        final LanTransferControl control = transferPort.newTransferControl();
+        progress.onCancel(control::cancel);
         Future<?> future = AppExecutors.io().submit(() -> {
-            LanTransferClient client = new LanTransferClient();
             int sent = 0;
             long bytesBefore = 0;
             String failure = null;
             boolean cancelled = false;
             try {
                 progress.setItems(0, files.size());
-                client.info(host, port, progress.control());
+                transferPort.info(host, port, control);
                 for (int i = 0; i < files.size(); i++) {
-                    progress.control().checkpoint();
+                    control.checkpoint();
                     File file = files.get(i);
                     final int index = i;
                     final long offset = bytesBefore;
                     progress.setText(activity.getString(R.string.quick_transfer_sending,
                             index + 1, files.size()));
-                    client.upload(host, port, pin, file,
-                            (done, total) -> progress.setBytes(offset + done, overall),
-                            progress.control());
+                    transferPort.upload(host, port, pin, file.getPath(),
+                            (done, total) -> progress.setBytes(offset + done, overall), control);
                     bytesBefore += Math.max(0, file.length());
                     sent++;
                     progress.setItems(sent, files.size());
                 }
-            } catch (TransferCancelledException ignored) {
-                cancelled = true;
             } catch (Exception e) {
-                failure = Exceptions.briefMessage(e);
+                if (transferPort.isTransferCancellation(e)) {
+                    cancelled = true;
+                } else {
+                    failure = Exceptions.briefMessage(e);
+                }
             } finally {
                 progress.onFinished();
                 progress.dismiss();
