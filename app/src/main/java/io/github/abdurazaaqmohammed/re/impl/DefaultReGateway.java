@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
+import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
@@ -226,6 +227,14 @@ public final class DefaultReGateway implements ReGateway {
     public File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)
             throws IOException {
         return FastDexPatch.assembleMiniDex(null, smaliDir, apiLevel, logger);
+    }
+
+    @Override
+    public void discardMinimizedSession(Intent intent) {
+        try {
+            ArscTextActivity.discardSession(intent);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private final NativeReFacade nativeReFacade = new DefaultNativeReFacade();

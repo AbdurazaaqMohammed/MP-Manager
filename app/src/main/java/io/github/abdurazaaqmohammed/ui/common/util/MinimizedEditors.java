@@ -26,8 +26,6 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -66,16 +64,51 @@ public final class MinimizedEditors {
         void discard();
     }
 
+    /**
+     * Host operations the registry needs from the app shell. The composition
+     * root binds one instance at startup. This port keeps ui/common free of
+     * {@code ui.main} and {@code re.*} imports.
+     */
+    public interface Host {
+        /** The main activity class of the app shell. */
+        Class<? extends Activity> mainActivityClass();
+
+        /** Archive an edited staged file was extracted from, or {@code null}. */
+        @Nullable File archiveForStagedFile(String stagedPath);
+
+        /**
+         * Discards the domain session and the dex workspace of a detached
+         * minimized entry. {@code dexWorkspace} is {@code null} without one.
+         */
+        void discardDetachedSession(Intent intent, @Nullable File dexWorkspace);
+
+        /** Refreshes the minimized process entries in the shell drawers. */
+        void refreshMinimizedProcessesUi(Activity activity);
+    }
+
+    private static volatile Host host;
+
+    /** Binds the host operations. Called once from the composition root. */
+    public static void bindHost(Host bound) {
+        host = bound;
+    }
+
+    private static Host host() {
+        Host bound = host;
+        if (bound == null) {
+            throw new IllegalStateException("MinimizedEditors host is not bound");
+        }
+        return bound;
+    }
+
     /** Retention window before an unresumed minimized entry expires automatically. */
     public static final long EXPIRY_MS = TimeUnit.HOURS.toMillis(1);
     public static final String EXTRA_SWITCH_SCOPE_KEY = "mp.editor.switch_scope_key";
     private static final String EXTRA_DEX_WORKSPACE = "dexEditorWorkspace";
     private static final String EXTRA_RESTORE_PROGRESS = "restore_progress";
-    private static final String MAIN_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.ui.main.MainActivity";
-    private static final String ARSC_TEXT_ACTIVITY_CLASS = "io.github.abdurazaaqmohammed.re.apk.ArscTextActivity";
 
     private static boolean isMainActivity(Activity activity) {
-        return MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName());
+        return host().mainActivityClass().equals(activity.getClass());
     }
 
     /** One parked editor or standalone secondary task session. */
@@ -221,7 +254,7 @@ public final class MinimizedEditors {
         }
         if (EditorTasks.isSecondaryTaskRoot(activity)) {
             if (register(activity, title, false, null) == null) return;
-            Intent main = new Intent().setClassName(activity, MAIN_ACTIVITY_CLASS);
+            Intent main = new Intent(activity, host().mainActivityClass());
             main.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             try {
@@ -358,8 +391,7 @@ public final class MinimizedEditors {
         ArrayList<String> dexList = intent.getStringArrayListExtra("SelectedDexFiles");
         String firstDex = (dexList != null && !dexList.isEmpty()) ? dexList.get(0) : null;
         if (!TextUtils.isEmpty(firstDex)) {
-            File stagedArchive = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
-                    .archiveForStagedFile(firstDex);
+            File stagedArchive = host().archiveForStagedFile(firstDex);
             if (stagedArchive != null) {
                 return "apk:" + canonicalPath(stagedArchive);
             }
@@ -676,15 +708,9 @@ public final class MinimizedEditors {
     }
 
     private static void refreshMainDrawer(Activity activity) {
-        // shortcut: reflection avoids the data→ui.main import; MainActivity is
-        // the only implementor. Replace with a callback interface when the
-        // registry moves up a layer.
-        if (!MAIN_ACTIVITY_CLASS.equals(activity.getClass().getName())) return;
         try {
-            activity.getClass()
-                    .getMethod("refreshMinimizedProcessesUi")
-                    .invoke(activity);
-        } catch (Exception ignored) {
+            host().refreshMinimizedProcessesUi(activity);
+        } catch (RuntimeException ignored) {
         }
     }
 
@@ -729,23 +755,15 @@ public final class MinimizedEditors {
             item.parkedState = null;
         }
         if (item.reopenIntent == null) return;
-        // shortcut: reflection avoids the data→re.apk import; the domain owns
-        // the session store. Same approach as refreshMainDrawer below.
-        try {
-            Class.forName(ARSC_TEXT_ACTIVITY_CLASS)
-                    .getMethod("discardSession", Intent.class)
-                    .invoke(null, item.reopenIntent);
-        } catch (Exception ignored) {
-        }
         String ws = item.reopenIntent.getStringExtra(EXTRA_DEX_WORKSPACE);
-        if (!TextUtils.isEmpty(ws)) {
-            ServiceLocator.get().dexWorkspaceRepository().deleteWhenUnused(new File(ws));
-        }
+        host().discardDetachedSession(item.reopenIntent,
+                TextUtils.isEmpty(ws) ? null : new File(ws));
     }
 
     static void clearForTest() {
         ITEMS.clear();
         PENDING_RESTORE.clear();
+        host = null;
     }
 
     static Item addForTest(int taskId, String title, ParkedState state, long time) {
