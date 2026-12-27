@@ -89,7 +89,7 @@ public class PickerIconLoader {
         String ext = FilenameUtils.getExtension(path);
         ext = ext == null ? "" : "." + ext.toLowerCase(Locale.ROOT);
 
-        boolean modern = io.github.abdurazaaqmohammed.data.prefs.UiPrefs.ICON_STYLE_MODERN.equals(cachedStyle);
+        boolean modern = "modern".equals(cachedStyle);
         if (ApkIconHelper.isApkLikeExt(ext)) {
             fileIconView.setImageDrawable(modern && ext.length() > 1
                     ? FileIconSpec.APK.drawable(context, ext) : cachedApkIcon);
@@ -172,7 +172,7 @@ public class PickerIconLoader {
     private static void ensureCachedIcons(Context context) {
         Resources res = context.getResources();
         boolean night = ThemeRegistry.isDarkTheme(context);
-        String style = io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(context);
+        String style = io.github.abdurazaaqmohammed.app.ServiceLocator.get().fileIconStyle();
         int epoch = ThemeRegistry.currentEpoch();
         int bucket = (int) (res.getDisplayMetrics().density * 4);
         if (cachedNight == night && Objects.equals(cachedStyle, style) && cachedEpoch == epoch

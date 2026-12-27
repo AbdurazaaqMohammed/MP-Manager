@@ -55,6 +55,11 @@ public final class ServiceLocator {
         return appContext;
     }
 
+    /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
+    public String fileIconStyle() {
+        return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
+    }
+
     /** Lazy editor workspace store. The adapter is stateless and thread-safe. */
     public DexWorkspaceRepository dexWorkspaceRepository() {
         DexWorkspaceRepository repository = dexWorkspaceRepository;
