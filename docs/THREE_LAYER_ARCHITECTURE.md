@@ -141,9 +141,59 @@ sequenceDiagram
 - 显式保存走 `SaveDocument` / `DocumentRepository`，保存成功后按提交时的 revision 更新 `savedRevision`；保存失败保持脏状态与历史不变。
 - 分页大文件用 `PagedDocument` 接口按页读写，不为了显示整页构造整文件 `String`。
 
+### 2.2 独立文件夹垂直切分规范（编辑器、阅读器、查看器、播放器通用）
+
+**仿照编辑器家族的做法：每一种产品形态一个大类目录，下面每一个具体业务家族再独立拥有自己的三层子文件夹。**
+不允许把 PDF 阅读、EPUB 阅读、图片查看、音乐播放、视频播放全部平铺堆在同一个文件夹里互相引用。
+
+| 形态类别 | UI 层（界面、控件、Adapter） | Domain 层（接口、模型、会话、规则接口） | Data 层（存储、文件/库适配实现） | family 示例 |
+| --- | --- | --- | --- | --- |
+| **编辑器 editor** | `ui/editor/<family>/` | `domain/editor/<family>/` | `data/editor/<family>/` | `dex`、`text`、`hex`、`arsc`、`sqlite` |
+| **阅读器 reader**（文档/电子书阅读） | `ui/reader/<family>/` | `domain/reader/<family>/` | `data/reader/<family>/` | `pdf`、`epub`、`office`、`comic`、`library` |
+| **查看器 viewer**（媒体/结构/网页查看预览） | `ui/viewer/<family>/` | `domain/viewer/<family>/` | `data/viewer/<family>/` | `image`、`web`、`elf`、`bytecode` |
+| **播放器 player**（音频/视频播放） | `ui/player/<family>/` | `domain/player/<family>/` | `data/player/<family>/` | `audio`、`video`、`media` |
+
+配套放置规则：
+
+- **布局 XML**：`res/layout/<category>_<family>_*.xml`（例如 `reader_pdf_page.xml`、`player_video_controls.xml`）。
+- **测试目录**：镜像三层结构（`app/src/test/.../domain/<category>/<family>/`、`app/src/androidTest/.../ui/<category>/<family>/`）。
+- **同类共享内核**：`domain/<category>/core/` 只放该大类多个 family 共用的接口和纯值模型；禁止把具体页面或具体 family 的实现塞进 `core/`。
+- **播放器 Service / 引擎**：后台播放引擎（如复用 `PlaybackEngine`/`PlayerManager`）包在 `domain/player/<family>/` 接口背后；UI 侧的播放控制页、迷你播放条放 `ui/player/<family>/`，存储播放列表/进度放 `data/player/<family>/`。
+- **实现类不住 UI 包**：`ui/` 下禁止声明任何 `*Impl` 类（`uiMayNotContainOrInstantiateImpls` 全局硬卡）。引擎实体保留在既有业务引擎包或 `data/` 实现包，UI 只见接口。
+- **组合根唯一**：所有类别的接口实例统一从 `ServiceLocator`（或跨 `re` 边界的 `ReGateway`）获取，禁止在 `ui/reader`、`ui/player` 等目录自建静态定位器。
+
+存量与增量边界（重要）：
+- 现有的平铺界面（如 `ui/viewer/PdfViewerActivity.java`、`MediaPlayerActivity.java`、`feature/reader/*`）暂时保留原路径，避免破坏 `AndroidManifest` 和跳转 Intent。
+- **新建**阅读器界面必须建在 `ui/reader/<family>/`，**新建**播放器界面必须建在 `ui/player/<family>/`：这两个根目录下**禁止直接平铺 `.java` 文件**，门禁自动拦截。
+- **新建**查看器界面必须建在 `ui/viewer/<family>/` 独立子文件夹（参考已合规的 `ui/viewer/image/`），该子文件夹自动被禁 `data.*`、禁 `new *Impl` 规则覆盖；不要再往 `ui/viewer/*.java` 根目录平铺新界面。
+- 迁移存量某个 family（例如把 PDF 阅读整理成 `reader/pdf`）时，按**整个垂直切片**搬：UI 进 `ui/reader/pdf/`、接口进 `domain/reader/pdf/`、存储适配进 `data/reader/pdf/`，同步改 `AndroidManifest.xml` 和 Intent 目标并真机跑测。
+
+### 2.3 复用已有代码铁律（Reuse First）与零绕过铁律
+
+**复用优先：尽量使用已有代码，绝不为了套架构把已验证的算法重写一遍或复制粘贴一份。**
+1. 写 `*Impl` 或包装端口前，先在仓库里搜现成实现：解析器、转换器、引擎类（如 `ClassTree`、`ArscData`、`PagedTextFile`、`PlaybackEngine`、`PlayerManager`、`ReaderEngine`、`PdfPageEngine`）和已有工具类。
+2. 实现类的正确姿势是**直接实现接口并委托已有方法**，算法逻辑零重写：
+   - 例：`ArscData.ArscDataLoaderImpl` 的方法体直接 `return ArscData.configLabel(tb);` 委托原静态方法。
+   - 例：`HexUndoHistory implements HexHistory` 直接在原类上实现接口，不重写撤销算法。
+   - 例：`ClassTree implements DexTreePort`，`DexTreeFactory` 只是创建并返回已有的 `ClassTree`。
+   - 例：`DefaultReGateway.arscDataLoader()` 直接 `return new ArscData.ArscDataLoaderImpl();`。
+3. 复用仓库已有公共基础设施，不平行造第二套：
+   - 定位/装配只复用 `ServiceLocator` 和 `ReGateway`，不自建 `XxxManagerHolder`、`ServiceRegistry2`。
+   - 文档编辑复用 `EditorSession`、`EditorDocument`、`EditBatch`、`DocumentRepository`，不自造第二套文本 undo 栈。
+   - 后台任务复用 `AppExecutors`（`DesignRulesComplianceTest` 本就禁止随意 new Thread/Executor/Handler）。
+   - 对话框用 `BaseDialog.builder(...)`，提示用 `MpFeedback`（`DesignRulesComplianceTest` 强制）。
+4. 接口抽取允许做的改动只有：加 `interface`、加接口方法签名与 getter、补 `@Override` 委托、搬纯值 DTO 到接口/domain 包。抽取后必须跑原有单元测试和真机测试证明行为逐字未变。
+
+**零绕过铁律（以下任何一条都视为架构违规，门禁或评审必须打回）：**
+- 消费者（UI 界面、Adapter、Fragment、Session 持有方、非 Android 辅助类）文件里**不允许出现任何 `*Impl` 类名或字样**（含 `import`、字段/参数/局部变量类型、泛型、强转、`instanceof`、全限定名 `new a.b.FooImpl()`、`Class.forName("...FooImpl")` 字符串）。
+  - `ArchRulesTest` 对全部编辑器消费者用 `\b[A-Z]\w*Impl\b` 扫描，`ui/` 全局禁 `new` 任何 `*Impl`（含 FQCN 写法）和声明 `*Impl` 类。
+- 消费者文件里**不允许出现具体引擎类名**（`ClassTree`、`ArscData`、`HexUndoHistory`、`PagedTextFile`、`EditorSessionImpl`、`EditorDocumentImpl`），哪怕是局部变量、强转 `(ArscData) x` 或字符串——只用 `ArscDataPort`、`DexTreePort` 等接口。
+- **禁止跨 Activity 静态调用读写业务状态**（例如 UI 直接调 `ArscTranslationActivity.getSessionData(id)`、`markSessionDirty(id)`）。会话查询和脏标记已收进 `ArscDataLoader` 接口（`sessionData`、`markSessionDirty`），UI 统一走 `ServiceLocator.get().arscDataLoader()`。Intent 的 `createIntent` 静态工厂不属于状态访问，可保留。
+- **禁止纯 JVM 类自行 `new Impl`**：非 Android 纯 JVM 辅助类用接口自带的 `XxxRules.defaultInstance()` 静态工厂方法（由 domain 接口内部组装默认实现），既不需要 Android 环境，也不在消费者文件里出现 `Impl`。
+
 ---
 
-## 3. 四种标准接线模式（照抄编辑器真实实现）
+## 3. 五种标准接线模式（照抄编辑器真实实现）
 
 智能体写新代码时，先判断要写的是哪一类东西，然后**直接套用对应模式**。
 
@@ -196,20 +246,25 @@ public io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors themeColors(
 String hex = ServiceLocator.get().themeColors().toThemeColor(color, true);
 ```
 
-第 4 步补充：**纯 JVM 非 Android 工具类**有专门规则（踩坑实录）。
-- 适用对象：会在普通 JUnit 单测里直接调用、不经 Android 启动流程的纯 Java 辅助类（参考 `ThemePackEditorColors`）。
+第 4 步补充：**纯 JVM 非 Android 工具类**用接口的 `defaultInstance()` 静态工厂（踩坑实录）。
+- 适用对象：会在普通 JUnit 单测里直接调用、不经 Android 启动流程的纯 Java 辅助类（参考 `ThemePackEditorColors`、`ClassAccessEditor`、`ClassAnnotationEditor`）。
 - 这类类**不要**调 `ServiceLocator.get()`：单测没执行 `App.onCreate`，会抛 `ServiceLocator.init() not called`。
 - 若外层有 `catch (Exception)`，异常还会被吞掉，导致功能静默失效、界面拿到未处理的原数据！
-- 正确做法：这类纯 JVM 类直接持有**接口类型的静态字段**，不依赖组合根初始化：
+- 这类类也**禁止自己写 `new XxxImpl()`**（含 FQCN 写法，属于绕过组合与封装）。
+- 正确做法：在 `domain` 接口里声明一个 `static 接口名 defaultInstance()` 工厂方法（方法体 `return new XxxImpl();` 写在 domain 接口内部），消费者只通过接口类型和该接口方法拿到实例：
 
 ```java
-// 参考：ui/common/theme/ThemePackEditorColors.java
-private static final io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors THEME_COLORS =
-        new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
-// 方法内用 THEME_COLORS.toThemeColor(...) —— 字段类型是接口，不依赖 ServiceLocator 初始化
+// 在 domain/editor/theme/ThemeColors.java 接口内部：
+static ThemeColors defaultInstance() {
+    return new ThemeColorsImpl();
+}
+
+// 消费者文件（如 ui/common/theme/ThemePackEditorColors.java:74）：
+private static final ThemeColors THEME_COLORS = ThemeColors.defaultInstance();
+// 字段类型是接口，文件里 0 个 Impl 字样，纯 JUnit 无需 Android 初始化即可运行
 ```
 
-> 规则：`ServiceLocator.get()` 只用于有 Android 生命周期保证的调用面（Activity/Fragment/Application/由组合根初始化后的运行时）；纯 JVM 工具类用接口类型 `static final` 字段。
+> 规则小结：Android UI 组件用 `ServiceLocator.get().xxxRules()`；非 Android 纯 JVM 辅助类用 `Xxx.defaultInstance()`（或构造器注入接口）。两者返回的都是接口，消费者从不接触实现类。
 
 ---
 
@@ -241,6 +296,7 @@ public interface PagedDocumentFactory {
 // UI 字段声明 —— 全是接口类型，没有 Impl、没有具体文件引擎类
 private EditorSession session;
 private PagedDocument paged;
+private DexTreePort tree;   // DEX 类树也走工厂接口创建（DexEditorSession.load()）
 
 // 创建时走工厂接口（参考 DexEditorSession.obtainEditorSession）
 EditorSessionFactory factory = ServiceLocator.get().editorSessionFactory();
@@ -248,11 +304,15 @@ session = factory.create(new DocumentId("dex:" + documentKey), initialText);
 
 PagedDocumentFactory pf = ServiceLocator.get().pagedDocumentFactory();
 paged = pf.create(sourceFile, sessionDir, PagedDocument.DEFAULT_PAGE_CHARS);
+
+// DEX 引擎实例也经工厂接口组装（参考 DexEditorSession.load() 与 DexTreeFactory）：
+DexTreePort tree = ServiceLocator.get().dexTreeFactory().create(paths, cacheDir);
 ```
 
 要点：
 - 工厂接口和 `create` 的参数/返回值只用 `java.*` 与 `domain` 类型（`File`、`String`、`DocumentId` 等），不要出现 `Activity`/`Context`。
 - 跨页搜索之类的引擎方法如果参数原本写死具体类（如 `PagedSearch.findAll(PagedTextFile, ...)`），把方法收进 `PagedDocument` 接口里委托调用，避免 UI 强转回具体类（`PagedDocument.search` 就是这么做的）。
+- 非 Android 的 ViewModel/会话容器（如 `DexEditorSession`）需要被纯 JVM 单测直接构造时：把 `XxxFactory` 接口放进构造器参数显式注入，测试传测试用 lambda/实现即可，不要在构造器里硬调 `ServiceLocator.get()`。
 
 ---
 
@@ -278,6 +338,7 @@ paged = pf.create(sourceFile, sessionDir, PagedDocument.DEFAULT_PAGE_CHARS);
    ```
    状态在组合根 `app` 或 `re/impl` 能 new 的位置就直接 `new`；组合根 `new` 一个实现类不违反 `ArchRulesTest`（规则管的是 **UI 调用面** 和 **ServiceLocator 返回类型**）。
 5. UI 所有字段、局部变量、方法参数、泛型参数全部换成接口类型；删掉 `import` 具体类；删掉 `(ConcreteType)` 强转。
+   - 若嵌套 DTO 已搬进接口（如 `ArscDataPort.Node` 被 `ArscData` 继承），Adapter 里也写 `ArscDataPort.Node`（参考 `ArscTreeAdapter.java`），不要写 `ArscData.Node`。
 6. 同步检查 **反射测试**：`getDeclaredMethod("confirmMergeCollision", Activity.class, ArscData.class, ...)` 参数签名若已改成接口，要把测试里的 `ArscData.class` 改成 `ArscDataPort.class`（参考 `ArscConfigUiDialogsInstrumentedTest`、`ArscConfigUiFeedbackInstrumentedTest`）。运行时反射取字段对象本身仍是原实现实例，一般无需改字段名。
 
 ---
@@ -318,6 +379,9 @@ paged = pf.create(sourceFile, sessionDir, PagedDocument.DEFAULT_PAGE_CHARS);
 | ARSC 加载 | `ArscData data = ArscData.load(arsc, apk, path);` | `ArscDataPort data = ServiceLocator.get().arscDataLoader().load(arsc, apk, path);` |
 | 九切片规则 | `NinePatchRules.xxx(...)` 静态调用 | `ServiceLocator.get().ninePatchRules().xxx(...)` |
 | 静态规则封装位置 | 全塞在 Activity 私有静态方法里，UI 单测要跑模拟器 | `domain` 接口 + `Impl`，纯 JUnit 直接 `new XxxImpl()` 或经接口测 |
+| 纯 JVM 辅助类取规则 | 接口字段里写 `new ThemeColorsImpl()`（含 FQCN 写法） | `private static final ThemeColors C = ThemeColors.defaultInstance();`（`ThemePackEditorColors`） |
+| DEX 会话容器建引擎 | 在 `DexEditorSession` 里 `new ...ClassTree(...)` | 构造器注入 `DexTreeFactory`，`load()` 调 `dexTreeFactory.create(...)`（`ServiceLocator.dexTreeFactory()` 组装） |
+| 跨界面查会话/标脏 | UI 静态调 `ArscTranslationActivity.getSessionData(id)` | `ServiceLocator.get().arscDataLoader().sessionData(id)` / `markSessionDirty(id)`（`TranslationModeActivity`） |
 | 让测试暂时绿 | 往 `RULE1_ALLOWED` / `RULE_A_ALLOWED` 加一条 | 禁止！去改走 `domain` 接口或 `ReGateway`（`threeLayerRatchetsNeverShrinkOrGrow` 会拦截） |
 
 ---
@@ -378,7 +442,8 @@ paged = pf.create(sourceFile, sessionDir, PagedDocument.DEFAULT_PAGE_CHARS);
 ANDROID_SERIAL=emulator-5556 ./gradlew :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=<完整测试类名>" --console=plain
 ```
 
-> 模拟器卫生提醒：跑真机前用 `adb -s <serial> shell dumpsys activity activities | grep ResumedActivity` 确认设备没被别的仪器测试应用（如外部 `com.legado.app.debug.test`）占用前台；否则会出现 `MainActivity` 45s 启动超时假失败。所有 git 提交只留本地，**永不 push**。
+- Gradle 缓存提醒：只改文档时，单测可能因未声明文档输入而显示 `UP-TO-DATE` 假绿。跑门禁测试请加 `--rerun-tasks` 强制真执行。
+- 模拟器卫生：跑真机前先查前台 Activity 没被其他测试应用占用，避免 `MainActivity` 45s 启动超时假失败。提交只留本地，永不 push。
 
 ---
 
@@ -415,15 +480,17 @@ ANDROID_SERIAL=emulator-5556 ./gradlew :app:connectedLiteDebugAndroidTest -Pedit
 
 | 测试方法名 | 强制内容 | 豁免机制 |
 | --- | --- | --- |
-| `domainMayNotDependOnUiOrAndroidViews`（G1，新） | 全 `domain/`（含未来所有新包）不得引用 `...ui.`、`android.app/view/widget.*`、`androidx.appcompat`、`material` 等 | **零白名单** |
-| `uiMayNotCallStaticRuleHelpers`（G2，新） | 全 `ui/`（含未来所有新包）不得出现 `XxxRules.方法(` 静态直调（小写接口实例调用不命中） | **零白名单** |
-| `compositionRootExposesInterfacesOnly`（G3，新） | `ServiceLocator` 所有 `public` 方法返回类型不得以 `Impl` 结尾 | **零白名单** |
-| `threeLayerRatchetsNeverShrinkOrGrow`（新） | `RULE1_ALLOWED.size() <= 302`、`RULE_A_ALLOWED.size() <= 196`；D3 的 9 个包、`EDITOR_DIP_SCOPE_*` 的目录与文件不得删减 | 白名单**只准缩、不准涨**；范围表**只准加、不准减** |
-| `editorSurfacesUseOnlyInterfaces` | 编辑器 UI 面禁 `new *Impl`、禁规则/引擎静态调用、禁具体引擎字段/参数类型与 `new`（仅 `DexEditorSession` 内部组装 `DexTreePort` 豁免）、禁 `data.*` import | 范围由常量控制且只增不减 |
+| `domainMayNotDependOnUiOrAndroidViews`（G1） | 全 `domain/`（含未来 `domain/reader`、`domain/player` 等新包）不得引用 `...ui.` 和 Android UI 类 | **零白名单** |
+| `uiMayNotCallStaticRuleHelpers`（G2） | 全 `ui/` 不得调 `*Rules.静态业务方法(`；仅放行接口工厂 `defaultInstance()`（小写实例调用不命中） | **零白名单** |
+| `compositionRootExposesInterfacesOnly`（G3） | `ServiceLocator` 所有 `public` 方法（含内部匿名类方法）返回类型不得以 `Impl` 结尾 | **零白名单** |
+| `uiMayNotContainOrInstantiateImpls`（新） | 全 `ui/`（含未来 `ui/reader`、`ui/player`）禁 `new` 任何 `*Impl`（含 FQCN `new a.b.Impl(`）及声明任何 `*Impl` 类 | **零白名单** |
+| `readerViewerPlayerFoldersUseThreeLayers`（新） | `data/{reader,viewer,player}/` 禁 `ui.*`；`ui/reader`、`ui/player` 必须有 `<family>/` 子目录且无根目录平铺文件、禁 `data.*`；`ui/viewer/<family>/` 子目录禁 `data.*` 和 `new *Impl` | **零白名单，新建目录自动纳管** |
+| `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 301`、`RULE_A_ALLOWED.size() <= 196`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
+| `editorSurfacesUseOnlyInterfaces`（已收紧） | 111+ 个编辑器消费者文件中：禁任何 `*Impl` 词（含 FQCN/强转/字符串）、禁规则/引擎静态业务调用、禁具体引擎类名（字段/参数/局部/泛型/强转全禁）、禁 `data.*` FQN。**无任何单文件行为豁免**（`DexEditorSession` 也已改为接口工厂） | 消费者零豁免；仅 2 个历史引擎实现源文件本身不作为消费者扫描 |
 | `domainEditorStaysIndependent`（D1） | `domain/editor/**` 不得引用 `ui.**`、`data.editor.**` 及 `ANDROID_UI_TYPE` | 零白名单，含临时目录正反例自测 |
 | `dataEditorStaysUiFree`（D2） | `data/editor/**` 不得引用 `ui.**` 和 Android UI 类型（含 `Context`） | 零白名单，含 fixture 自测 |
-| `enrolledUiPackagesStayDataFree`（D3） | `D3_IN_SCOPE_UI_PACKAGES` 中的包不得引用 `data.**` | 新包应主动加入 D3 |
-| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 302 条，只减不增 |
+| `enrolledUiPackagesStayDataFree`（D3） | `D3_IN_SCOPE_UI_PACKAGES` 中的包不得引用 `data.**` | 新建 `ui/<category>` 包应主动加入 D3 |
+| `outsideCodeMayImportOnlyReApi`（Rule 1） | `re/` 外部只能引用 `re.api.*`；白名单条目必须与现存违规一一对应（清理旧边后报 stale 要求删条目） | 上限冻结 301 条，只减不增 |
 | `featureDomainsDeclareNoMainUi` 等 Rule A 系列 | `feature`/`mcp`/`re` 不得声明/继承宿主主界面类 | `RULE_A_ALLOWED` 上限冻结 196 条 |
 
 三条设计红线（比单条门禁更重要）：

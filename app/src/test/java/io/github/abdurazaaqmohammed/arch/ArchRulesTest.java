@@ -169,7 +169,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexActivity",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine",
@@ -1373,7 +1372,8 @@ public class ArchRulesTest {
             "re/bytecode/ClassAccessEditActivity.java",
             "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
             "re/ui/SOEditorActivity.java",
-            "re/translation/ArscTranslationActivity.java");
+            "re/translation/ArscTranslationActivity.java",
+                "re/apk/ArscTreeAdapter.java");
 
     private static final Pattern DOMAIN_UI_REF = Pattern.compile(
             "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\."
@@ -1382,7 +1382,27 @@ public class ArchRulesTest {
                     + "|com\\.google\\.android\\.material)\\.[A-Za-z_]");
 
     private static final Pattern STATIC_RULE_CALL = Pattern.compile(
-            "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*[A-Za-z_]\\w*\\s*\\(");
+            "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
+
+    private static final Pattern FQCN_NEW_IMPL = Pattern.compile(
+            "\\bnew\\s+(?:[A-Za-z_$]\\w*\\.)*[A-Z]\\w*Impl\\s*\\(");
+
+    private static final Pattern IMPL_WORD = Pattern.compile("\\b[A-Z]\\w*Impl\\b");
+
+    private static final Pattern IMPL_TYPE_DECL = Pattern.compile(
+            "\\b(?:class|interface)\\s+[A-Z]\\w*Impl\\b");
+
+    private static final Pattern CONCRETE_ENGINE_WORD = Pattern.compile(
+            "\\b(ClassTree|ArscData|HexUndoHistory|PagedTextFile"
+                    + "|EditorSessionImpl|EditorDocumentImpl)\\b");
+
+    private static final Pattern DATA_LAYER_UI_PKG = Pattern.compile(
+            "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\.");
+
+    /** Only pre-existing engine implementation classes living under ui/. Never add entries. */
+    private static final List<String> KNOWN_UI_ENGINE_IMPL_FILES = List.of(
+            "ui/editor/dex/utils/ClassTree.java",
+            "ui/editor/hex/HexUndoHistory.java");
 
     private static final Pattern COMPOSITION_METHOD = Pattern.compile(
             "\\bpublic\\s+(?:static\\s+)?([A-Za-z0-9_.<>\\[\\]]+)\\s+[a-zA-Z_]\\w*\\s*\\(");
@@ -1391,12 +1411,14 @@ public class ArchRulesTest {
     public void editorSurfacesUseOnlyInterfaces() throws IOException {
         List<Path> files = new ArrayList<>();
         for (String dir : EDITOR_DIP_SCOPE_DIRS) {
-            walk(SRC.resolve("io/github/abdurazaaqmohammed/" + dir), path -> {
-                String s = path.toString();
-                // Concrete engine implementation sources live with their packages;
-                // skip the implementations themselves, check consumers below.
-                if (s.endsWith("ClassTree.java") || s.endsWith("HexUndoHistory.java")) return;
-                if (s.endsWith(".java")) files.add(path);
+            Path rootDir = SRC.resolve("io/github/abdurazaaqmohammed/" + dir);
+            String rootPrefix = rootDir.toString().replace('\\', '/');
+            walk(rootDir, path -> {
+                String normalized = path.toString().replace('\\', '/');
+                String relUnderPkg = normalized.substring(rootPrefix.length() + 1);
+                if (!dir.equals("ui/editor") || !isKnownUiEngineImpl(relUnderPkg)) {
+                    files.add(path);
+                }
             });
         }
         for (String rel : EDITOR_DIP_SCOPE_FILES) {
@@ -1404,41 +1426,44 @@ public class ArchRulesTest {
             if (Files.exists(p)) files.add(p);
         }
 
-        Pattern newImpl = Pattern.compile("\\bnew\\s+[A-Za-z_]\\w*Impl\\s*\\(");
         Pattern ruleStatic = Pattern.compile(
                 "\\b(AccessFlagRules|AnnotationValueRules|ManifestRules|CellValueRules"
                         + "|OrganizerRuleValidator|OrganizerConditionMatcher|NinePatchRules"
-                        + "|ThemeColors|SoHexCodec|SoNumericRules|ArscQuery|ArscData)\\s*\\.\\s*[A-Za-z_]\\w*\\s*\\(");
-        Pattern concreteDecl = Pattern.compile(
-                "(?:\\b(?:private|protected|public)\\s+(?:final\\s+|volatile\\s+|static\\s+)*"
-                        + "|\\(\\s*)(ClassTree|ArscData|HexUndoHistory|PagedTextFile"
-                        + "|EditorSessionImpl|EditorDocumentImpl)\\b");
-        Pattern dataImport = Pattern.compile("import\\s+io\\.github\\.abdurazaaqmohammed\\.data\\.");
+                        + "|ThemeColors|SoHexCodec|SoNumericRules|ArscQuery|ArscData)\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
+        Pattern dataRef = Pattern.compile("io\\.github\\.abdurazaaqmohammed\\.data\\.");
 
-        List<String> implNew = new ArrayList<>();
+        List<String> implRefs = new ArrayList<>();
         List<String> staticCalls = new ArrayList<>();
         List<String> concreteTypes = new ArrayList<>();
-        List<String> dataImports = new ArrayList<>();
+        List<String> dataRefs = new ArrayList<>();
 
         for (Path p : files) {
             String rel = relPath(p);
-            boolean sessionFactoryHolder = rel.endsWith("DexEditorSession.java");
             for (String line : maskComments(read(p)).split("\n")) {
-                if (newImpl.matcher(line).find()) implNew.add(rel);
+                if (FQCN_NEW_IMPL.matcher(line).find() || IMPL_WORD.matcher(line).find()) {
+                    implRefs.add(rel);
+                }
                 if (ruleStatic.matcher(line).find()) staticCalls.add(rel);
-                if (concreteDecl.matcher(line).find()) concreteTypes.add(rel);
-                if (dataImport.matcher(line).find()) dataImports.add(rel);
-            }
-            if (!sessionFactoryHolder) {
-                Matcher m = Pattern.compile("\\bnew\\s+(?:[\\w.]+\\.)?(ClassTree|ArscData|HexUndoHistory|PagedTextFile)\\s*\\(")
-                        .matcher(maskComments(read(p)));
-                if (m.find()) concreteTypes.add(rel + " (new concrete engine)");
+                if (CONCRETE_ENGINE_WORD.matcher(line).find()) concreteTypes.add(rel);
+                if (dataRef.matcher(line).find()) dataRefs.add(rel);
             }
         }
-        assertTrue("Editor UI must not instantiate *Impl classes:\n  " + String.join("\n  ", implNew), implNew.isEmpty());
-        assertTrue("Editor UI must not call static rule/engine methods directly:\n  " + String.join("\n  ", staticCalls), staticCalls.isEmpty());
-        assertTrue("Editor UI must use domain interfaces for engine types:\n  " + String.join("\n  ", concreteTypes), concreteTypes.isEmpty());
-        assertTrue("Editor UI must not import data.* directly:\n  " + String.join("\n  ", dataImports), dataImports.isEmpty());
+        assertTrue("Editor UI consumers must not reference *Impl classes in any form (FQCN, cast, string):\n  "
+                + String.join("\n  ", implRefs), implRefs.isEmpty());
+        assertTrue("Editor UI must not call static rule/engine methods directly:\n  "
+                + String.join("\n  ", staticCalls), staticCalls.isEmpty());
+        assertTrue("Editor UI consumers must not mention concrete engine classes in any form:\n  "
+                + String.join("\n  ", concreteTypes), concreteTypes.isEmpty());
+        assertTrue("Editor UI must not reference data.* in any form:\n  "
+                + String.join("\n  ", dataRefs), dataRefs.isEmpty());
+    }
+
+    private static boolean isKnownUiEngineImpl(String relUnderUiEditor) {
+        for (String known : KNOWN_UI_ENGINE_IMPL_FILES) {
+            String suffix = known.substring("ui/editor/".length());
+            if (relUnderUiEditor.equals(suffix)) return true;
+        }
+        return false;
     }
 
 
@@ -1487,9 +1512,9 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 302 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 301 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 302);
+                RULE1_ALLOWED.size() <= 301);
         assertTrue("RULE_A_ALLOWED must not exceed frozen cap 196 (current "
                         + RULE_A_ALLOWED.size() + ")",
                 RULE_A_ALLOWED.size() <= 196);
@@ -1515,9 +1540,15 @@ public class ArchRulesTest {
                 "re/bytecode/ClassAccessEditActivity.java",
                 "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
                 "re/ui/SOEditorActivity.java",
-                "re/translation/ArscTranslationActivity.java");
+                "re/translation/ArscTranslationActivity.java",
+                "re/apk/ArscTreeAdapter.java");
         assertTrue("Strict-interface scope files must never be removed",
                 EDITOR_DIP_SCOPE_FILES.containsAll(mandatoryFiles));
+        assertEquals("Pre-existing UI engine impl skip-list must never grow",
+                new HashSet<>(List.of(
+                        "ui/editor/dex/utils/ClassTree.java",
+                        "ui/editor/hex/HexUndoHistory.java")),
+                new HashSet<>(KNOWN_UI_ENGINE_IMPL_FILES));
     }
 
     /** Fixture proofs for G1, G2 and G3 against temp-dir sources. */
@@ -1588,6 +1619,123 @@ public class ArchRulesTest {
             String simple = type.substring(type.lastIndexOf('.') + 1);
             if (simple.endsWith("Impl")) hits.add(type + " in " + file.getFileName());
         }
+        return hits;
+    }
+
+
+    /**
+     * Zero-bypass global UI gate: no class under ui/ may instantiate *Impl
+     * (simple or fully-qualified new) and no *Impl class may be declared inside
+     * ui/ to hide its implementation from the consumer scanner. No allow-list.
+     */
+    @Test
+    public void uiMayNotContainOrInstantiateImpls() throws IOException {
+        Path uiRoot = SRC.resolve("io/github/abdurazaaqmohammed/ui");
+        List<String> created = scanLinePattern(uiRoot, FQCN_NEW_IMPL);
+        List<String> declared = scanLinePattern(uiRoot, IMPL_TYPE_DECL);
+        assertTrue("ui/ must not instantiate *Impl (FQCN included):\n  "
+                + String.join("\n  ", created), created.isEmpty());
+        assertTrue("ui/ must not declare *Impl classes; put implementations in data/ or domain impl homes:\n  "
+                + String.join("\n  ", declared), declared.isEmpty());
+    }
+
+    /**
+     * Independent vertical folder gates for readers, viewers and players
+     * (mirrors editor layout; see docs/THREE_LAYER_ARCHITECTURE.md section 2.2).
+     * Applies automatically to every new subfolder with zero allow-lists:
+     * - data/{reader,viewer,player}/** must not reference ui.*
+     * - ui/reader/ and ui/player/ sources must live in a <family>/ subfolder
+     *   (no loose files in the category root) and must not reference data.*
+     * - ui/viewer/<family>/ subfolders (e.g. image/) must not reference data.*
+     * domain/{reader,viewer,player}/** is already covered globally by gate G1.
+     * Legacy flat files directly in ui/viewer/ root are outside subfolder scope.
+     */
+    @Test
+    public void readerViewerPlayerFoldersUseThreeLayers() throws IOException {
+        for (String cat : List.of("reader", "viewer", "player")) {
+            List<String> dataUi = scanLinePattern(
+                    SRC.resolve("io/github/abdurazaaqmohammed/data/" + cat), DATA_LAYER_UI_PKG);
+            assertTrue("data/" + cat + " must not reference ui.*:\n  "
+                    + String.join("\n  ", dataUi), dataUi.isEmpty());
+        }
+        for (String cat : List.of("reader", "player")) {
+            Path uiCat = SRC.resolve("io/github/abdurazaaqmohammed/ui/" + cat);
+            List<String> hits = scanFamilyUiRoot(uiCat);
+            assertTrue("ui/" + cat + " must use independent <family>/ folders and stay data/Impl-free:\n  "
+                    + String.join("\n  ", hits), hits.isEmpty());
+        }
+        Path viewerRoot = SRC.resolve("io/github/abdurazaaqmohammed/ui/viewer");
+        List<String> viewerHits = new ArrayList<>();
+        if (Files.isDirectory(viewerRoot)) {
+            try (Stream<Path> dirs = Files.list(viewerRoot)) {
+                for (Path sub : dirs.filter(Files::isDirectory).toList()) {
+                    for (String d : scanUiDataFree(sub)) viewerHits.add(d);
+                    for (String n : scanLinePattern(sub, FQCN_NEW_IMPL)) viewerHits.add(n);
+                }
+            }
+        }
+        assertTrue("ui/viewer/<family>/ subfolders must stay data/Impl-free:\n  "
+                + String.join("\n  ", viewerHits), viewerHits.isEmpty());
+    }
+
+    /** Fixture proof for UI Impl ban, domain defaultInstance, and vertical family folders. */
+    @Test
+    public void zeroBypassAndVerticalFolderFixturesFire() throws IOException {
+        Path root = Files.createTempDirectory("archgate-vertical");
+        try {
+            Path cleanUi = root.resolve("clean-ui");
+            Files.createDirectories(cleanUi);
+            writeFixture(cleanUi, "PdfScreen.java",
+                    "package io.github.abdurazaaqmohammed.ui.reader.pdf;",
+                    "class PdfScreen { Object f = AccessFlagRules.defaultInstance(); }");
+            assertTrue(scanLinePattern(cleanUi, FQCN_NEW_IMPL).isEmpty());
+            assertTrue(scanLinePattern(cleanUi, IMPL_TYPE_DECL).isEmpty());
+            assertTrue(scanLinePattern(cleanUi, STATIC_RULE_CALL).isEmpty());
+
+            writeFixture(cleanUi, "DirtyImpl.java",
+                    "class DirtyImpl {",
+                    "    Object a = new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();",
+                    "}");
+            assertEquals(1, scanLinePattern(cleanUi, FQCN_NEW_IMPL).size());
+            assertEquals(1, scanLinePattern(cleanUi, IMPL_TYPE_DECL).size());
+
+            Path cleanReader = root.resolve("clean-reader");
+            Path pdfDir = cleanReader.resolve("pdf");
+            Files.createDirectories(pdfDir);
+            writeFixture(pdfDir, "PdfReaderActivity.java",
+                    "package io.github.abdurazaaqmohammed.ui.reader.pdf;",
+                    "import io.github.abdurazaaqmohammed.domain.editor.EditorSession;",
+                    "class PdfReaderActivity { EditorSession s; }");
+            assertTrue(scanFamilyUiRoot(cleanReader).isEmpty());
+
+            Path dirtyReader = root.resolve("dirty-reader");
+            Files.createDirectories(dirtyReader.resolve("pdf"));
+            writeFixture(dirtyReader, "LooseActivity.java",
+                    "class LooseActivity {}");
+            writeFixture(dirtyReader.resolve("pdf"), "BadActivity.java",
+                    "import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;",
+                    "class BadActivity {}");
+            List<String> dirtyHits = scanFamilyUiRoot(dirtyReader);
+            assertEquals(2, dirtyHits.size());
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /** Checks a ui/<category>/ root: no loose files outside <family>/ and no data.* references. */
+    private static List<String> scanFamilyUiRoot(Path uiCategoryRoot) throws IOException {
+        List<String> hits = new ArrayList<>();
+        if (!Files.isDirectory(uiCategoryRoot)) return hits;
+        try (Stream<Path> entries = Files.list(uiCategoryRoot)) {
+            for (Path p : entries.filter(Files::isRegularFile).toList()) {
+                String name = p.getFileName().toString();
+                if (name.endsWith(".java") || name.endsWith(".kt")) {
+                    hits.add("Loose UI file outside <family>/: " + name);
+                }
+            }
+        }
+        for (String d : scanUiDataFree(uiCategoryRoot)) hits.add(d);
+        for (String n : scanLinePattern(uiCategoryRoot, FQCN_NEW_IMPL)) hits.add(n);
         return hits;
     }
 

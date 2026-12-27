@@ -34,4 +34,7 @@ public interface ArscDataLoader {
     String typeBlockText(TypeBlock tb, int cap);
 
     int TEXT_ENTRY_CAP = 5000;
+    ArscDataPort sessionData(long sessionId);
+
+    void markSessionDirty(long sessionId);
 }

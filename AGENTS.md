@@ -4,22 +4,25 @@ Android Java project (Gradle). Keep commits local; never push.
 
 ## Mandatory three-layer architecture
 
-Every new feature, editor, dialog, business rule, and repaired flow must follow the three-layer architecture.
+Every new feature, editor, reader, viewer, player, dialog, and business rule must follow the three-layer architecture.
 Read `docs/THREE_LAYER_ARCHITECTURE.md` before writing UI, domain, or storage code.
-It holds the architecture diagram, wiring patterns, and editor reference implementations.
+It holds the architecture diagram, folder rules, wiring patterns, and editor references.
 When delegating tasks, require every subagent to read that document first.
 Include its path and the layer ownership rules in each delegated prompt.
 
 Hard rules (enforced by `ArchRulesTest`):
 
-- UI lives under `ui/` (or existing screen packages) and calls only domain interfaces.
-- Business interfaces, models, sessions, and pure rules live under `domain/`.
-- Storage adapters live under `data/` and implement domain repository interfaces.
-- Only `ServiceLocator` and `DefaultReGateway` instantiate `*Impl` classes for callers.
+- Editors use `ui/editor/<family>/`, `domain/editor/<family>/`, and `data/editor/<family>/`.
+- Readers use `ui/reader/<family>/`, `domain/reader/<family>/`, and `data/reader/<family>/`.
+- Viewers use `ui/viewer/<family>/`, `domain/viewer/<family>/`, and `data/viewer/<family>/`.
+- Players use `ui/player/<family>/`, `domain/player/<family>/`, and `data/player/<family>/`.
+- Reuse existing engines and helpers via delegation; never copy or rewrite working algorithms.
+- Consumer code only touches interfaces; never mention `*Impl` or concrete engine classes anywhere.
+- No bypass via FQCN, casts, reflection strings, static rule calls, or cross-Activity static state calls.
+- Instantiate `*Impl` only inside `ServiceLocator`, `DefaultReGateway`, or domain `defaultInstance()` factories.
 - Outside `re/`, reference only `re.api.*`; bridge `re.apk.*` engines through `ReGateway`.
-- Never instantiate `*Impl` in UI code or call `*Rules` methods statically from UI.
 - Never add entries to `RULE1_ALLOWED` or `RULE_A_ALLOWED`; prune stale entries after cleanup.
-- Never shrink D3 or `EDITOR_DIP_SCOPE_*` scope lists in `ArchRulesTest`.
+- Never shrink D3, `EDITOR_DIP_SCOPE_*`, or grow `KNOWN_UI_ENGINE_IMPL_FILES` in `ArchRulesTest`.
 
 ## Build and verification
 

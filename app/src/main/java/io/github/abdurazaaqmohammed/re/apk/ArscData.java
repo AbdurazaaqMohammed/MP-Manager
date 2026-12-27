@@ -1871,6 +1871,16 @@ public class ArscData implements ArscDataPort {
 
     public static final class ArscDataLoaderImpl implements ArscDataLoader {
         @Override
+        public ArscDataPort sessionData(long sessionId) {
+            return io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.getSessionData(sessionId);
+        }
+
+        @Override
+        public void markSessionDirty(long sessionId) {
+            io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.markSessionDirty(sessionId);
+        }
+
+        @Override
         public int parseColor(String text) {
             return ArscData.parseColor(text);
         }

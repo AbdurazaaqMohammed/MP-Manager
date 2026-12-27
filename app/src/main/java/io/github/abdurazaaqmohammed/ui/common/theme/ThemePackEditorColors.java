@@ -71,7 +71,7 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 public final class ThemePackEditorColors {
 
     /** Hard-coded match highlight used by the editors when no pack supplies one. */
-    private static final io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors THEME_COLORS = new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
+    private static final io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors THEME_COLORS = io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors.defaultInstance();
 
     public static final int DEFAULT_MATCH_HIGHLIGHT = 0x403399FF;
 

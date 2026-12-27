@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 import android.content.Context;
 import android.content.res.Resources;
@@ -38,19 +38,19 @@ import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder> {
 
     public interface Listener {
-        void onNodeClick(ArscData.Node node);
+        void onNodeClick(ArscDataPort.Node node);
 
-        void onNodeLongClick(ArscData.Node node, View anchor);
+        void onNodeLongClick(ArscDataPort.Node node, View anchor);
     }
 
     private final Context context;
     private final Listener listener;
-    private List<ArscData.Node> roots = new ArrayList<>();
-    private final List<ArscData.Node> visible = new ArrayList<>();
+    private List<ArscDataPort.Node> roots = new ArrayList<>();
+    private final List<ArscDataPort.Node> visible = new ArrayList<>();
     private boolean batchMode = false;
     private int batchSelected = 0;
     private Runnable selectionWatcher;
-    private ArscData.Node animatedNode;
+    private ArscDataPort.Node animatedNode;
     private GradientDrawable codeBg;
     private Drawable chevronDrawable;
     private Drawable codeDrawable;
@@ -87,7 +87,7 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         this.listener = listener;
     }
 
-    public void setRoots(List<ArscData.Node> newRoots) {
+    public void setRoots(List<ArscDataPort.Node> newRoots) {
         roots = newRoots == null ? new ArrayList<>() : newRoots;
         batchSelected = 0;
         refresh();
@@ -111,8 +111,8 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         selectionWatcher = watcher;
     }
 
-    private void clearChecks(List<ArscData.Node> nodes) {
-        for (ArscData.Node n : nodes) {
+    private void clearChecks(List<ArscDataPort.Node> nodes) {
+        for (ArscDataPort.Node n : nodes) {
             n.checked = false;
             clearChecks(n.children);
         }
@@ -124,47 +124,47 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         notifySelection();
     }
 
-    private void setAllChecked(List<ArscData.Node> nodes, boolean select) {
-        for (ArscData.Node n : nodes) {
+    private void setAllChecked(List<ArscDataPort.Node> nodes, boolean select) {
+        for (ArscDataPort.Node n : nodes) {
             n.checked = select;
             setAllChecked(n.children, select);
         }
     }
 
-    public List<ArscData.Node> getCheckedLeaves() {
-        List<ArscData.Node> out = new ArrayList<>();
+    public List<ArscDataPort.Node> getCheckedLeaves() {
+        List<ArscDataPort.Node> out = new ArrayList<>();
         collectChecked(roots, out);
         return out;
     }
 
-    private void collectChecked(List<ArscData.Node> nodes, List<ArscData.Node> out) {
-        for (ArscData.Node n : nodes) {
+    private void collectChecked(List<ArscDataPort.Node> nodes, List<ArscDataPort.Node> out) {
+        for (ArscDataPort.Node n : nodes) {
             if (n.checked && !n.dir) out.add(n);
             collectChecked(n.children, out);
         }
     }
 
-    public List<ArscData.Node> getCheckedDirs() {
-        List<ArscData.Node> out = new ArrayList<>();
+    public List<ArscDataPort.Node> getCheckedDirs() {
+        List<ArscDataPort.Node> out = new ArrayList<>();
         collectCheckedDirs(roots, out);
         return out;
     }
 
-    public List<ArscData.Node> getCheckedNodes() {
-        List<ArscData.Node> out = new ArrayList<>();
+    public List<ArscDataPort.Node> getCheckedNodes() {
+        List<ArscDataPort.Node> out = new ArrayList<>();
         collectCheckedNodes(roots, out);
         return out;
     }
 
-    private void collectCheckedNodes(List<ArscData.Node> nodes, List<ArscData.Node> out) {
-        for (ArscData.Node n : nodes) {
+    private void collectCheckedNodes(List<ArscDataPort.Node> nodes, List<ArscDataPort.Node> out) {
+        for (ArscDataPort.Node n : nodes) {
             if (n.checked) out.add(n);
             collectCheckedNodes(n.children, out);
         }
     }
 
-    private void collectCheckedDirs(List<ArscData.Node> nodes, List<ArscData.Node> out) {
-        for (ArscData.Node n : nodes) {
+    private void collectCheckedDirs(List<ArscDataPort.Node> nodes, List<ArscDataPort.Node> out) {
+        for (ArscDataPort.Node n : nodes) {
             if (n.checked && n.dir) out.add(n);
             collectCheckedDirs(n.children, out);
         }
@@ -176,14 +176,14 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         notifyDataSetChanged();
     }
 
-    private void flatten(List<ArscData.Node> nodes) {
-        for (ArscData.Node n : nodes) {
+    private void flatten(List<ArscDataPort.Node> nodes) {
+        for (ArscDataPort.Node n : nodes) {
             visible.add(n);
             if (n.dir && n.expanded) flatten(n.children);
         }
     }
 
-    public void toggle(ArscData.Node node) {
+    public void toggle(ArscDataPort.Node node) {
         int pos = visible.indexOf(node);
         if (pos < 0) {
             node.expanded = !node.expanded;
@@ -201,7 +201,7 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
             notifyItemChanged(pos);
         } else {
             node.expanded = true;
-            List<ArscData.Node> toAdd = new ArrayList<>();
+            List<ArscDataPort.Node> toAdd = new ArrayList<>();
             collectVisibleChildren(node, toAdd);
             visible.addAll(pos + 1, toAdd);
             if (!toAdd.isEmpty()) notifyItemRangeInserted(pos + 1, toAdd.size());
@@ -215,14 +215,14 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
      */
     public boolean collapseDeepestExpanded() {
         int maxDepth = 0;
-        for (ArscData.Node n : visible) {
+        for (ArscDataPort.Node n : visible) {
             if (n.dir && n.expanded && n.depth > maxDepth) {
                 maxDepth = n.depth;
             }
         }
         if (maxDepth < 1) return false;
         boolean changed = false;
-        for (ArscData.Node n : visible) {
+        for (ArscDataPort.Node n : visible) {
             if (n.dir && n.expanded && n.depth == maxDepth) {
                 n.expanded = false;
                 changed = true;
@@ -232,8 +232,8 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         return changed;
     }
 
-    private static boolean isDescendant(ArscData.Node parent, ArscData.Node node) {
-        ArscData.Node p = node.parent;
+    private static boolean isDescendant(ArscDataPort.Node parent, ArscDataPort.Node node) {
+        ArscDataPort.Node p = node.parent;
         while (p != null) {
             if (p == parent) return true;
             p = p.parent;
@@ -241,8 +241,8 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         return false;
     }
 
-    private static void collectVisibleChildren(ArscData.Node parent, List<ArscData.Node> out) {
-        for (ArscData.Node child : parent.children) {
+    private static void collectVisibleChildren(ArscDataPort.Node parent, List<ArscDataPort.Node> out) {
+        for (ArscDataPort.Node child : parent.children) {
             out.add(child);
             if (child.dir && child.expanded) collectVisibleChildren(child, out);
         }
@@ -255,9 +255,9 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         if (selectionWatcher != null) selectionWatcher.run();
     }
 
-    private int countChecked(List<ArscData.Node> nodes) {
+    private int countChecked(List<ArscDataPort.Node> nodes) {
         int c = 0;
-        for (ArscData.Node n : nodes) {
+        for (ArscDataPort.Node n : nodes) {
             if (n.checked) c++;
             c += countChecked(n.children);
         }
@@ -268,7 +268,7 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
         return batchSelected;
     }
 
-    private void toggleChecked(ArscData.Node node) {
+    private void toggleChecked(ArscDataPort.Node node) {
         node.checked = !node.checked;
         setAllChecked(node.children, node.checked);
         refresh();
@@ -322,7 +322,7 @@ public class ArscTreeAdapter extends RecyclerView.Adapter<ArscTreeAdapter.Holder
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        ArscData.Node node = visible.get(position);
+        ArscDataPort.Node node = visible.get(position);
         Resources resources = context.getResources();
         float density = resources.getDisplayMetrics().density;
         ensureRowDrawables(density);

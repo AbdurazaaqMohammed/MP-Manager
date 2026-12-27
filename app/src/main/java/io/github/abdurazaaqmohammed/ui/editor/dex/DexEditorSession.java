@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -27,6 +28,7 @@ public class DexEditorSession extends ViewModel {
     private final List<DexWorkspaceRepository.Lease> inputs = new ArrayList<>();
     private final DexWorkspaceRepository workspaces;
     private final EditorSessionFactory editorSessionFactory;
+    private final io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory dexTreeFactory;
     private DexWorkspaceRepository.Lease workspace;
     private List<String> paths;
     private final Object loadLock = new Object();
@@ -44,16 +46,20 @@ public class DexEditorSession extends ViewModel {
 
     public DexEditorSession() {
         this(ServiceLocator.get().dexWorkspaceRepository(),
-                ServiceLocator.get().editorSessionFactory());
+                ServiceLocator.get().editorSessionFactory(),
+                ServiceLocator.get().dexTreeFactory());
     }
 
     DexEditorSession(DexWorkspaceRepository workspaces) {
-        this(workspaces, ServiceLocator.get().editorSessionFactory());
+        this(workspaces, ServiceLocator.get().editorSessionFactory(),
+                ServiceLocator.get().dexTreeFactory());
     }
 
-    DexEditorSession(DexWorkspaceRepository workspaces, EditorSessionFactory editorSessionFactory) {
+    DexEditorSession(DexWorkspaceRepository workspaces, EditorSessionFactory editorSessionFactory,
+                     io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory dexTreeFactory) {
         this.workspaces = workspaces;
         this.editorSessionFactory = editorSessionFactory;
+        this.dexTreeFactory = dexTreeFactory;
     }
 
     public synchronized void trackSave(String documentKey, CompletableFuture<SaveResult> future) {
@@ -116,7 +122,7 @@ public class DexEditorSession extends ViewModel {
     public DexTreePort load() throws Exception {
         synchronized (loadLock) {
             if (closed) throw new IOException("DEX editor session has closed");
-            if (tree == null) tree = new io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree(
+            if (tree == null) tree = dexTreeFactory.create(
                     paths, workspace.directory().getPath());
             return tree;
         }

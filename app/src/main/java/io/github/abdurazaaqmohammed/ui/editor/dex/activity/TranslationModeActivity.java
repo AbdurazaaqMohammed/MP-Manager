@@ -68,7 +68,6 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
@@ -816,7 +815,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
-        final ArscDataPort existingSession = ArscTranslationActivity.getSessionData(arscSessionId);
+        final ArscDataPort existingSession = ServiceLocator.get().arscDataLoader().sessionData(arscSessionId);
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
@@ -1843,7 +1842,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void saveArscTranslations(Map<String, String> changes) {
-        final ArscDataPort sessionData = ArscTranslationActivity.getSessionData(arscSessionId);
+        final ArscDataPort sessionData = ServiceLocator.get().arscDataLoader().sessionData(arscSessionId);
         final ArscDataPort cachedTarget = sessionData != null ? sessionData : standaloneArscData;
         if (cachedTarget == null && (arscFilePath == null || arscFilePath.isEmpty())) {
             showError(getString(R.string.translation_not_loaded));
@@ -1876,7 +1875,7 @@ public class TranslationModeActivity extends BaseActivity {
                 if (!backedByActivity) {
                     targetData.save();
                 } else if (applied > 0) {
-                    ArscTranslationActivity.markSessionDirty(arscSessionId);
+                    ServiceLocator.get().arscDataLoader().markSessionDirty(arscSessionId);
                 }
                 pm.setProgress(100, 100);
                 dirty = false;

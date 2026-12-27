@@ -13,4 +13,8 @@ public interface AccessFlagRules {
     boolean isVisibility(int bit);
     boolean hasCode(int access);
     int merge(Target target, int original, int requested) throws IOException;
+    /** Domain-owned default factory for non-Android callers; returns the interface type. */
+    static AccessFlagRules defaultInstance() {
+        return new AccessFlagRulesImpl();
+    }
 }

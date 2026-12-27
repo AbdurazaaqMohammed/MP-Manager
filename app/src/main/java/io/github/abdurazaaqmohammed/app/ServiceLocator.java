@@ -297,6 +297,16 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQueryParserImpl();
     }
 
+    public io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory dexTreeFactory() {
+        return new io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory() {
+            @Override
+            public io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort create(
+                    java.util.List<String> dexPaths, String cacheDir) throws Exception {
+                return new io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree(dexPaths, cacheDir);
+            }
+        };
+    }
+
     public io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory editorSessionFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
     }

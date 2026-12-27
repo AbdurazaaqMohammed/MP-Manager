@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
  * byte-level form. Saves are atomic and keep the once-only {@code .bak}.</p>
  */
 public final class ClassAccessEditor {
-    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules ACCESS_FLAG_RULES = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRulesImpl();
+    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules ACCESS_FLAG_RULES = AccessFlagRules.defaultInstance();
 
 
     /** Which row of the class file the flags belong to. */

@@ -33,7 +33,7 @@ import io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules;
  * atomic replace as the method and access-flag editors.</p>
  */
 public final class ClassAnnotationEditor {
-    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules ANNOTATION_VALUE_RULES = new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
+    private static final io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules ANNOTATION_VALUE_RULES = AnnotationValueRules.defaultInstance();
 
 
     /** Which row of the class file the annotation belongs to. */

@@ -14,4 +14,8 @@ public interface ThemeColors {
     int blend(int overlay, int base);
     int deriveIndentGuideColor(int backgroundArgb, int foregroundArgb, boolean active);
     boolean isColorDark(int argb);
+    /** Domain-owned default factory for non-Android callers; returns the interface type. */
+    static ThemeColors defaultInstance() {
+        return new ThemeColorsImpl();
+    }
 }

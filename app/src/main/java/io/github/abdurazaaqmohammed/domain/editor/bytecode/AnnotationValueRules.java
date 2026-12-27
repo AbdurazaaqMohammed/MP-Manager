@@ -11,4 +11,8 @@ public interface AnnotationValueRules {
     String kindName(Object value);
     Object parseValue(Object current, String text) throws IOException;
     boolean isValidClassTypeDescriptor(String desc);
+    /** Domain-owned default factory for non-Android callers; returns the interface type. */
+    static AnnotationValueRules defaultInstance() {
+        return new AnnotationValueRulesImpl();
+    }
 }
