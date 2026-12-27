@@ -30,8 +30,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
@@ -114,7 +114,7 @@ public class JavaScriptConsoleFeedbackInstrumentedTest {
     }
 
     @Test public void logsFilterSearchAndScrollRestoredAcrossRecreation() throws Exception {
-        JavaScriptConsole console = fieldOf(host, "console");
+        WebPreviewConsolePort console = fieldOf(host, "console");
         instrumentation.runOnMainSync(() -> {
             for (int i = 0; i < 40; i++) {
                 console.append(ConsoleLogEntry.LogLevel.WARN,

@@ -536,7 +536,7 @@ public class CompareDexJumpInstrumentedTest {
                 assertNotNull("Compared classes present", classes);
                 assertTrue("At least one compared class", !classes.isEmpty());
                 Method openDiff = CompareDexActivity.class.getDeclaredMethod(
-                        "openDiff", DexCompareEngine.ComparedClass.class);
+                        "openDiff", io.github.abdurazaaqmohammed.domain.compare.dex.ComparedClass.class);
                 openDiff.setAccessible(true);
                 openDiff.invoke(activity, classes.get(0));
             } catch (Exception e) {

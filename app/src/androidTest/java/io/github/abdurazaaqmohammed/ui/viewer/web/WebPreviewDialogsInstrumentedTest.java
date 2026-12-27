@@ -878,8 +878,8 @@ public class WebPreviewDialogsInstrumentedTest {
         hintsBefore = new HashMap<>(hintPrefs.getAll());
         assertTrue("JS console hint suppressed", hintPrefs.edit()
                 .putBoolean(EditorLongPressHints.prefKey("js_console"), true).commit());
-        ConsoleLogEntry entry = new ConsoleLogEntry(7L, 1_700_000_000_000L,
-                ConsoleLogEntry.LogLevel.ERROR, "fixture failure",
+        io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry entry = new io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry(7L, 1_700_000_000_000L,
+                io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry.LogLevel.ERROR, "fixture failure",
                 "https://example.invalid/app.js", 42,
                 "Error: fixture failure\n    at fixture (app.js:42)", "", 500);
         String expected = "Level: ERROR\n"
@@ -910,7 +910,7 @@ public class WebPreviewDialogsInstrumentedTest {
                 Runnable show = () -> {
                     try {
                         Method details = JavaScriptConsoleActivity.class.getDeclaredMethod(
-                                "showEntryDetailsDialog", ConsoleLogEntry.class);
+                                "showEntryDetailsDialog", io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry.class);
                         details.setAccessible(true);
                         details.invoke(host, entry);
                     } catch (Exception error) {
