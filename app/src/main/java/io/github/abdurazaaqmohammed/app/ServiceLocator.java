@@ -193,6 +193,11 @@ public final class ServiceLocator {
             public void writeBack(File staged, String originalAbsPath) throws IOException {
                 PrivilegeManager.Staging.writeBack(appContext, staged, originalAbsPath);
             }
+
+            @Override
+            public String atomicSaveFailedMessage() {
+                return appContext.getString(io.github.abdurazaaqmohammed.MPManager.R.string.hex_atomic_save_failed);
+            }
         });
     }
 

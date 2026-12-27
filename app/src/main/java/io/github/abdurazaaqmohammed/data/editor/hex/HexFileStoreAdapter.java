@@ -29,6 +29,10 @@ public class HexFileStoreAdapter implements HexFileStore {
         void preserveTime(String src, String dest);
 
         void writeBack(File staged, String originalAbsPath) throws IOException;
+
+        default String atomicSaveFailedMessage() {
+            return "Could not replace the file safely. The original file has not been overwritten.";
+        }
     }
 
     private final BooleanSupplier genBackup;
@@ -120,7 +124,8 @@ public class HexFileStoreAdapter implements HexFileStore {
         if (!temp.renameTo(file)) {
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
-            throw new IOException("Could not replace the file safely");
+            throw new IOException(ops != null ? ops.atomicSaveFailedMessage()
+                    : "Could not replace the file safely. The original file has not been overwritten.");
         }
     }
 
