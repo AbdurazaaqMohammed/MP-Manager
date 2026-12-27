@@ -524,35 +524,35 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity"
             android:exported="false"
             android:label="@string/web_preview_studio_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity"
             android:exported="false"
             android:label="@string/tool_web_live_reload_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity"
             android:exported="false"
             android:label="@string/tool_web_responsive_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity"
             android:exported="false"
             android:label="@string/tool_web_console_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity"
             android:exported="false"
             android:label="@string/tool_web_project_preview_title"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
@@ -742,7 +742,7 @@
                 </intent-filter>
             </receiver>
              <activity
-                 android:name="io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity"
+                 android:name="io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity"
                  android:configChanges="orientation|screenSize|keyboardHidden"
                  android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
              <activity
@@ -774,7 +774,7 @@
                   </intent-filter>
               </activity>
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity"
                 android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
                 android:supportsPictureInPicture="true"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
@@ -803,7 +803,7 @@
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
             <activity
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity"
+                android:name="io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity"
                 android:exported="false"
                 android:configChanges="orientation|screenSize|keyboardHidden"
                 android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
@@ -814,7 +814,7 @@
                 android:excludeFromRecents="true"
                 android:theme="@style/ClipboardCopyTheme" />
             <service
-                android:name="io.github.abdurazaaqmohammed.ui.viewer.MusicService"
+                android:name="io.github.abdurazaaqmohammed.ui.player.media.MusicService"
                 android:foregroundServiceType="mediaPlayback"
                 android:exported="false" />
             <service

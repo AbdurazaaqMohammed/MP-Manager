@@ -76,13 +76,13 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
 
 public class StorageManagerActivity extends BaseActivity {
     private static final String KEY_TYPE_FILTER = "storage_type_filter";

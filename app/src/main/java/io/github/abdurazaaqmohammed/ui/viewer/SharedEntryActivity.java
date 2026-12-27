@@ -59,6 +59,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
 
 /**
  * Single share/view entry point replacing the old Locate / Save / Image-edit /

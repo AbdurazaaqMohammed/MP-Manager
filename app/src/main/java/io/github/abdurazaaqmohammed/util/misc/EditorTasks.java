@@ -20,6 +20,10 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
 
 /** Gives each editor its own task without breaking activity-result callers. */
 public final class EditorTasks {
@@ -206,10 +210,10 @@ public final class EditorTasks {
                 || (HTML_EDITOR_PKG + ".HtmlViewerActivity").equals(name)
                 || "io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.system.LogcatActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity".equals(name);
     }
 

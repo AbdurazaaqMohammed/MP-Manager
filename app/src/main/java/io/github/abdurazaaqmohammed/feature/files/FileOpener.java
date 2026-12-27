@@ -50,7 +50,6 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -161,6 +160,7 @@ import javax.xml.transform.stream.StreamResult;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:

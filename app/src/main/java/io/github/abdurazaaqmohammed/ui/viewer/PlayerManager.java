@@ -40,6 +40,7 @@ import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.player.media.MusicService;
 
 public class PlayerManager implements PlayerSessionPort {
 

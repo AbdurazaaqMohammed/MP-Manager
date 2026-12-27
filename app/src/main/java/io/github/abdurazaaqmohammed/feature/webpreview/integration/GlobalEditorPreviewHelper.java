@@ -23,7 +23,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
 
 /**
  * Coordinates Web Preview Eye-button visibility checks and project-aware preview launching

@@ -23,6 +23,11 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
 
 /**
  * Import-boundary gate for the domain rules recorded in
