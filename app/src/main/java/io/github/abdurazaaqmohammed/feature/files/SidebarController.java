@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
+import static android.app.Activity.RESULT_OK;
+
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -1128,7 +1129,7 @@ public class SidebarController {
                 }
                 return;
             }
-            if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
+            if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
             Intent data = result.getData();
             Uri uri = data.getData();
             if (uri == null) return;
