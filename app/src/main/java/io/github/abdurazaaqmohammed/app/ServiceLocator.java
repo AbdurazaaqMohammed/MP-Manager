@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.app;
 import android.content.Context;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
@@ -14,6 +15,7 @@ import io.github.abdurazaaqmohammed.data.editor.dex.ClassTreeDexImageRepository;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexWorkspaceStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.RootedDexWorkspaceLayout;
+import io.github.abdurazaaqmohammed.data.editor.hex.HexFileStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.text.TextFileDocumentRepository;
 import io.github.abdurazaaqmohammed.data.editor.text.TextSessionStoreAdapter;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
@@ -22,7 +24,9 @@ import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdurazaaqmohammed.domain.editor.hex.HexFileStore;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
@@ -160,6 +164,36 @@ public final class ServiceLocator {
     public DocumentRepository textDocumentRepository(Path target, Supplier<TextFileEncoding> encoding,
                                                      BooleanSupplier genBackup, TransferControl control) {
         return new TextFileDocumentRepository(target, encoding, genBackup, control, null);
+    }
+
+    /** Factory for hex file storage. Callers run saves on a background executor. */
+    public HexFileStore hexFileStore() {
+        return new HexFileStoreAdapter(this::genBackup, new HexFileStoreAdapter.Ops() {
+            @Override
+            public boolean fileOpsOn() {
+                return PrivilegeManager.Files.fileOpsOn(appContext);
+            }
+
+            @Override
+            public boolean exists(String path) {
+                return PrivilegeManager.Files.exists(appContext, path);
+            }
+
+            @Override
+            public void copyFile(String src, String dest) throws IOException {
+                PrivilegeManager.Files.copyFile(appContext, src, dest, true);
+            }
+
+            @Override
+            public void preserveTime(String src, String dest) {
+                PrivilegeManager.Files.preserveTime(appContext, src, dest);
+            }
+
+            @Override
+            public void writeBack(File staged, String originalAbsPath) throws IOException {
+                PrivilegeManager.Staging.writeBack(appContext, staged, originalAbsPath);
+            }
+        });
     }
 
     /**

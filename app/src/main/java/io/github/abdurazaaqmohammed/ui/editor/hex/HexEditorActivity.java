@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor.hex;
 
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSaveState;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.domain.editor.hex.HexFileStore;
 
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -79,7 +79,6 @@ import java.util.zip.CRC32;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -1715,7 +1714,7 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        boolean needsConfirm = PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        boolean needsConfirm = ServiceLocator.get().hexFileStore().needsWriteConfirm(rootOriginalPath);
         String target = rootOriginalPath != null ? rootOriginalPath
                 : (file != null ? file.getAbsolutePath() : null);
         if (DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm,
@@ -1739,10 +1738,9 @@ public class HexEditorActivity extends BaseActivity {
         ParkedHexState document = (ParkedHexState) createParkedStateForMinimize();
         owner.document = document;
         owner.localCommitted = false;
-        Context context = getApplicationContext();
+        HexFileStore store = ServiceLocator.get().hexFileStore();
         File target = file;
         String original = rootOriginalPath;
-        String atomicSaveError = getString(R.string.hex_atomic_save_failed);
         Intent result = new Intent().setData(Uri.fromFile(target));
         String archive = getIntent().getStringExtra("zipFilePath");
         if (archive == null) archive = getIntent().getStringExtra("zf");
@@ -1753,25 +1751,38 @@ public class HexEditorActivity extends BaseActivity {
             if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
                 throw new TransferCancelledException("Hex save cancelled");
             }
-            backupForSave(context, target, original);
+            store.backupForSave(target, original);
             if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
                 throw new TransferCancelledException("Hex save cancelled");
             }
             if (document.structural) {
-                rebuildFileFromChunks(target, document.chunks, atomicSaveError, owner::isCancelled);
-            } else {
-                try (RandomAccessFile w = new RandomAccessFile(target, "rw")) {
-                    for (Map.Entry<Long, Integer> change : document.mods.entrySet()) {
-                        w.seek(change.getKey());
-                        w.writeByte(change.getValue());
-                    }
+                int count = document.chunks.size();
+                List<Long> sourceOffsets = new ArrayList<>(count);
+                List<Long> lengths = new ArrayList<>(count);
+                List<byte[]> memoryBlocks = new ArrayList<>(count);
+                List<Integer> memoryOffsets = new ArrayList<>(count);
+                for (Chunk c : document.chunks) {
+                    sourceOffsets.add(c.memory ? 0L : c.origOffset);
+                    lengths.add(c.length);
+                    memoryBlocks.add(c.memory ? c.data : null);
+                    memoryOffsets.add(c.memory ? c.dataOffset : 0);
                 }
+                store.rebuildFile(target, sourceOffsets, lengths, memoryBlocks, memoryOffsets);
+            } else {
+                List<Long> offsets = new ArrayList<>(document.mods.size());
+                byte[] values = new byte[document.mods.size()];
+                int i = 0;
+                for (Map.Entry<Long, Integer> change : document.mods.entrySet()) {
+                    offsets.add(change.getKey());
+                    values[i++] = (byte) (change.getValue() & 0xFF);
+                }
+                store.writeBytes(target, offsets, values);
             }
             if (owner.isCancelled() || Thread.currentThread().isInterrupted()) {
                 throw new TransferCancelledException("Hex save cancelled");
             }
             owner.localCommitted = true;
-            if (original != null) PrivilegeManager.Staging.writeBack(context, target, original);
+            store.writeBack(target, original);
             return result;
         }, onSaved, finishAfterSave);
     }
@@ -1842,78 +1853,6 @@ public class HexEditorActivity extends BaseActivity {
                 pm.dismiss();
             } catch (Throwable ignored) {
             }
-        }
-    }
-
-    /**
-     * Streams the chunk model into a fresh file and swaps it in, so a crash
-     * mid-write cannot corrupt the original. Only used once a length-changing
-     * edit happened; plain byte edits keep the fast in-place save path.
-     */
-    private static void rebuildFileFromChunks(File file, List<Chunk> chunks, String atomicSaveError,
-                                              java.util.function.BooleanSupplier cancelled)
-            throws IOException {
-        File temp = File.createTempFile("mp-hex-", ".tmp", file.getParentFile());
-        try (RandomAccessFile source = new RandomAccessFile(file, "r");
-             RandomAccessFile out = new RandomAccessFile(temp, "rw")) {
-            out.setLength(0);
-            byte[] buf = new byte[64 * 1024];
-            for (Chunk c : chunks) {
-                if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
-                    throw new TransferCancelledException("Hex save cancelled");
-                }
-                if (c.memory) {
-                    out.write(c.data, c.dataOffset, (int) c.length);
-                    continue;
-                }
-                long remaining = c.length;
-                long src = c.origOffset;
-                while (remaining > 0) {
-                    if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
-                        throw new TransferCancelledException("Hex save cancelled");
-                    }
-                    source.seek(src);
-                    int n = source.read(buf, 0, (int) Math.min(buf.length, remaining));
-                    if (n <= 0) throw new IOException("Unexpected end of source file");
-                    out.write(buf, 0, n);
-                    src += n;
-                    remaining -= n;
-                }
-            }
-            if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
-                throw new TransferCancelledException("Hex save cancelled");
-            }
-        } catch (Throwable error) {
-            //noinspection ResultOfMethodCallIgnored
-            temp.delete();
-            throw error;
-        }
-        if ((cancelled != null && cancelled.getAsBoolean()) || Thread.currentThread().isInterrupted()) {
-            //noinspection ResultOfMethodCallIgnored
-            temp.delete();
-            throw new TransferCancelledException("Hex save cancelled");
-        }
-        if (!temp.renameTo(file)) {
-            //noinspection ResultOfMethodCallIgnored
-            temp.delete();
-            throw new IOException(atomicSaveError);
-        }
-    }
-
-    private static void backupForSave(Context context, File file, String rootOriginalPath) {
-        try {
-            if (!ServiceLocator.get().genBackup()) return;
-            if (rootOriginalPath != null) {
-                if (PrivilegeManager.Files.fileOpsOn(context) && PrivilegeManager.Files.exists(context, rootOriginalPath)) {
-                    if (!PrivilegeManager.Files.exists(context, rootOriginalPath + ".bak")) {
-                        PrivilegeManager.Files.copyFile(context, rootOriginalPath, rootOriginalPath + ".bak", true);
-                        PrivilegeManager.Files.preserveTime(context, rootOriginalPath, rootOriginalPath + ".bak");
-                    }
-                }
-            } else if (file != null && file.isFile()) {
-                FileUtils.backupOnce(file);
-            }
-        } catch (Exception ignored) {
         }
     }
 
