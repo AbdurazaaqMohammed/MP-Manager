@@ -589,6 +589,7 @@ public class ArchRulesTest {
      * enroll one package as its ui.editor.dex edges resolve.
      */
     private static final List<String> D4_IN_SCOPE_SCREENS = List.of(
+            "re.apk",
             "feature.editor",
             "feature.database",
             "feature.files",
