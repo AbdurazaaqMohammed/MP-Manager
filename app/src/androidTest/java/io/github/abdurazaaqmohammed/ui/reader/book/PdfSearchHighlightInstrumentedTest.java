@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
 import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfHighlightOverlay;
 
 /**
  * PDF search highlighting: before a search the page overlay is empty;
@@ -89,7 +90,7 @@ public class PdfSearchHighlightInstrumentedTest {
         await(() -> !findOverlays(activity).isEmpty(), "page overlay present", 30_000);
         assertTrue("no quads before search", engine.searchQuads(0).isEmpty());
         assertTrue("no quads on page 2 before search", engine.searchQuads(1).isEmpty());
-        for (UnifiedReaderActivity.PdfHighlightOverlay overlay : findOverlays(activity)) {
+        for (PdfHighlightOverlay overlay : findOverlays(activity)) {
             assertTrue("overlay empty before search", overlay.getBitmapRects().isEmpty());
         }
 
@@ -114,7 +115,7 @@ public class PdfSearchHighlightInstrumentedTest {
 
         // AFTER (view): an overlay holds rects and paints highlight pixels.
         await(() -> findMarkedOverlay(activity) != null, "overlay marked after search", 30_000);
-        UnifiedReaderActivity.PdfHighlightOverlay overlay = findMarkedOverlay(activity);
+        PdfHighlightOverlay overlay = findMarkedOverlay(activity);
         assertTrue("overlay laid out", overlay.getWidth() > 0 && overlay.getHeight() > 0);
         int painted = countHighlightPixels(overlay);
         assertTrue("overlay paints highlight pixels: " + painted, painted > 100);
@@ -143,7 +144,7 @@ public class PdfSearchHighlightInstrumentedTest {
         return pdf;
     }
 
-    private int countHighlightPixels(UnifiedReaderActivity.PdfHighlightOverlay overlay) {
+    private int countHighlightPixels(PdfHighlightOverlay overlay) {
         Bitmap bitmap = Bitmap.createBitmap(overlay.getWidth(), overlay.getHeight(),
                 Bitmap.Config.ARGB_8888);
         try {
@@ -166,24 +167,24 @@ public class PdfSearchHighlightInstrumentedTest {
         }
     }
 
-    private UnifiedReaderActivity.PdfHighlightOverlay findMarkedOverlay(UnifiedReaderActivity activity) {
-        for (UnifiedReaderActivity.PdfHighlightOverlay overlay : findOverlays(activity)) {
+    private PdfHighlightOverlay findMarkedOverlay(UnifiedReaderActivity activity) {
+        for (PdfHighlightOverlay overlay : findOverlays(activity)) {
             if (!overlay.getBitmapRects().isEmpty()) return overlay;
         }
         return null;
     }
 
-    private List<UnifiedReaderActivity.PdfHighlightOverlay> findOverlays(UnifiedReaderActivity activity) {
-        List<UnifiedReaderActivity.PdfHighlightOverlay> found = new ArrayList<>();
+    private List<PdfHighlightOverlay> findOverlays(UnifiedReaderActivity activity) {
+        List<PdfHighlightOverlay> found = new ArrayList<>();
         View decor = onMain(() -> activity.getWindow().getDecorView());
         collectOverlays(decor, found);
         return found;
     }
 
     private static void collectOverlays(View view,
-                                        List<UnifiedReaderActivity.PdfHighlightOverlay> out) {
-        if (view instanceof UnifiedReaderActivity.PdfHighlightOverlay) {
-            out.add((UnifiedReaderActivity.PdfHighlightOverlay) view);
+                                        List<PdfHighlightOverlay> out) {
+        if (view instanceof PdfHighlightOverlay) {
+            out.add((PdfHighlightOverlay) view);
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -228,22 +229,50 @@ public class PdfSearchHighlightInstrumentedTest {
         assertTrue(message, condition.check());
     }
 
+    private static Object[] lookupTargets(Object object) {
+        if (object instanceof UnifiedReaderActivity) {
+            UnifiedReaderActivity activity = (UnifiedReaderActivity) object;
+            return new Object[]{
+                    activity, activity.session(), activity.chrome, activity.pages,
+                    activity.web, activity.search, activity.selection, activity.marks
+            };
+        }
+        return new Object[]{object};
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> T field(Object object, String name) {
-        try {
-            Field field = UnifiedReaderActivity.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(object);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
+        for (Object target : lookupTargets(object)) {
+            if (target == null) continue;
+            for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    Field field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return (T) field.get(target);
+                } catch (NoSuchFieldException ignored) {
+                    // Try next superclass or controller owner.
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
         }
+        throw new AssertionError(new NoSuchFieldException(name));
     }
 
     private static void invoke(Object object, String name, Class<?>[] types, Object... args)
             throws Exception {
-        Method method = UnifiedReaderActivity.class.getDeclaredMethod(name, types);
-        method.setAccessible(true);
-        method.invoke(object, args);
+        for (Object target : lookupTargets(object)) {
+            if (target == null) continue;
+            try {
+                Method method = target.getClass().getDeclaredMethod(name, types);
+                method.setAccessible(true);
+                method.invoke(target, args);
+                return;
+            } catch (NoSuchMethodException ignored) {
+                // Try next controller owner.
+            }
+        }
+        throw new NoSuchMethodException(name);
     }
 
     private interface Value<T> {
