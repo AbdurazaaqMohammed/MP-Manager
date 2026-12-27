@@ -227,6 +227,30 @@ public class DexEditorSessionTest {
     }
 
     @Test
+    public void adoptFromTransfersSaveFuturesAndParkedDiscardKeepsThemObservable() throws Exception {
+        DexEditorSession parked = new DexEditorSession();
+        Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");
+        workspaceField.setAccessible(true);
+        workspaceField.set(parked,
+                DexWorkspaceStore.create(folder.getRoot(), DexWorkspaceStore.EDITOR_PREFIX));
+        CompletableFuture<SaveResult> future = new CompletableFuture<>();
+        parked.trackSave("a.smali", future);
+        parked.setParked(true);
+
+        DexEditorSession adopter = new DexEditorSession();
+        adopter.adoptFrom(parked);
+
+        // The adopter owns the save now; the parked holder must not keep it.
+        assertSame(future, adopter.existingSave("a.smali"));
+        assertNull(parked.existingSave("a.smali"));
+
+        // Final shutdown of the parked holder must not complete the adopted save.
+        parked.discardParked();
+        assertFalse(future.isDone());
+        assertSame(future, adopter.existingSave("a.smali"));
+    }
+
+    @Test
     public void adoptFromTransfersPathsSoParkedDiscardCannotFinishThem() throws Exception {
         DexEditorSession parked = new DexEditorSession();
         Field workspaceField = DexEditorSession.class.getDeclaredField("workspace");

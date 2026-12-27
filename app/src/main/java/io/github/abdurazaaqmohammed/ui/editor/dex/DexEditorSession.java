@@ -146,6 +146,9 @@ public class DexEditorSession extends ViewModel {
                     // Move sessions so the parked session cannot close or retain them.
                     this.editorSessions.putAll(other.editorSessions);
                     other.editorSessions.clear();
+                    // Move save futures so in-flight saves stay observable.
+                    this.saveFutures.putAll(other.saveFutures);
+                    other.saveFutures.clear();
                     other.workspace = null;
                     other.inputs.clear();
                     other.paths = null;
