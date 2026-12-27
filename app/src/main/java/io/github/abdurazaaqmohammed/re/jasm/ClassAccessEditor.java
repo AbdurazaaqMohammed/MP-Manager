@@ -16,6 +16,8 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
+
 /**
  * Edits the access flags of a class header, one field or one method without
  * touching any other structure.
@@ -59,19 +61,6 @@ public final class ClassAccessEditor {
         }
     }
 
-    private static final int VISIBILITY =
-            Opcodes.ACC_PUBLIC | Opcodes.ACC_PRIVATE | Opcodes.ACC_PROTECTED;
-
-    private static final int CLASS_MASK =
-            Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC;
-
-    private static final int FIELD_MASK = VISIBILITY
-            | Opcodes.ACC_VOLATILE | Opcodes.ACC_TRANSIENT | Opcodes.ACC_SYNTHETIC;
-
-    private static final int METHOD_MASK = VISIBILITY
-            | Opcodes.ACC_FINAL | Opcodes.ACC_SYNCHRONIZED | Opcodes.ACC_BRIDGE
-            | Opcodes.ACC_VARARGS | Opcodes.ACC_STRICT | Opcodes.ACC_SYNTHETIC;
-
     private ClassAccessEditor() {
     }
 
@@ -91,7 +80,7 @@ public final class ClassAccessEditor {
                     true, null));
         }
         for (MethodNode method : node.methods) {
-            boolean hasCode = (method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) == 0;
+            boolean hasCode = AccessFlagRules.hasCode(method.access);
             out.add(new Entry(Target.METHOD, method.name, method.desc, method.access,
                     prefix(method.access, ClassFileInfo.AccessTarget.METHOD)
                             + ClassFileInfo.methodName(method.name)
@@ -104,14 +93,7 @@ public final class ClassAccessEditor {
 
     /** Flags this target may toggle; all other bits are preserved unchanged. */
     public static int editableMask(Target target) {
-        switch (target) {
-            case CLASS:
-                return CLASS_MASK;
-            case FIELD:
-                return FIELD_MASK;
-            default:
-                return METHOD_MASK;
-        }
+        return AccessFlagRules.editableMask(AccessFlagRules.Target.valueOf(target.name()));
     }
 
     /**
@@ -119,26 +101,8 @@ public final class ClassAccessEditor {
      * editable mask, and rejects more than one visibility flag.
      */
     public static int merge(Target target, int original, int requested) throws IOException {
-        int mask = editableMask(target);
-        int merged = (original & ~mask) | (requested & mask);
-        if (Integer.bitCount(merged & VISIBILITY) > 1) {
-            throw new IOException(
-                    "Choose at most one of public, private or protected.");
-        }
-        // JVMS-invalid combinations the loader rejects: a final class may
-        // not be an interface, abstract, annotation or module, and a field
-        // may not be both final and volatile.
-        if (target == Target.CLASS && (merged & Opcodes.ACC_FINAL) != 0
-                && (merged & (Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT
-                        | Opcodes.ACC_ANNOTATION | Opcodes.ACC_MODULE)) != 0) {
-            throw new IOException(
-                    "A final class cannot be an interface, abstract, annotation or module.");
-        }
-        if (target == Target.FIELD && (merged & Opcodes.ACC_FINAL) != 0
-                && (merged & Opcodes.ACC_VOLATILE) != 0) {
-            throw new IOException("A field cannot be both final and volatile.");
-        }
-        return merged;
+        return AccessFlagRules.merge(
+                AccessFlagRules.Target.valueOf(target.name()), original, requested);
     }
 
     /** Saves the merged flags back into {@code file} atomically. */
@@ -157,7 +121,7 @@ public final class ClassAccessEditor {
         int current = existingAccess(node, target, name, descriptor);
         if (target == Target.METHOD) {
             MethodNode method = findMethod(node, name, descriptor);
-            if ((method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) {
+            if (!AccessFlagRules.hasCode(method.access)) {
                 throw new IOException("Abstract and native methods keep their flags.");
             }
         }

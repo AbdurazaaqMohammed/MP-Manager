@@ -26,6 +26,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules;
 import io.github.abdurazaaqmohammed.re.jasm.ClassAnnotationEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -192,7 +193,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         EditText input = inputBox.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setTypeface(Typeface.MONOSPACE);
-        input.setText(ClassAnnotationEditor.valueText(entry.value));
+        input.setText(AnnotationValueRules.valueText(entry.value));
         input.setSelection(input.getText().length());
         AppFont.applyTo(input);
         root.addView(inputBox, new LinearLayout.LayoutParams(
@@ -205,7 +206,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                 .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
         activeDialog = DialogUtil.showHorizontal(builder
-                .setTitle(entry.elementName + " : " + kindName(entry.value))
+                .setTitle(entry.elementName + " : " + AnnotationValueRules.kindName(entry.value))
                 .setMessage(R.string.jasm_annotations_note)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -255,13 +256,6 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         if (zip != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_FILE, zip);
         if (entry != null) result.putExtra(ClassFileViewerActivity.EXTRA_ZIP_ENTRY, entry);
         setResult(RESULT_OK, result);
-    }
-
-    private static String kindName(Object value) {
-        if (value == null) return "value";
-        if (value instanceof org.objectweb.asm.Type) return "class";
-        if (value instanceof String) return "String";
-        return value.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
     }
 
     private int selectableBackground() {

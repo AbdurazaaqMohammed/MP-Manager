@@ -24,6 +24,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
 import io.github.abdurazaaqmohammed.re.jasm.ClassAccessEditor;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -45,12 +46,6 @@ public class ClassAccessEditActivity extends BaseActivity {
 
     public static final String EXTRA_PATH = "class_access_path";
     public static final String EXTRA_LABEL = "class_access_label";
-
-    private static final int[] VISIBILITY_BITS = {
-            org.objectweb.asm.Opcodes.ACC_PUBLIC,
-            org.objectweb.asm.Opcodes.ACC_PRIVATE,
-            org.objectweb.asm.Opcodes.ACC_PROTECTED
-    };
 
     private LinearLayout list;
     private File file;
@@ -198,7 +193,8 @@ public class ClassAccessEditActivity extends BaseActivity {
 
     private void showFlags(ClassAccessEditor.Entry entry) {
         if (saving) return;
-        int[] bits = flagBits(entry.target);
+        int[] bits = AccessFlagRules.editableBits(
+                AccessFlagRules.Target.valueOf(entry.target.name()));
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         MaterialCheckBox[] boxes = new MaterialCheckBox[bits.length];
@@ -214,12 +210,13 @@ public class ClassAccessEditActivity extends BaseActivity {
             box.addView(check);
         }
         for (int i = 0; i < bits.length; i++) {
-            if (!isVisibility(bits[i])) continue;
+            if (!AccessFlagRules.isVisibility(bits[i])) continue;
             final int index = i;
             boxes[i].setOnCheckedChangeListener((button, checked) -> {
                 if (!checked) return;
                 for (int other = 0; other < boxes.length; other++) {
-                    if (other != index && isVisibility(bits[other]) && boxes[other].isChecked()) {
+                    if (other != index && AccessFlagRules.isVisibility(bits[other])
+                            && boxes[other].isChecked()) {
                         boxes[other].setChecked(false);
                     }
                 }
@@ -290,38 +287,6 @@ public class ClassAccessEditActivity extends BaseActivity {
         setResult(RESULT_OK, result);
     }
 
-    private int[] flagBits(ClassAccessEditor.Target target) {
-        switch (target) {
-            case CLASS:
-                return new int[]{
-                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
-                        org.objectweb.asm.Opcodes.ACC_FINAL,
-                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
-                };
-            case FIELD:
-                return new int[]{
-                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
-                        org.objectweb.asm.Opcodes.ACC_PRIVATE,
-                        org.objectweb.asm.Opcodes.ACC_PROTECTED,
-                        org.objectweb.asm.Opcodes.ACC_VOLATILE,
-                        org.objectweb.asm.Opcodes.ACC_TRANSIENT,
-                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
-                };
-            default:
-                return new int[]{
-                        org.objectweb.asm.Opcodes.ACC_PUBLIC,
-                        org.objectweb.asm.Opcodes.ACC_PRIVATE,
-                        org.objectweb.asm.Opcodes.ACC_PROTECTED,
-                        org.objectweb.asm.Opcodes.ACC_FINAL,
-                        org.objectweb.asm.Opcodes.ACC_SYNCHRONIZED,
-                        org.objectweb.asm.Opcodes.ACC_BRIDGE,
-                        org.objectweb.asm.Opcodes.ACC_VARARGS,
-                        org.objectweb.asm.Opcodes.ACC_STRICT,
-                        org.objectweb.asm.Opcodes.ACC_SYNTHETIC
-                };
-        }
-    }
-
     private String flagLabel(ClassAccessEditor.Target target, int bit) {
         if (bit == org.objectweb.asm.Opcodes.ACC_PUBLIC) {
             return getString(R.string.jasm_flag_public);
@@ -354,11 +319,6 @@ public class ClassAccessEditActivity extends BaseActivity {
             return getString(R.string.jasm_flag_volatile);
         }
         return getString(R.string.jasm_flag_transient);
-    }
-
-    private static boolean isVisibility(int bit) {
-        for (int visibility : VISIBILITY_BITS) if (visibility == bit) return true;
-        return false;
     }
 
     private int selectableBackground() {
