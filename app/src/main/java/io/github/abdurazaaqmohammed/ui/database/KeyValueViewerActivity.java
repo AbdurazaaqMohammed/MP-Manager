@@ -39,7 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
@@ -683,7 +683,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        final boolean backup = UiPrefs.genBackup(this);
+        final boolean backup = ServiceLocator.get().genBackup();
         ProgressManager saving = new ProgressManager(this, true)
                 .setOperation(R.string.database_saving)
                 .setText(getString(R.string.database_saving))
