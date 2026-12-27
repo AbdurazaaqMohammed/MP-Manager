@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.compare;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -12,9 +13,10 @@ import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 
 import java.io.File;
+import java.util.ArrayList;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine;
+import io.github.abdurazaaqmohammed.domain.compare.arsc.ArscCompareOptions;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
@@ -91,13 +93,32 @@ public class CompareArscOptionsDialog {
                             .putBoolean(KEY_INCLUDE_TYPE_INFO, includeTypeInfo.isChecked())
                             .putBoolean(KEY_INCLUDE_STRING_POOL, includeStringPool.isChecked())
                             .apply();
-                    ArscCompareEngine.Options options = new ArscCompareEngine.Options(
+                    ArscCompareOptions options = new ArscCompareOptions(
                             ignoreIds.isChecked(),
                             includeTypeInfo.isChecked(),
                             includeStringPool.isChecked());
-                    context.startActivity(CompareDexActivity.intentForArsc(
-                            context, left, right, leftLabel, rightLabel, options));
+                    context.startActivity(buildArscLaunchIntent(options));
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private Intent buildArscLaunchIntent(ArscCompareOptions options) {
+        ArrayList<String> paths1 = new ArrayList<>();
+        ArrayList<String> paths2 = new ArrayList<>();
+        ArrayList<String> names1 = new ArrayList<>();
+        ArrayList<String> names2 = new ArrayList<>();
+        paths1.add(left.getAbsolutePath());
+        paths2.add(right.getAbsolutePath());
+        names1.add(TextUtils.isEmpty(leftLabel) ? left.getName() : leftLabel);
+        names2.add(TextUtils.isEmpty(rightLabel) ? right.getName() : rightLabel);
+        return new Intent(context, CompareDexActivity.class)
+                .putExtra(CompareDexActivity.EXTRA_MODE, "arsc")
+                .putStringArrayListExtra(CompareDexActivity.EXTRA_FILES1, paths1)
+                .putStringArrayListExtra(CompareDexActivity.EXTRA_FILES2, paths2)
+                .putStringArrayListExtra(CompareDexActivity.EXTRA_NAMES1, names1)
+                .putStringArrayListExtra(CompareDexActivity.EXTRA_NAMES2, names2)
+                .putExtra(CompareDexActivity.EXTRA_ARSC_IGNORE_IDS, options.ignoreResourceIds)
+                .putExtra(CompareDexActivity.EXTRA_ARSC_INCLUDE_TYPE_INFO, options.includeTypeInfo)
+                .putExtra(CompareDexActivity.EXTRA_ARSC_INCLUDE_STRING_POOL, options.includeStringPool);
     }
 }
