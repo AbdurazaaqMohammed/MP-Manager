@@ -264,7 +264,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
                 entries.add(new RightEntry(EntryType.HEADER, section, headerId,
                         RightMenuOrder.sectionLabelFor(context, section), 0, false, false, null));
             }
-            if (!showHeaders || !isCollapsed(section)) {
+            if (!showHeaders || organizeMode || !isCollapsed(section)) {
                 entries.addAll(sectionItems);
             }
         }
@@ -329,7 +329,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
     private List<EntrySnapshot> captureSnapshots() {
         List<EntrySnapshot> out = new ArrayList<>(entries.size());
         for (RightEntry e : entries) {
-            boolean isCol = e.type == EntryType.HEADER && isCollapsed(e.section);
+            boolean isCol = !organizeMode && e.type == EntryType.HEADER && isCollapsed(e.section);
             boolean anim = e.type == EntryType.HEADER && e.section.equals(animateToggleSection);
             out.add(new EntrySnapshot(
                     e.type, e.section, e.id, e.label, e.icon,
@@ -520,7 +520,7 @@ public class RightMenuAdapter extends RecyclerView.Adapter<RightMenuAdapter.View
             holder.headerDragHandle.setVisibility(View.GONE);
             holder.headerDragHandle.setOnTouchListener(null);
             holder.headerToggle.setVisibility(organizeMode ? View.GONE : View.VISIBLE);
-            boolean groupCollapsed = isCollapsed(entry.section);
+            boolean groupCollapsed = !organizeMode && isCollapsed(entry.section);
             Drawable d = ResourcesCompat.getDrawable(context.getResources(),
                     groupCollapsed ? R.drawable.arrow_drop_up_24px : R.drawable.arrow_drop_down_24px, null);
             if (d != null) holder.headerToggle.setImageDrawable(d.mutate());

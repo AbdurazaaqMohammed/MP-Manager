@@ -88,6 +88,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Objects;
 import java.util.HashMap;
@@ -97,6 +98,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -176,11 +178,47 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     public void restoreSelection(Set<Integer> positions) {
         if (positions != null && !positions.isEmpty()) {
+            Set<Integer> valid = sanitizeSelectionPositions(positions, values.length);
             selectedPositions.clear();
-            selectedPositions.addAll(positions);
-            isMultiSelectMode = true;
+            selectedPositions.addAll(valid);
+            isMultiSelectMode = !valid.isEmpty();
             notifyDataSetChanged();
         }
+    }
+
+    /** Filters restored or recorded selection indices to rows that exist in this listing. */
+    static Set<Integer> sanitizeSelectionPositions(Collection<Integer> positions, int valuesLength) {
+        Set<Integer> valid = new TreeSet<>();
+        if (positions == null || valuesLength <= 0) return valid;
+        for (Integer position : positions) {
+            if (position != null && position > 0 && position < valuesLength) {
+                valid.add(position);
+            }
+        }
+        return valid;
+    }
+
+    /** Immutable selection and position snapshot taken on the UI thread for menu building. */
+    private static final class MenuSelectionSnapshot {
+        final Set<Integer> positions;
+        final Set<Integer> otherPanePositions;
+
+        MenuSelectionSnapshot(Set<Integer> positions, Set<Integer> otherPanePositions) {
+            this.positions = Collections.unmodifiableSet(new TreeSet<>(positions));
+            this.otherPanePositions = Collections.unmodifiableSet(new HashSet<>(otherPanePositions));
+        }
+    }
+
+    private MenuSelectionSnapshot captureMenuSelection() {
+        Set<Integer> other = new HashSet<>();
+        try {
+            RecyclerView otherView = context.paneView(!pane1);
+            if (otherView != null && otherView.getAdapter() instanceof MainFilesArrayAdapter otherAdapter) {
+                other.addAll(otherAdapter.selectedPositions);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return new MenuSelectionSnapshot(sanitizeSelectionPositions(selectedPositions, values.length), other);
     }
 
     /** Target of the synthetic ".." row, resolved once per listing. */
@@ -968,19 +1006,20 @@ final View.OnClickListener originalClickListener;
      * (Share, Open with) cannot do anything meaningful and are disabled.
      */
     /** True when the menu targets provider documents (single row or any selected row). */
-    private boolean isSafTarget(boolean multi, File file) {
+    private boolean isSafTarget(boolean multi, File file, Set<Integer> selection) {
         if (file instanceof SafFile) return true;
         if (!multi) return false;
-        for (int bp : selectedPositions) {
+        for (int bp : selection) {
             if (bp > 0 && bp < values.length && values[bp] instanceof SafFile) return true;
         }
         return false;
     }
 
-    private boolean isTargetOnlyFolder(boolean multi, boolean isInZip, File file, ZipEntryInfo entry) {
+    private boolean isTargetOnlyFolder(boolean multi, boolean isInZip, File file, ZipEntryInfo entry,
+                                       Set<Integer> selection) {
         if (multi) {
-            boolean allFolders = !selectedPositions.isEmpty();
-            for (int bp : selectedPositions) {
+            boolean allFolders = !selection.isEmpty();
+            for (int bp : selection) {
                 if (bp < 0 || bp >= values.length) {
                     allFolders = false;
                     break;
@@ -1030,6 +1069,8 @@ final View.OnClickListener originalClickListener;
         final List<Object> finalDexCompare2;
         final ProjectStructureReport finalWebPreviewReport;
         final String decompiledApkBuildType;
+        final Set<Integer> selectionPositions;
+        final List<Object> targetItems;
 
         RowMenuState(int finalPosition, File file, ZipEntryInfo entry, String fileName, Object item,
                      boolean multi, List<FileMenuOrder.MenuItem> visibleMenu, Set<String> disabledIds,
@@ -1040,7 +1081,8 @@ final View.OnClickListener originalClickListener;
                      List<Uri> externalFileUris, Object finalCompareFile1, Object finalCompareFile2,
                      List<Object> finalDexCompare1, List<Object> finalDexCompare2,
                      ProjectStructureReport finalWebPreviewReport,
-                     String decompiledApkBuildType) {
+                     String decompiledApkBuildType, Set<Integer> selectionPositions,
+                     List<Object> targetItems) {
             this.finalPosition = finalPosition;
             this.file = file;
             this.entry = entry;
@@ -1063,12 +1105,20 @@ final View.OnClickListener originalClickListener;
             this.finalDexCompare2 = finalDexCompare2;
             this.finalWebPreviewReport = finalWebPreviewReport;
             this.decompiledApkBuildType = decompiledApkBuildType;
+            this.selectionPositions = Collections.unmodifiableSet(new HashSet<>(selectionPositions));
+            this.targetItems = Collections.unmodifiableList(new ArrayList<>(targetItems));
         }
     }
 
     private RowMenuState buildRowMenuState(int finalPosition, File file, ZipEntryInfo entry,
-                                           String fileName, Object item) {
-        boolean multi = !selectedPositions.isEmpty();
+                                           String fileName, Object item,
+                                           MenuSelectionSnapshot snapshot) {
+        Set<Integer> selection = snapshot.positions;
+        List<Object> targetItems = new ArrayList<>(selection.size());
+        for (int pos : selection) {
+            if (pos >= 0 && pos < values.length && values[pos] != null) targetItems.add(values[pos]);
+        }
+        boolean multi = !selection.isEmpty();
         String direction = pane1 ? "->" : "<-";
         boolean canMutate = !isInZip || archiveMutable;
         List<FileMenuOrder.MenuItem> visibleMenu = new ArrayList<>();
@@ -1091,12 +1141,9 @@ final View.OnClickListener originalClickListener;
 
         final List<String> targetPaths = new ArrayList<>();
         if (multi) {
-            for (int bp : selectedPositions) {
-                if (bp >= 0 && bp < values.length) {
-                    Object obj = values[bp];
-                    if (obj instanceof File) targetPaths.add(((File) obj).getPath());
-                    else if (obj instanceof ZipEntryInfo) targetPaths.add(((ZipEntryInfo) obj).getFullPath());
-                }
+            for (Object target : targetItems) {
+                if (target instanceof File targetFile) targetPaths.add(targetFile.getPath());
+                else if (target instanceof ZipEntryInfo targetEntry) targetPaths.add(targetEntry.getFullPath());
             }
         } else {
             if (file != null) targetPaths.add(file.getPath());
@@ -1104,13 +1151,12 @@ final View.OnClickListener originalClickListener;
         }
 
         Set<String> disabledIds = new HashSet<>();
-        boolean isTargetFolder = isTargetOnlyFolder(multi, isInZip, file, entry);
+        boolean isTargetFolder = isTargetOnlyFolder(multi, isInZip, file, entry, selection);
         List<File> foldersToPin = new ArrayList<>();
         if (!isInZip && isTargetFolder) {
             if (multi) {
-                for (int selected : selectedPositions)
-                    if (selected > 0 && selected < values.length && values[selected] instanceof File folder)
-                        foldersToPin.add(folder);
+                for (Object target : targetItems)
+                    if (target instanceof File folder) foldersToPin.add(folder);
             } else if (file != null) foldersToPin.add(file);
         }
         boolean unpin = !foldersToPin.isEmpty();
@@ -1118,14 +1164,14 @@ final View.OnClickListener originalClickListener;
         final boolean removePin = unpin;
         if (!foldersToPin.isEmpty()) visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.PIN_FOLDER,
                 context.getString(removePin ? R.string.unpin_folder : R.string.pin_folder)));
-        if (!isInZip && ((multi && !selectedPositions.isEmpty()) || file != null)) {
+        if (!isInZip && (multi || file != null)) {
             visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BATCH_CHMOD,
                     FileMenuOrder.labelFor(context, FileMenuOrder.BATCH_CHMOD, direction)));
         }
-        if (isTargetFolder || (multi && selectedTextFiles().size() < 2)) {
+        if (isTargetFolder || (multi && selectedTextFiles(selection).size() < 2)) {
             disabledIds.add(FileMenuOrder.OPEN_WITH);
         }
-        if (!isInZip && isSafTarget(multi, file)) {
+        if (!isInZip && isSafTarget(multi, file, selection)) {
             disabledIds.add(FileMenuOrder.BATCH_SIGN);
             disabledIds.add(FileMenuOrder.SIGN_FILE);
             disabledIds.add(FileMenuOrder.BATCH_OPT);
@@ -1174,8 +1220,8 @@ final View.OnClickListener originalClickListener;
         if (!isInZip) {
             boolean canRestore = false;
             if (multi) {
-                canRestore = !selectedPositions.isEmpty();
-                for (int bp : selectedPositions) {
+                canRestore = !selection.isEmpty();
+                for (int bp : selection) {
                     if (bp < 0 || bp >= values.length || !(values[bp] instanceof File f)
                             || !BackupOpenPolicy.isBackupName(f.getName())) {
                         canRestore = false;
@@ -1198,10 +1244,10 @@ final View.OnClickListener originalClickListener;
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SPLIT,
                         FileMenuOrder.labelFor(context, FileMenuOrder.SPLIT, direction)));
             }
-            if (multi && selectedPositions.size() >= 2) {
-                List<File> mergeCandidates = new ArrayList<>(selectedPositions.size());
+            if (multi && selection.size() >= 2) {
+                List<File> mergeCandidates = new ArrayList<>(selection.size());
                 boolean allLocalRegular = true;
-                for (int bp : selectedPositions) {
+                for (int bp : selection) {
                     if (bp < 0 || bp >= values.length || !(values[bp] instanceof File candidate)
                             || !candidate.isFile() || !FileTypes.isPlainLocal(candidate)) {
                         allLocalRegular = false;
@@ -1218,7 +1264,7 @@ final View.OnClickListener originalClickListener;
 
         if (multi && !isInZip) {
             boolean allApks = true;
-            for (int bp : selectedPositions) {
+            for (int bp : selection) {
                 if (bp < 0 || bp >= values.length) {
                     allApks = false;
                     break;
@@ -1235,7 +1281,7 @@ final View.OnClickListener originalClickListener;
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.BATCH_INSTALL, FileMenuOrder.labelFor(context, FileMenuOrder.BATCH_INSTALL, direction)));
             }
             boolean hasImage = false;
-            for (int bp : selectedPositions) {
+            for (int bp : selection) {
                 if (bp < 0 || bp >= values.length) {
                     continue;
                 }
@@ -1266,8 +1312,8 @@ final View.OnClickListener originalClickListener;
         List<Object> dexCompareItems2 = null;
         Object[] pair = null;
 
-        if (selectedPositions.size() == 2) {
-            Iterator<Integer> it = selectedPositions.iterator();
+        if (selection.size() == 2) {
+            Iterator<Integer> it = selection.iterator();
             int i1 = it.next();
             int i2 = it.next();
             if (i1 >= 0 && i1 < values.length && i2 >= 0 && i2 < values.length) {
@@ -1287,14 +1333,16 @@ final View.OnClickListener originalClickListener;
                 }
             }
         } else if (a instanceof MainFilesArrayAdapter otherPaneAdapter) {
-            dexCompareItems1 = collectDexCompareItems();
-            dexCompareItems2 = otherPaneAdapter.collectDexCompareItems();
+            Set<Integer> otherSelection = sanitizeSelectionPositions(
+                    snapshot.otherPanePositions, otherPaneAdapter.values.length);
+            dexCompareItems1 = collectDexCompareItems(selection);
+            dexCompareItems2 = otherPaneAdapter.collectDexCompareItems(otherSelection);
             if (dexCompareItems1 != null && dexCompareItems2 != null) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.CMP_DEX, FileMenuOrder.labelFor(context, FileMenuOrder.CMP_DEX, direction)));
             }
-            if (selectedPositions.size() == 1 && otherPaneAdapter.selectedPositions.size() == 1) {
-                int i1 = selectedPositions.iterator().next();
-                int i2 = otherPaneAdapter.selectedPositions.iterator().next();
+            if (selection.size() == 1 && otherSelection.size() == 1) {
+                int i1 = selection.iterator().next();
+                int i2 = otherSelection.iterator().next();
                 if (i1 >= 0 && i1 < values.length && i2 >= 0 && i2 < otherPaneAdapter.values.length) {
                     Object o1 = values[i1];
                     Object o2 = otherPaneAdapter.values[i2];
@@ -1344,9 +1392,8 @@ final View.OnClickListener originalClickListener;
         final List<File> pluginFiles = new ArrayList<>();
         if (!isInZip) {
             if (multi) {
-                for (int fp : selectedPositions) {
-                    Object o = values[fp];
-                    if (o instanceof File) pluginFiles.add((File) o);
+                for (Object target : targetItems) {
+                    if (target instanceof File fileTarget) pluginFiles.add(fileTarget);
                 }
             } else if (file != null) {
                 pluginFiles.add(file);
@@ -1438,7 +1485,8 @@ final View.OnClickListener originalClickListener;
         return new RowMenuState(finalPosition, file, entry, fileName, item, multi, visibleMenu, disabledIds,
                 longPressIds, targetPaths, allAlreadyHidden, foldersToPin, removePin, pluginFiles,
                 externalFileEntries, externalFileUris, compareFile1, compareFile2,
-                dexCompareItems1, dexCompareItems2, webPreviewReport, decompiledApkBuildType);
+                dexCompareItems1, dexCompareItems2, webPreviewReport, decompiledApkBuildType,
+                selection, targetItems);
     }
 
     private void dispatchRowMenuAction(RowMenuState s, String actionId) {
@@ -1661,14 +1709,13 @@ final View.OnClickListener originalClickListener;
                     }
                     List<File> checksumFiles = new ArrayList<>();
                     if (multi) {
-                        for (int cmdPos : selectedPositions) {
-                            Object sel = values[cmdPos];
-                            if (sel instanceof File cf && cf.isFile()) checksumFiles.add(cf);
+                        for (Object target : s.targetItems) {
+                            if (target instanceof File cf && cf.isFile()) checksumFiles.add(cf);
                         }
-                    } else if (file.isDirectory()) {
+                    } else if (file != null && file.isDirectory()) {
                         File[] kids = file.listFiles();
                         if (kids != null) for (File k : kids) if (k.isFile()) checksumFiles.add(k);
-                    } else {
+                    } else if (file != null) {
                         checksumFiles.add(file);
                     }
                     if (checksumFiles.isEmpty()) {
@@ -1683,7 +1730,7 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.BATCH_SIGN: {
                     List<File> apks = new ArrayList<>();
                     if (multi) {
-                        for (int bp : selectedPositions) apks.add((File) values[bp]);
+                        for (Object target : s.targetItems) if (target instanceof File f) apks.add(f);
                     } else if (file != null) {
                         apks.add(file);
                     }
@@ -1693,7 +1740,7 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.BATCH_OPT: {
                     List<File> apks = new ArrayList<>();
                     if (multi) {
-                        for (int bp : selectedPositions) apks.add((File) values[bp]);
+                        for (Object target : s.targetItems) if (target instanceof File f) apks.add(f);
                     } else if (file != null) {
                         apks.add(file);
                     }
@@ -1703,8 +1750,8 @@ final View.OnClickListener originalClickListener;
                 case FileMenuOrder.BATCH_INSTALL: {
                     List<File> apksToInstall = new ArrayList<>();
                     if (multi) {
-                        for (int bp : selectedPositions) {
-                            if (bp >= 0 && bp < values.length && values[bp] instanceof File apkFile) {
+                        for (Object target : s.targetItems) {
+                            if (target instanceof File apkFile) {
                                 apksToInstall.add(apkFile);
                             }
                         }
@@ -1733,8 +1780,10 @@ final View.OnClickListener originalClickListener;
                     }
                     ArrayList<String> cmdFilePaths = new ArrayList<>();
                     if (multi) {
-                        for (int cmdPos : selectedPositions) cmdFilePaths.add(((File) values[cmdPos]).getAbsolutePath());
-                    } else {
+                        for (Object target : s.targetItems) {
+                            if (target instanceof File cf) cmdFilePaths.add(cf.getAbsolutePath());
+                        }
+                    } else if (file != null) {
                         cmdFilePaths.add(file.getAbsolutePath());
                     }
                     commandHelper.showCommandHelperDialog(cmdFilePaths);
@@ -1757,11 +1806,11 @@ final View.OnClickListener originalClickListener;
                     SplitDialog.showSplit(context, file);
                     return;
                 case FileMenuOrder.MERGE_SPLIT:
-                    if (isInZip || !multi || selectedPositions.size() < 2) return;
+                    if (isInZip || !multi || s.targetItems.size() < 2) return;
                     {
-                        List<File> partsToMerge = new ArrayList<>(selectedPositions.size());
-                        for (int pos : selectedPositions) {
-                            if (pos >= 0 && pos < values.length && values[pos] instanceof File f && f.isFile()) {
+                        List<File> partsToMerge = new ArrayList<>(s.targetItems.size());
+                        for (Object target : s.targetItems) {
+                            if (target instanceof File f && f.isFile()) {
                                 partsToMerge.add(f);
                             }
                         }
@@ -1815,8 +1864,7 @@ final View.OnClickListener originalClickListener;
                     switch (actionId) {
                         case FileMenuOrder.COPY:
                             if (multi) {
-                                List<Object> itemsToCopy = new ArrayList<>();
-                                for (int f : selectedPositions) itemsToCopy.add(values[f]);
+                                List<Object> itemsToCopy = new ArrayList<>(s.targetItems);
                                 fileOps.copyItemsAsync(itemsToCopy);
                             } else fileOps.copyAsync(item);
                             break;
@@ -1861,13 +1909,13 @@ final View.OnClickListener originalClickListener;
                             String displayNames = finalPosition >= 0
                                     ? entryDialogs.getFilesToDisplay(multi, finalPosition).toString()
                                     : fileName;
-                            propertiesDialog.show(multi, values, selectedPositions, isInZip, file, entry, fileName, displayNames);
+                            propertiesDialog.show(multi, values, new HashSet<>(s.selectionPositions), isInZip, file, entry, fileName, displayNames);
                             break;
                         case FileMenuOrder.SHARE:
                             if (isInZip && multi) {
                                 List<ZipEntryInfo> shareEntries = new ArrayList<>();
-                                for (int sp : selectedPositions) {
-                                    if (sp >= 0 && sp < values.length && values[sp] instanceof ZipEntryInfo ze) {
+                                for (Object target : s.targetItems) {
+                                    if (target instanceof ZipEntryInfo ze) {
                                         shareEntries.add(ze);
                                     }
                                 }
@@ -1896,8 +1944,8 @@ final View.OnClickListener originalClickListener;
                                 }
                             } else if (multi) {
                                 List<File> shareFiles = new ArrayList<>();
-                                for (int sp : selectedPositions) {
-                                    if (sp >= 0 && sp < values.length && values[sp] instanceof File f) {
+                                for (Object target : s.targetItems) {
+                                    if (target instanceof File f) {
                                         shareFiles.add(f);
                                     }
                                 }
@@ -2220,7 +2268,8 @@ final View.OnClickListener originalClickListener;
         // user can keep selecting or navigate panes while this runs, so the
         // dispatch below only proceeds if the adapter and selection are still
         // the ones this action was started for.
-        final Set<Integer> selectionSnapshot = new HashSet<>(selectedPositions);
+        final Set<Integer> selectionSnapshot =
+                sanitizeSelectionPositions(selectedPositions, values.length);
         // These two row-menu entries are silently skipped inside archives;
         // surface that instead of leaving a dead bottom-bar button.
         if (isInZip && (FileMenuOrder.COMPRESS.equals(actionId)
@@ -2256,10 +2305,12 @@ final View.OnClickListener originalClickListener;
 
         final int statePosition = menuPosition;
         final Object stateItem = selected;
+        final MenuSelectionSnapshot menuSnapshot = captureMenuSelection();
         AppExecutors.io().execute(() -> {
             try {
                 if (!selectionSnapshot.equals(selectedPositions)) return;
-                RowMenuState state = buildRowMenuState(statePosition, file, entry, fileName, stateItem);
+                RowMenuState state = buildRowMenuState(statePosition, file, entry, fileName, stateItem,
+                        menuSnapshot);
                 if (!state.multi) return;
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!isCurrentPaneAdapter()
@@ -2330,9 +2381,11 @@ final View.OnClickListener originalClickListener;
         } else if (file != null)
             context.setCurrentFolder(file.getParentFile(), getOldValues());
 
+        final MenuSelectionSnapshot menuSnapshot = captureMenuSelection();
         AppExecutors.io().execute(() -> {
             try {
-                RowMenuState s = buildRowMenuState(finalPosition, file, entry, fileName, item);
+                RowMenuState s = buildRowMenuState(finalPosition, file, entry, fileName, item,
+                        menuSnapshot);
 
                 // Long-press Copy/Move: copy or move the selection into the
                 // SAME pane — the user navigates folders there and pastes via
@@ -2343,10 +2396,8 @@ final View.OnClickListener originalClickListener;
                     if (FileMenuOrder.COPY.equals(longPressId) || FileMenuOrder.MOVE.equals(longPressId)) {
                         List<Object> selection = new ArrayList<>();
                         if (s.multi) {
-                            for (int sp : selectedPositions) {
-                                if (sp >= 0 && sp < values.length && values[sp] instanceof File) {
-                                    selection.add(values[sp]);
-                                }
+                            for (Object target : s.targetItems) {
+                                if (target instanceof File) selection.add(target);
                             }
                         } else if (file != null) {
                             selection.add(file);
@@ -2377,11 +2428,11 @@ final View.OnClickListener originalClickListener;
      * more DEX files. Returns null for anything else (kept files, folders, mixed
      * types, archive entries) so the Compare DEX item only shows for valid input.
      */
-    private List<Object> collectDexCompareItems() {
-        if (selectedPositions.isEmpty()) return null;
+    private List<Object> collectDexCompareItems(Set<Integer> positions) {
+        if (positions.isEmpty()) return null;
         List<Object> items = new ArrayList<>();
         boolean hasApk = false;
-        for (int position : selectedPositions) {
+        for (int position : positions) {
             if (position < 0 || position >= values.length) return null;
             Object selected = values[position];
             String rawName;
@@ -2612,7 +2663,11 @@ final View.OnClickListener originalClickListener;
 
     /** Selected plain text files, in position order; used for menu enable state too. */
     private List<File> selectedTextFiles() {
-        List<Integer> sorted = new ArrayList<>(selectedPositions);
+        return selectedTextFiles(selectedPositions);
+    }
+
+    private List<File> selectedTextFiles(Set<Integer> positions) {
+        List<Integer> sorted = new ArrayList<>(positions);
         Collections.sort(sorted);
         List<File> textFiles = new ArrayList<>();
         for (int bp : sorted) {
@@ -2671,8 +2726,16 @@ final View.OnClickListener originalClickListener;
 
     public void selectSameType() {
         if (selectedPositions.isEmpty() || values.length == 0) return;
+        int refPos = -1;
+        for (int pos : selectedPositions) {
+            if (pos >= 0 && pos < values.length) {
+                refPos = pos;
+                break;
+            }
+        }
+        if (refPos < 0 || values[refPos] == null) return;
         Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.SELECTION);
-        Object ref = values[selectedPositions.iterator().next()];
+        Object ref = values[refPos];
         boolean refIsFolder = isInZip ? ((ZipEntryInfo) ref).isDirectory() : ((File) ref).isDirectory();
         String refName = ref instanceof File ? ((File) ref).getName() : ((ZipEntryInfo) ref).getName();
         String refExt = FilenameUtils.getExtension(refName).toLowerCase(Locale.ROOT);
@@ -2681,6 +2744,7 @@ final View.OnClickListener originalClickListener;
         selectedPositions.clear();
         for (int i = (isInZip ? 0 : 1); i < values.length; i++) {
             Object o = values[i];
+            if (!(o instanceof File) && !(o instanceof ZipEntryInfo)) continue;
             boolean isFolder = isInZip ? ((ZipEntryInfo) o).isDirectory() : ((File) o).isDirectory();
             if (refIsFolder) {
                 if (isFolder) selectedPositions.add(i);

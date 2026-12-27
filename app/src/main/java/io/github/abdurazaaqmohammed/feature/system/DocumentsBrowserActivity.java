@@ -122,6 +122,18 @@ public class DocumentsBrowserActivity extends BaseActivity {
         return new LinkedHashSet<>(prefs().getStringSet(KEY_TREES, Collections.emptySet()));
     }
 
+    /** Records a persisted SAF tree grant so it also appears in Documents providers. */
+    public static void recordGrantedTree(Context context, Uri treeUri) {
+        if (context == null || treeUri == null) return;
+        Context app = context.getApplicationContext();
+        SharedPreferences prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Set<String> granted = new LinkedHashSet<>(
+                prefs.getStringSet(KEY_TREES, Collections.emptySet()));
+        if (granted.add(treeUri.toString())) {
+            prefs.edit().putStringSet(KEY_TREES, granted).apply();
+        }
+    }
+
     private void loadLocations() {
         progress.setVisibility(View.VISIBLE);
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
@@ -228,9 +240,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
             // Not persistable: the tree still works for this session, it just
             // will not be listed after a restart.
         }
-        Set<String> granted = grantedTrees();
-        granted.add(uri.toString());
-        prefs().edit().putStringSet(KEY_TREES, granted).apply();
+        recordGrantedTree(this, uri);
         loadLocations();
     }
 
