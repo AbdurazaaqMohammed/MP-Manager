@@ -2,7 +2,9 @@ package io.github.abdurazaaqmohammed.data.apk.tools;
 
 import io.github.abdurazaaqmohammed.feature.apk.flutter.DartStringsExtractor;
 import io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry;
+import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
 import io.github.abdurazaaqmohammed.domain.apk.tools.DartStringsTool;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 import java.io.File;
 import java.io.IOException;
@@ -29,6 +31,28 @@ public final class DartStringsToolImpl implements DartStringsTool {
     @Override
     public List<DartStringEntry> extractFromApk(File apkFile, int minLength) throws IOException {
         List<DartStringsExtractor.DartStringItem> raw = DartStringsExtractor.extractFromApk(apkFile, minLength);
+        return toDomain(raw);
+    }
+
+    @Override
+    public List<DartStringEntry> extractFromLibrary(File libFile, int minLength,
+                                                    TransferControl control,
+                                                    OperationProgress progress) throws IOException {
+        DartStringsExtractor.ProgressCallback cb = progress == null ? null
+                : (done, total) -> progress.update(done, total);
+        List<DartStringsExtractor.DartStringItem> raw =
+                DartStringsExtractor.extractFromLibrary(libFile, minLength, control, cb);
+        return toDomain(raw);
+    }
+
+    @Override
+    public List<DartStringEntry> extractFromApk(File apkFile, int minLength,
+                                                TransferControl control,
+                                                OperationProgress progress) throws IOException {
+        DartStringsExtractor.ProgressCallback cb = progress == null ? null
+                : (done, total) -> progress.update(done, total);
+        List<DartStringsExtractor.DartStringItem> raw =
+                DartStringsExtractor.extractFromApk(apkFile, minLength, control, cb);
         return toDomain(raw);
     }
 

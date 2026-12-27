@@ -345,9 +345,15 @@ public final class FlutterToolsDialog {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress opProgress =
+                        new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+                            @Override public void update(long done, long total) {
+                                if (total > 0) pm.setBytes(done, total);
+                            }
+                        };
                 List<DartStringEntry> items = isApk
-                        ? ServiceLocator.get().apkToolsDartStrings().extractFromApk(targetFile, 5)
-                        : ServiceLocator.get().apkToolsDartStrings().extractFromLibrary(targetFile, 5);
+                        ? ServiceLocator.get().apkToolsDartStrings().extractFromApk(targetFile, 5, pm.control(), opProgress)
+                        : ServiceLocator.get().apkToolsDartStrings().extractFromLibrary(targetFile, 5, pm.control(), opProgress);
 
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (pm.isCancelling()) return;
