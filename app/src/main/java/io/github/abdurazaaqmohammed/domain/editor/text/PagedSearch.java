@@ -1,8 +1,10 @@
-package io.github.abdurazaaqmohammed.util.io;
+package io.github.abdurazaaqmohammed.domain.editor.text;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Scans every page of a {@link PagedTextFile} for a literal query, so the paged

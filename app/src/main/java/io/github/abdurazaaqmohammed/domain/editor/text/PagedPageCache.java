@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.util.io;
+package io.github.abdurazaaqmohammed.domain.editor.text;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

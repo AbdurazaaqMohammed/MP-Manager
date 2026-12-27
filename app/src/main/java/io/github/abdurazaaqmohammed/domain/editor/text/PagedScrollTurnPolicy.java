@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.util.io;
+package io.github.abdurazaaqmohammed.domain.editor.text;
 
 /**
  * Turns scroll positions into page turns for the paged editor's seamless
