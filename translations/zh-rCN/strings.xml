@@ -4588,7 +4588,6 @@ Layout Inspector
     <string name="hide_explanation">隐藏说明</string>
     <string name="settings_action_open">打开</string>
     <string name="settings_storage_about">存储与关于</string>
-    <string name="installer_invalid_package">无效的包名</string>
     <string name="invalid_su_command_kept">su 命令无效，保留原设置</string>
     <string name="rebooting">正在重启…</string>
     <string name="reboot_failed_fmt">重启失败：%1$s</string>

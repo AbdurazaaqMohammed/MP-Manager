@@ -4511,7 +4511,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="deleted_count">Deleted %1$d item(s)</string>
     <string name="settings_action_open">Open</string>
     <string name="settings_storage_about">Storage &amp; About</string>
-    <string name="installer_invalid_package">Invalid package name</string>
     <string name="invalid_su_command_kept">Invalid su command, keeping previous</string>
     <string name="rebooting">Rebooting…</string>
     <string name="reboot_failed_fmt">Reboot failed: %1$s</string>

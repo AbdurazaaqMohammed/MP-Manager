@@ -1431,6 +1431,8 @@ public class SettingsController {
         title.setTextAppearance(R.style.TextAppearance_MPManager_TitleSmall);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         AppFont.applyTo(title);
+        int headerPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        title.setPaddingRelative(headerPadH, 0, headerPadH, 0);
         wrap.addView(title);
         return wrap;
     }
@@ -3429,7 +3431,7 @@ public class SettingsController {
                 String v = s == null ? "" : s.toString().trim();
                 if (!v.isEmpty() && !PackageGuards.isPackageNameValid(v)) {
                     installerCustomPkgEt.setError(
-                            activity.getString(R.string.installer_invalid_package));
+                            activity.getString(R.string.invalid_pkg_name));
                     return;
                 }
                 settings.setInstallerCustomPackage(v);

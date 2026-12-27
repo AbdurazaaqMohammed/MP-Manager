@@ -4826,7 +4826,6 @@
     <string name="root_channel">قناة الروت</string>
     <string name="settings_action_open">فتح</string>
     <string name="settings_storage_about">التخزين وحول التطبيق</string>
-    <string name="installer_invalid_package">اسم الحزمة غير صالح</string>
     <string name="invalid_su_command_kept">أمر su غير صالح، تم الاحتفاظ بالسابق</string>
     <string name="rebooting">جاري إعادة التشغيل…</string>
     <string name="reboot_failed_fmt">فشل إعادة التشغيل: %1$s</string>
