@@ -361,4 +361,337 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
     }
 
+
+    public io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkResourcePort apkExtractFrameworkResources() {
+        return new io.github.abdurazaaqmohammed.data.apk.extract.FrameworkResourceImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort apkExtractInstallAnalysis() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkExtractInstallAnalysisPort(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort apkExtractOperations() {
+        return new io.github.abdurazaaqmohammed.data.apk.extract.ApkExtractImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort apkExtractPackageInstallQuery() {
+        return new io.github.abdurazaaqmohammed.data.apk.extract.PackageInstallQueryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort apkOptAapt2Binary() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptBinaryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2BuildPort apkOptAapt2Build() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2BuildImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2DecompilePort apkOptAapt2Decompile() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2DecompileImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizePort apkOptAapt2Optimize() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2OptimizeImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileStore apkOptAapt2Profiles() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptProfileStoreImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2SpecPort apkOptAapt2Specs() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2SpecImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAbiRules apkOptAbiRules() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkOptAbiRules();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptStagingPort apkOptDecompileStaging() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptStagingImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort apkOptDeepOptimize() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkOptDeepOptimize(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderCompilePort apkOptFolderCompile() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptFolderCompileImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort apkOptMerge() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptMergeImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMultiSelectionFactory apkOptMultiSelectionFactory() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptMultiSelectionFactoryImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizePort apkOptOptimize() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptOptimizeImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort apkOptProtect() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptProtectImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectionInspectPort apkOptProtectionInspect() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkOptProtectionInspect();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings apkOptSettings() {
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptSettingsImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveWriteback apkToolsArchiveWriteback() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkArchiveWritebackImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkCloneTools apkToolsClone() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkCloneToolsImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareTools apkToolsCompare() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkCompareToolsImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.DartStringsTool apkToolsDartStrings() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.DartStringsToolImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkDeepOptimizeTools apkToolsDeepOptimize() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsDeepOptimize(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkDexPatchTools apkToolsDexPatch() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsDexPatch();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTools apkToolsEditorSwitch() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkEditorSwitchToolsImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.FlutterInspect apkToolsFlutterInspect() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.FlutterInspectImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.FlutterSslPatch apkToolsFlutterSsl() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.FlutterSslPatchImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkFridaTools apkToolsFrida() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsFrida(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkIconQuery apkToolsIconQuery() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkIconQueryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools apkToolsIl2Cpp() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsIl2Cpp(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore apkToolsInfoCache() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkInfoCacheStoreImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoQuery apkToolsInfoQuery() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkInfoQueryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectTools apkToolsLogInject() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsLogInject();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore apkToolsMoreMenu() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkMoreMenuStoreImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools apkToolsNativeLib() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsNativeLib();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector apkToolsOverlayInjector() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkOverlayInjectorImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.OverlayProfileStore apkToolsOverlayProfiles() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.OverlayProfileStoreImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery apkToolsPermissions() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkPermissionQueryImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkPrivacyTools apkToolsPrivacy() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsPrivacy();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools apkToolsResGuard() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsResGuard();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection apkToolsSecurityInspection() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsSecurityInspection();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkSigningTools apkToolsSigning() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsSigning(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs() {
+        return new io.github.abdurazaaqmohammed.data.settings.main.AppSettingsPrefsAdapter(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.arsc.ArscComparePort compareArscDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareArscDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.axml.AxmlComparePort compareAxmlDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareAxmlDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.dex.DexComparePort compareDexDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareDexDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort compareDexExport() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareDexExport();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.elf.ElfComparePort compareElfDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareElfDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.hex.HexComparePort compareHexDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareHexDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules compareRules() {
+        return new io.github.abdurazaaqmohammed.domain.compare.rules.CompareRulesImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort compareTextDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareTextDiff(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.compare.zip.ZipComparePort compareZipDiff() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareZipDiff();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort cryptoFilePort() {
+        return new io.github.abdurazaaqmohammed.data.crypto.CryptoFilePortAdapter();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort imageViewerPort() {
+        return new io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerPortAdapter(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort mcpToolApkSign() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().mcpToolApkSign(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort mcpToolApkSignature() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().mcpToolApkSignature();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguToolPort mcpToolJiagu() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().mcpToolJiagu(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort netFtpProfilePort() {
+        return new io.github.abdurazaaqmohammed.data.network.common.FtpProfilePortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerPort netHttpFileServerPort() {
+        return new io.github.abdurazaaqmohammed.data.network.http.HttpFileServerPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort netLanTransferPort() {
+        return new io.github.abdurazaaqmohammed.data.network.lan.LanTransferPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionPort netNetworkConnectionPort() {
+        return new io.github.abdurazaaqmohammed.data.network.common.NetworkConnectionPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort netSftpServerPort() {
+        return new io.github.abdurazaaqmohammed.data.network.sftp.SftpServerPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort playerSession() {
+        return io.github.abdurazaaqmohammed.ui.viewer.PlayerManager.getInstance(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort recycleBinRepository() {
+        return new io.github.abdurazaaqmohammed.data.recyclebin.RecycleBinRepositoryAdapter(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.rive.RiveViewerPort riveViewerPort() {
+        return new io.github.abdurazaaqmohammed.data.viewer.rive.RiveViewerPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort toolAppOpsPort() {
+        return new io.github.abdurazaaqmohammed.data.tools.appops.AppOpsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort toolCatalog() {
+        return new io.github.abdurazaaqmohammed.data.tools.registry.ToolCatalogPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort toolCatalogSidebarSelection() {
+        return new io.github.abdurazaaqmohammed.data.tools.registry.SidebarToolSelectionPortImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort toolLogcatPort() {
+        return new io.github.abdurazaaqmohammed.data.tools.logcat.LogcatPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.ocr.OcrModelsPort toolOcrModels() {
+        return new io.github.abdurazaaqmohammed.data.tools.ocr.OcrModelsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.process.ForegroundTrackerPort toolProcessForegroundTracker() {
+        return new io.github.abdurazaaqmohammed.data.tools.process.ForegroundTrackerPortImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.process.ProcessMetricsPort toolProcessMetrics() {
+        return new io.github.abdurazaaqmohammed.data.tools.process.ProcessMetricsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort toolShellCommandPort() {
+        return new io.github.abdurazaaqmohammed.data.tools.shell.ShellCommandPortImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.storage.CacheCleanerPort toolStorageCacheCleaner() {
+        return new io.github.abdurazaaqmohammed.data.tools.storage.CacheCleanerPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.tools.storage.StorageStatsPort toolStorageStats() {
+        return new io.github.abdurazaaqmohammed.data.tools.storage.StorageStatsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.bytecode.BytecodeInspectPort viewerReBytecodePort() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().viewerReBytecodePort();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort viewerReDexBrowsePort() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().viewerReDexBrowsePort(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort viewerReNativeInspectPort() {
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().viewerReNativeInspectPort();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort webPreviewConsolePort() {
+        return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewConsolePortImpl();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort webPreviewPort() {
+        return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort webPreviewViewportPort() {
+        return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewViewportPortImpl();
+    }
+
 }

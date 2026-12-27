@@ -154,4 +154,60 @@ public interface ReGateway {
     }
     /** Loader port for ARSC data sessions. */
     io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader();
+
+    io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort apkExtractInstallAnalysisPort(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAbiRules apkOptAbiRules();
+
+    io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort apkOptDeepOptimize(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectionInspectPort apkOptProtectionInspect();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkDeepOptimizeTools apkToolsDeepOptimize(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkDexPatchTools apkToolsDexPatch();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkFridaTools apkToolsFrida(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools apkToolsIl2Cpp(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectTools apkToolsLogInject();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools apkToolsNativeLib();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkPrivacyTools apkToolsPrivacy();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools apkToolsResGuard();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection apkToolsSecurityInspection();
+
+    io.github.abdurazaaqmohammed.domain.apk.tools.ApkSigningTools apkToolsSigning(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.compare.arsc.ArscComparePort compareArscDiff();
+
+    io.github.abdurazaaqmohammed.domain.compare.axml.AxmlComparePort compareAxmlDiff();
+
+    io.github.abdurazaaqmohammed.domain.compare.dex.DexComparePort compareDexDiff();
+
+    io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort compareDexExport();
+
+    io.github.abdurazaaqmohammed.domain.compare.elf.ElfComparePort compareElfDiff();
+
+    io.github.abdurazaaqmohammed.domain.compare.hex.HexComparePort compareHexDiff();
+
+    io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort compareTextDiff(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.compare.zip.ZipComparePort compareZipDiff();
+
+    io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort mcpToolApkSign(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort mcpToolApkSignature();
+
+    io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguToolPort mcpToolJiagu(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.viewer.bytecode.BytecodeInspectPort viewerReBytecodePort();
+
+    io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort viewerReDexBrowsePort(android.content.Context context);
+
+    io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort viewerReNativeInspectPort();
 }
