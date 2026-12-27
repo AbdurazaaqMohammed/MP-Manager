@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -72,6 +71,8 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 public final class ThemePackEditorColors {
 
     /** Hard-coded match highlight used by the editors when no pack supplies one. */
+    private static final io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors THEME_COLORS = new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
+
     public static final int DEFAULT_MATCH_HIGHLIGHT = 0x403399FF;
 
     // Canonical editor surface tokens (plugin-sdk ThemePackContracts.COLOR_TOKENS).
@@ -224,7 +225,7 @@ public final class ThemePackEditorColors {
 
     /** Formats an ARGB as a theme color string (#RRGGBB when opaque). */
     public static String toThemeColor(int argb) {
-        return ServiceLocator.get().themeColors().toThemeColor(argb);
+        return THEME_COLORS.toThemeColor(argb);
     }
 
     /**
@@ -477,12 +478,12 @@ public final class ThemePackEditorColors {
      * indent guides stay readable without competing with syntax tokens.
      */
     public static int deriveIndentGuideColor(int backgroundArgb, int foregroundArgb, boolean active) {
-        return ServiceLocator.get().themeColors().deriveIndentGuideColor(backgroundArgb, foregroundArgb, active);
+        return THEME_COLORS.deriveIndentGuideColor(backgroundArgb, foregroundArgb, active);
     }
 
     /** Returns true when {@code argb} has perceptual luminance below mid-grey. */
     public static boolean isColorDark(int argb) {
-        return ServiceLocator.get().themeColors().isColorDark(argb);
+        return THEME_COLORS.isColorDark(argb);
     }
 
     /** True when the active pack ships any syntax category at all. */
