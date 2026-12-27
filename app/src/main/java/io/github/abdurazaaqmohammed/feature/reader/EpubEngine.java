@@ -52,6 +52,11 @@ public final class EpubEngine implements ReaderEngine {
         return book;
     }
 
+    @Override
+    public io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort bookPort() {
+        return book;
+    }
+
     @Override public ReaderFormat format() { return ReaderFormat.EPUB; }
     @Override public String title() { return book.title; }
     @Override public int unitCount() { return book.chapters.size(); }
