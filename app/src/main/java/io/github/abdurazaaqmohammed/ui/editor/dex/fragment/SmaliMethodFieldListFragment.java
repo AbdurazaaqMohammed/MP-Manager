@@ -122,6 +122,7 @@ import io.github.abdurazaaqmohammed.domain.editor.ApplyResult;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.dex.ClearMethod;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliNavigationQuery;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 
@@ -165,6 +166,8 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     // Update the UI with the smali file path, class name, editor line number, and dex version
     public void updateUi(String smaliFilePath, String className, int editorLineNumber, int dexVersion) {
+        // File-based load: clear any snapshot stored by an earlier snapshot-based updateUi call.
+        this.navigationSnapshot = null;
         this.smaliFilePath = smaliFilePath;
         this.className = className;
         this.editorLineNumber = editorLineNumber;
@@ -179,8 +182,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
     /** Updates navigation from one authoritative document snapshot. */
     public void updateUi(DocumentSnapshot snapshot, String className, int editorLineNumber, int dexVersion) {
-        this.navigationSnapshot = snapshot;
         updateUi("", className, editorLineNumber, dexVersion);
+        // Set the snapshot after the legacy call, which clears it.
+        this.navigationSnapshot = snapshot;
     }
 
     @NonNull
@@ -838,8 +842,9 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void clearMethod(HashMap<String, Object> item) {
         Activity act = getActivity();
         if (!(act instanceof DexEditorActivity) || item == null) return;
-        String methodOrFieldName = Objects.requireNonNull(item.get("MethodOrFieldName")).toString();
-        String[] parsed = splitMethodTarget(methodOrFieldName);
+        Object targetObj = item.get("MethodOrFieldName");
+        if (targetObj == null) return;
+        String[] parsed = splitMethodTarget(targetObj.toString());
         if (parsed == null) return;
         String mName = parsed[0];
         String proto = parsed[1];
@@ -895,7 +900,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     if (clearedLine >= 0) target.navigateTo(clearedLine, -1, null);
                     activity.refreshExplorerPage(1);
                     new LoadDataRunnable().run();
-                    MpFeedback.show(activity, "Method cleared", null);
+                    MpFeedback.show(activity, activity.getString(R.string.method_cleared), null);
                 });
             } catch (Throwable e) {
                 if (pd.isCancelling() || Thread.currentThread().isInterrupted()) return;
@@ -912,7 +917,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void reportClearError(Activity activity, String message) {
         final String msg = message != null ? message : "Failed";
         AppExecutors.runOnUiIfAlive(activity, () ->
-                Notify_MT.Notify(activity, "Error", msg, "Close"));
+                Notify_MT.Notify(activity, activity.getString(R.string.error), msg, activity.getString(R.string.close)));
     }
 
     // shortcut: DexEditorActivity lacks indexOfTabByClassAndType in this
@@ -980,6 +985,85 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             List<HashMap<String, Object>> classInfoList = new ArrayList<>();
             List<HashMap<String, Object>> stringList = new ArrayList<>();
 
+            if (navigationSnapshot != null) {
+                parseFromSnapshot(methodInfoList, fieldInfoList, classInfoList, stringList);
+                if (Thread.currentThread().isInterrupted()) return null;
+            } else {
+                // shortcut: Fallback parses the smali file. Remove it when no
+                // caller uses the file-based updateUi path anymore.
+                parseLegacyFile(methodInfoList, fieldInfoList, classInfoList, stringList);
+            }
+
+            // Add all parsed data to the map
+            parsedDataMap.put("MethodInfo", methodInfoList);
+            parsedDataMap.put("FieldInfo", fieldInfoList);
+            parsedDataMap.put("ClassInfo", classInfoList);
+
+            // Add the string list to the parsed data map
+            parsedDataMap.put("StringInfo", stringList);
+            return parsedDataMap;
+        }
+
+        /** Builds navigation rows from the authoritative document snapshot. */
+        private void parseFromSnapshot(List<HashMap<String, Object>> methodInfoList,
+                                       List<HashMap<String, Object>> fieldInfoList,
+                                       List<HashMap<String, Object>> classInfoList,
+                                       List<HashMap<String, Object>> stringList) {
+            SmaliNavigationQuery.Result navigation = SmaliNavigationQuery.query(navigationSnapshot);
+            for (SmaliNavigationQuery.MethodEntry method : navigation.methods) {
+                HashMap<String, Object> methodInfo = new HashMap<>();
+                methodInfo.put("MethodOrFieldName", method.name);
+                methodInfo.put("FullMethodOrField", method.signature);
+                methodInfo.put("StartLineNumber", method.startLine);
+                methodInfo.put("EndLineNumber", method.endLine);
+                methodInfoList.add(methodInfo);
+            }
+            for (SmaliNavigationQuery.FieldEntry field : navigation.fields) {
+                HashMap<String, Object> fieldInfo = new HashMap<>();
+                fieldInfo.put("MethodOrFieldName", field.name + ":" + field.type);
+                fieldInfo.put("FullMethodOrField", field.signature);
+                fieldInfo.put("StartLineNumber", field.line);
+                fieldInfoList.add(fieldInfo);
+            }
+            for (SmaliNavigationQuery.StringEntry string : navigation.strings) {
+                HashMap<String, Object> stringInfo = new HashMap<>();
+                stringInfo.put("StringName", string.value);
+                stringInfo.put("StartLineNumber", string.line);
+                stringList.add(stringInfo);
+            }
+            addClassRow(classInfoList);
+        }
+
+        /**
+         * Adds the single class row. SmaliNavigationQuery has no class entry.
+         * Read the .class and .super header lines from the snapshot instead.
+         */
+        private void addClassRow(List<HashMap<String, Object>> classInfoList) {
+            String text = navigationSnapshot.region(0, navigationSnapshot.length()).toString();
+            String[] lines = text.split("\n", -1);
+            for (int i = 0; i < lines.length; i++) {
+                String trimmedLine = lines[i].trim();
+                if (!trimmedLine.startsWith(".class") || !trimmedLine.endsWith(";")) continue;
+                String[] tokens = trimmedLine.split("\\s+");
+                parsedClassName = tokens[tokens.length - 1];
+                String superClass = "";
+                if (i + 1 < lines.length && lines[i + 1].trim().startsWith(".super")) {
+                    String superLine = lines[i + 1].trim();
+                    superClass = superLine.substring(superLine.indexOf(".super") + 7).trim();
+                }
+                HashMap<String, Object> classInfo = new HashMap<>();
+                classInfo.put("MethodOrFieldName", parsedClassName);
+                classInfo.put("StartLineNumber", i);
+                classInfo.put("SuperClass", superClass);
+                classInfoList.add(classInfo);
+                return;
+            }
+        }
+
+        private void parseLegacyFile(List<HashMap<String, Object>> methodInfoList,
+                                     List<HashMap<String, Object>> fieldInfoList,
+                                     List<HashMap<String, Object>> classInfoList,
+                                     List<HashMap<String, Object>> stringList) {
             try (BufferedReader smaliFileReader = new BufferedReader(new FileReader(sourcePath))) {
                 // Open the smali file for reading
                 String currentLine;
@@ -994,7 +1078,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
 
                 // Read the smali file line by line
                 while (true) {
-                    if (Thread.currentThread().isInterrupted()) return null;
+                    if (Thread.currentThread().isInterrupted()) return;
                     if (pendingLine != null) {
                         currentLine = pendingLine;
                         pendingLine = null;
@@ -1100,16 +1184,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
             } catch (Exception e) {
                 e.printStackTrace();
             }
-            // Close the file reader
-
-            // Add all parsed data to the map
-            parsedDataMap.put("MethodInfo", methodInfoList);
-            parsedDataMap.put("FieldInfo", fieldInfoList);
-            parsedDataMap.put("ClassInfo", classInfoList);
-
-            // Add the string list to the parsed data map
-            parsedDataMap.put("StringInfo", stringList);
-            return parsedDataMap;
         }
 
 
