@@ -30,8 +30,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.io.PagedPageCache;
-import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedPageCache;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFile;
 
 /**
  * Paged editor page-turn cache (P1.4a): opening a page fills the cache with

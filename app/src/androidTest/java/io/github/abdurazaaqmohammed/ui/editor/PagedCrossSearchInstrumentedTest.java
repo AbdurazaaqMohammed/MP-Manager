@@ -38,8 +38,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.io.PagedSearch;
-import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedSearch;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFile;
 
 /**
  * Exercises Search all pages through its real menu, input and result list.

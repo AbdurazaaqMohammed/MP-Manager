@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.util.io.PagedSource;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedSource;
 
 /**
  * Positional byte comparison over two {@link PagedSource}s.

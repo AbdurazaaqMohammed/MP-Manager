@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.util.io;
+package io.github.abdurazaaqmohammed.domain.editor.text;
 
 import org.junit.After;
 import org.junit.Before;
