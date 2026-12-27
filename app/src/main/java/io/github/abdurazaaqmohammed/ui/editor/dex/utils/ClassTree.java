@@ -96,6 +96,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.Stack;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutionException;
@@ -1599,9 +1600,16 @@ public class ClassTree {
                 } catch (final Throwable t) {
                     synchronized (threadException) {
                         if (threadException[0] == null) {
-                            threadException[0] = currentType != null
-                                    ? new Exception("COMPILE_ERROR:" + currentType + ":" + t.getMessage())
-                                    : asException(t);
+                            // Preserve cancel identity through the worker boundary: a
+                            // user-stop must reach the caller as SaveCancelledException,
+                            // never as a typed COMPILE_ERROR build failure.
+                            if (t instanceof SaveCancelledException) {
+                                threadException[0] = (SaveCancelledException) t;
+                            } else {
+                                threadException[0] = currentType != null
+                                        ? new Exception("COMPILE_ERROR:" + currentType + ":" + t.getMessage())
+                                        : asException(t);
+                            }
                         }
                     }
                 }
@@ -1756,11 +1764,43 @@ public class ClassTree {
      * assembled state back into the live model and does not write any file.
      */
     public byte[] compileDexImage(String fileName, long generationSnapshot) throws Exception {
+        return compileDexImage(fileName, generationSnapshot, SILENT_PROGRESS);
+    }
+
+    /**
+     * Compiles one dex into memory for a snapshot commit, reporting compile
+     * progress through {@code progress}. The returned bytes are exactly the
+     * state identified by {@code generationSnapshot}. When the live generation
+     * has moved on, this throws instead of returning bytes that belong to a
+     * different generation than the snapshot claims. A cancelled save
+     * (a user-stop raised from {@code progress}) surfaces as a
+     * {@link CancellationException}, not a compile failure. It does not post
+     * assembled state back into the live model and does not write any file.
+     */
+    public byte[] compileDexImage(String fileName, long generationSnapshot,
+                                  DexSaveProgress progress) throws Exception {
+        // One save pass (background or image compile) at a time, and a running
+        // background pass yields, exactly like the foreground save does.
+        foregroundWaiting = true;
+        try {
+            synchronized (saveCoordinator) {
+                if (closed) throw new SaveCancelledException();
+                return compileDexImageLocked(fileName, generationSnapshot, progress);
+            }
+        } catch (SaveCancelledException cancelled) {
+            throw new CancellationException(cancelled.getMessage());
+        } finally {
+            foregroundWaiting = false;
+        }
+    }
+
+    /** Image-compile body run under {@code saveCoordinator}. */
+    private byte[] compileDexImageLocked(String fileName, long generationSnapshot,
+                                         DexSaveProgress progress) throws Exception {
         List<String> classNames = dexClassMap.get(fileName);
         if (classNames == null) {
             throw new IllegalArgumentException("Unknown dex file: " + fileName);
         }
-
         int targetDexVersion = this.dexVersion;
         if (!compilationOptions.dexVersion.equals("Keep the same")) {
             try {
@@ -1775,7 +1815,7 @@ public class ClassTree {
         int numThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
         ExecutorService executor = AppExecutors.fixedWorkerPool(numThreads);
         try {
-            DexCompilation compiled = compileDexToBytes(fileName, classNames, SILENT_PROGRESS,
+            DexCompilation compiled = compileDexToBytes(fileName, classNames, progress,
                     executor, numThreads, opcodes, targetDexVersion, forceCompileAll);
             long live = dexGen(fileName).get();
             if (live != generationSnapshot) {
