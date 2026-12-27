@@ -176,6 +176,10 @@ public final class ServiceLocator {
         return new TextFileDocumentRepository(target, encoding, genBackup, control, null);
     }
 
+    public io.github.abdurazaaqmohammed.domain.editor.text.PagedDocumentFactory pagedDocumentFactory() {
+        return new io.github.abdurazaaqmohammed.domain.editor.text.PagedDocumentFactoryImpl();
+    }
+
     /** Factory for hex file storage. Callers run saves on a background executor. */
     public HexFileStore hexFileStore() {
         return new HexFileStoreAdapter(this::genBackup, new HexFileStoreAdapter.Ops() {

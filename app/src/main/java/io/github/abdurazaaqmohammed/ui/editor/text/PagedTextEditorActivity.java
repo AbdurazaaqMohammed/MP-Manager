@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -44,7 +45,7 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedPageCache;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedScrollTurnPolicy;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedSearch;
-import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFile;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedDocument;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -91,7 +92,7 @@ public class PagedTextEditorActivity extends BaseActivity
     private String rootOriginalPath;
     private File sessionDir;
 
-    private PagedTextFile paged;
+    private PagedDocument paged;
     private int currentPage;
     private io.github.abdurazaaqmohammed.domain.editor.text.PagedPageSession pageSession;
     private boolean busy;
@@ -193,7 +194,7 @@ public class PagedTextEditorActivity extends BaseActivity
             // Per-instance dir (UUID suffix): simultaneous editors of the
             // same file must not share page files (§8.119). Restores above
             // reuse the saved instance's own directory unchanged.
-            sessionDir = PagedTextFile.newSessionDir(
+            sessionDir = ServiceLocator.get().pagedDocumentFactory().newSessionDir(
                     new File(getCacheDir(), CACHE_DIR), sourceFile);
             openSession(false);
         }
@@ -282,7 +283,7 @@ public class PagedTextEditorActivity extends BaseActivity
         final int targetPage = currentPage;
         final boolean restoreDirty = pageSession != null && pageSession.isDirty();
         Future<?> future = AppExecutors.io().submit(() -> {
-            PagedTextFile loaded = null;
+            PagedDocument loaded = null;
             Exception failure = null;
             boolean rebuilding = false;
             try {
@@ -295,13 +296,14 @@ public class PagedTextEditorActivity extends BaseActivity
                             PENDING_PAGE_WRITES.remove(sessionDir.getAbsolutePath());
                     if (pending != null) awaitQuietly(pending);
                     progress.control().checkpoint();
-                    loaded = PagedTextFile.openIfFresh(sourceFile, sessionDir);
+                    loaded = ServiceLocator.get().pagedDocumentFactory()
+                            .openIfFresh(sourceFile, sessionDir);
                 }
                 if (loaded == null) {
                     // A stale or missing session is rebuilt from the file.
                     rebuilding = true;
                     progress.control().checkpoint();
-                    PagedTextFile.deleteRecursively(sessionDir);
+                    ServiceLocator.get().pagedDocumentFactory().deleteRecursively(sessionDir);
                     File cacheRoot = sessionDir.getParentFile();
                     if (cacheRoot != null && !cacheRoot.isDirectory()
                             && !cacheRoot.mkdirs() && !cacheRoot.isDirectory()) {
@@ -311,17 +313,17 @@ public class PagedTextEditorActivity extends BaseActivity
                         throw new java.io.IOException("Cannot create " + sessionDir);
                     }
                     progress.control().checkpoint();
-                    loaded = PagedTextFile.create(sourceFile, sessionDir,
-                            PagedTextFile.DEFAULT_PAGE_CHARS);
+                    loaded = ServiceLocator.get().pagedDocumentFactory().create(sourceFile, sessionDir,
+                            PagedDocument.DEFAULT_PAGE_CHARS);
                     progress.control().checkpoint();
                 }
             } catch (Exception e) {
                 failure = e;
                 if (rebuilding && (TransferCancelledException.isCancellation(e) || progress.isCancelling())) {
-                    PagedTextFile.deleteRecursively(sessionDir);
+                    ServiceLocator.get().pagedDocumentFactory().deleteRecursively(sessionDir);
                 }
             }
-            final PagedTextFile result = loaded;
+            final PagedDocument result = loaded;
             final Exception error = failure;
             progress.onFinished();
             progress.dismiss();
@@ -364,7 +366,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void loadPageText(final int page, final boolean keepDirty, final Runnable onLoaded) {
         if (paged == null) return;
-        final PagedTextFile target = paged;
+        final PagedDocument target = paged;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
                 .setOperation(R.string.paged_editor_loading_page)
@@ -429,7 +431,7 @@ public class PagedTextEditorActivity extends BaseActivity
                               final boolean quiet) {
         if (busy || saving || paged == null) return;
         if (target < 0 || target >= paged.pageCount() || target == currentPage) return;
-        final PagedTextFile session = paged;
+        final PagedDocument session = paged;
         final String text = editorText();
         // Only an actually-edited page is written back (§8.121): round-tripping
         // an untouched page through the editor normalizes its line endings
@@ -504,7 +506,7 @@ public class PagedTextEditorActivity extends BaseActivity
      */
     private void prefetchNeighbours(int page) {
         if (paged == null) return;
-        final PagedTextFile target = paged;
+        final PagedDocument target = paged;
         final int[] missing = pageCache.missingNeighbours(page, target.pageCount());
         if (missing.length == 0) return;
         AppExecutors.io().execute(() -> {
@@ -585,7 +587,7 @@ public class PagedTextEditorActivity extends BaseActivity
         if (busy || saving || paged == null) return;
         final String text = editorText();
         if (text == null) return;
-        final PagedTextFile target = paged;
+        final PagedDocument target = paged;
         final int page = currentPage;
         final long submittedRev = pageSession != null ? pageSession.revision() : 0L;
         saving = true;
@@ -714,7 +716,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 || sessionDir == null) return;
         String text = editorText();
         if (text == null) return;
-        final PagedTextFile target = paged;
+        final PagedDocument target = paged;
         final int page = currentPage;
         final String key = sessionDir.getAbsolutePath();
         final CountDownLatch latch = new CountDownLatch(1);
@@ -767,24 +769,25 @@ public class PagedTextEditorActivity extends BaseActivity
         if (!isFinishing() || sessionCleanedUp) return;
         sessionCleanedUp = true;
         if (paged != null) {
-            PagedTextFile toDelete = paged;
+            PagedDocument toDelete = paged;
             deleteSessionAsync(toDelete);
         } else if (sessionDir != null) {
             File dirToDelete = sessionDir;
-            AppExecutors.io().execute(() -> PagedTextFile.deleteRecursively(dirToDelete));
+            AppExecutors.io().execute(
+                    () -> ServiceLocator.get().pagedDocumentFactory().deleteRecursively(dirToDelete));
         }
     }
 
     private void cleanupSessionAndFinish() {
         if (paged != null && !sessionCleanedUp) {
             sessionCleanedUp = true;
-            PagedTextFile toDelete = paged;
+            PagedDocument toDelete = paged;
             deleteSessionAsync(toDelete);
         }
         finish();
     }
 
-    private void deleteSessionAsync(PagedTextFile target) {
+    private void deleteSessionAsync(PagedDocument target) {
         AppExecutors.io().execute(() -> {
             synchronized (pageIoLock) {
                 target.deleteSession();
@@ -975,7 +978,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void runCrossPageSearch(String query, boolean matchCase) {
         if (paged == null || busy || saving) return;
-        final PagedTextFile target = paged;
+        final PagedDocument target = paged;
         final int page = currentPage;
         // Search an immutable copy of the visible edits without committing
         // them: Reload/Discard must still restore the prior session page.
@@ -993,7 +996,7 @@ public class PagedTextEditorActivity extends BaseActivity
             Exception failure = null;
             try {
                 synchronized (pageIoLock) {
-                    matches = PagedSearch.findAll(target, query, matchCase,
+                    matches = target.search(query, matchCase,
                             PagedSearch.DEFAULT_MAX_RESULTS, page, editedPage,
                             progress.control(), (donePages, totalPages) -> {
                                 progress.setProgress(donePages, totalPages);

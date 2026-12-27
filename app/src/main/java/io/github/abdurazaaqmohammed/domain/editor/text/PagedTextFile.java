@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Splits a large UTF-8 text file into page files so an editor can load one page
@@ -36,7 +39,7 @@ import java.util.UUID;
  * It is not thread-safe; the owner serialises access (the activity uses its IO
  * executor for reads and writes).</p>
  */
-public final class PagedTextFile {
+public final class PagedTextFile implements PagedDocument {
 
     /** Default page size in characters; small enough that one page builds fast on UI devices. */
     public static final int DEFAULT_PAGE_CHARS = 256 * 1024;
@@ -277,6 +280,7 @@ public final class PagedTextFile {
         }
     }
 
+    @Override
     public int pageCount() {
         return linesPerPage.length;
     }
@@ -307,6 +311,7 @@ public final class PagedTextFile {
         return linesPerPage[pageIndex];
     }
 
+    @Override
     public String readPage(int pageIndex) throws IOException {
         checkPage(pageIndex);
         return readPageFile(pagesDir, pageIndex);
@@ -316,6 +321,7 @@ public final class PagedTextFile {
      * Replaces a page with {@code text}. The write is atomic per page: the new
      * bytes go to a temporary file and are renamed into place.
      */
+    @Override
     public void writePage(int pageIndex, CharSequence text) throws IOException {
         checkPage(pageIndex);
         String value = text == null ? "" : text.toString();
@@ -350,6 +356,7 @@ public final class PagedTextFile {
      * the source had one. The target is replaced through a sibling temporary
      * file with a backup so a failed write leaves the original intact.
      */
+    @Override
     public void saveTo(File target) throws IOException {
         // Write through a symlink to its destination (§8.120): replacing the
         // link itself would silently turn the user's symlink into a regular
@@ -396,8 +403,18 @@ public final class PagedTextFile {
     }
 
     /** Deletes the page files and session metadata. */
+    @Override
     public void deleteSession() {
         deleteRecursively(sessionDir);
+    }
+
+    @Override
+    public List<PagedSearch.Match> search(String query, boolean matchCase, int maxResults,
+                                          int overridePage, String overrideText,
+                                          TransferControl control,
+                                          BiConsumer<Integer, Integer> onPage) throws IOException {
+        return PagedSearch.findAll(this, query, matchCase, maxResults, overridePage, overrideText,
+                control, onPage);
     }
 
     public File sessionDir() {
