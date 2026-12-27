@@ -78,7 +78,11 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
+import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
+import io.github.abdurazaaqmohammed.domain.editor.DexImageSnapshot;
+import io.github.abdurazaaqmohammed.domain.editor.DexSaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
@@ -188,6 +192,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -519,15 +524,7 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
 
-        boolean anyModified = false;
-        for (EditorTab tab : tabs) {
-            if (tab.isModified) {
-                anyModified = true;
-                break;
-            }
-        }
-
-        if (anyModified || isChanged) {
+        if (!businessDirtyTabs().isEmpty() || isChanged) {
             showExitConfirmation();
             return;
         }
@@ -1427,7 +1424,7 @@ public class DexEditorActivity extends BaseActivity {
 
         UnifiedEditorFragment fragment = getFragmentAtIndex(index);
 
-        if (tab.isModified) {
+        if (isBusinessDirtyTab(tab)) {
             AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.warning)
                     .setMessage(getString(R.string.class_mod, tab.title))
@@ -2348,10 +2345,7 @@ public class DexEditorActivity extends BaseActivity {
 
 
     private void showExitConfirmation() {
-        List<EditorTab> modifiedTabs = new ArrayList<>();
-        for (EditorTab tab : tabs) {
-            if (tab.isModified) modifiedTabs.add(tab);
-        }
+        List<EditorTab> modifiedTabs = businessDirtyTabs();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         builder.setTitle(R.string.unsaved_changes);
@@ -2422,23 +2416,88 @@ public class DexEditorActivity extends BaseActivity {
 
     // method for saving multiple tabs sequentially on a background thread
     public void saveMultipleTabs(final List<EditorTab> modifiedTabs, final boolean[] checked, final Runnable onProceed) {
-        final List<TabSaveEntry> toSave = new ArrayList<>();
+        saveMultipleTabsInternal(modifiedTabs, checked, onProceed, null);
+    }
+
+    /** Business dirty reader: type-0 reads EditorDocument, other tab types keep the legacy mirror. */
+    private boolean isBusinessDirtyTab(EditorTab tab) {
+        if (tab == null) return false;
+        if (tab.type != 0) return tab.isModified;
+        EditorSession editorSession = session.existingEditorSession(tab.className);
+        return editorSession != null && editorSession.document().isDirty();
+    }
+
+    /** Dirty tabs for back, exit, close prompt and save-all. Package-public for SearchFragment aggregation. */
+    public List<EditorTab> businessDirtyTabs() {
+        List<EditorTab> dirty = new ArrayList<>();
+        for (EditorTab tab : tabs) {
+            if (isBusinessDirtyTab(tab)) dirty.add(tab);
+        }
+        return dirty;
+    }
+
+    private void saveMultipleTabsInternal(final List<EditorTab> modifiedTabs, final boolean[] checked,
+                                          final Runnable onProceed, final Runnable onAbort) {
+        final List<EditorTab> type0 = new ArrayList<>();
+        final List<TabSaveEntry> legacy = new ArrayList<>();
         for (int i = 0; i < modifiedTabs.size(); i++) {
             if (checked != null && (i >= checked.length || !checked[i])) continue;
             EditorTab tab = modifiedTabs.get(i);
             if (tab == null) continue;
-            UnifiedEditorFragment fragment = (UnifiedEditorFragment) getSupportFragmentManager().findFragmentByTag("f" + tab.id);
-            if (fragment != null && fragment.getEditor() != null) {
-                toSave.add(new TabSaveEntry(tab, fragment.getEditor().getText().toString()));
-            } else if (tab.content != null) {
-                toSave.add(new TabSaveEntry(tab, tab.content));
+            if (tab.type == 0) {
+                // Business snapshot only; detached tabs have a session without a live fragment.
+                if (isBusinessDirtyTab(tab)) type0.add(tab);
+            } else {
+                UnifiedEditorFragment fragment = (UnifiedEditorFragment) getSupportFragmentManager().findFragmentByTag("f" + tab.id);
+                if (fragment != null && fragment.getEditor() != null) {
+                    legacy.add(new TabSaveEntry(tab, fragment.getEditor().getText().toString()));
+                } else if (tab.content != null) {
+                    legacy.add(new TabSaveEntry(tab, tab.content));
+                }
             }
         }
-        if (toSave.isEmpty()) {
+        if (!legacy.isEmpty()) {
+            runLegacyTabSaves(legacy, () -> saveType0Sequentially(type0, 0, onProceed, onAbort), onAbort);
+        } else {
+            saveType0Sequentially(type0, 0, onProceed, onAbort);
+        }
+    }
+
+    private void saveType0Sequentially(final List<EditorTab> type0, final int index,
+                                       final Runnable onProceed, final Runnable onAbort) {
+        if (index >= type0.size()) {
             if (onProceed != null) onProceed.run();
             return;
         }
+        final EditorTab tab = type0.get(index);
+        if (!isBusinessDirtyTab(tab)) {
+            saveType0Sequentially(type0, index + 1, onProceed, onAbort);
+            return;
+        }
+        // Share saveTab's model-save path (snapshot source, future tracking, error handling).
+        saveTab(tab, null);
+        final CompletableFuture<SaveResult> future = session.existingSave(tab.className);
+        if (future == null) {
+            if (onAbort != null) onAbort.run();
+            return;
+        }
+        future.whenComplete((result, error) -> AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+            SaveResult outcome = error != null
+                    ? new SaveResult(SaveResult.Status.FAILED, error, -1L, -1L) : result;
+            boolean okStatus = outcome != null
+                    && (outcome.status() == SaveResult.Status.SAVED
+                        || outcome.status() == SaveResult.Status.NOT_MODIFIED);
+            if (!okStatus || isBusinessDirtyTab(tab)) {
+                // Failure, cancel, missing or stale result: stop the sequence.
+                if (onAbort != null) onAbort.run();
+                return;
+            }
+            saveType0Sequentially(type0, index + 1, onProceed, onAbort);
+        }));
+    }
 
+    private void runLegacyTabSaves(final List<TabSaveEntry> toSave, final Runnable onProceed,
+                                   final Runnable onAbort) {
         final ProgressManager pd = new ProgressManager(this, false)
                 .setOperation(R.string.save)
                 .setText(getString(R.string.saving_x, toSave.get(0).tab.title))
@@ -2472,6 +2531,7 @@ public class DexEditorActivity extends BaseActivity {
                     applySavedTabsState(savedEntries, changed);
                     if (cancelled) {
                         MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null);
+                        if (onAbort != null) onAbort.run();
                     } else if (onProceed != null) {
                         onProceed.run();
                     }
@@ -2482,12 +2542,14 @@ public class DexEditorActivity extends BaseActivity {
                     AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                         applySavedTabsState(savedEntries, changed);
                         MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null);
+                        if (onAbort != null) onAbort.run();
                     });
                 } else {
                     final String detail = e.getMessage() != null ? e.getMessage() : e.toString();
                     AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                         applySavedTabsState(savedEntries, changed);
                         Notify_MT.Notify(DexEditorActivity.this, "Error saving tabs", detail, "Close");
+                        if (onAbort != null) onAbort.run();
                     });
                 }
             } finally {
@@ -2534,7 +2596,10 @@ public class DexEditorActivity extends BaseActivity {
         }
 
         final UnifiedEditorFragment fragment = (UnifiedEditorFragment) getSupportFragmentManager().findFragmentByTag("f" + tab.id);
-        final EditorSession editorSession = fragment != null ? fragment.editorSession() : null;
+        // Detached tabs have no live fragment: the business session still owns the document.
+        EditorSession found = session.existingEditorSession(tab.className);
+        if (found == null && fragment != null) found = fragment.editorSession();
+        final EditorSession editorSession = found;
         if (editorSession == null) {
             return;
         }
@@ -3988,130 +4053,188 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    private class SaveAndExitClickListener implements DialogInterface.OnClickListener {
-        private volatile boolean isStopped = false;
+    private static final String AGGREGATE_SAVE_KEY = "__aggregate_dex_image__";
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (session != null) {
+            CompletableFuture<SaveResult> running = session.existingSave(AGGREGATE_SAVE_KEY);
+            if (running != null && !running.isDone()) observeAggregate(running);
+        }
+    }
+
+    private class SaveAndExitClickListener implements DialogInterface.OnClickListener {
         @Override
         public void onClick(DialogInterface dialogInterface, int i) {
-            isStopped = false;
-            final ProgressManager alertProgress = new ProgressManager(DexEditorActivity.this, false)
-                    .setOperation(R.string.processing)
-                    .setText("...")
-                    .setCancellable(true)
-                    .setHideable(false);
-            alertProgress.onCancel(() -> isStopped = true);
-            alertProgress.show();
+            if (session == null || classTree == null) return;
+            // Session-owned aggregate: observe an in-flight run instead of saving twice.
+            CompletableFuture<SaveResult> running = session.existingSave(AGGREGATE_SAVE_KEY);
+            if (running != null && !running.isDone()) {
+                observeAggregate(running);
+                return;
+            }
+            final List<String> inputPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
+            // Aggregate future is created before any tab save starts.
+            final CompletableFuture<SaveResult> aggregate = new CompletableFuture<>();
+            session.trackSave(AGGREGATE_SAVE_KEY, aggregate);
+            observeAggregate(aggregate);
 
-            // Compilation options are already live on the classTree (applied when the
-            // session started and whenever the options dialog is OKed); re-applying
-            // sessionOptions here could clobber them with stale/reset values.
+            saveMultipleTabsInternal(businessDirtyTabs(), null,
+                    () -> commitImages(aggregate, inputPaths),
+                    () -> aggregate.complete(new DexSaveResult(
+                            SaveResult.Status.CANCELLED, null, 0L, -1L, "", -1L)));
+        }
+    }
 
-            Future<?> future = AppExecutors.io().submit(() -> {
-                try {
-                    classTree.saveAllDexFiles(new ClassTree.DexSaveProgress() {
-                        @Override
-                        public void onProgress(final int progress, final int total) {
-                            if (isStopped) throw new ClassTree.SaveCancelledException();
-                            alertProgress.setProgress(progress, total);
-                        }
-
-                        @Override
-                        public void onTitle(final String title) {
-                            alertProgress.setOperation(title);
-                        }
-
-                        @Override
-                        public void onMessage(final String message) {
-                            if (isStopped) throw new ClassTree.SaveCancelledException();
-                            alertProgress.setText(message);
-                        }
-                    });
-                    if (isStopped) {
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                                MpFeedback.show(DexEditorActivity.this, DexEditorActivity.this.getString(R.string.cancelled), null));
+    private void commitImages(final CompletableFuture<SaveResult> aggregate,
+                              final List<String> inputPaths) {
+        AppExecutors.io().submit(() -> {
+            try {
+                if (inputPaths == null || inputPaths.isEmpty()) {
+                    aggregate.complete(new DexSaveResult(SaveResult.Status.SAVED, null, 0L, 0L, "", 0L));
+                    return;
+                }
+                for (String path : inputPaths) {
+                    if (aggregate.isCancelled() || Thread.currentThread().isInterrupted()) {
+                        aggregate.complete(new DexSaveResult(SaveResult.Status.CANCELLED, null, 0L, -1L, "", -1L));
                         return;
                     }
-                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                        // Clear editor positions JSON on success
-                        EditorPositionManager.getInstance(DexEditorActivity.this).clear();
-                        //SketchwareUtil.showMessage(getApplicationContext(), "Success");
-                        Intent resultIntent = new Intent();
-                        List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
-                        if (dexPaths != null && !dexPaths.isEmpty()) {
-                            resultIntent.setData(Uri.fromFile(new File(dexPaths.get(0))));
-                            resultIntent.putStringArrayListExtra("SelectedDexFiles", new ArrayList<>(dexPaths));
+                    File originalFile = new File(path);
+                    File outputRoot = originalFile.getParentFile();
+                    String fileName = originalFile.getName();
+                    final long generation = classTree.dexGeneration(fileName);
+                    final long baseRevision = 0L;
+                    DexImageSnapshot snapshot = new DexImageSnapshot() {
+                        @Override public DocumentId documentId() {
+                            return new DocumentId("dex-image:" + fileName);
                         }
-                        resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        // Hand the archive back with the result as well. The caller
-                        // needs it to offer the "update the APK/ZIP?" prompt, and
-                        // relying on the caller having passed it on the way in is
-                        // what made the prompt appear only on some paths.
-                        Intent launch = getIntent();
-                        if (launch != null) {
-                            String zf = launch.getStringExtra("zipFilePath");
-                            String ze = launch.getStringExtra("zipEntryPath");
-                            if (zf != null) resultIntent.putExtra("zipFilePath", zf);
-                            if (ze != null) resultIntent.putExtra("zipEntryPath", ze);
-                        }
-                        session.keepResult();
-                        setEditorResult(757, resultIntent);
-                        finish();
-                    });
-                } catch (final Throwable e) {
-                    if (e instanceof ClassTree.SaveCancelledException || "CANCELLED".equals(e.getMessage())) {
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                                MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null));
+                        @Override public String dexFileName() { return fileName; }
+                        @Override public long generationSnapshot() { return generation; }
+                        @Override public long baseRevision() { return baseRevision; }
+                    };
+                    DexImageRepository repository =
+                            ServiceLocator.get().dexImageRepository(classTree, outputRoot);
+                    DexSaveResult result = repository.commitImage(snapshot).get();
+                    if (result == null || result.status() != SaveResult.Status.SAVED) {
+                        aggregate.complete(result != null ? result : new DexSaveResult(
+                                SaveResult.Status.FAILED, new IllegalStateException("Empty image result"),
+                                baseRevision, -1L, fileName, -1L));
                         return;
                     }
-                    final String msg = e.getMessage();
-                    if (msg != null && msg.startsWith("COMPILE_ERROR:")) {
-                        String[] parts = msg.split(":", 3);
-                        final String faultyClass = parts[1];
-                        final String error = parts[2];
-
-                        // Parse line and column info [line,column]
-                        int line = -1;
-                        int column = -1;
-                        try {
-                            Matcher matcher = Pattern.compile("\\[(\\d+),(\\d+)]").matcher(error);
-                            if (matcher.find()) {
-                                line = Integer.parseInt(Objects.requireNonNull(matcher.group(1))) - 1; // 0-based
-                                column = Integer.parseInt(Objects.requireNonNull(matcher.group(2))) - 1; // 0-based
-                            }
-                        } catch (Exception ignored) {
-                        }
-
-                        final int finalLine = line;
-                        final int finalColumn = column;
-
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                            // detect compile error from spceific classes and navigate to the class for fix
-                            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
-                                    .setTitle(R.string.compile_error)
-                                    .setMessage("Class: " + faultyClass + "\n\n" + error)
-                                    .setPositiveButton(R.string.fix, (d, w) -> {
-                                        if (finalLine != -1) {
-                                            openClassAtLine(faultyClass, finalLine, finalColumn, null);
-                                        } else {
-                                            openClass(faultyClass);
-                                        }
-                                    })
-                                    .setNegativeButton(android.R.string.cancel, null));
-                            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-                            AppFont.applyTo(dialog.findViewById(android.R.id.message));
-                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-                            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-                        });
-                    } else {
-                        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                                showErrorDialog("An error occurred while processing dex\n\n---StackTrace---\n\n" + e));
+                    // Never finish on a stale generation; the editor stays open and dirty.
+                    if (classTree.dexGeneration(fileName) != result.persistedGeneration()) {
+                        aggregate.complete(new DexSaveResult(SaveResult.Status.CANCELLED, null,
+                                baseRevision, -1L, fileName, result.persistedGeneration()));
+                        return;
                     }
-                } finally {
+                }
+                aggregate.complete(new DexSaveResult(SaveResult.Status.SAVED, null, 0L, 0L, "", 0L));
+            } catch (Throwable failure) {
+                Throwable cause = failure;
+                while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+                boolean cancelled = TransferCancelledException.isCancellation(cause)
+                        || cause instanceof CancellationException;
+                aggregate.complete(new DexSaveResult(
+                        cancelled ? SaveResult.Status.CANCELLED : SaveResult.Status.FAILED,
+                        cancelled ? null : cause, 0L, -1L, "", -1L));
+            }
+        });
+    }
+
+    private volatile CompletableFuture<SaveResult> observingAggregate;
+
+    private void observeAggregate(final CompletableFuture<SaveResult> aggregate) {
+        if (observingAggregate == aggregate) return;
+        observingAggregate = aggregate;
+        final ProgressManager alertProgress = new ProgressManager(this, false)
+                .setOperation(R.string.processing)
+                .setText("...")
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        alertProgress.onCancel(() -> aggregate.cancel(true));
+        alertProgress.setProgress(50, 100);
+        alertProgress.bindFuture(aggregate);
+
+        aggregate.whenComplete((result, error) ->
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     alertProgress.onFinished();
                     alertProgress.dismiss();
+                    if (observingAggregate == aggregate) observingAggregate = null;
+                    synchronized (session) {
+                        if (session.existingSave(AGGREGATE_SAVE_KEY) != aggregate) return;
+                        session.clearSave(AGGREGATE_SAVE_KEY);
+                    }
+                    SaveResult outcome = error != null
+                            ? new DexSaveResult(SaveResult.Status.FAILED, error, 0L, -1L, "", -1L)
+                            : result;
+                    finishAggregateUi(outcome);
+                }));
+    }
+
+    private void finishAggregateUi(SaveResult outcome) {
+        if (outcome != null && outcome.status() == SaveResult.Status.SAVED) {
+            // Legacy clean-state bookkeeping and result contract.
+            EditorPositionManager.getInstance(DexEditorActivity.this).clear();
+            Intent resultIntent = new Intent();
+            List<String> dexPaths = getIntent().getStringArrayListExtra("SelectedDexFiles");
+            if (dexPaths != null && !dexPaths.isEmpty()) {
+                resultIntent.setData(Uri.fromFile(new File(dexPaths.get(0))));
+                resultIntent.putStringArrayListExtra("SelectedDexFiles", new ArrayList<>(dexPaths));
+            }
+            resultIntent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent launch = getIntent();
+            if (launch != null) {
+                String zf = launch.getStringExtra("zipFilePath");
+                String ze = launch.getStringExtra("zipEntryPath");
+                if (zf != null) resultIntent.putExtra("zipFilePath", zf);
+                if (ze != null) resultIntent.putExtra("zipEntryPath", ze);
+            }
+            session.keepResult();
+            setEditorResult(757, resultIntent);
+            finish();
+            return;
+        }
+        if (outcome == null || outcome.status() == SaveResult.Status.CANCELLED) {
+            MpFeedback.show(this, getString(R.string.cancelled), null);
+            return;
+        }
+        final Throwable failure = outcome.failure();
+        final String msg = failure != null ? failure.getMessage() : null;
+        if (msg != null && msg.startsWith("COMPILE_ERROR:")) {
+            String[] parts = msg.split(":", 3);
+            final String faultyClass = parts.length > 1 ? parts[1] : "";
+            final String error = parts.length > 2 ? parts[2] : msg;
+            int line = -1;
+            int column = -1;
+            try {
+                Matcher matcher = Pattern.compile("\\[(\\d+),(\\d+)]").matcher(error);
+                if (matcher.find()) {
+                    line = Integer.parseInt(Objects.requireNonNull(matcher.group(1))) - 1;
+                    column = Integer.parseInt(Objects.requireNonNull(matcher.group(2))) - 1;
                 }
-            });
-            alertProgress.bindFuture(future);
+            } catch (Exception ignored) {
+            }
+            final int finalLine = line;
+            final int finalColumn = column;
+            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
+                    .setTitle(R.string.compile_error)
+                    .setMessage("Class: " + faultyClass + "\n\n" + error)
+                    .setPositiveButton(R.string.fix, (d, w) -> {
+                        if (finalLine != -1) {
+                            openClassAtLine(faultyClass, finalLine, finalColumn, null);
+                        } else {
+                            openClass(faultyClass);
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null));
+            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+            AppFont.applyTo(dialog.findViewById(android.R.id.message));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        } else {
+            showErrorDialog("An error occurred while processing dex\n\n---StackTrace---\n\n" + failure);
         }
     }
 
