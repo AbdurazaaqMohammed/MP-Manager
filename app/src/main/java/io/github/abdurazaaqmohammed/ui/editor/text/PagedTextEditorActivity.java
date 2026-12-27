@@ -93,7 +93,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private PagedTextFile paged;
     private int currentPage;
-    private boolean dirty;
+    private io.github.abdurazaaqmohammed.domain.editor.text.PagedPageSession pageSession;
     private boolean busy;
     private boolean saving;
     private boolean sessionCleanedUp;
@@ -184,7 +184,10 @@ public class PagedTextEditorActivity extends BaseActivity
         if (savedSession != null) {
             sessionDir = new File(savedSession);
             currentPage = savedInstanceState.getInt(STATE_PAGE, 0);
-            dirty = savedInstanceState.getBoolean(STATE_DIRTY, false);
+            if (savedInstanceState.getBoolean(STATE_DIRTY, false)) {
+                pageSession = new io.github.abdurazaaqmohammed.domain.editor.text.PagedPageSession(currentPage);
+                pageSession.notePageEdit();
+            }
             openSession(true);
         } else {
             // Per-instance dir (UUID suffix): simultaneous editors of the
@@ -277,7 +280,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 .setHideable(false)
                 .show();
         final int targetPage = currentPage;
-        final boolean restoreDirty = dirty;
+        final boolean restoreDirty = pageSession != null && pageSession.isDirty();
         Future<?> future = AppExecutors.io().submit(() -> {
             PagedTextFile loaded = null;
             Exception failure = null;
@@ -335,8 +338,7 @@ public class PagedTextEditorActivity extends BaseActivity
                 paged = result;
                 pageCache.clear();
                 int page = Math.max(0, Math.min(targetPage, result.pageCount() - 1));
-                dirty = restoreDirty;
-                loadPageText(page, dirty);
+                loadPageText(page, restoreDirty);
             });
         });
         progress.bindFuture(future);
@@ -401,7 +403,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     return;
                 }
                 applyPage(page, pageContent, false);
-                dirty = keepDirty;
+                if (keepDirty && pageSession != null) pageSession.notePageEdit();
                 updateSubtitle();
                 updateControls();
                 prefetchNeighbours(page);
@@ -432,7 +434,7 @@ public class PagedTextEditorActivity extends BaseActivity
         // Only an actually-edited page is written back (§8.121): round-tripping
         // an untouched page through the editor normalizes its line endings
         // (CRLF -> LF) even though the user changed nothing.
-        final boolean wasDirty = dirty;
+        final boolean wasDirty = pageSession != null && pageSession.isDirty();
         final int from = currentPage;
         final boolean showProgress = !quiet && !pageCache.contains(target);
         setBusy(true);
@@ -485,10 +487,6 @@ public class PagedTextEditorActivity extends BaseActivity
                     return;
                 }
                 applyPage(target, pageContent, anchorBottom);
-                // The page just applied has not been edited in this session;
-                // clear any carry-over so its later switch/save decision is
-                // based on its own edits (§8.121). Mirrors loadPageText.
-                dirty = false;
                 updateSubtitle();
                 updateControls();
                 prefetchNeighbours(target);
@@ -529,12 +527,14 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void applyPage(int page, Content content, boolean anchorBottom) {
         currentPage = page;
+        pageSession = new io.github.abdurazaaqmohammed.domain.editor.text.PagedPageSession(page);
         if (editorFragment != null) {
             // A Content document avoids keeping a duplicate String copy of the page.
             editorFragment.setText(content != null ? content : new Content(""));
             editorFragment.markSaved();
             applyScrollAnchor(anchorBottom);
         }
+        pageSession.markSaved();
         if (scrollTurnPolicy != null) scrollTurnPolicy.reset();
         updateSubtitle();
         updateUndoRedo();
@@ -566,7 +566,7 @@ public class PagedTextEditorActivity extends BaseActivity
         if (busy || saving || paged == null) return;
         Runnable reload = () -> loadPageText(currentPage, false,
                 () -> MpFeedback.show(this, getString(R.string.paged_editor_reloaded), null));
-        if (!dirty) {
+        if (pageSession == null || !pageSession.isDirty()) {
             reload.run();
             return;
         }
@@ -587,6 +587,7 @@ public class PagedTextEditorActivity extends BaseActivity
         if (text == null) return;
         final PagedTextFile target = paged;
         final int page = currentPage;
+        final long submittedRev = pageSession != null ? pageSession.revision() : 0L;
         saving = true;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, true)
@@ -627,8 +628,10 @@ public class PagedTextEditorActivity extends BaseActivity
                     }
                     return;
                 }
-                dirty = false;
-                if (editorFragment != null) editorFragment.markSaved();
+                if (pageSession != null && pageSession.revision() == submittedRev) {
+                    pageSession.markSaved();
+                    if (editorFragment != null) editorFragment.markSaved();
+                }
                 updateSubtitle();
                 updateControls();
                 if (finishAfter) {
@@ -655,7 +658,7 @@ public class PagedTextEditorActivity extends BaseActivity
     @Override
     public void onBackPressed() {
         if (busy || saving) return;
-        if (!dirty) {
+        if (pageSession == null || !pageSession.isDirty()) {
             cleanupSessionAndFinish();
             return;
         }
@@ -688,7 +691,7 @@ public class PagedTextEditorActivity extends BaseActivity
         scheduleDirtyPageWrite();
         outState.putString(STATE_SESSION, sessionDir.getAbsolutePath());
         outState.putInt(STATE_PAGE, currentPage);
-        outState.putBoolean(STATE_DIRTY, dirty);
+        outState.putBoolean(STATE_DIRTY, pageSession != null && pageSession.isDirty());
     }
 
     /**
@@ -702,7 +705,8 @@ public class PagedTextEditorActivity extends BaseActivity
      * are covered by the latch.
      */
     private void scheduleDirtyPageWrite() {
-        if (paged == null || !dirty || sessionDir == null) return;
+        if (paged == null || pageSession == null || !pageSession.isDirty()
+                || sessionDir == null) return;
         String text = editorText();
         if (text == null) return;
         final PagedTextFile target = paged;
@@ -789,8 +793,9 @@ public class PagedTextEditorActivity extends BaseActivity
 
     @Override
     public void onContentModified(String className) {
-        if (!dirty) {
-            dirty = true;
+        boolean wasDirty = pageSession != null && pageSession.isDirty();
+        if (pageSession != null) pageSession.notePageEdit();
+        if (!wasDirty) {
             updateSubtitle();
             updateControls();
         }
@@ -969,7 +974,8 @@ public class PagedTextEditorActivity extends BaseActivity
         final int page = currentPage;
         // Search an immutable copy of the visible edits without committing
         // them: Reload/Discard must still restore the prior session page.
-        final String editedPage = dirty ? editorText() : null;
+        final String editedPage = (pageSession != null && pageSession.isDirty())
+                ? editorText() : null;
         setBusy(true);
         final ProgressManager progress = new ProgressManager(this, false)
                 .setOperation(R.string.paged_editor_search_scanning)
@@ -1066,7 +1072,8 @@ public class PagedTextEditorActivity extends BaseActivity
                     && currentPage < paged.pageCount() - 1);
         }
         if (pageLabel != null) pageLabel.setEnabled(!busy && !saving && paged != null);
-        if (saveItem != null) saveItem.setEnabled(!busy && !saving && paged != null && dirty);
+        if (saveItem != null) saveItem.setEnabled(!busy && !saving && paged != null
+                && pageSession != null && pageSession.isDirty());
         if (undoItem != null || redoItem != null) updateUndoRedo();
         updatePageLabel();
     }
@@ -1094,7 +1101,9 @@ public class PagedTextEditorActivity extends BaseActivity
         if (toolbar == null || sourceFile == null) return;
         String name = sourceFile.getName();
         if (rootOriginalPath != null) name = name + " (root)";
-        if (dirty) name = getString(R.string.paged_editor_modified_marker) + " " + name;
+        if (pageSession != null && pageSession.isDirty()) {
+            name = getString(R.string.paged_editor_modified_marker) + " " + name;
+        }
         if (paged != null) {
             // The pager bar is hidden by default in seamless mode, so the
             // toolbar keeps the position visible instead.
