@@ -242,7 +242,7 @@ public final class SelectionQuoteController {
         try {
             host.web.webView.evaluateJavascript("window.getSelection().toString()", value -> {
                 responded.set(true);
-                String text = decodeJsString(value);
+                String text = io.github.abdurazaaqmohammed.app.ServiceLocator.get().quoteMarkupRules().decodeJsString(value);
                 if (!text.isEmpty()) {
                     if (mode != null) mode.finish();
                     host.marks.showAddQuoteDialog(text);
@@ -309,16 +309,4 @@ public final class SelectionQuoteController {
         }
     }
 
-    private static String decodeJsString(String value) {
-        if (value == null || value.isEmpty() || "null".equals(value)) return "";
-        try {
-            return new org.json.JSONArray("[" + value + "]").optString(0, "");
-        } catch (Exception e) {
-            String trimmed = value.trim();
-            if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
-                return trimmed.substring(1, trimmed.length() - 1);
-            }
-            return "";
-        }
-    }
 }

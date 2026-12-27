@@ -118,18 +118,9 @@ public final class WebChapterController {
         if (dir == null) return source;
         File out = new File(dir, "chapter-" + unit + "-q"
                 + Integer.toHexString(wrapped.hashCode()) + ".html");
-        if (!out.isFile()) {
-            File tmp = new File(out.getAbsolutePath() + ".part");
-            try (java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(
-                    new java.io.FileOutputStream(tmp), StandardCharsets.UTF_8)) {
-                writer.write(wrapped);
-            }
-            if (!tmp.renameTo(out)) {
-                tmp.delete();
-                return source;
-            }
-        }
-        return out;
+        File written = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository()
+                .writeUtf8VariantIfAbsent(out, wrapped);
+        return written != null ? written : source;
     }
 
     static String wrapQuoteTexts(String html, List<io.github.abdurazaaqmohammed.domain.reader.library.Quote> quotes) {

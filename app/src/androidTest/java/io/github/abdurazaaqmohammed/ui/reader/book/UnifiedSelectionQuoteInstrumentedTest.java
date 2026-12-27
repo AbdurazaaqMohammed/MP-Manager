@@ -425,15 +425,35 @@ public class UnifiedSelectionQuoteInstrumentedTest {
         assertTrue(message, condition.check());
     }
 
+    private static Object[] lookupTargets(Object object) {
+        if (object instanceof UnifiedReaderActivity) {
+            UnifiedReaderActivity activity = (UnifiedReaderActivity) object;
+            return new Object[]{
+                    activity, activity.session(), activity.chrome, activity.pages,
+                    activity.web, activity.marks, activity.selection, activity.gestures,
+                    activity.theme, activity.search, activity.tts
+            };
+        }
+        return new Object[]{object};
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> T field(Object object, String name) {
-        try {
-            Field field = UnifiedReaderActivity.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(object);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
+        for (Object target : lookupTargets(object)) {
+            if (target == null) continue;
+            for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    Field field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return (T) field.get(target);
+                } catch (NoSuchFieldException ignored) {
+                    // Try next superclass or controller owner.
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
         }
+        throw new AssertionError(new NoSuchFieldException(name));
     }
 
     private interface Supplier<T> {

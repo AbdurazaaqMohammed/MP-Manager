@@ -31,7 +31,6 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 public final class ReaderLibraryRepositoryImpl implements ReaderLibraryRepository {
 
     private final File libraryDir;
-    private final java.util.IdentityHashMap<LibraryEntry, ReaderLibraryStore.Entry> presentEntryCache = new java.util.IdentityHashMap<>();
     private final ReaderStore states;
     private final ReaderLibraryStore library;
 
@@ -163,28 +162,17 @@ public final class ReaderLibraryRepositoryImpl implements ReaderLibraryRepositor
     /**
      * Converts domain entries into detached ReaderLibraryStore.Entry objects for
      * pure presentation/attach helpers without mutating the real index or disk.
-     * Entry creation goes through ReaderLibraryStore.put on a throwaway in-memory
-     * store that is never saved and whose scratch directory never exists on disk.
+     * Entry creation builds fresh in-memory ReaderLibraryStore.Entry instances directly
+     * with real bookId values, with no file hashing, file-open probes or disk access.
      */
     private List<ReaderLibraryStore.Entry> toStoreEntryList(List<LibraryEntry> source,
                                                             IdentityHashMap<ReaderLibraryStore.Entry, LibraryEntry> backMap) {
         List<ReaderLibraryStore.Entry> out = new ArrayList<>();
         if (source == null || source.isEmpty()) return out;
-        if (presentEntryCache.size() > Math.max(64, source.size() * 2)) presentEntryCache.clear();
-        int i = 0;
         for (LibraryEntry e : source) {
-            int index = i++;
             if (e == null) continue;
-            ReaderLibraryStore.Entry se = presentEntryCache.get(e);
-            if (se == null) {
-                File scratchDir = new File(libraryDir, ".domain-adapter-scratch");
-                ReaderLibraryStore staging = new ReaderLibraryStore(scratchDir);
-                File keyFile = new File(scratchDir, "entry-" + index);
-                se = staging.put(states, keyFile, toStoreInfo(e.info));
-                presentEntryCache.put(e, se);
-            } else {
-                se.info = toStoreInfo(e.info);
-            }
+            ReaderLibraryStore.Entry se = new ReaderLibraryStore.Entry(e.bookId);
+            se.info = toStoreInfo(e.info);
             se.contentId = e.contentId == null ? "" : e.contentId;
             se.favorite = e.favorite;
             se.shelf = e.shelf;

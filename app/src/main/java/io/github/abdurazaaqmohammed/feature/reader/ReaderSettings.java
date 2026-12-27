@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.reader;
 import android.content.SharedPreferences;
 
 import java.util.Locale;
-import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfViewerActivity;
 
 /**
  * Unified reader settings shared by every format.

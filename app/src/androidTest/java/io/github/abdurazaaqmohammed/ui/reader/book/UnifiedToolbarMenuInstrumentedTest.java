@@ -28,7 +28,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.epub.EpubFixtures;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderSettings;
+import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs;
+import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
 /**
@@ -79,13 +80,13 @@ public class UnifiedToolbarMenuInstrumentedTest {
         assertNotNull("search action visible", findByContentDescription(activity,
                 context.getString(R.string.reader_search)));
 
-        ReaderSettings.ThemeMode before = onMain(() -> {
-            ReaderSettings settings = field(activity, "settings");
+        ReaderPrefs.ThemeMode before = onMain(() -> {
+            ReaderSettingsRepository settings = field(activity, "settings");
             return settings.themeMode();
         });
         instrumentation.runOnMainSync(themeButton::performClick);
-        ReaderSettings.ThemeMode after = onMain(() -> {
-            ReaderSettings settings = field(activity, "settings");
+        ReaderPrefs.ThemeMode after = onMain(() -> {
+            ReaderSettingsRepository settings = field(activity, "settings");
             return settings.themeMode();
         });
         assertTrue("theme button cycles mode: " + before + " -> " + after, before != after);
@@ -192,15 +193,35 @@ public class UnifiedToolbarMenuInstrumentedTest {
         assertTrue(message, condition.check());
     }
 
+    private static Object[] lookupTargets(Object object) {
+        if (object instanceof UnifiedReaderActivity) {
+            UnifiedReaderActivity activity = (UnifiedReaderActivity) object;
+            return new Object[]{
+                    activity, activity.session(), activity.chrome, activity.pages,
+                    activity.web, activity.marks, activity.selection, activity.gestures,
+                    activity.theme, activity.search, activity.tts
+            };
+        }
+        return new Object[]{object};
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> T field(Object object, String name) {
-        try {
-            Field field = UnifiedReaderActivity.class.getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(object);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
+        for (Object target : lookupTargets(object)) {
+            if (target == null) continue;
+            for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    Field field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return (T) field.get(target);
+                } catch (NoSuchFieldException ignored) {
+                    // Try next superclass or controller owner.
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            }
         }
+        throw new AssertionError(new NoSuchFieldException(name));
     }
 
     private interface Supplier<T> {

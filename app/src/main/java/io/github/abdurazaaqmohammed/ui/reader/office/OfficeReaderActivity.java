@@ -313,8 +313,8 @@ public class OfficeReaderActivity extends BaseActivity {
         File file = unitForUrl(url);
         if (file == null) return null;
         try {
-            String html = new String(java.nio.file.Files.readAllBytes(file.toPath()),
-                    StandardCharsets.UTF_8);
+            String html = new String(io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .readerStoreRepository().readBytes(file), StandardCharsets.UTF_8);
             String styled = html.replace("<!--READER_STYLE-->", appThemeCss());
             InputStream in = new ByteArrayInputStream(styled.getBytes(StandardCharsets.UTF_8));
             return new WebResourceResponse("text/html", "utf-8", 200, "OK",

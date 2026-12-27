@@ -43,7 +43,7 @@ public final class ReaderLibraryStore {
         public int readUnit;
         public float readFraction;
 
-        Entry(String bookId) {
+        public Entry(String bookId) {
             this.bookId = bookId;
         }
 

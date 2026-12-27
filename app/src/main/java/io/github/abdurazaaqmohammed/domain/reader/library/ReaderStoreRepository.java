@@ -53,4 +53,16 @@ public interface ReaderStoreRepository {
 
     /** Delete a file tree recursively (Android runtime only). */
     void deleteTree(File file);
+
+    /** Reads up to maxBytes from the start of a file (pure storage read, never exposes streams to UI). */
+    byte[] readHead(java.io.File file, int maxBytes) throws java.io.IOException;
+
+    /** Reads all bytes of a small file such as chapter HTML. */
+    byte[] readBytes(java.io.File file) throws java.io.IOException;
+
+    /**
+     * Writes UTF-8 content to a .part file and atomically renames it to target when target is absent.
+     * Returns target on success (or if already present), null when rename fails so callers can fall back.
+     */
+    java.io.File writeUtf8VariantIfAbsent(java.io.File target, String content) throws java.io.IOException;
 }

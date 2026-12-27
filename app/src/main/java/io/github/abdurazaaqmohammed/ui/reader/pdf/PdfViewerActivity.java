@@ -35,7 +35,6 @@ import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
-import java.io.FileInputStream;
 
 /**
  * Legacy PDF viewer. File opening now routes to {@link UnifiedReaderActivity};
@@ -126,9 +125,9 @@ public class PdfViewerActivity extends BaseActivity {
             name = pdfFile.getName();
         }
 
-        try (FileInputStream fis = new FileInputStream(pdfFile)) {
-            byte[] header = new byte[4];
-            if (fis.read(header) != 4 || header[0] != '%' || header[1] != 'P' || header[2] != 'D' || header[3] != 'F') {
+        try {
+            byte[] header = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readHead(pdfFile, 4);
+            if (header.length != 4 || header[0] != '%' || header[1] != 'P' || header[2] != 'D' || header[3] != 'F') {
                 MpFeedback.show(this, getString(R.string.cannot_open_item), null);
                 finish();
                 return;

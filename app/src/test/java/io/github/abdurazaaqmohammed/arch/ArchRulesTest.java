@@ -216,6 +216,7 @@ public class ArchRulesTest {
             "io.github.abdurazaaqmohammed.ui.main.",
             "io.github.abdurazaaqmohammed.feature.files.",
             "io.github.abdurazaaqmohammed.ui.viewer.",
+            "io.github.abdurazaaqmohammed.ui.reader.",
             "io.github.abdurazaaqmohammed.feature.system.",
             "io.github.abdurazaaqmohammed.feature.apk.");
 

@@ -177,4 +177,41 @@ public final class ReaderStoreRepositoryImpl implements ReaderStoreRepository {
         return new ReaderStore.Quote(q.unit, q.text, q.note, q.colorIndex, q.createdAt,
                 q.prefix, q.suffix, q.rect());
     }
+
+    @Override
+    public byte[] readHead(java.io.File file, int maxBytes) throws java.io.IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+            byte[] buf = new byte[Math.max(0, maxBytes)];
+            int off = 0;
+            while (off < buf.length) {
+                int n = in.read(buf, off, buf.length - off);
+                if (n < 0) break;
+                off += n;
+            }
+            if (off == buf.length) return buf;
+            byte[] out = new byte[off];
+            System.arraycopy(buf, 0, out, 0, off);
+            return out;
+        }
+    }
+
+    @Override
+    public byte[] readBytes(java.io.File file) throws java.io.IOException {
+        return java.nio.file.Files.readAllBytes(file.toPath());
+    }
+
+    @Override
+    public java.io.File writeUtf8VariantIfAbsent(java.io.File target, String content) throws java.io.IOException {
+        if (target.isFile()) return target;
+        java.io.File tmp = new java.io.File(target.getAbsolutePath() + ".part");
+        try (java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(
+                new java.io.FileOutputStream(tmp), java.nio.charset.StandardCharsets.UTF_8)) {
+            writer.write(content);
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.delete();
+            return null;
+        }
+        return target;
+    }
 }
