@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
 import io.github.abdurazaaqmohammed.domain.editor.DexImageSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.DexSaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -112,6 +113,12 @@ public final class ClassTreeDexImageRepository implements DexImageRepository {
                     snapshot.baseRevision(), snapshot.baseRevision(),
                     name, snapshot.generationSnapshot());
         } catch (Throwable failure) {
+            if (TransferCancelledException.isCancellation(failure)) {
+                // User-cancel: report CANCELLED with no failure, like the
+                // legacy tab save. The document stays dirty.
+                return new DexSaveResult(SaveResult.Status.CANCELLED, null,
+                        snapshot.baseRevision(), -1L, name, -1L);
+            }
             // Typed failure: the document stays dirty and the caller
             // decides whether to re-offer the save.
             return new DexSaveResult(SaveResult.Status.FAILED, failure,
