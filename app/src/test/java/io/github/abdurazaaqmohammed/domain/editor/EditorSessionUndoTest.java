@@ -21,6 +21,14 @@ public class EditorSessionUndoTest {
     }
 
     @Test
+    public void initialTextIsNotHistoryEntry() {
+        EditorSessionImpl session = sessionWith("abc");
+        assertFalse(session.canUndo());
+        assertFalse(session.undo());
+        assertFalse(session.document().isDirty());
+    }
+
+    @Test
     public void undoRedoRoundTripIsByteExact() {
         // CRLF content plus multi-code-unit characters.
         String original = "line one\r\nline two é\r\n\ttabbed";

@@ -1355,9 +1355,27 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             soraBinding = null;
         }
         businessSession = session;
-        if (session != null && editor != null && type == TYPE_SMALI && isSmali) {
+        if (session != null && editor != null) {
             soraBinding = SoraEditorBinding.attach(editor, session);
         }
+    }
+
+    /**
+     * Binds a business session for any text family and projects the given text
+     * through SoraEditorBinding so the projection records no history. Pass the
+     * initial text used to create the session so document and view stay aligned.
+     */
+    public void attachSessionAndProject(EditorSession session, CharSequence text,
+                                        boolean recordPosition) {
+        bindEditorSession(session);
+        if (businessSession == null || soraBinding == null || editor == null) return;
+        isInitializing = true;
+        try {
+            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), recordPosition);
+        } finally {
+            isInitializing = false;
+        }
+        refreshBusinessState();
     }
 
     /**
