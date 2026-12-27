@@ -306,7 +306,6 @@ public final class CortexShellActivity extends BaseActivity {
                 refreshStatus();
                 return;
         }
-        refreshStatus();
     }
 
     private void clearTranscript() {
