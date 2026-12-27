@@ -240,8 +240,13 @@ public final class ApkExtractImpl implements ApkExtractPort {
             }
             if (!allSizesKnown) totalBytes = 0L;
             if (progress != null && totalBytes > 0L) progress.update(0L, totalBytes);
+            // Use the split-APK default. Source DEX entries are already compressed.
+            // Re-deflation wastes time unless the user picked a level explicitly.
+            boolean hasExplicitLevel = appContext != null
+                    && PreferenceManager.getDefaultSharedPreferences(appContext)
+                    .contains(MergeUtil.APK_COMPRESS_LEVEL_KEY);
             CompressionLevel level = MergeUtil.getPreferredCompressionLevel(appContext);
-            boolean useStored = level == CompressionLevel.NO_COMPRESSION;
+            boolean useStored = !hasExplicitLevel || level == CompressionLevel.NO_COMPRESSION;
             List<NamedFileSource> sources = new ArrayList<>(dexEntries.size());
             for (ZipEntry entry : dexEntries) {
                 sources.add(NamedFileSource.fromZipEntry(izf, entry));
@@ -249,7 +254,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
             if (useStored && canWriteZip32Stored(sources)) {
                 writeStoredZip(sources, destZip, totalBytes, progress);
             } else {
-                writeDeflatedZip(sources, destZip, totalBytes, MergeUtil.toDeflaterLevel(level), progress);
+                int deflaterLevel = useStored ? Deflater.NO_COMPRESSION : MergeUtil.toDeflaterLevel(level);
+                writeDeflatedZip(sources, destZip, totalBytes, deflaterLevel, progress);
             }
             if (isCancelled(progress)) throw new TransferCancelledException();
         } catch (Exception e) {

@@ -239,6 +239,9 @@ public class DexEditorActivity extends BaseActivity {
     /** True while the Strings tab data is being parsed, so a repeated
      *  tab entry does not spawn a second loader / loading dialog. */
     private volatile boolean stringsLoading;
+    /** Token of the in-flight Strings load.
+     *  A cancelled worker clears the loading state only for its own token. */
+    private volatile Object stringsLoadToken;
     /** The project path subtitle shown on non-translation tabs. */
     public String projectSubtitle;
     private final Stack<Integer> tabNavigationHistory = new Stack<>();
@@ -873,12 +876,20 @@ public class DexEditorActivity extends BaseActivity {
         if (classTree == null) return;
         if (stringsLoading) return;
         stringsLoading = true;
+        final Object loadToken = new Object();
+        stringsLoadToken = loadToken;
         showProcessingProgress(true);
         coreTaskFuture = AppExecutors.io().submit(() -> {
             try {
-                if (coreLoadCancelled || Thread.currentThread().isInterrupted()) return;
+                if (coreLoadCancelled || Thread.currentThread().isInterrupted()) {
+                    finishCancelledStringsLoad(loadToken);
+                    return;
+                }
                 final List<String> strings = classTree.getAllStrings();
-                if (coreLoadCancelled || Thread.currentThread().isInterrupted()) return;
+                if (coreLoadCancelled || Thread.currentThread().isInterrupted()) {
+                    finishCancelledStringsLoad(loadToken);
+                    return;
+                }
                 // ClassTree.getAllStrings() already returns a sorted list.
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     stringsLoading = false;
@@ -899,6 +910,21 @@ public class DexEditorActivity extends BaseActivity {
                         showErrorDialog("Failed to load strings: " + e.getMessage());
                     }
                 });
+            }
+        });
+    }
+
+    /** Clears the loading state after an early Strings worker exit.
+     *  The token check prevents hiding a newer load dialog. */
+    private void finishCancelledStringsLoad(Object token) {
+        // Clear the pooled thread's interrupt flag so the next task on it
+        // does not see a stale interrupt.
+        Thread.interrupted();
+        AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+            if (stringsLoadToken == token) {
+                stringsLoadToken = null;
+                stringsLoading = false;
+                showProcessingProgress(false);
             }
         });
     }

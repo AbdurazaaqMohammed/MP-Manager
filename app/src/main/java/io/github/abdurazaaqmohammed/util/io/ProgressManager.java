@@ -318,6 +318,7 @@ public class ProgressManager {
         if (!isRestoreAction && !hasExtra) return;
 
         int targetId = intent.getIntExtra("progress_notification_id", -1);
+        // Consume the extras so onResume/onNewIntent do not restore twice.
         intent.removeExtra("restore_progress");
         intent.removeExtra("progress_notification_id");
         if (isRestoreAction) intent.setAction(null);
@@ -328,7 +329,10 @@ public class ProgressManager {
             if (targetId >= 0) {
                 matched = operation(targetId);
             }
-            if (matched == null) {
+            // Legacy intents carry no id; only then fall back to any hidden
+            // operation. An explicit id that no longer resolves must not
+            // restore an unrelated operation.
+            if (matched == null && targetId < 0) {
                 for (ProgressManager pm : activeInstances) {
                     if (pm.hidden && !pm.dismissed) {
                         matched = pm;
