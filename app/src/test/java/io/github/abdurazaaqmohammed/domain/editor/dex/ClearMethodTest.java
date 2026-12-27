@@ -301,4 +301,143 @@ public class ClearMethodTest {
         assertEquals(SMALI, textOf(session));
         assertEquals(0, ((EditorSessionImpl) session).history().size());
     }
+
+    /**
+     * Ported coverage: exact overload matching. Clearing foo(I)V must replace
+     * only the private overload. The "# .end method" comment line inside its
+     * body must not end the block. Text outside the body must survive verbatim.
+     */
+    @Test
+    public void clearsOnlyExactOverloadAndIgnoresEndMethodComment() {
+        String smali = ".class public Lcom/example/Foo;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".field public static value:I = 0x7\n"
+                + "\n"
+                + ".method public barfoo()V\n"
+                + "    .locals 1\n"
+                + "    const/4 v0, 0x7\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public foo()V\n"
+                + "    .locals 0\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method private foo(I)V\n"
+                + "    .locals 2\n"
+                + "    # user unsaved edit and fake .end method comment\n"
+                + "    # .end method\n"
+                + "    const/4 v0, 0x5\n"
+                + "    return-void\n"
+                + ".end method\n"
+                + "\n"
+                + ".method static bar(J)J\n"
+                + "    .locals 1\n"
+                + "    const-wide v0, 0x0\n"
+                + "    return-wide v0\n"
+                + ".end method\n";
+        EditorSession session = sessionOver(smali);
+        ClearMethod.Result result = ClearMethod.clear(
+                session.document().snapshot(), session.document().revision(),
+                "foo", "(I)V", 35);
+        applyThrough(result, session);
+
+        String expected = expectedCleared(smali, "foo", "(I)V", 3, "    return-void");
+        assertEquals(expected, textOf(session));
+        // Sibling declarations and the field survive byte for byte.
+        assertTrue(textOf(session).contains(".field public static value:I = 0x7"));
+        assertTrue(textOf(session).contains(
+                ".method public foo()V\n    .locals 0\n    return-void"));
+        assertTrue(textOf(session).contains(
+                ".method public barfoo()V\n    .locals 1\n    const/4 v0, 0x7"));
+        // The unsaved comment edit inside the cleared body is gone.
+        assertFalse(textOf(session).contains("# user unsaved edit"));
+        assertFalse(textOf(session).contains("# .end method"));
+        // One batch, one edit spanning only the cleared body lines.
+        assertEquals(1, result.batch().edits().size());
+        long bodyStart = smali.indexOf("    .locals 2");
+        long endStart = smali.indexOf(".end method\n\n.method static bar(J)J");
+        assertEquals(bodyStart, result.batch().edits().get(0).start());
+        assertEquals(endStart, result.batch().edits().get(0).end());
+        assertEquals("    .registers 3\n    return-void\n",
+                result.batch().edits().get(0).replacement().toString());
+    }
+
+    /**
+     * Ported coverage: static wide and object return bodies. The static
+     * bar(J)J needs no implicit-this slot; the object parse method needs one.
+     */
+    @Test
+    public void wideStaticAndObjectReturnBodies() {
+        String smali = ".class public LMain;\n"
+                + ".super Ljava/lang/Object;\n"
+                + "\n"
+                + ".method static bar(J)J\n"
+                + "    .locals 1\n"
+                + "    const-wide v0, 0x0\n"
+                + "    return-wide v0\n"
+                + ".end method\n"
+                + "\n"
+                + ".method public parse(Ljava/lang/String;)Ljava/lang/Object;\n"
+                + "    .registers 3\n"
+                + "    return-object v1\n"
+                + ".end method\n";
+
+        EditorSession wideSession = sessionOver(smali);
+        ClearMethod.Result wideResult = ClearMethod.clear(
+                wideSession.document().snapshot(), wideSession.document().revision(),
+                "bar", "(J)J", 35);
+        applyThrough(wideResult, wideSession);
+        String wideExpected = expectedCleared(smali, "bar", "(J)J", 3,
+                "    const-wide v0, 0x0\n    return-wide v0");
+        assertEquals(wideExpected, textOf(wideSession));
+        assertEquals(1, wideResult.batch().edits().size());
+        assertEquals("    .registers 3\n    const-wide v0, 0x0\n    return-wide v0\n",
+                wideResult.batch().edits().get(0).replacement().toString());
+
+        EditorSession objSession = sessionOver(smali);
+        ClearMethod.Result objResult = ClearMethod.clear(
+                objSession.document().snapshot(), objSession.document().revision(),
+                "parse", "(Ljava/lang/String;)Ljava/lang/Object;", 35);
+        applyThrough(objResult, objSession);
+        String objExpected = expectedCleared(smali, "parse",
+                "(Ljava/lang/String;)Ljava/lang/Object;", 3,
+                "    const v0, 0x0\n    return-object v0");
+        assertEquals(objExpected, textOf(objSession));
+        assertEquals(1, objResult.batch().edits().size());
+        assertEquals("    .registers 3\n    const v0, 0x0\n    return-object v0\n",
+                objResult.batch().edits().get(0).replacement().toString());
+    }
+
+    /**
+     * Ported coverage: a buffer without a trailing newline stays without one.
+     * The applied snapshot must match the splice helper byte for byte.
+     */
+    @Test
+    public void preservesTextWithoutTrailingNewline() {
+        String smali = ".class public LMain;\n"
+                + ".super Ljava/lang/Object;\n"
+                + ".method public a()V\n"
+                + "    return-void\n"
+                + ".end method";
+        EditorSession session = sessionOver(smali);
+        ClearMethod.Result result = ClearMethod.clear(
+                session.document().snapshot(), session.document().revision(),
+                "a", "()V", 35);
+        applyThrough(result, session);
+
+        assertEquals(".class public LMain;\n"
+                + ".super Ljava/lang/Object;\n"
+                + ".method public a()V\n"
+                + "    .registers 2\n"
+                + "    return-void\n"
+                + ".end method", textOf(session));
+        assertEquals(1, result.batch().edits().size());
+        assertEquals(smali.indexOf("    return-void"),
+                result.batch().edits().get(0).start());
+        assertEquals(smali.indexOf(".end method"),
+                result.batch().edits().get(0).end());
+    }
 }
