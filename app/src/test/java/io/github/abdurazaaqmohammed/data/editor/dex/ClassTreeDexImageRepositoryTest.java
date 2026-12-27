@@ -240,4 +240,47 @@ public class ClassTreeDexImageRepositoryTest {
                 (dir, name) -> name.startsWith("deletedclasses.json.tmp"));
         assertTrue(leftovers == null || leftovers.length == 0);
     }
+
+    @Test
+    public void cancellationSurfacesCancelledResultAndKeepsFile() throws Exception {
+        Path workspace = newWorkspace();
+        ClassTreeDexImageRepository repository = repo(snap -> {
+            throw new java.util.concurrent.CancellationException("user cancel");
+        }, workspace);
+
+        Files.write(workspace.resolve("classes.dex"), "good-bytes".getBytes());
+
+        DexSaveResult result = repository.commitImage(snapshot(9L, 4L)).get();
+
+        assertEquals(SaveResult.Status.CANCELLED, result.status());
+        assertNull(result.failure());
+        assertEquals(4L, result.submittedRevision());
+        assertEquals(-1L, result.persistedRevision());
+        assertEquals(-1L, result.persistedGeneration());
+        assertArrayEquals("good-bytes".getBytes(), Files.readAllBytes(workspace.resolve("classes.dex")));
+    }
+
+    @Test
+    public void failedReplaceKeepsOriginalBytes() throws Exception {
+        // The commit itself already wrote a backup once from these bytes.
+        // Delete it, so this commit makes a fresh backup, then make the
+        // final replace fail: point the target name at a directory.
+        Path blockedRoot = newWorkspace();
+        File blockedDex = blockedRoot.resolve("classes.dex").toFile();
+        assertTrue(blockedDex.mkdirs());
+        Files.write(blockedRoot.resolve("classes.dex/keepme"), "x".getBytes());
+        byte[] original = "original-bytes".getBytes();
+        Files.write(blockedRoot.resolve("classes.dex.bak"), original);
+        ClassTreeDexImageRepository blockedRepo = new ClassTreeDexImageRepository(
+                new StubCompiler(), new RootedDexWorkspaceLayout(blockedRoot.toFile()));
+
+        DexSaveResult result = blockedRepo.commitImage(snapshot(2L, 1L)).get();
+        assertEquals(SaveResult.Status.FAILED, result.status());
+        assertNotNull(result.failure());        assertTrue(blockedDex.isDirectory());
+        assertTrue(blockedRoot.resolve("classes.dex/keepme").toFile().isFile());
+        assertArrayEquals(original, Files.readAllBytes(blockedRoot.resolve("classes.dex.bak")));
+        File[] leftovers = blockedRoot.toFile().listFiles(
+                (dir, name) -> name.startsWith("classes.dex.tmp"));
+        assertTrue(leftovers == null || leftovers.length == 0);
+    }
 }
