@@ -83,7 +83,9 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
@@ -1941,7 +1943,7 @@ public class WebPreviewDialogsInstrumentedTest {
             int position = -1;
             for (int i = 0; i < list.getCount(); i++) {
                 Object item = list.getAdapter().getItem(i);
-                if (item instanceof SearchHistoryHelper.Item history
+                if (item instanceof SearchHistoryStore.Item history
                         && query.equals(history.query)) {
                     position = i;
                     break;
@@ -1956,7 +1958,7 @@ public class WebPreviewDialogsInstrumentedTest {
     }
 
     private boolean historyContains(String key, String query) {
-        for (SearchHistoryHelper.Item item : SearchHistoryHelper.load(context, key)) {
+        for (SearchHistoryStore.Item item : ServiceLocator.get().searchHistoryStore().load(key)) {
             if (query.equals(item.query)) return true;
         }
         return false;

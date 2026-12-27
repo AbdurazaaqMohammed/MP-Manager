@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 
 /**
@@ -86,17 +86,17 @@ public class SearchHistoryDropdownInstrumentedTest {
     }
 
     @Test public void themedRowsDeleteFlowAndAlignment() throws Exception {
-        List<SearchHistoryHelper.Item> items = new ArrayList<>(List.of(
-                new SearchHistoryHelper.Item("alpha pinned query", true),
-                new SearchHistoryHelper.Item("beta query", false)));
-        AtomicReference<List<SearchHistoryHelper.Item>> changed = new AtomicReference<>();
+        List<SearchHistoryStore.Item> items = new ArrayList<>(List.of(
+                new SearchHistoryStore.Item("alpha pinned query", true),
+                new SearchHistoryStore.Item("beta query", false)));
+        AtomicReference<List<SearchHistoryStore.Item>> changed = new AtomicReference<>();
         AtomicReference<String> selected = new AtomicReference<>();
         SearchHistoryDropdown.Listener listener = new SearchHistoryDropdown.Listener() {
             @Override public void onSelect(String query) {
                 selected.set(query);
             }
 
-            @Override public void onChanged(List<SearchHistoryHelper.Item> next) {
+            @Override public void onChanged(List<SearchHistoryStore.Item> next) {
                 changed.set(new ArrayList<>(next));
             }
         };

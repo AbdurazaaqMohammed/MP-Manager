@@ -3,7 +3,8 @@ package io.github.abdurazaaqmohammed.re.compare;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -571,8 +572,8 @@ public class CompareTextActivity extends BaseActivity {
     /** Shows the search bar, pre-filled with the last searched string. */
     private void openSearchBar() {
         searchBar.setVisibility(View.VISIBLE);
-        List<SearchHistoryHelper.Item> history =
-                SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_TEXT);
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         String last = history.isEmpty() ? "" : history.get(0).query;
         searchInput.setText(last);
         searchInput.setSelection(last.length());
@@ -600,8 +601,8 @@ public class CompareTextActivity extends BaseActivity {
     }
 
     private void showSearchHistory(View anchor) {
-        List<SearchHistoryHelper.Item> history =
-                SearchHistoryHelper.load(this, SearchHistoryHelper.KEY_COMPARE_TEXT);
+        List<SearchHistoryStore.Item> history =
+                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         if (history.isEmpty()) {
             feedback(R.string.history);
             return;
@@ -615,9 +616,9 @@ public class CompareTextActivity extends BaseActivity {
             }
 
             @Override
-            public void onChanged(List<SearchHistoryHelper.Item> items) {
-                SearchHistoryHelper.save(CompareTextActivity.this,
-                        SearchHistoryHelper.KEY_COMPARE_TEXT, items);
+            public void onChanged(List<SearchHistoryStore.Item> items) {
+                ServiceLocator.get().searchHistoryStore().save(
+                        SearchHistoryStore.KEY_COMPARE_TEXT, items);
             }
         });
     }
@@ -633,7 +634,7 @@ public class CompareTextActivity extends BaseActivity {
             activeSearchQuery = query;
             lastSearchIndex = direction > 0 ? -1 : visibleLines.size();
             diffCanvasView.setSearchQuery(query, matchCase);
-            SearchHistoryHelper.push(this, SearchHistoryHelper.KEY_COMPARE_TEXT, query);
+            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
         }
         String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
         int size = visibleLines.size();
