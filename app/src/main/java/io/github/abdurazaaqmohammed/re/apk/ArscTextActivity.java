@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
@@ -66,14 +67,14 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class ArscTextActivity extends BaseActivity {
 
     private static final class Session {
-        final ArscData data;
+        final ArscDataPort data;
         final TypeBlock block;
         final SpecTypePair typeInfo;
         final String title;
         final String highlight;
         EditorSession editorSession;
 
-        Session(ArscData data, TypeBlock block, SpecTypePair typeInfo, String title, String highlight) {
+        Session(ArscDataPort data, TypeBlock block, SpecTypePair typeInfo, String title, String highlight) {
             this.data = data;
             this.block = block;
             this.typeInfo = typeInfo;
@@ -83,14 +84,14 @@ public class ArscTextActivity extends BaseActivity {
     }
     private static final Map<String, Session> sessions = new HashMap<>();
 
-    static Intent createIntent(Context context, ArscData data,
+    static Intent createIntent(Context context, ArscDataPort data,
                                TypeBlock block, String title, String highlight) {
         String key = UUID.randomUUID().toString();
         sessions.put(key, new Session(data, block, null, title, highlight));
         return new Intent(context, ArscTextActivity.class).putExtra("arscTextSession", key);
     }
 
-    static Intent createTypeInfoIntent(Context context, ArscData data, SpecTypePair spec, String title) {
+    static Intent createTypeInfoIntent(Context context, ArscDataPort data, SpecTypePair spec, String title) {
         String key = UUID.randomUUID().toString();
         sessions.put(key, new Session(data, null, spec, title, null));
         return new Intent(context, ArscTextActivity.class).putExtra("arscTextSession", key);
@@ -112,7 +113,7 @@ public class ArscTextActivity extends BaseActivity {
     }
 
     private Session session;
-    private ArscData data;
+    private ArscDataPort data;
     private TypeBlock block;
     private SpecTypePair typeInfo;
     private MaterialToolbar toolbar;
@@ -240,7 +241,7 @@ public class ArscTextActivity extends BaseActivity {
         main.setOrientation(LinearLayout.VERTICAL);
         toolbar = new MaterialToolbar(this);
         toolbar.setTitle(title == null ? "Text" : title);
-        toolbar.setSubtitle(data.arscFile == null ? "" : data.arscFile.getName());
+        toolbar.setSubtitle(data.arscFile() == null ? "" : data.arscFile().getName());
         toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
         LinearLayout barButtons = new LinearLayout(this);
@@ -373,8 +374,8 @@ public class ArscTextActivity extends BaseActivity {
                 ? toolbar.getTitle().toString() : getString(R.string.arsc_editor);
         String parentName = null;
         if (data != null) {
-            if (data.apkFile != null) parentName = data.apkFile.getName();
-            else if (data.arscFile != null) parentName = data.arscFile.getName();
+            if (data.apkFile() != null) parentName = data.apkFile().getName();
+            else if (data.arscFile() != null) parentName = data.arscFile().getName();
         }
         return MinimizedEditors.formatTitle(baseTitle, parentName);
     }
@@ -434,11 +435,11 @@ public class ArscTextActivity extends BaseActivity {
         final int token = ++loadToken;
         feedback( R.string.loading);
         AppExecutors.io().execute(() -> {
-            String text = spec != null ? ArscData.typeInfoText(spec)
-                    : ArscData.typeBlockText(tb, ArscData.TEXT_ENTRY_CAP);
+            String text = spec != null ? ServiceLocator.get().arscDataLoader().typeInfoText(spec)
+                    : ServiceLocator.get().arscDataLoader().typeBlockText(tb, ArscDataLoader.TEXT_ENTRY_CAP);
             int count = 0;
             try {
-                count = spec != null ? ArscData.resourcesOf(spec).size() : tb.listEntries(true).size();
+                count = spec != null ? ServiceLocator.get().arscDataLoader().resourcesOf(spec).size() : tb.listEntries(true).size();
             } catch (Exception ignored) {
             }
             final String loaded = text;
@@ -503,7 +504,7 @@ public class ArscTextActivity extends BaseActivity {
         feedback(R.string.arsc_applying);
         AppExecutors.io().execute(() -> {
             try {
-                ArscData.TextApplyResult r = spec != null ? data.applyTypeInfoText(spec, content)
+                ArscDataPort.TextApplyResult r = spec != null ? data.applyTypeInfoText(spec, content)
                         : data.applyTypeBlockText(tb, content);
                 AppExecutors.runOnUiIfAlive(ArscTextActivity.this, () -> {
                     applyingText = false;
@@ -601,7 +602,7 @@ public class ArscTextActivity extends BaseActivity {
         currentHighlight = highlightName;
         bufferDirty = false;
         try {
-            String label = ArscData.configLabel(tb);
+            String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
             String pkg = "";
             try {
                 if (tb.getPackageBlock() != null) pkg = tb.getPackageBlock().getName();
@@ -645,7 +646,7 @@ public class ArscTextActivity extends BaseActivity {
                 } catch (Exception e) {
                     return;
                 }
-                List<ArscData.ConfigValue> configs = data.configValues(re);
+                List<ArscDataPort.ConfigValue> configs = data.configValues(re);
                 CodeEditor ed;
                 try {
                     ed = fragment == null ? null : fragment.getEditor();
@@ -689,7 +690,7 @@ public class ArscTextActivity extends BaseActivity {
         } catch (Exception ignored) {
         }
         try {
-            Iterator<ResourceEntry> it = data.table.getResources();
+            Iterator<ResourceEntry> it = data.table().getResources();
             while (it.hasNext()) {
                 ResourceEntry re;
                 try {
@@ -769,7 +770,7 @@ public class ArscTextActivity extends BaseActivity {
     }
 
     private void showIdPopup(CodeEditor ed, ResourceEntry entry, String resName, String hexId,
-                             List<ArscData.ConfigValue> configs, int anchorLine, int anchorCol) {
+                             List<ArscDataPort.ConfigValue> configs, int anchorLine, int anchorCol) {
         dismissIdPopup();
         try {
             if (ed == null || !ed.getCursor().isSelected()) return;
@@ -792,14 +793,14 @@ public class ArscTextActivity extends BaseActivity {
             dismissIdPopup();
         });
         if (configs != null) {
-            for (ArscData.ConfigValue cv : configs) {
+            for (ArscDataPort.ConfigValue cv : configs) {
                 if (cv == null) continue;
                 String label = (cv.qualifiers == null || cv.qualifiers.isEmpty()) ? "default" : cv.qualifiers;
                 String value = cv.value == null ? "" : cv.value;
                 if (value.length() > 60) value = value.substring(0, 60) + "…";
                 TextView row = menuRow(popupContext, label + "  —  " + value);
                 row.setBackgroundResource(R.drawable.bg_ripple);
-                final ArscData.ConfigValue item = cv;
+                final ArscDataPort.ConfigValue item = cv;
                 row.setOnClickListener(v -> {
                     dismissIdPopup();
                     gotoConfig(entry, resName, item);
@@ -881,7 +882,7 @@ public class ArscTextActivity extends BaseActivity {
         return row;
     }
 
-    private void gotoConfig(ResourceEntry entry, String resName, ArscData.ConfigValue cv) {
+    private void gotoConfig(ResourceEntry entry, String resName, ArscDataPort.ConfigValue cv) {
         if (entry == null || cv == null || resName == null) return;
         TypeBlock target = null;
         try {
@@ -903,7 +904,7 @@ public class ArscTextActivity extends BaseActivity {
         if (a == b) return true;
         if (a == null || b == null) return false;
         try {
-            if (!ArscData.configLabel(a).equals(ArscData.configLabel(b))) return false;
+            if (!ServiceLocator.get().arscDataLoader().configLabel(a).equals(ServiceLocator.get().arscDataLoader().configLabel(b))) return false;
             String pa = "";
             String pb = "";
             try {

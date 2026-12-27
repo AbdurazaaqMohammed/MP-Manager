@@ -27,22 +27,11 @@ public interface ArscDataLoader {
 
     String entryIdHex(Entry e);
 
-    static void register(ArscDataLoader loader) {
-        Holder.loader = loader;
-    }
+    int parseColor(String text);
 
-    static ArscDataLoader registered() {
-        ArscDataLoader loader = Holder.loader;
-        if (loader == null) {
-            throw new IllegalStateException("ArscDataLoader is not registered");
-        }
-        return loader;
-    }
+    String typeInfoText(SpecTypePair spec);
 
-    final class Holder {
-        private Holder() {
-        }
+    String typeBlockText(TypeBlock tb, int cap);
 
-        private static volatile ArscDataLoader loader;
-    }
+    int TEXT_ENTRY_CAP = 5000;
 }

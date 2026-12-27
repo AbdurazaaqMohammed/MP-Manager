@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.editor.arsc;
 import com.reandroid.arsc.chunk.PackageBlock;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.TypeBlock;
+import com.reandroid.arsc.container.SpecTypePair;
 import com.reandroid.arsc.model.ResourceEntry;
 import com.reandroid.arsc.value.Entry;
 
@@ -15,6 +16,10 @@ import java.util.List;
 public interface ArscDataPort {
 
     TableBlock table();
+
+    TextApplyResult applyTypeInfoText(SpecTypePair spec, String text) throws Exception;
+
+    TextApplyResult applyTypeBlockText(TypeBlock tb, String text) throws Exception;
 
     File arscFile();
 
@@ -138,4 +143,14 @@ public interface ArscDataPort {
             this.text = text;
         }
     }
+    
+
+    class TextApplyResult{
+            public int updated;
+            public int created;
+            public int skippedComplex;
+            public int invalid;
+            public final List<String> badNames = new ArrayList<>();
+        }
+
 }

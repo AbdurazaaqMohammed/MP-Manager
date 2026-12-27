@@ -259,4 +259,9 @@ public final class DefaultReGateway implements ReGateway {
             }
         }));
     }
+    @Override
+    public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader() {
+        return new io.github.abdurazaaqmohammed.re.apk.ArscData.ArscDataLoaderImpl();
+    }
+
 }

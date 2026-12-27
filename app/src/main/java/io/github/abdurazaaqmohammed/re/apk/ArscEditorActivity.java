@@ -74,7 +74,6 @@ public class ArscEditorActivity extends BaseActivity {
     private static final String HIST_KEY = "arsc_simple_search_hist";
 
     static {
-        ArscDataLoader.register(ArscData.LOADER);
     }
 
     ArscDataPort data;

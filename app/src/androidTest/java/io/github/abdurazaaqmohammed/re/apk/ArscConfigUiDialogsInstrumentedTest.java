@@ -157,7 +157,7 @@ public class ArscConfigUiDialogsInstrumentedTest {
 
     @Test public void mergeCollisionShowsAndCancels() throws Exception {
         Method merge = ArscConfigUi.class.getDeclaredMethod(
-                "confirmMergeCollision", Activity.class, ArscData.class, TypeBlock.class,
+                "confirmMergeCollision", Activity.class, io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort.class, TypeBlock.class,
                 String.class, String.class, boolean.class, Runnable.class);
         merge.setAccessible(true);
         instrumentation.runOnMainSync(() -> {

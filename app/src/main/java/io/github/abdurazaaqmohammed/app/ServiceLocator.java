@@ -95,7 +95,7 @@ public final class ServiceLocator {
     /** Lazy editor workspace store. The adapter is stateless and thread-safe. */
     /** ARSC data loader port; backed by the registered ARSC engine loader. */
     public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader() {
-        return io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader.registered();
+        return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().arscDataLoader();
     }
 
     public DexWorkspaceRepository dexWorkspaceRepository() {

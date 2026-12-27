@@ -67,7 +67,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
@@ -144,7 +144,7 @@ public class TranslationModeActivity extends BaseActivity {
     private String arscQualifiers;
     private String arscTitle;
     private long arscSessionId;
-    private ArscData standaloneArscData;
+    private ArscDataPort standaloneArscData;
 
     private DexTreePort classTree;
     private DexEditorSession session;
@@ -378,7 +378,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private static final class ParkedTranslationModeState implements MinimizedEditors.ParkedState {
         final DexEditorSession dexSession;
-        final ArscData standaloneArscData;
+        final ArscDataPort standaloneArscData;
         final JsonTranslationEngine.Document jsonDocument;
         final String jsonTempPath;
         final List<String> allLoadedOriginals;
@@ -392,7 +392,7 @@ public class TranslationModeActivity extends BaseActivity {
         final boolean loaded;
 
         ParkedTranslationModeState(DexEditorSession dexSession,
-                                   ArscData standaloneArscData,
+                                   ArscDataPort standaloneArscData,
                                    JsonTranslationEngine.Document jsonDocument,
                                    String jsonTempPath,
                                    List<String> allLoadedOriginals,
@@ -816,22 +816,22 @@ public class TranslationModeActivity extends BaseActivity {
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
-        final ArscData existingSession = ArscTranslationActivity.getSessionData(arscSessionId);
+        final ArscDataPort existingSession = ArscTranslationActivity.getSessionData(arscSessionId);
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(10, 100);
-                ArscData targetData = existingSession;
+                ArscDataPort targetData = existingSession;
                 if (targetData == null) {
                     File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
-                    standaloneArscData = ArscData.load(new File(arscFilePath), apk, zipEntryPath);
+                    standaloneArscData = ServiceLocator.get().arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
                     targetData = standaloneArscData;
                 }
                 pm.control().checkpoint();
                 pm.setProgress(50, 100);
                 ArscTranslationEngine.ConfigStrings configStrings =
                         ArscTranslationEngine.loadStringsForConfig(
-                                targetData.table, arscPackage, arscQualifiers);
+                                targetData.table(), arscPackage, arscQualifiers);
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
@@ -1843,8 +1843,8 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void saveArscTranslations(Map<String, String> changes) {
-        final ArscData sessionData = ArscTranslationActivity.getSessionData(arscSessionId);
-        final ArscData cachedTarget = sessionData != null ? sessionData : standaloneArscData;
+        final ArscDataPort sessionData = ArscTranslationActivity.getSessionData(arscSessionId);
+        final ArscDataPort cachedTarget = sessionData != null ? sessionData : standaloneArscData;
         if (cachedTarget == null && (arscFilePath == null || arscFilePath.isEmpty())) {
             showError(getString(R.string.translation_not_loaded));
             return;
@@ -1861,16 +1861,16 @@ public class TranslationModeActivity extends BaseActivity {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(10, 100);
-                ArscData targetData = cachedTarget;
+                ArscDataPort targetData = cachedTarget;
                 if (targetData == null) {
                     File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
-                    standaloneArscData = ArscData.load(new File(arscFilePath), apk, zipEntryPath);
+                    standaloneArscData = ServiceLocator.get().arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
                     targetData = standaloneArscData;
                 }
                 pm.control().checkpoint();
                 pm.setProgress(35, 100);
                 int applied = ArscTranslationEngine.applyTranslations(
-                        targetData.table, arscPackage, arscQualifiers, changes);
+                        targetData.table(), arscPackage, arscQualifiers, changes);
                 pm.control().checkpoint();
                 pm.setProgress(75, 100);
                 if (!backedByActivity) {

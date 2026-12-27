@@ -115,11 +115,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
 
     static {
-        ArscDataLoader.register(ArscData.LOADER);
     }
 
     // Legacy in-package querier reads activity.data as the concrete session type.
-    ArscData data;
+    io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort data;
     String mode = MODE_PLUS;
     boolean dirty = false;
     private long dirtyVersion;
@@ -187,7 +186,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         buildShell(name);
         ParkedArscPlusState parked = takeParkedState(ParkedArscPlusState.class);
         if (parked != null && parked.data != null) {
-            data = (ArscData) parked.data;
+            data = parked.data;
             dirty = parked.dirty;
             batchRemove = parked.batchRemove;
             savedThisSession = parked.savedThisSession;
@@ -993,7 +992,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             try {
                 ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arsc, apk, entryPath);
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
-                    data = (ArscData) loaded;
+                    data = loaded;
                     rebuildTree();
                     refreshStrings();
                     historyAdapter.refresh();

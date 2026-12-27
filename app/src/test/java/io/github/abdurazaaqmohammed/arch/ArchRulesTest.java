@@ -169,7 +169,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/mcp/McpApkTools.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java -> io.github.abdurazaaqmohammed.re.compare.CompareDexActivity",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscData",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
@@ -1351,4 +1350,80 @@ public class ArchRulesTest {
         }
         throw new IllegalStateException("app/src/main/java not found from working dir");
     }
+
+    /**
+     * Strict interface-only boundary for editor screens: no UI new of Impl
+     * classes, no static rule calls, no concrete engine type declarations,
+     * and no direct data.* imports. Composition lives in ServiceLocator
+     * (and EditorSession/DexTreePort interfaces via session factories).
+     */
+    @Test
+    public void editorSurfacesUseOnlyInterfaces() throws IOException {
+        List<String> scopeDirs = List.of("ui/editor", "ui/database", "ui/organizer");
+        List<String> scopeSingles = List.of(
+                "ui/apk/ApkManifestEditor.java",
+                "ui/viewer/ImageEditActivity.java",
+                "ui/viewer/image/NinePatchEditorDialog.java",
+                "ui/common/theme/ThemeEditorDialog.java",
+                "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
+                "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
+                "re/apk/ArscConfigUi.java",
+                "re/bytecode/ClassMethodEditActivity.java",
+                "re/bytecode/ClassAnnotationEditActivity.java",
+                "re/bytecode/ClassAccessEditActivity.java",
+                "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
+                "re/ui/SOEditorActivity.java",
+                "re/translation/ArscTranslationActivity.java");
+        List<Path> files = new ArrayList<>();
+        for (String dir : scopeDirs) {
+            walk(SRC.resolve("io/github/abdurazaaqmohammed/" + dir), path -> {
+                String s = path.toString();
+                // Concrete engine implementation sources live with their packages;
+                // skip the implementations themselves, check consumers below.
+                if (s.endsWith("ClassTree.java") || s.endsWith("HexUndoHistory.java")) return;
+                if (s.endsWith(".java")) files.add(path);
+            });
+        }
+        for (String rel : scopeSingles) {
+            Path p = SRC.resolve("io/github/abdurazaaqmohammed/" + rel);
+            if (Files.exists(p)) files.add(p);
+        }
+
+        Pattern newImpl = Pattern.compile("\\bnew\\s+[A-Za-z_]\\w*Impl\\s*\\(");
+        Pattern ruleStatic = Pattern.compile(
+                "\\b(AccessFlagRules|AnnotationValueRules|ManifestRules|CellValueRules"
+                        + "|OrganizerRuleValidator|OrganizerConditionMatcher|NinePatchRules"
+                        + "|ThemeColors|SoHexCodec|SoNumericRules|ArscQuery|ArscData)\\s*\\.\\s*[A-Za-z_]\\w*\\s*\\(");
+        Pattern concreteDecl = Pattern.compile(
+                "(?:\\b(?:private|protected|public)\\s+(?:final\\s+|volatile\\s+|static\\s+)*"
+                        + "|\\(\\s*)(ClassTree|ArscData|HexUndoHistory|PagedTextFile"
+                        + "|EditorSessionImpl|EditorDocumentImpl)\\b");
+        Pattern dataImport = Pattern.compile("import\\s+io\\.github\\.abdurazaaqmohammed\\.data\\.");
+
+        List<String> implNew = new ArrayList<>();
+        List<String> staticCalls = new ArrayList<>();
+        List<String> concreteTypes = new ArrayList<>();
+        List<String> dataImports = new ArrayList<>();
+
+        for (Path p : files) {
+            String rel = relPath(p);
+            boolean sessionFactoryHolder = rel.endsWith("DexEditorSession.java");
+            for (String line : maskComments(read(p)).split("\n")) {
+                if (newImpl.matcher(line).find()) implNew.add(rel);
+                if (ruleStatic.matcher(line).find()) staticCalls.add(rel);
+                if (concreteDecl.matcher(line).find()) concreteTypes.add(rel);
+                if (dataImport.matcher(line).find()) dataImports.add(rel);
+            }
+            if (!sessionFactoryHolder) {
+                Matcher m = Pattern.compile("\\bnew\\s+(?:[\\w.]+\\.)?(ClassTree|ArscData|HexUndoHistory|PagedTextFile)\\s*\\(")
+                        .matcher(maskComments(read(p)));
+                if (m.find()) concreteTypes.add(rel + " (new concrete engine)");
+            }
+        }
+        assertTrue("Editor UI must not instantiate *Impl classes:\n  " + String.join("\n  ", implNew), implNew.isEmpty());
+        assertTrue("Editor UI must not call static rule/engine methods directly:\n  " + String.join("\n  ", staticCalls), staticCalls.isEmpty());
+        assertTrue("Editor UI must use domain interfaces for engine types:\n  " + String.join("\n  ", concreteTypes), concreteTypes.isEmpty());
+        assertTrue("Editor UI must not import data.* directly:\n  " + String.join("\n  ", dataImports), dataImports.isEmpty());
+    }
+
 }

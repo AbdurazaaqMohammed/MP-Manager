@@ -1491,14 +1491,6 @@ public class ArscData implements ArscDataPort {
         }
     }
 
-    public static class TextApplyResult {
-        public int updated;
-        public int created;
-        public int skippedComplex;
-        public int invalid;
-        public final List<String> badNames = new ArrayList<>();
-    }
-
     public static String typeInfoText(SpecTypePair spec) {
         StringBuilder text = new StringBuilder("<?xml version='1.0' encoding='utf-8' ?>\n");
         text.append(String.format(Locale.US, "<type id=\"0x%02x\">\n", spec.getId()));
@@ -1851,7 +1843,6 @@ public class ArscData implements ArscDataPort {
         return count;
     }
 
-    public static final ArscDataLoader LOADER = new ArscDataLoaderImpl();
 
     @Override
     public TableBlock table() {
@@ -1879,6 +1870,21 @@ public class ArscData implements ArscDataPort {
     }
 
     public static final class ArscDataLoaderImpl implements ArscDataLoader {
+        @Override
+        public int parseColor(String text) {
+            return ArscData.parseColor(text);
+        }
+
+        @Override
+        public String typeInfoText(SpecTypePair spec) {
+            return ArscData.typeInfoText(spec);
+        }
+
+        @Override
+        public String typeBlockText(TypeBlock tb, int cap) {
+            return ArscData.typeBlockText(tb, cap);
+        }
+
         @Override
         public ArscDataPort load(File arsc, File apk, String entryPath) throws IOException {
             return ArscData.load(arsc, apk, entryPath);

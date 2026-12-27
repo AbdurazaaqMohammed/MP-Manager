@@ -152,4 +152,6 @@ public interface ReGateway {
         /** Delivers the ready signing session. */
         void onAuthenticated(SigningSession session);
     }
+    /** Loader port for ARSC data sessions. */
+    io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader();
 }

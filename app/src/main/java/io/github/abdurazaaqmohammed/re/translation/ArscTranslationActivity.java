@@ -42,7 +42,6 @@ import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConfigResult;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
@@ -74,13 +73,12 @@ public class ArscTranslationActivity extends BaseActivity {
     private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
     static {
-        ArscDataLoader.register(ArscData.LOADER);
     }
 
     /** Returns the live in-memory {@link ArscDataPort} session for {@code TranslationModeActivity}. */
     @Nullable
-    public static ArscData getSessionData(long sessionId) {
-        return sessionId != 0L ? (ArscData) ACTIVE_SESSIONS.get(sessionId) : null;
+    public static io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort getSessionData(long sessionId) {
+        return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
     }
 
     /** Marks a parent ARSC session dirty when {@code TranslationModeActivity} applied changes in memory. */

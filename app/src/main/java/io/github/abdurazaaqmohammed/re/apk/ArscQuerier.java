@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 
 import android.content.SharedPreferences;
@@ -310,8 +310,8 @@ public final class ArscQuerier {
     }
 
     static String runQuery(ArscEditorPlusActivity activity, String input) {
-        ArscData data = activity.data;
-        if (data == null || data.table == null) return activity.getString(R.string.querier_no_file);
+        ArscDataPort data = activity.data;
+        if (data == null || data.table() == null) return activity.getString(R.string.querier_no_file);
         ArscQuery q = ServiceLocator.get().arscQueryParser().parse(input);
         switch (q.mode) {
             case EMPTY:
@@ -338,21 +338,21 @@ public final class ArscQuerier {
         }
     }
 
-    private static String queryReference(ArscEditorPlusActivity activity, ArscData data, ArscQuery q) {
+    private static String queryReference(ArscEditorPlusActivity activity, ArscDataPort data, ArscQuery q) {
         if (q.mode == ArscQuery.Mode.REFERENCE_ID) {
             try {
-                ResourceEntry found = data.table.getResource(q.id);
+                ResourceEntry found = data.table().getResource(q.id);
                 if (found != null) return resourceInfo(data, found);
                 return activity.getString(R.string.querier_no_res_id, q.hex.toUpperCase(Locale.US));
             } catch (Exception e) {
                 return activity.getString(R.string.querier_bad_id, q.ref);
             }
         }
-        for (PackageBlock pkg : data.table.listPackages()) {
+        for (PackageBlock pkg : data.table().listPackages()) {
             try {
-                int id = data.table.resolveResourceId(pkg.getName(), q.type, q.name);
+                int id = data.table().resolveResourceId(pkg.getName(), q.type, q.name);
                 if (id != 0) {
-                    ResourceEntry found = data.table.getResource(id);
+                    ResourceEntry found = data.table().getResource(id);
                     if (found != null) return resourceInfo(data, found);
                 }
             } catch (Exception ignored) {
@@ -361,7 +361,7 @@ public final class ArscQuerier {
         return activity.getString(R.string.querier_not_found, q.ref);
     }
 
-    static String resourceInfo(ArscData data, ResourceEntry re) {
+    static String resourceInfo(ArscDataPort data, ResourceEntry re) {
         return String.format(Locale.US, "0x%08X", re.getResourceId()) + '\n' +
                 re.getPackageName() + '/' + re.getType() + '/' + re.getName() + '\n' +
                 data.entryDisplay(re);
@@ -369,7 +369,7 @@ public final class ArscQuerier {
 
     private static String queryColor(ArscEditorPlusActivity activity, String t) {
         try {
-            int argb = ArscData.parseColor(t);
+            int argb = ServiceLocator.get().arscDataLoader().parseColor(t);
             int a = (argb >> 24) & 0xFF;
             int r = (argb >> 16) & 0xFF;
             int g = (argb >> 8) & 0xFF;
@@ -381,7 +381,7 @@ public final class ArscQuerier {
         }
     }
 
-    private static String queryNumber(ArscEditorPlusActivity activity, ArscData data, ArscQuery q) {
+    private static String queryNumber(ArscEditorPlusActivity activity, ArscDataPort data, ArscQuery q) {
         String format = q.format;
         long value = q.value;
         int intValue = (int) (value & 0xFFFFFFFFL);
@@ -401,7 +401,7 @@ public final class ArscQuerier {
         if (showBin) sb.append("bin: 0b").append(Integer.toBinaryString(intValue)).append('\n');
         if (value >= 0x7F000000L && value <= 0x7FFFFFFFL) {
             try {
-                ResourceEntry found = data.table.getResource(intValue);
+                ResourceEntry found = data.table().getResource(intValue);
                 if (found != null) {
                     sb.append("---\n").append(resourceInfo(data, found));
                 }
