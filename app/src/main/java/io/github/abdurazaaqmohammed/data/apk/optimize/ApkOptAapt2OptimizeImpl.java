@@ -40,7 +40,15 @@ public final class ApkOptAapt2OptimizeImpl implements ApkOptAapt2OptimizePort {
         report(progress, 10, 100);
         File output = null;
         try {
-            output = Aapt2Optimizer.optimize(context, input, aaptOptions);
+            output = Aapt2Optimizer.optimize(context, input, aaptOptions, new Aapt2Optimizer.Bridge() {
+                @Override public void checkpoint() {
+                    ApkOptDataSupport.checkpoint(null, control);
+                }
+
+                @Override public void setProgress(int done, int total) {
+                    report(progress, done, total);
+                }
+            });
             ApkOptDataSupport.checkpoint(null, control);
             report(progress, 75, 100);
             if (sign) {
