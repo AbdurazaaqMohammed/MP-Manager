@@ -1,7 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuItem;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
@@ -18,13 +21,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -48,12 +49,9 @@ public final class ApkMoreMenuCustomizer {
 
     public static void show(Activity context, Runnable onDismiss) {
         DialogUtil dialogUtil = new DialogUtil(context);
-        List<String> order = new ArrayList<>(ApkMoreMenuOrder.load(context));
-        List<ApkMoreMenuOrder.MenuItem> items = new ArrayList<>();
-        for (String id : order) {
-            items.add(new ApkMoreMenuOrder.MenuItem(id, ApkMoreMenuOrder.labelFor(context, id)));
-        }
-        Set<String> hidden = new HashSet<>(ApkMoreMenuOrder.getHiddenIds(context));
+        ApkMoreMenuStore menuStore = ServiceLocator.get().apkToolsMoreMenu();
+        List<ApkMoreMenuItem> items = new ArrayList<>(menuStore.loadItems());
+        Set<String> hidden = new HashSet<>(menuStore.getHiddenIds());
 
         RecyclerView list = new RecyclerView(context);
         list.setLayoutManager(new LinearLayoutManager(context));
@@ -99,19 +97,17 @@ public final class ApkMoreMenuCustomizer {
         helper.attachToRecyclerView(list);
         adapter.setTouchHelper(helper);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        var dialog = BaseDialog.pinnedButtonBarBuilder(context)
                 .setTitle(context.getString(R.string.customize_apk_more))
                 .setMessage(context.getString(R.string.customize_apk_more_hint))
                 .setView(list)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.reset, (d, w) -> {
-                    ApkMoreMenuOrder.save(context, new ArrayList<>(Arrays.asList(ApkMoreMenuOrder.DEFAULT_ORDER)));
-                    ApkMoreMenuOrder.setHiddenIds(context, new HashSet<>());
+                    menuStore.resetToDefault();
                     hidden.clear();
+                    hidden.addAll(menuStore.getHiddenIds());
                     items.clear();
-                    for (String id : ApkMoreMenuOrder.load(context)) {
-                        items.add(new ApkMoreMenuOrder.MenuItem(id, ApkMoreMenuOrder.labelFor(context, id)));
-                    }
+                    items.addAll(menuStore.loadItems());
                     adapter.notifyDataSetChanged();
                     feedback(context, R.string.menu_order_reset);
                 })
@@ -119,9 +115,9 @@ public final class ApkMoreMenuCustomizer {
         dialog.setOnDismissListener(d -> {
             adapter.setMarqueeActive(false);
             List<String> ids = new ArrayList<>();
-            for (ApkMoreMenuOrder.MenuItem item : items) ids.add(item.id());
-            ApkMoreMenuOrder.save(context, ids);
-            ApkMoreMenuOrder.setHiddenIds(context, hidden);
+            for (ApkMoreMenuItem item : items) ids.add(item.id());
+            menuStore.saveOrder(ids);
+            menuStore.setHiddenIds(hidden);
             if (onDismiss != null) onDismiss.run();
         });
         dialog.show();
@@ -136,13 +132,13 @@ public final class ApkMoreMenuCustomizer {
 
     private static class OrderAdapter extends RecyclerView.Adapter<OrderAdapter.Holder> {
         private final Activity context;
-        private final List<ApkMoreMenuOrder.MenuItem> items;
+        private final List<ApkMoreMenuItem> items;
         private final Set<String> hidden;
         private ItemTouchHelper touchHelper;
         private boolean marqueeActive = true;
         private final Set<Holder> attachedHolders = new HashSet<>();
 
-        OrderAdapter(Activity context, List<ApkMoreMenuOrder.MenuItem> items, Set<String> hidden) {
+        OrderAdapter(Activity context, List<ApkMoreMenuItem> items, Set<String> hidden) {
             this.context = context;
             this.items = items;
             this.hidden = hidden;
@@ -169,11 +165,11 @@ public final class ApkMoreMenuCustomizer {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            ApkMoreMenuOrder.MenuItem item = items.get(position);
+            ApkMoreMenuItem item = items.get(position);
             MarqueeTextHelper.setTextPreservingMarquee(holder.text, item.label(), marqueeActive);
             boolean isHidden = hidden.contains(item.id());
 
-            int iconRes = ApkMoreMenuOrder.iconFor(item.id());
+            int iconRes = item.iconRes();
             holder.icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : iconRes);
             holder.icon.setAlpha(isHidden ? 0.45f : 1f);
             holder.text.setAlpha(isHidden ? 0.45f : 1f);
@@ -188,10 +184,10 @@ public final class ApkMoreMenuCustomizer {
             holder.itemView.setOnClickListener(v -> {
                 int pos = holder.getBindingAdapterPosition();
                 if (pos < 0) return;
-                ApkMoreMenuOrder.MenuItem cur = items.get(pos);
+                ApkMoreMenuItem cur = items.get(pos);
                 if (hidden.contains(cur.id())) hidden.remove(cur.id());
                 else hidden.add(cur.id());
-                ApkMoreMenuOrder.setHiddenIds(context, hidden);
+                ServiceLocator.get().apkToolsMoreMenu().setHiddenIds(hidden);
                 notifyItemChanged(pos);
             });
         }
