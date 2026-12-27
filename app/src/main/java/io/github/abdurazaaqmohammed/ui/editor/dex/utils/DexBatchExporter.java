@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 public final class DexBatchExporter {
@@ -40,16 +41,16 @@ public final class DexBatchExporter {
     private DexBatchExporter() {
     }
 
-    public static List<String> resolveTypes(ClassTree tree, List<TreeNode> nodes) {
+    public static List<String> resolveTypes(DexTreePort tree, List<TreeNode> nodes) {
         Set<String> types = new LinkedHashSet<>();
-        if (tree == null || tree.classMap == null || nodes == null) return new ArrayList<>(types);
+        if (tree == null || tree.getClassMap() == null || nodes == null) return new ArrayList<>(types);
         for (TreeNode node : nodes) {
             if (node == null) continue;
             String full = node.getFullName();
             if (full == null) continue;
             if (node.isDirectory()) {
                 String prefix = full.endsWith("/") ? full : full + "/";
-                for (String key : tree.classMap.keySet()) {
+                for (String key : tree.getClassMap().keySet()) {
                     if (key != null && key.startsWith(prefix)) types.add(key);
                 }
             } else {
@@ -59,11 +60,11 @@ public final class DexBatchExporter {
         return new ArrayList<>(types);
     }
 
-    public static Map<String, ClassDef> resolveDefs(ClassTree tree, List<String> types, int dexVersion) throws Exception {
+    public static Map<String, ClassDef> resolveDefs(DexTreePort tree, List<String> types, int dexVersion) throws Exception {
         return resolveDefs(tree, types, dexVersion, null, null);
     }
 
-    public static Map<String, ClassDef> resolveDefs(ClassTree tree, List<String> types, int dexVersion,
+    public static Map<String, ClassDef> resolveDefs(DexTreePort tree, List<String> types, int dexVersion,
                                                     TransferControl control, ProgressCallback progress) throws Exception {
         Map<String, ClassDef> out = new LinkedHashMap<>();
         Map<String, String> pending = tree.getPendingSmaliMap();
@@ -80,7 +81,7 @@ public final class DexBatchExporter {
                     throw new Exception(type + ": " + e.getMessage(), e);
                 }
             } else {
-                def = tree.classMap.get(type);
+                def = tree.getClassMap().get(type);
                 if (def == null) throw new Exception("Class not found: " + type);
             }
             out.put(type, def);
@@ -90,11 +91,11 @@ public final class DexBatchExporter {
         return out;
     }
 
-    public static int exportSmali(ClassTree tree, Map<String, ClassDef> defs, File destDir) throws Exception {
+    public static int exportSmali(DexTreePort tree, Map<String, ClassDef> defs, File destDir) throws Exception {
         return exportSmali(tree, defs, destDir, null, null);
     }
 
-    public static int exportSmali(ClassTree tree, Map<String, ClassDef> defs, File destDir,
+    public static int exportSmali(DexTreePort tree, Map<String, ClassDef> defs, File destDir,
                                   TransferControl control, ProgressCallback progress) throws Exception {
         Map<String, String> pending = tree.getPendingSmaliMap();
         int total = defs.size();

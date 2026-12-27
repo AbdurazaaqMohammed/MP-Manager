@@ -159,12 +159,14 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.GraphFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SearchFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
+import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
+import io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodBody;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager;
@@ -215,7 +217,7 @@ public class DexEditorActivity extends BaseActivity {
         return session.obtainEditorSession(documentKey, initialText);
     }
     private EditorViewState retainedView;
-    public volatile ClassTree classTree;
+    public volatile DexTreePort classTree;
     public boolean isChanged;
     public boolean isSaved;
     public final List<EditorTab> tabs = new ArrayList<>();
@@ -242,7 +244,7 @@ public class DexEditorActivity extends BaseActivity {
     private final List<SearchOrigin> searchOrigins = new ArrayList<>();
     private boolean preserveSearchOrigins;
     private boolean suppressTabHistoryPush;
-    private final ClassTree.CompilationOptions sessionOptions = new ClassTree.CompilationOptions();
+    private final CompilationOptions sessionOptions = new CompilationOptions();
     private final List<TreeNode> treeRoots = new ArrayList<>();
     private final List<TreeNode> modifiedNodes = new ArrayList<>();
     // --- Member Fields ---
@@ -402,7 +404,7 @@ public class DexEditorActivity extends BaseActivity {
         boolean discard = shouldDiscardStateOnDestroy();
         if (session != null) session.setFinishedCleanly(discard);
         if (!discard) retainViewState();
-        if (discard && classTree != null) classTree.saveStateListener = (changed, saved) -> {};
+        if (discard && classTree != null) classTree.setSaveStateListener((changed, saved) -> {});
         super.onDestroy();
         UnifiedEditorFragment.clearCache();
     }
@@ -554,7 +556,7 @@ public class DexEditorActivity extends BaseActivity {
     private boolean optionsEffectCacheValue;
 
     private String optionsEffectKey() {
-        ClassTree.CompilationOptions options = classTree != null
+        CompilationOptions options = classTree != null
                 ? classTree.getCompilationOptions() : sessionOptions;
         return options.dexVersion + "|" + options.removeAllDebug + "|" + options.removeDebugSource
                 + "|" + options.removeDebugLine + "|" + options.removeDebugParam
@@ -582,9 +584,9 @@ public class DexEditorActivity extends BaseActivity {
                 .setHideable(false)
                 .show();
 
-        final ClassTree.CompilationOptions options = classTree != null
+        final CompilationOptions options = classTree != null
                 ? classTree.getCompilationOptions() : sessionOptions;
-        final ClassTree tree = classTree;
+        final DexTreePort tree = classTree;
         Future<?> task = AppExecutors.io().submit(() -> {
             // Fail safe: any scan trouble falls back to prompting.
             boolean effective = true;
@@ -1379,7 +1381,7 @@ public class DexEditorActivity extends BaseActivity {
 
     private String readClassSmaliFromTree(String className) throws Exception {
         if (classTree == null || className == null) return null;
-        ClassDef def = classTree.classMap != null ? classTree.classMap.get(className) : null;
+        ClassDef def = classTree.getClassMap() != null ? classTree.getClassMap().get(className) : null;
         if (def != null) {
             return classTree.getSmaliByType(def);
         }
@@ -1392,7 +1394,7 @@ public class DexEditorActivity extends BaseActivity {
         try {
             if (classTree != null) ver = classTree.getOpenedDexVersion();
         } catch (Exception ignored) {}
-        ClassDef def = classTree != null && classTree.classMap != null ? classTree.classMap.get(className) : null;
+        ClassDef def = classTree != null && classTree.getClassMap() != null ? classTree.getClassMap().get(className) : null;
         if (def != null) {
             return Smali2Java.translate(def, ver);
         }
@@ -2185,7 +2187,7 @@ public class DexEditorActivity extends BaseActivity {
                 // compares fields, so handing back the reference it already holds would
                 // make every change here look like a no-op and the save would skip
                 // recompiling with the new options.
-                classTree.setCompilationOptions(ClassTree.copyOf(sessionOptions));
+                classTree.setCompilationOptions(classTree.copyOptions(sessionOptions));
                 classTree.setAutoSaveEnabled(autoSave);
             }
 
@@ -2229,7 +2231,7 @@ public class DexEditorActivity extends BaseActivity {
             sessionOptions.removeDebugPrologue = dexPref.getBoolean("compile_remove_debug_prologue", sessionOptions.removeDebugPrologue);
             sessionOptions.removeDebugLocal = dexPref.getBoolean("compile_remove_debug_local", sessionOptions.removeDebugLocal);
         }
-        classTree.setCompilationOptions(ClassTree.copyOf(sessionOptions));
+        classTree.setCompilationOptions(classTree.copyOptions(sessionOptions));
         classTree.setAutoSaveEnabled(dexPref.getBoolean("compile_autosave_background", false));
     }
 
@@ -2279,7 +2281,7 @@ public class DexEditorActivity extends BaseActivity {
             String targetClass = SmaliHelper.smali2OnlySlash(text);
             if (targetClass.equals(currentClassName)) {
                 MpFeedback.show(this, " You are already in this class", null);
-            } else if (classTree.classMap.get(targetClass) != null) {
+            } else if (classTree.getClassMap().get(targetClass) != null) {
                 openClass(targetClass);
             } else {
                 showClassNotfound(targetClass);
@@ -2293,7 +2295,7 @@ public class DexEditorActivity extends BaseActivity {
                 if (fragment != null) {
                     fragment.extractMethodFieldInfo(methodName);
                 }
-            } else if (classTree.classMap.get(className) != null) {
+            } else if (classTree.getClassMap().get(className) != null) {
                 openClassWithMethod(className, methodName);
             } else {
                 showClassNotfound(className);
@@ -2335,7 +2337,7 @@ public class DexEditorActivity extends BaseActivity {
     private boolean isCompilationOptionsActive() {
         // Read what a save will actually use - the classTree's options - not the
         // session holder, which resets when "Remember" is off.
-        ClassTree.CompilationOptions options = classTree != null
+        CompilationOptions options = classTree != null
                 ? classTree.getCompilationOptions() : sessionOptions;
         return options.removeAllDebug || options.removeDebugSource ||
                 options.removeDebugLine || options.removeDebugParam ||
@@ -2727,7 +2729,7 @@ public class DexEditorActivity extends BaseActivity {
         tabNavigationHistory.clear();
         searchOrigins.clear();
         currentTabIndex = -1;
-        if (classTree != null) classTree.saveStateListener = (changed, saved) -> {};
+        if (classTree != null) classTree.setSaveStateListener((changed, saved) -> {});
         classTree = null;
 
         // Clear navigation statics to prevent state leakage
@@ -3248,7 +3250,7 @@ public class DexEditorActivity extends BaseActivity {
                             }
 
                             @Override
-                            public void onNodeDeleted(TreeNode node) { /* Modified nodes are from ClassTree */ }
+                            public void onNodeDeleted(TreeNode node) { /* Modified nodes are from the tree */ }
 
                             @Override
                             public void onSelectionChanged(int count) {
@@ -3800,8 +3802,8 @@ public class DexEditorActivity extends BaseActivity {
 
             Future<?> future = AppExecutors.io().submit(() -> {
                 List<ClassDef> classes;
-                synchronized (activity.classTree.classMap) {
-                    classes = new ArrayList<>(activity.classTree.classMap.values());
+                synchronized (activity.classTree.getClassMap()) {
+                    classes = new ArrayList<>(activity.classTree.getClassMap().values());
                 }
                 int total = classes.size();
                 int processed = 0, replacedCount = 0, affectedClasses = 0;
@@ -3953,14 +3955,14 @@ public class DexEditorActivity extends BaseActivity {
                 if (coreLoadCancelled || Thread.currentThread().isInterrupted()
                         || isDestroyed() || session.isClosed()) return;
                 boolean firstLoad = session.tree() == null;
-                ClassTree loaded = session.load();
+                DexTreePort loaded = session.load();
                 if (coreLoadCancelled || Thread.currentThread().isInterrupted()
                         || isDestroyed() || session.isClosed()) return;
                 classTree = loaded;
-                classTree.saveStateListener = (changed, saved) -> { isChanged = changed; isSaved = saved; };
+                classTree.setSaveStateListener((changed, saved) -> { isChanged = changed; isSaved = saved; });
                 if (firstLoad) applyPersistedCompilationOptions();
                 else {
-                    ClassTree.CompilationOptions options = classTree.getCompilationOptions();
+                    CompilationOptions options = classTree.getCompilationOptions();
                     sessionOptions.dexVersion = options.dexVersion;
                     sessionOptions.removeAllDebug = options.removeAllDebug;
                     sessionOptions.removeDebugSource = options.removeDebugSource;
@@ -4430,7 +4432,7 @@ public class DexEditorActivity extends BaseActivity {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 if (pm != null) pm.control().checkpoint();
-                ClassTree.RemovalSnapshot snapshot = classTree.removeClassesWithSnapshot(namesToDelete);
+                RemovalSnapshot snapshot = classTree.removeClassesWithSnapshot(namesToDelete);
                 final List<TreeNode> roots = classTree.buildFullTree();
                 final List<TreeNode> modified = classTree.buildEditedFullTree();
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
@@ -4489,7 +4491,7 @@ public class DexEditorActivity extends BaseActivity {
         return snapshots;
     }
 
-    private void showDeleteUndoSnackbar(ClassTree.RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
+    private void showDeleteUndoSnackbar(RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
         View anchor = viewPager != null ? viewPager : getWindow().getDecorView();
         // Feedback needs an action button: quick undo after class or package deletion.
         Snackbar.make(anchor, getString(R.string.deleted_count, snapshot.size()), Snackbar.LENGTH_LONG)
@@ -4497,7 +4499,7 @@ public class DexEditorActivity extends BaseActivity {
                 .show();
     }
 
-    private void undoClassDeletion(ClassTree.RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
+    private void undoClassDeletion(RemovalSnapshot snapshot, List<EditorTab> closedTabs) {
         if (classTree == null) return;
         AppExecutors.io().execute(() -> {
             int restored = classTree.restoreRemovedClasses(snapshot);
@@ -4694,7 +4696,7 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Shows MT-Manager-style rename dialog for a single class or package node. */
     public void showRenameDialog(TreeNode node) {
-        if (node == null || classTree == null || classTree.classMap == null) return;
+        if (node == null || classTree == null || classTree.getClassMap() == null) return;
         final String oldSlash = node.getFullName();
         final boolean isPackage = node.isDirectory();
         final float density = getResources().getDisplayMetrics().density;

@@ -27,7 +27,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.domain.editor.hex.HexFileStore;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
@@ -44,7 +44,7 @@ public final class ServiceLocator {
     private volatile DexWorkspaceRepository dexWorkspaceRepository;
     private volatile SearchHistoryStore searchHistoryStore;
     private volatile DexImageRepository dexImageRepository;
-    private volatile ClassTree dexImageCompilerOwner;
+    private volatile DexTreePort dexImageCompilerOwner;
     private volatile File dexImageOutputRoot;
     private volatile File textSessionDir;
     private volatile String textSessionSourceKey;
@@ -153,7 +153,7 @@ public final class ServiceLocator {
      * an output root. A changed ClassTree rebinding swaps the compiler;
      * a changed root swaps the layout. No cache beyond the last binding.
      */
-    public DexImageRepository dexImageRepository(ClassTree compilerOwner, File outputRoot) {
+    public DexImageRepository dexImageRepository(DexTreePort compilerOwner, File outputRoot) {
         DexImageRepository repository = dexImageRepository;
         if (repository == null || dexImageCompilerOwner != compilerOwner
                 || !Objects.equals(dexImageOutputRoot, outputRoot)) {
@@ -243,7 +243,7 @@ public final class ServiceLocator {
     }
 
     /** Compiler seam backed by the ClassTree compileDexImage generation check. */
-    private static DexImageCompiler compilerFor(final ClassTree tree) {
+    private static DexImageCompiler compilerFor(final DexTreePort tree) {
         return snapshot -> tree.compileDexImage(snapshot.dexFileName(), snapshot.generationSnapshot());
     }
 

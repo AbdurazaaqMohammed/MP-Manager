@@ -114,10 +114,13 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
+import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
+import io.github.abdurazaaqmohammed.domain.editor.dex.RemovedClassState;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 
-public class ClassTree {
+public class ClassTree extends DexTreePort {
     public BiConsumer<Boolean, Boolean> saveStateListener = (changed, saved) -> {};
 	
 	/*
@@ -141,15 +144,12 @@ public class ClassTree {
     private final Map<String, HashSet<String>> editedClassMap = new ConcurrentHashMap<>();
     private final Map<String, String> pendingSmaliMap = new ConcurrentHashMap<>();
     public Tree tree;
-    public HashMap<String, ClassDef> classMap;
-    public List<DexBackedDexFile> dexFiles;
     public DexBackedDexFile dexFile;
     public String Path;
     public ClassDef curClassDef;
     public int dep;
     public Stack<String> path;
     public String curFile;
-    public final List<ClassDef> classDefList = new ArrayList<>();
     public final List<String> paths;
     public int dexVersion;
     final Map<String, List<String>> dexClassMap = new LinkedHashMap<>();
@@ -292,14 +292,14 @@ public class ClassTree {
         return budgetBytes / 2; // one char of smali text costs 2 bytes on ART
     }
 
-    public static class CompilationOptions {
-        public String dexVersion = "Keep the same";
-        public boolean removeAllDebug = false;
-        public boolean removeDebugSource = false;
-        public boolean removeDebugLine = false;
-        public boolean removeDebugParam = false;
-        public boolean removeDebugPrologue = false;
-        public boolean removeDebugLocal = false;
+    @Override
+    public void setSaveStateListener(BiConsumer<Boolean, Boolean> listener) {
+        this.saveStateListener = listener != null ? listener : (changed, saved) -> {};
+    }
+
+    @Override
+    public Map<String, ClassDef> getClassMap() {
+        return classMap;
     }
 
     private volatile CompilationOptions compilationOptions = new CompilationOptions();
@@ -647,31 +647,15 @@ public class ClassTree {
         removeClassesWithSnapshot(classNames);
     }
 
-    public static final class RemovedClassState {
-        final String className;
-        final ClassDef def;
-        final String pendingSmali;
-
-        RemovedClassState(String className, ClassDef def, String pendingSmali) {
-            this.className = className;
-            this.def = def;
-            this.pendingSmali = pendingSmali;
-        }
-    }
-
-    public static final class RemovalSnapshot {
-        private final List<RemovedClassState> entries;
-
+    /** Compatibility subtype retaining the legacy nested class name for reflective callers. */
+    public static final class RemovalSnapshot extends io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot {
         RemovalSnapshot(List<RemovedClassState> entries) {
-            this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
-        }
-
-        public int size() {
-            return entries.size();
+            super(entries);
         }
     }
 
     /** Removes matching classes and records enough in-memory state to undo the removal. */
+    @Override
     public RemovalSnapshot removeClassesWithSnapshot(List<String> classNames) {
         if (classNames == null || classNames.isEmpty()) {
             return new RemovalSnapshot(Collections.emptyList());
@@ -707,10 +691,16 @@ public class ClassTree {
 
     /** Restores classes captured by removeClassesWithSnapshot and re-marks their dex files dirty. */
     public int restoreRemovedClasses(RemovalSnapshot snapshot) {
-        if (snapshot == null || snapshot.entries.isEmpty()) return 0;
+        return restoreRemovedClasses(
+                (io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot) snapshot);
+    }
+
+    @Override
+    public int restoreRemovedClasses(io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot snapshot) {
+        if (snapshot == null || snapshot.entries().isEmpty()) return 0;
         int restored = 0;
         synchronized (editLock) {
-            for (RemovedClassState state : snapshot.entries) {
+            for (RemovedClassState state : snapshot.entries()) {
                 String cls = state.className;
                 if (classMap.containsKey(cls) || pendingSmaliMap.containsKey(cls)) continue;
                 if (state.def != null) {
@@ -1230,7 +1220,7 @@ public class ClassTree {
     }
 
     @SuppressLint("SdCardPath")
-    public void saveAllDexFiles(DexSaveProgress dexSaveProgress) throws Exception {
+    public void saveAllDexFiles(io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress dexSaveProgress) throws Exception {
         if (dexClassMap == null || dexClassMap.isEmpty()) return;
         // Ask any running background pass to yield after the dex it is currently writing, then
         // take the coordinator so only one pass is ever saving at a time.
@@ -1247,7 +1237,7 @@ public class ClassTree {
     }
 
     /** Progress listener for background passes: no UI, cannot cancel. */
-    private static final DexSaveProgress SILENT_PROGRESS = new DexSaveProgress() {
+    private static final io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress SILENT_PROGRESS = new io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress() {
         @Override public void onProgress(int progress, int total) { }
         @Override public void onMessage(String name) { }
         @Override public void onTitle(String title) { }
@@ -1314,7 +1304,7 @@ public class ClassTree {
         return dir;
     }
 
-    private void saveAllDexFilesLocked(DexSaveProgress dexSaveProgress, boolean background) throws Exception {
+    private void saveAllDexFilesLocked(io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress dexSaveProgress, boolean background) throws Exception {
         final long saveStart = System.nanoTime();
         long compileNanos = 0L;
         long writeFileNanos = 0L;
@@ -1429,7 +1419,7 @@ public class ClassTree {
      * Applies a completed background compilation to the real dex file: backup dance, byte write,
      * rollback on failure - the same commit sequence a foreground compile performs.
      */
-    private void applyAutosavedDex(String fileName, AutosavedDex saved, DexSaveProgress dexSaveProgress) throws Exception {
+    private void applyAutosavedDex(String fileName, AutosavedDex saved, io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress dexSaveProgress) throws Exception {
         dexSaveProgress.onMessage("Applying saved " + fileName + "...");
         byte[] bytes = read(saved.file.getAbsolutePath());
         commitDexBytes(fileName, bytes, bytes.length);
@@ -1516,7 +1506,7 @@ public class ClassTree {
      * or the live class state.
      */
     private DexCompilation compileDexToBytes(String fileName, List<String> classNames,
-                                             DexSaveProgress dexSaveProgress,
+                                             io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress dexSaveProgress,
                                              ExecutorService executor, int numThreads,
                                              Opcodes opcodes, int finalTargetDexVersion,
                                              boolean forceCompileAll) throws Exception {
@@ -1690,7 +1680,7 @@ public class ClassTree {
      * @param genSnapshot the dex's generation when this pass decided to save it
      */
     private void compileAndWriteDex(String fileName, List<String> classNames,
-                                    DexSaveProgress dexSaveProgress, boolean background,
+                                    io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress dexSaveProgress, boolean background,
                                     long genSnapshot, ExecutorService executor, int numThreads,
                                     Opcodes opcodes, int finalTargetDexVersion,
                                     boolean forceCompileAll) throws Exception {
@@ -1778,7 +1768,7 @@ public class ClassTree {
      * assembled state back into the live model and does not write any file.
      */
     public byte[] compileDexImage(String fileName, long generationSnapshot,
-                                  DexSaveProgress progress) throws Exception {
+                                  io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress progress) throws Exception {
         // One save pass (background or image compile) at a time, and a running
         // background pass yields, exactly like the foreground save does.
         foregroundWaiting = true;
@@ -1796,7 +1786,7 @@ public class ClassTree {
 
     /** Image-compile body run under {@code saveCoordinator}. */
     private byte[] compileDexImageLocked(String fileName, long generationSnapshot,
-                                         DexSaveProgress progress) throws Exception {
+                                         io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress progress) throws Exception {
         List<String> classNames = dexClassMap.get(fileName);
         if (classNames == null) {
             throw new IllegalArgumentException("Unknown dex file: " + fileName);
@@ -2107,22 +2097,8 @@ public class ClassTree {
         }
     }
 
-    public interface DexSaveProgress {
-        void onProgress(int progress, int total);
-
-        void onMessage(String name);
-
-        void onTitle(String title);
-
-        /**
-         * Called once, on the saving thread, after every dex file has been written.
-         *
-         * @param totalMs     wall-clock time of the whole save/compile/write run
-         * @param compileMs   time spent assembling and interning classes
-         * @param writeFileMs time spent serializing dexes and writing them to disk
-         */
-        default void onFinished(long totalMs, long compileMs, long writeFileMs) {
-        }
+    /** Compatibility subinterface extending the domain save-progress port. */
+    public interface DexSaveProgress extends io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress {
     }
 
     public class Tree {
