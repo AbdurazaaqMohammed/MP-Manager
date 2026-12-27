@@ -88,7 +88,7 @@ public class PagedUntouchedPagesInstrumentedTest {
         assertTrue("Baseline page 1 is CRLF",
                 containsCrlf(page1Before));
         assertEquals("Starts on page 0 clean", 0, intField(activity, "currentPage"));
-        assertEquals("Starts clean", false, booleanField(activity, "dirty"));
+        assertEquals("Starts clean", false, isDirtyOnMain(activity));
 
         switchTo(1);
         assertArrayEquals("Page 0 untouched byte-for-byte after leaving it",
@@ -100,7 +100,7 @@ public class PagedUntouchedPagesInstrumentedTest {
                 page1Before, Files.readAllBytes(new File(
                         new File(sessionDir, "pages"), "p1").toPath()));
         assertEquals("Still clean after round trip", false,
-                booleanField(activity, "dirty"));
+                isDirtyOnMain(activity));
     }
 
     private void switchTo(int targetPage) throws Exception {
@@ -182,5 +182,11 @@ public class PagedUntouchedPagesInstrumentedTest {
         } catch (Exception e) {
             throw new AssertionError("Cannot read field " + name, e);
         }
+    }
+
+    private boolean isDirtyOnMain(Object target) {
+        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
+        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
+        return v.get();
     }
 }

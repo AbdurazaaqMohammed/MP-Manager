@@ -655,6 +655,11 @@ public class PagedTextEditorActivity extends BaseActivity
     // ---------------------------------------------------------------------
     // lifecycle / navigation
 
+    /** Current page dirty state derived from the page session. */
+    public boolean isPageDirty() {
+        return pageSession != null && pageSession.isDirty();
+    }
+
     @Override
     public void onBackPressed() {
         if (busy || saving) return;

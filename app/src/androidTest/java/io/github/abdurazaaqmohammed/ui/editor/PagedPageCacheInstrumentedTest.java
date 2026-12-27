@@ -120,7 +120,7 @@ public class PagedPageCacheInstrumentedTest {
 
         String prefix = "saved page zero \u20ac\n";
         instrumentation.runOnMainSync(() -> insertPrefix(activity, prefix));
-        assertTrue("Actual editor edit marks page dirty", mainBoolean(activity, "dirty"));
+        assertTrue("Actual editor edit marks page dirty", isDirtyOnMain(activity));
         String savedPage = editorText(activity);
         // Queue a neighbour prefetch of page 0 and Save behind the IO lock.
         // Either acquisition order must leave the session and cache at the
@@ -138,7 +138,7 @@ public class PagedPageCacheInstrumentedTest {
             assertTrue("Prefetch cannot fill the page while IO is delayed", !cache.contains(0));
         }
         pollUntil(() -> !mainBoolean(activity, "saving") && !mainBoolean(activity, "busy")
-                        && !mainBoolean(activity, "dirty"),
+                        && !isDirtyOnMain(activity),
                 30_000, "Save did not complete");
         pollUntil(() -> cache.contains(2), 20_000, "Queued neighbour prefetch did not complete");
 
@@ -166,7 +166,7 @@ public class PagedPageCacheInstrumentedTest {
         assertEquals("Recreation reuses the saved session", sessionDir,
                 mainGet(restored, "sessionDir"));
         assertEquals("Recreated editor retains saved text", savedPage, editorText(restored));
-        assertTrue("Saved page stays clean after recreation", !mainBoolean(restored, "dirty"));
+        assertTrue("Saved page stays clean after recreation", !isDirtyOnMain(restored));
         assertEquals("Recreated session retains saved text", savedPage, readPage(0));
         assertEquals("Recreated cache starts with saved text", savedPage, cacheOf(restored).get(0));
         assertArrayEquals("Recreation leaves saved source bytes intact", expected,
@@ -327,5 +327,11 @@ public class PagedPageCacheInstrumentedTest {
         } catch (Exception e) {
             throw new AssertionError("Cannot read field " + name, e);
         }
+    }
+
+    private boolean isDirtyOnMain(Object target) {
+        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
+        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
+        return v.get();
     }
 }
