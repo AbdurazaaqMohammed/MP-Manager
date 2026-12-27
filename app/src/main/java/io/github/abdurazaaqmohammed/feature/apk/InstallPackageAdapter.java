@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
-import android.content.pm.PackageInfo;
+import android.graphics.Bitmap;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.text.TextUtils;
@@ -28,6 +29,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -242,7 +244,8 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             if (!key.equals(iconView.getTag())) return;
             Drawable icon = null;
             try {
-                icon = ApkIconHelper.getApkIcon(context, pkg.path);
+                Bitmap bm = ServiceLocator.get().apkExtractOperations().loadArchiveIcon(pkg.path);
+                if (bm != null) icon = new BitmapDrawable(context.getResources(), bm);
             } catch (Exception ignored) {
             }
             final Drawable result = icon;
@@ -268,11 +271,7 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             if (!key.equals(pathView.getTag())) return;
             String label = null;
             try {
-                PackageInfo pi = ApkInfoUtil.getPackageInfo(context, pkg.file);
-                if (pi != null && pi.applicationInfo != null) {
-                    CharSequence l = pi.applicationInfo.loadLabel(context.getPackageManager());
-                    if (!TextUtils.isEmpty(l)) label = l.toString();
-                }
+                label = ServiceLocator.get().apkExtractPackageInstallQuery().getArchiveLabel(pkg.file);
             } catch (Exception ignored) {
             }
             final String result = label;

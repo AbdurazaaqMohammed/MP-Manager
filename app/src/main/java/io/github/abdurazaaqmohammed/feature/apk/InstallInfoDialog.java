@@ -1,12 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -48,7 +49,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  * Pre-install comparison sheet.
  *
  * <p>Shown depending on the "Show installation info" setting
- * ({@link InstallerConfig#getInstallInfoMode}): always, only when the candidate
+ * ({@link ApkInstallAnalysisPort#getInstallInfoMode}): always, only when the candidate
  * is signed by a different key than the installed copy, or never.
  *
  * <p>When the signatures differ the install itself will be refused by the
@@ -65,16 +66,24 @@ public final class InstallInfoDialog {
     private InstallInfoDialog() {
     }
 
+    private static PackageInstallQueryPort installQuery() {
+        return ServiceLocator.get().apkExtractPackageInstallQuery();
+    }
+
+    private static ApkInstallAnalysisPort installAnalysis() {
+        return ServiceLocator.get().apkExtractInstallAnalysis();
+    }
+
     /** True when the sheet should be shown for this candidate. */
     public static boolean shouldShow(Context context, ApkInstallAnalysis analysis) {
         if (analysis == null) return false;
-        switch (InstallerConfig.getInstallInfoMode(context)) {
-            case InstallerConfig.INFO_MODE_ALWAYS:
+        switch (installAnalysis().getInstallInfoMode()) {
+            case ApkInstallAnalysisPort.INFO_MODE_ALWAYS:
                 return true;
-            case InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS:
+            case ApkInstallAnalysisPort.INFO_MODE_WHEN_SIGNATURE_DIFFERS:
                 return analysis.isDifferentSigner() || isHighRiskScan(analysis)
                         || (analysis.installed && analysis.isDowngrade());
-            case InstallerConfig.INFO_MODE_NEVER:
+            case ApkInstallAnalysisPort.INFO_MODE_NEVER:
             default:
                 return false;
         }
@@ -104,7 +113,7 @@ public final class InstallInfoDialog {
                 && !analysis.isDifferentSigner()
                 && !isPrivilegedDowngradeReady(activity);
         if (downgradeBlocked
-                || (analysis.isDifferentSigner() && analysis.installed && !AppReinstaller.canSaveData(activity))) {
+                || (analysis.isDifferentSigner() && analysis.installed && !installQuery().canSaveAppData())) {
             // Direct install is guaranteed to be refused by the system here
             // (signature conflict, or a version downgrade requested through
             // the plain installer instead of a privileged one), so only the
@@ -123,7 +132,7 @@ public final class InstallInfoDialog {
             dialog.dismiss();
         });
         if (needsUninstallFirst(analysis)) {
-            boolean canSave = AppReinstaller.canSaveData(activity);
+            boolean canSave = installQuery().canSaveAppData();
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 boolean keepData = canSave && saveData != null && saveData.isChecked();
                 applyDontShowAgain(activity, dontShow);
@@ -134,7 +143,7 @@ public final class InstallInfoDialog {
                                 .setTitle(R.string.install_enable_root_mode_title)
                                 .setMessage(R.string.install_enable_root_mode_msg)
                                 .setPositiveButton(android.R.string.ok, (d, which) -> {
-                                    PrivilegeManager.Root.setWorkingMode(activity, WorkingModePrefs.WorkingMode.ROOT);
+                                    PrivilegeManager.Root.setWorkingMode(activity, io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs.WorkingMode.ROOT);
                                     uninstallThenInstall(activity, analysis, true, onInstall);
                                 })
                                 .setNegativeButton(android.R.string.cancel, (d, which) -> {
@@ -158,9 +167,7 @@ public final class InstallInfoDialog {
      */
     private static boolean isPrivilegedDowngradeReady(Context context) {
         try {
-            return (PrivilegeManager.Root.isRootAvailableCached(context)
-                    && PrivilegeManager.Root.isSilentInstallEnabled(context))
-                    || PrivilegeManager.Installer.isShizukuSilentReady(context);
+            return installAnalysis().isPrivilegedDowngradeReady();
         } catch (Throwable ignored) {
             return false;
         }
@@ -229,8 +236,8 @@ public final class InstallInfoDialog {
         boolean showScanCard = scan != null
                 && (scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH
                 || (scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.MEDIUM
-                && InstallerConfig.INFO_MODE_ALWAYS.equals(
-                        InstallerConfig.getInstallInfoMode(activity))));
+                && ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(
+                        installAnalysis().getInstallInfoMode())));
         if (showScanCard) {
             // The different-signer warning card above already explains that
             // reason, so the scan card omits the duplicate line for it.
@@ -249,7 +256,7 @@ public final class InstallInfoDialog {
         optionsRow.setGravity(Gravity.CENTER_VERTICAL);
         optionsRow.setLayoutParams(matchWrap());
 
-        boolean canSave = needsUninstallFirst(analysis) && AppReinstaller.canSaveData(activity);
+        boolean canSave = needsUninstallFirst(analysis) && installQuery().canSaveAppData();
         if (canSave) {
             MaterialCheckBox saveData = MpFields.checkBox(activity,
                     activity.getString(R.string.install_save_data), true, null);
@@ -305,8 +312,8 @@ public final class InstallInfoDialog {
         row.addView(status);
 
         int sigStatus = analysis.candidateSignatureStatus;
-        if (sigStatus == ApkSignatureInfo.STATUS_VERIFIED || sigStatus == ApkSignatureInfo.STATUS_INVALID) {
-            boolean isVer = sigStatus == ApkSignatureInfo.STATUS_VERIFIED;
+        if (sigStatus == ApkInstallComparison.SIG_STATUS_VERIFIED || sigStatus == ApkInstallComparison.SIG_STATUS_INVALID) {
+            boolean isVer = sigStatus == ApkInstallComparison.SIG_STATUS_VERIFIED;
             TextView verText = new TextView(activity);
             verText.setText(" (" + activity.getString(isVer ? R.string.sig_status_verified : R.string.sig_status_failed) + ")");
             verText.setTextSize(13f);
@@ -561,7 +568,7 @@ public final class InstallInfoDialog {
         corePatch.setOnClickListener(v -> openCorePatch(findActivity(activity)));
         content.addView(corePatch, matchWrap());
 
-        boolean canSave = analysis.installed && AppReinstaller.canSaveData(activity);
+        boolean canSave = analysis.installed && installQuery().canSaveAppData();
         TextView uninstallNote = new TextView(activity);
         uninstallNote.setText(canSave
                 ? activity.getString(R.string.install_uninstall_note_root)
@@ -613,7 +620,7 @@ public final class InstallInfoDialog {
 
     private static void applyDontShowAgain(Context context, MaterialCheckBox dontShow) {
         if (dontShow != null && dontShow.isChecked()) {
-            InstallerConfig.setInstallInfoMode(context, InstallerConfig.INFO_MODE_NEVER);
+            installAnalysis().setInstallInfoMode(ApkInstallAnalysisPort.INFO_MODE_NEVER);
         }
     }
 
@@ -646,12 +653,12 @@ public final class InstallInfoDialog {
             String backup = null;
             String dataOwner = null;
             if (keepData) {
-                dataOwner = AppReinstaller.readDataOwner(activity, pkg);
+                dataOwner = installQuery().readAppDataOwner(pkg);
                 try {
-                    backup = AppReinstaller.backupDataOrThrow(activity, pkg);
+                    backup = installQuery().backupAppData(pkg);
                 } catch (Exception e) {
                     // Check if root was available or if failure was due to technical error
-                    boolean rootAvail = AppReinstaller.canSaveData(activity);
+                    boolean rootAvail = installQuery().canSaveAppData();
                     final String msg;
                     if (!rootAvail) {
                         msg = activity.getString(R.string.install_save_data_failed);
@@ -677,13 +684,13 @@ public final class InstallInfoDialog {
                         Thread.currentThread().interrupt();
                     }
                     try {
-                        AppReinstaller.restoreDataOrThrow(activity, pkg, archive, owner);
+                        installQuery().restoreAppData(pkg, archive, owner);
                     } catch (Exception e) {
                         String reason = Exceptions.briefMessage(e);
                         String restoreMsg = activity.getString(R.string.install_restore_failed, reason);
                         AppExecutors.runOnUiIfAlive(activity, () -> new ErrorUtil(activity).showError(new Exception(restoreMsg, e)));
                     } finally {
-                        AppReinstaller.deleteBackup(activity, archive);
+                        installQuery().deleteAppDataBackup(archive);
                     }
                 });
             }));
