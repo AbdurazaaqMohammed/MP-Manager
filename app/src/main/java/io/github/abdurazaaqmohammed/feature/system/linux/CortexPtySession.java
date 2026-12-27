@@ -85,7 +85,6 @@ public final class CortexPtySession {
         this.heightPx = heightPx;
         this.listener = listener;
         AppExecutors.startDaemon("cortex-pty", this::readLoop);
-        reader.start();
     }
 
     /**
