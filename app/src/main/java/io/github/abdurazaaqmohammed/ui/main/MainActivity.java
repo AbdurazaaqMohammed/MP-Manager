@@ -2631,6 +2631,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void exitShareSession() {
+        if (ArchiveStagingStore.hasAnyDirtySession()) {
+            guardAppExit(this::exitShareSession);
+            return;
+        }
         backExitsShare = false;
         try {
             if (getIntent() != null) getIntent().removeExtra(EXTRA_BACK_EXITS_SHARE);
