@@ -41,6 +41,7 @@ import androidx.annotation.NonNull;
 
 import com.android.tools.smali.dexlib2.DebugItemType;
 import com.android.tools.smali.dexlib2.HiddenApiRestriction;
+import com.android.tools.smali.dexlib2.Opcode;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.android.tools.smali.dexlib2.iface.Annotation;
@@ -2023,38 +2024,35 @@ public class ClassTree implements DexTreePort {
     }
 
     public List<String> getAllStrings() {
-        HashSet<String> allStrings = new HashSet<>();
-        
         List<ClassDef> defs;
         synchronized (classMap) {
             defs = new ArrayList<>(classMap.values());
         }
-        
+
         int numThreads = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 1));
+        HashSet<String> allStrings = new HashSet<>(Math.max(256, defs.size() * 3));
         ExecutorService pool = AppExecutors.fixedWorkerPool(numThreads);
         try {
             final int chunk = Math.max(1, (defs.size() + numThreads - 1) / numThreads);
-            List<Future<?>> futures = new ArrayList<>();
+            List<Future<HashSet<String>>> futures = new ArrayList<>(numThreads);
             for (int start = 0; start < defs.size(); start += chunk) {
                 final List<ClassDef> part = defs.subList(start, Math.min(start + chunk, defs.size()));
                 futures.add(pool.submit(() -> {
-                    HashSet<String> local = new HashSet<>();
+                    HashSet<String> local = new HashSet<>(Math.max(128, part.size() * 3));
                     collectStringsFromClasses(part, local);
-                    synchronized (allStrings) {
-                        allStrings.addAll(local);
-                    }
+                    return local;
                 }));
             }
-            for (Future<?> f : futures) {
+            for (Future<HashSet<String>> f : futures) {
                 try {
-                    f.get();
+                    allStrings.addAll(f.get());
                 } catch (Exception ignored) {
                 }
             }
         } finally {
             pool.shutdownNow();
         }
-        
+
         List<String> result = new ArrayList<>(allStrings);
         Collections.sort(result);
         return result;
@@ -2068,12 +2066,13 @@ public class ClassTree implements DexTreePort {
                     allStrings.add(((StringEncodedValue) initialValue).getValue());
                 }
             }
-            
+
             for (Method method : classDef.getMethods()) {
                 MethodImplementation impl = method.getImplementation();
                 if (impl != null) {
                     for (Instruction inst : impl.getInstructions()) {
-                        if (inst instanceof ReferenceInstruction) {
+                        Opcode op = inst.getOpcode();
+                        if (op == Opcode.CONST_STRING || op == Opcode.CONST_STRING_JUMBO) {
                             Reference ref = ((ReferenceInstruction) inst).getReference();
                             if (ref instanceof StringReference) {
                                 allStrings.add(((StringReference) ref).getString());
@@ -2082,7 +2081,7 @@ public class ClassTree implements DexTreePort {
                     }
                 }
             }
-            
+
             collectStringsFromAnnotations(classDef.getAnnotations(), allStrings);
         }
     }

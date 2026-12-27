@@ -230,6 +230,7 @@ public class DexEditorActivity extends BaseActivity {
     private int currentTabIndex = -1;
     private final List<TreeNode> historyNodes = new ArrayList<>();
     private final List<String> stringList = new ArrayList<>();
+    private int stringsVersion = 0;
     /** True while the toolbar subtitle shows the translation "x/y" counter. */
     public boolean translationCounterShown;
     /** Explicit tab requested via the "openTab" extra (-1 when none). The
@@ -878,11 +879,12 @@ public class DexEditorActivity extends BaseActivity {
                 if (coreLoadCancelled || Thread.currentThread().isInterrupted()) return;
                 final List<String> strings = classTree.getAllStrings();
                 if (coreLoadCancelled || Thread.currentThread().isInterrupted()) return;
-                Collections.sort(strings);
+                // ClassTree.getAllStrings() already returns a sorted list.
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     stringsLoading = false;
                     stringList.clear();
                     stringList.addAll(strings);
+                    stringsVersion++;
                     refreshExplorerPage(3);
                     // Refresh the toolbar counter from the source of truth —
                     // an adapter built before the data landed would report 0/0.
@@ -2744,6 +2746,7 @@ public class DexEditorActivity extends BaseActivity {
         modifiedNodes.clear();
         searchNodes.clear();
         stringList.clear();
+        stringsVersion++;
         // A pending strings parse may still post back; reset so a re-entry
         // into the editor (activity reuse) starts from a clean slate.
         stringsLoading = false;
@@ -3037,6 +3040,7 @@ public class DexEditorActivity extends BaseActivity {
         FastScrollerRecyclerView rv;
         private int position;
         private RecyclerView.Adapter<?> currentAdapter;
+        private int lastStringsVersion = -1;
 
         public static ExplorerPageFragment newInstance(int position) {
             ExplorerPageFragment fragment = new ExplorerPageFragment();
@@ -3139,17 +3143,25 @@ public class DexEditorActivity extends BaseActivity {
             if (currentAdapter != null && position != 1) {
                 if (currentAdapter instanceof TreeAdapter) {
                     ((TreeAdapter) currentAdapter).refreshVisibleNodes();
-                } else if (currentAdapter instanceof StringAdapter) {
-                    // refresh() re-snapshots from the backing list, not just
-                    // re-notifies: the tab may have been built while the
-                    // strings were still parsing (lazy load), leaving the
-                    // shown copy empty until a filter re-applied it.
-                    ((StringAdapter) currentAdapter).refresh();
+                } else if (currentAdapter instanceof StringAdapter stringAdapter) {
+                    if (lastStringsVersion != activity.stringsVersion) {
+                        stringAdapter.refresh();
+                        lastStringsVersion = activity.stringsVersion;
+                    } else {
+                        activity.updateTranslationCounter(stringAdapter.getTranslatedCount(), activity.stringList.size());
+                    }
                 } else if (currentAdapter instanceof ConcatAdapter) {
                     List<? extends RecyclerView.Adapter<?>> adapters = ((ConcatAdapter) currentAdapter).getAdapters();
-                    if(adapters.size() > 1) {
+                    if (adapters.size() > 1) {
                         RecyclerView.Adapter<?> adapter = adapters.get(1);
-                        if (adapter instanceof StringAdapter) ((StringAdapter) adapter).refresh();
+                        if (adapter instanceof StringAdapter stringAdapter) {
+                            if (lastStringsVersion != activity.stringsVersion) {
+                                stringAdapter.refresh();
+                                lastStringsVersion = activity.stringsVersion;
+                            } else {
+                                activity.updateTranslationCounter(stringAdapter.getTranslatedCount(), activity.stringList.size());
+                            }
+                        }
                     }
                 } else {
                     currentAdapter.notifyDataSetChanged();
@@ -3308,6 +3320,7 @@ public class DexEditorActivity extends BaseActivity {
                     // MT-style "translated/total" counter in the toolbar subtitle.
                     stringAdapter.setModifiedCountListener(activity::updateTranslationCounter);
                     stringAdapter.refresh();
+                    lastStringsVersion = activity.stringsVersion;
 
                     btnReload.setOnClickListener(v -> {
                         stringAdapter.clearModifications();
