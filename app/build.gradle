@@ -16,9 +16,6 @@ def mpArm64Only = providers.gradleProperty('mp.arm64Only')
 def mpCcache = providers.gradleProperty('mp.ccache')
         .map { it.toBoolean() }
         .getOrElse(false)
-def mpNoObfuscate = providers.gradleProperty('mp.noObfuscate')
-        .map { it.toBoolean() }
-        .getOrElse(false)
 
 android {
     compileSdk 37
@@ -83,8 +80,8 @@ android {
             if (signingConfigs.release.storeFile?.exists() && signingConfigs.release.storePassword) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled !mpNoObfuscate
-            shrinkResources !mpNoObfuscate
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (!mpR8Optimize) {
                 proguardFiles 'proguard-no-optimize.pro'

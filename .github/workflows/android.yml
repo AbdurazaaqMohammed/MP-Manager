@@ -127,12 +127,7 @@ jobs:
               export RELEASE_KEY_PASSWORD="$RELEASE_STORE_PASSWORD"
             fi
           fi
-          EXTRA_ARGS=()
-          if [ "$(printf '%s' "${GITHUB_REPOSITORY:-}" | tr '[:upper:]' '[:lower:]')" = "midopop-ux/mp-manager-test" ]; then
-            EXTRA_ARGS+=(-Pmp.noObfuscate=true)
-            echo "::notice::Fork build detected ($GITHUB_REPOSITORY): disabling R8 obfuscation for local mp-patch."
-          fi
-          ./gradlew assembleFullRelease -Pmp.ccache=true "${EXTRA_ARGS[@]}" -x lint
+          ./gradlew assembleFullRelease -Pmp.ccache=true -x lint
           ccache -s || true
 
       - name: Verify APK signature
@@ -167,7 +162,7 @@ jobs:
 
       - name: Rename Built APK
         run: |
-          BUILD_DATE=$(TZ=Etc/GMT-2 date +'%-d-%-m-%y')
+          BUILD_DATE=$(TZ=Africa/Cairo date +'%-d-%-m-%y')
           OUT_DIR="app/build/outputs/named-apk"
           mkdir -p "$OUT_DIR"
           mapfile -t apks < <(find app/build/outputs/apk -type f -name '*.apk' | sort)
