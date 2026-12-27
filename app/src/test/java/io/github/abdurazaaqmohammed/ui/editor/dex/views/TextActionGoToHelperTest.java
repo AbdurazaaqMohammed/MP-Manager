@@ -4,7 +4,8 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability;
 
 /** Unit tests ensuring editor {@code >>} jump gating never fires in unsupported non-DEX editors. */
 public class TextActionGoToHelperTest {

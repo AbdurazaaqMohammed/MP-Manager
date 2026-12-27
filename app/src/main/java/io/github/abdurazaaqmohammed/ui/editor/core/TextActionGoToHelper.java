@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.dex.views;
+package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

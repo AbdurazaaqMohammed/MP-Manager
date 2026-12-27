@@ -142,7 +142,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionWindow;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -3588,14 +3588,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         TextActionCallback(String className) { this.currentClassName = className; }
 
         @Override
-        public io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability getGoToCapability() {
+        public io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability getGoToCapability() {
             Activity activity = getActivity();
             if (activity instanceof DexEditorActivity) {
-                return io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.FULL_DEX;
+                return io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability.FULL_DEX;
             }
             return isSmali
-                    ? io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.LABELS_ONLY
-                    : io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionGoToHelper.GoToCapability.NONE;
+                    ? io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability.LABELS_ONLY
+                    : io.github.abdurazaaqmohammed.ui.editor.core.TextActionGoToHelper.GoToCapability.NONE;
         }
 
         @Override

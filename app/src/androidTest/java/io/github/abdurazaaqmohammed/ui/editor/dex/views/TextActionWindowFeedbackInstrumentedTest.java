@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.views;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 

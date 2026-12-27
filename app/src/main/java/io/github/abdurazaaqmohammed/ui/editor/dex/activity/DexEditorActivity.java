@@ -176,7 +176,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionWindow;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 import java.util.LinkedHashMap;
 import java.util.Stack;
 import java.util.regex.Matcher;

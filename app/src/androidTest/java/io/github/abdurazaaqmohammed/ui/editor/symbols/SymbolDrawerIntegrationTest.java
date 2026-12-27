@@ -63,7 +63,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.TextActionWindow;
+import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 
 /**
  * Focused integration tests for the V2 symbol-drawer integration on the real

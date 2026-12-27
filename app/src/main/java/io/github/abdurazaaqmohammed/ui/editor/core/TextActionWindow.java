@@ -34,7 +34,7 @@
 */
 
 
-package io.github.abdurazaaqmohammed.ui.editor.dex.views;
+package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import android.app.Activity;
 import android.net.*;
@@ -80,7 +80,7 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.*;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 
 /*
 Author @developer-krushna

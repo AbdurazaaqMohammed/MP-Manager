@@ -92,7 +92,7 @@ public class TextActionWindowThemeTest {
 
     @Test
     public void textActionWindowUsesThemeSurfaceAndBluishWhiteJumpTint() throws Exception {
-        String source = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/dex/views/TextActionWindow.java");
+        String source = readRepoText("app/src/main/java/io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java");
 
         assertFalse("Must not hardcode white background (-1)", source.contains("backgroundDrawable.setColor(-1)"));
         assertTrue("Should resolve elevated surface via ThemeRegistry", source.contains("ThemeRegistry.elevatedSurfaceColor"));
