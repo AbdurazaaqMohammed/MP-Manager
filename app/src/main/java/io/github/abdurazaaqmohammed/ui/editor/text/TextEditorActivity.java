@@ -11,9 +11,7 @@ import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRecord;
@@ -236,7 +234,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         CharSequence initial = tab.document != null ? tab.document
                 : (tab.content != null ? tab.content
                 : (tab.pendingDecoded != null ? tab.pendingDecoded : ""));
-        EditorSession session = new EditorSessionImpl(new EditorDocumentImpl(docId, initial));
+        EditorSession session = ServiceLocator.get().editorSessionFactory()
+                .create(docId, initial.toString());
         sessions.put(tab.id, session);
         return session;
     }

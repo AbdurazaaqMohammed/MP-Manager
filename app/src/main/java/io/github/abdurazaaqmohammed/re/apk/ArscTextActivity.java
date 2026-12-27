@@ -41,10 +41,9 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
@@ -167,11 +166,10 @@ public class ArscTextActivity extends BaseActivity {
     }
 
     private EditorSession sessionFor(Session s, String initialText, boolean dirtyBaseline) {
-        EditorDocumentImpl doc = new EditorDocumentImpl(
+        EditorSession created = ServiceLocator.get().editorSessionFactory().create(
                 new DocumentId("arsc:" + getIntent().getStringExtra("arscTextSession")),
                 initialText != null ? initialText : "");
-        if (dirtyBaseline) doc.noteOutOfHistoryChange();
-        EditorSession created = new EditorSessionImpl(doc);
+        if (dirtyBaseline) created.document().noteOutOfHistoryChange();
         EditorSession previous = s.editorSession;
         s.editorSession = created;
         if (previous != null) previous.close();
