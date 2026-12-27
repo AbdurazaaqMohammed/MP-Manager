@@ -1490,11 +1490,17 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (next.contentEquals(content)) return false;
         int lastLine = content.getLineCount() - 1;
         int lastColumn = content.getColumnCount(lastLine);
-        content.beginBatchEdit();
-        try {
-            content.replace(0, 0, lastLine, lastColumn, next);
-        } finally {
-            content.endBatchEdit();
+        if (soraBinding != null) {
+            // Bound DEX tab: fold the full-document replace into one batch.
+            soraBinding.suppressWhile(() ->
+                    content.replace(0, 0, lastLine, lastColumn, next));
+        } else {
+            content.beginBatchEdit();
+            try {
+                content.replace(0, 0, lastLine, lastColumn, next);
+            } finally {
+                content.endBatchEdit();
+            }
         }
         updateInteractiveStatusStrip();
         Activity act = getActivity();
