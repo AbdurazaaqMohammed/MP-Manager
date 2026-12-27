@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
@@ -30,7 +29,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -44,6 +42,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -142,7 +142,7 @@ public class MainSettingsActivity extends BaseActivity {
         io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
                 this, io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.currentEpoch());
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
@@ -246,7 +246,7 @@ public class MainSettingsActivity extends BaseActivity {
 
     // ------------------------------------------------------------------ tabs
 
-    private void setupTabs(SharedPreferences prefs) {
+    private void setupTabs(AppSettingsPrefsPort prefs) {
         for (int i = 0; i < PAGE_LAYOUTS.length; i++) {
             FrameLayout placeholder = new FrameLayout(this);
             placeholder.setLayoutParams(new ViewGroup.LayoutParams(
@@ -521,14 +521,12 @@ public class MainSettingsActivity extends BaseActivity {
         layoutSwitch.setChecked(unifiedMode);
         layoutSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked == unifiedMode) return;
-            SharedPreferences.Editor editor =
-                    PreferenceManager.getDefaultSharedPreferences(this).edit();
-            editor.putBoolean(PREF_UNIFIED_LAYOUT, isChecked);
+            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            prefs.putBoolean(PREF_UNIFIED_LAYOUT, isChecked);
             if (!isChecked) {
                 // Land back on General, where the switch lives.
-                editor.putInt("main_settings_tab_v2", DEFAULT_TAB);
+                prefs.putInt("main_settings_tab_v2", DEFAULT_TAB);
             }
-            editor.apply();
             if (controller != null && viewFinder != null) {
                 controller.persist(viewFinder);
             }
@@ -915,8 +913,8 @@ public class MainSettingsActivity extends BaseActivity {
             controller.persist(viewFinder);
         }
         if (pager != null) {
-            PreferenceManager.getDefaultSharedPreferences(this)
-                    .edit().putInt("main_settings_tab_v2", pager.getCurrentItem()).apply();
+            ServiceLocator.get().appSettingsPrefs()
+                    .putInt("main_settings_tab_v2", pager.getCurrentItem());
         }
     }
 
