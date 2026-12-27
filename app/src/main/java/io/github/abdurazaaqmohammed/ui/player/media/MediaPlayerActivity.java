@@ -20,6 +20,7 @@ import android.util.Rational;
 import android.util.TypedValue;
 import android.util.Log;
 import android.view.GestureDetector;
+import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -36,7 +37,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -56,8 +56,14 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerRepeatMode;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -70,15 +76,11 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
-import io.github.abdurazaaqmohammed.ui.viewer.PlayerManager;
 import io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager;
 import io.github.abdurazaaqmohammed.ui.viewer.SubtitleUtil;
 
 public class MediaPlayerActivity extends BaseActivity implements
-        PlayerManager.PlaybackCallback,
-        PlayerManager.VideoSizeChangedListener,
-        PlayerManager.SubtitleListener,
+        PlayerSessionListener,
         SurfaceHolder.Callback {
 
     private static final String PREF_ORIENTATION_MODE = "player_orientation_mode";
@@ -86,7 +88,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private static final int ORIENTATION_LANDSCAPE = 1;
     private static final int ORIENTATION_PORTRAIT = 2;
 
-    private PlayerManager playerManager;
+    private PlayerSessionPort playerSession;
     private SurfaceView surfaceView;
     private FrameLayout videoContainer;
     private LinearLayout artworkContainer, abRepeatBar, controlsContainer;
@@ -100,18 +102,18 @@ public class MediaPlayerActivity extends BaseActivity implements
     private ImageButton btnClearAB;
     private SeekBar seekBar, speedSeekBar, volumeSeekBar;
     private RecyclerView queueList;
-    private PlayerQueueAdapter queueAdapter;
+    private RecyclerView.Adapter<?> queueAdapter;
     private boolean controlsLocked;
     private boolean controlsVisible = true;
     private boolean userIsSeeking;
     private boolean pausedForBackground;
     private boolean codecBusy;
-    private MediaItem codecPromptedItem;
+    private PlayerQueueItem codecPromptedItem;
     private ProgressManager codecProgressDialog;
     private volatile java.util.concurrent.Future<?> codecTask;
     private volatile int codecGeneration;
     private int prepareGeneration;
-    private MediaItem pendingSoftwareItem;
+    private PlayerQueueItem pendingSoftwareItem;
     private int videoW;
     private int videoH;
     private int aspectMode;
@@ -165,11 +167,9 @@ public class MediaPlayerActivity extends BaseActivity implements
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_media_player);
 
-        playerManager = PlayerManager.getInstance(this);
+        playerSession = ServiceLocator.get().playerSession();
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        playerManager.registerCallback(this);
-        playerManager.setVideoSizeChangedListener(this);
-        playerManager.registerSubtitleListener(this);
+        playerSession.addListener(this);
 
         initViews();
         applyOrientation();
@@ -184,7 +184,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             if (!isCurrentlyLoadedPath(playPath)) {
                 playPathWithSiblings(playPath);
             }
-        } else if (playerManager.getState() == PlayerManager.PlayState.IDLE && playerManager.getQueue().isEmpty()) {
+        } else if (playerSession.getPlaybackState() == PlayerPlaybackState.IDLE && playerSession.getQueueSnapshot().isEmpty()) {
             finish();
         }
 
@@ -240,8 +240,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         speedSeekBar = findViewById(R.id.speedSeekBar);
         volumeSeekBar = findViewById(R.id.volumeSeekBar);
         queueList = findViewById(R.id.queueList);
-        videoW = playerManager.getLastVideoWidth();
-        videoH = playerManager.getLastVideoHeight();
+        videoW = playerSession.getLastVideoWidth();
+        videoH = playerSession.getLastVideoHeight();
         aspectMode = prefs.getInt("video_aspect_mode", 0);
         orientationMode = prefs.getInt(PREF_ORIENTATION_MODE, ORIENTATION_FOLLOW);
         videoContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
@@ -251,27 +251,27 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void setupControls() {
-        btnPlayPause.setOnClickListener(v -> playerManager.playPause());
-        btnNext.setOnClickListener(v -> { playerManager.next(); showControlsTemporarily(); });
-        btnPrevious.setOnClickListener(v -> { playerManager.previous(); showControlsTemporarily(); });
-        btnRewind.setOnClickListener(v -> { playerManager.skipBackward(); showControlsTemporarily(); });
-        btnFastForward.setOnClickListener(v -> { playerManager.skipForward(); showControlsTemporarily(); });
+        btnPlayPause.setOnClickListener(v -> playerSession.playPause());
+        btnNext.setOnClickListener(v -> { playerSession.next(); showControlsTemporarily(); });
+        btnPrevious.setOnClickListener(v -> { playerSession.previous(); showControlsTemporarily(); });
+        btnRewind.setOnClickListener(v -> { playerSession.skipBackward(); showControlsTemporarily(); });
+        btnFastForward.setOnClickListener(v -> { playerSession.skipForward(); showControlsTemporarily(); });
 
         btnRepeat.setOnClickListener(v -> {
-            PlayerManager.RepeatMode[] modes = PlayerManager.RepeatMode.values();
-            int next = (playerManager.getRepeatMode().ordinal() + 1) % modes.length;
-            playerManager.setRepeatMode(modes[next]);
+            PlayerRepeatMode[] modes = PlayerRepeatMode.values();
+            int next = (playerSession.getPlayerRepeatMode().ordinal() + 1) % modes.length;
+            playerSession.setPlayerRepeatMode(modes[next]);
             updateRepeatIcon();
         });
 
         btnShuffle.setOnClickListener(v -> {
-            playerManager.setShuffle(!playerManager.isShuffle());
-            btnShuffle.setAlpha(playerManager.isShuffle() ? 1.0f : 0.4f);
+            playerSession.setShuffle(!playerSession.isShuffle());
+            btnShuffle.setAlpha(playerSession.isShuffle() ? 1.0f : 0.4f);
         });
 
         btnMute.setOnClickListener(v -> {
-            playerManager.setMuted(!playerManager.isMuted());
-            btnMute.setImageResource(playerManager.isMuted()
+            playerSession.setMuted(!playerSession.isMuted());
+            btnMute.setImageResource(playerSession.isMuted()
                     ? R.drawable.volume_off_24px
                     : R.drawable.volume_up_24px);
         });
@@ -310,14 +310,14 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void updatePipButton() {
         if (btnPip == null) return;
-        MediaItem item = playerManager.getCurrentItem();
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
         boolean video = item != null && item.isVideo;
         btnPip.setVisibility(pipSupported() && video ? View.VISIBLE : View.GONE);
     }
 
     private void enterPip() {
         if (!pipSupported()) return;
-        MediaItem item = playerManager.getCurrentItem();
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
         if (item == null || !item.isVideo) return;
         try {
             int[] aspect = PipSupport.aspectRatio(videoW, videoH);
@@ -367,8 +367,8 @@ public class MediaPlayerActivity extends BaseActivity implements
     protected void onUserLeaveHint() {
         super.onUserLeaveHint();
         // Home or Recents while a video plays: keep it visible in a small window.
-        if (pipSupported() && playerManager.isPlayingVideo()
-                && playerManager.getState() == PlayerManager.PlayState.PLAYING) {
+        if (pipSupported() && playerSession.isPlayingVideo()
+                && playerSession.getPlaybackState() == PlayerPlaybackState.PLAYING) {
             enterPip();
         }
     }
@@ -394,34 +394,34 @@ public class MediaPlayerActivity extends BaseActivity implements
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean u) {
                 if (u) {
-                    int dur = playerManager.getDuration();
+                    int dur = playerSession.getDuration();
                     if (dur > 0) currentTime.setText(formatTime((long) p * dur / 1000));
                 }
             }
             @Override public void onStartTrackingTouch(SeekBar sb) { userIsSeeking = true; }
             @Override public void onStopTrackingTouch(SeekBar sb) {
-                int dur = playerManager.getDuration();
-                if (dur > 0) playerManager.seekTo(sb.getProgress() * dur / 1000);
+                int dur = playerSession.getDuration();
+                if (dur > 0) playerSession.seekTo(sb.getProgress() * dur / 1000);
                 userIsSeeking = false;
                 showControlsTemporarily();
             }
         });
 
         btnSetA.setOnClickListener(v -> {
-            int pos = playerManager.getCurrentPosition();
-            playerManager.setABRepeat(pos, playerManager.getABRepeatB() >= 0 ? playerManager.getABRepeatB() : pos);
+            int pos = playerSession.getCurrentPosition();
+            playerSession.setABRepeat(pos, playerSession.getABRepeatB() >= 0 ? playerSession.getABRepeatB() : pos);
             btnSetA.setText("A:" + formatTime(pos));
             abRepeatBar.setVisibility(View.VISIBLE);
         });
         btnSetB.setOnClickListener(v -> {
-            int pos = playerManager.getCurrentPosition();
-            int a = playerManager.getABRepeatA() >= 0 ? playerManager.getABRepeatA() : pos;
-            playerManager.setABRepeat(a, pos);
+            int pos = playerSession.getCurrentPosition();
+            int a = playerSession.getABRepeatA() >= 0 ? playerSession.getABRepeatA() : pos;
+            playerSession.setABRepeat(a, pos);
             btnSetB.setText("B:" + formatTime(pos));
             abRepeatBar.setVisibility(View.VISIBLE);
         });
         btnClearAB.setOnClickListener(v -> {
-            playerManager.clearABRepeat();
+            playerSession.clearABRepeat();
             abRepeatBar.setVisibility(View.GONE);
         });
 
@@ -429,7 +429,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             @Override public void onProgressChanged(SeekBar sb, int p, boolean u) {
                 if (u) {
                     float speed = Math.max(0.25f, p / 100f);
-                    playerManager.setPlaybackSpeed(speed);
+                    playerSession.setPlaybackSpeed(speed);
                     speedLabel.setText(String.format("%.1fx", speed));
                 }
             }
@@ -439,7 +439,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
         volumeSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int p, boolean u) {
-                if (u) playerManager.setVolume(p / 100f, p / 100f);
+                if (u) playerSession.setVolume(p / 100f, p / 100f);
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {}
@@ -452,10 +452,10 @@ public class MediaPlayerActivity extends BaseActivity implements
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public void onLongPress(@NonNull MotionEvent e) {
-                if (!playerManager.isPlayingVideo() || controlsLocked || temporarySpeedActive) return;
+                if (!playerSession.isPlayingVideo() || controlsLocked || temporarySpeedActive) return;
                 temporarySpeedActive = true;
                 temporarySpeedStartY = e.getY();
-                temporarySpeedOriginal = playerManager.getPlaybackSpeed();
+                temporarySpeedOriginal = playerSession.getPlaybackSpeed();
                 float startingSpeed = Math.max(2f, temporarySpeedOriginal);
                 temporarySpeedIndex = nearestTemporarySpeedIndex(startingSpeed);
                 applyTemporarySpeed();
@@ -465,11 +465,11 @@ public class MediaPlayerActivity extends BaseActivity implements
                 if (controlsLocked) return false;
                 float screenWidth = getWindow().getDecorView().getWidth();
                 if (e.getX() < screenWidth / 3f) {
-                    playerManager.skipBackward();
+                    playerSession.skipBackward();
                 } else if (e.getX() > screenWidth * 2f / 3f) {
-                    playerManager.skipForward();
+                    playerSession.skipForward();
                 } else {
-                    playerManager.playPause();
+                    playerSession.playPause();
                 }
                 showControlsTemporarily();
                 return true;
@@ -477,7 +477,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
             @Override
             public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
-                if (playerManager.isPlayingVideo()) {
+                if (playerSession.isPlayingVideo()) {
                     if (controlsLocked) {
                         showUnlockOnly();
                         return true;
@@ -493,8 +493,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                 if (controlsLocked) return false;
                 float dx = e2.getX() - e1.getX();
                 if (Math.abs(dx) > Math.abs(vY * 3) && Math.abs(dx) > 100) {
-                    if (dx > 0) playerManager.skipBackward();
-                    else playerManager.skipForward();
+                    if (dx > 0) playerSession.skipBackward();
+                    else playerSession.skipForward();
                     showControlsTemporarily();
                     return true;
                 }
@@ -517,7 +517,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 case MotionEvent.ACTION_DOWN:
                     touchStartX = event.getX();
                     touchStartY = event.getY();
-                    seekStartPosition = playerManager.getCurrentPosition();
+                    seekStartPosition = playerSession.getCurrentPosition();
                     seekTargetPosition = seekStartPosition;
                     isSwipeSeeking = false;
                     break;
@@ -540,7 +540,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         velocityTracker.computeCurrentVelocity(1000);
                         float vx = velocityTracker.getXVelocity();
                         float speedFactor = 1.0f + Math.min(Math.abs(vx) / 600f, 4.0f);
-                        int duration = playerManager.getDuration();
+                        int duration = playerSession.getDuration();
                         float screenWidth = Math.max(1, v.getWidth());
                         float progressFraction = (dx / screenWidth) * speedFactor;
                         long deltaMs = (long) (progressFraction * Math.min(duration > 0 ? duration : 300000, 180000));
@@ -548,7 +548,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         seekTargetPosition = target;
 
                         // Seek MediaPlayer in real-time so the frame at the target time renders on screen
-                        playerManager.seekTo(target);
+                        playerSession.seekTo(target);
 
                         if (seekOverlay != null) {
                             seekOverlay.setVisibility(View.VISIBLE);
@@ -571,9 +571,9 @@ public class MediaPlayerActivity extends BaseActivity implements
                     if (isSwipeSeeking) {
                         isSwipeSeeking = false;
                         if (seekOverlay != null) seekOverlay.setVisibility(View.GONE);
-                        playerManager.seekTo(seekTargetPosition);
-                        if (action == MotionEvent.ACTION_UP && playerManager.getState() != PlayerManager.PlayState.PLAYING) {
-                            playerManager.play();
+                        playerSession.seekTo(seekTargetPosition);
+                        if (action == MotionEvent.ACTION_UP && playerSession.getPlaybackState() != PlayerPlaybackState.PLAYING) {
+                            playerSession.play();
                         }
                         showControlsTemporarily();
                         if (velocityTracker != null) {
@@ -618,7 +618,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void applyTemporarySpeed() {
         float speed = temporarySpeeds[temporarySpeedIndex];
-        playerManager.setPlaybackSpeed(speed);
+        playerSession.setPlaybackSpeed(speed);
         speedOverlay.setText(String.format(Locale.getDefault(), "%.2fx", speed));
         speedOverlay.setVisibility(View.VISIBLE);
         videoContainer.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
@@ -627,7 +627,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private void restoreTemporarySpeed() {
         temporarySpeedActive = false;
         speedOverlay.setVisibility(View.GONE);
-        playerManager.setPlaybackSpeed(temporarySpeedOriginal);
+        playerSession.setPlaybackSpeed(temporarySpeedOriginal);
         updateUIForCurrentItem();
     }
 
@@ -636,7 +636,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         controlsVisible = true;
         toolbar.setVisibility(View.VISIBLE);
         controlsContainer.setVisibility(View.VISIBLE);
-        if (playerManager.isPlayingVideo()) {
+        if (playerSession.isPlayingVideo()) {
             autoHideHandler.removeCallbacks(autoHideRunnable);
             autoHideHandler.postDelayed(autoHideRunnable, 5000);
         }
@@ -770,7 +770,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void fitVideo() {
         if (videoW <= 0 || videoH <= 0 || surfaceView == null || videoContainer == null) return;
-        if (videoContainer.getVisibility() != View.VISIBLE || !playerManager.isPlayingVideo()) return;
+        if (videoContainer.getVisibility() != View.VISIBLE || !playerSession.isPlayingVideo()) return;
         int cw = videoContainer.getWidth();
         int ch = videoContainer.getHeight();
         if (cw <= 0 || ch <= 0) {
@@ -811,7 +811,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void updateRepeatIcon() {
-        switch (playerManager.getRepeatMode()) {
+        switch (playerSession.getPlayerRepeatMode()) {
             case OFF:
                 btnRepeat.setAlpha(0.4f);
                 btnRepeat.setImageResource(R.drawable.repeat_24px);
@@ -833,9 +833,9 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-        playerManager.setSurface(holder.getSurface());
-        if (playerManager.getState() == PlayerManager.PlayState.ERROR || playerManager.getState() == PlayerManager.PlayState.STOPPED) {
-            playerManager.play();
+        playerSession.setVideoSurface(holder.getSurface());
+        if (playerSession.getPlaybackState() == PlayerPlaybackState.ERROR || playerSession.getPlaybackState() == PlayerPlaybackState.STOPPED) {
+            playerSession.play();
         }
         surfaceView.post(this::fitVideo);
     }
@@ -846,7 +846,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     @Override public void surfaceDestroyed(@NonNull SurfaceHolder holder) {
         // The Surface is released even during a configuration change.
         // Keep it and the next play() passes a released Surface to MediaPlayer.
-        playerManager.setSurface(null);
+        playerSession.setVideoSurface(null);
     }
 
     private void setupQueueList() {
@@ -856,23 +856,84 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void updateQueueAdapter() {
-        queueAdapter = new PlayerQueueAdapter(playerManager.getQueue(), playerManager.getCurrentIndex(),
-                new PlayerQueueAdapter.OnItemClickListener() {
+        queueAdapter = new QueueSnapshotAdapter(playerSession.getQueueSnapshot(), playerSession.getCurrentIndex(),
+                new QueueItemClickListener() {
                     @Override public void onItemClick(int index) {
-                        playerManager.addAndPlay(index);
+                        playerSession.addAndPlay(index);
                         queueList.setVisibility(View.GONE);
                         showControlsTemporarily();
                     }
                     @Override public void onRemoveClick(int index) {
-                        playerManager.removeFromQueue(index);
+                        playerSession.removeFromQueue(index);
                         updateQueueAdapter();
                     }
                 });
         queueList.setAdapter(queueAdapter);
     }
 
+    private interface QueueItemClickListener {
+        void onItemClick(int index);
+        void onRemoveClick(int index);
+    }
+
+    private static final class QueueSnapshotAdapter extends RecyclerView.Adapter<QueueSnapshotAdapter.ViewHolder> {
+        private final List<PlayerQueueItem> items;
+        private final int currentIndex;
+        private final QueueItemClickListener listener;
+
+        QueueSnapshotAdapter(List<PlayerQueueItem> items, int currentIndex, QueueItemClickListener listener) {
+            this.items = items;
+            this.currentIndex = currentIndex;
+            this.listener = listener;
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new ViewHolder(LayoutInflater.from(parent.getContext())
+                    .inflate(R.layout.item_queue, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            PlayerQueueItem item = items.get(position);
+            holder.indexView.setText(String.valueOf(position + 1));
+            holder.titleView.setText(item.title != null ? item.title : "Unknown");
+            holder.artistView.setText(item.artist != null ? item.artist : "");
+            long dur = item.duration;
+            holder.durationView.setText(dur > 0
+                    ? String.format("%d:%02d", dur / 60000, (dur / 1000) % 60) : "--:--");
+            holder.itemView.setAlpha(position == currentIndex ? 1.0f : 0.6f);
+            holder.btnRemove.setOnClickListener(v -> {
+                if (listener != null) listener.onRemoveClick(position);
+            });
+            holder.itemView.setOnClickListener(v -> {
+                if (listener != null) listener.onItemClick(position);
+            });
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static final class ViewHolder extends RecyclerView.ViewHolder {
+            final TextView indexView, titleView, artistView, durationView;
+            final ImageButton btnRemove;
+
+            ViewHolder(View itemView) {
+                super(itemView);
+                indexView = itemView.findViewById(R.id.indexView);
+                titleView = itemView.findViewById(R.id.titleView);
+                artistView = itemView.findViewById(R.id.artistView);
+                durationView = itemView.findViewById(R.id.durationView);
+                btnRemove = itemView.findViewById(R.id.btnRemove);
+            }
+        }
+    }
+
     @Override
-    public void onStateChanged(PlayerManager.PlayState newState) {
+    public void onStateChanged(PlayerPlaybackState newState) {
         AppExecutors.runOnUiIfAlive(MediaPlayerActivity.this, () -> {
             updatePlayPauseIcon();
             switch (newState) {
@@ -900,27 +961,27 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void updatePlayPauseIcon() {
-        PlayerManager.PlayState s = playerManager.getState();
-        btnPlayPause.setImageResource(s == PlayerManager.PlayState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
+        PlayerPlaybackState s = playerSession.getPlaybackState();
+        btnPlayPause.setImageResource(s == PlayerPlaybackState.PLAYING ? R.drawable.pause_24px : R.drawable.ic_start);
     }
 
     @Override
-    public void onProgress(int position, int duration) {
+    public void onPositionChanged(long positionMs, long durationMs) {
         AppExecutors.runOnUiIfAlive(MediaPlayerActivity.this, () -> {
-            currentTime.setText(formatTime(position));
-            totalTime.setText(formatTime(duration));
-            if (!userIsSeeking && duration > 0) {
-                seekBar.setProgress((int) ((long) position * 1000 / duration));
+            currentTime.setText(formatTime(positionMs));
+            totalTime.setText(formatTime(durationMs));
+            if (!userIsSeeking && durationMs > 0) {
+                seekBar.setProgress((int) (positionMs * 1000 / durationMs));
             }
-            if (playerManager.hasABRepeat()) {
-                int ab = (int) ((long) position * 1000 / Math.max(duration, 1));
+            if (playerSession.hasABRepeat()) {
+                int ab = (int) (positionMs * 1000 / Math.max(durationMs, 1L));
                 ((SeekBar) findViewById(R.id.abSeekBar)).setProgress(ab);
             }
         });
     }
 
     @Override
-    public void onMediaItemChanged(MediaItem item) {
+    public void onTrackChanged(PlayerQueueItem item) {
         AppExecutors.runOnUiIfAlive(MediaPlayerActivity.this, () -> {
             updateUIForCurrentItem();
             updateQueueAdapter();
@@ -929,7 +990,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void updateUIForCurrentItem() {
-        MediaItem item = playerManager.getCurrentItem();
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
         if (item == null) return;
 
         boolean isVideo = item.isVideo;
@@ -951,7 +1012,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             if (item.path != null) {
                 MediaMetadataRetriever mmr = new MediaMetadataRetriever();
                 try {
-                    mmr.setDataSource(this, item.uri);
+                    mmr.setDataSource(this, android.net.Uri.parse(item.uriString));
                     Bitmap artBmp = BitmapUtils.decodeSampled(mmr.getEmbeddedPicture(), 1024);
                     if (artBmp != null) artworkView.setImageBitmap(artBmp);
                     else artworkView.setImageResource(android.R.drawable.ic_menu_gallery);
@@ -966,24 +1027,24 @@ public class MediaPlayerActivity extends BaseActivity implements
         updateKeepScreenOn();
         updateRepeatIcon();
         updatePlayPauseIcon();
-        btnShuffle.setAlpha(playerManager.isShuffle() ? 1.0f : 0.4f);
+        btnShuffle.setAlpha(playerSession.isShuffle() ? 1.0f : 0.4f);
 
-        int vol = Math.round(playerManager.isMuted() ? 0 : 100);
+        int vol = Math.round(playerSession.isMuted() ? 0 : 100);
         volumeSeekBar.setProgress(vol);
 
-        float speed = playerManager.getPlaybackSpeed();
+        float speed = playerSession.getPlaybackSpeed();
         speedSeekBar.setProgress((int) (speed * 100));
         speedLabel.setText(String.format("%.1fx", speed));
     }
 
     private void updateControlsState() {
-        PlayerManager.PlayState state = playerManager.getState();
-        boolean enabled = state != PlayerManager.PlayState.IDLE && state != PlayerManager.PlayState.STOPPED;
+        PlayerPlaybackState state = playerSession.getPlaybackState();
+        boolean enabled = state != PlayerPlaybackState.IDLE && state != PlayerPlaybackState.STOPPED;
         controlsContainer.setEnabled(enabled);
     }
 
     private void updateKeepScreenOn() {
-        if (playerManager.isPlayingVideo() || playerManager.isKeepScreenOn()) {
+        if (playerSession.isPlayingVideo() || playerSession.isKeepScreenOn()) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -1012,7 +1073,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     @Override
-    public void onSoftwareDecoderSuggested(MediaItem item) {
+    public void onSoftwareDecoderSuggested(PlayerQueueItem item) {
         AppExecutors.runOnUiIfAlive(MediaPlayerActivity.this, this::offerSoftwareDecoder);
     }
 
@@ -1069,25 +1130,25 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     @Override
-    public void onSubtitleTracksChanged() {
+    public void onSubtitlesChanged() {
         // Track list is read when the dialog opens; nothing to refresh here.
     }
 
     private void showSubtitlesDialog() {
-        MediaItem item = playerManager.getCurrentItem();
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
         if (item == null || !item.isVideo) return;
-        List<PlayerManager.SubtitleTrack> tracks = playerManager.getSubtitleTracks();
+        List<PlayerSubtitleTrack> tracks = playerSession.sessionSubtitleTracks();
         List<String> labels = new ArrayList<>();
         List<Integer> indices = new ArrayList<>();
-        String active = playerManager.getActiveSubtitleLabel();
+        String active = playerSession.getActiveSubtitleLabel();
         labels.add(getString(R.string.subtitles_off)
-                + (!playerManager.isSubtitlesEnabled() || active == null ? " ●" : ""));
+                + (!playerSession.isSubtitlesEnabled() || active == null ? " ●" : ""));
         indices.add(-1);
-        for (PlayerManager.SubtitleTrack t : tracks) {
-            String mark = playerManager.isSubtitlesEnabled() && t.label != null
+        for (PlayerSubtitleTrack t : tracks) {
+            String mark = playerSession.isSubtitlesEnabled() && t.label != null
                     && t.label.equals(active) ? " ●" : "";
-            String detail = t.external && t.playerTrackIndex == PlayerManager.EXTERNAL_TRACK_INDEX
-                    ? " (" + playerManager.getExternalCueCount() + ")" : "";
+            String detail = t.external && t.playerTrackIndex == PlayerSessionPort.EXTERNAL_TRACK_INDEX
+                    ? " (" + playerSession.getExternalCueCount() + ")" : "";
             labels.add((t.external ? getString(R.string.subtitle_external_prefix) + " " : "")
                     + t.label + detail + mark);
             indices.add(t.playerTrackIndex);
@@ -1101,14 +1162,14 @@ public class MediaPlayerActivity extends BaseActivity implements
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int idx = indices.get(which);
                     if (idx == -1) {
-                        playerManager.setSubtitlesEnabled(false);
+                        playerSession.setSubtitlesEnabled(false);
                     } else if (idx == -2) {
                         pickExternalSubtitle(item);
                     } else if (idx == -3) {
                         showSubtitleSettings();
                     } else {
-                        playerManager.setSubtitlesEnabled(true);
-                        playerManager.selectSubtitleTrack(idx);
+                        playerSession.setSubtitlesEnabled(true);
+                        playerSession.selectSubtitleTrack(idx);
                     }
                 }));
         applyChrome(subtitlesDialog);
@@ -1116,7 +1177,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void showSubtitleSettings() {
         final String[] delayLabel = {getString(
-                R.string.subtitle_delay_value, playerManager.getSubtitleDelayMs())};
+                R.string.subtitle_delay_value, playerSession.getSubtitleDelayMs())};
         final String[] sizeLabel = {getString(
                 R.string.subtitle_size_value, prefs.getInt("subtitle_text_size", 18))};
         final String[] colorLabel = {colorName(prefs.getInt("subtitle_text_color", Color.WHITE))};
@@ -1138,10 +1199,10 @@ public class MediaPlayerActivity extends BaseActivity implements
             String[] delayLabel, String[] sizeLabel, String[] colorLabel, String[] bgLabel) {
         labels.clear();
         actions.clear();
-        labels.add((playerManager.isSubtitlesEnabled() ? "✓ " : "")
+        labels.add((playerSession.isSubtitlesEnabled() ? "✓ " : "")
                 + getString(R.string.subtitle_enable));
         actions.add(0);
-        labels.add((playerManager.isSubtitleAutoLoad() ? "✓ " : "")
+        labels.add((playerSession.isSubtitleAutoLoad() ? "✓ " : "")
                 + getString(R.string.subtitle_autoload)
                 + " — " + getString(R.string.subtitle_autoload_summary));
         actions.add(1);
@@ -1163,13 +1224,13 @@ public class MediaPlayerActivity extends BaseActivity implements
             String[] sizeLabel, String[] colorLabel, String[] bgLabel,
             List<String> labels, List<Integer> actions) {
         if (action == 0) {
-            playerManager.setSubtitlesEnabled(!playerManager.isSubtitlesEnabled());
+            playerSession.setSubtitlesEnabled(!playerSession.isSubtitlesEnabled());
         } else if (action == 1) {
-            playerManager.setSubtitleAutoLoad(!playerManager.isSubtitleAutoLoad());
+            playerSession.setSubtitleAutoLoad(!playerSession.isSubtitleAutoLoad());
         } else if (action == 2) {
             showDelayPicker(() -> {
                 delayLabel[0] = getString(R.string.subtitle_delay_value,
-                        playerManager.getSubtitleDelayMs());
+                        playerSession.getSubtitleDelayMs());
                 try {
                     if (dlg.isShowing()) dlg.dismiss();
                 } catch (Exception ignored) {
@@ -1209,7 +1270,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
         rebuildSubtitleSettings(labels, actions, delayLabel, sizeLabel, colorLabel, bgLabel);
         delayLabel[0] = getString(R.string.subtitle_delay_value,
-                playerManager.getSubtitleDelayMs());
+                playerSession.getSubtitleDelayMs());
         dlg.getListView().setAdapter(new ArrayAdapter<>(dlg.getContext(),
                 android.R.layout.select_dialog_item, labels.toArray(new String[0])));
         applyListChrome(dlg.getListView());
@@ -1235,18 +1296,18 @@ public class MediaPlayerActivity extends BaseActivity implements
         AlertDialog delayDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.subtitle_delay) + ": "
                         + getString(R.string.subtitle_delay_value,
-                                playerManager.getSubtitleDelayMs()))
+                                playerSession.getSubtitleDelayMs()))
                 .setItems(items, (d, which) -> {
-                    int cur = playerManager.getSubtitleDelayMs();
-                    if (which == 0) playerManager.setSubtitleDelayMs(cur - 100);
-                    else if (which == 1) playerManager.setSubtitleDelayMs(cur + 100);
-                    else playerManager.setSubtitleDelayMs(0);
+                    int cur = playerSession.getSubtitleDelayMs();
+                    if (which == 0) playerSession.setSubtitleDelayMs(cur - 100);
+                    else if (which == 1) playerSession.setSubtitleDelayMs(cur + 100);
+                    else playerSession.setSubtitleDelayMs(0);
                     onChanged.run();
                 }));
         applyChrome(delayDialog);
     }
 
-    private void pickExternalSubtitle(MediaItem item) {
+    private void pickExternalSubtitle(PlayerQueueItem item) {
         try {
             FilePickerDialog.Properties props2 = new FilePickerDialog.Properties();
             props2.selection_mode = FilePickerDialog.SINGLE_MODE;
@@ -1270,7 +1331,7 @@ public class MediaPlayerActivity extends BaseActivity implements
             picker.setTitle(getString(R.string.load_external_subtitles));
             picker.setDialogSelectionListener(files -> {
                 if (files == null || files.length == 0 || files[0] == null) return;
-                if (playerManager.setExternalSubtitle(files[0])) {
+                if (playerSession.setExternalSubtitle(files[0])) {
                     MpFeedback.show(this, getString(R.string.subtitle_loaded,
                             new File(files[0]).getName()), null);
                     showControlsTemporarily();
@@ -1307,20 +1368,20 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void showPlayerSettings() {
-        String subState = playerManager.isSubtitlesEnabled()
-                && playerManager.getActiveSubtitleLabel() != null
-                ? playerManager.getActiveSubtitleLabel() : getString(R.string.subtitles_off_short);
-        String[] items = {getString(R.string.keep_screen_on, (playerManager.isKeepScreenOn() ? "ON" : "OFF")),
-                getString(R.string.skip_duration_X, (playerManager.getSkipDuration() / 1000)),
+        String subState = playerSession.isSubtitlesEnabled()
+                && playerSession.getActiveSubtitleLabel() != null
+                ? playerSession.getActiveSubtitleLabel() : getString(R.string.subtitles_off_short);
+        String[] items = {getString(R.string.keep_screen_on, (playerSession.isKeepScreenOn() ? "ON" : "OFF")),
+                getString(R.string.skip_duration_X, (playerSession.getSkipDuration() / 1000)),
                 getString(R.string.subtitles_X, subState),
-                getString(playerManager.isUsingSoftwareDecoder() ? R.string.codec_use_device : R.string.codec_use_software),
+                getString(playerSession.isUsingSoftwareDecoder() ? R.string.codec_use_device : R.string.codec_use_software),
                 getString(R.string.close_player)};
         AlertDialog settingsDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.player_settings)
                 .setItems(items, (d, which) -> {
                     switch (which) {
                         case 0:
-                            playerManager.setKeepScreenOn(!playerManager.isKeepScreenOn());
+                            playerSession.setKeepScreenOn(!playerSession.isKeepScreenOn());
                             updateKeepScreenOn();
                             break;
                         case 1:
@@ -1331,7 +1392,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                                             .setTitle(R.string.skip_duration)
                                             .setSingleChoiceItems(labels, -1, (d2, w) -> {
                                                 if (w >= 0 && w < durations.length) {
-                                                    playerManager.setSkipDuration(durations[w]);
+                                                    playerSession.setSkipDuration(durations[w]);
                                                     d2.dismiss();
                                                 }
                                             }));
@@ -1339,7 +1400,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                             break;
                         case 2: showSubtitlesDialog(); break;
                         case 3:
-                            if (playerManager.isUsingSoftwareDecoder()) playerManager.retryWithDeviceDecoder();
+                            if (playerSession.isUsingSoftwareDecoder()) playerSession.retryWithDeviceDecoder();
                             else showSoftwareDecoderDialog();
                             break;
                         case 4: finish(); break;
@@ -1349,29 +1410,29 @@ public class MediaPlayerActivity extends BaseActivity implements
     }
 
     private void offerSoftwareDecoder() {
-        MediaItem item = playerManager.getCurrentItem();
-        // PlayerManager loads cached codecs automatically, including after a
+        PlayerQueueItem item = playerSession.getCurrentQueueItem();
+        // The session loads cached codecs automatically, including after a
         // process restart. Only a missing pack needs download consent.
-        if (CodecPackManager.isLoaded() || CodecPackManager.isInstalled(this)) return;
-        if (!codecBusy && !pipActive && item != null && item != codecPromptedItem
-                && playerManager.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()
-                && playerManager.markSoftwareDecoderPrompted(item)) {
+        if (playerSession.isCodecPackLoaded() || playerSession.isCodecPackInstalled()) return;
+        if (!codecBusy && !pipActive && item != null && !item.equals(codecPromptedItem)
+                && playerSession.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()
+                && playerSession.markSoftwareDecoderPrompted(item)) {
             codecPromptedItem = item;
             showSoftwareDecoderDialog();
         }
     }
 
     private void showSoftwareDecoderDialog() {
-        if (codecBusy || playerManager.getCurrentItem() == null) return;
-        final MediaItem offered = playerManager.getCurrentItem();
-        final boolean available = CodecPackManager.isInstalled(this) || CodecPackManager.isLoaded();
+        if (codecBusy || playerSession.getCurrentQueueItem() == null) return;
+        final PlayerQueueItem offered = playerSession.getCurrentQueueItem();
+        final boolean available = playerSession.isCodecPackInstalled() || playerSession.isCodecPackLoaded();
         AlertDialog codecDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.codec_title)
                 .setMessage(available ? R.string.codec_installed_message : R.string.codec_download_message)
                 .setNeutralButton(R.string.codec_license, (dialog, which) -> showCodecLicense())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(available ? R.string.codec_use_software : R.string.download, (dialog, which) -> {
-                    if (playerManager.getCurrentItem() == offered) loadSoftwareDecoder(!available);
+                    if (offered.equals(playerSession.getCurrentQueueItem())) loadSoftwareDecoder(!available);
                 }));
         applyChrome(codecDialog);
     }
@@ -1402,7 +1463,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void loadSoftwareDecoder(boolean allowDownload) {
         if (codecBusy) return;
-        final MediaItem requested = playerManager.getCurrentItem();
+        final PlayerQueueItem requested = playerSession.getCurrentQueueItem();
         if (requested == null) return;
         codecBusy = true;
         final int generation = ++codecGeneration;
@@ -1453,10 +1514,10 @@ public class MediaPlayerActivity extends BaseActivity implements
                 if (cancelled) return;
                 if (error == null) {
                     // A download may outlive a queue change; never restart a different item.
-                    if (playerManager.getCurrentItem() == requested
-                            && playerManager.getState() != PlayerManager.PlayState.STOPPED) {
-                        if (playerManager.isUIVisible() || !requested.isVideo || playerManager.isVideoBackgroundPlay()) {
-                            playerManager.retryWithSoftwareDecoder();
+                    if (requested.equals(playerSession.getCurrentQueueItem())
+                            && playerSession.getPlaybackState() != PlayerPlaybackState.STOPPED) {
+                        if (playerSession.isUIVisible() || !requested.isVideo || playerSession.isVideoBackgroundPlay()) {
+                            playerSession.retryWithSoftwareDecoder();
                         } else pendingSoftwareItem = requested;
                     }
                 } else {
@@ -1482,8 +1543,8 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private boolean isCurrentlyLoadedPath(String playPath) {
         if (playPath == null) return false;
-        MediaItem current = playerManager.getCurrentItem();
-        if (current == null || playerManager.getState() == PlayerManager.PlayState.IDLE) return false;
+        PlayerQueueItem current = playerSession.getCurrentQueueItem();
+        if (current == null || playerSession.getPlaybackState() == PlayerPlaybackState.IDLE) return false;
         if (playPath.equals(current.path)) return true;
         String origin = PrivilegeManager.Staging.originOf(current.path);
         return playPath.equals(origin);
@@ -1539,12 +1600,14 @@ public class MediaPlayerActivity extends BaseActivity implements
                             if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
                                     || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) media.add(f);
                         }
-                        ListPrefs lp = new ListPrefs(this);
                         String dirPath = dir.getAbsolutePath();
                         File[] arr = media.toArray(new File[0]);
-                        FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
+                        int sortBy = prefs.getInt("sort_by_" + dirPath, prefs.getInt("sort_by", 0));
+                        boolean sortReverse = prefs.getBoolean("sort_reverse_" + dirPath,
+                                prefs.getBoolean("sort_reverse", false));
+                        FileSorting.sortFiles(arr, sortBy, sortReverse);
                         if (arr.length > 0) {
-                            List<MediaItem> q = new ArrayList<>();
+                            List<PlayerQueueItem> q = new ArrayList<>();
                             int start = 0;
                             String curAbs = cur.getAbsolutePath();
                             String curName = cur.getName();
@@ -1552,52 +1615,52 @@ public class MediaPlayerActivity extends BaseActivity implements
                                 String path = arr[i].getAbsolutePath();
                                 if (path.equals(curAbs) || arr[i].getName().equalsIgnoreCase(curName)) {
                                     start = i;
-                                    q.add(PlayerManager.buildMediaItem(this, path));
+                                    q.add(playerSession.buildItem(path));
                                 } else {
-                                    q.add(PlayerManager.buildMediaItemFast(path));
+                                    q.add(playerSession.buildItemFast(path));
                                 }
                             }
-                            playerManager.play(q, start);
+                            playerSession.playQueue(q, start);
                             return;
                         }
                     }
                 }
             }
         } catch (Exception ignored) {}
-        playerManager.play(PlayerManager.buildMediaItem(this, cur.getAbsolutePath()));
+        playerSession.playItem(playerSession.buildItem(cur.getAbsolutePath()));
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        playerManager.incrementUIVisible();
+        playerSession.incrementUIVisible();
         if (pipActive && !isInPipMode()) {
             // Some devices do not deliver onPictureInPictureModeChanged; the
             // return to full screen can be detected here instead.
             setPipUi(false);
         }
         if (pendingSoftwareItem != null) {
-            if (pendingSoftwareItem == playerManager.getCurrentItem()
-                    && playerManager.getState() != PlayerManager.PlayState.STOPPED) playerManager.retryWithSoftwareDecoder();
+            if (pendingSoftwareItem.equals(playerSession.getCurrentQueueItem())
+                    && playerSession.getPlaybackState() != PlayerPlaybackState.STOPPED) playerSession.retryWithSoftwareDecoder();
             pendingSoftwareItem = null;
         }
-        playerManager.registerCallback(this);
+        playerSession.addListener(this);
         updateUIForCurrentItem();
         updateControlsState();
         updatePlayPauseIcon();
         if (pausedForBackground) {
-            playerManager.play();
+            playerSession.play();
             pausedForBackground = false;
         }
         startService(new Intent(this, MusicService.class));
         videoContainer.post(this::fitVideo);
         hideSystemBars();
-        if (playerManager.getState() == PlayerManager.PlayState.ERROR) offerSoftwareDecoder();
+        if (playerSession.getPlaybackState() == PlayerPlaybackState.ERROR) offerSoftwareDecoder();
     }
 
     private void stopPlaybackAndService() {
         try {
-            playerManager.clearQueue();
+            playerSession.clearQueue();
         } catch (Exception ignored) {
         }
         try {
@@ -1617,16 +1680,16 @@ public class MediaPlayerActivity extends BaseActivity implements
     @Override
     protected void onPause() {
         super.onPause();
-        playerManager.decrementUIVisible();
+        playerSession.decrementUIVisible();
         autoHideHandler.removeCallbacks(autoHideRunnable);
         if (isFinishing() && !isMinimizing) {
             stopPlaybackAndService();
         } else if (isChangingConfigurations()) {
-            playerManager.markSurfaceChanging();
+            playerSession.markSurfaceChanging();
         } else if (!isInPipMode()
-                && playerManager.isPlayingVideo() && !playerManager.isVideoBackgroundPlay()
-                && playerManager.getState() == PlayerManager.PlayState.PLAYING) {
-            playerManager.pause();
+                && playerSession.isPlayingVideo() && !playerSession.isVideoBackgroundPlay()
+                && playerSession.getPlaybackState() == PlayerPlaybackState.PLAYING) {
+            playerSession.pause();
             pausedForBackground = true;
         }
         // Don't (re)start the service here: it is already running whenever
@@ -1639,16 +1702,14 @@ public class MediaPlayerActivity extends BaseActivity implements
         codecGeneration++;
         if (codecTask != null) codecTask.cancel(true);
         if (codecProgressDialog != null) codecProgressDialog.dismiss();
-        playerManager.unregisterCallback(this);
-        playerManager.unregisterSubtitleListener(this);
+        playerSession.removeListener(this);
         if (!isChangingConfigurations()) {
-            playerManager.setVideoSizeChangedListener(null);
-            playerManager.setSurface(null);
+            playerSession.setVideoSurface(null);
         }
         autoHideHandler.removeCallbacks(autoHideRunnable);
         if (isFinishing() && !isMinimizing) {
             try {
-                playerManager.clearQueue();
+                playerSession.clearQueue();
             } catch (Exception ignored) {
             }
             try {
