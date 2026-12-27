@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.GlobalEditorPreviewHelper;
@@ -2276,7 +2276,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void backupForSave(File directFile, String rootOriginal) {
         try {
-            if (!UiPrefs.genBackup(this)) return;
+            if (!ServiceLocator.get().genBackup()) return;
             if (rootOriginal != null) {
                 if (PrivilegeManager.Files.fileOpsOn(this) && PrivilegeManager.Files.exists(this, rootOriginal)) {
                     File bak = new File(rootOriginal + ".bak");

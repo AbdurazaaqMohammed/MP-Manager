@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexWorkspaceStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.RootedDexWorkspaceLayout;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
@@ -58,6 +59,11 @@ public final class ServiceLocator {
     /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
     public String fileIconStyle() {
         return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
+    }
+
+    /** Backup preference read at composition root. */
+    public boolean genBackup() {
+        return UiPrefs.genBackup(appContext);
     }
 
     /** Lazy editor workspace store. The adapter is stateless and thread-safe. */

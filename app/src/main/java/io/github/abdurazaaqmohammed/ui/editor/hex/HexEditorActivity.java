@@ -9,7 +9,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
 import io.github.abdurazaaqmohammed.util.misc.HexViewport;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -1902,7 +1902,7 @@ public class HexEditorActivity extends BaseActivity {
 
     private static void backupForSave(Context context, File file, String rootOriginalPath) {
         try {
-            if (!UiPrefs.genBackup(context)) return;
+            if (!ServiceLocator.get().genBackup()) return;
             if (rootOriginalPath != null) {
                 if (PrivilegeManager.Files.fileOpsOn(context) && PrivilegeManager.Files.exists(context, rootOriginalPath)) {
                     if (!PrivilegeManager.Files.exists(context, rootOriginalPath + ".bak")) {
