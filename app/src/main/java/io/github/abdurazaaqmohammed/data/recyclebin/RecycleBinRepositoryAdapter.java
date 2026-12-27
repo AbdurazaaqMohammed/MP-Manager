@@ -121,6 +121,13 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
 
     @Override
     public RecycleBinSizeStats measureStats(List<RecycleBinItem> items) {
+        return measureStats(items, null);
+    }
+
+    @Override
+    public RecycleBinSizeStats measureStats(List<RecycleBinItem> items, io.github.abdurazaaqmohammed.util.io.TransferControl control) {
+        io.github.abdurazaaqmohammed.util.io.TransferControl effectiveControl = control != null ? control : new TransferControl();
+        effectiveControl.checkpoint();
         PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(appContext);
         boolean rootBackend = backend == PrivilegeManager.Backend.ROOT;
         List<String> paths = new ArrayList<>();
@@ -137,7 +144,7 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
         if (rootBackend && !paths.isEmpty()) {
             try {
                 List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                        appContext, paths, new TransferControl(), STATS_TIMEOUT_MS);
+                        appContext, paths, effectiveControl, STATS_TIMEOUT_MS);
                 if (stats != null) {
                     computed = true;
                     for (DirectoryStats ds : stats) {
@@ -150,7 +157,10 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
                         exact &= ds.complete();
                     }
                 }
+            } catch (io.github.abdurazaaqmohammed.util.io.TransferCancelledException e) {
+                throw e;
             } catch (Exception e) {
+                if (control != null && control.isCancelled()) effectiveControl.checkpoint();
                 exact = false;
             }
         }
@@ -206,20 +216,29 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
 
     @Override
     public int deleteAll(List<RecycleBinItem> items, RecycleBinDeleteProgress progress) {
+        return deleteAll(items, progress, null);
+    }
+
+    @Override
+    public int deleteAll(List<RecycleBinItem> items, RecycleBinDeleteProgress progress, io.github.abdurazaaqmohammed.util.io.TransferControl control) {
+        io.github.abdurazaaqmohammed.util.io.TransferControl effectiveControl = control != null ? control : new TransferControl();
+        effectiveControl.checkpoint();
         List<RecycleBin.Entry> entries = toEntries(items);
-        if (progress == null) return RecycleBin.deleteEntries(appContext, entries);
+        if (progress == null) return RecycleBin.deleteEntries(appContext, entries, null, effectiveControl);
         ShellProgress.Listener listener = new ShellProgress.Listener() {
             @Override
             public void onProgress(int filesDone, long bytesDone) {
+                effectiveControl.checkpoint();
                 progress.onProgress(filesDone, bytesDone, null);
             }
 
             @Override
             public void onProgress(int filesDone, long bytesDone, String currentItem) {
+                effectiveControl.checkpoint();
                 progress.onProgress(filesDone, bytesDone, currentItem);
             }
         };
-        return RecycleBin.deleteEntries(appContext, entries, listener, new TransferControl());
+        return RecycleBin.deleteEntries(appContext, entries, listener, effectiveControl);
     }
 
     @Override

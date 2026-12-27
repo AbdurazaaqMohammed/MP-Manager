@@ -1355,6 +1355,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             soraBinding = null;
         }
         businessSession = session;
+        if (session != null) {
+            session.setMaxUndoStackSize(largeFileMode ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
+        }
         if (session != null && editor != null) {
             soraBinding = SoraEditorBinding.attach(editor, session);
         }
@@ -1573,6 +1576,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     /** Variant that tracks ultra-long single lines so fast chunked word-wrap can keep scrolling smooth. */
     public void setLargeFileMode(boolean large, boolean longLine) {
+        if (businessSession != null) {
+            businessSession.setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
+        }
         if (editor == null) {
             largeFileMode = large;
             hasUltraLongLine = longLine;
@@ -1587,6 +1593,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.getProps().cacheRenderNodeForLongLines = !longLine;
         editor.setHardwareAcceleratedDrawAllowed(!longLine);
         editor.getText().setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
+        if (businessSession != null) {
+            businessSession.setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
+        }
         applyWordWrapPreference();
         if (changed) applyAutoSyntax();
     }

@@ -22,6 +22,10 @@ public interface EditorSession {
 
     boolean canRedo();
 
+    /** Caps retained undo entries, dropping the oldest when exceeded (default 500). */
+    default void setMaxUndoStackSize(int maxStackSize) {
+    }
+
     /**
      * Records a successful save. Only-forward: a revision older than the
      * current saved revision is ignored. Does not change the text or history.

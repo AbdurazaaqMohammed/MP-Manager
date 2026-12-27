@@ -19,4 +19,9 @@ public interface ApkCloneTools {
 
     /** Clones a full APK package name without signing and returns the output APK. */
     File cloneApk(File inputApk, String newPackageId) throws Exception;
+
+    /** Clones with progress, message and cancellation callbacks. */
+    default File cloneApk(File inputApk, String newPackageId, io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws Exception {
+        return cloneApk(inputApk, newPackageId);
+    }
 }

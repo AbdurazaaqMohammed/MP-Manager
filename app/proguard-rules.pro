@@ -261,3 +261,28 @@
 # The API parcelles AIDL types across the binder to the Dhizuku server app;
 # field-based reflection keeps the request-permission bundle intact.
 -keep class com.rosan.dhizuku.** { *; }
+
+# 12) Cross-layer reflection bridges from data adapters. The global -keepnames rule allows
+# shrinking, which deletes classes, constructors, methods and fields reached only via
+# Class.forName / getDeclaredMethod (AAPT2 specs/profiles and ShellExecutionCommand in release).
+# Full -keep without allowshrinking keeps both the bytecode entries and their exact names.
+-keep class io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs$Specs { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler {
+    static java.io.File unusedOutputDir(java.io.File);
+}
+-keep class io.github.abdurazaaqmohammed.feature.apk.DptShellPack {
+    static java.lang.String PACK_URL;
+    static long PACK_SIZE;
+    static java.lang.String PACK_SHA256;
+    static java.lang.String PACK_CACHE_NAME;
+}
+-keep class io.github.abdurazaaqmohammed.feature.files.network.RemoteFile {
+    java.lang.String displayPath();
+}
+-keep class io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper {
+    java.lang.String displayPath();
+}

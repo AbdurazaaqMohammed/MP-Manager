@@ -537,10 +537,11 @@ public class MainSettingsActivity extends BaseActivity {
         layoutSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked == unifiedMode) return;
             AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
-            prefs.putBoolean(PREF_UNIFIED_LAYOUT, isChecked);
             if (!isChecked) {
-                // Land back on General, where the switch lives.
-                prefs.putInt("main_settings_tab_v2", DEFAULT_TAB);
+                // Land back on General, where the switch lives (single atomic prefs commit).
+                prefs.putBooleanAndInt(PREF_UNIFIED_LAYOUT, false, "main_settings_tab_v2", DEFAULT_TAB);
+            } else {
+                prefs.putBoolean(PREF_UNIFIED_LAYOUT, true);
             }
             if (controller != null && viewFinder != null) {
                 controller.persist(viewFinder);

@@ -16,8 +16,12 @@ public final class EditorSessionImpl implements EditorSession {
 
     private final EditorDocumentImpl document;
     private final History history = new History();
+    // Mirrors Sora Content.DEFAULT_MAX_UNDO_STACK_SIZE (500) and large-file cap (50).
+    private static final int DEFAULT_MAX_UNDO_ENTRIES = 500;
+
     private boolean suppressed;
     private boolean closed;
+    private int maxUndoStackSize = DEFAULT_MAX_UNDO_ENTRIES;
 
     public EditorSessionImpl(EditorDocumentImpl document) {
         this.document = Objects.requireNonNull(document, "document");
@@ -203,6 +207,21 @@ public final class EditorSessionImpl implements EditorSession {
         }
     }
 
+    @Override
+    public void setMaxUndoStackSize(int maxStackSize) {
+        synchronized (document) {
+            requireOpen();
+            this.maxUndoStackSize = Math.max(1, maxStackSize);
+            trimUndoStackLocked();
+        }
+    }
+
+    private void trimUndoStackLocked() {
+        while (history.undoStack.size() > maxUndoStackSize) {
+            history.undoStack.pollLast();
+        }
+    }
+
     private final class History implements UndoHistory {
 
         final Deque<Entry> undoStack = new ArrayDeque<>();
@@ -211,6 +230,7 @@ public final class EditorSessionImpl implements EditorSession {
         /** Call only while holding the document monitor. */
         void record(Entry entry) {
             undoStack.push(entry);
+            trimUndoStackLocked();
             redoStack.clear();
         }
 

@@ -57,6 +57,15 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
     public ApkResObfuscateResult obfuscateResources(File input, File output, String resRootPrefix,
                                                     String customEntryPrefix, List<String> keepEntryNames,
                                                     boolean cleanMeta, boolean force) throws IOException {
+        return obfuscateResources(input, output, resRootPrefix, customEntryPrefix, keepEntryNames,
+                cleanMeta, force, null);
+    }
+
+    @Override
+    public ApkResObfuscateResult obfuscateResources(File input, File output, String resRootPrefix,
+                                                    String customEntryPrefix, List<String> keepEntryNames,
+                                                    boolean cleanMeta, boolean force,
+                                                    io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws IOException {
         if (input == null || output == null) throw new IOException("Input and output APK are required");
         File mapping = mappingFileFor(output);
         Path inputPath = input.getCanonicalFile().toPath();
@@ -85,14 +94,17 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
         try (ApkModule module = ApkModule.loadApkFile(input)) {
             module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) throw new IOException("APK has no resources.arsc: " + input.getName());
+            logMsg(progress, "Obfuscating resource names ...");
             ResGuardObfuscator.ObfuscationReport report = ResGuardObfuscator.obfuscate(module, opts);
             mapTemp = Files.createTempFile(parentPath(mappingPath), "resguard-map-", ".tmp");
             writeMappingFsync(mapTemp, report.mappingText);
             apkTemp = Files.createTempFile(parentPath(outputPath), "resguard-apk-", ".tmp");
-            writeModuleApk(module, apkTemp.toFile(), cleanMeta);
+            writeModuleApk(module, apkTemp.toFile(), cleanMeta, progress);
             commitPairStaged(apkTemp, outputPath, mapTemp, mappingPath, force);
             mapTemp = null;
             apkTemp = null;
+            logMsg(progress, "Saved to: " + output);
+            logMsg(progress, "Mapping saved to: " + mapping);
             return new ApkResObfuscateResult(report.renamedEntries, report.renamedPaths,
                     outputPath.toFile(), mappingPath.toFile());
         } finally {
@@ -104,6 +116,13 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
     @Override
     public int restoreResources(File input, File output, File mappingFile,
                                 boolean cleanMeta, boolean force) throws IOException {
+        return restoreResources(input, output, mappingFile, cleanMeta, force, null);
+    }
+
+    @Override
+    public int restoreResources(File input, File output, File mappingFile,
+                                boolean cleanMeta, boolean force,
+                                io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws IOException {
         if (input == null || output == null || mappingFile == null) {
             throw new IOException("Input, output, and mapping files are required");
         }
@@ -118,25 +137,35 @@ public final class ApkResGuardToolsBridge implements ApkResGuardTools {
         try (ApkModule module = ApkModule.loadApkFile(input)) {
             module.setLoadDefaultFramework(false);
             if (!module.hasTableBlock()) throw new IOException("APK has no resources.arsc: " + input.getName());
+            logMsg(progress, "Restoring resource names from " + mappingFile.getName() + " ...");
             int restored = ResGuardObfuscator.deobfuscate(module, mappingText);
             apkTemp = Files.createTempFile(parentPath(outputPath), "resguard-restore-", ".tmp");
-            writeModuleApk(module, apkTemp.toFile(), cleanMeta);
+            writeModuleApk(module, apkTemp.toFile(), cleanMeta, progress);
             commitSingleStaged(apkTemp, outputPath, force);
             apkTemp = null;
+            logMsg(progress, "Saved to: " + output);
             return restored;
         } finally {
             deleteQuietly(apkTemp);
         }
     }
 
-    private static void writeModuleApk(ApkModule module, File target, boolean cleanMeta) throws IOException {
+    private static void writeModuleApk(ApkModule module, File target, boolean cleanMeta,
+                                       io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws IOException {
         if (cleanMeta) {
             module.getZipEntryMap().removeIf(META_SIG);
             module.getZipEntryMap().remove("stamp-cert-sha256");
             module.setApkSignatureBlock(null);
         }
-        module.refreshTable();
+        String refreshMessage = module.refreshTable();
+        if (refreshMessage != null) logMsg(progress, refreshMessage);
+        logMsg(progress, "Writing APK ...");
         module.writeApk(target);
+    }
+
+    private static void logMsg(io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress,
+                               String message) {
+        if (progress != null && message != null) progress.onMessage(message);
     }
 
     private static void checkTarget(Path target, boolean force, String label) throws IOException {

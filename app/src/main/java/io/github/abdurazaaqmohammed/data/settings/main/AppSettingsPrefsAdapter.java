@@ -52,6 +52,11 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
     }
 
     @Override
+    public void putBooleanAndInt(String boolKey, boolean boolValue, String intKey, int intValue) {
+        prefs.edit().putBoolean(boolKey, boolValue).putInt(intKey, intValue).apply();
+    }
+
+    @Override
     public int getInt(String key, int defValue) {
         return prefs.getInt(key, defValue);
     }

@@ -674,7 +674,7 @@ public class RecycleBinActivity extends BaseActivity {
             try {
                 RecycleBinRepositoryPort repository = ServiceLocator.get().recycleBinRepository();
                 List<RecycleBinItem> items = toItems(targets);
-                RecycleBinSizeStats stats = repository.measureStats(items);
+                RecycleBinSizeStats stats = repository.measureStats(items, pm.control());
                 final int knownTotal = stats != null ? stats.knownTotalCount() : 0;
                 if (knownTotal > 0) {
                     pm.setProgress(0, knownTotal);
@@ -693,7 +693,7 @@ public class RecycleBinActivity extends BaseActivity {
                     }
                 };
                 pm.control().checkpoint();
-                repository.deleteAll(items, progress);
+                repository.deleteAll(items, progress, pm.control());
                 if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
             } catch (TransferCancelledException ignored) {
             } finally {
