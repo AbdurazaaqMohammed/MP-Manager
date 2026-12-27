@@ -51,10 +51,10 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 
 /**
- * Coordinates fast, state-preserving switching between {@link DexEditorActivity}
+ * Coordinates fast, state-preserving switching between {@code DexEditorActivity}
  * and {@link ArscEditorPlusActivity} for the same APK or extracted directory.
  */
 public final class ApkEditorSwitcher {
@@ -141,7 +141,7 @@ public final class ApkEditorSwitcher {
     }
 
     /**
-     * Resolves a companion {@code resources.arsc} target for a {@link DexEditorActivity} launch intent,
+     * Resolves a companion {@code resources.arsc} target for a {@code DexEditorActivity} launch intent,
      * or {@code null} when no companion resource table exists.
      */
     public static Target resolveArscFromDex(Intent dexIntent) {
@@ -346,7 +346,7 @@ public final class ApkEditorSwitcher {
         if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
 
         MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
-                DexEditorActivity.class, target.scopeKey);
+                EditorNavigationHolder.gateway().dexEditorActivityClass(), target.scopeKey);
         if (restore != null) {
             try {
                 performCompanionLaunch(arscActivity, restore.intent, target.scopeKey, restore, null);
@@ -415,9 +415,8 @@ public final class ApkEditorSwitcher {
                                        List<String> selectedEntries) {
         if (target.archiveFile == null) {
             try {
-                Intent dexIntent = new Intent(arscActivity, DexEditorActivity.class)
-                        .putStringArrayListExtra("SelectedDexFiles", new ArrayList<>(selectedEntries))
-                        .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
+                Intent dexIntent = EditorNavigationHolder.gateway().dexEditorSwitchIntent(
+                        arscActivity, new ArrayList<>(selectedEntries), target.scopeKey, null, null);
                 performCompanionLaunch(arscActivity, dexIntent, target.scopeKey, null, null);
             } finally {
                 SWITCH_IN_FLIGHT.set(false);
@@ -454,14 +453,9 @@ public final class ApkEditorSwitcher {
                             releaseDexLeases(leasedPaths);
                             return;
                         }
-                        Intent dexIntent = new Intent(arscActivity, DexEditorActivity.class)
-                                .putStringArrayListExtra("SelectedDexFiles", leasedPaths)
-                                .putExtra("zipFilePath", target.archiveFile.getAbsolutePath())
-                                .putExtra("apkPath", target.archiveFile.getAbsolutePath())
-                                .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
-                        if (selectedEntries.size() == 1) {
-                            dexIntent.putExtra("zipEntryPath", selectedEntries.get(0));
-                        }
+                        Intent dexIntent = EditorNavigationHolder.gateway().dexEditorSwitchIntent(
+                                arscActivity, leasedPaths, target.scopeKey, target.archiveFile,
+                                selectedEntries.size() == 1 ? selectedEntries.get(0) : null);
                         performCompanionLaunch(arscActivity, dexIntent, target.scopeKey, null,
                                 () -> releaseDexLeases(leasedPaths));
                     } finally {

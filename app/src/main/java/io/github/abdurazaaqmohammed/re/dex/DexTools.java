@@ -103,9 +103,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 
 
 /**
@@ -378,15 +377,8 @@ public class DexTools {
 
     public void openDexPlusFiles(ArrayList<String> paths, Integer openTab,
                                   File zipFile, String entryPath, boolean javaMode) {
-        Intent intent = new Intent(context.context(), DexEditorActivity.class)
-                .putExtra("theme", context.theme())
-                .putStringArrayListExtra("SelectedDexFiles", paths);
-        if (openTab != null) intent.putExtra("openTab", openTab);
-        if (javaMode) intent.putExtra("java_mode", true);
-        if (zipFile != null) {
-            intent.putExtra("zipFilePath", zipFile.getAbsolutePath());
-            if (entryPath != null) intent.putExtra("zipEntryPath", entryPath);
-        }
+        Intent intent = EditorNavigationHolder.gateway().dexEditorIntent(
+                context.context(), context.theme(), paths, openTab, zipFile, entryPath, javaMode);
         startDexActivity(intent, paths);
     }
 
@@ -742,13 +734,8 @@ public class DexTools {
     }
 
     private void openTranslationActivity(ArrayList<String> paths, File zipFile, String entryPath) {
-        Intent intent = new Intent(context.context(), TranslationModeActivity.class)
-                .putExtra("theme", context.theme())
-                .putStringArrayListExtra("SelectedDexFiles", paths);
-        if (zipFile != null) {
-            intent.putExtra("zipFilePath", zipFile.getAbsolutePath());
-            if (entryPath != null) intent.putExtra("zipEntryPath", entryPath);
-        }
+        Intent intent = EditorNavigationHolder.gateway().dexTranslationIntent(
+                context.context(), context.theme(), paths, zipFile, entryPath);
         startDexActivity(intent, paths);
     }
 

@@ -46,6 +46,8 @@ import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
 import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DefaultEditorNavigation;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
 import io.github.ratul.topactivity.ui.ClipboardActivity;
@@ -116,6 +118,7 @@ public class App extends Application {
         // activity can route a file open into the domain.
         io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
                 new io.github.abdurazaaqmohammed.re.impl.DefaultReGateway());
+        EditorNavigationHolder.bind(new DefaultEditorNavigation());
         bindMinimizedEditorsHost();
         // APK tools can be opened directly without starting MainActivity first.
         io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);

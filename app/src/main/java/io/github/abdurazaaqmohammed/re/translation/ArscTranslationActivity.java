@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigation;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.apk.ArscWriteBack;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConfigResult;
@@ -55,12 +57,11 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 
 /**
  * MT-Manager-style {@code resources.arsc} Translation Mode entry screen: lists string
  * configurations ({@code [DEFAULT]}, {@code af}, {@code ar}, …), opens two-column editing per
- * config via {@link TranslationModeActivity}, and provides {@code Generate dictionary},
+ * config via {@code TranslationModeActivity}, and provides {@code Generate dictionary},
  * {@code Dictionary manager}, and atomic {@code resources.arsc} persistence.
  */
 public class ArscTranslationActivity extends BaseActivity {
@@ -69,13 +70,13 @@ public class ArscTranslationActivity extends BaseActivity {
     private static final ConcurrentHashMap<Long, ArscData> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
     private static final Set<Long> DIRTY_SESSIONS = ConcurrentHashMap.newKeySet();
 
-    /** Returns the live in-memory {@link ArscData} session for {@link TranslationModeActivity}. */
+    /** Returns the live in-memory {@link ArscData} session for {@code TranslationModeActivity}. */
     @Nullable
     public static ArscData getSessionData(long sessionId) {
         return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
     }
 
-    /** Marks a parent ARSC session dirty when {@link TranslationModeActivity} applied changes in memory. */
+    /** Marks a parent ARSC session dirty when {@code TranslationModeActivity} applied changes in memory. */
     public static void markSessionDirty(long sessionId) {
         if (sessionId != 0L && ACTIVE_SESSIONS.containsKey(sessionId)) {
             DIRTY_SESSIONS.add(sessionId);
@@ -124,9 +125,9 @@ public class ArscTranslationActivity extends BaseActivity {
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         int applied = result.getData().getIntExtra(
-                                TranslationModeActivity.EXTRA_ARSC_APPLIED_COUNT, 0);
+                                EditorNavigation.EXTRA_ARSC_APPLIED_COUNT, 0);
                         boolean savedToDisk = result.getData().getBooleanExtra(
-                                TranslationModeActivity.EXTRA_ARSC_SAVED_TO_DISK, false);
+                                EditorNavigation.EXTRA_ARSC_SAVED_TO_DISK, false);
                         if (savedToDisk) {
                             dirty = false;
                             savedThisSession = true;
@@ -298,14 +299,9 @@ public class ArscTranslationActivity extends BaseActivity {
             mySessionId = SESSION_SEQ.getAndIncrement();
         }
         ACTIVE_SESSIONS.put(mySessionId, data);
-        Intent intent = new Intent(this, TranslationModeActivity.class);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_FILE, arscFile.getAbsolutePath());
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_PACKAGE, config.packageName);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_QUALIFIERS, config.qualifiers);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_TITLE, config.displayLabel);
-        intent.putExtra(TranslationModeActivity.EXTRA_ARSC_SESSION_ID, mySessionId);
-        if (apkFile != null) intent.putExtra("zipFilePath", apkFile.getAbsolutePath());
-        if (zipEntryPath != null) intent.putExtra("zipEntryPath", zipEntryPath);
+        Intent intent = EditorNavigationHolder.gateway().arscTranslationModeIntent(
+                this, arscFile, config.packageName, config.qualifiers, config.displayLabel,
+                mySessionId, apkFile, zipEntryPath);
         editorLauncher.launch(intent);
     }
 
