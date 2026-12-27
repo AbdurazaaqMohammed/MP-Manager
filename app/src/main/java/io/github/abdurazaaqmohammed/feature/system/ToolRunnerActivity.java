@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
+import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
@@ -41,7 +44,7 @@ public class ToolRunnerActivity extends BaseActivity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        String toolId = getIntent().getStringExtra("tool_id");
+        String toolId = getIntent().getStringExtra(ToolCatalogPort.EXTRA_TOOL_ID);
         if ("screen_ocr".equals(toolId)) {
             startActivity(new Intent(this, ScreenOcrActivity.class));
             finish();
@@ -49,7 +52,7 @@ public class ToolRunnerActivity extends BaseActivity {
         }
         String toolTitle = getIntent().getStringExtra("tool_title");
         if (toolTitle == null || toolTitle.isEmpty()) {
-            ToolRegistry.ToolItem found = ToolRegistry.findById(this, toolId);
+            ToolInfo found = ServiceLocator.get().toolCatalog().findById(toolId);
             toolTitle = found == null ? getString(R.string.tool_default_title) : found.title();
         }
         if (toolId == null) {
