@@ -76,9 +76,7 @@ public final class ReaderTtsController {
 
             @Override
             public void onPlaybackError() {
-                if (!session.destroyed) {
-                    host.feedback(host.getString(R.string.reader_tts_unavailable));
-                }
+                // Baseline parity: utterance onError stops playback silently; toast only on FAILED/start failure.
             }
         });
     }

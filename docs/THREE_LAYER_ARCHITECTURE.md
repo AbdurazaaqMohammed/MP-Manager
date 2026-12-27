@@ -384,6 +384,25 @@ DexTreePort tree = ServiceLocator.get().dexTreeFactory().create(paths, cacheDir)
 | 跨界面查会话/标脏 | UI 静态调 `ArscTranslationActivity.getSessionData(id)` | `ServiceLocator.get().arscDataLoader().sessionData(id)` / `markSessionDirty(id)`（`TranslationModeActivity`） |
 | 让测试暂时绿 | 往 `RULE1_ALLOWED` / `RULE_A_ALLOWED` 加一条 | 禁止！去改走 `domain` 接口或 `ReGateway`（`threeLayerRatchetsNeverShrinkOrGrow` 会拦截） |
 
+### 4.1 非编辑器参考实现：Reader 阅读器垂直切片（已落地）
+
+Reader 是非编辑器模块的首个完整样板。它同时完成了三层独立目录、严格接口访问和上帝类拆分。
+
+| 层 | Reader 参考位置 | 内容 |
+| --- | --- | --- |
+| UI | `ui/reader/library/`、`book/`、`pdf/`、`epub/`、`office/` | 5 个 Activity 均不超过 400 行；Adapter 与对话框逻辑拆为同包小类 |
+| Domain | `domain/reader/core`、`engine`、`library`、`settings`、`pack`、`tts`、`pdf`、`epub`、`rules` | 纯接口与纯值 DTO；只引用 `java.*` 与同模块 domain 类型 |
+| Data | `data/reader/store`、`settings`、`pack`、`tts`、`engine`、`pdf`、`epub` | 委托原有存储与引擎类；`Context` 与 `SharedPreferences` 只在本层内部出现 |
+| 组合根 | `ServiceLocator` 的 `reader*` / `quoteMarkupRules` / `pdfRenderSessionFactory` / `epubBookPortFactory` getter | 全部返回接口；`readAloud` 与 `readerLibraryRepository` 每次返回新实例，调用方在屏幕内取一次复用 |
+
+拆上帝类与多 lane 并行的实战经验（后续 Player、Viewer 等模块直接照用）：
+
+- 先用单写者把几千行的 Activity 拆成独立小文件，再派多条 lane 并行改接口。同一个大文件绝不能同时分给两个子代理改。
+- 把多个 Controller 共享的字段（如设置、存储、文档状态）先由主智能体统一换成接口类型，冻结跨类方法签名后再并行。这样每条 lane 各自编译都能独立通过，合并零冲突。
+- DTO 类名和字段名与原存储 DTO 保持一致，UI 只需换 import 和字段类型。这样字段访问代码一行都不用改，回归风险最小。
+- 简单键值偏好用 domain 键值接口包装同一个默认 SharedPreferences。key 和值不变，UI 里不再出现 `SharedPreferences` 和 `.edit().apply()`。
+- 每个新拆出的规则或端口配纯 JUnit 契约测试；另加反射纯净度测试，禁止 domain 接口签名以后偷偷引入 Android 或实现类类型。
+
 ---
 
 ## 5. 智能体（AI Agent）标准作业流程（SOP）
@@ -485,6 +504,8 @@ ANDROID_SERIAL=emulator-5556 ./gradlew :app:connectedLiteDebugAndroidTest -Pedit
 | `compositionRootExposesInterfacesOnly`（G3） | `ServiceLocator` 所有 `public` 方法（含内部匿名类方法）返回类型不得以 `Impl` 结尾 | **零白名单** |
 | `uiMayNotContainOrInstantiateImpls`（新） | 全 `ui/`（含未来 `ui/reader`、`ui/player`）禁 `new` 任何 `*Impl`（含 FQCN `new a.b.Impl(`）及声明任何 `*Impl` 类 | **零白名单** |
 | `readerViewerPlayerFoldersUseThreeLayers`（新） | `data/{reader,viewer,player}/` 禁 `ui.*`；`ui/reader`、`ui/player` 必须有 `<family>/` 子目录且无根目录平铺文件、禁 `data.*`；`ui/viewer/<family>/` 子目录禁 `data.*` 和 `new *Impl` | **零白名单，新建目录自动纳管** |
+| `readerPackagesUseOnlyInterfacesAndStaySmall`（新） | `ui/reader` 禁 `feature.*`、禁 `data.*`、禁 `SharedPreferences`/`PdfRenderer` 直用、禁具体引擎与存储类名；`ui/reader` 与 `domain/reader` 所有文件 ≤800 行且 Activity ≤400 行 | **零白名单**，已纳入 D3 与严格接口范围 |
+| `ReaderDomainPortPurityTest`（`src/test` 纯反射测试） | 扫描 `domain/reader` 全部接口与值类型，禁方法参数/返回/异常类型含 `feature/data/ui`、禁 `Context`/`SharedPreferences`/Android UI 与 `*Impl` 返回、禁可变集合常量字段 | **零白名单**，新增接口自动被扫描覆盖 |
 | `threeLayerRatchetsNeverShrinkOrGrow` | `RULE1_ALLOWED.size() <= 301`、`RULE_A_ALLOWED.size() <= 196`；D3、`EDITOR_DIP_SCOPE_*` 只增不减；`KNOWN_UI_ENGINE_IMPL_FILES` 锁死为固定 2 个文件 | 白名单**只准缩不准涨**；范围只增不减；实现豁免恒为 2 个 |
 | `editorSurfacesUseOnlyInterfaces`（已收紧） | 111+ 个编辑器消费者文件中：禁任何 `*Impl` 词（含 FQCN/强转/字符串）、禁规则/引擎静态业务调用、禁具体引擎类名（字段/参数/局部/泛型/强转全禁）、禁 `data.*` FQN。**无任何单文件行为豁免**（`DexEditorSession` 也已改为接口工厂） | 消费者零豁免；仅 2 个历史引擎实现源文件本身不作为消费者扫描 |
 | `domainEditorStaysIndependent`（D1） | `domain/editor/**` 不得引用 `ui.**`、`data.editor.**` 及 `ANDROID_UI_TYPE` | 零白名单，含临时目录正反例自测 |

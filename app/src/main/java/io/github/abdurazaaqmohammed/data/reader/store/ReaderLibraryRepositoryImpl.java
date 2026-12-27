@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderStore;
 public final class ReaderLibraryRepositoryImpl implements ReaderLibraryRepository {
 
     private final File libraryDir;
+    private final java.util.IdentityHashMap<LibraryEntry, ReaderLibraryStore.Entry> presentEntryCache = new java.util.IdentityHashMap<>();
     private final ReaderStore states;
     private final ReaderLibraryStore library;
 
@@ -169,14 +170,21 @@ public final class ReaderLibraryRepositoryImpl implements ReaderLibraryRepositor
                                                             IdentityHashMap<ReaderLibraryStore.Entry, LibraryEntry> backMap) {
         List<ReaderLibraryStore.Entry> out = new ArrayList<>();
         if (source == null || source.isEmpty()) return out;
-        File scratchDir = new File(libraryDir, ".domain-adapter-scratch");
-        ReaderLibraryStore staging = new ReaderLibraryStore(scratchDir);
+        if (presentEntryCache.size() > Math.max(64, source.size() * 2)) presentEntryCache.clear();
         int i = 0;
         for (LibraryEntry e : source) {
             int index = i++;
             if (e == null) continue;
-            File keyFile = new File(scratchDir, "entry-" + index);
-            ReaderLibraryStore.Entry se = staging.put(states, keyFile, toStoreInfo(e.info));
+            ReaderLibraryStore.Entry se = presentEntryCache.get(e);
+            if (se == null) {
+                File scratchDir = new File(libraryDir, ".domain-adapter-scratch");
+                ReaderLibraryStore staging = new ReaderLibraryStore(scratchDir);
+                File keyFile = new File(scratchDir, "entry-" + index);
+                se = staging.put(states, keyFile, toStoreInfo(e.info));
+                presentEntryCache.put(e, se);
+            } else {
+                se.info = toStoreInfo(e.info);
+            }
             se.contentId = e.contentId == null ? "" : e.contentId;
             se.favorite = e.favorite;
             se.shelf = e.shelf;

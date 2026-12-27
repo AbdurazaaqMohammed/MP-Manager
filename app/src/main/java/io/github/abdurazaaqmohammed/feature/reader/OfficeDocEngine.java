@@ -82,6 +82,8 @@ public final class OfficeDocEngine implements ReaderEngine {
 
     @Override public List<TocEntry> toc() { return new ArrayList<>(toc); }
 
+    @Override public File sessionDir() { return sessionDir; }
+
     @Override public File chapterFile(int unit) { return unitFiles.get(unit); }
 
     @Override public String unitText(int unit) { return unitTexts.get(unit); }
