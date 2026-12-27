@@ -357,7 +357,7 @@ Run the existing screen tests after relocation and again after XML conversion.
 ## 20. AGENTS.md integration
 
 Add the architecture standard to the mandatory reading table in `AGENTS.md`.
-Keep the full rules in `docs/THREE_LAYER_ARCHITECTURE.md`.
+Keep the full rules in `docs/archive/THREE_LAYER_ARCHITECTURE.md`.
 Keep only the entry point and hard constraints in `AGENTS.md`.
 Do not maintain two competing copies of the full standard.
 

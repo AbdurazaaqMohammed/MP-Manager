@@ -1,6 +1,6 @@
 # UI / Theme Consistency Plan — MP Manager
 
-> Historical snapshot through §8.188 (2026-12-10). See [the companion plan](UI_THEME_CONSISTENCY_PLAN.md) for its standing priorities and rules. This archive preserves the original evidence, section numbers, scope limits and progress log below. Later entries may supersede early inventories and status statements. Do not append new work here.
+> Historical snapshot through §8.188 (2026-12-10). See [the companion plan](archive/UI_THEME_CONSISTENCY_PLAN.md) for its standing priorities and rules. This archive preserves the original evidence, section numbers, scope limits and progress log below. Later entries may supersede early inventories and status statements. Do not append new work here.
 
 **Status:** the shared control/gallery milestone is implemented and the gallery gate is accepted. The continuations added gallery matrix/IME/accessibility review, form/list references, and Waves B–C settings/file-dialog migrations. They also added database-viewer shared construction, signing probe/profile coverage, Wave E paged-editor closure and F6 triage. The activity-monitor integration stays blocked. Preference keys, storage formats and theme policy remain intact. See §10 for the dated timeline and §8 for per-section evidence.
 

@@ -4,7 +4,7 @@ Status: **adopted**. The `re/` domain is built and enforced. This document
 describes the structure on `re/domain-boundary`. It also records the rules for
 extending it.
 
-See [`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) for the companion plan.
+See [`MODULE_SPLIT_PLAN.md`](../MODULE_SPLIT_PLAN.md) for the companion plan.
 It has the same goals. It uses package boundaries inside the single module.
 It does not add new Gradle modules.
 
@@ -149,7 +149,7 @@ An audit checked every `RULE1_ALLOWED` pair against the source tree on
 stays honest by construction.
 
 The remediation plan and the resequenced order live in
-[`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) §5, "Code-state review,
+[`MODULE_SPLIT_PLAN.md`](../MODULE_SPLIT_PLAN.md) §5, "Code-state review,
 2026-12-22". Do not resolve this gap in this document.
 
 ## Extending the domain

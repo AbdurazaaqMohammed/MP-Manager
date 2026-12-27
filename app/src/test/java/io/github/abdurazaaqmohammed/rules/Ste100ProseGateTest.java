@@ -26,8 +26,8 @@ public class Ste100ProseGateTest {
     private static final Pattern SENTENCE_SPLIT = Pattern.compile("(?<=[.!?])\\s+");
     private static final List<String> TARGETS = List.of(
             "AGENTS.md",
-            "docs/UI_STANDARD.md",
-            "docs/THREE_LAYER_ARCHITECTURE.md");
+            "docs/archive/UI_STANDARD.md",
+            "docs/archive/THREE_LAYER_ARCHITECTURE.md");
 
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();

@@ -6,7 +6,7 @@ other change (see AGENTS.md §4).
 
 Related plans: [`plugin_plan.md`](plugin_plan.md) for the plugin SDK tracks.
 The UI standard lives in
-[`docs/UI_THEME_CONSISTENCY_PLAN.md`](UI_THEME_CONSISTENCY_PLAN.md); it
+[`docs/archive/UI_THEME_CONSISTENCY_PLAN.md`](archive/UI_THEME_CONSISTENCY_PLAN.md); it
 governs every surface listed here.
 
 ## 1. Target boundaries
@@ -14,7 +14,7 @@ governs every surface listed here.
 | Module | Contents today | Rationale |
 | --- | --- | --- |
 | `:app` core (stays together) | App shell + file manager: `ui/main`, `feature/files`, `util/io`, `privilege`, plus the **generic editors** from `ui/editor` (text/paged text/hex editing, `CodeFormatter`/`BraceFormatter`, `EditorSettingsActivity`, vendored `modder.hub.dexeditor` tree) | `MainActivity` is both the shell and the file-browser host; the file manager and the shell are one product surface. `FileOpener` opens any text/hex file through the generic editors, so they belong to the browsing experience, not to RE tooling |
-| `:feature-re-tools` (standalone Gradle module) | The `re/` domain headless capability: `re/` (16 packages, 168 files) — `api`, `impl`, `dex`, `bytecode`, `jasm`, `apk`, `arm64`, `compare`, `diff`, `translation`, `cfg`, `decompile`, `disasm`, `elf`, `pseudocode`, `ui` — plus from `ui/editor` the RE-only **Compare\*** family (`CompareDex/Hex/Text/Axml/Zip`, diff minimap/overlay views) and Arsc editor plumbing. The old `feature/re`, `feature/dex`, `feature/arm64`, `feature/jasm`, `feature/translation`, `feature/diff` trees moved into `re/` on 2026-12-13 (see `docs/DOMAIN_BOUNDARIES_PLAN.md`); `feature/apk` split then too — its RE half became `re/apk`, its file-management half (59 files) stays in `feature/apk` and divides family by family per §5. **Superseded 2026-12-26:** the module owns the headless capability only; all screens, including `re/ui`, centralize under `ui/` per the central-UI rule (see `docs/UI_STANDARD.md` §17). The earlier note "RE Activities already live inside the domain" is superseded. | Largest coherent block (~168 files); architecture already documented in [`reverse-engineering/ARCHITECTURE.md`](reverse-engineering/ARCHITECTURE.md); the RE engines already live inside the domain |
+| `:feature-re-tools` (standalone Gradle module) | The `re/` domain headless capability: `re/` (16 packages, 168 files) — `api`, `impl`, `dex`, `bytecode`, `jasm`, `apk`, `arm64`, `compare`, `diff`, `translation`, `cfg`, `decompile`, `disasm`, `elf`, `pseudocode`, `ui` — plus from `ui/editor` the RE-only **Compare\*** family (`CompareDex/Hex/Text/Axml/Zip`, diff minimap/overlay views) and Arsc editor plumbing. The old `feature/re`, `feature/dex`, `feature/arm64`, `feature/jasm`, `feature/translation`, `feature/diff` trees moved into `re/` on 2026-12-13 (see `docs/archive/DOMAIN_BOUNDARIES_PLAN.md`); `feature/apk` split then too — its RE half became `re/apk`, its file-management half (59 files) stays in `feature/apk` and divides family by family per §5. **Superseded 2026-12-26:** the module owns the headless capability only; all screens, including `re/ui`, centralize under `ui/` per the central-UI rule (see `docs/archive/UI_STANDARD.md` §17). The earlier note "RE Activities already live inside the domain" is superseded. | Largest coherent block (~168 files); architecture already documented in [`reverse-engineering/ARCHITECTURE.md`](reverse-engineering/ARCHITECTURE.md); the RE engines already live inside the domain |
 | Format preview/edit → **plugin packs, split by file-type family** | `ui/viewer` seed set: document family (EpubReader, PdfViewer), image family (ImageViewer, ImageEdit, Svg, Zoomable), media family (MediaPlayer, MusicService, Subtitle) — plus future simple office previews | Simple preview/edit is exactly what packs are for (see §3). Built against the existing `ToolPlugin`/`ToolPack` SDK; first-party pack first so the boundary hardens, then the pack can move out of the APK wholesale |
 | Phase 2 (sequenced later) | `feature/webpreview`, `feature/database`, `feature/sqlite`, `feature/lan`, `feature/ftp`, `feature/httpserv`, `feature/system` tools | Interface decoupling first; these follow the same playbook once §4 steps exist; triage per §5 F6 |
 
@@ -33,7 +33,7 @@ migration.** Rebuild with shared components and re-enter the wave gate.
 **Superseded 2026-12-26 (central UI).** The screen targets below predate
 the central-UI rule. Screens no longer route into a feature or `re/`
 module; they centralize under `ui/`. A future extraction takes the headless
-capability and keeps the central UI. See `docs/UI_STANDARD.md` §17.
+capability and keeps the central UI. See `docs/archive/UI_STANDARD.md` §17.
 
 Re-scan 2026-12-22. This pass re-verified: `feature/apk`, `feature/system`,
 `feature/files`, the `ui/main` import count, and the dexeditor count.
@@ -143,7 +143,7 @@ A `:feature-re-tools` extraction PR must not start until the
 No slice in this plan owns its split. Add a split slice. The `feature/apk`
 family division cannot start before that slice lands. The 13 imports are
 ratcheted under Rule 1 and flip to the gateway per
-`docs/DOMAIN_BOUNDARIES_PLAN.md`.
+`docs/archive/DOMAIN_BOUNDARIES_PLAN.md`.
 
 ### F5. Stale-data rule
 

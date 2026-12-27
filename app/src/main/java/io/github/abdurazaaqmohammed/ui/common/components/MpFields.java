@@ -300,7 +300,7 @@ public final class MpFields {
      * uniquifies the template ids (see {@link #outlinedText}), and keeps
      * the holder on the root tag. Add tail controls to
      * {@link SettingsRow#tailGroup} in the order documented in
-     * {@code docs/UI_STANDARD.md} §5. Exactly one of
+     * {@code docs/archive/UI_STANDARD.md} §5. Exactly one of
      * {@link SettingsRow#bodyContainer} and
      * {@link SettingsRow#bottomContainer} is non-null: the variant decides.
      */

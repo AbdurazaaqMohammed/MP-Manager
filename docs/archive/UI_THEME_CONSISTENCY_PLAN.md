@@ -12,7 +12,7 @@ Read `AGENTS.md` §2 for the writing rule.
 
 The detailed audit, historical inventories, commands, device results and scope
 limits through §8.188 are preserved in
-[UI_THEME_CONSISTENCY_HISTORY.md](UI_THEME_CONSISTENCY_HISTORY.md).
+[UI_THEME_CONSISTENCY_HISTORY.md](../UI_THEME_CONSISTENCY_HISTORY.md).
 References to legacy §8.x entries resolve in that archive.
 Historical inventories describe their point in time.
 Later validation entries supersede them.
@@ -94,7 +94,7 @@ Explicit deferrals and boundaries:
 
 ### Module split interaction
 
-[`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) and
+[`MODULE_SPLIT_PLAN.md`](../MODULE_SPLIT_PLAN.md) and
 [`DOMAIN_BOUNDARIES_PLAN.md`](DOMAIN_BOUNDARIES_PLAN.md) move code into
 domain packages, standalone modules and plugin packs. Moving code is not
 migration: UI that relocates does not inherit acceptance. Rebuild such

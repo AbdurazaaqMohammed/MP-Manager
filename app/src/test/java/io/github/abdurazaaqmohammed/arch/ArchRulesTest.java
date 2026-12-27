@@ -26,7 +26,7 @@ import java.util.stream.Stream;
 
 /**
  * Import-boundary gate for the domain rules recorded in
- * {@code docs/DOMAIN_BOUNDARIES_PLAN.md}. Plain source scan — no Android, no
+ * {@code docs/archive/docs/archive/DOMAIN_BOUNDARIES_PLAN.md}. Plain source scan — no Android, no
  * new dependencies — so it runs in the existing PR CI as a plain unit test.
  *
  * <p>Rule 1 (outside → re/): code outside the reverse-engineering domain may
@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  * {@code ui/common}. Entries go stale as the cleanup lanes land; the
  * integrator prunes them.</p>
  *
- * <p>Gates D1 to D4 (docs/THREE_LAYER_ARCHITECTURE.md section 18 and the
+ * <p>Gates D1 to D4 (docs/archive/THREE_LAYER_ARCHITECTURE.md section 18 and the
  * frozen contracts section 6): the editor business packages stay
  * independent, the editor storage adapters stay UI-free, the migrated UI
  * packages stay data-free, and enrolled feature/re packages keep out of
@@ -553,7 +553,7 @@ public class ArchRulesTest {
             "io.github.abdurazaaqmohammed.ui.main.");
 
     // ------------------------------------------------------------------
-    // Three-layer gates D1 to D4. Standard: docs/THREE_LAYER_ARCHITECTURE.md
+    // Three-layer gates D1 to D4. Standard: docs/archive/THREE_LAYER_ARCHITECTURE.md
     // section 18. Design: frozen-contracts.md section 6. Each rule has an
     // empty violation list and no allow-list. Scope lists grow as slices
     // migrate.
@@ -631,7 +631,7 @@ public class ArchRulesTest {
         report("Files outside the re/ domain reference re internals"
                         + " (only re.api.* is allowed):\n  " + String.join("\n  ", violations)
                         + "\nEither route through io.github.abdurazaaqmohammed.re.api"
-                        + " (see DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1_ALLOWED.",
+                        + " (see docs/archive/DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1_ALLOWED.",
                 violations,
                 "Stale RULE1_ALLOWED entries (match no live violation; prune them):",
                 stale);
@@ -679,7 +679,7 @@ public class ArchRulesTest {
                         + " (Activity / Fragment / Dialog and subclasses):\n  "
                         + String.join("\n  ", violations)
                         + "\nMove the screen under ui/ or compose it from ui/common."
-                        + " See docs/UI_STANDARD.md and docs/DOMAIN_BOUNDARIES_PLAN.md.",
+                        + " See docs/archive/UI_STANDARD.md and docs/archive/docs/archive/DOMAIN_BOUNDARIES_PLAN.md.",
                 violations,
                 "Stale RULE_A_ALLOWED entries (match no live violation; prune them):",
                 stale);
