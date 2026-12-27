@@ -578,79 +578,16 @@ public class ArchRulesTest {
                     + "(?:\\.[A-Za-z_][A-Za-z0-9_]*)?");
 
     /**
-     * D3 scope: migrated ui packages, dot form. D3 expansion point:
-     * next is "ui.editor.common" once remaining slices migrate.
+     * D3 scope: migrated ui packages, dot form. All six editor UI
+     * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex");
 
     /**
-     * D4 scope: feature and re packages, dot form. Empty because 18 live
-     * shared-layer edges to ui.editor.dex exist today. D4 expansion point:
-     * enroll one package as its ui.editor.dex edges resolve.
+     * D4 scope: feature and re packages, dot form. Both full trees are
+     * enrolled and forbidden from referencing ui.editor.dex.**.
      */
-    private static final List<String> D4_IN_SCOPE_SCREENS = List.of(
-            "re.apk",
-            "feature.editor",
-            "feature.database",
-            "feature.files",
-            "feature.files.network",
-            "feature.system",
-            "feature.webpreview",
-            "feature.webpreview.ui",
-            "re.arm64",
-            "feature.apk.flutter",
-            "feature.boot",
-            "feature.crypto",
-            "feature.database.h2",
-            "feature.database.kv",
-            "feature.database.realm",
-            "feature.dumper",
-            "feature.epub",
-            "feature.files.network.s3",
-            "feature.ftp",
-            "feature.hardening",
-            "feature.httpserv",
-            "feature.lan",
-            "feature.media",
-            "feature.organizer",
-            "feature.payload",
-            "feature.reader",
-            "feature.rive",
-            "feature.sqlite",
-            "feature.system.appops",
-            "feature.system.crash",
-            "feature.system.ocr",
-            "feature.system.shell",
-            "feature.text",
-            "feature.webpreview.detector",
-            "feature.webpreview.engine",
-            "feature.webpreview.importer",
-            "feature.webpreview.integration",
-            "feature.webpreview.library",
-            "feature.webpreview.livecoding",
-            "feature.webpreview.model",
-            "feature.webpreview.tools",
-            "feature.webpreview.ui.icons",
-            "re.api",
-            "re.apk.deepopt",
-            "re.apk.frida",
-            "re.apk.loginjection",
-            "re.apk.privacy",
-            "re.arm64.decoder",
-            "re.arm64.util",
-            "re.bytecode",
-            "re.cfg",
-            "re.compare",
-            "re.dart",
-            "re.decompile",
-            "re.diff",
-            "re.disasm",
-            "re.elf",
-            "re.impl",
-            "re.jasm",
-            "re.pseudocode",
-            "re.strings",
-            "re.ui");
+    private static final List<String> D4_IN_SCOPE_SCREENS = List.of("re", "feature");
 
     /**
      * Matches an inline fully qualified {@code io.github.abdurazaaqmohammed.*}

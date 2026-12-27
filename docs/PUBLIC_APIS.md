@@ -18,6 +18,7 @@ Do not re-implement an entry in another place.
 | --- | --- | --- | --- | --- | --- |
 | Host → domain seam | `ReGateway` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/ReGateway.java` | Launch RE flows from host code through intents | RE activity launches from host code | `ReGateway` + `re/impl/DefaultReGateway` |
 | Minimized session discard | `ReGateway.discardMinimizedSession` | nested in `ReGateway` | Drop the retained domain session of a detached minimized editor | A second session store discard path | `re/impl/DefaultReGateway` |
+| Dex editor navigation | `EditorNavigation` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/EditorNavigation.java` | Build DEX editor intents from feature or re callers | Importing DEX editor activity classes | `EditorNavigationHolder` + `DefaultEditorNavigation` |
 | Host capability callbacks | `ReHost` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/ReHost.java` | Give the domain shell services without a MainActivity import | Direct `ui.main` access from `re/` | `ReHost` default methods with a real consumer |
 | Dex tool session | `DexToolsFacade` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/DexToolsFacade.java` | Drive the per-pane dex dialog flows | Dex dialog construction in host code | `DexToolsFacade` + the host binding |
 | Dex open-with routing | `DexToolsFacade.OpenWith` | nested in `DexToolsFacade` | Route a file into the dex tool session | A second open-with decision table | `DexToolsFacade.OpenWith` |
