@@ -94,9 +94,11 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
+import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
@@ -144,7 +146,7 @@ public class TranslationModeActivity extends BaseActivity {
     private long arscSessionId;
     private ArscData standaloneArscData;
 
-    private ClassTree classTree;
+    private DexTreePort classTree;
     private DexEditorSession session;
     private TranslationViewState retainedView;
     private final List<String> allLoadedOriginals = new ArrayList<>();
@@ -731,7 +733,7 @@ public class TranslationModeActivity extends BaseActivity {
                 pm.setProgress(55, 100);
                 if (isDestroyed() || session.isClosed()) return;
                 if (firstLoad) {
-                    ClassTree.CompilationOptions opts = new ClassTree.CompilationOptions();
+                    CompilationOptions opts = new CompilationOptions();
                     opts.removeAllDebug = true;
                     classTree.setCompilationOptions(opts);
                 }
@@ -1674,8 +1676,8 @@ public class TranslationModeActivity extends BaseActivity {
             try {
                 int dexVersion = classTree.getOpenedDexVersion();
                 List<ClassDef> classes;
-                synchronized (classTree.classMap) {
-                    classes = new ArrayList<>(classTree.classMap.values());
+                synchronized (classTree.getClassMap()) {
+                    classes = new ArrayList<>(classTree.getClassMap().values());
                 }
                 int total = classes.size();
                 int done = 0;
@@ -1712,7 +1714,7 @@ public class TranslationModeActivity extends BaseActivity {
                 }
                 pm.control().checkpoint();
                 if (changed[0] > 0) {
-                    classTree.saveAllDexFiles(new ClassTree.DexSaveProgress() {
+                    classTree.saveAllDexFiles(new DexSaveProgress() {
                         @Override
                         public void onProgress(int progress, int total1) {
                             pm.setProgress(progress, total1);

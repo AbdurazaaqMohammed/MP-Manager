@@ -14,12 +14,11 @@ import java.util.concurrent.CompletableFuture;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
-import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Keeps the DEX tree and its files alive across configuration changes and minimized tasks. */
@@ -27,15 +26,16 @@ public class DexEditorSession extends ViewModel {
     private static final String WORKSPACE_EXTRA = "dexEditorWorkspace";
     private final List<DexWorkspaceRepository.Lease> inputs = new ArrayList<>();
     private final DexWorkspaceRepository workspaces;
+    private final EditorSessionFactory editorSessionFactory;
     private DexWorkspaceRepository.Lease workspace;
     private List<String> paths;
     private final Object loadLock = new Object();
-    private volatile ClassTree tree;
+    private volatile DexTreePort tree;
     private volatile boolean closed;
     private volatile boolean finishedCleanly;
     private volatile boolean parked;
 
-    private final java.util.Map<String, EditorSessionImpl> editorSessions = new java.util.HashMap<>();
+    private final java.util.Map<String, EditorSession> editorSessions = new java.util.HashMap<>();
 
     // Save futures are owned separately from editor sessions: closing a session
     // must never complete an in-flight save.
@@ -43,11 +43,17 @@ public class DexEditorSession extends ViewModel {
             new java.util.HashMap<>();
 
     public DexEditorSession() {
-        this(ServiceLocator.get().dexWorkspaceRepository());
+        this(ServiceLocator.get().dexWorkspaceRepository(),
+                ServiceLocator.get().editorSessionFactory());
     }
 
     DexEditorSession(DexWorkspaceRepository workspaces) {
+        this(workspaces, ServiceLocator.get().editorSessionFactory());
+    }
+
+    DexEditorSession(DexWorkspaceRepository workspaces, EditorSessionFactory editorSessionFactory) {
         this.workspaces = workspaces;
+        this.editorSessionFactory = editorSessionFactory;
     }
 
     public synchronized void trackSave(String documentKey, CompletableFuture<SaveResult> future) {
@@ -63,11 +69,9 @@ public class DexEditorSession extends ViewModel {
     }
 
     public synchronized EditorSession obtainEditorSession(String documentKey, String initialText) {
-        EditorSessionImpl s = editorSessions.get(documentKey);
+        EditorSession s = editorSessions.get(documentKey);
         if (s == null) {
-            EditorDocumentImpl doc = new EditorDocumentImpl(
-                    new DocumentId("dex:" + documentKey), initialText);
-            s = new EditorSessionImpl(doc);
+            s = editorSessionFactory.create(new DocumentId("dex:" + documentKey), initialText);
             editorSessions.put(documentKey, s);
         }
         return s;
@@ -78,12 +82,12 @@ public class DexEditorSession extends ViewModel {
     }
 
     public synchronized void closeEditorSession(String documentKey) {
-        EditorSessionImpl s = editorSessions.remove(documentKey);
+        EditorSession s = editorSessions.remove(documentKey);
         if (s != null) s.close();
     }
 
     public synchronized void closeAllEditorSessions() {
-        for (EditorSessionImpl s : editorSessions.values()) s.close();
+        for (EditorSession s : editorSessions.values()) s.close();
         editorSessions.clear();
     }
 
@@ -109,15 +113,16 @@ public class DexEditorSession extends ViewModel {
         workspaces.cleanup(context.getFilesDir(), context.getCacheDir());
     }
 
-    public ClassTree load() throws Exception {
+    public DexTreePort load() throws Exception {
         synchronized (loadLock) {
             if (closed) throw new IOException("DEX editor session has closed");
-            if (tree == null) tree = new ClassTree(paths, workspace.directory().getPath());
+            if (tree == null) tree = new io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree(
+                    paths, workspace.directory().getPath());
             return tree;
         }
     }
 
-    public ClassTree tree() {
+    public DexTreePort tree() {
         return tree;
     }
 
@@ -141,7 +146,7 @@ public class DexEditorSession extends ViewModel {
         this.parked = parked;
     }
 
-    /** Transfers live workspace leases and loaded ClassTree from a minimized session. */
+    /** Transfers live workspace leases and loaded tree from a minimized session. */
     public synchronized void adoptFrom(DexEditorSession other) {
         if (other == null || other == this || workspace != null) return;
         synchronized (other) {
