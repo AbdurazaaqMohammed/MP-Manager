@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.InstallInfoDialog;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
@@ -58,12 +60,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -151,24 +149,7 @@ public class ApkInstallDialogHelper {
      * then the first entry whose archive info yields a package.
      */
     private static File baseSplitApk(List<File> apkFiles) {
-        if (apkFiles == null || apkFiles.isEmpty()) return null;
-        for (File f : apkFiles) {
-            if (f == null) continue;
-            String name = f.getName().toLowerCase(Locale.ROOT);
-            if (name.equals("base.apk") || name.equals("master.apk") || name.equals("main.apk")
-                    || name.startsWith("base-master") || name.startsWith("base_master")
-                    || name.startsWith("base.") || name.equals("standalone.apk")) {
-                return f;
-            }
-        }
-        // Fallback: the base APK is almost always larger than localized/config splits
-        File largest = apkFiles.get(0);
-        for (File f : apkFiles) {
-            if (f != null && f.length() > largest.length()) {
-                largest = f;
-            }
-        }
-        return largest;
+        return ServiceLocator.get().apkExtractPackageInstallQuery().findBaseSplitApk(apkFiles);
     }
 
     /**
@@ -181,10 +162,10 @@ public class ApkInstallDialogHelper {
      * optional data backup.
  */
     private void confirmThenInstall(List<File> apkFiles, String appName, File firstApk) {
-        String infoMode = InstallerConfig.getInstallInfoMode(activity);
-        if (firstApk == null || InstallerConfig.INFO_MODE_NEVER.equals(infoMode)
-                || (!InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode)
-                && !InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode))) {
+        String infoMode = ServiceLocator.get().apkExtractInstallAnalysis().getInstallInfoMode();
+        if (firstApk == null || ApkInstallAnalysisPort.INFO_MODE_NEVER.equals(infoMode)
+                || (!ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(infoMode)
+                && !ApkInstallAnalysisPort.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode))) {
             installPrivilegedOrFallback(apkFiles, appName, firstApk);
             return;
         }
@@ -445,23 +426,7 @@ public class ApkInstallDialogHelper {
      * names, so "split_0"/"split_1" made real split sets fail to install.
      */
     private Map<String, File> nameSplits(List<File> apkFiles) {
-        Map<String, File> named = new LinkedHashMap<>();
-        Set<String> used = new HashSet<>();
-        int fallback = 0;
-        for (File apkFile : apkFiles) {
-            String name = null;
-            try {
-                name = apkFile.getName();
-            } catch (Exception ignored) {
-            }
-            if (name == null || name.isEmpty() || !name.toLowerCase(Locale.ROOT).endsWith(".apk")
-                    || !used.add(name)) {
-                name = "split_" + fallback++;
-                while (!used.add(name)) name = "split_" + fallback++;
-            }
-            named.put(name, apkFile);
-        }
-        return named;
+        return ServiceLocator.get().apkExtractPackageInstallQuery().nameSplits(apkFiles);
     }
 
     private ProgressManager showProgress(String text, boolean indeterminate) {
@@ -525,13 +490,9 @@ public class ApkInstallDialogHelper {
             .setTitle(R.string.installation_complete)
             .setMessage(message)
             .setPositiveButton(R.string.launch, (d, w) -> {
-                if (packageName != null) {
-                    Intent launchIntent = activity.getPackageManager().getLaunchIntentForPackage(packageName);
-                    if (launchIntent != null) {
-                        activity.startActivity(launchIntent);
-                    } else {
-                        feedback(activity.getString(R.string.install_cannot_launch));
-                    }
+                if (packageName != null
+                        && !ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName)) {
+                    feedback(activity.getString(R.string.install_cannot_launch));
                 }
             })
             .setNegativeButton(android.R.string.ok, null);
@@ -558,27 +519,11 @@ public class ApkInstallDialogHelper {
     }
 
     private CharSequence getAppNameForApk(File apkFile) {
-        if (apkFile == null) return "APK";
-        try {
-            PackageManager pm = activity.getPackageManager();
-            String path = apkFile.getAbsolutePath();
-            PackageInfo info = pm.getPackageArchiveInfo(path, 0);
-            if (info != null && info.applicationInfo != null) {
-                info.applicationInfo.sourceDir = path;
-                info.applicationInfo.publicSourceDir = path;
-                return info.applicationInfo.loadLabel(pm);
-            }
-        } catch (Exception ignored) {}
-        return apkFile.getName();
+        return ServiceLocator.get().apkExtractPackageInstallQuery().getArchiveDisplayName(apkFile);
     }
 
     private String getPackageNameForApk(File apkFile) {
-        if (apkFile == null) return null;
-        try {
-            PackageInfo info = activity.getPackageManager().getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
-            if (info != null) return info.packageName;
-        } catch (Exception ignored) {}
-        return null;
+        return ServiceLocator.get().apkExtractPackageInstallQuery().getPackageNameForArchive(apkFile);
     }
 
     private int dp(int dp) {
