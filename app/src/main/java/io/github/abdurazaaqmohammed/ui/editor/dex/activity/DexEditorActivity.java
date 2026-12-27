@@ -2475,25 +2475,32 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
         // Share saveTab's model-save path (snapshot source, future tracking, error handling).
-        saveTab(tab, null);
+        // Advance through onSaved (runs inside finishSaveUi AFTER markSaved); a separate
+        // listener aborts only on non-success so LIFO whenComplete order never races markSaved.
+        final java.util.concurrent.atomic.AtomicBoolean settled = new java.util.concurrent.atomic.AtomicBoolean(false);
+        saveTab(tab, () -> {
+            if (!settled.compareAndSet(false, true)) return;
+            if (isBusinessDirtyTab(tab)) {
+                if (onAbort != null) onAbort.run();
+            } else {
+                saveType0Sequentially(type0, index + 1, onProceed, onAbort);
+            }
+        });
         final CompletableFuture<SaveResult> future = session.existingSave(tab.className);
         if (future == null) {
-            if (onAbort != null) onAbort.run();
+            if (settled.compareAndSet(false, true) && onAbort != null) onAbort.run();
             return;
         }
-        future.whenComplete((result, error) -> AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-            SaveResult outcome = error != null
-                    ? new SaveResult(SaveResult.Status.FAILED, error, -1L, -1L) : result;
-            boolean okStatus = outcome != null
-                    && (outcome.status() == SaveResult.Status.SAVED
-                        || outcome.status() == SaveResult.Status.NOT_MODIFIED);
-            if (!okStatus || isBusinessDirtyTab(tab)) {
-                // Failure, cancel, missing or stale result: stop the sequence.
-                if (onAbort != null) onAbort.run();
-                return;
+        future.whenComplete((result, error) -> {
+            boolean okStatus = error == null && result != null
+                    && (result.status() == SaveResult.Status.SAVED
+                        || result.status() == SaveResult.Status.NOT_MODIFIED);
+            if (!okStatus) {
+                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
+                    if (settled.compareAndSet(false, true) && onAbort != null) onAbort.run();
+                });
             }
-            saveType0Sequentially(type0, index + 1, onProceed, onAbort);
-        }));
+        });
     }
 
     private void runLegacyTabSaves(final List<TabSaveEntry> toSave, final Runnable onProceed,
