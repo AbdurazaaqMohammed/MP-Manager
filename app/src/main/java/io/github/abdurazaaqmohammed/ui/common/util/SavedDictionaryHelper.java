@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.dex.utils;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 import java.io.BufferedWriter;
 import java.io.ByteArrayOutputStream;

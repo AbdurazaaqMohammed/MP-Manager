@@ -114,7 +114,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 
 public class ClassTree {

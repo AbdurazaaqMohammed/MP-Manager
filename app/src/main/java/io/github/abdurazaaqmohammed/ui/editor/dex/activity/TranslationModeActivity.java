@@ -94,10 +94,10 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
-import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 

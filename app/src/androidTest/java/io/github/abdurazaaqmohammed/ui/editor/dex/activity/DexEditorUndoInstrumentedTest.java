@@ -44,7 +44,7 @@ import java.util.concurrent.FutureTask;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SearchFragment;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.rosemoe.sora.text.Content;
 
