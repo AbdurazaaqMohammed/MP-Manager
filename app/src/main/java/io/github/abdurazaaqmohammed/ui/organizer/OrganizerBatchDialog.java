@@ -19,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -108,14 +109,14 @@ public final class OrganizerBatchDialog {
             return;
         }
         OrganizerRule rule = rules.get(index);
-        if (rule.sourceDir == null || rule.sourceDir.trim().isEmpty()) {
+        String action = rule.action == null ? null : rule.action.name();
+        if (!OrganizerRuleValidator.isSourceDirValid(rule.sourceDir)) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_source));
             runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);
             return;
         }
-        if (rule.needsTargetDir()
-                && (rule.targetDir == null || rule.targetDir.trim().isEmpty())) {
+        if (!OrganizerRuleValidator.isTargetDirValid(action, rule.targetDir)) {
             appendLine("[" + (index + 1) + "] " + rule.name + ": "
                     + activity.getString(R.string.organizer_need_target));
             runNext(index + 1, totalDone, totalFailed + 1, totalSkipped);
