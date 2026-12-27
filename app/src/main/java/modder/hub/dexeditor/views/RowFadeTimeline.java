@@ -6,7 +6,6 @@ import java.util.Map;
 // Row fade-in timing
 final class RowFadeTimeline {
     static final long FADE_MS = 200;
-    static final long FIRST_DELAY_MS = 50;
     static final long STEP_MS = 10;
     static final long LATE_DELAY_MS = 10;
     static final long ARM_WINDOW_MS = 500;
@@ -43,7 +42,7 @@ final class RowFadeTimeline {
                 start = NONE;
             } else {
                 start = now + (firstFrame
-                        ? FIRST_DELAY_MS + STEP_MS * Math.max(0, indexOnScreen)
+                        ? STEP_MS * Math.max(0, indexOnScreen)
                         : LATE_DELAY_MS);
             }
             starts.put(position, start);
