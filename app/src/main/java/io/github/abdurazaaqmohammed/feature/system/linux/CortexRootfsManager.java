@@ -4,6 +4,8 @@ import android.content.Context;
 
 import org.cortex.terminal.pty.PtyNative;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -17,7 +19,6 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPInputStream;
 
@@ -117,11 +118,7 @@ public final class CortexRootfsManager {
             "4fcee4d278f1c5232e085a021a85e4c6cef3853557a88d98ff380b5e5d5841bb",
             0L);
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "cortex-rootfs");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService worker = AppExecutors.io();
 
     private final AtomicBoolean running = new AtomicBoolean(false);
     private volatile boolean cancelled;

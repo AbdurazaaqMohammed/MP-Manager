@@ -6,6 +6,8 @@ import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructStat;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -162,9 +164,7 @@ public final class CortexRuntime {
     /** Runs a command and waits for it, discarding its output. Returns the exit code. */
     public static int runAndWait(Context context, String command, String cwd) throws IOException {
         Process process = start(context, command, cwd);
-        Thread drainer = new Thread(() -> drain(process.getInputStream()), "cortex-drain");
-        drainer.setDaemon(true);
-        drainer.start();
+        AppExecutors.io().execute(() -> drain(process.getInputStream()));
         try {
             return process.waitFor();
         } catch (InterruptedException e) {
@@ -188,9 +188,7 @@ public final class CortexRuntime {
         ProcessBuilder builder = new ProcessBuilder(argv);
         builder.redirectErrorStream(true);
         Process process = builder.start();
-        Thread drainer = new Thread(() -> drain(process.getInputStream()), "cortex-prepare");
-        drainer.setDaemon(true);
-        drainer.start();
+        AppExecutors.io().execute(() -> drain(process.getInputStream()));
         try {
             return process.waitFor();
         } catch (InterruptedException e) {

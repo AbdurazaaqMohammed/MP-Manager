@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.system.linux;
 
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Looper;
 import android.text.Editable;
 import android.view.View;
 import android.widget.EditText;
@@ -18,12 +17,12 @@ import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Proof of concept for the Cortex runtime: installs an Ubuntu rootfs on first use, then runs
@@ -37,13 +36,9 @@ public final class CortexShellActivity extends BaseActivity {
     /** Keeps the transcript bounded; a command that floods output must not exhaust memory. */
     private static final int MAX_TRANSCRIPT_CHARS = 200_000;
 
-    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Handler ui = AppExecutors.mainHandler();
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "cortex-shell");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService worker = AppExecutors.io();
 
     private final StringBuilder transcript = new StringBuilder();
 
@@ -95,7 +90,8 @@ public final class CortexShellActivity extends BaseActivity {
     protected void onDestroy() {
         rootfsManager.cancel();
         stopCommand();
-        worker.shutdownNow();
+        // The executor is the shared app pool (AppExecutors.io), so it is never shut down here;
+        // stopCommand() already kills the process the drain task is reading from.
         super.onDestroy();
     }
 
