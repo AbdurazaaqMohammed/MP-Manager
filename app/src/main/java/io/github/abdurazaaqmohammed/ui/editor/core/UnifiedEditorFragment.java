@@ -2,9 +2,9 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
@@ -151,6 +151,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public static final int TYPE_JAVA = 1;
 
     private static final String[] LINEBREAKS = { "LF (\\n)", "CRLF (\\r\\n)", "CR (\\r)" };
+
+    // Storage key for editor search history; string preserved across the domain store switch.
+    private static final String KEY_EDITOR_SEARCH = "editor_search_history";
 
     public static final String[] SYMBOLS = {
             "->", "{", "}", "(", ")",
@@ -664,7 +667,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void setupSearchListeners() {
-        SearchHistoryDropdown.attach(searchInputLayout, searchInput, SearchHistoryHelper.KEY_EDITOR_SEARCH, getActivity(), null);
+        SearchHistoryDropdown.attach(searchInputLayout, searchInput, KEY_EDITOR_SEARCH, getActivity(), null);
         btnSearchPrev.setOnClickListener(v -> goToMatch(false));
         btnSearchNext.setOnClickListener(v -> goToMatch(true));
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -1684,7 +1687,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
             if (!query.trim().isEmpty() && getContext() != null) {
-                SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, query);
+                ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, query);
             }
             jumpWhenReady(searcher, 0, next);
         } catch (PatternSyntaxException e) {
@@ -1795,7 +1798,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 lastSearchType = type;
                 lastIgnoreCase = ignoreCase;
                 if (!queryStr.trim().isEmpty() && getContext() != null) {
-                    SearchHistoryHelper.push(requireContext(), SearchHistoryHelper.KEY_EDITOR_SEARCH, queryStr);
+                    ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, queryStr);
                 }
                 editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
                 return;
