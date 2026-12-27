@@ -64,9 +64,9 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.re.apk.ArscData;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
@@ -2188,7 +2188,7 @@ public class TranslationModeActivity extends BaseActivity {
                 return;
             }
             if (!spec.query.trim().isEmpty()) {
-                SearchHistoryHelper.push(this, FILTER_HISTORY_KEY, spec.query);
+                ServiceLocator.get().searchHistoryStore().push(FILTER_HISTORY_KEY, spec.query);
             }
             // persist the whole spec for next-time autofill
             try {
