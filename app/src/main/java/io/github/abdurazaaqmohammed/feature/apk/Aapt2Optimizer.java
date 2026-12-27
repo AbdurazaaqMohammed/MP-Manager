@@ -78,7 +78,6 @@ public final class Aapt2Optimizer {
         throw new IllegalArgumentException(label + " must be a positive API level");
     }
 
-    /** Writes a new unsigned APK beside the input; the input is never overwritten. */
     /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressManager. */
     public interface Bridge {
         void checkpoint();
@@ -95,6 +94,7 @@ public final class Aapt2Optimizer {
         };
     }
 
+    /** Writes a new unsigned APK beside the input; the input is never overwritten. */
     public static File optimize(Context context, File input, Options options) throws Exception {
         return optimize(context, input, options, (ProgressManager) null);
     }
