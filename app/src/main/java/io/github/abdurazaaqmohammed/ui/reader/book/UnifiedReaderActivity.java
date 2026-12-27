@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.reader.book;
 
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.ActionMode;
 import android.view.KeyEvent;
@@ -11,7 +10,6 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -21,7 +19,6 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.feature.reader.DjvuEngine;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -106,7 +103,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             chrome.chromeVisible = savedInstanceState.getBoolean(KEY_CHROME, true);
             chrome.applyChromeVisibility();
         }
-        if (session.format == ReaderFormat.DJVU && !DjvuEngine.isInstalled(this)) {
+        if (session.format == ReaderFormat.DJVU && !io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerPack().isDjvuInstalled()) {
             tts.showDjvuPackConsent();
             return;
         }
