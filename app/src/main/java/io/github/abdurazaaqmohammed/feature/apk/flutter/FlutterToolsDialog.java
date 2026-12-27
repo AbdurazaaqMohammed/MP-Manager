@@ -39,7 +39,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 import java.io.FileOutputStream;
 import java.io.InputStream;

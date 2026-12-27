@@ -67,7 +67,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 public class FilePickerDialog {
 

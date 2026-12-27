@@ -99,7 +99,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 /**
  * Standalone MT-Manager-style DEX and JSON translation mode: a two-column

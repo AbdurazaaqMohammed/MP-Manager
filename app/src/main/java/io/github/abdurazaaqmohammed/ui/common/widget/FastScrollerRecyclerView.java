@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.dex.views;
+package io.github.abdurazaaqmohammed.ui.common.widget;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
