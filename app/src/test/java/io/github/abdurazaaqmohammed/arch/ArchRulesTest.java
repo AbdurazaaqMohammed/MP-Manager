@@ -581,7 +581,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. D3 expansion point:
      * next is "ui.editor.common" once remaining slices migrate.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff");
 
     /**
      * D4 scope: feature and re packages, dot form. Empty because 18 live
