@@ -77,6 +77,16 @@ public final class ServiceLocator {
         return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
     }
 
+    /** Tight-button font size preference read at composition root. */
+    public boolean smallerFontInTightButtons() {
+        return UiPrefs.smallerFontInTightButtons(appContext);
+    }
+
+    /** Signing keys directory resolved at composition root. */
+    public java.io.File keysDir() {
+        return UiPrefs.keysDir(appContext);
+    }
+
     /** Backup preference read at composition root. */
     public boolean genBackup() {
         return UiPrefs.genBackup(appContext);

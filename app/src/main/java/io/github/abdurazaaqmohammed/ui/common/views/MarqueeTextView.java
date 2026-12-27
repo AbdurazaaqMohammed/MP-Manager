@@ -20,7 +20,7 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.core.text.TextDirectionHeuristicsCompat;
 import androidx.core.widget.TextViewCompat;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 /**
  * Single-line text view with custom horizontal marquee scrolling at 45 dp/s (+50% over
@@ -114,7 +114,7 @@ public class MarqueeTextView extends AppCompatTextView {
         setFadingEdgeLength(Math.round(FADING_EDGE_DP * density));
         // Never activate native TextView$Marquee alongside custom scrolling.
         setSelected(false);
-        if (UiPrefs.smallerFontInTightButtons(getContext())) {
+        if (ServiceLocator.get().smallerFontInTightButtons()) {
             refreshTightButtonMode();
         } else {
             setSingleLine(true);
@@ -130,7 +130,7 @@ public class MarqueeTextView extends AppCompatTextView {
      * against the real view width), and auto-sizes down to 8sp on one line.
      */
     private void refreshTightButtonMode() {
-        boolean smaller = UiPrefs.smallerFontInTightButtons(getContext());
+        boolean smaller = ServiceLocator.get().smallerFontInTightButtons();
         if (smaller) {
             if (!tightAutoSize) {
                 if (baseTextSizePx <= 0f) baseTextSizePx = getTextSize();
