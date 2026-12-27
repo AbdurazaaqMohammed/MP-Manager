@@ -9,14 +9,16 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
 import io.github.abdurazaaqmohammed.ui.viewer.MediaItem;
 
 public class PlayerQueueAdapter extends RecyclerView.Adapter<PlayerQueueAdapter.ViewHolder> {
 
-    private final List<MediaItem> items;
+    private final List<PlayerQueueItem> items;
     private final int currentIndex;
     private final OnItemClickListener listener;
 
@@ -26,7 +28,16 @@ public class PlayerQueueAdapter extends RecyclerView.Adapter<PlayerQueueAdapter.
     }
 
     public PlayerQueueAdapter(List<MediaItem> items, int currentIndex, OnItemClickListener listener) {
-        this.items = items;
+        List<PlayerQueueItem> mapped = new ArrayList<>();
+        if (items != null) {
+            for (MediaItem item : items) {
+                if (item != null) {
+                    mapped.add(new PlayerQueueItem(item.uri != null ? item.uri.toString() : null,
+                            item.path, item.title, item.artist, item.album, item.duration, item.isVideo));
+                }
+            }
+        }
+        this.items = mapped;
         this.currentIndex = currentIndex;
         this.listener = listener;
     }
@@ -38,7 +49,7 @@ public class PlayerQueueAdapter extends RecyclerView.Adapter<PlayerQueueAdapter.
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        MediaItem item = items.get(position);
+        PlayerQueueItem item = items.get(position);
         holder.indexView.setText(String.valueOf(position + 1));
         holder.titleView.setText(item.title != null ? item.title : "Unknown");
         holder.artistView.setText(item.artist != null ? item.artist : "");
