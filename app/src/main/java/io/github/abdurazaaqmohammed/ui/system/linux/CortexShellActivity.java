@@ -43,6 +43,9 @@ public final class CortexShellActivity extends BaseActivity {
     /** Output is folded into the TextView at most this often instead of once per read. */
     private static final long FLUSH_DELAY_MS = 120L;
 
+    /** Where a tab stops, in characters, which is the width the terminal itself uses. */
+    private static final int TAB_WIDTH = 8;
+
     /** The terminal's size until the output view has been measured. */
     private static final int DEFAULT_ROWS = 24;
     private static final int DEFAULT_COLS = 80;
@@ -67,6 +70,12 @@ public final class CortexShellActivity extends BaseActivity {
      * which is how a progress bar that redraws itself stays one line.
      */
     private int lineStart;
+
+    /** How much of {@link #transcript} the view already shows, so a flush appends only the rest. */
+    private int shownChars;
+
+    /** Lines typed while no shell was live yet; they go to the shell as soon as there is one. */
+    private final StringBuilder queuedInput = new StringBuilder();
 
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
 
@@ -99,8 +108,8 @@ public final class CortexShellActivity extends BaseActivity {
         }
         boolean follow = isAtBottom();
         writePending();
-        trimTranscript();
-        outputView.setText(transcript);
+        boolean headTrimmed = trimTranscript();
+        syncOutputView(headTrimmed);
         if (follow) {
             outputScroll.fullScroll(View.FOCUS_DOWN);
         }
@@ -159,7 +168,9 @@ public final class CortexShellActivity extends BaseActivity {
             if (saved != null) {
                 transcript.append(saved);
                 lineStart = lineStartInTranscript();
-                outputView.setText(transcript);
+                // toString(): the text view keeps what it is given, and the builder keeps growing.
+                outputView.setText(transcript.toString());
+                shownChars = transcript.length();
             }
         }
         if (transcript.length() == 0 && !CortexRuntime.isRootfsInstalled(this)) {
@@ -197,12 +208,7 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     private void startSession() {
-        if (session != null || opening || closing) {
-            return;
-        }
-        if (!CortexRuntime.isSupported()
-                || !CortexRuntime.isRuntimeShipped(this)
-                || !CortexRuntime.isRootfsInstalled(this)) {
+        if (session != null || opening || closing || !shellAvailable()) {
             return;
         }
         final int[] size = measureTerminalSize();
@@ -216,11 +222,16 @@ public final class CortexShellActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     opening = false;
                     if (closing || isFinishing() || isDestroyed()) {
+                        // The read has to run once for the terminal to be released.
+                        opened.start();
                         opened.close();
                         return;
                     }
                     session = opened;
+                    // Started once this field points at it: the exit it reports clears the field.
+                    opened.start();
                     applyTerminalSize();
+                    sendQueued(opened);
                     refreshStatus();
                 });
             } catch (final IOException error) {
@@ -234,21 +245,44 @@ public final class CortexShellActivity extends BaseActivity {
         });
     }
 
+    /** True when a shell can exist at all: the device, the libraries and the rootfs are there. */
+    private boolean shellAvailable() {
+        return CortexRuntime.isSupported()
+                && CortexRuntime.isRuntimeShipped(this)
+                && CortexRuntime.isRootfsInstalled(this);
+    }
+
+    /** Sends what was typed while the shell was still opening, instead of dropping it. */
+    private void sendQueued(CortexPtySession target) {
+        if (queuedInput.length() == 0) {
+            return;
+        }
+        final String lines = queuedInput.toString();
+        queuedInput.setLength(0);
+        worker.execute(() -> target.write(lines));
+    }
+
     /** Sends the typed line to the shell, opening a session first if the last one has ended. */
     private void submitCommand() {
+        Editable input = commandView.getText();
+        String command = input == null ? "" : input.toString();
+        if (input != null) {
+            input.clear();
+        }
         CortexPtySession current = session;
         if (current == null) {
+            if (!shellAvailable()) {
+                MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
+                return;
+            }
+            // No shell yet: the line is kept and goes out the moment there is one.
+            queuedInput.append(command).append('\r');
             if (opening) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
             } else {
                 startSession();
             }
             return;
-        }
-        Editable input = commandView.getText();
-        String command = input == null ? "" : input.toString();
-        if (input != null) {
-            input.clear();
         }
         // A terminal is sent a carriage return on Enter, the byte a keyboard would send. The
         // write happens off the main thread: a terminal whose buffer is full blocks until the
@@ -258,9 +292,10 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     private void interruptShell() {
-        CortexPtySession current = session;
+        final CortexPtySession current = session;
         if (current != null) {
-            current.interrupt();
+            // Typing into a terminal whose buffer is full blocks, so not on the main thread.
+            worker.execute(current::interrupt);
         }
     }
 
@@ -314,31 +349,40 @@ public final class CortexShellActivity extends BaseActivity {
         pending.setLength(0);
         transcript.setLength(0);
         lineStart = 0;
+        shownChars = 0;
         outputView.setText("");
     }
 
     /**
      * Moves what was read into the transcript. A {@code \r} is not kept: it means the line it
      * stands on is drawn again from its start, so that line is dropped first and the text that
-     * follows replaces it.
+     * follows replaces it. A tab is widened to the next stop, and a backspace takes away the
+     * character before it, which is what a {@code \b} that arrived in an earlier read means.
      */
     private void writePending() {
         int length = pending.length();
-        int start = 0;
-        while (start < length) {
-            int carriageReturn = pending.indexOf("\r", start);
-            int end = carriageReturn < 0 ? length : carriageReturn;
-            if (end > start) {
-                transcript.append(pending, start, end);
-                lineStart = lineStartInTranscript();
+        for (int i = 0; i < length; i++) {
+            char c = pending.charAt(i);
+            if (c == '\r') {
+                if (lineStart >= 0 && lineStart <= transcript.length()) {
+                    transcript.setLength(lineStart);
+                }
+            } else if (c == '\t') {
+                int column = transcript.length() - lineStart;
+                int spaces = TAB_WIDTH - column % TAB_WIDTH;
+                for (int space = 0; space < spaces; space++) {
+                    transcript.append(' ');
+                }
+            } else if (c == '\b') {
+                if (transcript.length() > lineStart) {
+                    transcript.setLength(transcript.length() - 1);
+                }
+            } else {
+                transcript.append(c);
+                if (c == '\n') {
+                    lineStart = transcript.length();
+                }
             }
-            if (carriageReturn < 0) {
-                break;
-            }
-            if (lineStart >= 0 && lineStart <= transcript.length()) {
-                transcript.setLength(lineStart);
-            }
-            start = carriageReturn + 1;
         }
         pending.setLength(0);
     }
@@ -347,16 +391,39 @@ public final class CortexShellActivity extends BaseActivity {
         return transcript.lastIndexOf("\n") + 1;
     }
 
-    /** Drops whole lines only, so the transcript never starts mid-line or mid-character. */
-    private void trimTranscript() {
+    /**
+     * Drops whole lines only, so the transcript never starts mid-line or mid-character. Returns
+     * true when the head of the transcript is gone, which the view cannot follow by appending.
+     */
+    private boolean trimTranscript() {
         int overflow = transcript.length() - MAX_TRANSCRIPT_CHARS;
         if (overflow <= 0) {
-            return;
+            return false;
         }
         int newline = transcript.indexOf("\n", overflow);
         int cut = newline < 0 ? overflow : newline + 1;
         transcript.delete(0, cut);
         lineStart = Math.max(0, lineStart - cut);
+        return true;
+    }
+
+    /**
+     * Puts the transcript on screen by appending what the view does not have yet: rewriting the
+     * whole text on every read is what makes a chatty command stutter. A rewrite happens when the
+     * head was dropped or when a {@code \r} went back into text that is already shown.
+     */
+    private void syncOutputView(boolean headTrimmed) {
+        int length = transcript.length();
+        if (headTrimmed || shownChars > length || lineStart < shownChars) {
+            // toString(): the view keeps the sequence it is given, and the builder keeps growing.
+            outputView.setText(transcript.toString());
+            shownChars = length;
+            return;
+        }
+        if (length > shownChars) {
+            outputView.append(transcript.subSequence(shownChars, length));
+            shownChars = length;
+        }
     }
 
     private void append(final String text) {

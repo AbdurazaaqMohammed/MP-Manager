@@ -28,6 +28,8 @@ public final class AnsiStripper {
     private static final int STRING_SEQUENCE = 3;
     /** ESC seen inside a string sequence: a backslash ends it, anything else continues it. */
     private static final int STRING_ESCAPE = 4;
+    /** Inside ESC ( B : a character set is selected by a third character, which is not text. */
+    private static final int CHARSET_SEQUENCE = 5;
 
     private final StringBuilder out = new StringBuilder();
 
@@ -46,6 +48,10 @@ public final class AnsiStripper {
                         // A backspace erases the last character of what was already produced.
                         if (out.length() > 0) {
                             out.setLength(out.length() - 1);
+                        } else {
+                            // This chunk has produced nothing yet, so the character to erase is
+                            // the last one of the chunk before it: the screen takes that one away.
+                            out.append(c);
                         }
                     } else if (c == BELL) {
                         // A bell is a sound, not a character.
@@ -59,6 +65,11 @@ public final class AnsiStripper {
                         state = CONTROL_SEQUENCE;
                     } else if (c == ']') {
                         state = STRING_SEQUENCE;
+                    } else if (c == '(' || c == ')' || c == '*' || c == '+' || c == '-'
+                            || c == '.' || c == '/') {
+                        // ESC ( B selects a character set: its third character is not text and
+                        // would otherwise show up as a letter in the middle of the output.
+                        state = CHARSET_SEQUENCE;
                     } else if (c == ESCAPE) {
                         // A second ESC restarts the sequence.
                         break;
@@ -66,6 +77,9 @@ public final class AnsiStripper {
                         // Two-character sequences such as ESC M or ESC = carry nothing to show.
                         state = TEXT;
                     }
+                    break;
+                case CHARSET_SEQUENCE:
+                    state = TEXT;
                     break;
                 case CONTROL_SEQUENCE:
                     if (c >= 0x40 && c <= 0x7e) {

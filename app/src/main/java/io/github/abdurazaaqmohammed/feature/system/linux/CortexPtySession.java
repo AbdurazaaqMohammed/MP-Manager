@@ -66,6 +66,10 @@ public final class CortexPtySession {
 
     private volatile boolean closed;
 
+    private volatile boolean started;
+
+    private volatile boolean finished;
+
     private volatile int rows;
 
     private volatile int cols;
@@ -84,6 +88,19 @@ public final class CortexPtySession {
         this.widthPx = widthPx;
         this.heightPx = heightPx;
         this.listener = listener;
+    }
+
+    /**
+     * Starts reading, which begins the session. It is called by the owner once it holds this
+     * object: a shell that ends at once reports its exit from the read thread, and that report
+     * must find the owner already pointing at the session, or the screen is left waiting for a
+     * shell that is already gone.
+     */
+    public void start() {
+        if (started) {
+            return;
+        }
+        started = true;
         AppExecutors.startDaemon("cortex-pty", this::readLoop);
     }
 
@@ -195,6 +212,10 @@ public final class CortexPtySession {
         } catch (RuntimeException ignored) {
             // Already gone.
         }
+        if (!started) {
+            // Nothing is reading, so nothing else would release the descriptor or reap the group.
+            AppExecutors.io().execute(this::finish);
+        }
     }
 
     /**
@@ -244,19 +265,33 @@ public final class CortexPtySession {
                 }
             }
         } finally {
-            closed = true;
-            try {
-                terminal.close();
-            } catch (IOException ignored) {
-                // Nothing left to release.
-            }
-            int code = 0;
-            try {
-                code = PtyNative.waitForProcess(pid);
-            } catch (RuntimeException ignored) {
-                // The process was already reaped.
-            }
-            listener.onExit(code);
+            finish();
         }
+    }
+
+    /**
+     * Releases the terminal and reports the exit. Whichever path ends the session calls this, so
+     * the descriptor is closed once and the process group is reaped once.
+     */
+    private void finish() {
+        synchronized (writeLock) {
+            if (finished) {
+                return;
+            }
+            finished = true;
+        }
+        closed = true;
+        try {
+            terminal.close();
+        } catch (IOException ignored) {
+            // Nothing left to release.
+        }
+        int code = 0;
+        try {
+            code = PtyNative.waitForProcess(pid);
+        } catch (RuntimeException ignored) {
+            // The process was already reaped.
+        }
+        listener.onExit(code);
     }
 }
