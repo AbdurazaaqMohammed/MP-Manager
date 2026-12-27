@@ -2907,7 +2907,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // goUp recognizes as a no-op.
         pane.setAdapter(new MainFilesArrayAdapter(this, files, parent != null ? parent : folder, pane1, false, null));
         updatePaneEmptyState(pane1, files.length == 0);
-        UiPrefs.playFolderTransition(pane);
+        playPaneTransition(pane, pane1);
         if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
         markInitialPaneLoaded(pane1);
         updateNavigationButtons();
@@ -2948,7 +2948,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     pane.setAdapter(new RemoteFilesArrayAdapter(this, connectedFolder, files, pane1));
                     updatePaneEmptyState(pane1, files.length == 0);
                     network.refreshSpace(connectedFolder.connection);
-                    UiPrefs.playFolderTransition(pane);
+                    playPaneTransition(pane, pane1);
                     if (pane1 == (lastPaneSelected == 1)) {
                         setMultiSelectModeUI(false);
                         setCurrentPane(lastPaneSelected);
@@ -2987,7 +2987,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         RecyclerView pane = paneView(pane1);
         pane.setAdapter(new FtpFilesArrayAdapter(this, rows, pane1, folder.client));
         updatePaneEmptyState(pane1, files.length == 0);
-        UiPrefs.playFolderTransition(pane);
+        playPaneTransition(pane, pane1);
         if (pane1 == (lastPaneSelected == 1)) { setMultiSelectModeUI(false); setCurrentFolder(folder, files); }
         markInitialPaneLoaded(pane1);
         updateNavigationButtons();
@@ -3210,7 +3210,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
         } catch (Exception ignored) {}
         
-        UiPrefs.playFolderTransition(pane);
+        playPaneTransition(pane, pane1);
         if ((pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2)) setMultiSelectModeUI(false);
         markInitialPaneLoaded(pane1);
         updateNavigationButtons();
@@ -4676,7 +4676,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             }
             updatePaneEmptyState(pane1, !hasRealEntry);
-            UiPrefs.playFolderTransition(pane);
+            playPaneTransition(pane, pane1);
             // Fresh listing = no selection in this pane; sync the bottom bar if it's current.
             if (isCurrentPane) setMultiSelectModeUI(false);
             markInitialPaneLoaded(pane1);
@@ -5208,7 +5208,81 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
         } catch (Exception ignored) { }
         reloadOnePane(pane1, false);
+        markRefreshLoad(pane1, true);
         reloadOnePane(!pane1, false);
+        markRefreshLoad(!pane1, false);
+    }
+
+    private long refreshGen1 = -1;
+    private long refreshGen2 = -1;
+    private boolean refreshFade1;
+    private boolean refreshFade2;
+
+    // The load generation ties the fade to this refresh, not to a later navigation.
+    private void markRefreshLoad(boolean pane1, boolean fadeRows) {
+        if (pane1) {
+            refreshGen1 = paneLoadGen1;
+            refreshFade1 = fadeRows;
+        } else {
+            refreshGen2 = paneLoadGen2;
+            refreshFade2 = fadeRows;
+        }
+    }
+
+    private String shownLocation1;
+    private String shownLocation2;
+    private Set<String> shownEntries1;
+    private Set<String> shownEntries2;
+
+    private boolean updateShownListing(RecyclerView pane, boolean pane1) {
+        File folder = paneFolder(pane1);
+        String location = folder == null ? "" : folder.getAbsolutePath();
+        Set<String> entries = new HashSet<>();
+        if (pane.getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
+            location += "!" + adapter.currentZipPath;
+            for (Object value : adapter.values) {
+                if (value instanceof ZipEntryInfo entry) entries.add(entry.getFullPath());
+            }
+        } else {
+            File[] files = pane1 ? currentPane1Files : currentPane2Files;
+            if (files != null) {
+                for (File file : files) entries.add(file.getName());
+            }
+        }
+        boolean changed = !location.equals(pane1 ? shownLocation1 : shownLocation2)
+                || !entries.equals(pane1 ? shownEntries1 : shownEntries2);
+        if (pane1) {
+            shownLocation1 = location;
+            shownEntries1 = entries;
+        } else {
+            shownLocation2 = location;
+            shownEntries2 = entries;
+        }
+        return changed;
+    }
+
+    private void playPaneTransition(RecyclerView pane, boolean pane1) {
+        boolean refresh = pane1 ? refreshGen1 == paneLoadGen1 : refreshGen2 == paneLoadGen2;
+        boolean fadeRows = pane1 ? refreshFade1 : refreshFade2;
+        if (pane1) refreshGen1 = -1;
+        else refreshGen2 = -1;
+        boolean changed = updateShownListing(pane, pane1);
+        if (!(pane instanceof FastScrollerRecyclerView list)) {
+            UiPrefs.playFolderTransition(pane);
+            return;
+        }
+        String mode = UiPrefs.folderAnim(this);
+        if (!refresh && !UiPrefs.FOLDER_ANIM_FADE.equals(mode)) {
+            list.cancelRowFadeIn();
+            UiPrefs.playFolderTransition(pane);
+            return;
+        }
+        pane.animate().cancel();
+        pane.setAlpha(1f);
+        pane.setTranslationX(0f);
+        pane.setTranslationY(0f);
+        if (UiPrefs.FOLDER_ANIM_OFF.equals(mode)) return;
+        if (refresh ? fadeRows : changed) list.startRowFadeIn();
     }
 
     public void reloadPane(boolean pane1) {
@@ -5303,6 +5377,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             RecyclerView pane = paneView(pane1);
             if (pane == null || !(pane.getLayoutManager() instanceof LinearLayoutManager lm)) return;
+            // Restore before the first frame, so the fade starts at the top visible row.
+            if (pane instanceof FastScrollerRecyclerView list && list.isRowFadeInRunning()
+                    && saved[0] >= 0) {
+                lm.scrollToPositionWithOffset(saved[0], saved[1]);
+            }
             handler.post(() -> {
                 try {
                     RecyclerView.Adapter<?> adapter = pane.getAdapter();

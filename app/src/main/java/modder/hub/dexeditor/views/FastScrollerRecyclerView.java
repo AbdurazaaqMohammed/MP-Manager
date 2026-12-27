@@ -9,6 +9,7 @@ import android.graphics.RectF;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -41,6 +42,10 @@ public class FastScrollerRecyclerView extends RecyclerView {
     private boolean isTrackVisible = true;
     private boolean alwaysShowScroller = false;
     private ItemAnimator savedAnimator;
+    private final RowFadeTimeline rowFade = new RowFadeTimeline();
+    private long frameTime;
+    private int frameTopPosition;
+    private boolean frameAnimating;
     private int pendingScrollPosition = -1;
     /**
      * Minimum adapter item count before the fast scroller may appear.
@@ -148,9 +153,58 @@ public class FastScrollerRecyclerView extends RecyclerView {
         invalidate();
     }
 
+    public void startRowFadeIn() {
+        rowFade.start(SystemClock.uptimeMillis());
+        invalidate();
+    }
+
+    public void cancelRowFadeIn() {
+        if (!rowFade.isRunning()) return;
+        rowFade.cancel();
+        invalidate();
+    }
+
+    public boolean isRowFadeInRunning() {
+        return rowFade.isRunning();
+    }
+
+    @Override
+    public void setAdapter(@Nullable Adapter adapter) {
+        rowFade.cancel();
+        super.setAdapter(adapter);
+    }
+
+    // A separate layer keeps the row view alpha untouched for recycling and the item animator.
+    @Override
+    public boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+        if (!rowFade.isRunning()) return super.drawChild(canvas, child, drawingTime);
+        int position = getChildLayoutPosition(child);
+        float alpha = rowFade.alpha(position, position - frameTopPosition, frameTime);
+        if (alpha >= 1f) return super.drawChild(canvas, child, drawingTime);
+        frameAnimating = true;
+        if (alpha <= 0f) return false;
+        int save = canvas.saveLayerAlpha(0, child.getY(), getWidth(),
+                child.getY() + child.getHeight(), (int) (255 * alpha));
+        boolean more = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(save);
+        return more;
+    }
+
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        boolean fading = rowFade.isRunning();
+        if (fading) {
+            frameTime = SystemClock.uptimeMillis();
+            LayoutManager manager = getLayoutManager();
+            frameTopPosition = manager instanceof LinearLayoutManager
+                    ? Math.max(0, ((LinearLayoutManager) manager).findFirstVisibleItemPosition()) : 0;
+            frameAnimating = false;
+        }
         super.dispatchDraw(canvas);
+        if (fading && getChildCount() > 0) {
+            rowFade.endFrame(frameTime, frameAnimating);
+            if (rowFade.isRunning()) postInvalidateOnAnimation();
+        }
 
         if (!isScrollerEnabled || getAdapter() == null) return;
 
