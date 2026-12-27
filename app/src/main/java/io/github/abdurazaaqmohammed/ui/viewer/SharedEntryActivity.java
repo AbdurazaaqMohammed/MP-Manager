@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
+import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
@@ -29,7 +30,9 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.text.format.Formatter;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -117,6 +120,8 @@ public class SharedEntryActivity extends BaseActivity {
     private volatile boolean cancelled;
     /** Increments for each loaded intent. Old resolver work must stop when it changes. */
     private int loadGeneration;
+    private boolean autoRouted;
+    private boolean waitingForStoragePerm;
 
     private ImageView iconView;
     private TextView nameView;
@@ -150,6 +155,7 @@ public class SharedEntryActivity extends BaseActivity {
         long size = -1;
         SharedPathResolver.Result resolved;
         boolean resolving = true;
+        boolean isDirectory;
         boolean webPreviewChecked;
         boolean webPreviewInspecting;
         boolean webPreviewEligible;
@@ -219,6 +225,8 @@ public class SharedEntryActivity extends BaseActivity {
      */
     private void loadSharedIntent(Intent intent) {
         loadGeneration++;
+        autoRouted = false;
+        waitingForStoragePerm = false;
         try {
             if (resolveJob != null) resolveJob.cancel(true);
         } catch (Exception ignored) {
@@ -269,6 +277,17 @@ public class SharedEntryActivity extends BaseActivity {
 
     private boolean isCurrentLoad(int generation) {
         return generation == loadGeneration && !cancelled;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (waitingForStoragePerm) {
+            waitingForStoragePerm = false;
+            if (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()) {
+                loadSharedIntent(getIntent());
+            }
+        }
     }
 
     @Override
@@ -397,6 +416,26 @@ public class SharedEntryActivity extends BaseActivity {
     private void updateCapabilities() {
         boolean hasUris = !uris.isEmpty();
         boolean hasText = sharedText != null && !sharedText.isEmpty();
+        boolean singleDir = items.size() == 1 && isDirectoryItem(items.get(0));
+        int fileOnlyVisibility = singleDir ? View.GONE : View.VISIBLE;
+        textBtn.setVisibility(fileOnlyVisibility);
+        imageBtn.setVisibility(fileOnlyVisibility);
+        mediaBtn.setVisibility(fileOnlyVisibility);
+        hexBtn.setVisibility(fileOnlyVisibility);
+        archiveBtn.setVisibility(fileOnlyVisibility);
+        saveBtn.setVisibility(fileOnlyVisibility);
+        if (singleDir) {
+            textHint.setVisibility(View.GONE);
+            imageHint.setVisibility(View.GONE);
+            mediaHint.setVisibility(View.GONE);
+            hexHint.setVisibility(View.GONE);
+            archiveHint.setVisibility(View.GONE);
+            saveHint.setVisibility(View.GONE);
+            compareDexBtn.setVisibility(View.GONE);
+            compareDexBtn.setEnabled(false);
+            updateWebPreviewCapability();
+            return;
+        }
 
         boolean anyImage = false;
         boolean anyTextLike = hasText;
@@ -535,16 +574,28 @@ public class SharedEntryActivity extends BaseActivity {
             item.resolved = r;
             item.resolving = false;
             if (item.name == null || item.name.isEmpty()) item.name = r.displayName;
-            if (!r.inaccessible && r.path != null
-                    && (item.mime == null || "application/zip".equalsIgnoreCase(item.mime)
-                    || "application/octet-stream".equalsIgnoreCase(item.mime))) {
+            if (!r.inaccessible && r.path != null) {
                 File resolvedFile = new File(r.path);
-                if (isDirectlyReadableFile(resolvedFile)) {
+                if (isDirectoryMime(effectiveMime(item))) {
+                    item.isDirectory = true;
+                } else {
+                    try {
+                        item.isDirectory = resolvedFile.isDirectory()
+                                || (r.needsElevated && PrivilegeManager.Files.isDirectory(this, r.path));
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (!item.isDirectory
+                        && (item.mime == null || "application/zip".equalsIgnoreCase(item.mime)
+                        || "application/octet-stream".equalsIgnoreCase(item.mime))
+                        && isDirectlyReadableFile(resolvedFile)) {
                     String sniffed = MimeUtil.getRealMimeType(resolvedFile);
                     if (MimeUtil.MIME_DEX_COMPARE.equalsIgnoreCase(sniffed)) {
                         item.mime = MimeUtil.MIME_DEX_COMPARE;
                     }
                 }
+            } else if (isDirectoryMime(effectiveMime(item))) {
+                item.isDirectory = true;
             }
             // Re-inspect once on-disk path resolves (important for folders and local dependency warnings)
             item.webPreviewChecked = false;
@@ -567,10 +618,33 @@ public class SharedEntryActivity extends BaseActivity {
             if (Intent.ACTION_VIEW.equals(action) && items.size() == 1) {
                 ItemState only = items.get(0);
                 if (isDexCompareFile(effectiveMime(only), extensionOf(only.name))) {
+                    autoRouted = true;
                     openCompareDex();
+                    return;
                 }
             }
+            maybeAutoRouteSingleItem();
         });
+    }
+
+    private void maybeAutoRouteSingleItem() {
+        if (autoRouted || cancelled || isFinishing() || isDestroyed()) return;
+        if (uris.size() != 1 || items.size() != 1) return;
+        ItemState item = items.get(0);
+        if (item == null || item.uri == null) return;
+
+        // If MP Manager can access the real path (normal storage or enabled root/Shizuku),
+        // jump straight to the folder (for directories) or locate and highlight the file.
+        if (item.resolved != null && item.resolved.path != null
+                && !item.resolved.inaccessible && !item.resolved.potential) {
+            autoRouted = true;
+            openLocate();
+            return;
+        }
+
+        // Without direct path access (e.g. missing root/Shizuku, fuzzy match, or cloud URI),
+        // keep the chooser open so the user picks how to handle the content:// stream.
+        // Inaccessible folders stay on the cleaned-up screen with the permission prompt.
     }
 
     private void queryMeta(ItemState item) {
@@ -647,6 +721,7 @@ public class SharedEntryActivity extends BaseActivity {
             progress.setIndeterminate(true);
             pathView.setText(R.string.locate_resolving);
             pathHintView.setText("");
+            locateBtn.setText(R.string.shared_entry_locate);
             setAction(locateBtn, locateHint, false, getString(R.string.locate_resolving));
         } else if (item.resolved != null && item.resolved.path != null && !item.resolved.inaccessible) {
             progress.setVisibility(View.GONE);
@@ -658,24 +733,40 @@ public class SharedEntryActivity extends BaseActivity {
             } else {
                 pathHintView.setText(R.string.shared_entry_path_ok);
             }
+            locateBtn.setText(R.string.shared_entry_locate);
             setAction(locateBtn, locateHint, true, null);
         } else if (item.resolved != null && item.resolved.inaccessible) {
             progress.setVisibility(View.GONE);
             pathView.setText(item.resolved.path != null ? item.resolved.path : "");
-            pathHintView.setText(R.string.shared_entry_needs_root);
-            setAction(locateBtn, locateHint, false,
-                    getString(R.string.shared_entry_needs_root));
+            if (isDirectoryItem(item) && needsAllFilesAccess()) {
+                pathHintView.setText(R.string.storage_grant_access_hint);
+                locateBtn.setText(R.string.storage_grant_access_hint);
+                setAction(locateBtn, locateHint, true, null);
+            } else {
+                pathHintView.setText(R.string.shared_entry_needs_root);
+                locateBtn.setText(R.string.shared_entry_locate);
+                setAction(locateBtn, locateHint, false,
+                        getString(R.string.shared_entry_needs_root));
+            }
         } else {
             if (allDone()) progress.setVisibility(View.GONE);
             boolean otherProfile = item.resolved != null && item.resolved.otherProfile;
-            int hint = otherProfile
-                    ? R.string.shared_entry_other_profile_hint
-                    : R.string.shared_entry_no_path_hint;
-            pathView.setText(otherProfile
-                    ? R.string.shared_entry_other_profile
-                    : R.string.locate_failed);
-            pathHintView.setText(hint);
-            setAction(locateBtn, locateHint, false, getString(hint));
+            if (isDirectoryItem(item) && !otherProfile && needsAllFilesAccess()) {
+                pathView.setText(R.string.locate_failed);
+                pathHintView.setText(R.string.storage_grant_access_hint);
+                locateBtn.setText(R.string.storage_grant_access_hint);
+                setAction(locateBtn, locateHint, true, null);
+            } else {
+                int hint = otherProfile
+                        ? R.string.shared_entry_other_profile_hint
+                        : R.string.shared_entry_no_path_hint;
+                pathView.setText(otherProfile
+                        ? R.string.shared_entry_other_profile
+                        : R.string.locate_failed);
+                pathHintView.setText(hint);
+                locateBtn.setText(R.string.shared_entry_locate);
+                setAction(locateBtn, locateHint, false, getString(hint));
+            }
         }
         renderFileList();
         updateWebPreviewCapability();
@@ -736,18 +827,65 @@ public class SharedEntryActivity extends BaseActivity {
 
     private void openLocate() {
         ItemState item = current();
-        if (item == null || item.resolved == null
-                || item.resolved.path == null || item.resolved.inaccessible) return;
+        if (item == null) return;
+        if (item.resolved == null || item.resolved.path == null || item.resolved.inaccessible) {
+            boolean otherProfile = item.resolved != null && item.resolved.otherProfile;
+            if (isDirectoryItem(item) && !otherProfile && needsAllFilesAccess()) {
+                requestAllFilesAccess();
+            }
+            return;
+        }
         try {
-            String path = rootRemapForElevated(item.resolved.path);
-            Intent open = new Intent(this, MainActivity.class);
-            open.putExtra("locatePath", path);
-            open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            // Keep the real path as-is for MainActivity; it routes root/Shizuku paths
+            // internally, whereas remapping /storage/emulated to /data/media forces a
+            // slow root listing and displays the raw path for normal storage folders.
+            String path = item.resolved.path;
+            Intent open;
+            if (isDirectoryItem(item)) {
+                open = BookmarkShortcuts.intent(this, new File(path), true);
+            } else {
+                open = new Intent(this, MainActivity.class);
+                open.putExtra("locatePath", path);
+                open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            }
+            if (!getPackageName().equals(sourcePackage)) {
+                open.putExtra(MainActivity.EXTRA_BACK_EXITS_SHARE, true);
+            }
             startActivity(open);
             finish();
         } catch (Exception e) {
             feedback(getString(R.string.locate_failed));
         }
+    }
+
+    private boolean needsAllFilesAccess() {
+        return Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager();
+    }
+
+    private void requestAllFilesAccess() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        waitingForStoragePerm = true;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Exception ex) {
+                waitingForStoragePerm = false;
+                feedback(getString(R.string.locate_failed));
+            }
+        }
+    }
+
+    private boolean isDirectoryItem(ItemState item) {
+        return item != null && (item.isDirectory || isDirectoryMime(effectiveMime(item)));
+    }
+
+    private static boolean isDirectoryMime(String mime) {
+        if (mime == null) return false;
+        return "vnd.android.document/directory".equalsIgnoreCase(mime)
+                || "resource/folder".equalsIgnoreCase(mime);
     }
 
     private void openTextEditor() {
@@ -962,6 +1100,9 @@ public class SharedEntryActivity extends BaseActivity {
             // instead of opening the parent folder.
             open.putExtra("locatePath", path);
             open.putExtra("openArchivePath", path);
+            if (!getPackageName().equals(sourcePackage)) {
+                open.putExtra(MainActivity.EXTRA_BACK_EXITS_SHARE, true);
+            }
             open.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(open);
             return true;

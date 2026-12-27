@@ -376,6 +376,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      */
     private final ExecutorService listingExecutor = AppExecutors.io();
     private final ExecutorService statsExecutor = AppExecutors.io();
+    public static final String EXTRA_BACK_EXITS_SHARE = "back_exits_share";
+    private boolean backExitsShare;
     /** Generation per pane: a stale background listing never overwrites a newer pane. */
     private volatile long paneLoadGen1;
     private volatile long paneLoadGen2;
@@ -1537,6 +1539,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     protected void onCreate(Bundle savedInstanceState) {
         upgradeThemePrefsIfNeeded();
         super.onCreate(savedInstanceState);
+        backExitsShare = getIntent() != null
+                && getIntent().getBooleanExtra(EXTRA_BACK_EXITS_SHARE, false);
         io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
                 this, ThemeRegistry.currentEpoch());
         // BaseActivity applied the ThemeRegistry plugin; sync legacy fields for
@@ -2611,15 +2615,32 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (adapter.isMultiSelectMode()) adapter.clearSelection();
                     else if (adapter.isSearchResultsMode()) {
                         clearSearchResults(adapter.pane1);
+                    } else if (backExitsShare) {
+                        exitShareSession();
                     } else {
                         boolean handled = navigateOnBack && adapter.goUpOnBack();
                         if (!handled) handleBackToExit();
                     }
+                } else if (backExitsShare) {
+                    exitShareSession();
                 } else if (!navigateOnBack) handleBackToExit();
                 else if (a instanceof RemoteFilesArrayAdapter remote) remote.goUp();
                 else ftp.ftpParent(lastPaneSelected == 1);
             }
         }
+    }
+
+    private void exitShareSession() {
+        backExitsShare = false;
+        try {
+            if (getIntent() != null) getIntent().removeExtra(EXTRA_BACK_EXITS_SHARE);
+        } catch (Exception ignored) {
+        }
+        // finish() pops MainActivity cleanly off the caller's task (e.g. Telegram/exteraGram
+        // can host SharedEntryActivity + MainActivity inside its own task, where
+        // moveTaskToBack(true) sent Telegram itself behind the launcher) and returns to the
+        // previous app cleanly when running as its own task root. Never use finishAffinity().
+        finish();
     }
 
     private void handleBackToExit() {
@@ -6074,6 +6095,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             setIntent(intent);
         } catch (Exception ignored) {
         }
+        backExitsShare = intent != null
+                && intent.getBooleanExtra(EXTRA_BACK_EXITS_SHARE, false);
         checkPendingEditorResult(intent);
         io.github.abdurazaaqmohammed.mcp.McpAutoStart.startIfEnabled(this);
     }
@@ -6194,13 +6217,27 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 boolean reachable = folder != null && (folder.exists()
                         || PrivilegeManager.Files.exists(this, folder.getAbsolutePath()));
                 if (reachable) {
-                    loadFolderInPane(folder, true);
-                    if (isFile) {
-                        final String itemName = target.getName();
-                        highlightAndFocusItem(true, itemName);
-                        handler.postDelayed(() -> highlightAndFocusItem(true, itemName), 350);
-                    }
-                    MpFeedback.show(this, rss.getString(R.string.loaded_X, SafFile.displayPathOf(SafFs.wrap(target))), findViewById(R.id.bottomBar));
+                    setSelectedPane(1);
+                    final String itemName = isFile ? target.getName() : null;
+                    final String loadedLabel = SafFile.displayPathOf(SafFs.wrap(target));
+                    loadFolderInPaneAsync(folder, true, true, () -> {
+                        if (itemName != null) {
+                            markGreen(true, itemName);
+                            boolean syncOther = isSameLocationInPanes();
+                            if (syncOther) markGreen(false, itemName);
+                            RecyclerView rv1 = paneView(true);
+                            if (rv1 != null && rv1.getAdapter() != null) rv1.getAdapter().notifyDataSetChanged();
+                            if (syncOther) {
+                                RecyclerView rv2 = paneView(false);
+                                if (rv2 != null && rv2.getAdapter() != null) rv2.getAdapter().notifyDataSetChanged();
+                            }
+                            handler.postDelayed(() -> focusFirstItem(true, Collections.singletonList(itemName)), 120);
+                            if (syncOther) {
+                                handler.postDelayed(() -> focusFirstItem(false, Collections.singletonList(itemName)), 120);
+                            }
+                        }
+                        MpFeedback.show(this, rss.getString(R.string.loaded_X, loadedLabel), findViewById(R.id.bottomBar));
+                    });
                 } else {
                     MpFeedback.show(this, rss.getString(R.string.cannot_open_item), findViewById(R.id.bottomBar));
                     ensurePaneNotBlank(true);
