@@ -1,24 +1,18 @@
 package io.github.abdurazaaqmohammed.ui.reader.book;
 
-import android.content.SharedPreferences;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
-import androidx.preference.PreferenceManager;
-
 import java.io.File;
+import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.feature.reader.DjvuEngine;
-import io.github.abdurazaaqmohammed.feature.reader.EpubEngine;
-import io.github.abdurazaaqmohammed.feature.reader.ImagePageEngine;
-import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
-import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
-import io.github.abdurazaaqmohammed.feature.reader.TextBookEngine;
+import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
 import io.github.abdurazaaqmohammed.ui.reader.epub.EpubWebViewClient;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -60,8 +54,9 @@ public final class ReaderSessionCoordinator {
             try {
                 opened = openEngineOnIo();
             } catch (Exception | LinkageError e) {
-                OfficeDiagnosticLog.log(host, "OPEN-FAILED %s: %s",
-                        bookFile.getName(), android.util.Log.getStackTraceString(e));
+                ServiceLocator.get().readerEngineFactory().logOfficeDiagnostic(String.format(
+                        Locale.ROOT, "OPEN-FAILED %s: %s",
+                        bookFile.getName(), android.util.Log.getStackTraceString(e)));
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;
                     host.chrome.loadingBar.setVisibility(View.GONE);
@@ -82,20 +77,10 @@ public final class ReaderSessionCoordinator {
 
     private ReaderEngine openEngineOnIo() throws Exception {
         File cache = new File(host.getCacheDir(), "reader");
-        OfficeDiagnosticLog.log(host, "open %s -> format=%s", bookFile.getName(), format);
-        switch (format) {
-            case EPUB:
-                return EpubEngine.open(bookFile, new File(cache, "epub"));
-            case PDF:
-                return PdfPageEngine.open(bookFile);
-            case CBZ:
-            case CBR:
-                return ImagePageEngine.open(bookFile, cache);
-            case DJVU:
-                return DjvuEngine.open(host, bookFile);
-            default:
-                return TextBookEngine.open(bookFile, cache);
-        }
+        ReaderEngineFactory factory = ServiceLocator.get().readerEngineFactory();
+        factory.logOfficeDiagnostic(String.format(Locale.ROOT, "open %s -> format=%s",
+                bookFile.getName(), format));
+        return factory.open(format, bookFile, cache);
     }
 
     private void onEngineOpened(ReaderEngine opened, long generation) {
@@ -108,16 +93,16 @@ public final class ReaderSessionCoordinator {
             int restored = currentUnit > 0 || currentFraction > 0f ? currentUnit : bookState.unit;
             if (restored == 0 && bookState.unit == 0 && opened.format() == ReaderFormat.EPUB) {
                 // Legacy chapter-only progress from EpubReaderActivity.
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(host);
-                restored = prefs.getInt("epub_progress_" + bookFile.getAbsolutePath(), 0);
+                restored = ServiceLocator.get().readerKeyValuePrefs()
+                        .getInt("epub_progress_" + bookFile.getAbsolutePath(), 0);
                 currentFraction = 0f;
             } else if (currentUnit == 0 && currentFraction == 0f) {
                 currentFraction = bookState.fraction;
             }
-            currentUnit = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(restored, 0, opened.unitCount() - 1);
+            currentUnit = ServiceLocator.get().readerDisplayRules().clamp(restored, 0, opened.unitCount() - 1);
         }
-        if (opened instanceof PdfPageEngine) {
-            (opened).setQuoteRects(host.gestures.collectQuoteRects());
+        if (opened.format() == ReaderFormat.PDF) {
+            opened.setQuoteRects(host.gestures.collectQuoteRects());
         }
         buildEngineContent(opened);
         host.chrome.updateProgressUi();
@@ -140,19 +125,19 @@ public final class ReaderSessionCoordinator {
         WebView webView = new WebView(host);
         host.web.webView = webView;
         host.web.configureWebView(webView);
-        if (opened instanceof EpubEngine) {
+        if (opened.format() == ReaderFormat.EPUB) {
             host.web.generatedBookClient = null;
-            EpubEngine epub = (EpubEngine) opened;
-            webView.setWebViewClient(new EpubWebViewClient(epub::book,
+            ReaderEngine epub = opened;
+            webView.setWebViewClient(new EpubWebViewClient(epub::bookPort,
                     (index, fragment) -> goToUnit(index, 0f, fragment)));
-        } else if (opened instanceof TextBookEngine) {
-            TextBookEngine text = (TextBookEngine) opened;
+        } else if (opened.sessionDir() != null) {
+            ReaderEngine text = opened;
             host.web.generatedBookClient = new GeneratedBookWebClient(text.sessionDir(),
                     index -> goToUnit(index, 0f, null),
                     file -> {
                         ReaderEngine current = engine;
-                        return current instanceof TextBookEngine
-                                ? textIndexOf(file, (TextBookEngine) current) : -1;
+                        return current != null && current.sessionDir() != null
+                                ? textIndexOf(file, current) : -1;
                     });
             host.web.generatedBookClient.setStyle(settings.readingStyle(host.theme.themePalette()));
             webView.setWebViewClient(host.web.generatedBookClient);
@@ -166,9 +151,12 @@ public final class ReaderSessionCoordinator {
         webView.setBackgroundColor(host.theme.themePalette().background);
     }
 
-    int textIndexOf(File file, TextBookEngine text) {
+    int textIndexOf(File file, ReaderEngine text) {
         for (int i = 0; i < text.unitCount(); i++) {
-            if (text.chapterFile(i).equals(file)) return i;
+            try {
+                if (text.chapterFile(i).equals(file)) return i;
+            } catch (Exception ignored) {
+            }
         }
         return -1;
     }
@@ -209,8 +197,8 @@ public final class ReaderSessionCoordinator {
         bookState.fraction = session.isFixedPage() ? 0f : currentFraction;
         store.save(bookFile, bookState);
         if (session.format() == ReaderFormat.EPUB) {
-            PreferenceManager.getDefaultSharedPreferences(host).edit()
-                    .putInt("epub_progress_" + bookFile.getAbsolutePath(), currentUnit).apply();
+            ServiceLocator.get().readerKeyValuePrefs()
+                    .putInt("epub_progress_" + bookFile.getAbsolutePath(), currentUnit);
         }
     }
 
