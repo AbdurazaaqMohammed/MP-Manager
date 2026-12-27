@@ -20,7 +20,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Clear-method acceptance tests per docs/archive/THREE_LAYER_ARCHITECTURE.md section 14,
+ * Clear-method acceptance tests per docs/THREE_LAYER_ARCHITECTURE.md section 14,
  * items 1, 2, 3, 4, 6, and 7. Plain JUnit with inline fakes. No Android.
  */
 public class ClearMethodTest {

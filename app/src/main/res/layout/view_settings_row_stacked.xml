@@ -5,7 +5,7 @@
      horizontal padding. Wide controls such as select fields attach to
      mp_row_bottom below the title line. Do not add tail children here;
      migration code adds the controls in the tail order documented in
-     docs/archive/UI_STANDARD.md section 5. -->
+     docs/UI_STANDARD.md section 5. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/mp_row_root"

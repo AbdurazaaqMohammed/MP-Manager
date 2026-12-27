@@ -4581,6 +4581,7 @@ Layout Inspector
     <string name="storage_grant_access_hint">点按以授予文件夹访问权限</string>
     <string name="storage_documents_backed">通过“文档”访问权限打开</string>
     <string name="method_cleared">已清空方法</string>
+    <string name="confirm_delete_selected_count">删除选中的 %1$d 个项目？包中的类也会一并删除。</string>
     <string name="undo_delete_restored">已恢复 %1$d 个类</string>
     <string name="deleted_count">已删除 %1$d 个项目</string>
 </resources>

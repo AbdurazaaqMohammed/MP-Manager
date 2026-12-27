@@ -4,7 +4,7 @@
      full-width body slot below the line for an attached explanation view.
      The row carries no horizontal padding. The container provides the
      padding. Do not add tail children here; migration code adds the
-     controls in the tail order documented in docs/archive/UI_STANDARD.md
+     controls in the tail order documented in docs/UI_STANDARD.md
      section 5. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

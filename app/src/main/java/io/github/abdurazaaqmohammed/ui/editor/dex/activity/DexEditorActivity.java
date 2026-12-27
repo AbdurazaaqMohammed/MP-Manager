@@ -4373,21 +4373,12 @@ public class DexEditorActivity extends BaseActivity {
                 return;
             }
             List<TreeNode> selected = adapter.getSelectedNodes();
-            int classCount = 0;
-            int packageCount = 0;
-            for (TreeNode node : selected) {
-                if (node.isDirectory()) {
-                    packageCount++;
-                } else {
-                    classCount++;
-                }
-            }
-            if (selected.isEmpty()) {
+            if (selected == null || selected.isEmpty()) {
                 return;
             }
             MaterialAlertDialogBuilder builder = BaseDialog.builder(DexEditorActivity.this);
             builder.setTitle(R.string.delete);
-            builder.setMessage(getString(R.string.dex_batch_delete_confirm, classCount, packageCount));
+            builder.setMessage(getString(R.string.confirm_delete_selected_count, selected.size()));
             builder.setPositiveButton(R.string.delete, (dialog, which) ->
                     deleteTreeTargetsWithUndo(new ArrayList<>(selected), true, () -> {
                         adapter.removeSelectedNodes();

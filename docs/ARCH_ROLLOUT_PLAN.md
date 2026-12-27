@@ -4,7 +4,7 @@ Status: plan only. Each wave is one PR. This file orders the work. The design
 file "Target Architecture Design — 2026-12-22"
 ([`ARCH_DESIGN_2026-12-22.md`](ARCH_DESIGN_2026-12-22.md)) decides the shape.
 Terminology follows [`MODULE_SPLIT_PLAN.md`](MODULE_SPLIT_PLAN.md) §5 and the
-"Re-scan 2026-12-22" section of [`docs/archive/DOMAIN_BOUNDARIES_PLAN.md`](archive/DOMAIN_BOUNDARIES_PLAN.md).
+"Re-scan 2026-12-22" section of [`docs/DOMAIN_BOUNDARIES_PLAN.md`](archive/DOMAIN_BOUNDARIES_PLAN.md).
 Do not change those files. Do not start a wave before its gate passes.
 
 ## 1. Wave order and gates
@@ -356,7 +356,7 @@ find app/src -name 'LayerRulesTest*'            # no match before W0
 find app/src -path '*abdurazaaqmohammed/arch*'  # ArchRulesTest.java only
 grep -n namespace apkkit/build.gradle           # io.github.abdurazaaqmohammed.apkkit
 sed -n 107,220p docs/MODULE_SPLIT_PLAN.md       # §5 F1-F7 + Resequence 0-5
-sed -n 100,210p docs/archive/DOMAIN_BOUNDARIES_PLAN.md  # Re-scan 2026-12-22
+sed -n 100,210p docs/DOMAIN_BOUNDARIES_PLAN.md  # Re-scan 2026-12-22
 grep -n abiSplits docs/RELEASE_OPTIMIZATION.md  # opt-in flag, line 56
 cat settings.gradle                             # explicit modules incl. :apkkit
 ```
