@@ -16,10 +16,9 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
-import io.github.abdurazaaqmohammed.feature.reader.MupdfPack;
-import io.github.abdurazaaqmohammed.feature.reader.PdfPageEngine;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -69,8 +68,8 @@ public final class ReaderSearchController {
     void showSearchDialog() {
         ReaderEngine engine = session.engine;
         if (engine == null) return;
-        if (engine.format() == ReaderFormat.PDF && !(engine).hasPageTexts()) {
-            if (!MupdfPack.isInstalled(host)) {
+        if (engine.format() == ReaderFormat.PDF && !engine.hasPageTexts()) {
+            if (!ServiceLocator.get().readerPack().isMupdfInstalled()) {
                 host.tts.showPdfTextPackConsent(() -> showSearchDialog());
                 return;
             }
@@ -109,8 +108,8 @@ public final class ReaderSearchController {
             AppExecutors.mainHandler().post(() -> {
                 if (session.destroyed || session.engine != engine) return;
                 host.chrome.loadingBar.setVisibility(View.GONE);
-                if (engine instanceof PdfPageEngine && (engine).hasPageTexts()) {
-                    loadPdfSearchQuads((PdfPageEngine) engine, query);
+                if (engine.format() == ReaderFormat.PDF && engine.hasPageTexts()) {
+                    loadPdfSearchQuads(engine, query);
                 }
                 showSearchResults(query, results);
             });
@@ -145,21 +144,21 @@ public final class ReaderSearchController {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
-    void loadPdfSearchQuads(PdfPageEngine pdf, String query) {
+    void loadPdfSearchQuads(ReaderEngine engine, String query) {
         if (query == null || query.isEmpty()) return;
         activePdfSearchQuery = query;
-        pdf.setSearchQuads(Collections.emptyMap());
+        engine.setSearchQuads(Collections.emptyMap());
         AppExecutors.io().execute(() -> {
             Map<Integer, List<float[]>> quads;
             try {
-                quads = MupdfPack.extractSearchQuads(host, session.bookFile, query);
+                quads = ServiceLocator.get().readerPack().extractPdfSearchQuads(session.bookFile, query);
             } catch (Exception | LinkageError e) {
                 quads = Collections.emptyMap();
             }
             Map<Integer, List<float[]>> results = quads;
             AppExecutors.mainHandler().post(() -> {
-                if (session.destroyed || session.engine != pdf || !query.equals(activePdfSearchQuery)) return;
-                pdf.setSearchQuads(results);
+                if (session.destroyed || session.engine != engine || !query.equals(activePdfSearchQuery)) return;
+                engine.setSearchQuads(results);
                 host.pages.refreshFixedPages();
             });
         });
