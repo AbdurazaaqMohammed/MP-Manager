@@ -79,6 +79,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
@@ -186,6 +187,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.snackbar.Snackbar;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
@@ -2519,12 +2521,27 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
 
+        // A save still in flight after recreation stays owned by the session
+        // holder: observe it here instead of starting a second save.
+        CompletableFuture<SaveResult> existing = session.existingSave(tab.className);
+        if (existing != null) {
+            if (!existing.isDone()) {
+                observeSaveCompletion(tab, existing, onSaved);
+                return;
+            }
+            session.clearSave(tab.className);
+        }
+
         final UnifiedEditorFragment fragment = (UnifiedEditorFragment) getSupportFragmentManager().findFragmentByTag("f" + tab.id);
-        if (fragment == null || fragment.getEditor() == null) {
+        final EditorSession editorSession = fragment != null ? fragment.editorSession() : null;
+        if (editorSession == null) {
             return;
         }
 
-        final String code = fragment.getEditor().getText().toString();
+        // The snapshot is the only save source: never the widget text or tab.content.
+        final DocumentSnapshot snapshot = editorSession.document().snapshot();
+        final String code = snapshot.region(0, snapshot.length()).toString();
+        final long submittedRevision = snapshot.revision();
 
         final ProgressManager pd = new ProgressManager(this, false)
                 .setOperation(R.string.save)
@@ -2534,50 +2551,38 @@ public class DexEditorActivity extends BaseActivity {
                 .setHideable(false)
                 .show();
 
+        final CompletableFuture<SaveResult> saveFuture = new CompletableFuture<>();
+        session.trackSave(tab.className, saveFuture);
+
         Future<?> future = AppExecutors.io().submit(() -> {
+            SaveResult result;
             try {
                 pd.control().checkpoint();
                 pd.setProgress(10, 100);
                 if (classTree.isSameAsCachedSmali(tab.className, code)) {
                     pd.setProgress(100, 100);
-                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                        tab.isModified = false;
-                        tab.content = code;
-                        tab.originalContent = code;
-                        int currentIndex = tabs.indexOf(tab);
-                        if (currentIndex != -1 && tabsAdapter != null) {
-                            tabsAdapter.notifyItemChanged(currentIndex);
-                        }
-                        handleUndoRedo();
-                        if (onSaved != null) onSaved.run();
-                    });
-                    return;
-                }
-                pd.setProgress(25, 100);
-                ClassDef assembled = Smali.assemble(code, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
-                pd.control().checkpoint();
-                pd.setProgress(70, 100);
-                classTree.saveClassDefIfChanged(assembled, code);
-                pd.setProgress(100, 100);
-                AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
-                    tab.isModified = false;
-                    tab.content = code;
-                    tab.originalContent = code;
-                    int currentIndex = tabs.indexOf(tab);
-                    if (currentIndex != -1 && tabsAdapter != null) {
-                        tabsAdapter.notifyItemChanged(currentIndex);
-                    }
-                    isChanged = true;
-                    needsModifiedTreeRebuild = true;
-                    refreshExplorerPage(1);
-                    handleUndoRedo();
-                    if (onSaved != null) onSaved.run();
-                });
-            } catch (final Throwable e) {
-                if (TransferCancelledException.isCancellation(e) || pd.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
-                            MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null));
+                    result = new SaveResult(SaveResult.Status.NOT_MODIFIED, null,
+                            submittedRevision, submittedRevision);
                 } else {
+                    pd.setProgress(25, 100);
+                    ClassDef assembled = Smali.assemble(code, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
+                    pd.control().checkpoint();
+                    pd.setProgress(70, 100);
+                    classTree.saveClassDefIfChanged(assembled, code);
+                    pd.setProgress(100, 100);
+                    result = new SaveResult(SaveResult.Status.SAVED, null,
+                            submittedRevision, submittedRevision);
+                }
+                // Keep the legacy tab mirror in sync for recreate/restore paths;
+                // it is written here, never read as the save source.
+                tab.content = code;
+                tab.originalContent = code;
+            } catch (final Throwable e) {
+                boolean cancelled = TransferCancelledException.isCancellation(e) || pd.isCancelling();
+                result = new SaveResult(
+                        cancelled ? SaveResult.Status.CANCELLED : SaveResult.Status.FAILED,
+                        cancelled ? null : e, submittedRevision, -1L);
+                if (!cancelled) {
                     final String detail = e.getMessage() != null ? e.getMessage() : e.toString();
                     AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
                             Notify_MT.Notify(DexEditorActivity.this, "Error saving " + tab.title, detail, "Close"));
@@ -2586,8 +2591,62 @@ public class DexEditorActivity extends BaseActivity {
                 pd.onFinished();
                 pd.dismiss();
             }
+            saveFuture.complete(result);
         });
         pd.bindFuture(future);
+
+        observeSaveCompletion(tab, saveFuture, onSaved);
+    }
+
+    /**
+     * Observes one session-owned save future: applies the completion rule on
+     * the business session, then refreshes tab UI state from the business
+     * dirty flag. Never starts a second save.
+     */
+    private void observeSaveCompletion(final EditorTab tab, CompletableFuture<SaveResult> saveFuture,
+                                       final Runnable onSaved) {
+        saveFuture.whenComplete((result, error) -> {
+            SaveResult outcome = error != null
+                    ? new SaveResult(SaveResult.Status.FAILED, error, -1L, -1L)
+                    : result;
+            AppExecutors.runOnUiIfAlive(DexEditorActivity.this,
+                    () -> finishSaveUi(tab, outcome, onSaved));
+        });
+    }
+
+    /** Completion rule plus UI refresh for one finished save. Runs on the UI thread. */
+    private void finishSaveUi(EditorTab tab, SaveResult result, Runnable onSaved) {
+        SaveResult.Status status = result.status();
+        EditorSession editorSession = session.existingEditorSession(tab.className);
+        if (editorSession != null
+                && (status == SaveResult.Status.SAVED || status == SaveResult.Status.NOT_MODIFIED)
+                && editorSession.document().revision() == result.submittedRevision()) {
+            // A stale completion (user edited during the save) leaves the tab dirty.
+            editorSession.markSaved(result.persistedRevision());
+        }
+
+        UnifiedEditorFragment fragment = (UnifiedEditorFragment)
+                getSupportFragmentManager().findFragmentByTag("f" + tab.id);
+        if (fragment != null) {
+            tab.isModified = fragment.isBusinessDirty();
+        }
+        int currentIndex = tabs.indexOf(tab);
+        if (currentIndex != -1 && tabsAdapter != null) {
+            tabsAdapter.notifyItemChanged(currentIndex);
+        }
+        if (status == SaveResult.Status.SAVED) {
+            isChanged = true;
+            needsModifiedTreeRebuild = true;
+            refreshExplorerPage(1);
+        }
+        if (status == SaveResult.Status.CANCELLED) {
+            MpFeedback.show(this, getString(R.string.cancelled), null);
+        }
+        handleUndoRedo();
+        if (onSaved != null && (status == SaveResult.Status.SAVED
+                || status == SaveResult.Status.NOT_MODIFIED)) {
+            onSaved.run();
+        }
     }
 
     private void exitActivity() {
