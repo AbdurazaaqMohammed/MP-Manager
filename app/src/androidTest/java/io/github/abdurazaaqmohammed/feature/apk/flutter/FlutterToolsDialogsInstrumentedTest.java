@@ -404,10 +404,10 @@ public class FlutterToolsDialogsInstrumentedTest {
     }
 
     private void invokeStringsList() throws Exception {
-        List<DartStringsExtractor.DartStringItem> items = List.of(
-                new DartStringsExtractor.DartStringItem("hello_dart_world", "text"),
-                new DartStringsExtractor.DartStringItem("another_string_here", "url"),
-                new DartStringsExtractor.DartStringItem("hello_second_match", "text"));
+        List<io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry> items = List.of(
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_dart_world", "text"),
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("another_string_here", "url"),
+                new io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry("hello_second_match", "text"));
         invokeStatic("displayStringsList",
                 new Class<?>[]{android.app.Activity.class, File.class, List.class}, host, apkFile, items);
     }
