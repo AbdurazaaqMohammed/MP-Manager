@@ -204,6 +204,8 @@ public class FastScrollerRecyclerView extends RecyclerView {
         if (fading && getChildCount() > 0) {
             rowFade.endFrame(frameTime, frameAnimating);
             if (rowFade.isRunning()) postInvalidateOnAnimation();
+        } else if (fading && (getAdapter() == null || getAdapter().getItemCount() == 0)) {
+            rowFade.cancel();
         }
 
         if (!isScrollerEnabled || getAdapter() == null) return;
