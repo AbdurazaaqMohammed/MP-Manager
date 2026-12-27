@@ -3,20 +3,29 @@ package io.github.abdurazaaqmohammed.app;
 import android.content.Context;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.data.editor.SearchHistoryStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.ClassTreeDexImageRepository;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexWorkspaceStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.RootedDexWorkspaceLayout;
+import io.github.abdurazaaqmohammed.data.editor.text.TextFileDocumentRepository;
+import io.github.abdurazaaqmohammed.data.editor.text.TextSessionStoreAdapter;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 
 /**
  * Minimal service locator (convention only, no DI framework per user choice).
@@ -33,6 +42,9 @@ public final class ServiceLocator {
     private volatile DexImageRepository dexImageRepository;
     private volatile ClassTree dexImageCompilerOwner;
     private volatile File dexImageOutputRoot;
+    private volatile File textSessionDir;
+    private volatile String textSessionSourceKey;
+    private volatile TextSessionRepository textSessionStore;
 
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
@@ -139,6 +151,37 @@ public final class ServiceLocator {
             }
         }
         return repository;
+    }
+
+    /**
+     * Creates a plain text document repository for one target file.
+     * Callers run saves on a background executor. Callers keep elevated fallbacks.
+     */
+    public DocumentRepository textDocumentRepository(Path target, Supplier<TextFileEncoding> encoding,
+                                                     BooleanSupplier genBackup, TransferControl control) {
+        return new TextFileDocumentRepository(target, encoding, genBackup, control, null);
+    }
+
+    /**
+     * Returns the text session store for one directory and source key.
+     * One cached adapter per binding keeps FIFO order and reuses one worker.
+     */
+    public TextSessionRepository textSessionStore(File sessionDir, String sourceKey) {
+        TextSessionRepository store = textSessionStore;
+        if (store == null || !Objects.equals(textSessionDir, sessionDir)
+                || !Objects.equals(textSessionSourceKey, sourceKey)) {
+            synchronized (this) {
+                store = textSessionStore;
+                if (store == null || !Objects.equals(textSessionDir, sessionDir)
+                        || !Objects.equals(textSessionSourceKey, sourceKey)) {
+                    store = new TextSessionStoreAdapter(sessionDir, sourceKey);
+                    textSessionDir = sessionDir;
+                    textSessionSourceKey = sourceKey;
+                    textSessionStore = store;
+                }
+            }
+        }
+        return store;
     }
 
     /** Compiler seam backed by the ClassTree compileDexImage generation check. */

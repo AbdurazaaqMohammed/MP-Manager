@@ -7,6 +7,17 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
+import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
+import io.github.abdurazaaqmohammed.domain.editor.EditorDocumentImpl;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSessionImpl;
+import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
+import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRecord;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.GlobalEditorPreviewHelper;
@@ -22,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
@@ -36,6 +48,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -50,6 +63,8 @@ import androidx.annotation.Nullable;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
+import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -84,25 +99,31 @@ import android.provider.OpenableColumns;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentIO;
 
-import java.io.Writer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 public class TextEditorActivity extends BaseActivity implements UnifiedEditorFragment.EditorCallback {
 
+    private static final AtomicLong NEXT_TAB_ID = new AtomicLong();
+
     private static class EditorTab {
+        final long id = NEXT_TAB_ID.incrementAndGet();
         String title;
         Uri fileUri;
         File file;
@@ -133,6 +154,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         volatile boolean loading;
         volatile boolean loadFailed;
         boolean modified;
+        /** Dirty state outside session revisions: encoding-only change or failed save. */
+        volatile boolean dirtyHold;
         boolean pendingArchiveUpdate;
         String exportedCopyPath;
         /**
@@ -182,6 +205,73 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private UnifiedEditorFragment editorFragment;
     // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
     private final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
+    private TextSessionsHolder textSessionsHolder;
+
+    /** Holds one business session per open tab across configuration recreation. */
+    public static final class TextSessionsHolder extends ViewModel {
+        final Map<Long, EditorSession> sessions = new HashMap<>();
+
+        @Override
+        protected void onCleared() {
+            for (EditorSession session : sessions.values()) {
+                session.close();
+            }
+            sessions.clear();
+        }
+    }
+
+    private TextSessionsHolder textSessions() {
+        if (textSessionsHolder == null) {
+            textSessionsHolder = new ViewModelProvider(this).get(TextSessionsHolder.class);
+        }
+        return textSessionsHolder;
+    }
+
+    private EditorSession sessionFor(EditorTab tab) {
+        Map<Long, EditorSession> sessions = textSessions().sessions;
+        EditorSession existing = sessions.get(tab.id);
+        if (existing != null) return existing;
+        // Recreated tabs get new ids, so their undo history restarts from restored text.
+        DocumentId docId = new DocumentId("text:" + (tab.file != null ? tab.file.getPath() : String.valueOf(tab.id)));
+        CharSequence initial = tab.document != null ? tab.document
+                : (tab.content != null ? tab.content
+                : (tab.pendingDecoded != null ? tab.pendingDecoded : ""));
+        EditorSession session = new EditorSessionImpl(new EditorDocumentImpl(docId, initial));
+        sessions.put(tab.id, session);
+        return session;
+    }
+
+    private void alignSessionText(EditorSession session, CharSequence text) {
+        long length = session.document().text().length();
+        CharSequence current = session.document().text().region(0, length);
+        if (length == text.length() && current.toString().contentEquals(text)) return;
+        session.suppressRecording(true);
+        try {
+            session.apply(EditBatch.of(session.document().revision(), Collections.singletonList(
+                    TextEdit.replace(0, length, text))));
+        } finally {
+            session.suppressRecording(false);
+        }
+    }
+
+    private EditorSession existingSessionFor(EditorTab tab) {
+        UnifiedEditorFragment f = getFragment();
+        if (getCurrentTab() == tab && f != null && f.editorSession() != null) {
+            return f.editorSession();
+        }
+        return textSessions().sessions.get(tab.id);
+    }
+
+    private void syncTabDirty(EditorTab tab) {
+        EditorSession session = textSessions().sessions.get(tab.id);
+        if (session != null && tab.loaded && !tab.loading) {
+            tab.modified = session.document().isDirty() || tab.dirtyHold;
+        }
+    }
+
+    private void syncAllTabDirty() {
+        for (EditorTab tab : tabs) syncTabDirty(tab);
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -333,93 +423,122 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         persistSession();
     }
 
-    private File sessionFile() {
+    private String sessionSource() {
         Intent intent = getIntent();
         String source = intent.getStringExtra("rootOriginalPath");
         if (source == null) source = intent.getStringExtra("path");
         if (source == null && intent.getData() != null) source = intent.getData().toString();
+        return source;
+    }
+
+    private String sessionSourceKey() {
+        String source = sessionSource();
+        return source != null ? source : "default";
+    }
+
+    private File sessionFile() {
+        String source = sessionSource();
         return new File(getCacheDir(), source == null ? "text_editor_session.json"
                 : "text_editor_session_" + Integer.toHexString(source.hashCode()) + ".json");
     }
 
+    private TextSessionRepository sessionStore() {
+        return ServiceLocator.get().textSessionStore(getCacheDir(), sessionSourceKey());
+    }
+
     private void persistSession() {
         try {
+            syncAllTabDirty();
             UnifiedEditorFragment f = getFragment();
-            JSONArray arr = new JSONArray();
-            List<JSONObject> contentRecords = new ArrayList<>();
+            List<TextSessionRecord.Tab> baseTabs = new ArrayList<>();
+            List<Integer> snapshotIndices = new ArrayList<>();
             List<Content> snapshots = new ArrayList<>();
             int savedCurrent = 0;
             for (int i = 0; i < tabs.size(); i++) {
                 EditorTab t = tabs.get(i);
                 if (t.axml || t.abx) continue;
-                JSONObject o = new JSONObject();
-                o.put("title", t.title);
-                if (t.file != null) o.put("file", t.file.getPath());
-                else if (t.fileUri != null) o.put("uri", t.fileUri.toString());
-                if (t.rootOriginalPath != null && !t.rootOriginalPath.isEmpty()) {
-                    o.put("rootOriginal", t.rootOriginalPath);
-                }
-                if (t.zipFilePath != null && !t.zipFilePath.isEmpty()) {
-                    o.put("zipFile", t.zipFilePath);
-                }
-                if (t.zipEntryPath != null && !t.zipEntryPath.isEmpty()) {
-                    o.put("zipEntry", t.zipEntryPath);
-                }
-                o.put("modified", t.modified);
-                o.put("textCharset", t.textEncoding.charsetName());
-                o.put("textBom", t.textEncoding.hasBom());
-                if (t.readEncoding != null) {
-                    o.put("readCharset", t.readEncoding.charsetName());
-                    o.put("readBom", t.readEncoding.hasBom());
-                }
-                o.put("readOnly", t.readOnly);
-                o.put("lightweight", t.lightweight);
-                o.put("hasLongLine", t.hasLongLine);
-                if (t.charset != null && !t.charset.isEmpty()) o.put("charset", t.charset);
-                if (t.pendingArchiveUpdate) o.put("pendingArchive", true);
+                String inlineContent = null;
                 boolean untitledWithText = t.file == null && t.fileUri == null && t.loaded
                         && (t.document != null ? t.document.length() > 0 : t.content != null && !t.content.isEmpty());
                 if (t.modified || untitledWithText) {
                     Content content = i == currentIndex && f != null && f.getEditor() != null
                             ? f.getEditor().getText() : t.document;
                     if (content == null && t.pendingDecoded != null) content = new Content(t.pendingDecoded);
-                    // A tab that has not finished loading has no real buffer yet;
-                    // persisting the empty placeholder capture here is what came
-                    // back as a blank file on the next launch. Only a loaded tab
-                    // may record empty content (deleting every character).
+                    // Persist only loaded buffers or non-empty captures as content.
                     if (content != null && (t.loaded || content.length() > 0)) {
-                        contentRecords.add(o);
+                        snapshotIndices.add(baseTabs.size());
                         snapshots.add(content.copyTextShallow());
                     } else if (t.content != null && !t.content.isEmpty()) {
-                        o.put("content", t.content);
+                        inlineContent = t.content;
                     }
                 }
-                if (i == currentIndex) savedCurrent = arr.length();
-                arr.put(o);
+                TextSessionRecord.Tab recordTab = new TextSessionRecord.Tab(
+                        t.title,
+                        t.file != null ? t.file.getPath() : null,
+                        t.file == null && t.fileUri != null ? t.fileUri.toString() : null,
+                        t.rootOriginalPath != null && !t.rootOriginalPath.isEmpty() ? t.rootOriginalPath : null,
+                        t.zipFilePath != null && !t.zipFilePath.isEmpty() ? t.zipFilePath : null,
+                        t.zipEntryPath != null && !t.zipEntryPath.isEmpty() ? t.zipEntryPath : null,
+                        t.modified,
+                        t.textEncoding.charsetName(),
+                        t.textEncoding.hasBom(),
+                        t.readEncoding != null ? t.readEncoding.charsetName() : null,
+                        t.readEncoding != null && t.readEncoding.hasBom(),
+                        t.readOnly,
+                        t.lightweight,
+                        t.hasLongLine,
+                        t.charset != null && !t.charset.isEmpty() ? t.charset : null,
+                        t.pendingArchiveUpdate,
+                        inlineContent);
+                if (i == currentIndex) savedCurrent = baseTabs.size();
+                baseTabs.add(recordTab);
             }
-            JSONObject root = new JSONObject();
-            root.put("tabs", arr);
-            root.put("current", savedCurrent);
-            File file = sessionFile();
+            File legacyFile = sessionFile();
+            TextSessionRepository store = sessionStore();
+            final int finalCurrent = savedCurrent;
             sessionWriter.execute(() -> {
                 try {
-                    for (int i = 0; i < snapshots.size(); i++) contentRecords.get(i).put("content", snapshots.get(i).toString());
-                    File temporary = new File(file.getPath() + ".tmp");
-                    try (Writer writer = new OutputStreamWriter(FileUtils.getOutputStream(temporary), StandardCharsets.UTF_8)) {
-                        writer.write(root.toString());
+                    Map<Integer, String> textByIndex = new HashMap<>();
+                    for (int i = 0; i < snapshots.size(); i++) {
+                        textByIndex.put(snapshotIndices.get(i), snapshots.get(i).toString());
                     }
-                    if (!temporary.renameTo(file)) {
-                        FileUtils.copyFile(temporary, file);
-                        temporary.delete();
+                    List<TextSessionRecord.Tab> finalTabs = new ArrayList<>(baseTabs.size());
+                    for (int i = 0; i < baseTabs.size(); i++) {
+                        TextSessionRecord.Tab tab = baseTabs.get(i);
+                        String content = textByIndex.get(i);
+                        finalTabs.add(content != null ? withContent(tab, content) : tab);
                     }
+                    store.persist(new TextSessionRecord(finalTabs, finalCurrent)).get();
+                    // Drop the legacy file so fallback never resurrects a stale session.
+                    if (legacyFile.isFile()) legacyFile.delete();
                 } catch (Exception ignored) {}
             });
         } catch (Exception ignored) { }
     }
 
+    private static TextSessionRecord.Tab withContent(TextSessionRecord.Tab t, String content) {
+        return new TextSessionRecord.Tab(t.title, t.path, t.uri, t.rootOriginal,
+                t.zipFile, t.zipEntry, t.modified, t.textCharset, t.textBom,
+                t.readCharset, t.readBom, t.readOnly, t.lightweight, t.hasLongLine,
+                t.charset, t.pendingArchive, content);
+    }
+
     private void restoreSession() {
-        File file = sessionFile();
-        if (!file.exists()) return;
+        // Adapter restore waits on its worker; legacy restore also read here.
+        TextSessionRecord record = sessionStore().restore(sessionSourceKey()).orElse(null);
+        if (record != null) {
+            final File legacyFile = sessionFile();
+            if (legacyFile.isFile()) AppExecutors.io().execute(legacyFile::delete);
+            applySessionRecord(record);
+            return;
+        }
+        // Read-only compatibility for pre-adapter session files; next persist migrates.
+        TextSessionRecord legacy = readLegacySession(sessionFile());
+        if (legacy != null) applySessionRecord(legacy);
+    }
+
+    private TextSessionRecord readLegacySession(File file) {
+        if (!file.isFile()) return null;
         try (InputStream is = FileUtils.getInputStream(file);
              BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
             StringBuilder sb = new StringBuilder();
@@ -427,64 +546,79 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             while ((line = reader.readLine()) != null) sb.append(line).append('\n');
             JSONObject root = new JSONObject(sb.toString());
             JSONArray arr = root.optJSONArray("tabs");
-            if ((arr == null || arr.length() == 0)) return;
+            if (arr == null || arr.length() == 0) return null;
+            List<TextSessionRecord.Tab> records = new ArrayList<>();
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                EditorTab t = new EditorTab();
-                t.title = o.optString("title", getString(android.R.string.untitled));
-                String filePath = o.has("file") ? o.getString("file") : null;
-                if (filePath != null) {
-                    t.file = new File(filePath);
-                    t.fileUri = Uri.fromFile(t.file);
-                } else {
-                    String uriStr = o.optString("uri", null);
-                    if (uriStr != null) t.fileUri = Uri.parse(uriStr);
-                }
-                String savedRootOriginal = o.optString("rootOriginal", null);
-                if (savedRootOriginal != null && !savedRootOriginal.isEmpty()) {
-                    t.rootOriginalPath = savedRootOriginal;
-                    if (t.title == null || !t.title.endsWith(" (root)")) {
-                        t.title = new File(savedRootOriginal).getName() + " (root)";
-                    }
-                }
-                String savedZipFile = o.optString("zipFile", null);
-                if (savedZipFile != null && !savedZipFile.isEmpty()) t.zipFilePath = savedZipFile;
-                String savedZipEntry = o.optString("zipEntry", null);
-                if (savedZipEntry != null && !savedZipEntry.isEmpty()) t.zipEntryPath = savedZipEntry;
-                t.modified = o.optBoolean("modified", false);
-                try {
-                    t.textEncoding = new TextFileEncoding(o.optString("textCharset", "UTF-8"), o.optBoolean("textBom", false));
-                    if (o.has("readCharset")) t.readEncoding = new TextFileEncoding(o.getString("readCharset"), o.optBoolean("readBom", false));
-                } catch (IllegalArgumentException ignored) { }
-                t.readOnly = o.optBoolean("readOnly", false);
-                t.lightweight = o.optBoolean("lightweight", false);
-                t.hasLongLine = o.optBoolean("hasLongLine", false);
-                t.charset = o.optString("charset", "UTF-8");
-                t.pendingArchiveUpdate = o.optBoolean("pendingArchive", false);
-                String savedContent = o.optString("content", null);
-                if (savedContent != null && !savedContent.isEmpty()) {
-                    // Keep the unsaved text as pendingDecoded and let the normal
-                    // async load apply it once the editor exists. Marking the tab
-                    // loaded here and setting the text during onCreate was wiped
-                    // by the fragment's deferred init, which left the tab
-                    // permanently blank and never re-read the file from disk.
-                    t.pendingDecoded = savedContent;
-                } else if (t.file == null && t.fileUri == null && t.rootOriginalPath == null) {
-                    continue; // nothing restorable for this tab
-                }
-                // An empty content record ("") is dropped on purpose: it only
-                // comes from an interrupted capture, and the tab then stays
-                // unloaded so the file is re-read from disk.
-                tabs.add(t);
+                records.add(new TextSessionRecord.Tab(
+                        o.optString("title", null),
+                        o.has("file") ? o.optString("file", null) : null,
+                        o.optString("uri", null),
+                        o.optString("rootOriginal", null),
+                        o.optString("zipFile", null),
+                        o.optString("zipEntry", null),
+                        o.optBoolean("modified", false),
+                        o.optString("textCharset", "UTF-8"),
+                        o.optBoolean("textBom", false),
+                        o.has("readCharset") ? o.optString("readCharset", null) : null,
+                        o.optBoolean("readBom", false),
+                        o.optBoolean("readOnly", false),
+                        o.optBoolean("lightweight", false),
+                        o.optBoolean("hasLongLine", false),
+                        o.optString("charset", "UTF-8"),
+                        o.optBoolean("pendingArchive", false),
+                        o.optString("content", null)));
             }
-            if (!tabs.isEmpty()) {
-                currentIndex = Math.max(0, Math.min(root.optInt("current", 0), tabs.size() - 1));
-                updateTabsList();
-            }
+            return new TextSessionRecord(records, root.optInt("current", 0));
         } catch (Exception e) {
-            // Corrupt session cache: start fresh instead of blocking the editor
-            //noinspection ResultOfMethodCallIgnored
+            // Corrupt legacy session cache: start fresh instead of blocking the editor.
             file.delete();
+            return null;
+        }
+    }
+
+    private void applySessionRecord(TextSessionRecord record) {
+        for (TextSessionRecord.Tab tab : record.tabs) {
+            EditorTab t = new EditorTab();
+            t.title = tab.title != null ? tab.title : getString(android.R.string.untitled);
+            if (tab.path != null) {
+                t.file = new File(tab.path);
+                t.fileUri = Uri.fromFile(t.file);
+            } else if (tab.uri != null) {
+                t.fileUri = Uri.parse(tab.uri);
+            }
+            if (tab.rootOriginal != null && !tab.rootOriginal.isEmpty()) {
+                t.rootOriginalPath = tab.rootOriginal;
+                if (!t.title.endsWith(" (root)")) {
+                    t.title = new File(tab.rootOriginal).getName() + " (root)";
+                }
+            }
+            if (tab.zipFile != null && !tab.zipFile.isEmpty()) t.zipFilePath = tab.zipFile;
+            if (tab.zipEntry != null && !tab.zipEntry.isEmpty()) t.zipEntryPath = tab.zipEntry;
+            t.modified = tab.modified;
+            try {
+                t.textEncoding = new TextFileEncoding(tab.textCharset != null ? tab.textCharset : "UTF-8", tab.textBom);
+                if (tab.readCharset != null) {
+                    t.readEncoding = new TextFileEncoding(tab.readCharset, tab.readBom);
+                }
+            } catch (IllegalArgumentException ignored) { }
+            t.readOnly = tab.readOnly;
+            t.lightweight = tab.lightweight;
+            t.hasLongLine = tab.hasLongLine;
+            t.charset = tab.charset != null ? tab.charset : "UTF-8";
+            t.pendingArchiveUpdate = tab.pendingArchive;
+            String savedContent = tab.content;
+            if (savedContent != null && !savedContent.isEmpty()) {
+                // Replay unsaved text through the normal async load after the editor exists.
+                t.pendingDecoded = savedContent;
+            } else if (t.file == null && t.fileUri == null && t.rootOriginalPath == null) {
+                continue;
+            }
+            tabs.add(t);
+        }
+        if (!tabs.isEmpty()) {
+            currentIndex = Math.max(0, Math.min(record.currentIndex, tabs.size() - 1));
+            updateTabsList();
         }
     }
 
@@ -539,7 +673,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private void setupListeners() {
         btnUndo.setOnClickListener(v -> {
             UnifiedEditorFragment f = getFragment();
-            if (f != null && f.getEditor() != null) {
+            if (f == null) return;
+            if (f.editorSession() != null) {
+                f.undoFromBusiness();
+                updateUndoRedo(f.canUndoFromBusiness(), f.canRedoFromBusiness());
+            } else if (f.getEditor() != null) {
                 if (f.getEditor().canUndo()) f.getEditor().undo();
                 updateUndoRedo(f.getEditor().canUndo(), f.getEditor().canRedo());
             }
@@ -547,7 +685,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
         btnRedo.setOnClickListener(v -> {
             UnifiedEditorFragment f = getFragment();
-            if (f != null && f.getEditor() != null) {
+            if (f == null) return;
+            if (f.editorSession() != null) {
+                f.redoFromBusiness();
+                updateUndoRedo(f.canUndoFromBusiness(), f.canRedoFromBusiness());
+            } else if (f.getEditor() != null) {
                 if (f.getEditor().canRedo()) f.getEditor().redo();
                 updateUndoRedo(f.getEditor().canUndo(), f.getEditor().canRedo());
             }
@@ -648,6 +790,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void updateTabsList() {
+        syncAllTabDirty();
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
     }
 
@@ -688,14 +831,19 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
 
         if (f != null && f.getEditor() != null && t.loaded) {
-            boolean wasModified = t.modified; // setText fires a change event; preserve real state
-            if (t.document == null) t.document = new Content(t.content == null ? "" : t.content);
-            if (f.getEditor().getText() != t.document) f.setText(t.document);
+            EditorSession session = sessionFor(t);
+            syncTabDirty(t);
+            CharSequence viewText = t.document != null ? t.document
+                    : session.document().text().region(0, session.document().text().length());
+            f.attachSessionAndProject(session, viewText, true);
+            t.document = f.getEditor().getText();
             f.getEditor().setEditable(!t.readOnly);
             t.content = null;
-            t.modified = wasModified;
         } else if (f != null && f.getEditor() != null) {
-            f.setText(new Content(""));
+            EditorSession session = sessionFor(t);
+            CharSequence viewText = session.document().text().region(0, session.document().text().length());
+            f.attachSessionAndProject(session, viewText, false);
+            t.document = f.getEditor().getText();
             f.getEditor().setEditable(false);
         }
         // Content is fetched when the tab is actually shown, never up front for
@@ -1293,6 +1441,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             // The buffer is gone; keeping a stale modified flag would make the
             // session persist an empty snapshot for a tab with no content.
             tab.modified = false;
+            tab.dirtyHold = false;
             updateTabsList();
             updateWebPreviewButtonVisibility();
             if (getCurrentTab() != tab) return;
@@ -1318,6 +1467,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         final int docLength = document.length();
         AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
             if (tab.loadToken != token || !tabs.contains(tab) || isFinishing() || isDestroyed()) return;
+            final boolean wasModified = tab.modified || tab.dirtyHold;
             tab.loading = false;
             tab.loadFailed = false;
             tab.loaded = true;
@@ -1330,15 +1480,26 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 tab.readOnly |= docLength > 2 * 1024 * 1024;
             }
             tab.preserveReadOnlyOnRestore = false;
+            EditorSession session = sessionFor(tab);
+            alignSessionText(session, document);
+            if (wasModified) {
+                if (!session.document().isDirty()) {
+                    // Restored snapshot starts with empty history; one bump marks dirty.
+                    session.document().noteOutOfHistoryChange();
+                }
+            } else {
+                session.markSaved(session.document().revision());
+            }
+            tab.dirtyHold = false;
             if (getCurrentTab() == tab) {
                 UnifiedEditorFragment f = getFragment();
                 if (f != null) {
-                    boolean wasModified = tab.modified;
                     f.setLargeFileMode(tab.lightweight, tab.hasLongLine);
-                    f.setText(document);
-                    f.getEditor().setEditable(!tab.readOnly);
-                    document.setMaxUndoStackSize(tab.lightweight ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
-                    tab.modified = wasModified;
+                    f.attachSessionAndProject(session, document, true);
+                    if (f.getEditor() != null) {
+                        tab.document = f.getEditor().getText();
+                        f.getEditor().setEditable(!tab.readOnly);
+                    }
                     String fname = tab.rootOriginalPath != null ? new File(tab.rootOriginalPath).getName()
                             : (tab.file != null ? tab.file.getName() : tab.title);
                     f.setFileName(fname);
@@ -1348,6 +1509,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     }
                 }
             }
+            syncTabDirty(tab);
             updateTabsList();
             if (getCurrentTab() == tab) {
                 updateWebPreviewButtonVisibility();
@@ -1485,6 +1647,19 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (!AppExecutors.isActivityAlive(this)) return;
         TextFileEncoding encoding = tab.textEncoding;
         if (!tab.axml && !tab.abx && !canEncode(encoding, text)) return;
+        EditorSession plainSession = !tab.axml && !tab.abx && tab.file != null && tab.rootOriginalPath == null
+                ? existingSessionFor(tab) : null;
+        if (plainSession != null) {
+            DocumentSnapshot repoSnapshot = plainSession.document().snapshot();
+            // Small plain saves move off the main thread; completion updates dirty and callbacks.
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                AppExecutors.io().execute(() -> runPlainRepoSave(tab, plainSession, repoSnapshot, encoding, text, onDone, null));
+            } else {
+                runPlainRepoSave(tab, plainSession, repoSnapshot, encoding, text, onDone,
+                        pm != null ? pm.control() : null);
+            }
+            return;
+        }
         File tempStage = null;
         try {
             if (pm != null) pm.control().checkpoint();
@@ -1522,14 +1697,17 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }
             if (pm != null) pm.control().checkpoint();
             tab.content = text;
-            tab.modified = !encoding.equals(tab.textEncoding);
+            tab.dirtyHold = !encoding.equals(tab.textEncoding);
             if (!tab.axml && !tab.abx) tab.readEncoding = encoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                markSessionSavedForText(tab, text);
+                updateTabsList();
                 feedback( getString(R.string.saved));
                 if (onDone != null && !tab.modified) onDone.run();
             });
         } catch (Exception e) {
+            tab.dirtyHold = true;
             tab.modified = true;
             if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> feedback(getString(R.string.cancelled)));
@@ -1542,6 +1720,75 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 //noinspection ResultOfMethodCallIgnored
                 tempStage.delete();
             }
+        }
+    }
+
+    private void runPlainRepoSave(EditorTab tab, EditorSession session, DocumentSnapshot snapshot,
+            TextFileEncoding encoding, String text, Runnable onDone, @Nullable TransferControl control) {
+        try {
+            if (control != null) control.checkpoint();
+            DocumentRepository repository = ServiceLocator.get().textDocumentRepository(
+                    tab.file.toPath(), () -> tab.textEncoding,
+                    () -> ServiceLocator.get().genBackup(), control);
+            SaveResult result = repository.save(snapshot).get();
+            if (result.status() == SaveResult.Status.FAILED) {
+                Throwable failure = result.failure();
+                throw failure instanceof Exception ? (Exception) failure : new Exception(failure);
+            }
+            if (result.status() == SaveResult.Status.CANCELLED) {
+                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                    if (!isDestroyed()) feedback(getString(R.string.cancelled));
+                });
+                return;
+            }
+            AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                applyPlainRepoSaveResultUi(tab, session, result, encoding);
+                tab.content = text;
+                if (isDestroyed()) return;
+                updateTabsList();
+                persistSession();
+                feedback(getString(R.string.saved));
+                if (onDone != null && !tab.modified) onDone.run();
+            });
+        } catch (Exception e) {
+            if (TransferCancelledException.isCancellation(e)
+                    || (control != null && control.isCancelled())) {
+                AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                    if (!isDestroyed()) feedback(getString(R.string.cancelled));
+                });
+                return;
+            }
+            if (handleSaveFailureElevated(tab, text, onDone, e)) return;
+            AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                if (isDestroyed()) return;
+                tab.dirtyHold = true;
+                updateTabsList();
+                showSaveFallbackDialog(tab, text, onDone, e);
+            });
+        }
+    }
+
+    private void applyPlainRepoSaveResultUi(EditorTab tab, EditorSession session, SaveResult result,
+            TextFileEncoding encoding) {
+        // Revision mismatch during save keeps session dirty; failure never reaches here.
+        if (session.document().revision() == result.submittedRevision()) {
+            session.markSaved(result.persistedRevision());
+        }
+        tab.dirtyHold = !encoding.equals(tab.textEncoding);
+        if (!tab.axml && !tab.abx) tab.readEncoding = encoding;
+        tab.exportedCopyPath = null;
+        syncTabDirty(tab);
+    }
+
+    private void markSessionSavedForText(EditorTab tab, String savedText) {
+        EditorSession session = existingSessionFor(tab);
+        if (session != null) {
+            DocumentSnapshot current = session.document().snapshot();
+            if (current.length() == savedText.length()
+                    && current.region(0, current.length()).toString().contentEquals(savedText)) {
+                session.markSaved(session.document().revision());
+            }
+            syncTabDirty(tab);
         }
     }
 
@@ -1568,12 +1815,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 tmp.delete();
             }
             tab.content = text;
+            tab.dirtyHold = false;
             tab.modified = false;
             if (!tab.axml && !tab.abx) tab.readEncoding = tab.textEncoding;
             tab.exportedCopyPath = null;
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                markSessionSavedForText(tab, text);
+                updateTabsList();
                 feedback( getString(R.string.saved_elevated));
-                if (onDone != null) onDone.run();
+                if (onDone != null && !tab.modified) onDone.run();
             });
             return true;
         } catch (Exception ignored) {
@@ -1831,6 +2081,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }
             if (pm != null) pm.control().checkpoint();
         } catch (Exception e) {
+            tab.dirtyHold = true;
             tab.modified = true;
             if (TransferCancelledException.isCancellation(e) || (pm != null && pm.isCancelling())) {
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> feedback(getString(R.string.cancelled)));
@@ -1885,12 +2136,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         try {
             PrivilegeManager.Staging.writeBack(this, tab.file, tab.rootOriginalPath);
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                tab.dirtyHold = false;
+                markSessionSavedForText(tab, text);
                 tab.modified = false;
+                syncTabDirty(tab);
                 tab.exportedCopyPath = null;
                 updateTabsList();
                 persistSession();
                 feedback( getString(R.string.editor_saved_root));
-                if (onDone != null) onDone.run();
+                if (onDone != null && !tab.modified) onDone.run();
             });
         } catch (Exception e) {
             AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> new ErrorUtil(this).showError(e));
@@ -1909,7 +2163,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      */
     private void discardTabChanges(EditorTab t) {
         if (t == null) return;
+        EditorSession session = textSessions().sessions.remove(t.id);
+        UnifiedEditorFragment f = getFragment();
+        if (session != null && f != null && f.editorSession() == session) f.bindEditorSession(null);
+        if (session != null) session.close();
         t.modified = false;
+        t.dirtyHold = false;
         t.loaded = false;
         t.content = null;
         t.document = null;
@@ -1922,9 +2181,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         EditorTab removed = tabs.remove(position);
         removed.loadToken++;
         removed.document = null;
+        EditorSession removedSession = textSessions().sessions.remove(removed.id);
 
         if (tabs.isEmpty()) {
             currentIndex = -1;
+            UnifiedEditorFragment f = getFragment();
+            if (removedSession != null && f != null && f.editorSession() == removedSession) {
+                f.bindEditorSession(null);
+            }
+            if (removedSession != null) removedSession.close();
             persistSession();
             finish();
             return;
@@ -1936,6 +2201,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         } else if (position < currentIndex) {
             currentIndex--;
         }
+        if (removedSession != null) removedSession.close();
         updateTitleBar();
         updateTabsList();
         persistSession();
@@ -1951,8 +2217,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         EditorTab t = getCurrentTab();
         if (t != null && !t.loaded) return;
         if (t != null) {
-            t.modified = true;
-            updateTabsList();
+            UnifiedEditorFragment f = getFragment();
+            if (f != null && f.editorSession() != null) {
+                // Sora can dispatch this callback before the session listener commits.
+                t.modified = true;
+                if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
+            } else {
+                t.modified = true;
+                updateTabsList();
+            }
         }
     }
 
@@ -1960,6 +2233,15 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     public void onUndoRedoChanged(boolean canUndo, boolean canRedo) {
         btnUndo.setEnabled(canUndo);
         btnRedo.setEnabled(canRedo);
+        EditorTab t = getCurrentTab();
+        if (t != null && t.loaded && !t.loading) {
+            UnifiedEditorFragment f = getFragment();
+            if (f != null && f.editorSession() != null) {
+                boolean wasModified = t.modified;
+                syncTabDirty(t);
+                if (wasModified != t.modified) updateTabsList();
+            }
+        }
     }
 
     @Override
@@ -2053,6 +2335,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             t.pendingDecoded = null;
             t.loading = false;
             t.modified = false; // reloading discards the in-editor changes
+            t.dirtyHold = false;
             loadTabContent(t);
             persistSession();
         };
@@ -2096,6 +2379,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         if (!reload) {
             if (!tab.loaded || encoding.equals(tab.textEncoding)) return;
             tab.textEncoding = encoding;
+            tab.dirtyHold = true;
             tab.modified = true;
             updateTabsList();
             persistSession();
@@ -2154,6 +2438,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     return;
                 }
                 tab.modified = false;
+                tab.dirtyHold = false;
                 tab.readEncoding = encoding;
                 applyLoadedText(tab, text, token);
                 persistSession();
@@ -2366,6 +2651,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         Content snapshot = document.copyTextShallow();
         TextFileEncoding encoding = tab.textEncoding;
         long version = document.getDocumentVersion();
+        EditorSession plainSession = tab.file != null && tab.rootOriginalPath == null
+                ? existingSessionFor(tab) : null;
+        final DocumentSnapshot repoSnapshot = plainSession != null
+                ? plainSession.document().snapshot() : null;
         ProgressManager progress = new ProgressManager(this, true)
                 .setOperation(R.string.saving)
                 .setText(getString(R.string.saving))
@@ -2379,6 +2668,32 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 if (!AppExecutors.isActivityAlive(this)) return;
                 progress.control().checkpoint();
                 if (!canEncode(encoding, snapshot)) {
+                    return;
+                }
+                if (plainSession != null && repoSnapshot != null) {
+                    SaveResult result = ServiceLocator.get().textDocumentRepository(
+                            tab.file.toPath(), () -> tab.textEncoding,
+                            () -> ServiceLocator.get().genBackup(), progress.control())
+                            .save(repoSnapshot).get();
+                    if (result.status() == SaveResult.Status.FAILED) {
+                        tab.dirtyHold = true;
+                        Throwable failure = result.failure();
+                        throw failure instanceof Exception ? (Exception) failure : new Exception(failure);
+                    }
+                    if (result.status() == SaveResult.Status.CANCELLED || progress.isCancelling()) {
+                        AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                            if (!isDestroyed()) feedback(R.string.cancelled);
+                        });
+                        return;
+                    }
+                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                        applyPlainRepoSaveResultUi(tab, plainSession, result, encoding);
+                        if (isDestroyed()) return;
+                        updateTabsList();
+                        persistSession();
+                        feedback(R.string.saved);
+                        if (onDone != null && !tab.modified) onDone.run();
+                    });
                     return;
                 }
                 backupForSave(tab.file, null);
@@ -2414,8 +2729,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 }
                 progress.control().checkpoint();
                 AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
+                    tab.dirtyHold = document.getDocumentVersion() != version || !encoding.equals(tab.textEncoding);
+                    markSessionSavedForText(tab, snapshot.toString());
                     if (isDestroyed()) return;
-                    tab.modified = document.getDocumentVersion() != version || !encoding.equals(tab.textEncoding);
                     tab.readEncoding = encoding;
                     tab.exportedCopyPath = null;
                     updateTabsList();
@@ -2430,7 +2746,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     });
                 } else {
                     AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                        if (!isDestroyed()) showSaveFallbackDialog(tab, snapshot.toString(), onDone, error);
+                        if (isDestroyed()) return;
+                        tab.dirtyHold = true;
+                        updateTabsList();
+                        showSaveFallbackDialog(tab, snapshot.toString(), onDone, error);
                     });
                 }
             } finally {
