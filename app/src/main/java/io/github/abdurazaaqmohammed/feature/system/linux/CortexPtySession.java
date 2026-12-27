@@ -120,6 +120,7 @@ public final class CortexPtySession {
             throw new IOException("No rootfs installed at " + CortexRuntime.rootfsDir(context));
         }
         CortexRuntime.ensureHookLibrary(context);
+        CortexRuntime.ensureSudoShim(context);
         int[] created = PtyNative.createPty(
                 CortexRuntime.shellFile(context).getAbsolutePath(),
                 new String[]{"-l", "-i"},

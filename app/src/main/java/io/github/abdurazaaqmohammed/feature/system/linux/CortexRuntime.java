@@ -166,6 +166,27 @@ public final class CortexRuntime {
     }
 
     /**
+     * The Ubuntu base image has no {@code sudo}, and the shell already runs as root, so a
+     * pass-through keeps the command people type out of habit working.
+     */
+    public static void ensureSudoShim(Context context) {
+        File shim = new File(rootfsDir(context), "usr/local/bin/sudo");
+        if (shim.isFile()) {
+            return;
+        }
+        File parent = shim.getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            return;
+        }
+        try {
+            writeText(shim, "#!/bin/sh\nexec \"$@\"\n");
+            chmod(shim, 0755);
+        } catch (IOException ignored) {
+            // The shell works without it; this only spares the "sudo: not found" surprise.
+        }
+    }
+
+    /**
      * Copies {@code libcortex-hook.so} into the rootfs. The loader reads it from there, and Android
      * keeps the shipped copy in the APK's library directory, which is not inside the rootfs.
      */
