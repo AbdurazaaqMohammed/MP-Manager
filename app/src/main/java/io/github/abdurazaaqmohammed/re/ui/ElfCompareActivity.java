@@ -34,10 +34,12 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.compare.ElfComparer;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
-import io.github.abdurazaaqmohammed.re.elf.FileFacts;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfChange;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfComparePort;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfDiff;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfFieldChange;
+import io.github.abdurazaaqmohammed.domain.compare.elf.ElfSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -83,7 +85,7 @@ public class ElfCompareActivity extends BaseActivity {
     private File rightFile;
     private String leftLabel = "A";
     private String rightLabel = "B";
-    private ElfComparer.Diff diff;
+    private ElfDiff diff;
     private boolean running;
     private boolean pickerLaunched;
     private int selectedTab = TAB_SUMMARY;
@@ -286,7 +288,7 @@ public class ElfCompareActivity extends BaseActivity {
             });
         } else if (requestCode == REQ_SAVE_REPORT) {
             final String text = pendingReport != null ? pendingReport
-                    : diff == null ? "" : diff.report();
+                    : diff == null ? "" : ServiceLocator.get().compareElfDiff().report(diff);
             AppExecutors.io().execute(() -> writeReport(uri, text));
         }
     }
@@ -331,17 +333,18 @@ public class ElfCompareActivity extends BaseActivity {
         final String labelB = rightLabel;
         AppExecutors.io().execute(() -> {
             String error = null;
-            ElfComparer.Diff result = null;
+            ElfDiff result = null;
             try {
-                ElfComparer.Snapshot left = snapshot(a, labelA);
+                ElfComparePort port = ServiceLocator.get().compareElfDiff();
+                ElfSnapshot left = port.snapshotFromFile(labelA, a);
                 postStatus(R.string.elf_compare_analyzing, 55);
-                ElfComparer.Snapshot right = snapshot(b, labelB);
+                ElfSnapshot right = port.snapshotFromFile(labelB, b);
                 postStatus(R.string.elf_compare_comparing, 90);
-                result = ElfComparer.compare(left, right);
+                result = port.compareSnapshots(left, right);
             } catch (Exception e) {
                 error = Exceptions.briefMessage(e);
             }
-            final ElfComparer.Diff computed = result;
+            final ElfDiff computed = result;
             final String failure = error;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 running = false;
@@ -361,28 +364,6 @@ public class ElfCompareActivity extends BaseActivity {
                 render();
             });
         });
-    }
-
-    private ElfComparer.Snapshot snapshot(File file, String label) throws Exception {
-        ElfAnalysis analysis = null;
-        try {
-            analysis = new ElfAnalysis(file);
-            FileFacts facts = null;
-            try {
-                facts = FileFacts.compute(file);
-            } catch (Exception ignored) {
-                // hashes are informative; comparison continues without them
-            }
-            NativeAnalyzer.Result result = NativeAnalyzer.analyze(analysis, null, null);
-            return ElfComparer.snapshot(label, file, analysis, result, facts);
-        } finally {
-            if (analysis != null) {
-                try {
-                    analysis.close();
-                } catch (Exception ignored) {
-                }
-            }
-        }
     }
 
     private String summaryLine() {
@@ -449,7 +430,7 @@ public class ElfCompareActivity extends BaseActivity {
                         leftFile == null ? "-" : leftFile.getName(),
                         rightFile == null ? "-" : rightFile.getName()),
                 getString(R.string.elf_compare_tag_pair), 0xFF3B82F6, false, null, null));
-        for (ElfComparer.FieldChange field : diff.summary) {
+        for (ElfFieldChange field : diff.summary) {
             String value = field.changed()
                     ? field.left + "  →  " + field.right : field.left;
             rows.add(new NativeReRowAdapter.Row(field.label, value,
@@ -466,7 +447,7 @@ public class ElfCompareActivity extends BaseActivity {
                 null, 0, false, null, null));
         if (diff.truncated) {
             rows.add(new NativeReRowAdapter.Row(getString(R.string.native_re_limitation),
-                    getString(R.string.elf_compare_truncated, ElfComparer.MAX_STORED_CHANGES),
+                    getString(R.string.elf_compare_truncated, ElfDiff.MAX_STORED_CHANGES),
                     null, 0, false, null, null));
         }
         rows.add(new NativeReRowAdapter.Row(getString(R.string.elf_compare_static_note), null,
@@ -474,29 +455,23 @@ public class ElfCompareActivity extends BaseActivity {
         return rows;
     }
 
-    private List<NativeReRowAdapter.Row> changeRows(List<ElfComparer.Change> changes,
+    private List<NativeReRowAdapter.Row> changeRows(List<ElfChange> changes,
                                                     String kindLabel) {
         List<NativeReRowAdapter.Row> rows = new ArrayList<>();
-        for (ElfComparer.Change change : changes) {
-            int color = change.kind == ElfComparer.Kind.ADDED ? 0xFF22C55E
-                    : change.kind == ElfComparer.Kind.REMOVED ? 0xFFEF4444 : 0xFFF59E0B;
-            String tag = change.kind == ElfComparer.Kind.ADDED
+        for (ElfChange change : changes) {
+            int color = change.kind == ElfChange.Kind.ADDED ? 0xFF22C55E
+                    : change.kind == ElfChange.Kind.REMOVED ? 0xFFEF4444 : 0xFFF59E0B;
+            String tag = change.kind == ElfChange.Kind.ADDED
                     ? getString(R.string.elf_compare_tag_added)
-                    : change.kind == ElfComparer.Kind.REMOVED
+                    : change.kind == ElfChange.Kind.REMOVED
                     ? getString(R.string.elf_compare_tag_removed)
                     : getString(R.string.elf_compare_tag_changed);
             rows.add(new NativeReRowAdapter.Row(change.key,
-                    shortText(change.detail),
+                    ServiceLocator.get().compareRules().shortText(change.detail),
                     tag + " " + kindLabel, color, true, null,
                     change.key + (change.detail.isEmpty() ? "" : " · " + change.detail)));
         }
         return rows;
-    }
-
-    private static String shortText(String text) {
-        if (text == null) return "";
-        String clean = text.replace('\n', ' ').trim();
-        return clean.length() <= 240 ? clean : clean.substring(0, 239) + "\u2026";
     }
 
     // ----------------------------------------------------------------- menu
@@ -516,7 +491,7 @@ public class ElfCompareActivity extends BaseActivity {
             return true;
         }
         if (id == R.id.elf_compare_copy) {
-            copyReport(diff == null ? "" : diff.report());
+            copyReport(diff == null ? "" : ServiceLocator.get().compareElfDiff().report(diff));
             return true;
         }
         if (id == R.id.elf_compare_export) {
@@ -543,7 +518,7 @@ public class ElfCompareActivity extends BaseActivity {
             toast(getString(R.string.elf_compare_no_result));
             return;
         }
-        pendingReport = diff.report();
+        pendingReport = ServiceLocator.get().compareElfDiff().report(diff);
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/plain");
