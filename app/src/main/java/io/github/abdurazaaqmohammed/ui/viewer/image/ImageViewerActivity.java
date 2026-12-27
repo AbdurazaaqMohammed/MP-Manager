@@ -6,11 +6,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-
-import androidx.exifinterface.media.ExifInterface;
-
-import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
@@ -65,7 +60,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
+import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.image.SvgVectorInfo;
 import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -74,17 +73,13 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.viewer.image.NinePatchEditorDialog;
-import io.github.abdurazaaqmohammed.util.image.LivePhotoDetector;
-import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.ComicLayoutPlanner;
-import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
 
 public class ImageViewerActivity extends BaseActivity {
 
@@ -110,8 +105,12 @@ public class ImageViewerActivity extends BaseActivity {
     private boolean livePhotoPlaying;
     private boolean livePhotoPreparing;
     private File extractedLiveVideo;
-    private static final LivePhotoDetector.Info NOT_LIVE_PHOTO = new LivePhotoDetector.Info(-1L, null, null);
-    private final Map<String, LivePhotoDetector.Info> livePhotoCache = new ConcurrentHashMap<>();
+    private static final LivePhotoInfo NOT_LIVE_PHOTO = new LivePhotoInfo(-1L, null, null);
+    private final Map<String, LivePhotoInfo> livePhotoCache = new ConcurrentHashMap<>();
+
+    private static ImageViewerPort imagePort() {
+        return ServiceLocator.get().imageViewerPort();
+    }
 
     private static final int MAX_ZIP_CACHE_FILES = 24;
     private static final long MAX_ZIP_CACHE_BYTES = 48L * 1024L * 1024L;
@@ -755,7 +754,7 @@ public class ImageViewerActivity extends BaseActivity {
                         () -> new ErrorUtil(ImageViewerActivity.this).showError(e));
             }
         });
-        if (!UiPrefs.confirmDelete(this)) {
+        if (!ServiceLocator.get().appSettingsPrefs().confirmDelete()) {
             stageAction.run();
             return;
         }
@@ -1042,7 +1041,7 @@ public class ImageViewerActivity extends BaseActivity {
     private void updateLivePhotoButton(String path) {
         if (btnLivePhoto == null) return;
         stopLivePhoto();
-        LivePhotoDetector.Info cached = livePhotoCache.get(path);
+        LivePhotoInfo cached = livePhotoCache.get(path);
         if (cached != null) {
             btnLivePhoto.setVisibility(cached != NOT_LIVE_PHOTO ? View.VISIBLE : View.GONE);
             return;
@@ -1054,7 +1053,7 @@ public class ImageViewerActivity extends BaseActivity {
         btnLivePhoto.setVisibility(View.GONE);
         final String requestedPath = path;
         AppExecutors.io().execute(() -> {
-            LivePhotoDetector.Info detected = LivePhotoDetector.detect(new File(requestedPath));
+            LivePhotoInfo detected = imagePort().detectLivePhoto(new File(requestedPath));
             livePhotoCache.put(requestedPath, detected != null ? detected : NOT_LIVE_PHOTO);
             AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
                 if (currentIndex >= 0 && currentIndex < imagePaths.size()
@@ -1073,7 +1072,7 @@ public class ImageViewerActivity extends BaseActivity {
         if (livePhotoPreparing) return;
         if (currentIndex < 0 || currentIndex >= imagePaths.size() || liveVideoView == null) return;
         final String path = imagePaths.get(currentIndex);
-        LivePhotoDetector.Info info = livePhotoCache.get(path);
+        LivePhotoInfo info = livePhotoCache.get(path);
         if (info == null || info == NOT_LIVE_PHOTO) return;
         if (info.isSidecar()) {
             startLiveVideo(info.sidecarFile);
@@ -1086,7 +1085,7 @@ public class ImageViewerActivity extends BaseActivity {
                 File cacheDir = new File(getCacheDir(), "live_photo_cache");
                 String ext = "video/quicktime".equals(info.mime) ? ".mov" : ".mp4";
                 File out = new File(cacheDir, Math.abs(path.hashCode()) + ext);
-                LivePhotoDetector.extractEmbeddedVideo(srcFile, info, out);
+                imagePort().extractLivePhotoVideo(srcFile, info, out);
                 AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
                     livePhotoPreparing = false;
                     if (currentIndex >= 0 && currentIndex < imagePaths.size()
@@ -1168,49 +1167,24 @@ public class ImageViewerActivity extends BaseActivity {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
         sb.append("Modified: ").append(sdf.format(new Date(modified))).append("\n");
 
-        if (SvgRenderer.isSvgName(path)) {
-            int[] svgSize = SvgRenderer.measureFile(path);
-            if (svgSize != null) {
-                sb.append("Resolution: ").append(svgSize[0]).append("x").append(svgSize[1]).append(" (vector)\n");
+        ImageSourceInfo info = imagePort().readImageInfo(file);
+        if (info != null && info.vector) {
+            if (info.width > 0 && info.height > 0) {
+                sb.append("Resolution: ").append(info.width).append("x").append(info.height).append(" (vector)\n");
             }
-        } else {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, opts);
-            if (opts.outWidth > 0 && opts.outHeight > 0) {
-                sb.append("Resolution: ").append(opts.outWidth).append("x").append(opts.outHeight).append(" px\n");
+        } else if (info != null) {
+            if (info.width > 0 && info.height > 0) {
+                sb.append("Resolution: ").append(info.width).append("x").append(info.height).append(" px\n");
             }
-
-            try {
-                ExifInterface exif = new ExifInterface(path);
+            if (info.exifAvailable) {
                 sb.append("\n--- EXIF Data ---\n");
-                String[] exifTags = {
-                    ExifInterface.TAG_MAKE, ExifInterface.TAG_MODEL,
-                    ExifInterface.TAG_DATETIME, ExifInterface.TAG_EXPOSURE_TIME,
-                    ExifInterface.TAG_F_NUMBER, ExifInterface.TAG_ISO_SPEED_RATINGS,
-                    ExifInterface.TAG_FOCAL_LENGTH, ExifInterface.TAG_FLASH,
-                    ExifInterface.TAG_WHITE_BALANCE, ExifInterface.TAG_APERTURE_VALUE,
-                    ExifInterface.TAG_GPS_LATITUDE, ExifInterface.TAG_GPS_LONGITUDE,
-                    ExifInterface.TAG_GPS_ALTITUDE, ExifInterface.TAG_GPS_DATESTAMP,
-                    ExifInterface.TAG_IMAGE_WIDTH, ExifInterface.TAG_IMAGE_LENGTH,
-                    ExifInterface.TAG_ORIENTATION, ExifInterface.TAG_SOFTWARE,
-                    ExifInterface.TAG_ARTIST, ExifInterface.TAG_COPYRIGHT,
-                    ExifInterface.TAG_DATETIME_DIGITIZED, ExifInterface.TAG_DATETIME_ORIGINAL,
-                    ExifInterface.TAG_EXIF_VERSION, ExifInterface.TAG_FLASH_ENERGY,
-                    ExifInterface.TAG_IMAGE_DESCRIPTION, ExifInterface.TAG_USER_COMMENT
-                };
-                for (String tag : exifTags) {
-                    String val = exif.getAttribute(tag);
-                    if (val != null && !val.isEmpty()) {
-                        sb.append(tag).append(": ").append(val).append("\n");
-                    }
+                for (Map.Entry<String, String> entry : info.exif.entrySet()) {
+                    sb.append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
                 }
-
-                float[] latLong = new float[2];
-                if (exif.getLatLong(latLong)) {
-                    sb.append("GPS Coordinates: ").append(latLong[0]).append(", ").append(latLong[1]).append("\n");
+                if (info.gpsLatLong != null) {
+                    sb.append("GPS Coordinates: ").append(info.gpsLatLong[0]).append(", ").append(info.gpsLatLong[1]).append("\n");
                 }
-            } catch (IOException e) {
+            } else {
                 sb.append("(No EXIF data available)\n");
             }
         }
@@ -1344,13 +1318,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private boolean isJpegFile(String path) {
-        String lower = path.toLowerCase(Locale.US);
-        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return true;
-        try (FileInputStream fis = new FileInputStream(path)) {
-            return fis.read() == 0xFF && fis.read() == 0xD8;
-        } catch (Exception e) {
-            return false;
-        }
+        return path != null && imagePort().isJpegFile(new File(path));
     }
 
     private void refreshCurrentImage() {
@@ -1366,7 +1334,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private boolean isPngFile(String path) {
-        return path.toLowerCase(Locale.US).endsWith(".png");
+        return path != null && imagePort().isPngFile(new File(path));
     }
 
     static final int REQ_EDIT_IMAGE = 1401;
@@ -1374,7 +1342,7 @@ public class ImageViewerActivity extends BaseActivity {
     private void showEditMenu(int pos) {
         if (pos < 0 || pos >= imagePaths.size()) return;
         String path = imagePaths.get(pos);
-        if (SvgRenderer.isSvgName(path)) {
+        if (imagePort().isSvgName(path)) {
             showSvgExportDialog(path);
             return;
         }
@@ -1387,8 +1355,7 @@ public class ImageViewerActivity extends BaseActivity {
             AppExecutors.io().execute(() -> {
                 boolean compiled;
                 try {
-                    byte[] bytes = java.nio.file.Files.readAllBytes(new File(path).toPath());
-                    compiled = NinePatchPng.isNinePatch(bytes);
+                    compiled = imagePort().isNinePatchPng(new File(path));
                 } catch (Exception e) {
                     Log.w("NinePatch", "chunk check failed for " + path, e);
                     compiled = false;
@@ -1446,9 +1413,9 @@ public class ImageViewerActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String message;
             try (FileInputStream in = new FileInputStream(path)) {
-                Bitmap bitmap = SvgRenderer.decodeStream(in, size, size, false);
+                Bitmap bitmap = imagePort().decodeSvgStream(in, size, size, false);
                 if (bitmap == null) throw new IOException(getString(R.string.svg_render_failed));
-                File target = SvgVectorConverter.uniqueSibling(new File(path), ".png");
+                File target = imagePort().svgUniqueSibling(new File(path), ".png");
                 try (java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
                     if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
                         throw new IOException(getString(R.string.svg_write_failed));
@@ -1468,11 +1435,11 @@ public class ImageViewerActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String message;
             try {
-                SvgVectorConverter.Result result = SvgVectorConverter.convertFile(new File(path));
+                SvgVectorInfo result = imagePort().convertSvgVector(new File(path));
                 if (!result.hasPaths())
                     throw new IOException(getString(R.string.svg_export_no_shapes,
                             result.warnings().isEmpty() ? "0" : result.warnings().get(0)));
-                File target = SvgVectorConverter.writeVectorBeside(new File(path), result);
+                File target = imagePort().writeSvgVector(new File(path), result);
                 message = result.warnings().isEmpty()
                         ? getString(R.string.svg_export_saved, target.getName())
                         : getString(R.string.svg_export_saved_warn, target.getName(), result.warnings().size());
@@ -1505,67 +1472,8 @@ public class ImageViewerActivity extends BaseActivity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private static Matrix orientationMatrix(int orientation) {
-        Matrix matrix = new Matrix();
-        switch (orientation) {
-            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_180:
-                matrix.postRotate(180);
-                break;
-            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
-                matrix.postScale(1, -1);
-                break;
-            case ExifInterface.ORIENTATION_TRANSPOSE:
-                matrix.postRotate(90);
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_90:
-                matrix.postRotate(90);
-                break;
-            case ExifInterface.ORIENTATION_TRANSVERSE:
-                matrix.postRotate(270);
-                matrix.postScale(-1, 1);
-                break;
-            case ExifInterface.ORIENTATION_ROTATE_270:
-                matrix.postRotate(270);
-                break;
-            default:
-                return null;
-        }
-        return matrix;
-    }
-
-
     private static int[] readImageDims(String path) {
-        try {
-            if (SvgRenderer.isSvgName(path)) {
-                return SvgRenderer.measureFile(path);
-            }
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, bounds);
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
-            int w = bounds.outWidth;
-            int h = bounds.outHeight;
-            try {
-                int orientation = new ExifInterface(path).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-                if (orientation == ExifInterface.ORIENTATION_ROTATE_90
-                        || orientation == ExifInterface.ORIENTATION_ROTATE_270
-                        || orientation == ExifInterface.ORIENTATION_TRANSPOSE
-                        || orientation == ExifInterface.ORIENTATION_TRANSVERSE) {
-                    int swap = w;
-                    w = h;
-                    h = swap;
-                }
-            } catch (Exception ignored) {
-            }
-            return new int[]{w, h};
-        } catch (Exception e) {
-            return null;
-        }
+        return imagePort().readImageDimensions(path);
     }
 
     private interface PagePreparer {
@@ -1738,45 +1646,7 @@ public class ImageViewerActivity extends BaseActivity {
         }
 
         private static Bitmap decodeSampled(String path, int maxSize) {
-            if (SvgRenderer.isSvgName(path)) {
-                return SvgRenderer.decodeViewerBitmap(path, maxSize);
-            }
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, bounds);
-            int sample = 1;
-            int largest = Math.max(bounds.outWidth, bounds.outHeight);
-            while (largest / (sample * 2) >= maxSize && sample < 16) {
-                sample *= 2;
-            }
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = sample;
-            opts.inPreferredConfig = Bitmap.Config.RGB_565;
-            Bitmap bitmap = null;
-            try {
-                bitmap = BitmapFactory.decodeFile(path, opts);
-            } catch (OutOfMemoryError e) {
-                opts.inSampleSize = sample * 2;
-                try {
-                    bitmap = BitmapFactory.decodeFile(path, opts);
-                } catch (OutOfMemoryError ignored) {
-                    return null;
-                }
-            }
-            if (bitmap == null) return null;
-            try {
-                int orientation = new ExifInterface(path).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
-                Matrix matrix = orientationMatrix(orientation);
-                if (matrix != null) {
-                    Bitmap rotated = Bitmap.createBitmap(bitmap, 0, 0,
-                            bitmap.getWidth(), bitmap.getHeight(), matrix, true);
-                    bitmap.recycle();
-                    bitmap = rotated;
-                }
-            } catch (Exception ignored) {
-            }
-            return bitmap;
+            return imagePort().decodeSampled(path, maxSize);
         }
 
         @Override public int getItemCount() { return paths.size(); }
