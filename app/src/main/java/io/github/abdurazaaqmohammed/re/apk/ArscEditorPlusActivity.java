@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.re.apk;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscQuerier;
 import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscTreeAdapter;
@@ -113,6 +114,11 @@ public class ArscEditorPlusActivity extends BaseActivity {
     public static final String MODE_QUERIER = "querier";
 
 
+    static {
+        ArscDataLoader.register(ArscData.LOADER);
+    }
+
+    // Legacy in-package querier reads activity.data as the concrete session type.
     ArscData data;
     String mode = MODE_PLUS;
     boolean dirty = false;
@@ -181,7 +187,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         buildShell(name);
         ParkedArscPlusState parked = takeParkedState(ParkedArscPlusState.class);
         if (parked != null && parked.data != null) {
-            data = parked.data;
+            data = (ArscData) parked.data;
             dirty = parked.dirty;
             batchRemove = parked.batchRemove;
             savedThisSession = parked.savedThisSession;
@@ -207,8 +213,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
             loadAsync(new File(path), apkPath == null ? null : new File(apkPath), entryPath);
         }
         final File initialArscFile = new File(path);
-        final File initialApkFile = (data != null && data.apkFile != null)
-                ? data.apkFile
+        final File initialApkFile = (data != null && data.apkFile() != null)
+                ? data.apkFile()
                 : (apkPath == null ? null : new File(apkPath));
         final Intent launchIntent = getIntent();
         AppExecutors.io().execute(() -> {
@@ -381,7 +387,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         explorerRv = new RecyclerView(this);
         explorerRv.setLayoutManager(new LinearLayoutManager(this));
         explorerAdapter = new ArscTreeAdapter(this, new ArscTreeAdapter.Listener() {
-            public void onNodeClick(ArscData.Node node) {
+            public void onNodeClick(ArscDataPort.Node node) {
                 if (node.tag instanceof String && ((String) node.tag).startsWith("type-info:")) {
                     openTypeInfo(node);
                     return;
@@ -391,7 +397,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 }
             }
 
-            public void onNodeLongClick(ArscData.Node node, View anchor) {
+            public void onNodeLongClick(ArscDataPort.Node node, View anchor) {
                 if (!node.dir) return;
                 if (node.tag instanceof TypeBlock) showConfigMenu(node, (TypeBlock) node.tag, anchor);
                 else showFolderMenu(node, anchor);
@@ -985,9 +991,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
         feedback(getString(R.string.arsc_loading_resources));
         AppExecutors.io().execute(() -> {
             try {
-                ArscData loaded = ArscData.load(arsc, apk, entryPath);
+                ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arsc, apk, entryPath);
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
-                    data = loaded;
+                    data = (ArscData) loaded;
                     rebuildTree();
                     refreshStrings();
                     historyAdapter.refresh();
@@ -1011,8 +1017,8 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     void rebuildTree() {
         if (data == null) return;
-        List<ArscData.Node> roots = data.buildTree();
-        for (ArscData.Node root : roots) {
+        List<ArscDataPort.Node> roots = data.buildTree();
+        for (ArscDataPort.Node root : roots) {
             if (root.dir) root.expanded = true;
         }
         explorerAdapter.setRoots(roots);
@@ -1021,7 +1027,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     void markDirty() {
         dirty = true;
         dirtyVersion++;
-        toolbar.setSubtitle((data != null && data.arscFile != null ? data.arscFile.getName() : "") + " *");
+        toolbar.setSubtitle((data != null && data.arscFile() != null ? data.arscFile().getName() : "") + " *");
     }
 
     private void saveNow() {
@@ -1045,7 +1051,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     historyAdapter.refresh();
                     if (dirtyVersion == version) {
                         dirty = false;
-                        toolbar.setSubtitle(data.arscFile.getName());
+                        toolbar.setSubtitle(data.arscFile().getName());
                         feedback(getString(R.string.saved));
                         if (onDone != null) onDone.run();
                     }
@@ -1057,12 +1063,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     void finishWithApkResult() {
-        if (data != null && savedThisSession && data.arscFile != null) {
-            if (data.apkFile != null) {
+        if (data != null && savedThisSession && data.arscFile() != null) {
+            if (data.apkFile() != null) {
                 Intent result = new Intent();
-                result.setData(Uri.fromFile(data.arscFile));
-                result.putExtra("zipFilePath", data.apkFile.getAbsolutePath());
-                if (data.zipEntryPath != null) result.putExtra("zipEntryPath", data.zipEntryPath);
+                result.setData(Uri.fromFile(data.arscFile()));
+                result.putExtra("zipFilePath", data.apkFile().getAbsolutePath());
+                if (data.zipEntryPath() != null) result.putExtra("zipEntryPath", data.zipEntryPath());
                 setEditorResult(757, result);
                 finish();
                 return;
@@ -1074,7 +1080,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 final long version = dirtyVersion;
                 AppExecutors.io().execute(() -> {
                     try {
-                        ArscWriteBack.writeBack(this, data.arscFile, sourceFilePath);
+                        ArscWriteBack.writeBack(this, data.arscFile(), sourceFilePath);
                         AppExecutors.runOnUiIfAlive(this, () -> {
                             if (dirtyVersion == version) {
                                 dirty = false;
@@ -1219,7 +1225,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private static final class ParkedArscPlusState implements MinimizedEditors.ParkedState {
-        final ArscData data;
+        final ArscDataPort data;
         final boolean dirty;
         final boolean batchRemove;
         final boolean savedThisSession;
@@ -1235,7 +1241,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         final boolean stringsRegex;
         final boolean stringsExact;
 
-        ParkedArscPlusState(ArscData data, boolean dirty, boolean batchRemove,
+        ParkedArscPlusState(ArscDataPort data, boolean dirty, boolean batchRemove,
                             boolean savedThisSession, int selectedTab,
                             String lastSearchQuery, String lastSearchType, String lastSearchPath,
                             boolean lastSearchSubfolders, boolean lastMatchCase, boolean lastIsRegex,
@@ -1399,7 +1405,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private void showTranslateDialog(ResourceEntry re) {
-        List<ArscData.ConfigValue> configs = data.configValues(re);
+        List<ArscDataPort.ConfigValue> configs = data.configValues(re);
         if (configs.isEmpty()) {
             showEditDialog(re, false);
             return;
@@ -1411,7 +1417,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         int pad = dp(16);
         root.setPadding(pad, pad, pad, 0);
         List<EditText> fields = new ArrayList<>();
-        for (ArscData.ConfigValue cv : configs) {
+        for (ArscDataPort.ConfigValue cv : configs) {
             TextInputLayout box = UiFields.box(dialogContext,
                     cv.qualifiers.isEmpty() ? "default" : cv.qualifiers);
             EditText field = UiFields.field(box, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
@@ -1444,7 +1450,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         applyDialogChrome(translateDialog);
     }
 
-    private void showFolderMenu(ArscData.Node node, View anchor) {
+    private void showFolderMenu(ArscDataPort.Node node, View anchor) {
         String[] parts = node.key.split("/");
         String pkgName = parts.length > 0 ? parts[0] : "";
         String type = parts.length > 1 ? parts[1] : "";
@@ -1480,7 +1486,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         });
     }
 
-    private void showConfigMenu(ArscData.Node node, TypeBlock tb, View anchor) {
+    private void showConfigMenu(ArscDataPort.Node node, TypeBlock tb, View anchor) {
         PopupMenus.show(anchor,
                 menu -> getMenuInflater().inflate(R.menu.arsc_plus_config_menu, menu),
                 item -> {
@@ -1498,7 +1504,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 ArscConfigUi.promptRenameConfig(this, data, tb, this::onConfigMutated);
                 return true;
             } else if (itemId == R.id.action_export_config) {
-                exportEntriesNow(ArscData.resourcesOf(tb));
+                exportEntriesNow(ServiceLocator.get().arscDataLoader().resourcesOf(tb));
                 return true;
             } else if (itemId == R.id.action_delete_config) {
                 ArscConfigUi.confirmDeleteConfig(this, data, tb, this::onConfigMutated);
@@ -1515,7 +1521,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         historyAdapter.refresh();
     }
 
-    private void openTypeInfo(ArscData.Node node) {
+    private void openTypeInfo(ArscDataPort.Node node) {
         if (node == null || node.parent == null || !(node.parent.tag instanceof SpecTypePair spec)) return;
         startActivityForResult(ArscTextActivity.createTypeInfoIntent(this, data, spec,
                 node.parent.key + "/type-info"), REQ_TEXT);
@@ -1523,7 +1529,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     void openTextPage(TypeBlock tb, String highlightName) {
         if (tb == null || data == null) return;
-        String label = ArscData.configLabel(tb);
+        String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
         String pkgName = "";
         try {
             if (tb.getPackageBlock() != null) pkgName = tb.getPackageBlock().getName();
@@ -1687,12 +1693,12 @@ public class ArscEditorPlusActivity extends BaseActivity {
      */
     private void exportForTranslation() {
         if (data == null) return;
-        if (data.apkFile == null) {
+        if (data.apkFile() == null) {
             feedback(R.string.no_apk_for_translation);
             return;
         }
         if (translationExportDialog == null) translationExportDialog = new TranslationExportDialog(this);
-        translationExportDialog.showPreviewDialog(data.apkFile);
+        translationExportDialog.showPreviewDialog(data.apkFile());
     }
 
     private void importStrings() {
@@ -1749,19 +1755,19 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private List<ResourceEntry> collectBatchEntries() {
         List<ResourceEntry> out = new ArrayList<>();
         HashSet<Integer> seen = new HashSet<>();
-        for (ArscData.Node n : explorerAdapter.getCheckedNodes()) {
+        for (ArscDataPort.Node n : explorerAdapter.getCheckedNodes()) {
             try {
                 if (n.tag instanceof TypeBlock) {
-                    for (ResourceEntry re : ArscData.resourcesOf((TypeBlock) n.tag)) {
+                    for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf((TypeBlock) n.tag)) {
                         if (re != null && seen.add(re.getResourceId())) out.add(re);
                     }
                 } else if (n.tag instanceof SpecTypePair) {
-                    for (ResourceEntry re : ArscData.resourcesOf((SpecTypePair) n.tag)) {
+                    for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf((SpecTypePair) n.tag)) {
                         if (re != null && seen.add(re.getResourceId())) out.add(re);
                     }
                 } else if (n.tag instanceof PackageBlock) {
                     for (SpecTypePair spec : ((PackageBlock) n.tag).listSpecTypePairs()) {
-                        for (ResourceEntry re : ArscData.resourcesOf(spec)) {
+                        for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf(spec)) {
                             if (re != null && seen.add(re.getResourceId())) out.add(re);
                         }
                     }
@@ -1871,7 +1877,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         feedback(R.string.arsc_searching);
         AppExecutors.io().execute(() -> {
             final String[] SEARCH_TYPES = buildSearchTypes();
-            List<ArscData.SearchHit> hits;
+            List<ArscDataPort.SearchHit> hits;
             try {
                 hits = data.search(query, type, path, subfolders, matchCase, regex, SEARCH_TYPES);
             } catch (PatternSyntaxException e) {
@@ -1929,7 +1935,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         openTextPage(tb, name);
     }
 
-    void openTextForHit(ArscData.SearchHit hit) {
+    void openTextForHit(ArscDataPort.SearchHit hit) {
         if (hit == null) return;
         TypeBlock tb = null;
         try {
@@ -2069,10 +2075,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.Holder> {
-        private List<ArscData.HistoryEntry> items = new ArrayList<>();
+        private List<ArscDataPort.HistoryEntry> items = new ArrayList<>();
 
         void refresh() {
-            items = data == null ? new ArrayList<>() : new ArrayList<>(data.history);
+            items = data == null ? new ArrayList<>() : new ArrayList<>(data.history());
             notifyDataSetChanged();
         }
 
@@ -2097,7 +2103,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            ArscData.HistoryEntry entry = items.get(position);
+            ArscDataPort.HistoryEntry entry = items.get(position);
             holder.text.setText(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(entry.time)) + "  " + entry.desc);
             if (entry.revert == null) {
                 holder.revert.setVisibility(View.GONE);
@@ -2136,9 +2142,9 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     class SearchAdapter extends RecyclerView.Adapter<SearchAdapter.Holder> {
-        private List<ArscData.SearchHit> hits = new ArrayList<>();
+        private List<ArscDataPort.SearchHit> hits = new ArrayList<>();
 
-        void setHits(List<ArscData.SearchHit> newHits) {
+        void setHits(List<ArscDataPort.SearchHit> newHits) {
             hits = newHits == null ? new ArrayList<>() : newHits;
             notifyDataSetChanged();
         }
@@ -2163,7 +2169,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            ArscData.SearchHit hit = hits.get(position);
+            ArscDataPort.SearchHit hit = hits.get(position);
             holder.line.setText(hit.entry.getPackageName() + "/" + hit.line);
             holder.detail.setText(hit.detail == null ? "" : hit.detail);
             holder.itemView.setOnClickListener(v -> openTextForHit(hit));

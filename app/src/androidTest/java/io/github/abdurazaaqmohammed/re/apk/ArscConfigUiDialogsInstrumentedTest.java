@@ -100,7 +100,7 @@ public class ArscConfigUiDialogsInstrumentedTest {
                 "Arsc editor UI built");
         pollUntil(() -> host.data != null && !host.data.stringEntries("").isEmpty(),
                 "Arsc data loaded");
-        block = firstTypeBlock(host.data);
+        block = firstTypeBlock((ArscData) host.data);
         assertNotNull("Type block fixture available", block);
         label = ArscData.configLabel(block);
     }
