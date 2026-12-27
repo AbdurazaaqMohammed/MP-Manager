@@ -117,7 +117,7 @@ jobs:
         env:
           FLAVOR: ${{ inputs.flavor || 'full' }}
         run: |
-          BUILD_DATE=$(TZ=Africa/Cairo date +'%-d-%-m-%y')
+          BUILD_DATE=$(TZ=Etc/GMT-2 date +'%-d-%-m-%y')
           OUT_DIR="app/build/outputs/named-apk"
           mkdir -p "$OUT_DIR"
           shopt -s nullglob

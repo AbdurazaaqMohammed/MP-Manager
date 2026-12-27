@@ -486,8 +486,13 @@ tasks.register('archiveReleaseOptimization') {
     }
 }
 
-tasks.matching { it.name ==~ /assemble[A-Z].*Release/ }.configureEach {
-    finalizedBy(tasks.named('archiveReleaseOptimization'))
+def noObfuscateEnabled = providers.gradleProperty('mp.noObfuscate')
+        .map { it.toBoolean() }
+        .getOrElse(false)
+if (!noObfuscateEnabled) {
+    tasks.matching { it.name ==~ /assemble[A-Z].*Release/ }.configureEach {
+        finalizedBy(tasks.named('archiveReleaseOptimization'))
+    }
 }
 
 // ---------------------------------------------------------------------------
