@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 
 /**
@@ -222,10 +223,7 @@ public final class ThemePackEditorColors {
 
     /** Formats an ARGB as a theme color string (#RRGGBB when opaque). */
     public static String toThemeColor(int argb) {
-        if ((argb >>> 24) == 0xFF) {
-            return String.format("#%06X", argb & 0xFFFFFF);
-        }
-        return String.format("#%08X", argb);
+        return ThemeColors.toThemeColor(argb);
     }
 
     /**
@@ -478,27 +476,12 @@ public final class ThemePackEditorColors {
      * indent guides stay readable without competing with syntax tokens.
      */
     public static int deriveIndentGuideColor(int backgroundArgb, int foregroundArgb, boolean active) {
-        boolean darkSurface = isColorDark(backgroundArgb);
-        float ratio = darkSurface ? (active ? 0.72f : 0.40f) : (active ? 0.58f : 0.30f);
-        int r = Math.round(((backgroundArgb >> 16) & 0xFF) * (1f - ratio)
-                + ((foregroundArgb >> 16) & 0xFF) * ratio);
-        int g = Math.round(((backgroundArgb >> 8) & 0xFF) * (1f - ratio)
-                + ((foregroundArgb >> 8) & 0xFF) * ratio);
-        int b = Math.round((backgroundArgb & 0xFF) * (1f - ratio)
-                + (foregroundArgb & 0xFF) * ratio);
-        return 0xFF000000 | (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
-    }
-
-    private static int clampByte(int v) {
-        return Math.max(0, Math.min(255, v));
+        return ThemeColors.deriveIndentGuideColor(backgroundArgb, foregroundArgb, active);
     }
 
     /** Returns true when {@code argb} has perceptual luminance below mid-grey. */
     public static boolean isColorDark(int argb) {
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-        return (0.299 * r + 0.587 * g + 0.114 * b) < 128.0;
+        return ThemeColors.isColorDark(argb);
     }
 
     /** True when the active pack ships any syntax category at all. */
