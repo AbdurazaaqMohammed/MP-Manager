@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;

@@ -83,7 +83,7 @@ public class ArchRulesTest {
             "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
             // ---- W1 upward edges (util/ + data/ consume re/ downward is
             // illegal; flips to re.api.ReGateway) ----
-            "io/github/abdurazaaqmohammed/data/prefs/MinimizedEditors.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
+            "io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java -> io.github.abdurazaaqmohammed.re.apk.ArscTextActivity",
             "io/github/abdurazaaqmohammed/util/io/RenameUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
             "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity",

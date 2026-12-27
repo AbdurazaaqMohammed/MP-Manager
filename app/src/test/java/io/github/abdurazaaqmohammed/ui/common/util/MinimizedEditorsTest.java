@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.data.prefs;
+package io.github.abdurazaaqmohammed.ui.common.util;
 
 import org.junit.After;
 import org.junit.Before;
