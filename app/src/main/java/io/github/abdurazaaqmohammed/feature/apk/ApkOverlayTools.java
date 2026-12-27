@@ -3127,7 +3127,8 @@ public class ApkOverlayTools {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
                     result = ServiceLocator.get().apkToolsOverlayInjector().injectOverlays(
-                            file, selectedActivities, toToastSpec(toast), toDialogSpec(dialog));
+                            file, selectedActivities, toToastSpec(toast), toDialogSpec(dialog),
+                            logger::logMessage);
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
                     if (sign) signer[0].signApkPreAligned(result, result, pm, 65, 100);
@@ -3208,7 +3209,7 @@ public class ApkOverlayTools {
                 try {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
-                    result = ServiceLocator.get().apkToolsOverlayInjector().removeAllToasts(file);
+                    result = ServiceLocator.get().apkToolsOverlayInjector().removeAllToasts(file, logger::logMessage);
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
                     if (sign) signer[0].signApkPreAligned(result, result, pm, 65, 100);

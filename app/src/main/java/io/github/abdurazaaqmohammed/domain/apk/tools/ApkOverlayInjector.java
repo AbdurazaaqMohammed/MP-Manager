@@ -22,7 +22,13 @@ public interface ApkOverlayInjector {
 
     File addToastToActivities(File inputApk, List<String> activityClassNames, String toastMessage) throws Exception;
 
+    File injectOverlays(File inputApk, List<String> activityClassNames,
+                        OverlayToastSpec toast, OverlayDialogSpec dialog,
+                        java.util.function.Consumer<String> log) throws Exception;
+
     File removeAllToasts(File inputApk) throws Exception;
+
+    File removeAllToasts(File inputApk, java.util.function.Consumer<String> log) throws Exception;
 
     List<ApkActivityEntry> listActivities(String apkPath);
 

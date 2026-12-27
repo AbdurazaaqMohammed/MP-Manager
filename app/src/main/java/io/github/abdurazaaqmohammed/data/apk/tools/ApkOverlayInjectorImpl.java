@@ -55,8 +55,34 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
     }
 
     @Override
+    public File injectOverlays(File inputApk, List<String> activityClassNames,
+                               OverlayToastSpec toast, OverlayDialogSpec dialog,
+                               java.util.function.Consumer<String> log) throws Exception {
+        return OverlayInjectorUtil.addOverlayToActivities(appContext, inputApk, activityClassNames,
+                OverlaySpecMapper.toToast(toast), OverlaySpecMapper.toDialog(dialog), toLogger(log));
+    }
+
+    @Override
     public File removeAllToasts(File inputApk) throws Exception {
         return ToastInjectorUtil.removeAllToasts(appContext, inputApk, ApkToolLoggers.NOOP);
+    }
+
+    @Override
+    public File removeAllToasts(File inputApk, java.util.function.Consumer<String> log) throws Exception {
+        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, toLogger(log));
+    }
+
+    private static com.reandroid.apk.APKLogger toLogger(java.util.function.Consumer<String> log) {
+        if (log == null) return ApkToolLoggers.NOOP;
+        return new com.reandroid.apk.APKLogger() {
+            @Override public void logMessage(String msg) { log.accept(msg); }
+            @Override public void logError(String msg, Throwable tr) {
+                String suffix = tr != null && tr.getMessage() != null && !tr.getMessage().isEmpty()
+                        ? ": " + tr.getMessage() : "";
+                log.accept(String.valueOf(msg) + suffix);
+            }
+            @Override public void logVerbose(String msg) { log.accept(msg); }
+        };
     }
 
     @Override
