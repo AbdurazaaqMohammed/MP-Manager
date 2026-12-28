@@ -147,6 +147,8 @@ public final class CortexRootfsManager {
     private volatile boolean cancelled;
     /** Last status handed out, so a recreated UI can pick the install up where it is. */
     private volatile Status lastStatus;
+    /** Current screen that receives progress updates. */
+    private volatile Listener listener;
 
     public boolean isRunning() {
         return running.get();
@@ -155,6 +157,18 @@ public final class CortexRootfsManager {
     /** Last status of the current install, or null when nothing has run yet. */
     public Status lastStatus() {
         return lastStatus;
+    }
+
+    /** Replaces the progress listener without starting a new install. */
+    public void setListener(Listener newListener) {
+        listener = newListener;
+    }
+
+    /** Clears the progress listener only when it is still the given one. */
+    public void clearListener(Listener oldListener) {
+        if (listener == oldListener) {
+            listener = null;
+        }
     }
 
     /**
@@ -169,13 +183,14 @@ public final class CortexRootfsManager {
      * Installs the rootfs unless a usable one is already there. Safe to call repeatedly: a second
      * call while an install is running only reports that one is running.
      */
-    public void install(Context context, Listener listener) {
+    public void install(Context context, Listener newListener) {
+        this.listener = newListener;
         if (!running.compareAndSet(false, true)) {
             // An install already owns the rootfs; it reports its own progress. Replaying the last
             // status keeps a recreated screen in sync instead of showing a bogus failure.
             Status current = lastStatus;
             if (current != null) {
-                report(listener, current);
+                report(current);
             }
             return;
         }
@@ -183,16 +198,16 @@ public final class CortexRootfsManager {
         Context app = context.getApplicationContext();
         worker.execute(() -> {
             try {
-                runInstall(app, listener);
+                runInstall(app);
             } catch (Throwable error) {
-                report(listener, new Status(Phase.FAILED, 0, 0, message(error)));
+                report(new Status(Phase.FAILED, 0, 0, message(error)));
             } finally {
                 running.set(false);
             }
         });
     }
 
-    private void runInstall(Context context, Listener listener) throws IOException {
+    private void runInstall(Context context) throws IOException {
         if (!CortexRuntime.isSupported()) {
             throw new IOException("this device cannot run Cortex's runtime");
         }
@@ -200,8 +215,11 @@ public final class CortexRootfsManager {
             throw new IOException("Cortex runtime libraries are missing from the APK");
         }
         if (CortexRuntime.isRootfsInstalled(context)) {
+            if (!CortexRuntime.isAptConfigured(context)) {
+                configureRootfs(context);
+            }
             // No detail: the UI then shows the normal "ready" wording, not a failure.
-            report(listener, new Status(Phase.READY, 0, 0, null));
+            report(new Status(Phase.READY, 0, 0, null));
             return;
         }
         String abi = CortexRuntime.preferredAbi();
@@ -212,11 +230,11 @@ public final class CortexRootfsManager {
 
         File archive = new File(CortexRuntime.downloadDir(context), image.archive);
         if (!archive.isFile() || !image.sha256.equalsIgnoreCase(sha256(archive))) {
-            report(listener, new Status(Phase.DOWNLOADING, 0, image.size, image.url()));
-            download(image.url(), archive, listener);
+            report(new Status(Phase.DOWNLOADING, 0, image.size, image.url()));
+            download(image.url(), archive);
         }
 
-        report(listener, new Status(Phase.VERIFYING, 0, 0, archive.getName()));
+        report(new Status(Phase.VERIFYING, 0, 0, archive.getName()));
         String actual = sha256(archive);
         if (!image.sha256.equalsIgnoreCase(actual)) {
             throw new IOException("SHA-256 mismatch for " + archive.getName() + ": " + actual);
@@ -224,8 +242,8 @@ public final class CortexRootfsManager {
 
         File staging = new File(context.getFilesDir(), "rootfs.staging");
         requireFreeSpace(context.getFilesDir(), UNPACK_HEADROOM + archive.length());
-        unpack(archive, staging, listener);
-        verify(staging, listener);
+        unpack(archive, staging);
+        verify(staging);
 
         // Swap rather than delete-then-rename: if the rename fails the device would be left
         // without any rootfs at all, so the old tree is parked and restored on failure.
@@ -249,7 +267,13 @@ public final class CortexRootfsManager {
             // A leftover previous tree costs space; it does not break the new install.
         }
 
-        report(listener, new Status(Phase.CONFIGURING, 0, 0, null));
+        configureRootfs(context);
+        report(new Status(Phase.READY, 0, 0, null));
+    }
+
+    /** Applies the apt configuration and prepares an installed rootfs. */
+    private void configureRootfs(Context context) throws IOException {
+        report(new Status(Phase.CONFIGURING, 0, 0, null));
         CortexRuntime.applyAptConfig(context);
         int prepared = CortexRuntime.prepareRootfs(context);
         if (prepared != 0) {
@@ -262,7 +286,6 @@ public final class CortexRootfsManager {
             // a libc upgrade that would stop Cortex's loader from starting the programs.
         }
         CortexRuntime.markAptConfigured(context);
-        report(listener, new Status(Phase.READY, 0, 0, null));
     }
 
     private static Image imageFor(String abi) {
@@ -275,7 +298,7 @@ public final class CortexRootfsManager {
         return null;
     }
 
-    private void download(String url, File destination, Listener listener) throws IOException {
+    private void download(String url, File destination) throws IOException {
         File parent = destination.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
             throw new IOException("cannot create " + parent);
@@ -294,7 +317,7 @@ public final class CortexRootfsManager {
                 }
                 out.write(buffer, 0, read);
                 written += read;
-                report(listener, new Status(Phase.DOWNLOADING, written, total[0], null));
+                report(new Status(Phase.DOWNLOADING, written, total[0], null));
             }
             complete = true;
         } finally {
@@ -344,7 +367,7 @@ public final class CortexRootfsManager {
      * Gunzips the archive next to it and unpacks the plain tar with the runtime's own extractor.
      * The gunzipped tar is ~100 MB, so it is deleted as soon as the unpack returns.
      */
-    private void unpack(File archive, File rootfs, Listener listener) throws IOException {
+    private void unpack(File archive, File rootfs) throws IOException {
         deleteTree(rootfs);
         if (!rootfs.mkdirs() && !rootfs.isDirectory()) {
             throw new IOException("cannot create " + rootfs);
@@ -358,7 +381,7 @@ public final class CortexRootfsManager {
             throw new IOException("cannot replace " + tar);
         }
 
-        report(listener, new Status(Phase.UNPACKING, 0, 0, "gunzip"));
+        report(new Status(Phase.UNPACKING, 0, 0, "gunzip"));
         long written = 0;
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive), 65536);
              GZIPInputStream gzip = new GZIPInputStream(raw, 65536);
@@ -392,7 +415,7 @@ public final class CortexRootfsManager {
                 out.closeArchiveEntry();
                 written = entries.getBytesRead();
                 if (written >= nextReport) {
-                    report(listener, new Status(Phase.UNPACKING, written, 0, "gunzip"));
+                    report(new Status(Phase.UNPACKING, written, 0, "gunzip"));
                     nextReport = written + 4L * 1024 * 1024;
                 }
             }
@@ -407,7 +430,7 @@ public final class CortexRootfsManager {
                     "the rootfs archive could not be decompressed: " + message(error), error);
         }
 
-        report(listener, new Status(Phase.UNPACKING, written, 0, "untar"));
+        report(new Status(Phase.UNPACKING, written, 0, "untar"));
         int status;
         try {
             status = PtyNative.extractTar(tar.getAbsolutePath(), rootfs.getAbsolutePath());
@@ -425,7 +448,7 @@ public final class CortexRootfsManager {
                     + " (status " + status + "); the symbolic links in " + tar.getName()
                     + " were rewritten to relative targets before unpacking");
         }
-        report(listener, new Status(Phase.UNPACKING, written, 0, null));
+        report(new Status(Phase.UNPACKING, written, 0, null));
     }
 
     /**
@@ -516,7 +539,7 @@ public final class CortexRootfsManager {
     }
 
     /** Fails early instead of leaving a rootfs Cortex would refuse to start. */
-    private void verify(File rootfs, Listener listener) throws IOException {
+    private void verify(File rootfs) throws IOException {
         File osRelease = new File(rootfs, "etc/os-release");
         File shell = new File(rootfs, "bin/sh");
         File apt = new File(rootfs, "usr/bin/apt");
@@ -535,7 +558,7 @@ public final class CortexRootfsManager {
         ensureExecutable(apt);
         ensureExecutable(new File(rootfs, "usr/bin/apt-get"));
         ensureExecutable(new File(rootfs, "usr/bin/dpkg"));
-        report(listener, new Status(Phase.UNPACKING, 0, 0, "verified"));
+        report(new Status(Phase.UNPACKING, 0, 0, "verified"));
     }
 
     private static void ensureExecutable(File file) {
@@ -618,10 +641,11 @@ public final class CortexRootfsManager {
         }
     }
 
-    private void report(Listener listener, Status status) {
+    private void report(Status status) {
         lastStatus = status;
-        if (listener != null) {
-            listener.onStatus(status);
+        Listener current = listener;
+        if (current != null) {
+            current.onStatus(status);
         }
     }
 

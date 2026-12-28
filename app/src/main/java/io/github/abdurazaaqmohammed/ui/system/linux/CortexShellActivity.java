@@ -118,6 +118,9 @@ public final class CortexShellActivity extends BaseActivity {
 
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
 
+    private final CortexRootfsManager.Listener installListener = status ->
+            AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> applyStatus(status));
+
     private TextView statusView;
     private TextView outputView;
     private EditText commandView;
@@ -219,10 +222,9 @@ public final class CortexShellActivity extends BaseActivity {
         }
 
         refreshStatus();
-        CortexRootfsManager.Status last = rootfsManager.lastStatus();
-        if (rootfsManager.isRunning() && last != null) {
+        if (rootfsManager.isRunning()) {
             // The install outlives this screen, so a recreated UI picks the progress back up.
-            applyStatus(last);
+            rootfsManager.install(this, installListener);
         }
         startSession();
     }
@@ -240,6 +242,7 @@ public final class CortexShellActivity extends BaseActivity {
         // The shell belongs to this screen: its process group goes away with it, and the read
         // thread closes the descriptor once the read it is blocked in ends.
         closing = true;
+        rootfsManager.clearListener(installListener);
         CortexPtySession current = session;
         session = null;
         if (current != null) {
@@ -450,14 +453,15 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     private void startInstall() {
-        if (rootfsManager.isRunning() || CortexRuntime.isRootfsInstalled(this)) {
+        boolean installed = CortexRuntime.isRootfsInstalled(this);
+        boolean configured = CortexRuntime.isAptConfigured(this);
+        if (rootfsManager.isRunning() || (installed && configured)) {
             return;
         }
         installError = null;
         statusView.setText(R.string.cortex_installing);
         installButton.setEnabled(false);
-        rootfsManager.install(this, status -> AppExecutors.runOnUiIfAlive(
-                CortexShellActivity.this, () -> applyStatus(status)));
+        rootfsManager.install(this, installListener);
     }
 
     private void applyStatus(CortexRootfsManager.Status status) {
@@ -504,17 +508,6 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     /**
-     * Moves what was read into the transcript. A {@code \r} is not kept: it means the line it
-     * stands on is drawn again from its start, so that line is dropped first and the text that
-     * follows replaces it. A tab is widened to the next stop, and a backspace takes away the
-     * character before it, which is what a {@code \b} that arrived in an earlier read means.
-     */
-    /**
-     * Turns what the shell wrote into lines. A carriage return rewrites the line being written,
-     * which is how a progress bar stays one line; a tab stops every {@link #TAB_WIDTH} columns;
-     * a backspace removes the character before it.
-     */
-        /**
      * Turns what the shell wrote into lines. A carriage return only goes back to the start of the
      * line being written and the following characters overwrite what is under the cursor: the
      * echo of a command arrives as {@code ls\r\n}, so wiping the line on every carriage return
@@ -594,7 +587,7 @@ public final class CortexShellActivity extends BaseActivity {
         return overflow > 0 ? all.substring(overflow) : all.toString();
     }
 
-    /** Rebuilds the scrollback after the screen was recreated, so a rotation keeps the session. */
+    /** Rebuilds the scrollback after the screen was recreated, so a rotation keeps the transcript. */
     private void restoreTranscript(String saved) {
         lines.clear();
         currentLine.setLength(0);
@@ -693,6 +686,7 @@ public final class CortexShellActivity extends BaseActivity {
 
     private void refreshStatus() {
         boolean installed = CortexRuntime.isRootfsInstalled(this);
+        boolean configured = CortexRuntime.isAptConfigured(this);
         boolean supported = CortexRuntime.isSupported();
         boolean shipped = CortexRuntime.isRuntimeShipped(this);
         boolean installing = rootfsManager.isRunning();
@@ -708,6 +702,10 @@ public final class CortexShellActivity extends BaseActivity {
             statusView.setText(installError != null
                     ? getString(R.string.cortex_install_failed, installError)
                     : getString(R.string.cortex_rootfs_missing));
+        } else if (!configured) {
+            statusView.setText(installError != null
+                    ? getString(R.string.cortex_install_failed, installError)
+                    : getString(R.string.cortex_rootfs_incomplete));
         } else if (opening) {
             statusView.setText(R.string.cortex_term_opening);
         } else if (!live) {
@@ -719,7 +717,7 @@ public final class CortexShellActivity extends BaseActivity {
 
         // Installing is a one-off: once the rootfs is there the button has nothing left to do and
         // would only take the place of the title.
-        installButton.setVisibility(installed ? View.GONE : View.VISIBLE);
+        installButton.setVisibility(installed && configured ? View.GONE : View.VISIBLE);
         installButton.setEnabled(supported && shipped && !installing);
         sendButton.setEnabled(installed && !opening);
         interruptButton.setEnabled(live);
