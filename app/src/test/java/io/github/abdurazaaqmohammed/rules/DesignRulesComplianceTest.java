@@ -89,10 +89,13 @@ public class DesignRulesComplianceTest {
             "feature/webpreview/livecoding/PreviewElementHighlighter.java",
             "re/cfg/CfgGraph.java");
 
-    /** Layout attribute colors: only the UI_STANDARD §8 video scrims file. */
+    /** Layout attribute colors: recorded intentional literals per UI_STANDARD §15.6. */
     private static final Set<String> COLOR_LAYOUT_ALLOWED_FILES = Set.of(
             // UI_STANDARD §8 video scrims.
-            "app/src/main/res/layout/activity_media_player.xml");
+            "app/src/main/res/layout/activity_media_player.xml",
+            // Index letter badges: intentional literal badge colors, unchanged since API 21.
+            "app/src/main/res/layout-v21/method_list.xml",
+            "app/src/main/res/layout-v21/string_list.xml");
 
     private static final Pattern TOAST_RX = Pattern.compile("Toast\\.makeText");
     private static final Pattern DIALOG_RX = Pattern.compile(
@@ -226,16 +229,23 @@ public class DesignRulesComplianceTest {
                 }
             }
         }
-        Path layouts = repo.resolve("app/src/main/res/layout");
-        try (Stream<Path> walk = Files.list(layouts)) {
-            for (Path p : walk.filter(p -> p.toString().endsWith(".xml"))
-                    .toArray(Path[]::new)) {
-                s.layoutFiles++;
-                String rel = repo.relativize(p).toString().replace('\\', '/');
-                String[] lines = read(p).split("\n", -1);
-                for (int i = 0; i < lines.length; i++) {
-                    collect(s.rtl, RTL_RX, lines[i], rel, i + 1);
-                    collect(s.colorLayout, COLOR_LAYOUT_RX, lines[i], rel, i + 1);
+        List<Path> layoutDirs = new ArrayList<>();
+        try (Stream<Path> dirs = Files.list(repo.resolve("app/src/main/res"))) {
+            dirs.filter(Files::isDirectory)
+                    .filter(d -> d.getFileName().toString().startsWith("layout"))
+                    .forEach(layoutDirs::add);
+        }
+        for (Path layouts : layoutDirs) {
+            try (Stream<Path> walk = Files.list(layouts)) {
+                for (Path p : walk.filter(p -> p.toString().endsWith(".xml"))
+                        .toArray(Path[]::new)) {
+                    s.layoutFiles++;
+                    String rel = repo.relativize(p).toString().replace('\\', '/');
+                    String[] lines = read(p).split("\n", -1);
+                    for (int i = 0; i < lines.length; i++) {
+                        collect(s.rtl, RTL_RX, lines[i], rel, i + 1);
+                        collect(s.colorLayout, COLOR_LAYOUT_RX, lines[i], rel, i + 1);
+                    }
                 }
             }
         }
