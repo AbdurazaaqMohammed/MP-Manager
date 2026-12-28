@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.diff.DiffHorizontalScrollController;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasView;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
@@ -133,6 +134,7 @@ public class CompareTextActivity extends BaseActivity {
     private View diffListWrap;
     private RecyclerView diffListView;
     private DiffMinimapScrollerView diffMinimapView;
+    private DiffHorizontalScrollController diffScroll;
     private TextView emptyView;
     private DiffAdapter diffAdapter;
     private View searchBar;
@@ -187,6 +189,15 @@ public class CompareTextActivity extends BaseActivity {
         diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
+        diffScroll = new DiffHorizontalScrollController(this, diffListView, false,
+                (holder, scrollX) -> {
+                    if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                        if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
+                        if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
+                    }
+                });
+        diffScroll.setUnified(true);
+        diffScroll.setWordWrap(wordWrap);
 
         setupSearchBar();
 
@@ -209,6 +220,7 @@ public class CompareTextActivity extends BaseActivity {
             viewMode = parked.viewMode;
             wordWrap = parked.wordWrap;
             diffCanvasView.setWordWrap(wordWrap);
+            if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
             diffLines.clear();
             diffLines.addAll(parked.diffLines);
             applyFilter();
@@ -373,15 +385,20 @@ public class CompareTextActivity extends BaseActivity {
         List<DualDiffCanvasView.PaneLine> leftPane = new ArrayList<>();
         List<DualDiffCanvasView.PaneLine> rightPane = new ArrayList<>();
         List<DiffRow.Tag> unifiedTags = new ArrayList<>(visibleLines.size());
+        int maxUnifiedLen = 0;
         for (int i = 0; i < visibleLines.size(); i++) {
             LineDiff line = visibleLines.get(i);
             unifiedTags.add(line.tag);
             if (line.tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
             if (line.oldNumber > 0) {
                 leftPane.add(new DualDiffCanvasView.PaneLine(line.oldLine, line.oldNumber));
+                int len = DualDiffCanvasView.sanitizeDisplayText(line.oldLine).length();
+                if (len > maxUnifiedLen) maxUnifiedLen = len;
             }
             if (line.newNumber > 0) {
                 rightPane.add(new DualDiffCanvasView.PaneLine(line.newLine, line.newNumber));
+                int len = DualDiffCanvasView.sanitizeDisplayText(line.newLine).length();
+                if (len > maxUnifiedLen) maxUnifiedLen = len;
             }
         }
         visibleHunks.addAll(textCompare.buildHunks(visibleLines));
@@ -394,6 +411,10 @@ public class CompareTextActivity extends BaseActivity {
         diffCanvasView.setData(leftPane, rightPane, toCanvasHunks(visibleHunks));
         if (diffMinimapView != null) {
             diffMinimapView.setDiffTags(unifiedTags);
+        }
+        if (diffScroll != null) {
+            diffScroll.setMaxLineLength(maxUnifiedLen);
+            diffScroll.resetScroll();
         }
         diffAdapter.setUnified(isUnified());
         diffAdapter.notifyDataSetChanged();
@@ -940,6 +961,7 @@ public class CompareTextActivity extends BaseActivity {
             getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
                     .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
             diffCanvasView.setWordWrap(wordWrap);
+            if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
             diffAdapter.notifyDataSetChanged();
             return true;
         }
@@ -986,6 +1008,9 @@ public class CompareTextActivity extends BaseActivity {
         getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
                 .putString(PREF_VIEW_MODE, mode.name()).apply();
         diffAdapter.setUnified(isUnified());
+        if (diffScroll != null) {
+            diffScroll.resetScroll();
+        }
         diffAdapter.notifyDataSetChanged();
         syncActiveViewVisibility();
         invalidateOptionsMenu();
@@ -1074,6 +1099,9 @@ public class CompareTextActivity extends BaseActivity {
                 bindUnified(unifiedHolder, line);
                 unifiedHolder.textOld.setHorizontallyScrolling(!wordWrap);
                 unifiedHolder.textNew.setHorizontallyScrolling(!wordWrap);
+                int scrollX = diffScroll != null ? diffScroll.getScrollX() : 0;
+                if (unifiedHolder.textOld.getScrollX() != scrollX) unifiedHolder.textOld.scrollTo(scrollX, 0);
+                if (unifiedHolder.textNew.getScrollX() != scrollX) unifiedHolder.textNew.scrollTo(scrollX, 0);
             }
         }
 
@@ -1173,5 +1201,11 @@ public class CompareTextActivity extends BaseActivity {
                 textNew = view.findViewById(R.id.unified_text_new);
             }
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (diffScroll != null) diffScroll.destroy();
     }
 }
