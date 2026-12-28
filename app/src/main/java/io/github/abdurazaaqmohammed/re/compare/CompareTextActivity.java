@@ -84,6 +84,7 @@ public class CompareTextActivity extends BaseActivity {
     private static final String PREF_FILE = "compare_text_prefs";
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
+    private static final String PREF_ZOOM_SCALE = "zoom_scale";
 
     private static final String KEY_FILTER = "textcmp_filter";
     private static final String KEY_IGNORE = "textcmp_ignore";
@@ -113,6 +114,8 @@ public class CompareTextActivity extends BaseActivity {
     private int pendingHunkCursor = -1;
     private boolean matchCase = true;
     private boolean wordWrap = true;
+    private float zoomScale = 1f;
+    private int maxUnifiedLineNumber = 1;
     private ViewMode viewMode = ViewMode.SIDE_BY_SIDE;
 
     private int lastSearchIndex = -1;
@@ -174,7 +177,17 @@ public class CompareTextActivity extends BaseActivity {
             viewMode = ViewMode.SIDE_BY_SIDE;
         }
         wordWrap = textPrefs.getBoolean(PREF_WORD_WRAP, true);
+        zoomScale = DiffHorizontalScrollController.clampZoom(
+                textPrefs.getFloat(PREF_ZOOM_SCALE, 1f));
         diffCanvasView.setWordWrap(wordWrap);
+        diffCanvasView.setZoomScale(zoomScale);
+        diffCanvasView.setOnZoomChangeListener((scale, finished) -> {
+            zoomScale = scale;
+            if (diffScroll != null) diffScroll.setZoomScale(scale);
+            if (finished) {
+                persistZoomScale(scale);
+            }
+        });
         diffListWrap = findViewById(R.id.text_diff_list_wrap);
         diffListView = findViewById(R.id.text_diff_list);
         diffMinimapView = findViewById(R.id.text_diff_minimap);
@@ -189,14 +202,29 @@ public class CompareTextActivity extends BaseActivity {
         diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
-        diffScroll = new DiffHorizontalScrollController(this, diffListView, false,
-                (holder, scrollX) -> {
-                    if (holder instanceof DiffAdapter.UnifiedHolder unified) {
-                        if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
-                        if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
+        diffScroll = new DiffHorizontalScrollController(this, diffListView, true,
+                new DiffHorizontalScrollController.Host() {
+                    @Override
+                    public void applyScrollToHolder(@NonNull RecyclerView.ViewHolder holder, int scrollX) {
+                        if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                            if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
+                            if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
+                        }
+                    }
+
+                    @Override
+                    public void onZoomChanged(float scale, boolean finished) {
+                        zoomScale = scale;
+                        diffCanvasView.setZoomScale(scale);
+                        applyZoomToVisibleUnifiedRows(scale);
+                        if (finished) {
+                            persistZoomScale(scale);
+                            if (diffListView != null) diffListView.requestLayout();
+                        }
                     }
                 });
         diffScroll.setUnified(true);
+        diffScroll.setZoomScale(zoomScale);
         diffScroll.setWordWrap(wordWrap);
 
         setupSearchBar();
@@ -386,21 +414,25 @@ public class CompareTextActivity extends BaseActivity {
         List<DualDiffCanvasView.PaneLine> rightPane = new ArrayList<>();
         List<DiffRow.Tag> unifiedTags = new ArrayList<>(visibleLines.size());
         int maxUnifiedLen = 0;
+        int maxLineNum = 1;
         for (int i = 0; i < visibleLines.size(); i++) {
             LineDiff line = visibleLines.get(i);
             unifiedTags.add(line.tag);
             if (line.tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
             if (line.oldNumber > 0) {
                 leftPane.add(new DualDiffCanvasView.PaneLine(line.oldLine, line.oldNumber));
+                if (line.oldNumber > maxLineNum) maxLineNum = line.oldNumber;
                 int len = DualDiffCanvasView.sanitizeDisplayText(line.oldLine).length();
                 if (len > maxUnifiedLen) maxUnifiedLen = len;
             }
             if (line.newNumber > 0) {
                 rightPane.add(new DualDiffCanvasView.PaneLine(line.newLine, line.newNumber));
+                if (line.newNumber > maxLineNum) maxLineNum = line.newNumber;
                 int len = DualDiffCanvasView.sanitizeDisplayText(line.newLine).length();
                 if (len > maxUnifiedLen) maxUnifiedLen = len;
             }
         }
+        maxUnifiedLineNumber = maxLineNum;
         visibleHunks.addAll(textCompare.buildHunks(visibleLines));
         for (int i = 0; i < visibleHunks.size(); i++) {
             if (visibleHunks.get(i).tag != DiffRow.Tag.EQUAL) {
@@ -414,6 +446,7 @@ public class CompareTextActivity extends BaseActivity {
         }
         if (diffScroll != null) {
             diffScroll.setMaxLineLength(maxUnifiedLen);
+            diffScroll.setMaxLineNumber(maxUnifiedLineNumber);
             diffScroll.resetScroll();
         }
         diffAdapter.setUnified(isUnified());
@@ -1097,6 +1130,11 @@ public class CompareTextActivity extends BaseActivity {
                 side.newText.setHorizontallyScrolling(!wordWrap);
             } else if (holder instanceof UnifiedHolder unifiedHolder) {
                 bindUnified(unifiedHolder, line);
+                int containerW = diffListView != null ? diffListView.getWidth() : 0;
+                DiffHorizontalScrollController.applyUnifiedZoom(
+                        unifiedHolder.numOld, unifiedHolder.markerOld, unifiedHolder.textOld,
+                        unifiedHolder.numNew, unifiedHolder.markerNew, unifiedHolder.textNew,
+                        zoomScale, containerW, maxUnifiedLineNumber);
                 unifiedHolder.textOld.setHorizontallyScrolling(!wordWrap);
                 unifiedHolder.textNew.setHorizontallyScrolling(!wordWrap);
                 int scrollX = diffScroll != null ? diffScroll.getScrollX() : 0;
@@ -1199,6 +1237,26 @@ public class CompareTextActivity extends BaseActivity {
                 numNew = view.findViewById(R.id.unified_num_new);
                 markerNew = view.findViewById(R.id.unified_marker_new);
                 textNew = view.findViewById(R.id.unified_text_new);
+            }
+        }
+    }
+
+    private void persistZoomScale(float scale) {
+        getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                .putFloat(PREF_ZOOM_SCALE, scale).apply();
+    }
+
+    private void applyZoomToVisibleUnifiedRows(float scale) {
+        if (diffListView == null) return;
+        int containerW = diffListView.getWidth();
+        int count = diffListView.getChildCount();
+        for (int i = 0; i < count; i++) {
+            RecyclerView.ViewHolder holder = diffListView.getChildViewHolder(diffListView.getChildAt(i));
+            if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                DiffHorizontalScrollController.applyUnifiedZoom(
+                        u.numOld, u.markerOld, u.textOld,
+                        u.numNew, u.markerNew, u.textNew,
+                        scale, containerW, maxUnifiedLineNumber);
             }
         }
     }
