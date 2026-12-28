@@ -163,6 +163,16 @@ public final class UiPrefs {
         return (int) (30f * scale / 100f * density + 0.5f);
     }
 
+    public static int rowPaddingVerticalPx(Context context, int scale) {
+        float density = context.getResources().getDisplayMetrics().density;
+        return Math.max(1, Math.round(4f * scale / 100f * density));
+    }
+
+    public static int rowMinHeightPx(Context context, int scale) {
+        float density = context.getResources().getDisplayMetrics().density;
+        return Math.max(1, Math.round(36f * scale / 100f * density));
+    }
+
     public static String startupMode(Context context, boolean pane1) {
         try {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);

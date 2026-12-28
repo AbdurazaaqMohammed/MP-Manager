@@ -141,6 +141,10 @@ public interface AppSettingsPrefsPort {
 
     float dateTextSize(int scale);
 
+    int rowPaddingVerticalPx(int scale);
+
+    int rowMinHeightPx(int scale);
+
     String datePattern();
 
     void setDatePattern(String pattern);

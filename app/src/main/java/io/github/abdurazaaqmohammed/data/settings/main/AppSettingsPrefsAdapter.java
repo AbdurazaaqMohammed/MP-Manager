@@ -358,6 +358,16 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
     }
 
     @Override
+    public int rowPaddingVerticalPx(int scale) {
+        return UiPrefs.rowPaddingVerticalPx(appContext, scale);
+    }
+
+    @Override
+    public int rowMinHeightPx(int scale) {
+        return UiPrefs.rowMinHeightPx(appContext, scale);
+    }
+
+    @Override
     public String datePattern() {
         return UiPrefs.getDatePattern(appContext);
     }
