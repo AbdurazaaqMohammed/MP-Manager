@@ -25,7 +25,7 @@ import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
 public class ReaderEngineFactoryContractTest {
 
     private static final String IMPL_CLASS_NAME =
-            "io.github.abdurazaaqmohammed.data.reader.engine.ReaderEngineFactoryImpl";
+            "io.github.abdurazaaqmohammed.feature.reader.engine.ReaderEngineFactoryImpl";
 
     @Test
     public void factoryInterfaceHasExactExpectedSignatures() throws Exception {

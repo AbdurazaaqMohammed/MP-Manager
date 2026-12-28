@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.data.reader.store.ReaderLibraryRepositoryImpl;
+import io.github.abdurazaaqmohammed.feature.reader.store.ReaderLibraryRepositoryImpl;
 import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
 import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
 import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;

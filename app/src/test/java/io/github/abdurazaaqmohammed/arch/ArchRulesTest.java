@@ -1573,8 +1573,8 @@ public class ArchRulesTest {
         List<String> hits = scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("data/ files referencing feature.* must stay <= 49 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 49);
+        assertTrue("data/ files referencing feature.* must stay <= 23 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 23);
     }
 
     /** Distinct source files behind scanLinePattern hits ("rel -> line" entries). */

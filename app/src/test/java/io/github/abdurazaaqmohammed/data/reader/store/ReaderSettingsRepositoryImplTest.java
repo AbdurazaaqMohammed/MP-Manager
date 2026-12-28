@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.data.reader.settings.ReaderSettingsRepositoryImpl;
+import io.github.abdurazaaqmohammed.feature.reader.settings.ReaderSettingsRepositoryImpl;
 import io.github.abdurazaaqmohammed.domain.reader.settings.PaletteColors;
 import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
 import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderPrefs;

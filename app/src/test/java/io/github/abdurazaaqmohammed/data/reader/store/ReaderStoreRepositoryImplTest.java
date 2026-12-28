@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.data.reader.store;
+import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
