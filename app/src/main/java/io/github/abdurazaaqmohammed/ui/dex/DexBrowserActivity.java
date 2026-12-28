@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.re.dex;
+package io.github.abdurazaaqmohammed.ui.dex;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

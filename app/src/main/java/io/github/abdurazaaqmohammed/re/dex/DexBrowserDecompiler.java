@@ -44,7 +44,7 @@ import jadx.plugins.input.dex.DexInputPlugin;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 /**
- * On-demand single-class JADX decompiler tailored for {@link DexBrowserActivity}, extracting only
+ * On-demand single-class JADX decompiler tailored for {@link io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity}, extracting only
  * the relevant DEX entry from multi-DEX APKs and falling back cleanly to structured Baksmali
  * pseudo-Java when JADX cannot decompile a class.
  */

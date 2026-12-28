@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.crypto;
+package io.github.abdurazaaqmohammed.ui.files.crypto;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;

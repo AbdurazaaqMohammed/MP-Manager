@@ -226,7 +226,7 @@ public final class EditorTasks {
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity".equals(cls);
+                || "io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity".equals(cls);
     }
 
     public static boolean isEditor(Activity activity) {

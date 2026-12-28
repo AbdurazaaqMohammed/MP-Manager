@@ -236,8 +236,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/apk/flutter/FlutterToolsDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/boot/BootInspectManager.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/crypto/FileCryptoActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/crypto/FileCryptoActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/dumper/PartitionSafetyGuard.java -> android.app.Activity",
@@ -353,8 +351,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/compare/CompareTextActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/re/compare/CompareZipDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/compare/CompareZipDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/dex/DexBrowserActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/dex/DexBrowserActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> androidx.appcompat.app.AppCompatActivity",
@@ -539,7 +535,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. All six editor UI
      * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web", "ui.system", "ui.dex", "ui.files");
 
     /**
      * D4 scope: feature and re packages, dot form. Both full trees are

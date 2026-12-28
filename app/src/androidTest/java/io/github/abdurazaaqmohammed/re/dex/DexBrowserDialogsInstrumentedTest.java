@@ -42,6 +42,7 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
 
 /**
  * DexBrowserActivity dialog cluster migration (Wave E): all four raw
@@ -62,7 +63,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 public class DexBrowserDialogsInstrumentedTest {
 
     private static final String REAL_TYPE =
-            "Lio/github/abdurazaaqmohammed/re/dex/DexBrowserActivity;";
+            "Lio/github/abdurazaaqmohammed/ui/dex/DexBrowserActivity;";
 
     private final android.app.Instrumentation instrumentation =
             InstrumentationRegistry.getInstrumentation();
