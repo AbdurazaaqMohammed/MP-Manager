@@ -219,6 +219,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                     form.username.getText().toString(), form.password.getText().toString(), false, security);
             if (!connect || remember) {
                 ftpPort.saveFtpProfile(dto, form.savedName, pin);
+                activity.getFtp().evictSpaceReports(name, form.savedName);
                 activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                 form.load(toFtpFeature(dto));
                 reloadSaved();
@@ -760,6 +761,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                     .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
                         if (protocol.equals("ftp")) {
                             ftpPort.deleteFtpProfile(name, false);
+                            activity.getFtp().evictSpaceReports(name, null);
                             activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                             reset(); reloadSaved();
                         } else {

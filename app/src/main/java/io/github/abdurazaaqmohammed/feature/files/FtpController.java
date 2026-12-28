@@ -375,6 +375,12 @@ public class FtpController {
         activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
     }
 
+    /** Evicts cached free-space reports when profile details change through the port. */
+    public void evictSpaceReports(String name, String previousName) {
+        if (name != null) spaceReports.remove(name);
+        if (previousName != null) spaceReports.remove(previousName);
+    }
+
     public void deleteClientProfile(String name) {
         ProfileManager store = new ProfileManager(activity);
         List<FtpProfile> profiles = store.getProfiles();

@@ -20,6 +20,10 @@ public interface RecycleBinRepositoryPort {
 
     RecycleBinSizeStats measureStats(List<RecycleBinItem> items);
 
+    default RecycleBinSizeStats measureStats(List<RecycleBinItem> items, io.github.abdurazaaqmohammed.util.io.TransferControl control) {
+        return measureStats(items);
+    }
+
     boolean supportsEntryProgress();
 
     /** Returns the restore outcome, or null when unsuccessful. */
@@ -34,6 +38,10 @@ public interface RecycleBinRepositoryPort {
     int deleteAll(List<RecycleBinItem> items);
 
     int deleteAll(List<RecycleBinItem> items, RecycleBinDeleteProgress progress);
+
+    default int deleteAll(List<RecycleBinItem> items, RecycleBinDeleteProgress progress, io.github.abdurazaaqmohammed.util.io.TransferControl control) {
+        return deleteAll(items, progress);
+    }
 
     void emptyBin();
 

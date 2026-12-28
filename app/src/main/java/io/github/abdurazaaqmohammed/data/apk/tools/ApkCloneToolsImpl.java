@@ -78,6 +78,11 @@ public final class ApkCloneToolsImpl implements ApkCloneTools {
 
     @Override
     public File cloneApk(File inputApk, String newPackageId) throws Exception {
+        return cloneApk(inputApk, newPackageId, null);
+    }
+
+    @Override
+    public File cloneApk(File inputApk, String newPackageId, io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress callback) throws Exception {
         if (inputApk == null || newPackageId == null) throw new IllegalArgumentException("Input and new package required");
         String oldPkg = "";
         if (appContext != null) {
@@ -88,8 +93,12 @@ public final class ApkCloneToolsImpl implements ApkCloneTools {
             }
         }
         ApkCloner cloner = new ApkCloner(appContext, new ApkCloner.ApkClonerCallBack() {
-            @Override public void onProgress(int progress, int total) { }
-            @Override public void onMessage(String name) { }
+            @Override public void onProgress(int progress, int total) {
+                if (callback != null) callback.update(progress, total);
+            }
+            @Override public void onMessage(String name) {
+                if (callback != null) callback.onMessage(name);
+            }
         });
         cloner.setPath(inputApk.getAbsolutePath(), oldPkg, newPackageId);
         cloner.processApk();

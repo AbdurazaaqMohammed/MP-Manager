@@ -56,6 +56,39 @@ public class EditorTasksMigrationTest {
                         "io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"));
     }
 
+    private static boolean isEditorClass(String className) throws Exception {
+        java.lang.reflect.Method m = EditorTasks.class.getDeclaredMethod("isEditorClassName", String.class);
+        m.setAccessible(true);
+        return Boolean.TRUE.equals(m.invoke(null, className));
+    }
+
+    @Test
+    public void mapsLegacyWebPreviewActivities() throws Exception {
+        String legacyPrefix = "io.github.abdurazaaqmohammed.feature." + "webpreview.ui.";
+        String newPrefix = "io.github.abdurazaaqmohammed.ui.viewer.web.";
+        String[] activities = {
+                "LiveReloadActivity", "ResponsiveInspectorActivity",
+                "JavaScriptConsoleActivity", "ProjectPreviewActivity"};
+        for (String simple : activities) {
+            assertEquals(newPrefix + simple,
+                    EditorTasks.migrateEditorClassName(legacyPrefix + simple));
+            assertEquals(Boolean.TRUE, isEditorClass(legacyPrefix + simple));
+        }
+        assertEquals(newPrefix + "WebPreviewStudioActivity",
+                EditorTasks.migrateEditorClassName(legacyPrefix + "WebPreviewStudioActivity"));
+        assertEquals("io.github.abdurazaaqmohammed.feature." + "webpreview.ui.CustomHelper",
+                EditorTasks.migrateEditorClassName(
+                        "io.github.abdurazaaqmohammed.feature." + "webpreview.ui.CustomHelper"));
+    }
+
+    @Test
+    public void recognizesMigratedLegacyFlatNamesInIntents() throws Exception {
+        assertEquals(Boolean.TRUE, isEditorClass(
+                "io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity"));
+        assertEquals(Boolean.TRUE, isEditorClass(
+                "io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity"));
+    }
+
     @Test
     public void handlesNullAndEmpty() {
         assertNull(EditorTasks.migrateEditorClassName(null));
