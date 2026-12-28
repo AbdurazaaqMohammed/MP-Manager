@@ -81,6 +81,11 @@ public final class CortexShellActivity extends BaseActivity {
 
     private static final String STATE_TRANSCRIPT = "cortex_transcript";
 
+    /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
+    private static final String KEY_TAB = "\t";
+    private static final String KEY_ESCAPE = "\033";
+    private static final String KEY_EOF = "\004";
+
     private final ExecutorService worker = AppExecutors.io();
 
     /** Finished lines, oldest first, bounded by {@link #MAX_LINES}. */
@@ -184,6 +189,9 @@ public final class CortexShellActivity extends BaseActivity {
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
         findViewById(R.id.cortex_history_up).setOnClickListener(view -> recallHistory(-1));
         findViewById(R.id.cortex_history_down).setOnClickListener(view -> recallHistory(1));
+        findViewById(R.id.cortex_key_tab).setOnClickListener(view -> sendKey(KEY_TAB));
+        findViewById(R.id.cortex_key_escape).setOnClickListener(view -> sendKey(KEY_ESCAPE));
+        findViewById(R.id.cortex_key_eof).setOnClickListener(view -> sendKey(KEY_EOF));
         // imeOptions="actionSend" only shows the key; without this the key does nothing.
         commandView.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
@@ -337,6 +345,35 @@ public final class CortexShellActivity extends BaseActivity {
             // Typing into a terminal whose buffer is full blocks, so not on the main thread.
             worker.execute(current::interrupt);
         }
+    }
+
+    /**
+     * Sends one key from the bar under the transcript. The shell echoes what it receives, so
+     * nothing is written into the transcript from here; a key pressed while the shell is still
+     * opening waits in the same queue as a typed line and goes out in the order it was pressed.
+     */
+    private void sendKey(String sequence) {
+        final CortexPtySession current = session;
+        if (current == null) {
+            if (!shellAvailable()) {
+                MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
+                return;
+            }
+            if (opening) {
+                queuedInput.append(sequence);
+            } else {
+                // Whatever the key was meant to continue is gone with the shell, so it is dropped
+                // and the terminal is reopened instead of sending a key nobody asked for.
+                startSession();
+            }
+            return;
+        }
+        // A terminal whose buffer is full blocks the write, so not on the main thread.
+        worker.execute(() -> {
+            if (!current.write(sequence)) {
+                reportWriteFailure();
+            }
+        });
     }
 
     /** Puts the clipboard on the command line, which is how a long path is retyped. */
