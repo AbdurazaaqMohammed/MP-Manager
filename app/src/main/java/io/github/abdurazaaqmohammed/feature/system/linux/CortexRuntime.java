@@ -248,10 +248,16 @@ public final class CortexRuntime {
         env.add("TZDIR=" + root + "/usr/share/zoneinfo");
         env.add("TERMINFO_DIRS=" + root + "/usr/share/terminfo:" + root + "/lib/terminfo");
         env.add("GCONV_PATH=" + gconvPath(root));
+        // Both of them, never one instead of the other: the runner starts a rootfs program on the
+        // loader of the rootfs, and the hook is what makes the paths that program opens resolve
+        // inside the rootfs. Without the hook the shell still starts, but every command it runs is
+        // resolved against Android's own file system, so `cat /etc/os-release` says "No such file".
         File runner = new File(context.getApplicationInfo().nativeLibraryDir, EXEC_SO);
         if (runner.isFile()) {
             env.add("CORTEX_EXEC_RUNNER=" + runner.getAbsolutePath());
-        } else {
+        }
+        File hook = new File(context.getApplicationInfo().nativeLibraryDir, HOOK_SO);
+        if (hook.isFile()) {
             env.add("LD_PRELOAD=" + root + "/usr/lib/" + HOOK_SO);
         }
         return env.toArray(new String[0]);
