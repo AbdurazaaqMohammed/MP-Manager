@@ -24,7 +24,7 @@
             android:contentDescription="@string/back"
             android:scaleType="center"
             android:src="@drawable/ic_back"
-            app:tint="@color/colorPrimary" />
+            app:tint="?attr/colorPrimary" />
 
         <TextView
             android:id="@+id/cortex_title"
@@ -53,7 +53,7 @@
         android:paddingEnd="16dp"
         android:paddingBottom="6dp"
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="@color/colorPrimary" />
+        android:textColor="?attr/colorPrimary" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/cortex_output_scroll"
@@ -97,9 +97,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/cortex_term_interrupt"
-            android:textSize="12sp"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_clear"
@@ -111,9 +109,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/clear"
-            android:textSize="12sp"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_paste"
@@ -125,9 +121,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/cortex_term_paste"
-            android:textSize="12sp"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:textSize="12sp" />
 
         <View
             android:layout_width="0dp"
@@ -143,9 +137,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/cortex_term_older"
-            android:textSize="12sp"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_history_down"
@@ -157,9 +149,7 @@
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:text="@string/cortex_term_newer"
-            android:textSize="12sp"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -192,8 +182,6 @@
             android:minWidth="0dp"
             android:paddingStart="14dp"
             android:paddingEnd="14dp"
-            android:text="@string/cortex_term_send"
-            app:insetBottom="0dp"
-            app:insetTop="0dp" />
+            android:text="@string/cortex_term_send" />
     </LinearLayout>
 </LinearLayout>
