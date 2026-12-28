@@ -67,8 +67,7 @@ public class DesignRulesComplianceTest {
 
     /** su literal owners outside privilege/: the two terminal emulators. */
     private static final Set<String> SU_ALLOWED_FILES = Set.of(
-            "feature/system/shell/CommandShellActivity.java",
-            "feature/system/ProcessMonitorActivity.java");
+            "feature/system/shell/CommandShellActivity.java");
 
     /** Concurrency owners: shared executor, privilege backends, servers. */
     private static final List<String> CONC_ALLOWED_PREFIXES = List.of(

@@ -14,6 +14,7 @@ import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
 import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
 import io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
