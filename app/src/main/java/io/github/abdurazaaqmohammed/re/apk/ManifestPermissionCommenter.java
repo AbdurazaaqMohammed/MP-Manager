@@ -5,7 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +36,10 @@ public final class ManifestPermissionCommenter {
     public static String annotate(@NonNull Context context,
                                   @Nullable String xml,
                                   @Nullable String fileNameOrPath) {
-        return annotate(xml, fileNameOrPath,
-                perm -> ApkPermissionAnalyzer.resolveShortComment(context, perm));
+        return annotate(xml, fileNameOrPath, perm -> {
+            io.github.abdurazaaqmohammed.re.api.ReHost host = ReHostHolder.host();
+            return host != null ? host.resolvePermissionShortComment(perm) : null;
+        });
     }
 
     @Nullable

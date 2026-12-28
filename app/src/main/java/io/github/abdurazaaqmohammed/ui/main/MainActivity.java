@@ -1543,6 +1543,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
                 io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
         PrivilegeManager.Shizuku.init(this);
+        io.github.abdurazaaqmohammed.re.api.ReHostHolder.bind(this);
         store().preload();
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
@@ -5818,6 +5819,35 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public android.content.Context context() {
         return this;
+    }
+
+    @Override
+    public boolean isDrawableXmlEntry(java.io.File zipFile, String entryPath) {
+        return io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer.isDrawableXmlEntry(zipFile, entryPath);
+    }
+
+    @Override
+    public android.content.Intent dexCompareIntentForFile(java.io.File diffFile) {
+        return io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity.intentForDiffFile(this, diffFile);
+    }
+
+    @Override
+    public android.content.Intent nativeReIntentForFile(java.io.File file, java.io.File originalFile,
+                                                       java.io.File archive, String entry) {
+        return io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity.intent(
+                this, file, originalFile, archive, entry);
+    }
+
+    @Override
+    public void showDrawablePreviewDialog(java.io.File zipFile, String entryPath, Runnable onOpenInEditor) {
+        io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog.show(
+                this, zipFile, entryPath, onOpenInEditor);
+    }
+
+    @Override
+    public String resolvePermissionShortComment(String permission) {
+        if (permission == null) return null;
+        return io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer.resolveShortComment(this, permission);
     }
 
     @Override

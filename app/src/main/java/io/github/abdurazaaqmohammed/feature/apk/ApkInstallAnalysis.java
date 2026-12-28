@@ -53,8 +53,8 @@ public final class ApkInstallAnalysis {
     public static final int VERSION_SAME = 2;
     public static final int VERSION_DIFFERENT = 3;
 
-    public static final int SIGNER_SAME = 0;
-    public static final int SIGNER_DIFFERENT = 1;
+    public static final int SIGNER_SAME = io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation.SIGNER_SAME;
+    public static final int SIGNER_DIFFERENT = io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation.SIGNER_DIFFERENT;
     public static final int SIGNER_UNKNOWN = 2;
 
     public final boolean installed;

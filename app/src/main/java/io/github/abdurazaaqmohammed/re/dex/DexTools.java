@@ -23,9 +23,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -1094,12 +1092,12 @@ public class DexTools {
                             preExtractAllDex(context.context(), zipFile, false);
                         context.uiHandler().post(() -> showDexOptionsDialog(tempFile, zipFile, fullPath, name));
                     } else if (name.endsWith(".xml")) {
-                        if (ApkDrawableRenderer.isDrawableXmlEntry(zipFile, fullPath)) {
+                        if (context.isDrawableXmlEntry(zipFile, fullPath)) {
                             // res/drawable* / res/mipmap* / res/color* XMLs are
                             // pictures, not documents: show the rendered preview and
                             // keep the AXML editor one button away.
-                            context.uiHandler().post(() -> DrawablePreviewDialog.show(
-                                    (android.app.Activity) context.context(), zipFile, fullPath,
+                            context.uiHandler().post(() -> context.showDrawablePreviewDialog(
+                                    zipFile, fullPath,
                                     () -> openXmlInEditor(tempFile, zipFile, fullPath)));
                         } else {
                             openXmlInEditor(tempFile, zipFile, fullPath);
@@ -1116,9 +1114,9 @@ public class DexTools {
                         // archive entries instead of falling through to open-with.
                         context.uiHandler().post(() -> new ChecksumDialogs((android.app.Activity) context.context(), dialogUtil)
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
-                    } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
+                    } else if (io.github.abdurazaaqmohammed.domain.files.OpenTargetRules.isCompareDiffName(name)) {
                         context.uiHandler().post(() -> context.context().startActivity(
-                                io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
+                                context.dexCompareIntentForFile(tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }

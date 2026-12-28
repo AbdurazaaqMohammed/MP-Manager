@@ -23,11 +23,9 @@ import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
@@ -47,7 +45,10 @@ public final class DefaultReGateway implements ReGateway {
         File orig = originalFile != null ? originalFile : file;
         File stagedArchive = archive != null ? archive
                 : DexTools.archiveForStagedFile(orig.getPath());
-        return NativeReActivity.intent(context, file, orig, stagedArchive, entry);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) return host.nativeReIntentForFile(file, orig, stagedArchive, entry);
+        return null;
     }
 
     @Override
@@ -106,7 +107,10 @@ public final class DefaultReGateway implements ReGateway {
     @Nullable
     public Intent compareDexIntent(Context context, File file) {
         if (file == null) return null;
-        return CompareDexActivity.intentForDiffFile(context, file);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) return host.dexCompareIntentForFile(file);
+        return null;
     }
 
     @Override

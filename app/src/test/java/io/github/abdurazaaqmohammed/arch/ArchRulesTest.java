@@ -163,34 +163,13 @@ public class ArchRulesTest {
      * {@code feature.apk}. Each entry must disappear in the batch named in its
      * comment.
      */
-    private static final List<String> RULE2_ALLOWED = List.of(
-            // ---- W2 D1 native move (ElfParser/InstructionDecoder leave
-            // feature.apk.nativelib for the shared nativelib/):
-            // RESOLVED, ratchet entries pruned 2026-12-26 ----
-            // ---- W2 ReHost inversion (MainActivity direct uses): RESOLVED,
-            // ratchet entries pruned 2026-12-26 ----
-            // ---- W2 D6 (FileIconSpec, MyDrawerLayout, UIHelper move to
-            // ui/common): RESOLVED, ratchet entries pruned 2026-12-26 ----
-            // ---- W2/D6 (renderer import) ----
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer",
-            // ---- 2026-12-28 ui move relocation (re.* screens moved to ui.*) ----
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity",
-            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity",
-            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity",
+        private static final List<String> RULE2_ALLOWED = List.of(
             "io/github/abdurazaaqmohammed/re/impl/compare/ElfCompareBridge.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer",
-            // ---- W3 D3 (SignatureKeyDialog) ----
-            // ---- W3 riders (move into the domain or reroute) ----
             "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher",
             "io/github/abdurazaaqmohammed/re/apk/Il2CppDumperUtil.java -> io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector",
-            "io/github/abdurazaaqmohammed/re/apk/ManifestPermissionCommenter.java -> io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer",
-            "io/github/abdurazaaqmohammed/re/apk/SecurityScanReport.java -> io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis",
             "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog",
-            // ---- W5 re-to-files flip (flip to re.api or a port) ----
-            "io/github/abdurazaaqmohammed/re/dex/DexCompareEngine.java -> io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy",
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.feature.files.FileOpener",
-            // ---- surfaced 2026-12-26 by ui/viewer/image move (E2);
-            // resolved by the DexTools renderer port slice ----
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog");
+            "io/github/abdurazaaqmohammed/re/dex/DexCompareEngine.java -> io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy"
+            );
 
     /**
      * Rule 2 bans, in {@code startsWith} form. The trailing dot keeps
@@ -1502,9 +1481,9 @@ public class ArchRulesTest {
         assertTrue("RULE1_ALLOWED must not exceed frozen cap 69 (current "
                         + RULE1_ALLOWED.size() + ")",
                 RULE1_ALLOWED.size() <= 69);
-        assertTrue("RULE2_ALLOWED must not exceed frozen cap 13 (current "
+        assertTrue("RULE2_ALLOWED must not exceed frozen cap 5 (current "
                         + RULE2_ALLOWED.size() + ")",
-                RULE2_ALLOWED.size() <= 13);
+                RULE2_ALLOWED.size() <= 5);
         assertTrue("RULE_A_ALLOWED must not exceed frozen cap 186 (current "
                         + RULE_A_ALLOWED.size() + ")",
                 RULE_A_ALLOWED.size() <= 186);
