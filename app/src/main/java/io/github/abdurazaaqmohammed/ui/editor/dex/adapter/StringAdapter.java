@@ -91,10 +91,25 @@
             public Set<String> whitelist; // optional subset of originals (e.g., format errors)
         }
 
+        private static final int VIEW_TYPE_ITEM = 0;
+        private static final int VIEW_TYPE_HEADER = 1;
+
+        private static final class SectionHeader {
+            final String title;
+
+            SectionHeader(String title) {
+                this.title = title;
+            }
+        }
+
         // Full, unfiltered dataset - kept as a reference to the activity's backing list
         private final List<String> allStrings;
         // Subset currently shown (equals allStrings when no filter is active)
         private List<String> displayedStrings;
+        // Optional section label per unique string (e.g., XML entry path inside an APK).
+        private final Map<String, String> sectionByString = new LinkedHashMap<>();
+        // Displayed rows when section headers are enabled; null means displayedStrings directly.
+        private List<Object> displayedRows;
         // original string -> pending translation (not yet applied)
         private final Map<String, String> modifiedStrings = new LinkedHashMap<>();
         // original string -> already existing translation loaded from target resource/config
@@ -251,7 +266,49 @@
             return base != null ? base : original;
         }
 
+        /** Sets optional non-interactive section headers keyed by original string. */
+        public void setSectionHeaders(Map<String, String> map) {
+            sectionByString.clear();
+            if (map != null) sectionByString.putAll(map);
+            rebuildDisplayedRows();
+            notifyDataSetChanged();
+        }
+
+        private void rebuildDisplayedRows() {
+            if (sectionByString.isEmpty() || displayedStrings == null || displayedStrings.isEmpty()) {
+                displayedRows = null;
+                return;
+            }
+            List<Object> rows = new ArrayList<>(displayedStrings.size() + 8);
+            String lastSection = null;
+            for (String s : displayedStrings) {
+                String section = sectionByString.get(s);
+                if (section != null && !section.isEmpty() && !section.equals(lastSection)) {
+                    rows.add(new SectionHeader(section));
+                    lastSection = section;
+                }
+                rows.add(s);
+            }
+            displayedRows = rows;
+        }
+
+        public int getDisplayedStringCount() {
+            return displayedStrings == null ? 0 : displayedStrings.size();
+        }
+
+        public String getDisplayedStringAt(int stringIndex) {
+            if (displayedStrings == null || stringIndex < 0 || stringIndex >= displayedStrings.size()) {
+                return null;
+            }
+            return displayedStrings.get(stringIndex);
+        }
+
         public String getDisplayedItem(int position) {
+            if (displayedRows != null) {
+                if (position < 0 || position >= displayedRows.size()) return null;
+                Object item = displayedRows.get(position);
+                return item instanceof String s ? s : null;
+            }
             if (displayedStrings == null || position < 0 || position >= displayedStrings.size()) {
                 return null;
             }
@@ -259,7 +316,9 @@
         }
 
         public int displayedIndexOf(String original) {
-            return displayedStrings == null || original == null ? -1 : displayedStrings.indexOf(original);
+            if (original == null) return -1;
+            if (displayedRows != null) return displayedRows.indexOf(original);
+            return displayedStrings == null ? -1 : displayedStrings.indexOf(original);
         }
 
         public boolean hasModifications() {
@@ -430,6 +489,7 @@
                     && (spec.whitelist != null || spec.status != 0 || hasQuery);
             if (!hasSpecFilter && !untranslatedOnly) {
                 displayedStrings = allStrings;
+                rebuildDisplayedRows();
                 if (selectionMode && !selected.isEmpty()) {
                     int before = selected.size();
                     selected.retainAll(allStrings);
@@ -490,6 +550,7 @@
                 filtered.add(s);
             }
             displayedStrings = filtered;
+            rebuildDisplayedRows();
             if (selectionMode && !selected.isEmpty()) {
                 int before = selected.size();
                 selected.retainAll(filtered);
@@ -523,16 +584,56 @@
             }
         }
 
+        @Override
+        public int getItemViewType(int position) {
+            if (displayedRows != null && position >= 0 && position < displayedRows.size()
+                    && displayedRows.get(position) instanceof SectionHeader) {
+                return VIEW_TYPE_HEADER;
+            }
+            return VIEW_TYPE_ITEM;
+        }
+
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_HEADER) {
+                TextView header = new TextView(parent.getContext());
+                int padH = Math.round(16 * parent.getResources().getDisplayMetrics().density);
+                int padV = Math.round(6 * parent.getResources().getDisplayMetrics().density);
+                header.setPadding(padH, padV, padH, padV);
+                header.setTextSize(12f);
+                header.setTypeface(header.getTypeface(), android.graphics.Typeface.BOLD);
+                header.setSingleLine(true);
+                header.setEllipsize(android.text.TextUtils.TruncateAt.START);
+                header.setTextColor(MaterialColors.getColor(parent.getContext(),
+                        com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF616161));
+                header.setBackgroundColor(MaterialColors.getColor(parent.getContext(),
+                        com.google.android.material.R.attr.colorSurfaceContainerHighest, 0x1A000000));
+                header.setLayoutParams(new RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                AppFont.applyTo(header);
+                return new ViewHolder(header, true);
+            }
             View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_string_translation, parent, false);
-            return new ViewHolder(view);
+            return new ViewHolder(view, false);
         }
 
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            final String original = displayedStrings.get(position);
+            if (displayedRows != null) {
+                Object row = displayedRows.get(position);
+                if (row instanceof SectionHeader header) {
+                    holder.original.setText(header.title);
+                    holder.itemView.setOnClickListener(null);
+                    holder.itemView.setOnLongClickListener(null);
+                    holder.itemView.setClickable(false);
+                    holder.itemView.setFocusable(false);
+                    return;
+                }
+            }
+            final String original = displayedRows != null
+                    ? (String) displayedRows.get(position)
+                    : displayedStrings.get(position);
             final boolean hasPending = modifiedStrings.containsKey(original);
             final String pending = hasPending ? modifiedStrings.get(original) : baselineTranslations.get(original);
 
@@ -621,6 +722,7 @@
 
         @Override
         public int getItemCount() {
+            if (displayedRows != null) return displayedRows.size();
             return displayedStrings == null ? 0 : displayedStrings.size();
         }
 
@@ -628,12 +730,17 @@
             final TextView original;
             final TextView translation;
 
-            ViewHolder(View itemView) {
+            ViewHolder(View itemView, boolean isHeader) {
                 super(itemView);
-                original = itemView.findViewById(R.id.string_original);
-                translation = itemView.findViewById(R.id.string_translation);
-                AppFont.applyTo(original);
-                AppFont.applyTo(translation);
+                if (isHeader) {
+                    original = (TextView) itemView;
+                    translation = null;
+                } else {
+                    original = itemView.findViewById(R.id.string_original);
+                    translation = itemView.findViewById(R.id.string_translation);
+                    AppFont.applyTo(original);
+                    AppFont.applyTo(translation);
+                }
             }
         }
     }

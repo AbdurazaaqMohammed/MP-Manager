@@ -508,6 +508,16 @@ public final class EditorTasks {
         }
     }
 
+    /** Opens APK binary XML translation mode without coupling feature/apk to ui.editor.dex. */
+    public static void openApkXmlTranslation(android.content.Context context, java.io.File apkFile) {
+        if (context == null || apkFile == null) return;
+        Intent intent = new Intent();
+        intent.setClassName(context,
+                "io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity");
+        intent.putExtra("apkXmlFilePath", apkFile.getAbsolutePath());
+        context.startActivity(intent);
+    }
+
     /** Test-only: clears queued results between test cases. */
     public static void clearPendingResultsForTest() {
         synchronized (pendingResults) {

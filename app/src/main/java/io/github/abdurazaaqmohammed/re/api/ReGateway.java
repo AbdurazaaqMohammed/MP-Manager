@@ -142,6 +142,10 @@ public interface ReGateway {
         /** Signs an aligned APK and reports progress from startPct to endPct. */
         void signApkPreAligned(File inputApk, File output, ProgressManager pm,
                                int startPct, int endPct) throws Exception;
+
+        /** Signs an APK and reports progress from startPct to endPct. */
+        void signApk(File inputApk, File output, ProgressManager pm,
+                     int startPct, int endPct) throws Exception;
     }
 
     /** Domain facade for native ELF / Dart AOT / CFG / decompiler analysis. */
@@ -210,4 +214,10 @@ public interface ReGateway {
     io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort viewerReDexBrowsePort(android.content.Context context);
 
     io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort viewerReNativeInspectPort();
+
+    TextTranslationDocument parseXmlTranslation(String rawXml);
+
+    ApkXmlTranslationDoc scanApkXmlTranslation(
+            File apkFile,
+            io.github.abdurazaaqmohammed.util.io.TransferControl control) throws IOException;
 }

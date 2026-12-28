@@ -6,6 +6,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.re.api.TextTranslationDocument;
+
 /**
  * Parses raw JSON text to extract translatable string values in appearance
  * order and writes translated strings back in-place, leaving keys, numbers,
@@ -46,7 +48,7 @@ public final class JsonTranslationEngine {
     }
 
     /** Parsed JSON document retaining original text, value spans, and ordered unique strings. */
-    public static final class Document {
+    public static final class Document implements TextTranslationDocument {
         private final String rawJson;
         private final List<StringSpan> spans;
         private final List<String> uniqueStrings;
@@ -57,12 +59,19 @@ public final class JsonTranslationEngine {
             this.uniqueStrings = Collections.unmodifiableList(uniqueStrings);
         }
 
+        @Override
         public List<String> getUniqueStrings() {
             return uniqueStrings;
         }
 
         public List<StringSpan> getSpans() {
             return spans;
+        }
+
+        @Override
+        public ApplyTextResult applyTextTranslations(Map<String, String> translations) {
+            ApplyResult r = applyTranslations(translations);
+            return new ApplyTextResult(r.jsonText, r.replacedOccurrences);
         }
 
         public ApplyResult applyTranslations(Map<String, String> translations) {

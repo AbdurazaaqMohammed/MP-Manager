@@ -257,6 +257,12 @@ public final class DefaultReGateway implements ReGateway {
                                           int startPct, int endPct) throws Exception {
                 wrapper.signApkPreAligned(inputApk, output, pm, startPct, endPct);
             }
+
+            @Override
+            public void signApk(File inputApk, File output, ProgressManager pm,
+                                int startPct, int endPct) throws Exception {
+                wrapper.signApk(inputApk, output, pm, startPct, endPct);
+            }
         }));
     }
     @Override
@@ -403,6 +409,18 @@ public final class DefaultReGateway implements ReGateway {
     @Override
     public io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort viewerReNativeInspectPort() {
         return new io.github.abdurazaaqmohammed.re.impl.viewers.NativeInspectBridge();
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.re.api.TextTranslationDocument parseXmlTranslation(String rawXml) {
+        return io.github.abdurazaaqmohammed.re.translation.XmlTranslationEngine.parse(rawXml);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.re.api.ApkXmlTranslationDoc scanApkXmlTranslation(
+            File apkFile,
+            io.github.abdurazaaqmohammed.util.io.TransferControl control) throws IOException {
+        return io.github.abdurazaaqmohammed.re.translation.ApkAxmlTranslationEngine.scan(apkFile, control);
     }
 
 }

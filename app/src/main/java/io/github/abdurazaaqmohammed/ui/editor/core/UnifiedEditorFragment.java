@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.JsonEditorModePolicy;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
+import io.github.abdurazaaqmohammed.feature.editor.XmlEditorModePolicy;
 import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -2313,7 +2314,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 menu.add(0, FILE_MENU_PREVIEW_MARKDOWN, 0, R.string.markdown_preview).setIcon(R.drawable.language_24px);
             }
             menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
-            if (isJsonEditorMode()) {
+            if (isJsonEditorMode() || isXmlEditorMode()) {
                 menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
             }
             menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
@@ -2501,16 +2502,26 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 fileName, title, head);
     }
 
+    private boolean isXmlEditorMode() {
+        CharSequence head = editor != null ? editor.getText() : null;
+        return XmlEditorModePolicy.isTranslatableXml(isSmali, axml, syntaxPolicy.requestedScope(),
+                fileName, title, head);
+    }
+
     private void openJsonTranslationMode() {
         Context ctx = getContext();
         if (ctx == null || editor == null) return;
+        final boolean xmlMode = !isJsonEditorMode() && isXmlEditorMode();
+        final String ext = xmlMode ? ".xml" : ".json";
+        final String prefix = xmlMode ? "xml_translation_" : "json_translation_";
         final String text = editor.getText().toString();
-        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName : (!TextUtils.isEmpty(title) ? title : "json");
+        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName
+                : (!TextUtils.isEmpty(title) ? title : (xmlMode ? "xml" : "json"));
         final Context appCtx = ctx.getApplicationContext();
         AppExecutors.io().execute(() -> {
             try {
                 java.io.File staged = new java.io.File(appCtx.getCacheDir(),
-                        "json_translation_" + System.currentTimeMillis() + ".json");
+                        prefix + System.currentTimeMillis() + ext);
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(staged)) {
                     fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
