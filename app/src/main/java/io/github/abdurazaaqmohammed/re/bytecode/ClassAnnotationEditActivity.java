@@ -28,7 +28,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules;
-import io.github.abdurazaaqmohammed.re.jasm.ClassAnnotationEditor;
+import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -96,14 +96,14 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         list.removeAllViews();
         showText(getString(R.string.class_file_loading));
         AppExecutors.io().execute(() -> {
-            List<ClassAnnotationEditor.Entry> entries = null;
+            List<JasmTools.AnnotationEntry> entries = null;
             String failure = null;
             try {
-                entries = ClassAnnotationEditor.list(file);
+                entries = JasmTools.listAnnotations(file);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }
-            List<ClassAnnotationEditor.Entry> result = entries;
+            List<JasmTools.AnnotationEntry> result = entries;
             String finalFailure = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (finalFailure != null) {
@@ -116,13 +116,13 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         });
     }
 
-    private void render(List<ClassAnnotationEditor.Entry> entries) {
+    private void render(List<JasmTools.AnnotationEntry> entries) {
         list.removeAllViews();
         if (entries.isEmpty()) {
             showText(getString(R.string.jasm_annotations_none));
             return;
         }
-        for (ClassAnnotationEditor.Entry entry : entries) {
+        for (JasmTools.AnnotationEntry entry : entries) {
             if (entry.header) {
                 addHeader(entry.display + (entry.reason == null ? "" : "  [" + entry.reason + "]"),
                         entry.editable);
@@ -145,7 +145,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         list.addView(header);
     }
 
-    private void addRow(ClassAnnotationEditor.Entry entry) {
+    private void addRow(JasmTools.AnnotationEntry entry) {
         TextView row = new TextView(this);
         row.setText("    " + entry.display);
         row.setTypeface(Typeface.MONOSPACE);
@@ -182,7 +182,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         list.addView(view);
     }
 
-    private void showEditor(ClassAnnotationEditor.Entry entry) {
+    private void showEditor(JasmTools.AnnotationEntry entry) {
         if (saving) return;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -217,12 +217,12 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         applyChrome(activeDialog);
     }
 
-    private void saveValue(ClassAnnotationEditor.Entry entry, String text) {
+    private void saveValue(JasmTools.AnnotationEntry entry, String text) {
         saving = true;
         AppExecutors.io().execute(() -> {
             String failure = null;
             try {
-                ClassAnnotationEditor.save(file, entry, text);
+                JasmTools.saveAnnotation(file, entry, text);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }

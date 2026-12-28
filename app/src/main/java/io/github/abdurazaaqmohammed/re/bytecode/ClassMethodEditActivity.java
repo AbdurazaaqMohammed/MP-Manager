@@ -31,9 +31,7 @@ import java.util.List;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.jasm.ClassAssembler;
-import io.github.abdurazaaqmohammed.re.jasm.ClassMethodDraft;
-import io.github.abdurazaaqmohammed.re.jasm.JasmMethodWriter;
+import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -64,16 +62,16 @@ public class ClassMethodEditActivity extends BaseActivity {
 
     /** Retains the draft AND the owner of background operations across recreation. */
     public static final class EditorState extends ViewModel {
-        final List<ClassAssembler.MethodEntry> methods = new ArrayList<>();
+        final List<JasmTools.MethodInfo> methods = new ArrayList<>();
         File file;
         int position = -1;
-        ClassMethodDraft draft;
+        JasmTools.MethodDraft draft;
         boolean started;
         boolean loading;
         boolean saving;
         String error;
         String restoreSignature;
-        ClassMethodDraft restoredDraft;
+        JasmTools.MethodDraft restoredDraft;
         int saveCount;
         Runnable observer;
 
@@ -85,11 +83,11 @@ public class ClassMethodEditActivity extends BaseActivity {
             this.file = file;
             loading = true;
             AppExecutors.io().execute(() -> {
-                List<ClassAssembler.MethodEntry> loaded = new ArrayList<>();
+                List<JasmTools.MethodInfo> loaded = new ArrayList<>();
                 String failure = null;
-                try { loaded = ClassAssembler.listMethods(file); }
+                try { loaded = JasmTools.listMethods(file); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
-                List<ClassAssembler.MethodEntry> result = loaded;
+                List<JasmTools.MethodInfo> result = loaded;
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
                     methods.addAll(result);
@@ -109,7 +107,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             position = next;
             draft = null;
             error = null;
-            ClassAssembler.MethodEntry entry = methods.get(next);
+            JasmTools.MethodInfo entry = methods.get(next);
             if (restoredDraft != null && entry.signature().equals(restoreSignature)) {
                 draft = restoredDraft;
                 restoredDraft = null;
@@ -122,14 +120,14 @@ public class ClassMethodEditActivity extends BaseActivity {
             AppExecutors.io().execute(() -> {
                 String body = null;
                 String failure = null;
-                try { body = ClassAssembler.readMethod(file, entry.name, entry.descriptor); }
+                try { body = JasmTools.readMethodBody(file, entry.name, entry.descriptor); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String result = body;
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
                     loading = false;
                     error = finalFailure;
-                    if (result != null) draft = new ClassMethodDraft(result);
+                    if (result != null) draft = new JasmTools.MethodDraft(result);
                     changed();
                 });
             });
@@ -137,15 +135,15 @@ public class ClassMethodEditActivity extends BaseActivity {
 
         void save() {
             if (loading || saving || draft == null || !draft.dirty()) return;
-            ClassAssembler.MethodEntry entry = methods.get(position);
-            ClassMethodDraft savingDraft = draft;
+            JasmTools.MethodInfo entry = methods.get(position);
+            JasmTools.MethodDraft savingDraft = draft;
             String snapshot = draft.text();
             saving = true;
             error = null;
             changed();
             AppExecutors.io().execute(() -> {
                 String failure = null;
-                try { ClassAssembler.saveMethod(file, entry.name, entry.descriptor, snapshot); }
+                try { JasmTools.saveMethodBody(file, entry.name, entry.descriptor, snapshot); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
@@ -180,7 +178,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             state.restoreSignature = savedInstanceState.getString(STATE_METHOD);
             if (draftFile.isFile()) {
                 try {
-                    state.restoredDraft = ClassMethodDraft.readFrom(draftFile);
+                    state.restoredDraft = JasmTools.MethodDraft.readFrom(draftFile);
                 } catch (IOException e) {
                     MpFeedback.show(this, Exceptions.briefMessage(e), null);
                 }
@@ -217,7 +215,7 @@ public class ClassMethodEditActivity extends BaseActivity {
         editor.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         editor.setHorizontallyScrolling(true);
         editor.setPadding(dpPx(12), dpPx(8), dpPx(12), dpPx(8));
-        editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(JasmMethodWriter.MAX_METHOD_CHARS)});
+        editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(JasmTools.MAX_METHOD_CHARS)});
         root.addView(editor, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         editor.addTextChangedListener(new TextWatcher() {
@@ -271,7 +269,7 @@ public class ClassMethodEditActivity extends BaseActivity {
         if (!pickerBound && !state.methods.isEmpty()) {
             pickerBound = true;
             List<String> labels = new ArrayList<>();
-            for (ClassAssembler.MethodEntry entry : state.methods) {
+            for (JasmTools.MethodInfo entry : state.methods) {
                 labels.add(entry.signature() + (entry.editable ? "" : "  [" + entry.reason + "]"));
             }
             ArrayAdapter<String> adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {

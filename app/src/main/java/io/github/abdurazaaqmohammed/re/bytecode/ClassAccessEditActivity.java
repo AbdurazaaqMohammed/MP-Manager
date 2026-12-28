@@ -26,7 +26,7 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
-import io.github.abdurazaaqmohammed.re.jasm.ClassAccessEditor;
+import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -95,14 +95,14 @@ public class ClassAccessEditActivity extends BaseActivity {
         list.removeAllViews();
         showText(getString(R.string.class_file_loading), false);
         AppExecutors.io().execute(() -> {
-            List<ClassAccessEditor.Entry> entries = null;
+            List<JasmTools.AccessEntry> entries = null;
             String failure = null;
             try {
-                entries = ClassAccessEditor.list(file);
+                entries = JasmTools.listAccess(file);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }
-            List<ClassAccessEditor.Entry> result = entries;
+            List<JasmTools.AccessEntry> result = entries;
             String finalFailure = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (finalFailure != null) {
@@ -115,25 +115,25 @@ public class ClassAccessEditActivity extends BaseActivity {
         });
     }
 
-    private void render(List<ClassAccessEditor.Entry> entries) {
+    private void render(List<JasmTools.AccessEntry> entries) {
         list.removeAllViews();
         int fields = 0;
         int methods = 0;
-        for (ClassAccessEditor.Entry entry : entries) {
-            if (entry.target == ClassAccessEditor.Target.FIELD) fields++;
-            if (entry.target == ClassAccessEditor.Target.METHOD) methods++;
+        for (JasmTools.AccessEntry entry : entries) {
+            if ("FIELD".equals(entry.target)) fields++;
+            if ("METHOD".equals(entry.target)) methods++;
         }
         boolean classHeader = true;
         boolean fieldsHeader = true;
         boolean methodsHeader = true;
-        for (ClassAccessEditor.Entry entry : entries) {
-            if (entry.target == ClassAccessEditor.Target.CLASS && classHeader) {
+        for (JasmTools.AccessEntry entry : entries) {
+            if ("CLASS".equals(entry.target) && classHeader) {
                 addHeader(getString(R.string.jasm_access_section_class));
                 classHeader = false;
-            } else if (entry.target == ClassAccessEditor.Target.FIELD && fieldsHeader) {
+            } else if ("FIELD".equals(entry.target) && fieldsHeader) {
                 addHeader(getString(R.string.jasm_access_section_fields, fields));
                 fieldsHeader = false;
-            } else if (entry.target == ClassAccessEditor.Target.METHOD && methodsHeader) {
+            } else if ("METHOD".equals(entry.target) && methodsHeader) {
                 addHeader(getString(R.string.jasm_access_section_methods, methods));
                 methodsHeader = false;
             }
@@ -153,7 +153,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         list.addView(header);
     }
 
-    private void addRow(ClassAccessEditor.Entry entry) {
+    private void addRow(JasmTools.AccessEntry entry) {
         TextView row = new TextView(this);
         row.setText(entry.display);
         row.setTypeface(Typeface.MONOSPACE);
@@ -192,10 +192,10 @@ public class ClassAccessEditActivity extends BaseActivity {
         list.addView(view);
     }
 
-    private void showFlags(ClassAccessEditor.Entry entry) {
+    private void showFlags(JasmTools.AccessEntry entry) {
         if (saving) return;
         int[] bits = ServiceLocator.get().accessFlagRules().editableBits(
-                AccessFlagRules.Target.valueOf(entry.target.name()));
+                AccessFlagRules.Target.valueOf(entry.target));
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         MaterialCheckBox[] boxes = new MaterialCheckBox[bits.length];
@@ -245,12 +245,12 @@ public class ClassAccessEditActivity extends BaseActivity {
         applyChrome(activeDialog);
     }
 
-    private void saveFlags(ClassAccessEditor.Entry entry, int requested) {
+    private void saveFlags(JasmTools.AccessEntry entry, int requested) {
         saving = true;
         AppExecutors.io().execute(() -> {
             String failure = null;
             try {
-                ClassAccessEditor.save(file, entry.target, entry.name, entry.descriptor, requested);
+                JasmTools.saveAccess(file, entry.target, entry.name, entry.descriptor, requested);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }
@@ -288,7 +288,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         setResult(RESULT_OK, result);
     }
 
-    private String flagLabel(ClassAccessEditor.Target target, int bit) {
+    private String flagLabel(String target, int bit) {
         if (bit == org.objectweb.asm.Opcodes.ACC_PUBLIC) {
             return getString(R.string.jasm_flag_public);
         }
@@ -304,7 +304,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         if (bit == org.objectweb.asm.Opcodes.ACC_SYNTHETIC) {
             return getString(R.string.jasm_flag_synthetic);
         }
-        if (target == ClassAccessEditor.Target.METHOD) {
+        if ("METHOD".equals(target)) {
             if (bit == org.objectweb.asm.Opcodes.ACC_SYNCHRONIZED) {
                 return getString(R.string.jasm_flag_synchronized);
             }
