@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.system;
+package io.github.abdurazaaqmohammed.ui.system;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 

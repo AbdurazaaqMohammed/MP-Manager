@@ -85,7 +85,7 @@ import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
-import io.github.abdurazaaqmohammed.feature.system.ToolRunnerActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
 import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
