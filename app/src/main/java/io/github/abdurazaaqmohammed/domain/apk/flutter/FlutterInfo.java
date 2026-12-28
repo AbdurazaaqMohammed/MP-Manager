@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk.flutter;
+package io.github.abdurazaaqmohammed.domain.apk.flutter;
 
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 

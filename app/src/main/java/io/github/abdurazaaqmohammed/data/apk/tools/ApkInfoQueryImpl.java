@@ -6,7 +6,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoQuery;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPackageSummary;

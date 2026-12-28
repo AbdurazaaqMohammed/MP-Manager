@@ -5,7 +5,7 @@ import android.content.pm.PackageInfo;
 
 import com.reandroid.apk.ApkModule;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkCoexistenceCloner;
+import io.github.abdurazaaqmohammed.domain.apk.ApkCoexistenceCloner;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCloneReport;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCloneTools;

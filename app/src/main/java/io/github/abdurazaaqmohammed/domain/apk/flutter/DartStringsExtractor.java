@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk.flutter;
+package io.github.abdurazaaqmohammed.domain.apk.flutter;
 
 
 import java.io.BufferedInputStream;

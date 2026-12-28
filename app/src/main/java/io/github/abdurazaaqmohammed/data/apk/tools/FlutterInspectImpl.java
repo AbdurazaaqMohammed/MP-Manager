@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.data.apk.tools;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterInfo;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterInfo;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterInspect;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterVersionInfo;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
