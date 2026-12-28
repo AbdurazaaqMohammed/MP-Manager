@@ -16,6 +16,7 @@ import androidx.core.widget.NestedScrollView;
 import com.google.android.material.button.MaterialButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripper;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
