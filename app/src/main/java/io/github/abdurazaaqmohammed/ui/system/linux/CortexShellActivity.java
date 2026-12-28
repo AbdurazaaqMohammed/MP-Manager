@@ -639,6 +639,15 @@ public final class CortexShellActivity extends BaseActivity {
         if (size[2] <= 0 || size[3] <= 0) {
             return;
         }
+        // The keyboard only takes height away, and resizing the shell for that makes it redraw
+        // the prompt in the middle of the transcript. A rotation changes the width, or the
+        // height by a lot, and that is worth telling the shell about.
+        boolean columnsChanged = size[1] != terminalCols;
+        boolean heightChangedALot = Math.abs(size[0] - terminalRows) * 10
+                >= Math.max(terminalRows, 1) * 3;
+        if (!columnsChanged && !heightChangedALot) {
+            return;
+        }
         terminalRows = size[0];
         terminalCols = size[1];
         current.resize(size[0], size[1], size[2], size[3]);
