@@ -165,10 +165,7 @@ public class ArchRulesTest {
      */
         private static final List<String> RULE2_ALLOWED = List.of(
             "io/github/abdurazaaqmohammed/re/impl/compare/ElfCompareBridge.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher",
-            "io/github/abdurazaaqmohammed/re/apk/Il2CppDumperUtil.java -> io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector",
-            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog",
-            "io/github/abdurazaaqmohammed/re/dex/DexCompareEngine.java -> io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy"
+            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher"
             );
 
     /**
@@ -1481,9 +1478,9 @@ public class ArchRulesTest {
         assertTrue("RULE1_ALLOWED must not exceed frozen cap 69 (current "
                         + RULE1_ALLOWED.size() + ")",
                 RULE1_ALLOWED.size() <= 69);
-        assertTrue("RULE2_ALLOWED must not exceed frozen cap 5 (current "
+        assertTrue("RULE2_ALLOWED must not exceed frozen cap 2 (current "
                         + RULE2_ALLOWED.size() + ")",
-                RULE2_ALLOWED.size() <= 5);
+                RULE2_ALLOWED.size() <= 2);
         assertTrue("RULE_A_ALLOWED must not exceed frozen cap 186 (current "
                         + RULE_A_ALLOWED.size() + ")",
                 RULE_A_ALLOWED.size() <= 186);

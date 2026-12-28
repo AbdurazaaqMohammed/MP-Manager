@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
@@ -160,7 +159,9 @@ public final class DefaultReGateway implements ReGateway {
 
     @Override
     public void showFlutterToolsDialog(android.app.Activity activity, File libFile, String fileName) {
-        FlutterToolsDialog.showForLibrary(activity, libFile, fileName);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) host.showFlutterToolsDialog(activity, libFile, fileName);
     }
 
     @Override

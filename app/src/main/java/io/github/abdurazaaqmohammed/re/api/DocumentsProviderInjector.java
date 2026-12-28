@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk;
+package io.github.abdurazaaqmohammed.re.api;
 
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 

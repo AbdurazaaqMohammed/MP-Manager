@@ -18,7 +18,7 @@ import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
-import io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy;
+import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
 import io.github.abdurazaaqmohammed.feature.files.BatchPermissionsDialog;
 import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;

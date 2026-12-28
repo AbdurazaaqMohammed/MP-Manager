@@ -59,6 +59,11 @@ public interface ReHost {
         return null;
     }
 
+    /** Open the Flutter tools dialog for a library from the host UI. */
+    default void showFlutterToolsDialog(android.app.Activity activity, java.io.File libFile,
+                                        String fileName) {
+    }
+
     /** Reloads the file listing of the given pane in place. */
     void loadFolderInPane(File folder, boolean pane1);
 

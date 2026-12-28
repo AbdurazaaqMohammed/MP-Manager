@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.domain.files;
 
 import org.apache.commons.io.FilenameUtils;
 

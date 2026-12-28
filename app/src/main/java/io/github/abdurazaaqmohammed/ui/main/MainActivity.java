@@ -5845,6 +5845,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     @Override
+    public void showFlutterToolsDialog(android.app.Activity activity, java.io.File libFile, String fileName) {
+        io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog.showForLibrary(activity, libFile, fileName);
+    }
+
+    @Override
     public String resolvePermissionShortComment(String permission) {
         if (permission == null) return null;
         return io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer.resolveShortComment(this, permission);
