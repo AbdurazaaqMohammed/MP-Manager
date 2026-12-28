@@ -119,4 +119,14 @@ public final class UiPrefsPortImpl implements UiPrefsPort {
     public File keysDir() {
         return UiPrefs.keysDir(ctx);
     }
+
+    @Override
+    public String startupMode(boolean pane1) {
+        return UiPrefs.startupMode(ctx, pane1);
+    }
+
+    @Override
+    public boolean deferredArchiveSave() {
+        return UiPrefs.deferredArchiveSave(ctx);
+    }
 }

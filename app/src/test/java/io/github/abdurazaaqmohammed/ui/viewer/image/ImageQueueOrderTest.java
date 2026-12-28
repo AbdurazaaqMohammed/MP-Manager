@@ -31,7 +31,18 @@ public class ImageQueueOrderTest {
     // Image folders hold files only, so the size lookups never run. The stubs
     // keep the test honest if a folder ever sneaks into the listing.
     private static final DirSizeStore NOOP_STORE = new DirSizeStore() {
-        @Override
+            @Override public void preload() { }
+        @Override public boolean isReady() { return true; }
+        @Override public boolean isInCooldown(File dir) { return false; }
+        @Override public boolean isInCooldown(String path) { return false; }
+        @Override public void recordCooldown(String path, long durationMs) { }
+        @Override public boolean isInFlight(String path) { return false; }
+        @Override public boolean tryClaimScan(String path) { return false; }
+        @Override public void releaseScan(String path) { }
+        @Override public void releaseScans(java.util.Collection<String> paths) { }
+        @Override public void invalidate(File dir) { }
+        @Override public void invalidatePrefix(File root) { }
+            @Override
         public Long peek(File dir) {
             return null;
         }

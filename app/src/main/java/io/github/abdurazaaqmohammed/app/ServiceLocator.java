@@ -595,7 +595,11 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.files.DirSizeStore dirSizeStore() {
-        return new io.github.abdurazaaqmohammed.data.files.DirSizeStoreAdapter();
+        return new io.github.abdurazaaqmohammed.data.files.DirSizeStoreAdapter(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.files.FolderPinsPort folderPins() {
+        return new io.github.abdurazaaqmohammed.data.files.FolderPinsAdapter(appContext);
     }
 
     public io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer elevatedDirSizer() {

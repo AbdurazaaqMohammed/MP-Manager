@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
@@ -79,6 +80,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.ratul.topactivity.App;
 
 public class FileIconLoader {
+    /** Folder-size cache through the domain port. */
+    private static DirSizeStore store() {
+        return ServiceLocator.get().dirSizeStore();
+    }
+
 
     // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with
     // the shell-spawning stat pool below, whose listings starved icon work before.
@@ -1052,10 +1058,10 @@ public class FileIconLoader {
         List<File> uncached = new ArrayList<>();
         for (File dir : candidates) {
             if (cancelled) return;
-            Long cached = DirSizeCache.peek(dir);
+            Long cached = store().peek(dir);
             if (cached != null) {
                 cachedHits.put(dir.getAbsolutePath(), cached);
-            } else if (!DirSizeCache.isInCooldown(dir)) {
+            } else if (!store().isInCooldown(dir)) {
                 uncached.add(dir);
             }
         }
@@ -1103,10 +1109,10 @@ public class FileIconLoader {
         List<File> needed = new ArrayList<>(batch.size());
         Map<String, Long> hits = new HashMap<>();
         for (File dir : batch) {
-            Long cached = DirSizeCache.peek(dir);
+            Long cached = store().peek(dir);
             if (cached != null) {
                 hits.put(dir.getAbsolutePath(), cached);
-            } else if (!DirSizeCache.isInCooldown(dir)) {
+            } else if (!store().isInCooldown(dir)) {
                 needed.add(dir);
             }
         }
@@ -1120,7 +1126,7 @@ public class FileIconLoader {
         List<String> claimedPaths = new ArrayList<>(dirs.size());
         for (File d : dirs) {
             String p = d.getAbsolutePath();
-            if (DirSizeCache.tryClaimScan(p)) {
+            if (store().tryClaimScan(p)) {
                 claimed.add(d);
                 claimedPaths.add(p);
             }
@@ -1171,7 +1177,7 @@ public class FileIconLoader {
                 PrivilegeManager.Native.BatchResult batch =
                         PrivilegeManager.Native.measureSizesBatch(context, claimedPaths, 500L, 2000L,
                                 (path, bytes) -> {
-                                    DirSizeCache.record(new File(path), bytes);
+                                    store().record(new File(path), bytes);
                                     if (!cancelled) {
                                         uiBuffer.put(path, bytes);
                                         long now = System.currentTimeMillis();
@@ -1188,13 +1194,13 @@ public class FileIconLoader {
                     uiBuffer.clear();
                 }
                 if (!batch.sizes().isEmpty()) {
-                    DirSizeCache.scheduleSave();
+                    store().scheduleSave();
                 }
                 for (String t : batch.timedOut()) {
-                    DirSizeCache.recordCooldown(t, DirSizeCache.COOLDOWN_TIMEOUT_MS);
+                    store().recordCooldown(t, DirSizeStore.COOLDOWN_TIMEOUT_MS);
                 }
                 for (String f : batch.failed()) {
-                    DirSizeCache.recordCooldown(f, DirSizeCache.COOLDOWN_ERROR_MS);
+                    store().recordCooldown(f, DirSizeStore.COOLDOWN_ERROR_MS);
                 }
                 if (batch.sizes() != null) batchResolved = batch.sizes();
                 if (batchResolved.keySet().containsAll(claimedPaths)) {
@@ -1222,7 +1228,7 @@ public class FileIconLoader {
                         resolved.put(p, sz);
                         postApplyFolderSizes(java.util.Collections.singletonMap(p, sz));
                     } else {
-                        DirSizeCache.recordCooldown(p, DirSizeCache.COOLDOWN_TIMEOUT_MS);
+                        store().recordCooldown(p, DirSizeStore.COOLDOWN_TIMEOUT_MS);
                     }
                     continue;
                 }
@@ -1235,7 +1241,7 @@ public class FileIconLoader {
                     }
                 }
                 if (!resolved.containsKey(p)) {
-                    Long treeCached = DirSizeCache.peek(d);
+                    Long treeCached = store().peek(d);
                     if (treeCached != null) {
                         resolved.put(p, treeCached);
                         postApplyFolderSizes(java.util.Collections.singletonMap(p, treeCached));
@@ -1252,17 +1258,17 @@ public class FileIconLoader {
                     resolved.put(p, du);
                     postApplyFolderSizes(java.util.Collections.singletonMap(p, du));
                 } else {
-                    DirSizeCache.recordCooldown(p,
+                    store().recordCooldown(p,
                             du == PrivilegeManager.Native.DIR_SIZE_TIMED_OUT
-                                    ? DirSizeCache.COOLDOWN_TIMEOUT_MS
-                                    : DirSizeCache.COOLDOWN_ERROR_MS);
+                                    ? DirSizeStore.COOLDOWN_TIMEOUT_MS
+                                    : DirSizeStore.COOLDOWN_ERROR_MS);
                 }
             }
             if (!resolved.isEmpty()) {
-                DirSizeCache.recordBatch(resolved);
+                store().recordBatch(resolved);
             }
         } finally {
-            DirSizeCache.releaseScans(claimedPaths);
+            store().releaseScans(claimedPaths);
         }
     }
 
@@ -1310,7 +1316,7 @@ public class FileIconLoader {
             fileDateView.setText(dateStr);
             return;
         }
-        Long cached = DirSizeCache.peek(file);
+        Long cached = store().peek(file);
         if (cached != null) {
             pendingFolderRows.remove(fileDateView);
             fileDateView.setTag(null);
@@ -1318,13 +1324,13 @@ public class FileIconLoader {
             return;
         }
         fileDateView.setText(dateStr);
-        if (!shouldMeasureFolder(file, mode) || DirSizeCache.isInCooldown(path)) {
+        if (!shouldMeasureFolder(file, mode) || store().isInCooldown(path)) {
             pendingFolderRows.remove(fileDateView);
             return;
         }
         fileDateView.setTag(path);
         pendingFolderRows.put(fileDateView, new PendingFolderRow(file, path, dateStr));
-        if (DirSizeCache.isReady() && !DirSizeCache.isInFlight(path)) {
+        if (store().isReady() && !store().isInFlight(path)) {
             enqueueScrollFolder(file);
         }
     }

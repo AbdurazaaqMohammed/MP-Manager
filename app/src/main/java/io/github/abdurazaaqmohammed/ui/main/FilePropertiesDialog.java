@@ -76,7 +76,8 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.PermissionsEditorHelper;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
@@ -95,6 +96,11 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class FilePropertiesDialog {
+    /** Folder-size cache through the domain port. */
+    private static DirSizeStore store() {
+        return ServiceLocator.get().dirSizeStore();
+    }
+
 
     private final MainActivity context;
     private final DialogUtil dialogUtil;
@@ -175,7 +181,7 @@ public class FilePropertiesDialog {
                     if (p < 0 || p >= values.length) continue;
                     Object o = values[p];
                     if (o instanceof File f) {
-                        Long cached = DirSizeCache.peek(f);
+                        Long cached = store().peek(f);
                         size += (cached != null) ? cached : f.length();
                     } else if (o instanceof ZipEntryInfo) {
                         size += ((ZipEntryInfo) o).getSize();
@@ -186,7 +192,7 @@ public class FilePropertiesDialog {
             if (isInZip) {
                 size = entry.getSize();
             } else if (file != null) {
-                Long cached = DirSizeCache.peek(file);
+                Long cached = store().peek(file);
                 size = (cached != null) ? cached : (file.isDirectory() ? -1 : file.length());
             }
         }
@@ -331,8 +337,8 @@ public class FilePropertiesDialog {
                         }
                         DirectoryStats result = total;
                         if (!multi && file != null && result.complete()) {
-                            DirSizeCache.record(file, result.bytes());
-                            DirSizeCache.scheduleSave();
+                            store().record(file, result.bytes());
+                            store().scheduleSave();
                         }
                         context.handler.post(() -> {
                             if (statsControl.isCancelled()) return;

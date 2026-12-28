@@ -858,7 +858,9 @@ public class DexEditorActivity extends BaseActivity {
             setTitle(R.string.dex_editor_plus);
         }
         showProcessingProgress(true);
-        fabDelete.setBackgroundTintList(ColorStateList.valueOf(0xFFF44336));
+        // Destructive action color from the applied theme, not a literal.
+        fabDelete.setBackgroundTintList(ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorError, 0xFFF44336)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             fabDelete.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
         } else fabDelete.setColorFilter(new LightingColorFilter(Color.BLACK, 0xFFFFFFFF));
@@ -2871,9 +2873,12 @@ public class DexEditorActivity extends BaseActivity {
         // Remove fabLayout from its parent (the root of multiple_fabs.xml) before adding to fabDelete's parent
         ((ViewGroup) fabLayout.getParent()).removeView(fabLayout);
         ((ViewGroup) fabDelete.getParent()).addView(fabLayout);
-        fabClear.setBackgroundTintList(ColorStateList.valueOf(0xFFBEBEC3));
-        fabInvertSelect.setBackgroundTintList(ColorStateList.valueOf(0xFFBEBEC3));
-        if (fabExport != null) fabExport.setBackgroundTintList(ColorStateList.valueOf(0xFFBEBEC3));
+        fabClear.setBackgroundTintList(ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFBEBEC3)));
+        fabInvertSelect.setBackgroundTintList(ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFBEBEC3)));
+        if (fabExport != null) fabExport.setBackgroundTintList(ColorStateList.valueOf(
+                themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFFBEBEC3)));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             fabClear.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
             fabInvertSelect.setImageTintList(ColorStateList.valueOf(0XFFFFFFFF));

@@ -90,4 +90,10 @@ public interface UiPrefsPort {
 
     /** Signing keys directory (app dir + "keys"). */
     File keysDir();
+
+    /** Saved startup pane mode for the given pane; "last" or a folder path. */
+    String startupMode(boolean pane1);
+
+    /** Whether archive sessions save back into the archive only on demand. */
+    boolean deferredArchiveSave();
 }

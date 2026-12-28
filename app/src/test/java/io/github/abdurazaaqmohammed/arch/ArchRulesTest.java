@@ -1581,8 +1581,8 @@ public class ArchRulesTest {
         List<String> hits = scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/ui"), UI_DATA_PREFS_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("ui/ files referencing data.prefs must stay <= 12 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 12);
+        assertTrue("ui/ files referencing data.prefs must stay at 0 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 0);
     }
 
     /**

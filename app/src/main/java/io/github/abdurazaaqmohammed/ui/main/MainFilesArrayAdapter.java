@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -7,7 +9,6 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
 import io.github.abdurazaaqmohammed.domain.files.FileTypes;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
@@ -112,6 +113,12 @@ import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
+    /** Pane folder pins through the domain port. */
+    private static FolderPinsPort folderPins() {
+        return ServiceLocator.get().folderPins();
+    }
+
+
 
     /** Upper bound for plugin-supplied result text shown to the user. */
     public static final int MAX_PLUGIN_MESSAGE_CHARS = 512;
@@ -545,11 +552,11 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     public MainFilesArrayAdapter(MainActivity context, Object[] values, Object parent, boolean pane1, boolean isInZip,
             String currentZipPath) {
-        pinnedFolders = FolderPins.load(context);
+        pinnedFolders = folderPins().load();
         final File[] prefetchChildren;
         if (!isInZip) {
             File[] sorted = Arrays.copyOf(values, values.length, File[].class);
-            FolderPins.sort(sorted, pinnedFolders);
+            folderPins().sort(sorted, pinnedFolders);
             this.values = getNewValues(sorted, (File) parent);
             prefetchChildren = sorted;
         } else {
@@ -965,7 +972,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         final String finalFileName = fileName;
         final Object finalItem = item;
         holder.pinView.setVisibility(position > 0 && file != null && isDirCached(file)
-                && pinnedFolders.contains(FolderPins.key(file)) ? View.VISIBLE : View.GONE);
+                && pinnedFolders.contains(folderPins().key(file)) ? View.VISIBLE : View.GONE);
 
 final View.OnClickListener originalClickListener;
         if (finalPosition == 0) {
@@ -1160,7 +1167,7 @@ final View.OnClickListener originalClickListener;
             } else if (file != null) foldersToPin.add(file);
         }
         boolean unpin = !foldersToPin.isEmpty();
-        for (File folder : foldersToPin) unpin &= pinnedFolders.contains(FolderPins.key(folder));
+        for (File folder : foldersToPin) unpin &= pinnedFolders.contains(folderPins().key(folder));
         final boolean removePin = unpin;
         if (!foldersToPin.isEmpty()) visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.PIN_FOLDER,
                 context.getString(removePin ? R.string.unpin_folder : R.string.pin_folder)));
@@ -2023,7 +2030,7 @@ final View.OnClickListener originalClickListener;
                             if (!isInZip && file != null) context.locateFileInPane(file, !pane1, false);
                             break;
                         case FileMenuOrder.PIN_FOLDER:
-                            FolderPins.set(context, s.foldersToPin, !s.removePin);
+                            folderPins().set(s.foldersToPin, !s.removePin);
                             clearSelection();
                             context.reloadPane(pane1, true);
                             Haptics.perform(context.getWindow().getDecorView(), Haptics.Event.ACTION);

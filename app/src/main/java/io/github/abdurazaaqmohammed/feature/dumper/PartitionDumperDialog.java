@@ -574,16 +574,17 @@ public final class PartitionDumperDialog {
             File directory = new File(paths[0]);
             MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
             Context dialogContext = builder.getContext();
-            EditText filename = new EditText(dialogContext);
-            filename.setSingleLine(true);
+            // Standard field factory; a bare EditText leaves the outlined
+            // style and the theme font behind.
+            TextInputLayout filenameBox = MpFields.outlinedText(dialogContext,
+                    activity.getString(R.string.partition_dump_filename_label), null, false);
+            final EditText filename = filenameBox.getEditText();
             filename.setText(items.get(0).outputFileName);
-            AppFont.applyTo(filename);
             builder.setTitle(R.string.partition_opt_copy)
                     .setMessage(activity.getString(R.string.partition_backup_confirm, items.size(), directory.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.partition_copy_btn, null);
-            if (items.size() == 1) builder.setView(UiFields.wrap(dialogContext,
-                    filename, activity.getString(R.string.partition_dump_filename_label), 20));
+            if (items.size() == 1) builder.setView(filenameBox);
             AlertDialog confirmation = showDialog(builder);
             confirmation.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String name = filename.getText().toString().trim();

@@ -3,8 +3,8 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -226,6 +226,17 @@ import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
+    /** Row metric and folder behavior prefs through the domain port. */
+    private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiPrefs();
+    }
+
+
+    /** Folder-size cache through the domain port. */
+    private static DirSizeStore store() {
+        return ServiceLocator.get().dirSizeStore();
+    }
+
 
     static {
         // One-time host wiring: ui.common stays free of feature/ui.main
@@ -1532,7 +1543,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
                 io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
         PrivilegeManager.Shizuku.init(this);
-        DirSizeCache.init(this);
+        store().preload();
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
         if (io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
@@ -1554,12 +1565,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
             LogcatService.start(this);
         }
-        if (UiPrefs.folderSizeMode(this) != UiPrefs.FOLDER_SIZE_NONE) {
-            DirSizeCache.preload();
+        if (uiPrefs().folderSizeMode() != io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort.FOLDER_SIZE_NONE) {
+            store().preload();
         }
         // Point REAndroid at private framework storage before any decode/build
         // can read the default location.
-        UiPrefs.frameworkDir(this);
+        uiPrefs().frameworkDir();
         // PrivilegeManager.shizuku().warmUp() does binder IPC: deferred to runWhenIdle below,
         // never on the cold-start critical path.
         //WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
@@ -2046,7 +2057,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 } catch (Exception ignored) {
                 }
                 refreshPluginToolbarButton();
-                boolean deferredEnabled = UiPrefs.deferredArchiveSave(this);
+                boolean deferredEnabled = uiPrefs().deferredArchiveSave();
                 if (deferredEnabled) {
                     ArchiveStagingStore.init(getCacheDir());
                     List<ArchiveStagingSession> restoredSessions = ArchiveStagingStore.restoreFromDisk(getCacheDir());
@@ -2193,7 +2204,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private File resolveStartupFolder(boolean pane1, File home) {
         try {
-            if ("last".equals(UiPrefs.startupMode(this, pane1))) {
+            if ("last".equals(uiPrefs().startupMode(pane1))) {
                 String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
                         .getString(pane1 ? "last_path_1" : "last_path_2", null);
                 if (!TextUtils.isEmpty(saved)) {
@@ -3307,7 +3318,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View container = pane1 ? saveArchiveContainerPane1 : saveArchiveContainerPane2;
         TextView badge = pane1 ? saveArchiveBadgePane1 : saveArchiveBadgePane2;
         if (container == null) return;
-        if (!UiPrefs.deferredArchiveSave(this) && !ArchiveStagingStore.hasAnyDirtySession()) {
+        if (!uiPrefs().deferredArchiveSave() && !ArchiveStagingStore.hasAnyDirtySession()) {
             container.setVisibility(View.GONE);
             return;
         }
@@ -3948,7 +3959,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void persistDirtyPaneState() {
         if (!initialPane1Loaded || !initialPane2Loaded) return;
-        if (!UiPrefs.deferredArchiveSave(this) && !ArchiveStagingStore.hasAnyDirtySession()) return;
+        if (!uiPrefs().deferredArchiveSave() && !ArchiveStagingStore.hasAnyDirtySession()) return;
         try {
             MainFilesArrayAdapter a1 = paneFilesAdapter(true);
             File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
@@ -5212,7 +5223,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             File currentFolder = paneFolder(pane1);
             if (currentFolder != null && FileIconLoader.isUserStorage(currentFolder.getAbsolutePath())) {
-                DirSizeCache.invalidatePrefix(currentFolder);
+                store().invalidatePrefix(currentFolder);
             }
             PrivilegeManager.Root.invalidateListCache(this);
             if (currentFolder != null) {
@@ -5283,8 +5294,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             FolderTransitionAnimator.play(pane);
             return;
         }
-        String mode = UiPrefs.folderAnim(this);
-        if (!refresh && !UiPrefs.FOLDER_ANIM_FADE.equals(mode)) {
+        String mode = uiPrefs().folderAnim();
+        if (!refresh && !io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort.FOLDER_ANIM_FADE.equals(mode)) {
             list.cancelRowFadeIn();
             FolderTransitionAnimator.play(pane);
             return;
@@ -5293,7 +5304,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         pane.setAlpha(1f);
         pane.setTranslationX(0f);
         pane.setTranslationY(0f);
-        if (UiPrefs.FOLDER_ANIM_OFF.equals(mode)) return;
+        if (io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort.FOLDER_ANIM_OFF.equals(mode)) return;
         if (refresh ? fadeRows : changed) list.startRowFadeIn();
     }
 
@@ -6495,7 +6506,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 for (File k : kids) {
                     if (k.getName().equals("root_staging")
                             || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
-                                    && (UiPrefs.deferredArchiveSave(this) || ArchiveStagingStore.hasAnyDirtySession()))) {
+                                    && (uiPrefs().deferredArchiveSave() || ArchiveStagingStore.hasAnyDirtySession()))) {
                         continue;
                     }
                     FileUtil.deleteDirectory(k);
