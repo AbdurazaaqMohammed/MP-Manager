@@ -10,6 +10,9 @@ import java.util.Locale;
  * No Android, UI, feature, data, or reflection references.
  */
 public final class SettingsOptionsRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final SettingsOptionsRules defaultInstance = new SettingsOptionsRules();
+
 
     private SettingsOptionsRules() {
         // utility class
@@ -33,7 +36,7 @@ public final class SettingsOptionsRules {
      * @param fallback value to return on failure
      * @return the element at {@code index}, or {@code fallback}
      */
-    public static String valueAtIndex(String[] values, int index, String fallback) {
+    public static  String valueAtIndex(String[] values, int index, String fallback) {
         if (values == null || values.length == 0 || index < 0 || index >= values.length) {
             return fallback;
         }
@@ -50,7 +53,7 @@ public final class SettingsOptionsRules {
      * @param fallbackIndex index to return on failure
      * @return the found index, or {@code fallbackIndex}
      */
-    public static int indexOfValue(String[] values, String value, int fallbackIndex) {
+    public static  int indexOfValue(String[] values, String value, int fallbackIndex) {
         if (values == null || values.length == 0) {
             return fallbackIndex;
         }
@@ -71,7 +74,7 @@ public final class SettingsOptionsRules {
      *
      * @return a copy of {@link #DEFAULT_PATTERNS}
      */
-    public static String[] datePatterns() {
+    public static  String[] datePatterns() {
         return DEFAULT_PATTERNS.clone();
     }
 
@@ -83,7 +86,7 @@ public final class SettingsOptionsRules {
      * @param pattern the pattern string to validate
      * @return {@code true} if the pattern is valid
      */
-    public static boolean isValidDatePattern(String pattern) {
+    public static  boolean isValidDatePattern(String pattern) {
         if (pattern == null || pattern.isEmpty()) {
             return false;
         }

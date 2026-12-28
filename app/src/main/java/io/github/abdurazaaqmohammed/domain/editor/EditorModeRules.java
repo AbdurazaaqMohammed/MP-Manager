@@ -7,6 +7,9 @@ import java.util.Locale;
  * and comment-prefix selection. No Android dependencies.
  */
 public final class EditorModeRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final EditorModeRules defaultInstance = new EditorModeRules();
+
 
     private EditorModeRules() {
         // no instances
@@ -24,7 +27,7 @@ public final class EditorModeRules {
      * @param name file name (may include path separators, parentheses, query strings)
      * @return scope identifier or {@code null}
      */
-    public static String detectScope(String name) {
+    public static  String detectScope(String name) {
         if (name == null) return null;
         String n = name.trim().toLowerCase(Locale.ROOT);
         int slash = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
@@ -116,7 +119,7 @@ public final class EditorModeRules {
      * @param fileName file name or {@code null}
      * @return {@code true} when the extension indicates a hash-comment language
      */
-    public static boolean usesHashComment(String fileName) {
+    public static  boolean usesHashComment(String fileName) {
         if (fileName == null) return false;
         String lower = fileName.toLowerCase(Locale.ROOT);
         if (lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".smali")

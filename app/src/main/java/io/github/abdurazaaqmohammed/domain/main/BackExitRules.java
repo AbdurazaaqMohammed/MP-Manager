@@ -34,6 +34,9 @@ package io.github.abdurazaaqmohammed.domain.main;
  * </pre>
  */
 public final class BackExitRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final BackExitRules defaultInstance = new BackExitRules();
+
 
     private BackExitRules() {
         // no instances
@@ -87,7 +90,7 @@ public final class BackExitRules {
      * @param isRemote            current adapter is a remote adapter
      * @return the back action
      */
-    public static BackAction decide(
+    public static  BackAction decide(
             boolean popsToCaller,
             boolean samePanePasteHandled,
             boolean endDrawerOpen,

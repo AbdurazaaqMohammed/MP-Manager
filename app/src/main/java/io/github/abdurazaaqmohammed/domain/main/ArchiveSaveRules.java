@@ -25,6 +25,9 @@ package io.github.abdurazaaqmohammed.domain.main;
  * </pre>
  */
 public final class ArchiveSaveRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final ArchiveSaveRules defaultInstance = new ArchiveSaveRules();
+
 
     private ArchiveSaveRules() {
         // no instances
@@ -41,7 +44,7 @@ public final class ArchiveSaveRules {
      * @param hasDirtySessions true when any staging session has pending changes
      * @return true when the caller should proceed immediately
      */
-    public static boolean shouldSkipPrompt(boolean deferredEnabled, boolean hasDirtySessions) {
+    public static  boolean shouldSkipPrompt(boolean deferredEnabled, boolean hasDirtySessions) {
         return !deferredEnabled && !hasDirtySessions;
     }
 
@@ -55,7 +58,7 @@ public final class ArchiveSaveRules {
      * @param hasDirtySessions true when any staging session has pending changes
      * @return true when the caller must keep or protect the staging state
      */
-    public static boolean needsAttention(boolean deferredEnabled, boolean hasDirtySessions) {
+    public static  boolean needsAttention(boolean deferredEnabled, boolean hasDirtySessions) {
         return deferredEnabled || hasDirtySessions;
     }
 }

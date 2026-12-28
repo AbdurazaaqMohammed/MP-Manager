@@ -27,6 +27,9 @@ package io.github.abdurazaaqmohammed.domain.main;
  * </pre>
  */
 public final class FolderAnimRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final FolderAnimRules defaultInstance = new FolderAnimRules();
+
 
     private FolderAnimRules() {
         // no instances
@@ -84,7 +87,7 @@ public final class FolderAnimRules {
      * @return the action the original code path executes (may be {@code ROW_FADE_IN} or {@code NONE}
      *         when the final gated condition is not met — see truth table)
      */
-    public static Action decide(boolean refresh, String mode) {
+    public static  Action decide(boolean refresh, String mode) {
         // L5298
         if (!refresh && !FOLDER_ANIM_FADE.equals(mode)) {
             // L5299-5301: cancelRowFadeIn() + FolderTransitionAnimator.play(pane)

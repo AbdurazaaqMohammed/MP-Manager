@@ -2345,13 +2345,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int rightLine = cursor.getRightLine();
         String commentPrefix = isSmali ? "#" : "//";
         String targetName = (fileName != null ? fileName : title);
-        if (targetName != null) {
-            String lower = targetName.toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".smali")
-                    || lower.endsWith(".properties") || lower.endsWith(".prop") || lower.endsWith(".conf")
-                    || lower.endsWith(".ini") || lower.endsWith(".yaml") || lower.endsWith(".yml")) {
-                commentPrefix = "#";
-            }
+        if (targetName != null
+                && io.github.abdurazaaqmohammed.domain.editor.EditorModeRules.defaultInstance
+                        .usesHashComment(targetName)) {
+            commentPrefix = "#";
         }
         content.beginBatchEdit();
         try {
@@ -3123,84 +3120,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private static String detectScope(String name) {
-        if (name == null) return null;
-        String n = name.trim().toLowerCase(Locale.ROOT);
-        int slash = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
-        if (slash >= 0) n = n.substring(slash + 1);
-        while (n.endsWith(")") && n.contains("(")) {
-            int open = n.lastIndexOf('(');
-            n = n.substring(0, open).trim();
-        }
-        int q = n.indexOf('?');
-        if (q >= 0) n = n.substring(0, q);
-        int dot = n.lastIndexOf('.');
-        if (dot < 0 || dot == n.length() - 1) return null;
-        switch (n.substring(dot + 1)) {
-            case "xml":
-            case "axml":
-            case "apk_manifest": return "text.xml";
-            case "java":
-            case "class":
-            case "kt":
-            case "kts":
-            case "groovy":
-            case "scala": return "source.java";
-            case "smali": return "source.smali";
-            case "c":
-            case "h": return "source.c";
-            case "cpp":
-            case "cc":
-            case "cxx":
-            case "hpp":
-            case "hxx":
-            case "hh": return "source.cpp";
-            case "py":
-            case "pyw": return "source.python";
-            case "lua": return "source.lua";
-            case "js":
-            case "mjs":
-            case "cjs":
-            case "jsx":
-            case "ts":
-            case "tsx": return "source.js";
-            case "html":
-            case "htm":
-            case "xhtml":
-            case "vue":
-            case "svelte": return "text.html.basic";
-            case "css":
-            case "scss":
-            case "sass":
-            case "less": return "source.css";
-            case "md":
-            case "markdown":
-            case "mdown":
-            case "mkd":
-            case "mkdn":
-            case "mdwn": return "text.html.markdown";
-            case "json":
-            case "har":
-            case "geojson": return "source.json";
-            case "rs": return "source.rust";
-            case "sh":
-            case "bash":
-            case "zsh": return "source.shell";
-            case "prop":
-            case "properties":
-            case "ini":
-            case "conf":
-            case "cfg":
-            case "env":
-            case "toml":
-            case "service":
-            case "fstab":
-            case "kl":
-            case "kcm":
-            case "idc":
-            case "te":
-            case "rc": return "source.prop";
-            default: return null;
-        }
+        return io.github.abdurazaaqmohammed.domain.editor.EditorModeRules.defaultInstance
+                .detectScope(name);
     }
 
     /** Applies a TextMate scope (null = plain text), loading the grammar lazily off-thread. */

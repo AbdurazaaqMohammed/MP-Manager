@@ -24,6 +24,9 @@ package io.github.abdurazaaqmohammed.domain.main;
  * </pre>
  */
 public final class StartupFolderRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final StartupFolderRules defaultInstance = new StartupFolderRules();
+
 
     private StartupFolderRules() {
         // no instances
@@ -53,7 +56,7 @@ public final class StartupFolderRules {
      * @return {@code savedLastPath} when the "last" branch wins, otherwise
      *         {@code homePath} (which may be {@code null})
      */
-    public static String resolveStartupPath(String startupMode, String savedLastPath,
+    public static  String resolveStartupPath(String startupMode, String savedLastPath,
             boolean savedLastPathUsable, String homePath) {
         // L2207: if ("last".equals(uiPrefs().startupMode(pane1)))
         if (MODE_LAST.equals(startupMode)) {

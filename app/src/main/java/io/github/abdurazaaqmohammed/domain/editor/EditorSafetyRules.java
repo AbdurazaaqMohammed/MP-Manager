@@ -12,6 +12,9 @@ package io.github.abdurazaaqmohammed.domain.editor;
  * </ul>
  */
 public final class EditorSafetyRules {
+    /** Shared instance for callers that route through an interface-like handle. */
+    public static final EditorSafetyRules defaultInstance = new EditorSafetyRules();
+
 
     private EditorSafetyRules() {
         // no instances
@@ -52,7 +55,7 @@ public final class EditorSafetyRules {
      * @param defaultWrap fallback when no heuristic applies
      * @return whether word-wrap should be enabled
      */
-    public static boolean resolveEffectiveWordWrap(Boolean sessionWordWrapOverride,
+    public static  boolean resolveEffectiveWordWrap(Boolean sessionWordWrapOverride,
                                                     boolean hasUltraLongLine,
                                                     int docLen,
                                                     boolean defaultWrap) {
@@ -84,7 +87,7 @@ public final class EditorSafetyRules {
      * @param hasUltraLongLine whether the document has a line exceeding the threshold
      * @return {@code true} when the scope should be applied despite large-file mode
      */
-    public static boolean shouldApplyScopeInLargeFile(String autoScope,
+    public static  boolean shouldApplyScopeInLargeFile(String autoScope,
                                                        int docLength,
                                                        boolean hasUltraLongLine) {
         boolean jsonOk = "source.json".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS;

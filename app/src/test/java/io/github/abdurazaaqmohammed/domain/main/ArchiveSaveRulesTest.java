@@ -12,25 +12,25 @@ public class ArchiveSaveRulesTest {
 
     @Test
     public void bothOff_skipPromptAndNoAttention() {
-        Assert.assertTrue(ArchiveSaveRules.shouldSkipPrompt(false, false));
-        Assert.assertFalse(ArchiveSaveRules.needsAttention(false, false));
+        Assert.assertTrue(ArchiveSaveRules.defaultInstance.shouldSkipPrompt(false, false));
+        Assert.assertFalse(ArchiveSaveRules.defaultInstance.needsAttention(false, false));
     }
 
     @Test
     public void deferredOnly_noSkipPromptAndAttention() {
-        Assert.assertFalse(ArchiveSaveRules.shouldSkipPrompt(true, false));
-        Assert.assertTrue(ArchiveSaveRules.needsAttention(true, false));
+        Assert.assertFalse(ArchiveSaveRules.defaultInstance.shouldSkipPrompt(true, false));
+        Assert.assertTrue(ArchiveSaveRules.defaultInstance.needsAttention(true, false));
     }
 
     @Test
     public void dirtyOnly_noSkipPromptAndAttention() {
-        Assert.assertFalse(ArchiveSaveRules.shouldSkipPrompt(false, true));
-        Assert.assertTrue(ArchiveSaveRules.needsAttention(false, true));
+        Assert.assertFalse(ArchiveSaveRules.defaultInstance.shouldSkipPrompt(false, true));
+        Assert.assertTrue(ArchiveSaveRules.defaultInstance.needsAttention(false, true));
     }
 
     @Test
     public void bothOn_noSkipPromptAndAttention() {
-        Assert.assertFalse(ArchiveSaveRules.shouldSkipPrompt(true, true));
-        Assert.assertTrue(ArchiveSaveRules.needsAttention(true, true));
+        Assert.assertFalse(ArchiveSaveRules.defaultInstance.shouldSkipPrompt(true, true));
+        Assert.assertTrue(ArchiveSaveRules.defaultInstance.needsAttention(true, true));
     }
 }

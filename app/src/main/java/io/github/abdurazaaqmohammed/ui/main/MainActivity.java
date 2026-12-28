@@ -2204,14 +2204,15 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private File resolveStartupFolder(boolean pane1, File home) {
         try {
-            if ("last".equals(uiPrefs().startupMode(pane1))) {
-                String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
-                        .getString(pane1 ? "last_path_1" : "last_path_2", null);
-                if (!TextUtils.isEmpty(saved)) {
-                    File f = new File(saved);
-                    if (f.isDirectory() || PrivilegeManager.Files.exists(this, saved)) return f;
-                }
-            }
+            String startupMode = uiPrefs().startupMode(pane1);
+            String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                    .getString(pane1 ? "last_path_1" : "last_path_2", null);
+            boolean savedUsable = !TextUtils.isEmpty(saved)
+                    && (new File(saved).isDirectory() || PrivilegeManager.Files.exists(this, saved));
+            String chosen = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.defaultInstance
+                    .resolveStartupPath(startupMode, saved, savedUsable,
+                            home != null ? home.getAbsolutePath() : null);
+            return chosen != null ? new File(chosen) : home;
         } catch (Exception ignored) {
         }
         return home;
@@ -3318,7 +3319,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View container = pane1 ? saveArchiveContainerPane1 : saveArchiveContainerPane2;
         TextView badge = pane1 ? saveArchiveBadgePane1 : saveArchiveBadgePane2;
         if (container == null) return;
-        if (!uiPrefs().deferredArchiveSave() && !ArchiveStagingStore.hasAnyDirtySession()) {
+        if (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) {
             container.setVisibility(View.GONE);
             return;
         }
@@ -3959,7 +3960,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void persistDirtyPaneState() {
         if (!initialPane1Loaded || !initialPane2Loaded) return;
-        if (!uiPrefs().deferredArchiveSave() && !ArchiveStagingStore.hasAnyDirtySession()) return;
+        if (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
         try {
             MainFilesArrayAdapter a1 = paneFilesAdapter(true);
             File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
@@ -5295,17 +5296,26 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         String mode = uiPrefs().folderAnim();
-        if (!refresh && !io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort.FOLDER_ANIM_FADE.equals(mode)) {
-            list.cancelRowFadeIn();
-            FolderTransitionAnimator.play(pane);
-            return;
+        switch (io.github.abdurazaaqmohammed.domain.main.FolderAnimRules.defaultInstance
+                .decide(refresh, mode)) {
+            case CANCEL_AND_PLAY:
+                list.cancelRowFadeIn();
+                FolderTransitionAnimator.play(pane);
+                return;
+            case EARLY_RETURN:
+                pane.animate().cancel();
+                pane.setAlpha(1f);
+                pane.setTranslationX(0f);
+                pane.setTranslationY(0f);
+                return;
+            default:
+                pane.animate().cancel();
+                pane.setAlpha(1f);
+                pane.setTranslationX(0f);
+                pane.setTranslationY(0f);
+                if (refresh ? fadeRows : changed) list.startRowFadeIn();
+                return;
         }
-        pane.animate().cancel();
-        pane.setAlpha(1f);
-        pane.setTranslationX(0f);
-        pane.setTranslationY(0f);
-        if (io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort.FOLDER_ANIM_OFF.equals(mode)) return;
-        if (refresh ? fadeRows : changed) list.startRowFadeIn();
     }
 
     public void reloadPane(boolean pane1) {
@@ -6506,7 +6516,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 for (File k : kids) {
                     if (k.getName().equals("root_staging")
                             || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
-                                    && (uiPrefs().deferredArchiveSave() || ArchiveStagingStore.hasAnyDirtySession()))) {
+                                    && (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
                         continue;
                     }
                     FileUtil.deleteDirectory(k);

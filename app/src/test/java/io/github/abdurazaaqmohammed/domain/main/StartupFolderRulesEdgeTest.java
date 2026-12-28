@@ -5,48 +5,47 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 /**
- * Edge-case tests for StartupFolderRules.
- */
+ * Edge-case tests for StartupFolderRules.defaultInstance.*/
 public class StartupFolderRulesEdgeTest {
 
     @Test
     public void resolveNullModeReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath(null, "/saved", true, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath(null, "/saved", true, "/home"));
     }
 
     @Test
     public void resolveModeNotLastReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath("recent", "/saved", true, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath("recent", "/saved", true, "/home"));
     }
 
     @Test
     public void resolveLastModeNullSavedPathReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath("last", null, true, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath("last", null, true, "/home"));
     }
 
     @Test
     public void resolveLastModeEmptySavedPathReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath("last", "", true, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath("last", "", true, "/home"));
     }
 
     @Test
     public void resolveLastModeNotUsableReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath("last", "/saved", false, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath("last", "/saved", false, "/home"));
     }
 
     @Test
     public void resolveLastModeUsableReturnsSavedPath() {
-        assertEquals("/saved", StartupFolderRules.resolveStartupPath("last", "/saved", true, "/home"));
+        assertEquals("/saved", StartupFolderRules.defaultInstance.resolveStartupPath("last", "/saved", true, "/home"));
     }
 
     @Test
     public void resolveLastModeUsableNullHomeReturnsSavedPath() {
-        assertEquals("/saved", StartupFolderRules.resolveStartupPath("last", "/saved", true, null));
+        assertEquals("/saved", StartupFolderRules.defaultInstance.resolveStartupPath("last", "/saved", true, null));
     }
 
     @Test
     public void resolveModeNotLastNullHomeReturnsNull() {
-        assertEquals(null, StartupFolderRules.resolveStartupPath("recent", "/saved", true, null));
+        assertEquals(null, StartupFolderRules.defaultInstance.resolveStartupPath("recent", "/saved", true, null));
     }
 
     @Test
@@ -60,13 +59,13 @@ public class StartupFolderRulesEdgeTest {
             saved.append('y');
         }
         assertEquals("/home",
-                StartupFolderRules.resolveStartupPath(mode.toString(), saved.toString(), true, "/home"));
+                StartupFolderRules.defaultInstance.resolveStartupPath(mode.toString(), saved.toString(), true, "/home"));
         assertEquals(saved.toString(),
-                StartupFolderRules.resolveStartupPath("last", saved.toString(), true, "/home"));
+                StartupFolderRules.defaultInstance.resolveStartupPath("last", saved.toString(), true, "/home"));
     }
 
     @Test
     public void resolveModeLastCaseSensitiveReturnsHome() {
-        assertEquals("/home", StartupFolderRules.resolveStartupPath("LAST", "/saved", true, "/home"));
+        assertEquals("/home", StartupFolderRules.defaultInstance.resolveStartupPath("LAST", "/saved", true, "/home"));
     }
 }
