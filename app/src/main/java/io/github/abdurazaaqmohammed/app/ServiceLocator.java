@@ -546,6 +546,10 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.prefs.HapticsPrefsPortImpl(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.settings.theme.ShortcutPrefsPort shortcutPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.ShortcutPrefsPortImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs() {
         return new io.github.abdurazaaqmohammed.data.settings.main.AppSettingsPrefsAdapter(appContext);
     }

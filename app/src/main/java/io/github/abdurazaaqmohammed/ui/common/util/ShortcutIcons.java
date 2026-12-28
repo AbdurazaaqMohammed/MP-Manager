@@ -15,10 +15,10 @@ import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
@@ -35,16 +35,14 @@ public final class ShortcutIcons {
 
     public static boolean showAppBadge(Context context) {
         try {
-            return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(PREF_APP_BADGE, true);
+            return ServiceLocator.get().shortcutPrefs().appBadgeEnabled();
         } catch (Exception e) {
             return true;
         }
     }
 
     public static void setShowAppBadge(Context context, boolean enabled) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(PREF_APP_BADGE, enabled).apply();
+        ServiceLocator.get().shortcutPrefs().setAppBadgeEnabled(enabled);
     }
 
     /** Resolves the shortcut icon background color from the caller's live theme. */
