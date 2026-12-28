@@ -300,7 +300,7 @@ public class DnsManager {
                 return;
             }
             Intent intent = new Intent(APPLY_ACTION);
-            intent.setClassName(activity.getPackageName(), "io.github.abdurazaaqmohammed.feature.system.WifiManagerActivity");
+            intent.setClassName(activity.getPackageName(), "io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity");
             intent.putExtra(EXTRA_PROFILE_ID, profile.id);
             ShortcutInfo info = new ShortcutInfo.Builder(activity, "dns_" + profile.id)
                     .setShortLabel(activity.getString(R.string.dns_applied, profile.name))
