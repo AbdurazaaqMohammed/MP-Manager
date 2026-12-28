@@ -423,7 +423,7 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.system.SetEditActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.system.SetEditActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="false">
         </activity>

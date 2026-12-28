@@ -289,8 +289,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/LogcatActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/system/LogcatActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/system/SetEditActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/system/SetEditActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/StorageManagerActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/system/StorageManagerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java -> androidx.appcompat.app.AlertDialog",

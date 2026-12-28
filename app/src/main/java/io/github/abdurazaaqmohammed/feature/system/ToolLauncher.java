@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
+import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
 import io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity;
 import io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
