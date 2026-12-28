@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import android.app.Activity;
 import android.content.Context;
@@ -55,6 +55,7 @@ import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRestoreResult;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinSizeStats;
+import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
@@ -564,7 +565,7 @@ public class RecycleBinActivity extends BaseActivity {
                 this::finishWithResult);
     }
 
-    static void showItemActionsDialog(
+    public static void showItemActionsDialog(
             Activity host,
             RecycleBin.Entry entry,
             SimpleDateFormat dateFormat,
@@ -663,7 +664,7 @@ public class RecycleBinActivity extends BaseActivity {
         });
     }
 
-    static void deleteEntriesAsync(Activity host, List<RecycleBin.Entry> targets, Runnable onDone) {
+    public static void deleteEntriesAsync(Activity host, List<RecycleBin.Entry> targets, Runnable onDone) {
         if (targets == null || targets.isEmpty()) return;
         ProgressManager pm = new ProgressManager(host, false);
         pm.setText(host.getString(R.string.deleting));

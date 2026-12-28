@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import android.app.Activity;
 import android.content.Context;
@@ -43,13 +43,14 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
+import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Floating Material 3 dialog alternative to RecycleBinActivity.
  */
-final class RecycleBinDialog {
+public final class RecycleBinDialog {
 
     private static final int SORT_DELETION_TIME = 0;
     private static final int SORT_MODIFIED_TIME = 1;
@@ -213,7 +214,7 @@ final class RecycleBinDialog {
         dialog.setOnDismissListener(d -> hideKeyboard());
     }
 
-    static void show(Activity activity, Consumer<String> onJump, Runnable onChanged) {
+    public static void show(Activity activity, Consumer<String> onJump, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         RecycleBinDialog instance = new RecycleBinDialog(activity, onJump, onChanged);
         instance.updateChrome();

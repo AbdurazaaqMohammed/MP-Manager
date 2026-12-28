@@ -495,7 +495,7 @@
             android:exported="false"
             android:excludeFromRecents="true" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.feature.files.RecycleBinActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.files.RecycleBinActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden" />
