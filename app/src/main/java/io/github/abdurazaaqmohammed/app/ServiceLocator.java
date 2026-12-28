@@ -542,6 +542,14 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.settings.main.AppSettingsPrefsAdapter(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.files.DirSizeStore dirSizeStore() {
+        return new io.github.abdurazaaqmohammed.data.files.DirSizeStoreAdapter();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer elevatedDirSizer() {
+        return new io.github.abdurazaaqmohammed.data.files.ElevatedDirSizerAdapter(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.compare.arsc.ArscComparePort compareArscDiff() {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().compareArscDiff();
     }

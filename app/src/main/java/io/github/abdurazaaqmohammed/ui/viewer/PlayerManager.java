@@ -815,7 +815,9 @@ public class PlayerManager implements PlayerSessionPort {
             ListPrefs lp = new ListPrefs(appContext);
             String dirPath = dir.getAbsolutePath();
             File[] arr = out.toArray(new File[0]);
-            FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
+            FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath),
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
             out = new ArrayList<>(Arrays.asList(arr));
         } catch (Exception ignored) {
             try {

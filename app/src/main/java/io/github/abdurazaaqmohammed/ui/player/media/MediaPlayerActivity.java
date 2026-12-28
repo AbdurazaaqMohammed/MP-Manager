@@ -1605,7 +1605,9 @@ public class MediaPlayerActivity extends BaseActivity implements
                         int sortBy = prefs.getInt("sort_by_" + dirPath, prefs.getInt("sort_by", 0));
                         boolean sortReverse = prefs.getBoolean("sort_reverse_" + dirPath,
                                 prefs.getBoolean("sort_reverse", false));
-                        FileSorting.sortFiles(arr, sortBy, sortReverse);
+                        FileSorting.sortFiles(arr, sortBy, sortReverse,
+                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
                         if (arr.length > 0) {
                             List<PlayerQueueItem> q = new ArrayList<>();
                             int start = 0;

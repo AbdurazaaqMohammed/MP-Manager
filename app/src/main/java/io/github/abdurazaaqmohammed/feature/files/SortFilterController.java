@@ -386,7 +386,9 @@ public class SortFilterController {
     }
 
     public void sortFiles(File[] files, String folderPath) {
-        FileSorting.sortFiles(files, prefs.sortBy(folderPath), prefs.sortReverse(folderPath));
+        FileSorting.sortFiles(files, prefs.sortBy(folderPath), prefs.sortReverse(folderPath),
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
     }
 
     public void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) {

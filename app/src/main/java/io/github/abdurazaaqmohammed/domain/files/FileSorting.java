@@ -1,9 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import android.content.Context;
-
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -17,8 +13,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
-
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 
 /**
  * Pure file-listing sort logic extracted from MainActivity.
@@ -94,7 +88,8 @@ public final class FileSorting {
         return (na - i) <= 0 ? -1 : 1;
     }
 
-    public static void sortFiles(File[] files, int sortBy, boolean reverse) {
+    public static void sortFiles(File[] files, int sortBy, boolean reverse,
+                                 DirSizeStore store, ElevatedDirSizer sizer) {
         if (files == null || files.length < 2) return;
         // Reading isDirectory()/length()/lastModified() inside the comparator cost
         // O(n log n) stat syscalls per folder load, which is what made listings
@@ -139,7 +134,7 @@ public final class FileSorting {
                 if (files[i] instanceof RemoteEntry) {
                     sizes[i] = dirs[i] ? 0 : files[i].length(); // No recursive network walks or fake local-path stats.
                 } else if (dirs[i]) {
-                    Long cached = DirSizeCache.peek(files[i]);
+                    Long cached = store.peek(files[i]);
                     if (cached != null) {
                         sizes[i] = cached;
                         continue;
@@ -147,7 +142,7 @@ public final class FileSorting {
                     Long memory = DIR_SIZE_CACHE.get(pathOf(files[i]));
                     if (memory != null) {
                         sizes[i] = memory;
-                        DirSizeCache.record(files[i], memory);
+                        store.record(files[i], memory);
                         continue;
                     }
                     dirsToSize.add(files[i]);
@@ -158,11 +153,11 @@ public final class FileSorting {
                     }
                 }
             }
-            computeSizesParallel(dirsToSize);
+            computeSizesParallel(dirsToSize, store, sizer);
             for (int i = 0; i < n; i++) {
-                if (dirs[i] && !(files[i] instanceof RemoteEntry)) sizes[i] = dirSize(files[i]);
+                if (dirs[i] && !(files[i] instanceof RemoteEntry)) sizes[i] = dirSize(files[i], store, sizer);
             }
-            if (!dirsToSize.isEmpty()) DirSizeCache.scheduleSave();
+            if (!dirsToSize.isEmpty()) store.scheduleSave();
         }
         Integer[] order = new Integer[n];
         for (int i = 0; i < n; i++) order[i] = i;
@@ -213,15 +208,14 @@ public final class FileSorting {
     }
 
     /** Walks every uncached sibling folder in parallel so a size sort stays responsive. */
-    private static void computeSizesParallel(List<File> dirs) {
+    private static void computeSizesParallel(List<File> dirs, DirSizeStore store, ElevatedDirSizer sizer) {
         if (dirs == null || dirs.isEmpty()) return;
-        Context ctx = DirSizeCache.getContext();
         // If folders are unreadable by regular app UID (e.g. /data/media/0 or system dirs),
         // try fast batch du via root/Shizuku first so the entire directory tree is measured in one shot.
-        if (ctx != null) {
+        if (sizer != null) {
             // Measure all sibling directories with one persistent mpio serve batch
             // across Root, Shizuku, and Local modes before any Java tree walk.
-            if (PrivilegeManager.Native.hasNativeBinary(ctx)) {
+            if (sizer.hasNativeBinary()) {
                 List<String> paths = new ArrayList<>();
                 for (File d : dirs) {
                     if (d == null) continue;
@@ -231,9 +225,9 @@ public final class FileSorting {
                     }
                 }
                 if (!paths.isEmpty()) {
-                    Map<String, Long> nativeSizes = PrivilegeManager.Native.sizes(ctx, paths, 30_000);
+                    Map<String, Long> nativeSizes = sizer.sizes(paths, 30_000);
                     if (nativeSizes != null && !nativeSizes.isEmpty()) {
-                        DirSizeCache.recordBatch(nativeSizes);
+                        store.recordBatch(nativeSizes);
                         DIR_SIZE_CACHE.putAll(nativeSizes);
                     }
                 }
@@ -243,9 +237,9 @@ public final class FileSorting {
                     File parent = d.getParentFile();
                     if (parent != null) {
                         try {
-                            Map<String, Long> tree = PrivilegeManager.Files.dirSizeTree(ctx, parent.getAbsolutePath());
+                            Map<String, Long> tree = sizer.dirSizeTree(parent.getAbsolutePath());
                             if (tree != null && !tree.isEmpty()) {
-                                DirSizeCache.recordBatch(tree);
+                                store.recordBatch(tree);
                                 for (Map.Entry<String, Long> entry : tree.entrySet()) {
                                     if (entry.getKey() != null && entry.getValue() != null) {
                                         DIR_SIZE_CACHE.put(entry.getKey(), entry.getValue());
@@ -266,7 +260,7 @@ public final class FileSorting {
             String p = pathOf(d);
             if (isVirtualOrSpecialFs(p)) continue;
             if (DIR_SIZE_CACHE.containsKey(p)) continue;
-            futures.add(SIZE_POOL.submit(() -> recursiveSize(d)));
+            futures.add(SIZE_POOL.submit(() -> recursiveSize(d, store, sizer)));
         }
         for (Future<?> f : futures) {
             try {
@@ -278,14 +272,14 @@ public final class FileSorting {
 
     /** Recursively sums a folder's contents; every visited folder is cached so
      * one walk of a deep tree also covers all of its sub-folders. */
-    private static long recursiveSize(File dir) {
+    private static long recursiveSize(File dir, DirSizeStore store, ElevatedDirSizer sizer) {
         if (dir == null) return 0;
         String key = pathOf(dir);
         if (key == null) return 0;
         if (isVirtualOrSpecialFs(key)) return 0;
         Long cached = DIR_SIZE_CACHE.get(key);
         if (cached != null) return cached;
-        Long persisted = DirSizeCache.peek(dir);
+        Long persisted = store.peek(dir);
         if (persisted != null) {
             DIR_SIZE_CACHE.put(key, persisted);
             return persisted;
@@ -293,13 +287,12 @@ public final class FileSorting {
 
         // Check if unreadable by standard Java IO and query elevated AccessManager
         if (!dir.canRead()) {
-            Context ctx = DirSizeCache.getContext();
-            if (ctx != null) {
+            if (sizer != null) {
                 try {
-                    long du = PrivilegeManager.Files.dirSize(ctx, key);
+                    long du = sizer.dirSize(key);
                     if (du >= 0) {
                         DIR_SIZE_CACHE.put(key, du);
-                        DirSizeCache.record(dir, du);
+                        store.record(dir, du);
                         return du;
                     }
                 } catch (Exception ignored) {
@@ -315,7 +308,7 @@ public final class FileSorting {
                 if (c == null) continue;
                 try {
                     if (FileUtils.isSymlink(c)) continue;
-                    long size = c.isDirectory() ? recursiveSize(c) : c.length();
+                    long size = c.isDirectory() ? recursiveSize(c, store, sizer) : c.length();
                     if (size < 0) return -1;
                     total += size;
                 } catch (Exception ignored) {
@@ -323,7 +316,7 @@ public final class FileSorting {
             }
         }
         DIR_SIZE_CACHE.put(key, total);
-        DirSizeCache.record(dir, total);
+        store.record(dir, total);
         return total;
     }
 
@@ -335,13 +328,13 @@ public final class FileSorting {
         }
     }
 
-    private static long dirSize(File dir) {
+    private static long dirSize(File dir, DirSizeStore store, ElevatedDirSizer sizer) {
         if (dir == null) return 0;
         String key = pathOf(dir);
         if (key == null) return 0;
         Long cached = DIR_SIZE_CACHE.get(key);
         if (cached != null) return cached;
-        return recursiveSize(dir);
+        return recursiveSize(dir, store, sizer);
     }
 
     public static void sortZipEntries(List<ZipEntryInfo> entries, String folderPath, int sortBy, boolean reverse) {

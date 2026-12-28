@@ -538,7 +538,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             }
                             String dirPath = dir.getAbsolutePath();
                             File[] arr = media.toArray(new File[0]);
-                            FileSorting.sortFiles(arr, io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath), io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath));
+                            FileSorting.sortFiles(arr, io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath), io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
+                                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
                             if (arr.length > 0) {
                                 List<io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem> q = new ArrayList<>();
                                 int start = 0;
