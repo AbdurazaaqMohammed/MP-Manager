@@ -16,10 +16,14 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -522,18 +526,36 @@ public final class FileSearch {
 
     public static List<File> searchByName(File dir, SearchCriteria criteria,
             Function<File, File[]> lister, ContentOpener contentOpener, SearchCallback callback) {
-        return searchByName(dir, criteria, lister, contentOpener, callback, null);
+        return searchByName(dir == null ? null : Collections.singletonList(dir), criteria,
+                Collections.emptyList(), lister, contentOpener, callback);
     }
 
     /**
-     * Searches {@code dir} and skips every path in {@code excludedPaths},
-     * including their descendants. Null or empty means no exclusions.
+     * Backward-compatible path-set overload: skips every excluded path and its
+     * descendants, delegating to the multi-root search implementation.
      */
     public static List<File> searchByName(File dir, SearchCriteria criteria,
             Function<File, File[]> lister, ContentOpener contentOpener, SearchCallback callback,
-            java.util.Set<String> excludedPaths) {
+            Set<String> excludedPaths) {
+        List<File> excluded = new ArrayList<>();
+        if (excludedPaths != null) {
+            for (String path : excludedPaths) {
+                if (path != null && !path.isEmpty()) excluded.add(new File(path));
+            }
+        }
+        return searchByName(dir == null ? null : Collections.singletonList(dir), criteria,
+                excluded, lister, contentOpener, callback);
+    }
+
+    /**
+     * Searches each root directory or file and skips every excluded path.
+     * A selected folder is a root for its contents; a selected file is a candidate.
+     */
+    public static List<File> searchByName(List<File> roots, SearchCriteria criteria,
+            Collection<File> excluded, Function<File, File[]> lister,
+            ContentOpener contentOpener, SearchCallback callback) {
         List<File> results = new ArrayList<>();
-        if (dir == null || criteria == null || isExcluded(dir, excludedPaths)) return results;
+        if (roots == null || roots.isEmpty() || criteria == null) return results;
         Pattern namePattern;
         Pattern contentPattern = null;
         try {
@@ -552,9 +574,33 @@ public final class FileSearch {
         String normText = criteria.matchCase
                 ? criteria.textInside
                 : criteria.textInside.toLowerCase(Locale.ROOT);
+        Set<String> excludedKeys = new HashSet<>();
+        if (excluded != null) {
+            for (File f : excluded) {
+                if (f != null) excludedKeys.add(pathKey(f));
+            }
+        }
         boolean[] limitHit = {false};
-        searchRecursive(dir, results, criteria, normQuery, namePattern, normText, contentPattern,
-                multilineContent, lister, contentOpener, callback, limitHit, excludedPaths);
+        for (File root : roots) {
+            if (root == null) continue;
+            if (callback != null && callback.isCancelled()) break;
+            if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                limitHit[0] = true;
+                break;
+            }
+            if (!excludedKeys.isEmpty() && excludedKeys.contains(pathKey(root))) continue;
+            if (root.isFile()) {
+                processFileEntry(root, false, results, criteria, normQuery, namePattern, normText,
+                        contentPattern, multilineContent, contentOpener, callback, limitHit);
+            } else {
+                // A protected directory can report neither file nor directory.
+                // Listing through the injected lister keeps the old search path.
+                searchRecursive(root, results, criteria, normQuery, namePattern, normText,
+                        contentPattern, multilineContent, excludedKeys, lister, contentOpener,
+                        callback, limitHit);
+            }
+            if (limitHit[0]) break;
+        }
         if (limitHit[0] && callback != null) {
             callback.onLimitReached();
         }
@@ -563,10 +609,9 @@ public final class FileSearch {
 
     private static void searchRecursive(File dir, List<File> results, SearchCriteria criteria,
             String normQuery, Pattern namePattern, String normText, Pattern contentPattern,
-            boolean multilineContent, Function<File, File[]> lister, ContentOpener contentOpener,
-            SearchCallback callback, boolean[] limitHit, java.util.Set<String> excludedPaths) {
+            boolean multilineContent, Set<String> excludedKeys, Function<File, File[]> lister,
+            ContentOpener contentOpener, SearchCallback callback, boolean[] limitHit) {
         if (callback != null && callback.isCancelled()) return;
-        if (isExcluded(dir, excludedPaths)) return;
         if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
             limitHit[0] = true;
             return;
@@ -580,61 +625,70 @@ public final class FileSearch {
             }
         }
         if (files == null) return;
-        boolean needFileOnly = criteria.hasSizeFilter() || criteria.hasContentFilter();
         for (File f : files) {
             if (callback != null && callback.isCancelled()) return;
-            if (isExcluded(f, excludedPaths)) continue;
             if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
                 limitHit[0] = true;
                 return;
             }
-            if (callback != null) callback.onFileChecking(f);
-
+            if (!excludedKeys.isEmpty() && excludedKeys.contains(pathKey(f))) continue;
             boolean isDir = f.isDirectory();
-            boolean isFile = !isDir && f.isFile();
-            boolean matchCandidate = !needFileOnly || isFile;
-            if (matchCandidate) {
-                matchCandidate = matchesFileName(f.getName(), normQuery,
-                        criteria.matchMode, criteria.matchCase, namePattern);
-            }
-            if (matchCandidate && criteria.hasSizeFilter()) {
-                matchCandidate = isFile && criteria.matchesSize(f.length());
-            }
-            if (matchCandidate && criteria.hasTimeFilter()) {
-                matchCandidate = criteria.matchesTime(f.lastModified());
-            }
-            if (matchCandidate && criteria.hasContentFilter()) {
-                matchCandidate = isFile && fileMatchesContent(f, normText, criteria.matchCase,
-                        contentPattern, multilineContent, contentOpener, callback);
-            }
-
-            if (matchCandidate) {
-                results.add(f);
-                if (callback != null) callback.onFileFound(f, results.size());
-                if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
-                    limitHit[0] = true;
-                    return;
-                }
-            }
-
+            processFileEntry(f, isDir, results, criteria, normQuery, namePattern, normText,
+                    contentPattern, multilineContent, contentOpener, callback, limitHit);
+            if (limitHit[0]) return;
             if (criteria.subfolders && isDir) {
-                searchRecursive(f, results, criteria, normQuery, namePattern, normText, contentPattern,
-                        multilineContent, lister, contentOpener, callback, limitHit, excludedPaths);
+                searchRecursive(f, results, criteria, normQuery, namePattern, normText,
+                        contentPattern, multilineContent, excludedKeys, lister, contentOpener,
+                        callback, limitHit);
             }
         }
     }
 
-    /** True when {@code file} is one of the excluded paths or below one. */
-    static boolean isExcluded(File file, java.util.Set<String> excludedPaths) {
-        if (file == null || excludedPaths == null || excludedPaths.isEmpty()) return false;
-        String path = file.getAbsolutePath();
-        for (String excluded : excludedPaths) {
-            if (excluded == null || excluded.isEmpty()) continue;
-            String clean = excluded.length() > 1 && excluded.endsWith(File.separator)
-                    ? excluded.substring(0, excluded.length() - 1) : excluded;
-            if (path.equals(clean) || path.startsWith(clean + File.separator)) return true;
+    private static void processFileEntry(File f, boolean isDir, List<File> results,
+            SearchCriteria criteria, String normQuery, Pattern namePattern, String normText,
+            Pattern contentPattern, boolean multilineContent, ContentOpener contentOpener,
+            SearchCallback callback, boolean[] limitHit) {
+        if (callback != null) callback.onFileChecking(f);
+        boolean needFileOnly = criteria.hasSizeFilter() || criteria.hasContentFilter();
+        boolean isFile = !isDir && f.isFile();
+        boolean matchCandidate = !needFileOnly || isFile;
+        if (matchCandidate) {
+            matchCandidate = matchesFileName(f.getName(), normQuery,
+                    criteria.matchMode, criteria.matchCase, namePattern);
         }
-        return false;
+        if (matchCandidate && criteria.hasSizeFilter()) {
+            matchCandidate = isFile && criteria.matchesSize(f.length());
+        }
+        if (matchCandidate && criteria.hasTimeFilter()) {
+            matchCandidate = criteria.matchesTime(f.lastModified());
+        }
+        if (matchCandidate && criteria.hasContentFilter()) {
+            matchCandidate = isFile && fileMatchesContent(f, normText, criteria.matchCase,
+                    contentPattern, multilineContent, contentOpener, callback);
+        }
+
+        if (matchCandidate) {
+            results.add(f);
+            if (callback != null) callback.onFileFound(f, results.size());
+            if (criteria.maxHits > 0 && results.size() >= criteria.maxHits) {
+                limitHit[0] = true;
+            }
+        }
+    }
+
+    private static String pathKey(File file) {
+        if (file == null) return "";
+        String path;
+        try {
+            path = file.getCanonicalPath();
+        } catch (IOException | SecurityException e) {
+            path = file.getAbsolutePath();
+        }
+        path = path.replace('\\', '/');
+        while (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return path;
     }
 
     private static boolean fileMatchesContent(File f, String normText, boolean matchCase,
@@ -1146,8 +1200,74 @@ public final class FileSearch {
 
     public static List<ZipEntryInfo> searchZipEntries(File zipFile, String currentSubPath,
             SearchCriteria criteria, SearchCallback callback) {
+        return searchZipEntries(zipFile, currentSubPath, criteria,
+                Collections.emptyList(), callback);
+    }
+
+    /**
+     * Current-path archive search: searches below {@code currentSubPath} while
+     * skipping every excluded entry and everything inside excluded folders.
+     */
+    public static List<ZipEntryInfo> searchZipEntries(File zipFile, String currentSubPath,
+            SearchCriteria criteria, Collection<ZipEntryInfo> excludedEntries,
+            SearchCallback callback) {
+        Set<String> excludedFiles = new HashSet<>();
+        Set<String> excludedDirs = new HashSet<>();
+        if (excludedEntries != null) {
+            for (ZipEntryInfo entry : excludedEntries) {
+                if (entry == null || entry.getFullPath() == null || entry.getFullPath().isEmpty()) {
+                    continue;
+                }
+                String path = normalizeZipPath(entry.getFullPath());
+                if (entry.isDirectory()) {
+                    String dir = stripTrailingSlashes(path);
+                    if (!dir.isEmpty()) excludedDirs.add(dir);
+                } else if (!path.isEmpty()) {
+                    excludedFiles.add(path);
+                }
+            }
+        }
+        String prefix = normalizeZipCurrentPath(currentSubPath);
+        return searchZipEntriesInternal(zipFile, criteria, callback, prefix, false,
+                Collections.emptySet(), Collections.emptySet(), excludedFiles, excludedDirs);
+    }
+
+    /**
+     * Selected-items archive search: searches inside selected folders and
+     * checks selected files themselves; every other archive entry is ignored.
+     */
+    public static List<ZipEntryInfo> searchZipEntriesInSelection(File zipFile,
+            Collection<ZipEntryInfo> selectedEntries, SearchCriteria criteria,
+            SearchCallback callback) {
+        Set<String> fileRoots = new HashSet<>();
+        Set<String> dirRoots = new HashSet<>();
+        if (selectedEntries != null) {
+            for (ZipEntryInfo entry : selectedEntries) {
+                if (entry == null || entry.getFullPath() == null || entry.getFullPath().isEmpty()) {
+                    continue;
+                }
+                String path = normalizeZipPath(entry.getFullPath());
+                if (entry.isDirectory()) {
+                    String dir = ensureTrailingSlash(path);
+                    if (!dir.isEmpty()) dirRoots.add(dir);
+                } else if (!path.isEmpty()) {
+                    fileRoots.add(path);
+                }
+            }
+        }
+        return searchZipEntriesInternal(zipFile, criteria, callback, "", true,
+                fileRoots, dirRoots, Collections.emptySet(), Collections.emptySet());
+    }
+
+    private static List<ZipEntryInfo> searchZipEntriesInternal(File zipFile,
+            SearchCriteria criteria, SearchCallback callback, String currentPrefix,
+            boolean selectionMode, Set<String> selectedFileRoots, Set<String> selectedDirRoots,
+            Set<String> excludedFiles, Set<String> excludedDirs) {
         List<ZipEntryInfo> results = new ArrayList<>();
         if (zipFile == null || criteria == null) return results;
+        if (selectionMode && selectedFileRoots.isEmpty() && selectedDirRoots.isEmpty()) {
+            return results;
+        }
         Pattern namePattern = null;
         Pattern contentPattern = null;
         try {
@@ -1160,9 +1280,6 @@ public final class FileSearch {
             return results;
         }
         boolean multilineContent = contentPattern != null && isMultilineContentRegex(criteria.textInside);
-        String prefix = currentSubPath == null ? "" : currentSubPath.replace('\\', '/');
-        if (prefix.startsWith("/")) prefix = prefix.substring(1);
-        if (!prefix.isEmpty() && !prefix.endsWith("/")) prefix += "/";
 
         String normQuery = criteria.matchCase
                 ? criteria.nameQuery
@@ -1196,14 +1313,33 @@ public final class FileSearch {
                     limitHit = true;
                     break;
                 }
-                String rawName = fh.getFileName().replace('\\', '/');
-                if (!prefix.isEmpty() && !rawName.startsWith(prefix)) continue;
+                String rawName = normalizeZipPath(fh.getFileName());
+                if (isExcludedZipPath(rawName, excludedFiles, excludedDirs)) continue;
 
-                String relPath = rawName.substring(prefix.length());
-                String trimmedRel = relPath.endsWith("/")
-                        ? relPath.substring(0, relPath.length() - 1) : relPath;
-                if (trimmedRel.isEmpty() || (!criteria.subfolders && trimmedRel.contains("/"))) {
+                boolean exactSelectedFile = false;
+                String relPath;
+                if (selectionMode) {
+                    if (selectedFileRoots.contains(rawName)) {
+                        exactSelectedFile = true;
+                        relPath = rawName;
+                    } else {
+                        String root = longestSelectedZipDirRoot(rawName, selectedDirRoots);
+                        if (root == null) continue;
+                        relPath = rawName.substring(root.length());
+                    }
+                } else if (currentPrefix.isEmpty()) {
+                    relPath = rawName;
+                } else if (rawName.startsWith(currentPrefix)
+                        && rawName.length() > currentPrefix.length()) {
+                    relPath = rawName.substring(currentPrefix.length());
+                } else {
                     continue;
+                }
+                if (!exactSelectedFile) {
+                    String trimmedRel = stripTrailingSlashes(relPath);
+                    if (trimmedRel.isEmpty() || (!criteria.subfolders && trimmedRel.contains("/"))) {
+                        continue;
+                    }
                 }
 
                 boolean isDir = fh.isDirectory() || rawName.endsWith("/");
@@ -1257,6 +1393,58 @@ public final class FileSearch {
             callback.onLimitReached();
         }
         return results;
+    }
+
+    private static String normalizeZipPath(String path) {
+        return path == null ? "" : path.replace('\\', '/');
+    }
+
+    private static String normalizeZipCurrentPath(String currentSubPath) {
+        String prefix = normalizeZipPath(currentSubPath);
+        if (prefix.startsWith("/")) prefix = prefix.substring(1);
+        if (!prefix.isEmpty() && !prefix.endsWith("/")) prefix += "/";
+        return prefix;
+    }
+
+    private static String ensureTrailingSlash(String path) {
+        if (path == null || path.isEmpty()) return "";
+        return path.endsWith("/") ? path : path + "/";
+    }
+
+    private static String stripTrailingSlashes(String path) {
+        if (path == null) return "";
+        int end = path.length();
+        while (end > 0 && path.charAt(end - 1) == '/') end--;
+        return path.substring(0, end);
+    }
+
+    private static boolean isExcludedZipPath(String rawName, Set<String> excludedFiles,
+            Set<String> excludedDirs) {
+        if (!excludedFiles.isEmpty() && excludedFiles.contains(rawName)) return true;
+        if (excludedDirs.isEmpty()) return false;
+        String trimmed = stripTrailingSlashes(rawName);
+        if (excludedDirs.contains(trimmed)) return true;
+        int slash = trimmed.indexOf('/');
+        while (slash >= 0) {
+            if (excludedDirs.contains(trimmed.substring(0, slash))) return true;
+            slash = trimmed.indexOf('/', slash + 1);
+        }
+        return false;
+    }
+
+    private static String longestSelectedZipDirRoot(String rawName, Set<String> dirRoots) {
+        if (dirRoots.isEmpty()) return null;
+        String best = null;
+        int slash = rawName.indexOf('/');
+        while (slash >= 0) {
+            String prefix = rawName.substring(0, slash + 1);
+            if (prefix.length() < rawName.length() && dirRoots.contains(prefix)
+                    && (best == null || prefix.length() > best.length())) {
+                best = prefix;
+            }
+            slash = rawName.indexOf('/', slash + 1);
+        }
+        return best;
     }
 
     private static boolean zipEntryMatchesContent(File zipFile, ZipCompat.ArchiveReader textReader,

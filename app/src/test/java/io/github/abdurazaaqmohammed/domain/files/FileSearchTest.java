@@ -20,8 +20,10 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -730,6 +732,209 @@ public class FileSearchTest {
                 -1L, -1L, false, -1L, -1L, true, 100));
         assertEquals(1, multiHits.size());
         assertEquals("bom.txt", multiHits.get(0).getName());
+    }
+
+    @Test
+    public void searchByNameSelectedRootsOnlySearchesSelectedFoldersAndFiles() throws Exception {
+        File root = folder.newFolder("scope_selected");
+        File dcim = new File(root, "DCIM");
+        File dcimSub = new File(dcim, "sub");
+        File android = new File(root, "Android");
+        File other = new File(root, "Other");
+        assertTrue(dcim.mkdir() && dcimSub.mkdir() && android.mkdir() && other.mkdir());
+        File photo = new File(dcim, "photo.jpg");
+        File nested = new File(dcimSub, "nested.jpg");
+        File appData = new File(android, "data.jpg");
+        File otherFile = new File(other, "other.jpg");
+        File loose = new File(root, "loose.jpg");
+        writeFile(photo, "x");
+        writeFile(nested, "x");
+        writeFile(appData, "x");
+        writeFile(otherFile, "x");
+        writeFile(loose, "x");
+
+        FileSearch.SearchCriteria criteria = new FileSearch.SearchCriteria(
+                ".jpg", FileSearch.NameMatchMode.SUFFIX, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> hits = FileSearch.searchByName(
+                Arrays.asList(dcim, android, loose), criteria, Collections.emptyList(),
+                null, null, null);
+        Set<String> hitPaths = new HashSet<>();
+        for (File hit : hits) hitPaths.add(hit.getAbsolutePath());
+        Set<String> expected = new HashSet<>(Arrays.asList(
+                photo.getAbsolutePath(), nested.getAbsolutePath(),
+                appData.getAbsolutePath(), loose.getAbsolutePath()));
+        assertEquals("selected folders and files must be the only roots", expected, hitPaths);
+
+        // A selected folder is the scope boundary, not itself a result.
+        FileSearch.SearchCriteria folderName = new FileSearch.SearchCriteria(
+                "DCIM", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> folderHits = FileSearch.searchByName(
+                Collections.singletonList(dcim), folderName, Collections.emptyList(),
+                null, null, null);
+        assertTrue("selected folder itself must not be matched", folderHits.isEmpty());
+
+        // Without subfolders, the selected folder searches only direct children.
+        FileSearch.SearchCriteria directOnly = new FileSearch.SearchCriteria(
+                ".jpg", FileSearch.NameMatchMode.SUFFIX, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> directHits = FileSearch.searchByName(
+                Collections.singletonList(dcim), directOnly, Collections.emptyList(),
+                null, null, null);
+        Set<String> directPaths = new HashSet<>();
+        for (File hit : directHits) directPaths.add(hit.getAbsolutePath());
+        assertEquals(new HashSet<>(Collections.singletonList(photo.getAbsolutePath())), directPaths);
+    }
+
+    @Test
+    public void searchByNameTreatsUnstatableRootAsDirectoryThroughLister() throws Exception {
+        File dir = folder.newFolder("lister_root");
+        File hit = new File(dir, "found.txt");
+        writeFile(hit, "x");
+        File virtualRoot = new File(dir, "protected") {
+            @Override public boolean isDirectory() { return false; }
+            @Override public boolean isFile() { return false; }
+            @Override public File[] listFiles() { return null; }
+        };
+        FileSearch.SearchCriteria criteria = new FileSearch.SearchCriteria(
+                "found", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> hits = FileSearch.searchByName(
+                Collections.singletonList(virtualRoot), criteria, Collections.emptyList(),
+                d -> d == virtualRoot ? new File[]{hit} : null, null, null);
+        assertEquals(Collections.singletonList(hit), hits);
+    }
+
+    @Test
+    public void searchByNameCurrentPathCompletelySkipsSelectedFoldersAndFiles() throws Exception {
+        File root = folder.newFolder("scope_current");
+        File dcim = new File(root, "DCIM");
+        File dcimSub = new File(dcim, "sub");
+        File android = new File(root, "Android");
+        assertTrue(dcim.mkdir() && dcimSub.mkdir() && android.mkdir());
+        File photo = new File(dcim, "photo.jpg");
+        File nested = new File(dcimSub, "nested.jpg");
+        File appData = new File(android, "data.jpg");
+        File loose = new File(root, "loose.jpg");
+        File keep = new File(root, "keep.jpg");
+        writeFile(photo, "x");
+        writeFile(nested, "x");
+        writeFile(appData, "x");
+        writeFile(loose, "x");
+        writeFile(keep, "x");
+
+        FileSearch.SearchCriteria criteria = new FileSearch.SearchCriteria(
+                ".jpg", FileSearch.NameMatchMode.SUFFIX, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<File> visited = new ArrayList<>();
+        List<File> entered = new ArrayList<>();
+        FileSearch.SearchCallback callback = new FileSearch.SearchCallback() {
+            @Override public void onFolderEntered(File folder) { entered.add(folder); }
+            @Override public void onFileChecking(File file) { visited.add(file); }
+            @Override public void onFileFound(File file, int totalFound) {}
+            @Override public boolean isCancelled() { return false; }
+        };
+        List<File> hits = FileSearch.searchByName(Collections.singletonList(root), criteria,
+                Arrays.asList(dcim, loose), null, null, callback);
+        Set<String> hitPaths = new HashSet<>();
+        for (File hit : hits) hitPaths.add(hit.getAbsolutePath());
+        Set<String> expected = new HashSet<>(Arrays.asList(
+                appData.getAbsolutePath(), keep.getAbsolutePath()));
+        assertEquals("current-path search must skip selected folders and files", expected, hitPaths);
+        for (File file : visited) {
+            String path = file.getAbsolutePath();
+            assertFalse("selected file was checked: " + path, path.equals(loose.getAbsolutePath()));
+            assertFalse("selected folder contents were checked: " + path,
+                    path.startsWith(dcim.getAbsolutePath() + File.separator));
+        }
+        for (File dir : entered) {
+            assertFalse("selected folder was descended into: " + dir.getAbsolutePath(),
+                    dir.getAbsolutePath().equals(dcim.getAbsolutePath()));
+        }
+    }
+
+    @Test
+    public void searchZipEntriesCurrentPathSkipsSelectedArchiveEntries() throws Exception {
+        assumeGbk();
+        File zip = folder.newFile("zip-scope-current.zip");
+        writeZip(zip, Arrays.asList(
+                dir("DCIM/", gbk()),
+                dir("DCIM/sub/", gbk()),
+                file("DCIM/photo.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                file("DCIM/sub/deep.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                dir("Android/", gbk()),
+                file("Android/app.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                file("loose.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                file("skip.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8))));
+
+        FileSearch.SearchCriteria criteria = new FileSearch.SearchCriteria(
+                "jpg", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        ZipEntryInfo selectedDir = new ZipEntryInfo("DCIM", "DCIM/", true, 0L, 0L, zip);
+        ZipEntryInfo selectedFile = new ZipEntryInfo("skip.jpg", "skip.jpg", false, 1L, 0L, zip);
+        List<String> visited = new ArrayList<>();
+        List<ZipEntryInfo> hits = FileSearch.searchZipEntries(zip, "", criteria,
+                Arrays.asList(selectedDir, selectedFile), new FileSearch.SearchCallback() {
+                    @Override public void onFolderEntered(File folder) { visited.add(folder.getPath()); }
+                    @Override public void onFileChecking(File file) { visited.add(file.getPath()); }
+                    @Override public void onFileFound(File file, int totalFound) {}
+                    @Override public boolean isCancelled() { return false; }
+                });
+        Set<String> paths = new HashSet<>();
+        for (ZipEntryInfo info : hits) paths.add(info.getFullPath());
+        assertEquals(new HashSet<>(Arrays.asList("Android/app.jpg", "loose.jpg")), paths);
+        for (String path : visited) {
+            assertFalse("selected archive folder was entered: " + path, path.startsWith("DCIM/"));
+            assertFalse("selected archive file was checked: " + path, path.equals("skip.jpg"));
+        }
+    }
+
+    @Test
+    public void searchZipEntriesInSelectionSearchesOnlySelectedFoldersAndFiles() throws Exception {
+        assumeGbk();
+        File zip = folder.newFile("zip-scope-selected.zip");
+        writeZip(zip, Arrays.asList(
+                dir("DCIM/", gbk()),
+                dir("DCIM/sub/", gbk()),
+                file("DCIM/photo.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                file("DCIM/sub/deep.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                dir("Android/", gbk()),
+                file("Android/app.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8)),
+                file("loose.jpg", gbk(), "x".getBytes(StandardCharsets.UTF_8))));
+
+        ZipEntryInfo selectedDir = new ZipEntryInfo("DCIM", "DCIM/", true, 0L, 0L, zip);
+        ZipEntryInfo selectedFile = new ZipEntryInfo("app.jpg", "Android/app.jpg", false, 1L, 0L, zip);
+
+        FileSearch.SearchCriteria withSub = new FileSearch.SearchCriteria(
+                "jpg", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<ZipEntryInfo> allHits = FileSearch.searchZipEntriesInSelection(
+                zip, Arrays.asList(selectedDir, selectedFile), withSub, null);
+        Set<String> allPaths = new HashSet<>();
+        for (ZipEntryInfo info : allHits) allPaths.add(info.getFullPath());
+        assertEquals(new HashSet<>(Arrays.asList(
+                "DCIM/photo.jpg", "DCIM/sub/deep.jpg", "Android/app.jpg")), allPaths);
+
+        FileSearch.SearchCriteria noSub = new FileSearch.SearchCriteria(
+                "jpg", FileSearch.NameMatchMode.CONTAINS, false, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<ZipEntryInfo> directHits = FileSearch.searchZipEntriesInSelection(
+                zip, Arrays.asList(selectedDir, selectedFile), noSub, null);
+        Set<String> directPaths = new HashSet<>();
+        for (ZipEntryInfo info : directHits) directPaths.add(info.getFullPath());
+        assertEquals(new HashSet<>(Arrays.asList("DCIM/photo.jpg", "Android/app.jpg")), directPaths);
+
+        // A selected folder is the scope boundary, not itself a result.
+        FileSearch.SearchCriteria anyName = new FileSearch.SearchCriteria(
+                "", FileSearch.NameMatchMode.CONTAINS, true, false, "", false,
+                -1L, -1L, false, -1L, -1L, true, 100);
+        List<ZipEntryInfo> folderHits = FileSearch.searchZipEntriesInSelection(
+                zip, Collections.singletonList(selectedDir), anyName, null);
+        Set<String> folderPaths = new HashSet<>();
+        for (ZipEntryInfo info : folderHits) folderPaths.add(info.getFullPath());
+        assertFalse("selected folder itself must not be matched", folderPaths.contains("DCIM/"));
+        assertTrue(folderPaths.contains("DCIM/sub/"));
     }
 
     private static List<File> findNames(File dir, FileSearch.SearchCriteria opts) {
