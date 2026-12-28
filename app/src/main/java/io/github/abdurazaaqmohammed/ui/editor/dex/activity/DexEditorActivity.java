@@ -3372,16 +3372,8 @@ public class DexEditorActivity extends BaseActivity {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
 
-        // MT translation-mode style: the original string is shown read-only on
-        // top, the editable field below holds the translation.
-        final TextView originalView = new TextView(dialogContext);
-        originalView.setText(original);
-        originalView.setTextIsSelectable(true);
-        originalView.setTextColor(onSurfaceColor());
-        AppFont.applyTo(originalView);
-        int textPad = (int) getDip(6);
-        originalView.setPadding(textPad, textPad, textPad, textPad);
-
+        // MT Dex Editor++ style: open straight into the editable field so long
+        // strings get the full dialog space above the keyboard.
         TextInputLayout editBox = MpFields.outlinedText(dialogContext,
                 getString(R.string.edit_string), null, true);
         editBox.setLayoutParams(new ViewGroup.LayoutParams(
@@ -3394,14 +3386,11 @@ public class DexEditorActivity extends BaseActivity {
         LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, pad, pad, pad);
-        container.addView(originalView);
         container.addView(editBox);
-        container.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final AlertDialog dialog = builder
                 .setTitle(R.string.edit_string)
-                .setView(container)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, container))
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(android.R.string.search_go, null)
                 .setNegativeButton(android.R.string.cancel, null)

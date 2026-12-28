@@ -61,6 +61,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
@@ -783,11 +786,7 @@ public class ImageViewerActivity extends BaseActivity {
             String parent = slash >= 0 ? entryPath.substring(0, slash) : "";
             File sessionDir = zipSessionDir;
             if (sessionDir == null) return;
-            List<String> paths = new ArrayList<>();
-            List<String> entryList = new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            int idx = -1;
-            int seq = 0;
+            List<ZipEntryInfo> siblingEntries = new ArrayList<>();
             for (ArchiveBrowseUtil.RawEntry re : entries) {
                 if (re.isDirectory()) continue;
                 String p = re.path();
@@ -796,6 +795,26 @@ public class ImageViewerActivity extends BaseActivity {
                 if (!entryParent.equals(parent)) continue;
                 String base = s >= 0 ? p.substring(s + 1) : p;
                 if (!FileUtils.isImageFile(base) && !p.equals(entryPath)) continue;
+                siblingEntries.add(new ZipEntryInfo(base, p, false,
+                        Math.max(0L, re.size()), Math.max(0L, re.lastModified()), zipFile));
+            }
+            if (siblingEntries.size() <= 1) return;
+            FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+            String folderPath = zipFile.getPath() + "!" + parent;
+            if (!parent.isEmpty() && !listPrefs.hasFolderSort(folderPath)) {
+                String withSlash = folderPath + "/";
+                if (listPrefs.hasFolderSort(withSlash)) folderPath = withSlash;
+            }
+            FileSorting.sortZipEntries(siblingEntries, folderPath,
+                    listPrefs.sortBy(folderPath), listPrefs.sortReverse(folderPath));
+            List<String> paths = new ArrayList<>(siblingEntries.size());
+            List<String> entryList = new ArrayList<>(siblingEntries.size());
+            List<String> names = new ArrayList<>(siblingEntries.size());
+            int idx = -1;
+            int seq = 0;
+            for (ZipEntryInfo entry : siblingEntries) {
+                String p = entry.getFullPath();
+                String base = entry.getName();
                 if (p.equals(entryPath)) {
                     idx = paths.size();
                     paths.add(startPath);
@@ -844,23 +863,35 @@ public class ImageViewerActivity extends BaseActivity {
         }
         if (PrivilegeManager.Staging.isStagingFile(this, startFile)) return;
         AppExecutors.io().execute(() -> {
-            List<String> scanned = new ArrayList<>();
+            List<File> scannedFiles = new ArrayList<>();
             File dir = startFile.getParentFile();
             String startPath = startFile.getAbsolutePath();
+            boolean hasStart = false;
             if (dir != null && dir.isDirectory()) {
                 File[] files = dir.listFiles();
                 if (files != null) {
                     for (File f : files) {
-                        if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
-                            scanned.add(f.getAbsolutePath());
+                        if (f != null && f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
+                            scannedFiles.add(f);
+                            if (f.getAbsolutePath().equals(startPath)) hasStart = true;
                         }
                     }
                 }
             }
-            if (!scanned.contains(startPath)) {
-                scanned.add(startPath);
+            if (!hasStart) {
+                scannedFiles.add(startFile);
             }
-            if (scanned.size() <= 1) return;
+            if (scannedFiles.size() <= 1) return;
+            File[] arr = scannedFiles.toArray(new File[0]);
+            if (dir != null) {
+                FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+                String dirPath = dir.getAbsolutePath();
+                FileSorting.sortFiles(arr, listPrefs.sortBy(dirPath), listPrefs.sortReverse(dirPath));
+            }
+            List<String> scanned = new ArrayList<>(arr.length);
+            for (File f : arr) {
+                scanned.add(f.getAbsolutePath());
+            }
             AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
                 if (imagePaths == null || imagePaths.size() > 1) return;
                 imagePaths.clear();

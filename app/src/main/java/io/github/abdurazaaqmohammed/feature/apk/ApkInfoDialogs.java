@@ -1148,6 +1148,10 @@ public class ApkInfoDialogs {
             JiaguUnpackDialog.show(context, file);
         } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
             PrivacyAuditDialog.showForApk(context, file, fileName);
+        } else if (ApkMoreMenuOrder.XML_TRANSLATION.equals(actionId)) {
+            Intent intent = io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder.gateway()
+                    .apkXmlTranslationIntent(context, file);
+            if (intent != null) context.startActivity(intent);
         } else {
             // Check plugin APK actions
             for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {

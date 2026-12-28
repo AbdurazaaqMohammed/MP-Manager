@@ -147,7 +147,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         FTPFileWrapper file = values[position];
-        rowStyle.apply(holder.fileNameView, holder.fileIconView);
+        rowStyle.apply(holder.itemView, holder.fileNameView, holder.fileIconView);
         boolean up = "..".equals(file.getName());
         FileNameTextView.setFileName(holder.fileNameView, file.getName(), up || file.isDirectory());
         holder.badge.setVisibility(View.GONE);

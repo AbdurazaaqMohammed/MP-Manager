@@ -46,7 +46,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -636,6 +638,20 @@ public class FilePickerDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             ViewHolder holder = new ViewHolder(LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.dialog_file_picker_item, parent, false));
+            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            int scale = prefs.fileListScale();
+            int padV = prefs.rowPaddingVerticalPx(scale);
+            holder.itemView.setPaddingRelative(
+                    holder.itemView.getPaddingStart(), padV, holder.itemView.getPaddingEnd(), padV);
+            holder.itemView.setMinimumHeight(prefs.rowMinHeightPx(scale));
+            holder.fileNameView.setTextSize(prefs.nameTextSize(scale));
+            float density = holder.itemView.getResources().getDisplayMetrics().density;
+            int iconPx = Math.max(1, Math.round(30f * scale / 100f * density));
+            ViewGroup.LayoutParams iconLp = holder.fileIconView.getLayoutParams();
+            if (iconLp != null && (iconLp.width != iconPx || iconLp.height != iconPx)) {
+                iconLp.width = iconLp.height = iconPx;
+                holder.fileIconView.setLayoutParams(iconLp);
+            }
             AppFont.applyTo(holder.fileNameView);
             AppFont.applyTo(holder.fileDateView);
             return holder;

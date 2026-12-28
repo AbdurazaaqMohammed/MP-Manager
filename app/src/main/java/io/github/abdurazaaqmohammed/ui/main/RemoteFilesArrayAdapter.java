@@ -85,7 +85,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
-        rowStyle.apply(holder.name, holder.icon);
+        rowStyle.apply(holder.itemView, holder.name, holder.icon);
         holder.badge.setVisibility(View.GONE);
         holder.badge.setImageDrawable(null);
         holder.badge.setTag(null);

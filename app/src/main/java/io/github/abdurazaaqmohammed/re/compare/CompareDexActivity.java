@@ -76,6 +76,7 @@ import java.util.function.BooleanSupplier;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffColumnSelection;
+import io.github.abdurazaaqmohammed.ui.editor.diff.DiffHorizontalScrollController;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffSelectionOverlayView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -175,6 +176,7 @@ public class CompareDexActivity extends BaseActivity {
     private static final String PREF_FILE = "compare_dex_prefs";
     private static final String PREF_VIEW_MODE = "view_mode";
     private static final String PREF_WORD_WRAP = "word_wrap";
+    private static final String PREF_ZOOM_SCALE = "zoom_scale";
     private static final String PREF_HIDE_ADDED = "hide_added";
     private static final String PREF_HIDE_REMOVED = "hide_removed";
     private static final String PREF_HIDE_CHANGED = "hide_changed";
@@ -200,23 +202,10 @@ public class CompareDexActivity extends BaseActivity {
     private boolean matchCase = true;
     private ViewMode viewMode = ViewMode.SIDE_BY_SIDE;
     private boolean wordWrap = true;
+    private float zoomScale = 1f;
+    private int maxLineNumber = 1;
     private boolean restoredFromSavedState;
-    private int horizontalScrollX = 0;
-    private int maxLineLength = 0;
-    private final Paint textMeasurePaint = new Paint();
-    private OverScroller horizontalScroller;
-
-    private final Runnable horizontalFlingRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (horizontalScroller != null && horizontalScroller.computeScrollOffset()) {
-                applyHorizontalScroll(horizontalScroller.getCurrX());
-                if (diffListView != null) diffListView.postOnAnimation(this);
-            } else if (selectionOverlay != null && !selectionOverlay.isDragging()) {
-                selectionOverlay.revealActionMode();
-            }
-        }
-    };
+    private DiffHorizontalScrollController diffScroll;
 
     private boolean diffScreen;
     private String currentType;
@@ -352,6 +341,8 @@ public class CompareDexActivity extends BaseActivity {
             viewMode = ViewMode.SIDE_BY_SIDE;
         }
         wordWrap = prefs.getBoolean(PREF_WORD_WRAP, true);
+        zoomScale = DiffHorizontalScrollController.clampZoom(
+                prefs.getFloat(PREF_ZOOM_SCALE, 1f));
         if (savedInstanceState != null) {
             hideAdded = savedInstanceState.getBoolean(KEY_HIDE_ADDED, hideAdded);
             hideRemoved = savedInstanceState.getBoolean(KEY_HIDE_REMOVED, hideRemoved);
@@ -402,10 +393,6 @@ public class CompareDexActivity extends BaseActivity {
         classListView.setLayoutManager(new LinearLayoutManager(this));
         classListView.setAdapter(treeAdapter);
 
-        textMeasurePaint.setTypeface(Typeface.MONOSPACE);
-        textMeasurePaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 11f, getResources().getDisplayMetrics()));
-        horizontalScroller = new OverScroller(this);
-
         diffAdapter = new DiffAdapter();
         diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
@@ -452,6 +439,10 @@ public class CompareDexActivity extends BaseActivity {
             matchCase = parked.matchCase;
             viewMode = parked.viewMode;
             wordWrap = parked.wordWrap;
+            if (diffScroll != null) {
+                diffScroll.setUnified(isUnified());
+                diffScroll.setWordWrap(wordWrap);
+            }
             allClasses.clear();
             allClasses.addAll(parked.allClasses);
             updateListSubtitle();
@@ -464,10 +455,18 @@ public class CompareDexActivity extends BaseActivity {
                 currentRightSmali = parked.currentRightSmali != null ? parked.currentRightSmali : "";
                 diffLines.clear();
                 diffLines.addAll(parked.diffLines);
-                maxLineLength = 0;
+                int maxLen = 0;
+                int maxNum = 1;
                 for (LineDiff l : diffLines) {
-                    if (l.oldLine != null && l.oldLine.length() > maxLineLength) maxLineLength = l.oldLine.length();
-                    if (l.newLine != null && l.newLine.length() > maxLineLength) maxLineLength = l.newLine.length();
+                    if (l.oldLine != null && l.oldLine.length() > maxLen) maxLen = l.oldLine.length();
+                    if (l.newLine != null && l.newLine.length() > maxLen) maxLen = l.newLine.length();
+                    if (l.oldNumber > maxNum) maxNum = l.oldNumber;
+                    if (l.newNumber > maxNum) maxNum = l.newNumber;
+                }
+                maxLineNumber = maxNum;
+                if (diffScroll != null) {
+                    diffScroll.setMaxLineLength(maxLen);
+                    diffScroll.setMaxLineNumber(maxLineNumber);
                 }
                 diffPositions.clear();
                 List<DiffRow.Tag> tags = new ArrayList<>(diffLines.size());
@@ -508,203 +507,88 @@ public class CompareDexActivity extends BaseActivity {
     // Horizontal scrolling & word wrap
     // ==========================================
 
-    private void applyHorizontalScroll(int scrollX) {
-        horizontalScrollX = scrollX;
-        if (diffListView == null) return;
-        int childCount = diffListView.getChildCount();
-        for (int i = 0; i < childCount; i++) {
-            View child = diffListView.getChildAt(i);
-            RecyclerView.ViewHolder holder = diffListView.getChildViewHolder(child);
-            if (holder instanceof DiffAdapter.SideHolder side) {
-                if (side.old.getScrollX() != scrollX) side.old.scrollTo(scrollX, 0);
-                if (side.newText.getScrollX() != scrollX) side.newText.scrollTo(scrollX, 0);
-            } else if (holder instanceof DiffAdapter.UnifiedHolder unified) {
-                if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
-                if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
-            }
-        }
-        if (selectionOverlay != null) {
-            selectionOverlay.invalidate();
-        }
-    }
-
-    private int computeMaxScrollX() {
-        if (wordWrap || maxLineLength <= 0 || diffListView == null) return 0;
-        int viewWidth = diffListView.getWidth();
-        if (viewWidth <= 0) return 0;
-        float density = getResources().getDisplayMetrics().density;
-        float charW = textMeasurePaint.measureText("M");
-        float maxTextPx = maxLineLength * charW;
-        int contentWidth;
-        if (isUnified()) {
-            contentWidth = Math.max(1, viewWidth - Math.round(54f * density));
-        } else {
-            contentWidth = Math.max(1, (viewWidth - Math.round(70f * density)) / 2);
-        }
-        int margin = Math.round(48f * density);
-        return Math.max(0, Math.round(maxTextPx - contentWidth + margin));
-    }
-
     private void setWordWrap(boolean wrap) {
         wordWrap = wrap;
         getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
                 .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
-        if (wordWrap) {
-            horizontalScrollX = 0;
-            if (horizontalScroller != null) horizontalScroller.abortAnimation();
-            if (diffListView != null) diffListView.removeCallbacks(horizontalFlingRunnable);
-            applyHorizontalScroll(0);
-        } else {
-            horizontalScrollX = Math.min(horizontalScrollX, computeMaxScrollX());
-            applyHorizontalScroll(horizontalScrollX);
-        }
+        if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
         diffAdapter.notifyDataSetChanged();
     }
 
     private void setupHorizontalScroll() {
-        final int touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
-        final int minFlingVelocity = ViewConfiguration.get(this).getScaledMinimumFlingVelocity();
-        final int maxFlingVelocity = ViewConfiguration.get(this).getScaledMaximumFlingVelocity();
-
-        diffListView.addOnItemTouchListener(new RecyclerView.OnItemTouchListener() {
-            private float downX;
-            private float downY;
-            private float lastX;
-            private boolean isDraggingHorizontal;
-            private VelocityTracker velocityTracker;
-
-            private void recycleTracker() {
-                if (velocityTracker != null) {
-                    velocityTracker.recycle();
-                    velocityTracker = null;
-                }
-            }
-
-            @Override
-            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
-                if (wordWrap) return false;
-                if (selectionOverlay != null && selectionOverlay.isDragging()) {
-                    return false;
-                }
-
-                if (velocityTracker == null) {
-                    velocityTracker = VelocityTracker.obtain();
-                }
-                velocityTracker.addMovement(e);
-
-                int action = e.getActionMasked();
-                switch (action) {
-                    case MotionEvent.ACTION_DOWN -> {
-                        downX = e.getX();
-                        downY = e.getY();
-                        lastX = downX;
-                        isDraggingHorizontal = false;
-                        if (horizontalScroller != null && !horizontalScroller.isFinished()) {
-                            horizontalScroller.abortAnimation();
-                            rv.removeCallbacks(horizontalFlingRunnable);
-                            isDraggingHorizontal = true;
-                            if (selectionOverlay != null) {
-                                selectionOverlay.cancelPendingGesture();
-                                selectionOverlay.hideActionModeTemporarily(2500);
-                            }
-                            if (rv.getParent() != null) {
-                                rv.getParent().requestDisallowInterceptTouchEvent(true);
-                            }
-                            return true;
+        diffScroll = new DiffHorizontalScrollController(this, diffListView, true,
+                new DiffHorizontalScrollController.Host() {
+                    @Override
+                    public void applyScrollToHolder(@NonNull RecyclerView.ViewHolder holder, int scrollX) {
+                        if (holder instanceof DiffAdapter.SideHolder side) {
+                            if (side.old.getScrollX() != scrollX) side.old.scrollTo(scrollX, 0);
+                            if (side.newText.getScrollX() != scrollX) side.newText.scrollTo(scrollX, 0);
+                        } else if (holder instanceof DiffAdapter.UnifiedHolder unified) {
+                            if (unified.textOld.getScrollX() != scrollX) unified.textOld.scrollTo(scrollX, 0);
+                            if (unified.textNew.getScrollX() != scrollX) unified.textNew.scrollTo(scrollX, 0);
                         }
                     }
-                    case MotionEvent.ACTION_MOVE -> {
-                        float dx = e.getX() - downX;
-                        float dy = e.getY() - downY;
-                        if (!isDraggingHorizontal) {
-                            if (selectionOverlay != null && Math.hypot(dx, dy) > touchSlop * 0.5f) {
-                                selectionOverlay.cancelPendingGesture();
-                            }
-                            if (computeMaxScrollX() > 0 && Math.abs(dx) > touchSlop * 0.75f && Math.abs(dx) > Math.abs(dy)) {
-                                isDraggingHorizontal = true;
-                                lastX = e.getX();
-                                if (selectionOverlay != null) {
-                                    selectionOverlay.cancelPendingGesture();
-                                    selectionOverlay.hideActionModeTemporarily(2500);
-                                }
-                                if (rv.getParent() != null) {
-                                    rv.getParent().requestDisallowInterceptTouchEvent(true);
-                                }
-                                return true;
-                            }
-                        }
-                    }
-                    case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        isDraggingHorizontal = false;
-                        recycleTracker();
-                    }
-                }
-                return isDraggingHorizontal;
-            }
 
-            @Override
-            public void onTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
-                if (wordWrap) return;
-                if (velocityTracker == null) {
-                    velocityTracker = VelocityTracker.obtain();
-                }
-                velocityTracker.addMovement(e);
+                    @Override
+                    public boolean isDraggingSelection() {
+                        return selectionOverlay != null && selectionOverlay.isDragging();
+                    }
 
-                int action = e.getActionMasked();
-                switch (action) {
-                    case MotionEvent.ACTION_MOVE -> {
-                        float curX = e.getX();
-                        float deltaX = lastX - curX;
-                        lastX = curX;
-                        if (isDraggingHorizontal) {
-                            int maxScroll = computeMaxScrollX();
-                            int targetScroll = Math.max(0, Math.min(maxScroll, horizontalScrollX + Math.round(deltaX)));
-                            if (targetScroll != horizontalScrollX) {
-                                applyHorizontalScroll(targetScroll);
-                            }
-                        }
+                    @Override
+                    public void cancelSelectionGesture() {
+                        if (selectionOverlay != null) selectionOverlay.cancelPendingGesture();
                     }
-                    case MotionEvent.ACTION_UP -> {
-                        boolean flinging = false;
-                        if (isDraggingHorizontal) {
-                            velocityTracker.computeCurrentVelocity(1000, maxFlingVelocity);
-                            float vx = velocityTracker.getXVelocity();
-                            if (Math.abs(vx) > minFlingVelocity) {
-                                int maxScroll = computeMaxScrollX();
-                                horizontalScroller.fling(horizontalScrollX, 0, (int) -vx, 0, 0, maxScroll, 0, 0);
-                                rv.postOnAnimation(horizontalFlingRunnable);
-                                flinging = true;
-                            }
-                        }
-                        if (!flinging && selectionOverlay != null && !selectionOverlay.isDragging()) {
-                            selectionOverlay.revealActionMode();
-                        }
-                        isDraggingHorizontal = false;
-                        recycleTracker();
+
+                    @Override
+                    public void hideSelectionActionMode() {
+                        if (selectionOverlay != null) selectionOverlay.hideActionModeTemporarily(2500);
                     }
-                    case MotionEvent.ACTION_CANCEL -> {
+
+                    @Override
+                    public void revealSelectionActionMode() {
                         if (selectionOverlay != null && !selectionOverlay.isDragging()) {
                             selectionOverlay.revealActionMode();
                         }
-                        isDraggingHorizontal = false;
-                        recycleTracker();
                     }
-                }
-            }
 
-            @Override
-            public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
-            }
-        });
+                    @Override
+                    public void onAfterScrollApplied() {
+                        if (selectionOverlay != null) selectionOverlay.invalidate();
+                    }
 
-        diffListView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (!wordWrap && (right - left != oldRight - oldLeft)) {
-                int maxScroll = computeMaxScrollX();
-                if (horizontalScrollX > maxScroll) {
-                    applyHorizontalScroll(maxScroll);
-                }
+                    @Override
+                    public void onZoomChanged(float scale, boolean finished) {
+                        zoomScale = scale;
+                        applyZoomToVisibleRows(scale);
+                        if (selectionOverlay != null) selectionOverlay.invalidate();
+                        if (finished) {
+                            getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
+                                    .putFloat(PREF_ZOOM_SCALE, scale).apply();
+                            if (diffListView != null) diffListView.requestLayout();
+                        }
+                    }
+                });
+        diffScroll.setUnified(isUnified());
+        diffScroll.setZoomScale(zoomScale);
+        diffScroll.setWordWrap(wordWrap);
+    }
+
+    private void applyZoomToVisibleRows(float scale) {
+        if (diffListView == null) return;
+        int containerW = diffListView.getWidth();
+        int count = diffListView.getChildCount();
+        for (int i = 0; i < count; i++) {
+            RecyclerView.ViewHolder holder = diffListView.getChildViewHolder(diffListView.getChildAt(i));
+            if (holder instanceof DiffAdapter.SideHolder side) {
+                DiffHorizontalScrollController.applySideZoom(
+                        side.numOld, side.old, side.numNew, side.newText, scale, containerW, maxLineNumber);
+            } else if (holder instanceof DiffAdapter.UnifiedHolder u) {
+                DiffHorizontalScrollController.applyUnifiedZoom(
+                        u.numOld, u.markerOld, u.textOld,
+                        u.numNew, u.markerNew, u.textNew,
+                        scale, containerW, maxLineNumber);
             }
-        });
+        }
     }
 
     // ==========================================
@@ -1154,13 +1038,20 @@ public class CompareDexActivity extends BaseActivity {
                     currentRightSmali = loadedRight;
                     diffLines.clear();
                     diffLines.addAll(built);
-                    maxLineLength = 0;
+                    int maxLen = 0;
+                    int maxNum = 1;
                     for (LineDiff l : built) {
-                        if (l.oldLine != null && l.oldLine.length() > maxLineLength) maxLineLength = l.oldLine.length();
-                        if (l.newLine != null && l.newLine.length() > maxLineLength) maxLineLength = l.newLine.length();
+                        if (l.oldLine != null && l.oldLine.length() > maxLen) maxLen = l.oldLine.length();
+                        if (l.newLine != null && l.newLine.length() > maxLen) maxLen = l.newLine.length();
+                        if (l.oldNumber > maxNum) maxNum = l.oldNumber;
+                        if (l.newNumber > maxNum) maxNum = l.newNumber;
                     }
-                    horizontalScrollX = 0;
-                    applyHorizontalScroll(0);
+                    maxLineNumber = maxNum;
+                    if (diffScroll != null) {
+                        diffScroll.setMaxLineLength(maxLen);
+                        diffScroll.setMaxLineNumber(maxLineNumber);
+                        diffScroll.resetScroll();
+                    }
                     diffPositions.clear();
                     List<DiffRow.Tag> tags = new ArrayList<>(diffLines.size());
                     for (int i = 0; i < diffLines.size(); i++) {
@@ -1798,9 +1689,9 @@ public class CompareDexActivity extends BaseActivity {
         getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit()
                 .putString(PREF_VIEW_MODE, mode.name()).apply();
         diffAdapter.setUnified(isUnified());
-        if (!wordWrap) {
-            horizontalScrollX = Math.min(horizontalScrollX, computeMaxScrollX());
-            applyHorizontalScroll(horizontalScrollX);
+        if (diffScroll != null) {
+            diffScroll.setUnified(isUnified());
+            diffScroll.clampScroll();
         }
         diffAdapter.notifyDataSetChanged();
         invalidateOptionsMenu();
@@ -2256,7 +2147,8 @@ public class CompareDexActivity extends BaseActivity {
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             LineDiff line = diffLines.get(position);
-            int scrollX = wordWrap ? 0 : horizontalScrollX;
+            int scrollX = diffScroll != null ? diffScroll.getScrollX() : 0;
+            int containerW = diffListView != null ? diffListView.getWidth() : 0;
             if (holder instanceof SideHolder side) {
                 side.numOld.setText(line.oldNumber == 0 ? "" : String.valueOf(line.oldNumber));
                 side.numNew.setText(line.newNumber == 0 ? "" : String.valueOf(line.newNumber));
@@ -2264,6 +2156,8 @@ public class CompareDexActivity extends BaseActivity {
                 applyLineSelection(side.newText, line.newLine, position, DiffColumnSelection.SIDE_RIGHT, 0);
                 side.old.setBackgroundColor(backgroundColor(line.tag, true));
                 side.newText.setBackgroundColor(backgroundColor(line.tag, false));
+                DiffHorizontalScrollController.applySideZoom(
+                        side.numOld, side.old, side.numNew, side.newText, zoomScale, containerW, maxLineNumber);
 
                 side.old.setHorizontallyScrolling(!wordWrap);
                 side.newText.setHorizontallyScrolling(!wordWrap);
@@ -2271,6 +2165,10 @@ public class CompareDexActivity extends BaseActivity {
                 if (side.newText.getScrollX() != scrollX) side.newText.scrollTo(scrollX, 0);
             } else if (holder instanceof UnifiedHolder unifiedHolder) {
                 bindUnified(unifiedHolder, line, position);
+                DiffHorizontalScrollController.applyUnifiedZoom(
+                        unifiedHolder.numOld, unifiedHolder.markerOld, unifiedHolder.textOld,
+                        unifiedHolder.numNew, unifiedHolder.markerNew, unifiedHolder.textNew,
+                        zoomScale, containerW, maxLineNumber);
                 unifiedHolder.textOld.setHorizontallyScrolling(!wordWrap);
                 unifiedHolder.textNew.setHorizontallyScrolling(!wordWrap);
                 if (unifiedHolder.textOld.getScrollX() != scrollX) unifiedHolder.textOld.scrollTo(scrollX, 0);
@@ -2628,8 +2526,7 @@ public class CompareDexActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (diffListView != null) diffListView.removeCallbacks(horizontalFlingRunnable);
-        if (horizontalScroller != null) horizontalScroller.abortAnimation();
+        if (diffScroll != null) diffScroll.destroy();
         if (!wasMinimizedFinish()) {
             if (mtcrSession != null) {
                 mtcrSession.close();

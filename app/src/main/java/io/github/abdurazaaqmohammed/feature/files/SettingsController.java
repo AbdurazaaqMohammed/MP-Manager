@@ -2276,6 +2276,9 @@ public class SettingsController {
                 dateText = appPrefs().formatDate(System.currentTimeMillis());
             }
             pvDate.setText(dateText + " 1.2 MB");
+            int padV = appPrefs().rowPaddingVerticalPx(sc);
+            previewRow.setPaddingRelative(previewRow.getPaddingStart(), padV, previewRow.getPaddingEnd(), padV);
+            previewRow.setMinimumHeight(appPrefs().rowMinHeightPx(sc));
             int px = (int) (30f * sc / 100f * activity.getResources().getDisplayMetrics().density + 0.5f);
             ViewGroup.LayoutParams lp = pvIcon.getLayoutParams();
             if (lp != null) {

@@ -9,7 +9,9 @@ import android.util.AttributeSet;
 import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.widget.OverScroller;
 
@@ -176,8 +178,30 @@ public class DualDiffCanvasView extends View {
     private final Paint dividerPaint = new Paint();
     private final Path bezierPath = new Path();
 
+    public interface OnZoomChangeListener {
+        void onZoomChanged(float zoomScale, boolean finished);
+    }
+
+    private static final float BASE_TEXT_SIZE_SP = 11.5f;
+    private static final float BASE_NUM_SIZE_SP = 9.5f;
+    private static final float ZOOM_EPSILON = 0.01f;
+
     private final OverScroller scroller;
     private final GestureDetector gestureDetector;
+    private final ScaleGestureDetector scaleDetector;
+    private float zoomScale = 1f;
+    private boolean pinchInProgress;
+    private boolean waitForFreshDown;
+    private int currentPointerCount;
+    @Nullable
+    private OnZoomChangeListener zoomChangeListener;
+    @Nullable
+    private OnLineLongPressListener longPressListener;
+
+    public interface OnLineLongPressListener {
+        void onLineLongPress(boolean leftPane, int lineIndex, int lineNumber,
+                             @NonNull String lineText, int hunkIndex);
+    }
 
     private int colorChangeMarker;
     private int colorDeleteMarker;
@@ -237,31 +261,137 @@ public class DualDiffCanvasView extends View {
                 }
                 return true;
             }
+
+            @Override
+            public void onLongPress(@NonNull MotionEvent e) {
+                handleLongPress(e);
+            }
         });
 
         initPaints(context);
+        scaleDetector = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScaleBegin(@NonNull ScaleGestureDetector detector) {
+                if (currentPointerCount < 2) return false;
+                pinchInProgress = true;
+                draggingMinimap = false;
+                scroller.forceFinished(true);
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
+            }
+
+            @Override
+            public boolean onScale(@NonNull ScaleGestureDetector detector) {
+                if (currentPointerCount < 2) return false;
+                float factor = detector.getScaleFactor();
+                if (Float.isNaN(factor) || Float.isInfinite(factor) || factor <= 0f) return false;
+                float raw = zoomScale * factor;
+                float next = DiffHorizontalScrollController.clampZoom(raw);
+                if (Math.abs(next - zoomScale) >= ZOOM_EPSILON) {
+                    applyZoomInternal(next);
+                    if (zoomChangeListener != null) {
+                        zoomChangeListener.onZoomChanged(zoomScale, false);
+                    }
+                    return true;
+                }
+                // Consume only when clamped at min/max so slow pinches still accumulate.
+                return next == zoomScale && raw != next;
+            }
+
+            @Override
+            public void onScaleEnd(@NonNull ScaleGestureDetector detector) {
+                pinchInProgress = false;
+                waitForFreshDown = true;
+                if (zoomChangeListener != null) {
+                    zoomChangeListener.onZoomChanged(zoomScale, true);
+                }
+            }
+        });
+        scaleDetector.setQuickScaleEnabled(false);
     }
 
-    private void initPaints(Context context) {
-        int nightMask = context.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        boolean isDarkTheme = nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    public void setOnZoomChangeListener(@Nullable OnZoomChangeListener listener) {
+        this.zoomChangeListener = listener;
+    }
 
+    public void setOnLineLongPressListener(@Nullable OnLineLongPressListener listener) {
+        this.longPressListener = listener;
+    }
+
+    private void handleLongPress(@NonNull MotionEvent e) {
+        if (longPressListener == null || draggingMinimap || pinchInProgress
+                || scaleDetector.isInProgress() || waitForFreshDown
+                || currentPointerCount > 1 || hunks.isEmpty()) {
+            return;
+        }
+        float contentRight = getWidth() - minimapWidth;
+        if (e.getX() >= contentRight) return;
+        boolean leftPane = e.getX() <= contentRight * 0.5f;
+        List<PaneLine> lines = leftPane ? leftLines : rightLines;
+        int[] startRows = leftPane ? leftLineStartRow : rightLineStartRow;
+        if (lines.isEmpty() || startRows.length < 2 || rowHeight <= 0f) return;
+
+        float trackRow = scrollY / rowHeight;
+        int anchorHunk = findHunkForTrackRow(trackRow);
+        float paneScrollY = leftPane
+                ? mapLeftScrollY(anchorHunk, trackRow)
+                : mapRightScrollY(anchorHunk, trackRow);
+        int totalRows = startRows[lines.size()];
+        int visualRow = (int) Math.floor((paneScrollY + e.getY()) / rowHeight);
+        if (visualRow < 0 || visualRow >= totalRows) return;
+
+        int lineIndex = findLineForVisualRow(startRows, visualRow);
+        if (lineIndex < 0 || lineIndex >= lines.size()) return;
+        PaneLine line = lines.get(lineIndex);
+        int hunkIndex = findHunkForLineIndex(leftPane, lineIndex);
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        longPressListener.onLineLongPress(leftPane, lineIndex, line.lineNumber, line.text, hunkIndex);
+    }
+
+    private int findHunkForLineIndex(boolean leftPane, int lineIndex) {
+        int lo = 0;
+        int hi = hunks.size() - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            TextDiffEngine.DiffHunk hunk = hunks.get(mid);
+            int start = leftPane ? hunk.leftStart : hunk.rightStart;
+            int end = leftPane ? hunk.leftEnd : hunk.rightEnd;
+            if (end <= lineIndex) {
+                lo = mid + 1;
+            } else if (start > lineIndex) {
+                hi = mid - 1;
+            } else {
+                return mid;
+            }
+        }
+        return -1;
+    }
+
+    public float getZoomScale() {
+        return zoomScale;
+    }
+
+    public void setZoomScale(float scale) {
+        float clamped = DiffHorizontalScrollController.clampZoom(scale);
+        if (Math.abs(clamped - zoomScale) < 0.001f) return;
+        applyZoomInternal(clamped);
+    }
+
+    private void applyZoomInternal(float scale) {
+        float anchorRow = rowHeight > 0f ? scrollY / rowHeight : 0f;
+        zoomScale = scale;
+        updateFontMetrics();
+        rebuildLayoutTables();
+        scrollY = Math.max(0f, Math.min(maxScrollY, anchorRow * rowHeight));
+        invalidate();
+    }
+
+    private void updateFontMetrics() {
         float textSizePx = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, 11.5f, context.getResources().getDisplayMetrics());
+                TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SIZE_SP * zoomScale, getResources().getDisplayMetrics());
         float numSizePx = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, 9.5f, context.getResources().getDisplayMetrics());
-        panePaddingH = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 4f, context.getResources().getDisplayMetrics());
-        minimapWidth = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 8f, context.getResources().getDisplayMetrics());
-        activeAccentBarWidth = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 3f, context.getResources().getDisplayMetrics());
-
-        textPaint.setTypeface(Typeface.MONOSPACE);
+                TypedValue.COMPLEX_UNIT_SP, BASE_NUM_SIZE_SP * zoomScale, getResources().getDisplayMetrics());
         textPaint.setTextSize(textSizePx);
-
-        lineNumPaint.setTypeface(Typeface.MONOSPACE);
         lineNumPaint.setTextSize(numSizePx);
 
         Paint.FontMetrics fm = textPaint.getFontMetrics();
@@ -270,6 +400,23 @@ public class DualDiffCanvasView extends View {
 
         Paint.FontMetrics nfm = lineNumPaint.getFontMetrics();
         numBaselineOffset = (rowHeight - (nfm.descent + nfm.ascent)) * 0.5f;
+    }
+
+    private void initPaints(Context context) {
+        int nightMask = context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        boolean isDarkTheme = nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+
+        panePaddingH = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 4f, context.getResources().getDisplayMetrics());
+        minimapWidth = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 8f, context.getResources().getDisplayMetrics());
+        activeAccentBarWidth = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 3f, context.getResources().getDisplayMetrics());
+
+        textPaint.setTypeface(Typeface.MONOSPACE);
+        lineNumPaint.setTypeface(Typeface.MONOSPACE);
+        updateFontMetrics();
 
         if (isDarkTheme) {
             bgPaint.setColor(0xFF1A1B1E);
@@ -581,9 +728,28 @@ public class DualDiffCanvasView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        currentPointerCount = event.getPointerCount();
+        if (action == MotionEvent.ACTION_DOWN) {
+            waitForFreshDown = false;
+        }
+        scaleDetector.onTouchEvent(event);
+        if (pinchInProgress || scaleDetector.isInProgress()
+                || action == MotionEvent.ACTION_POINTER_DOWN || event.getPointerCount() > 1) {
+            draggingMinimap = false;
+            scroller.forceFinished(true);
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+        if (waitForFreshDown) {
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                waitForFreshDown = false;
+            }
+            return true;
+        }
+
         float w = getWidth();
         float minimapStart = w - minimapWidth * 2.5f;
-        int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN && event.getX() >= minimapStart && maxScrollY > 0) {
             draggingMinimap = true;
             scroller.forceFinished(true);

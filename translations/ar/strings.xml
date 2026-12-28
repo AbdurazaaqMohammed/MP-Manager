@@ -2929,6 +2929,15 @@
     <string name="json_translation_no_strings">لم يتم العثور على نصوص قابلة للترجمة في ملف JSON هذا</string>
     <string name="json_translation_applied">تم تطبيق %1$d ترجمة في ملف JSON</string>
     <string name="json_translation_invalid">ملف JSON غير صالح: %1$s</string>
+    <string name="xml_translation_no_strings">لم يتم العثور على نصوص قابلة للترجمة في ملف XML هذا</string>
+    <string name="xml_translation_applied">تم تطبيق %1$d ترجمة في ملف XML</string>
+    <string name="xml_translation_invalid">ملف XML غير صالح: %1$s</string>
+    <string name="xml_translation_mode">وضع ترجمة XML</string>
+    <string name="apk_xml_translation_no_strings">لم يتم العثور على نصوص XML مباشرة قابلة للترجمة داخل هذا الـ APK</string>
+    <string name="apk_xml_translation_save_prompt">حفظ ترجمات XML في %1$s؟</string>
+    <string name="apk_xml_translation_save_and_sign">حفظ وتوقيع</string>
+    <string name="apk_xml_translation_save_unsigned">حفظ بدون توقيع</string>
+    <string name="apk_xml_translation_saved">تم تحديث %1$d ملف XML (%2$d موضع) -> %3$s</string>
     <string name="full_class_name_copied">تم نسخ اسم الكلاس بالكامل إلى الحافظة.</string>
     <string name="copy_diff">نسخ الفروقات</string>
     <string name="copy_old_smali">نسخ Smali القديم</string>

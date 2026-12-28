@@ -14,6 +14,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -68,6 +69,10 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
+import io.github.abdurazaaqmohammed.re.api.ApkXmlTranslationDoc;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.api.TextTranslationDocument;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
@@ -113,6 +118,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     public static final String EXTRA_JSON_FILE = "jsonFilePath";
     public static final String EXTRA_JSON_TITLE = "jsonTitle";
+    public static final String EXTRA_APK_XML_FILE = "apkXmlFilePath";
     public static final String EXTRA_ARSC_FILE = "arscFilePath";
     public static final String EXTRA_ARSC_PACKAGE = "arscPackage";
     public static final String EXTRA_ARSC_QUALIFIERS = "arscQualifiers";
@@ -137,7 +143,9 @@ public class TranslationModeActivity extends BaseActivity {
     private String zipEntryPath;
     private String jsonTempPath;
     private String jsonTitle;
-    private JsonTranslationEngine.Document jsonDocument;
+    private TextTranslationDocument jsonDocument;
+    private String apkXmlFilePath;
+    private ApkXmlTranslationDoc apkXmlDocument;
     private String arscFilePath;
     private String arscPackage;
     private String arscQualifiers;
@@ -174,6 +182,14 @@ public class TranslationModeActivity extends BaseActivity {
         return jsonTempPath != null && !jsonTempPath.isEmpty();
     }
 
+    private boolean isXmlMode() {
+        return isJsonMode() && jsonTempPath.toLowerCase(Locale.ROOT).endsWith(".xml");
+    }
+
+    private boolean isApkXmlMode() {
+        return apkXmlFilePath != null && !apkXmlFilePath.isEmpty();
+    }
+
     private boolean isArscMode() {
         return arscFilePath != null && !arscFilePath.isEmpty();
     }
@@ -191,6 +207,7 @@ public class TranslationModeActivity extends BaseActivity {
         zipEntryPath = launch.getStringExtra("zipEntryPath");
         jsonTempPath = launch.getStringExtra(EXTRA_JSON_FILE);
         jsonTitle = launch.getStringExtra(EXTRA_JSON_TITLE);
+        apkXmlFilePath = launch.getStringExtra(EXTRA_APK_XML_FILE);
         arscFilePath = launch.getStringExtra(EXTRA_ARSC_FILE);
         arscPackage = launch.getStringExtra(EXTRA_ARSC_PACKAGE);
         arscQualifiers = launch.getStringExtra(EXTRA_ARSC_QUALIFIERS);
@@ -201,7 +218,7 @@ public class TranslationModeActivity extends BaseActivity {
         if (isArscMode()) {
             language = parked != null && parked.language != null
                     ? parked.language : ArscTranslationEngine.toTranslationLanguageCode(arscQualifiers);
-        } else if (!isJsonMode()) {
+        } else if (!isJsonMode() && !isApkXmlMode()) {
             session = new ViewModelProvider(this).get(DexEditorSession.class);
             if (parked != null && parked.dexSession != null) {
                 session.adoptFrom(parked.dexSession);
@@ -302,7 +319,9 @@ public class TranslationModeActivity extends BaseActivity {
             detail = !TextUtils.isEmpty(arscTitle) ? arscTitle
                     : (!TextUtils.isEmpty(arscQualifiers) ? arscQualifiers : "resources.arsc");
         } else if (isJsonMode()) {
-            detail = !TextUtils.isEmpty(jsonTitle) ? jsonTitle : "JSON";
+            detail = !TextUtils.isEmpty(jsonTitle) ? jsonTitle : (isXmlMode() ? "XML" : "JSON");
+        } else if (isApkXmlMode()) {
+            detail = new File(apkXmlFilePath).getName();
         } else if (!TextUtils.isEmpty(zipFilePath)) {
             detail = new File(zipFilePath).getName();
         } else if (dexPaths != null && !dexPaths.isEmpty()) {
@@ -327,6 +346,7 @@ public class TranslationModeActivity extends BaseActivity {
                 standaloneArscData,
                 jsonDocument,
                 jsonTempPath,
+                apkXmlDocument,
                 new ArrayList<>(allLoadedOriginals),
                 new ArrayList<>(originals),
                 mod,
@@ -342,6 +362,10 @@ public class TranslationModeActivity extends BaseActivity {
         if (session != null) classTree = session.tree();
         if (parked.standaloneArscData != null) standaloneArscData = parked.standaloneArscData;
         if (parked.jsonDocument != null) jsonDocument = parked.jsonDocument;
+        if (parked.apkXmlDocument != null) {
+            apkXmlDocument = parked.apkXmlDocument;
+            adapter.setSectionHeaders(apkXmlDocument.getSectionByString());
+        }
         if (parked.language != null) language = parked.language;
         else if (retainedView != null && retainedView.language != null) language = retainedView.language;
         allLoadedOriginals.clear();
@@ -378,8 +402,9 @@ public class TranslationModeActivity extends BaseActivity {
     private static final class ParkedTranslationModeState implements MinimizedEditors.ParkedState {
         final DexEditorSession dexSession;
         final ArscDataPort standaloneArscData;
-        final JsonTranslationEngine.Document jsonDocument;
+        final TextTranslationDocument jsonDocument;
         final String jsonTempPath;
+        final ApkXmlTranslationDoc apkXmlDocument;
         final List<String> allLoadedOriginals;
         final List<String> originals;
         final Map<String, String> translations;
@@ -392,8 +417,9 @@ public class TranslationModeActivity extends BaseActivity {
 
         ParkedTranslationModeState(DexEditorSession dexSession,
                                    ArscDataPort standaloneArscData,
-                                   JsonTranslationEngine.Document jsonDocument,
+                                   TextTranslationDocument jsonDocument,
                                    String jsonTempPath,
+                                   ApkXmlTranslationDoc apkXmlDocument,
                                    List<String> allLoadedOriginals,
                                    List<String> originals,
                                    Map<String, String> translations,
@@ -407,6 +433,7 @@ public class TranslationModeActivity extends BaseActivity {
             this.standaloneArscData = standaloneArscData;
             this.jsonDocument = jsonDocument;
             this.jsonTempPath = jsonTempPath;
+            this.apkXmlDocument = apkXmlDocument;
             this.allLoadedOriginals = allLoadedOriginals;
             this.originals = originals;
             this.translations = translations;
@@ -435,7 +462,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private int displayedCount() {
-        return adapter.getItemCount();
+        return adapter.getDisplayedStringCount();
     }
 
     private void bindBottomButton(int id, String slotKey, int descRes, View.OnClickListener click) {
@@ -710,6 +737,10 @@ public class TranslationModeActivity extends BaseActivity {
             loadJsonStrings();
             return;
         }
+        if (isApkXmlMode()) {
+            loadApkXmlStrings();
+            return;
+        }
         if (dexPaths == null || dexPaths.isEmpty()) {
             showError(getString(R.string.file_no_longer_available));
             finish();
@@ -775,7 +806,10 @@ public class TranslationModeActivity extends BaseActivity {
                 String raw = readUtf8File(new File(jsonTempPath));
                 pm.control().checkpoint();
                 pm.setProgress(40, 100);
-                JsonTranslationEngine.Document doc = JsonTranslationEngine.parse(raw);
+                boolean xmlMode = isXmlMode();
+                TextTranslationDocument doc = xmlMode
+                        ? ReGatewayHolder.gateway().parseXmlTranslation(raw)
+                        : JsonTranslationEngine.parse(raw);
                 pm.control().checkpoint();
                 pm.setProgress(80, 100);
                 List<String> strings = new ArrayList<>(doc.getUniqueStrings());
@@ -783,12 +817,57 @@ public class TranslationModeActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     if (isDestroyed()) return;
                     jsonDocument = doc;
-                    applyLoadedStrings(strings, R.string.json_translation_no_strings);
+                    applyLoadedStrings(strings, xmlMode
+                            ? R.string.xml_translation_no_strings
+                            : R.string.json_translation_no_strings);
                 });
             } catch (IllegalArgumentException e) {
+                boolean xmlMode = isXmlMode();
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                    showError(getString(R.string.json_translation_invalid, String.valueOf(e.getMessage())));
+                    showError(getString(xmlMode
+                            ? R.string.xml_translation_invalid
+                            : R.string.json_translation_invalid, String.valueOf(e.getMessage())));
                     finish();
+                });
+            } catch (Throwable e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, this::finish);
+                } else {
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                        showError(String.valueOf(e.getMessage()));
+                        finish();
+                    });
+                }
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    private void loadApkXmlStrings() {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.loading)
+                .setText(getString(R.string.loading))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                pm.control().checkpoint();
+                pm.setProgress(20, 100);
+                ApkXmlTranslationDoc doc =
+                        ReGatewayHolder.gateway().scanApkXmlTranslation(new File(apkXmlFilePath), pm.control());
+                pm.control().checkpoint();
+                pm.setProgress(100, 100);
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    if (isDestroyed()) return;
+                    apkXmlDocument = doc;
+                    adapter.setSectionHeaders(doc.getSectionByString());
+                    applyLoadedStrings(new ArrayList<>(doc.getUniqueStrings()),
+                            R.string.apk_xml_translation_no_strings);
                 });
             } catch (Throwable e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
@@ -857,7 +936,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private TranslationNoiseFilter.Mode currentNoiseMode() {
-        if (isArscMode()) return TranslationNoiseFilter.Mode.ARSC;
+        if (isArscMode() || isXmlMode()) return TranslationNoiseFilter.Mode.ARSC;
         if (isJsonMode()) return TranslationNoiseFilter.Mode.JSON;
         return TranslationNoiseFilter.Mode.DEX;
     }
@@ -989,8 +1068,26 @@ public class TranslationModeActivity extends BaseActivity {
         container.addView(originalView);
 
         TextInputLayout translationBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_hint), null, false);
+                getString(R.string.translation_hint), null, true);
         final EditText translationInput = translationBox.getEditText();
+        translationInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        translationInput.setHorizontallyScrolling(false);
+        translationInput.setMinLines(3);
+        translationInput.setMaxLines(6);
+        translationInput.setVerticalScrollBarEnabled(true);
+        translationInput.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
+        AppFont.applyTo(translationInput);
+        translationInput.setOnTouchListener((v, event) -> {
+            if (v.getParent() != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+            }
+            return false;
+        });
         translationInput.setText(adapter.getPendingValue(original));
         translationInput.setSelection(translationInput.getText().length());
         LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(
@@ -1661,6 +1758,10 @@ public class TranslationModeActivity extends BaseActivity {
             saveJsonTranslations(changes);
             return;
         }
+        if (isApkXmlMode()) {
+            saveApkXmlTranslations(changes);
+            return;
+        }
         if (classTree == null) {
             showError(getString(R.string.translation_not_loaded));
             return;
@@ -1773,6 +1874,107 @@ public class TranslationModeActivity extends BaseActivity {
         pm.bindFuture(future);
     }
 
+    private void saveApkXmlTranslations(Map<String, String> changes) {
+        if (apkXmlDocument == null) {
+            showError(getString(R.string.translation_not_loaded));
+            return;
+        }
+        File src = new File(apkXmlFilePath);
+        String name = src.getName();
+        int dot = name.lastIndexOf('.');
+        String outName = dot > 0
+                ? name.substring(0, dot) + "_xml_translated" + name.substring(dot)
+                : name + "_xml_translated.apk";
+        File outFile = new File(src.getParentFile(), outName);
+
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                .setTitle(R.string.xml_translation_mode)
+                .setMessage(getString(R.string.apk_xml_translation_save_prompt, outName))
+                .setPositiveButton(R.string.apk_xml_translation_save_and_sign,
+                        (d, w) -> ReGatewayHolder.gateway().requireSigningAuth(
+                                this, session -> runApkXmlSave(changes, outFile, session)))
+                .setNeutralButton(R.string.apk_xml_translation_save_unsigned,
+                        (d, w) -> runApkXmlSave(changes, outFile, null))
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(dialog);
+    }
+
+    private void runApkXmlSave(Map<String, String> changes, File outFile,
+                               ReGateway.SigningSession signer) {
+        ProgressManager pm = new ProgressManager(this, false)
+                .setOperation(R.string.saving)
+                .setText(getString(R.string.saving))
+                .setProgress(0, 100)
+                .setCancellable(true)
+                .setHideable(false)
+                .show();
+        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
+            File stageUnsigned = null;
+            File stageFinal = null;
+            try {
+                File parent = outFile.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                    throw new java.io.IOException("Cannot create directory: " + parent);
+                }
+                stageUnsigned = File.createTempFile("." + outFile.getName() + ".u.", ".tmp", parent);
+                ApkXmlTranslationDoc.SaveResult res = apkXmlDocument.applyToApk(
+                        stageUnsigned, changes, pm.control(), (done, total, entryName) -> {
+                            int pct = total > 0 ? (int) ((done * (signer != null ? 60L : 95L)) / total) : 0;
+                            pm.setProgress(pct, 100);
+                        });
+                if (res.modifiedEntries == 0) {
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                            toast(getString(R.string.apk_xml_translation_no_strings)));
+                    return;
+                }
+                File ready;
+                if (signer != null) {
+                    stageFinal = File.createTempFile("." + outFile.getName() + ".s.", ".apk", parent);
+                    signer.signApk(stageUnsigned, stageFinal, pm, 65, 98);
+                    ready = stageFinal;
+                } else {
+                    ready = stageUnsigned;
+                }
+                pm.control().checkpoint();
+                if (!ready.renameTo(outFile)) {
+                    throw new java.io.IOException("Cannot move output APK to: " + outFile);
+                }
+                pm.setProgress(100, 100);
+                dirty = false;
+                AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
+                    toast(getString(R.string.apk_xml_translation_saved,
+                            res.modifiedEntries, res.replacedOccurrences, outFile.getName()));
+                    finish();
+                });
+            } catch (Throwable e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                            toast(getString(R.string.cancelled)));
+                } else {
+                    AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () ->
+                            showError(String.valueOf(e.getMessage())));
+                }
+            } finally {
+                if (stageUnsigned != null && stageUnsigned.exists()) //noinspection ResultOfMethodCallIgnored
+                    stageUnsigned.delete();
+                if (stageFinal != null) {
+                    if (stageFinal.exists()) //noinspection ResultOfMethodCallIgnored
+                        stageFinal.delete();
+                    String sn = stageFinal.getName();
+                    if (sn.endsWith(".apk")) {
+                        File sidecar = new File(stageFinal.getParentFile(),
+                                sn.substring(0, sn.length() - 4) + ".idsig");
+                        if (sidecar.exists()) //noinspection ResultOfMethodCallIgnored
+                            sidecar.delete();
+                    }
+                }
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
     private void saveJsonTranslations(Map<String, String> changes) {
         if (jsonDocument == null) {
             showError(getString(R.string.translation_not_loaded));
@@ -1790,7 +1992,7 @@ public class TranslationModeActivity extends BaseActivity {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(10, 100);
-                JsonTranslationEngine.ApplyResult applied = jsonDocument.applyTranslations(changes);
+                TextTranslationDocument.ApplyTextResult applied = jsonDocument.applyTextTranslations(changes);
                 pm.control().checkpoint();
                 pm.setProgress(45, 100);
                 File target = new File(jsonTempPath);
@@ -1798,27 +2000,30 @@ public class TranslationModeActivity extends BaseActivity {
                 if (parent != null && (parent.isDirectory() || parent.mkdirs())) {
                     tmp = File.createTempFile("." + target.getName() + ".", ".mp.tmp", parent);
                     try (FileOutputStream fos = new FileOutputStream(tmp)) {
-                        fos.write(applied.jsonText.getBytes(StandardCharsets.UTF_8));
+                        fos.write(applied.text.getBytes(StandardCharsets.UTF_8));
                     }
                     pm.control().checkpoint();
                     pm.setProgress(85, 100);
                     if (!tmp.renameTo(target)) {
                         try (FileOutputStream fos = new FileOutputStream(target)) {
-                            fos.write(applied.jsonText.getBytes(StandardCharsets.UTF_8));
+                            fos.write(applied.text.getBytes(StandardCharsets.UTF_8));
                         }
                     }
                 } else {
                     try (FileOutputStream fos = new FileOutputStream(target)) {
-                        fos.write(applied.jsonText.getBytes(StandardCharsets.UTF_8));
+                        fos.write(applied.text.getBytes(StandardCharsets.UTF_8));
                     }
                 }
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);
                 dirty = false;
                 io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment
-                        .deliverCompletedJsonTranslation(jsonTempPath, applied.jsonText);
+                        .deliverCompletedJsonTranslation(jsonTempPath, applied.text);
+                boolean xmlMode = isXmlMode();
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
-                    toast(getString(R.string.json_translation_applied, applied.replacedOccurrences));
+                    toast(getString(xmlMode
+                            ? R.string.xml_translation_applied
+                            : R.string.json_translation_applied, applied.replacedOccurrences));
                     Intent result = new Intent().putExtra(EXTRA_JSON_FILE, jsonTempPath);
                     setEditorResult(RESULT_OK, result);
                     finish();
@@ -1922,7 +2127,7 @@ public class TranslationModeActivity extends BaseActivity {
         }
         if (zipFilePath != null) result.putExtra("zipFilePath", zipFilePath);
         if (zipEntryPath != null) result.putExtra("zipEntryPath", zipEntryPath);
-        session.keepResult();
+        if (session != null) session.keepResult();
         setEditorResult(757, result);
         finish();
     }
@@ -1942,8 +2147,9 @@ public class TranslationModeActivity extends BaseActivity {
             return dot > 0 ? name.substring(0, dot) : name;
         }
         String source = zipFilePath != null ? zipFilePath
+                : (isApkXmlMode() ? apkXmlFilePath
                 : (isArscMode() ? arscFilePath
-                : (dexPaths != null && !dexPaths.isEmpty() ? dexPaths.get(0) : "dex"));
+                : (dexPaths != null && !dexPaths.isEmpty() ? dexPaths.get(0) : "dex")));
         String name = new File(source).getName();
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
@@ -2645,8 +2851,9 @@ public class TranslationModeActivity extends BaseActivity {
                 return;
             }
             dialog.dismiss();
-            list.scrollToPosition(n - 1);
-            String item = adapter.getDisplayedItem(n - 1);
+            String item = adapter.getDisplayedStringAt(n - 1);
+            int rowPos = adapter.displayedIndexOf(item);
+            if (rowPos >= 0) list.scrollToPosition(rowPos);
             if (!adapter.isSelectionMode() && item != null) {
                 showEditDialog(indexOf(item));
             }

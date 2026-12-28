@@ -30,6 +30,7 @@ public final class ApkMoreMenuOrder {
     public static final String LOG_INJECT = "log_inject";
     public static final String SIG_HEALTH = "sig_health";
     public static final String QUICK_EDIT = "quick_edit";
+    public static final String XML_TRANSLATION = "xml_translation";
     public static final String MANIFEST_TOGGLES = "manifest_toggles";
     public static final String HARDEN = "harden";
     public static final String PERMISSIONS = "permissions";
@@ -49,7 +50,7 @@ public final class ApkMoreMenuOrder {
     public static final String[] DEFAULT_ORDER = {
             SIGN, OPT, AAPT2_OPT, DECOMPILE, JADX_JAVA, REFACTOR, PROTECT, CLONE,
             ADD_TOAST, REMOVE_TOASTS, LOG_INJECT, SIG_HEALTH,
-            QUICK_EDIT, MANIFEST_TOGGLES, HARDEN, PERMISSIONS, XPOSED_PATCH, MULTIPLEX,
+            QUICK_EDIT, XML_TRANSLATION, MANIFEST_TOGGLES, HARDEN, PERMISSIONS, XPOSED_PATCH, MULTIPLEX,
             IL2CPP, PATCH_LIBS, FLUTTER, FRIDA, JIAGU, PRIVACY
     };
 
@@ -143,6 +144,7 @@ public final class ApkMoreMenuOrder {
             case LOG_INJECT: return context.getString(R.string.log_inject_title);
             case SIG_HEALTH: return context.getString(R.string.signature_health);
             case QUICK_EDIT: return context.getString(R.string.quick_edit);
+            case XML_TRANSLATION: return context.getString(R.string.xml_translation_mode);
             case MANIFEST_TOGGLES: return context.getString(R.string.manifest_toggles);
             case HARDEN: return context.getString(R.string.hardening_title);
             case PERMISSIONS: return context.getString(R.string.permissions);
@@ -186,6 +188,7 @@ public final class ApkMoreMenuOrder {
             case LOG_INJECT: return R.drawable.code_24px;
             case SIG_HEALTH: return R.drawable.baseline_info_24;
             case QUICK_EDIT: return R.drawable.edit_24px;
+            case XML_TRANSLATION: return R.drawable.ic_translate_mt;
             case MANIFEST_TOGGLES: return R.drawable.baseline_settings_24;
             case HARDEN: return R.drawable.ic_shield_24;
             case PERMISSIONS: return R.drawable.baseline_info_24;

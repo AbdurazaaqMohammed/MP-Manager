@@ -582,6 +582,10 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.crypto.CryptoFilePortAdapter();
     }
 
+    public io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort folderSortPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.ListPrefs(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort imageViewerPort() {
         return new io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerPortAdapter(appContext);
     }

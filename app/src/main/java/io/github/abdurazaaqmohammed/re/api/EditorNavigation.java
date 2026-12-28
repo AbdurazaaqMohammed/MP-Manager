@@ -30,6 +30,9 @@ public interface EditorNavigation {
             @Nullable File apkFile, @Nullable String zipEntryPath);
 
     @Nullable
+    Intent apkXmlTranslationIntent(Context context, File apkFile);
+
+    @Nullable
     Intent dexEditorSwitchIntent(Context context, ArrayList<String> dexPaths,
             @Nullable String scopeKey, @Nullable File zipFile, @Nullable String zipEntryPath);
 
