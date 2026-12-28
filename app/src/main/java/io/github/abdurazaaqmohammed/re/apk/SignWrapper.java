@@ -753,12 +753,23 @@ public class SignWrapper {
         return resolveSibling(output, idsigName);
     }
 
-    private void finishInPlaceSign(File inputApk, File output) throws IOException {
-        if (!inputApk.delete()) {
-            throw new IOException("Failed to delete original file " + inputApk.getPath());
+    static void finishInPlaceSign(File inputApk, File output) throws IOException {
+        // Never delete the original before the signed copy is in place: a
+        // failed rename after the delete would leave the user without either
+        // file. Back the original up first and restore it if the swap fails.
+        File backup = resolveSibling(inputApk, inputApk.getName() + ".signbak");
+        if (!inputApk.renameTo(backup)) {
+            throw new IOException("Failed to back up original file " + inputApk.getPath());
         }
         if (!output.renameTo(inputApk)) {
+            if (!backup.renameTo(inputApk)) {
+                throw new IOException("Failed to move signed file to " + inputApk.getPath()
+                        + ", original kept at " + backup.getPath());
+            }
             throw new IOException("Failed to move signed file to " + inputApk.getPath());
+        }
+        if (!backup.delete()) {
+            backup.deleteOnExit();
         }
     }
 
