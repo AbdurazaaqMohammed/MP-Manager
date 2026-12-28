@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
+
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 
@@ -250,7 +252,8 @@ public final class SystemImageEngine {
             try {
                 p = Runtime.getRuntime().exec(new String[]{
                         PrivilegeManager.Root.suBinary(io.github.ratul.topactivity.App.getInstance()),
-                        "-c", "toybox head -c 36864 '" + imgFile.getAbsolutePath() + "' || head -c 36864 '" + imgFile.getAbsolutePath() + "'"});
+                        "-c", "toybox head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())
+                                + " || head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())});
                 try (InputStream is = p.getInputStream()) {
                     int r;
                     while (bytesRead < buffer.length && (r = is.read(buffer, bytesRead, buffer.length - bytesRead)) != -1) {
