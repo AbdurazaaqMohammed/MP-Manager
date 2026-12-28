@@ -5,6 +5,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
+
 /**
  * Pure rules for the sidebar's explicit tool selection: the persistent set of
  * tools added from the Tools Hub, canonical ids, hide keys shared with
@@ -33,20 +35,20 @@ public final class SidebarToolSelection {
         if (raw == null) return out;
         for (String id : raw) {
             if (id == null || id.trim().isEmpty()) continue;
-            out.add(ToolRegistry.canonicalId(id.trim()));
+            out.add(BuiltinToolCatalog.canonicalId(id.trim()));
         }
         return out;
     }
 
     /** True when {@code id} is in the explicit added set (canonicalized). */
     public static boolean isAdded(Set<String> added, String id) {
-        return added != null && id != null && added.contains(ToolRegistry.canonicalId(id));
+        return added != null && id != null && added.contains(BuiltinToolCatalog.canonicalId(id));
     }
 
     /** Adds {@code id} if absent; returns true when the set changed. Never removes. */
     public static boolean ensureAdded(Set<String> added, String id) {
         if (added == null || id == null || id.trim().isEmpty()) return false;
-        String canonical = ToolRegistry.canonicalId(id.trim());
+        String canonical = BuiltinToolCatalog.canonicalId(id.trim());
         if (added.contains(canonical)) return false;
         added.add(canonical);
         return true;
@@ -58,7 +60,7 @@ public final class SidebarToolSelection {
         if (savedOrder == null) return out;
         for (String id : savedOrder) {
             if (id == null || id.trim().isEmpty()) continue;
-            String canonical = ToolRegistry.canonicalId(id.trim());
+            String canonical = BuiltinToolCatalog.canonicalId(id.trim());
             if (!out.contains(canonical)) out.add(canonical);
         }
         return out;
@@ -98,7 +100,7 @@ public final class SidebarToolSelection {
         for (String key : raw) {
             if (key == null) continue;
             if (key.startsWith(HIDDEN_KEY_PREFIX)) {
-                out.add(hiddenKey(ToolRegistry.canonicalId(key.substring(HIDDEN_KEY_PREFIX.length()))));
+                out.add(hiddenKey(BuiltinToolCatalog.canonicalId(key.substring(HIDDEN_KEY_PREFIX.length()))));
             } else {
                 out.add(key);
             }

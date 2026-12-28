@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
+import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 
@@ -379,7 +380,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
      */
     private void addPluginsAndTools() {
         List<String> order = SidebarToolSelection.mergeOrder(toolOrder,
-                ToolRegistry.sidebarIds("plugins"), addedTools);
+                BuiltinToolCatalog.sidebarIds("plugins"), addedTools);
         for (String id : order) {
             if (isRenderableRegistryTool(id, "plugins")) addRegisteredTool("plugins", id);
         }
@@ -389,7 +390,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
     }
 
     private static boolean isPluginsSectionTool(String id) {
-        return ToolRegistry.isInSidebarSection(id, "plugins");
+        return BuiltinToolCatalog.isInSidebarSection(id, "plugins");
     }
 
     /**
@@ -399,11 +400,11 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
      * section.
      */
     private boolean isRenderableRegistryTool(String id, String section) {
-        if (ToolRegistry.isInSidebarSection(id, section)) {
-            return ToolRegistry.isDefaultSidebarTool(id) || addedTools.contains(id);
+        if (BuiltinToolCatalog.isInSidebarSection(id, section)) {
+            return BuiltinToolCatalog.isDefaultSidebarTool(id) || addedTools.contains(id);
         }
         return "plugins".equals(section) && addedTools.contains(id)
-                && ToolRegistry.sidebarSectionOf(id) == null;
+                && BuiltinToolCatalog.sidebarSectionOf(id) == null;
     }
 
     /**
@@ -489,7 +490,7 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
      */
     private void addTools() {
         List<String> order = SidebarToolSelection.mergeOrder(toolOrder,
-                ToolRegistry.sidebarIds("tools"), addedTools);
+                BuiltinToolCatalog.sidebarIds("tools"), addedTools);
         for (String id : order) {
             if ("tools".equals(id)) addTool(id, R.string.sidebar_tools, R.drawable.tools_24px);
             else if (isRenderableRegistryTool(id, "tools")) addRegisteredTool("tools", id);
