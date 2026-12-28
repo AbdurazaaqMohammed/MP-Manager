@@ -112,6 +112,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.GravityCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.ConcatAdapter;
@@ -3380,27 +3381,64 @@ public class DexEditorActivity extends BaseActivity {
         AppFont.applyTo(originalView);
         int textPad = (int) getDip(6);
         originalView.setPadding(textPad, textPad, textPad, textPad);
+        // A long source string scrolls inside its own small viewport, capped
+        // near 20% of the screen. A thin scroll wrapper keeps the text
+        // selectable; ScrollingMovementMethod would break text selection.
+        final NestedScrollView originalScroll =
+                KeyboardUtil.boundedScroll(dialogContext, originalView, 0.20f);
 
         TextInputLayout editBox = MpFields.outlinedText(dialogContext,
                 getString(R.string.edit_string), null, true);
-        editBox.setLayoutParams(new ViewGroup.LayoutParams(
+        // MarginLayoutParams: TextInputLayout.onMeasure casts its params, and
+        // the scroll wrapper must not leave plain LayoutParams in place.
+        editBox.setLayoutParams(new TextInputLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         final TextInputEditText editText = (TextInputEditText) editBox.getEditText();
         editText.setText(adapter.getPendingValue(original));
         editText.setSelection(editText.getText().length());
+        // Keep the three-line floor of the old dialog for short strings.
+        // Long strings wrap instead of scrolling sideways. Past the height
+        // cap set below, the field scrolls its own content and shows the
+        // vertical scrollbar.
+        editText.setMinLines(3);
+        editText.setGravity(Gravity.TOP | Gravity.START);
+        editText.setHorizontallyScrolling(false);
+        editText.setVerticalScrollBarEnabled(true);
+        // The outer dialog scroll intercepts vertical drags past the touch
+        // slop. When the field content overflows, ask the ancestors not to
+        // intercept. The field then keeps the drag and its internal scroll
+        // wins. The framework clears the flag on the next DOWN gesture. This
+        // is the same pattern CommandHelperSettingsDialog uses for its list.
+        editText.setOnTouchListener((view, event) -> {
+            if (view.getParent() == null) return false;
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                view.getParent().requestDisallowInterceptTouchEvent(
+                        view.canScrollVertically(1) || view.canScrollVertically(-1));
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                view.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
 
         int pad = (int) getDip(16);
         LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(pad, pad, pad, pad);
-        container.addView(originalView);
+        container.addView(originalScroll);
         container.addView(editBox);
         container.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Fallback viewport: if the body needs more space than the window
+        // leaves, this scroll keeps everything reachable. The title and the
+        // button bar stay visible.
+        final NestedScrollView scroll =
+                KeyboardUtil.boundedScroll(dialogContext, container, 0.85f);
+
         final AlertDialog dialog = builder
                 .setTitle(R.string.edit_string)
-                .setView(container)
+                .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(android.R.string.search_go, null)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -3420,6 +3458,14 @@ public class DexEditorActivity extends BaseActivity {
             dialog.dismiss();
             searchStringInClasses(original);
         });
+
+        // Cap the field height on every measure pass instead of writing
+        // LayoutParams from a layout listener: TextInputLayout casts its
+        // child params during onMeasure, and swapped param types crash
+        // with a ClassCastException. maxHeight keeps the type stable and
+        // still scrolls the content inside the field past the cap.
+        editText.setMaxHeight(Math.round(getResources().getDisplayMetrics()
+                .heightPixels * 0.55f));
     }
 
     /** Shows the field error and the shared regex error dialog. */
