@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The terminal surface: a dark pane, so a session reads as a terminal instead of a note. -->
+    <color name="cortex_terminal_background">#11161B</color>
+    <color name="cortex_terminal_border">#2B3440</color>
+    <color name="cortex_terminal_text">#D7E1EC</color>
+    <color name="cortex_terminal_accent">#4EC9B0</color>
+</resources>

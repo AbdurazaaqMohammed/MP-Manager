@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.system.linux;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
 import android.view.View;
@@ -21,6 +24,10 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 /**
@@ -37,11 +44,26 @@ import java.util.concurrent.ExecutorService;
  */
 public final class CortexShellActivity extends BaseActivity {
 
-    /** Keeps the transcript bounded; a command that floods output must not exhaust memory. */
-    private static final int MAX_TRANSCRIPT_CHARS = 200_000;
+    /** Lines kept in memory; a command that floods output must not exhaust memory. */
+    private static final int MAX_LINES = 4000;
+
+    /** Lines handed to the text view: laying out the whole scrollback is what costs time. */
+    private static final int VIEW_LINES = 300;
+
+    /** What a recreated screen puts back; a bundle is not a place for a huge scrollback. */
+    private static final int MAX_SAVED_CHARS = 100_000;
 
     /** Output is folded into the TextView at most this often instead of once per read. */
-    private static final long FLUSH_DELAY_MS = 120L;
+    private static final long FLUSH_DELAY_MS = 60L;
+
+    /** A shell flooding the screen is folded less often, which caps the layout cost. */
+    private static final long FLUSH_BUSY_MS = 180L;
+
+    /** Pending characters above this mean the shell is flooding. */
+    private static final int BUSY_CHARS = 4000;
+
+    /** How long a submitted line may stay unanswered before the screen says so. */
+    private static final long SILENCE_MS = 1500L;
 
     /** Where a tab stops, in characters, which is the width the terminal itself uses. */
     private static final int TAB_WIDTH = 8;
@@ -60,19 +82,28 @@ public final class CortexShellActivity extends BaseActivity {
 
     private final ExecutorService worker = AppExecutors.io();
 
-    private final StringBuilder transcript = new StringBuilder();
+    /** Finished lines, oldest first, bounded by {@link #MAX_LINES}. */
+    private final ArrayDeque<String> lines = new ArrayDeque<>();
+
+    /** The line the shell is still writing; a {@code \r} rewrites it in place. */
+    private final StringBuilder currentLine = new StringBuilder();
+
+    /** Lines typed here, oldest first, recalled by the history buttons. */
+    private final List<String> history = new ArrayList<>();
+
+    /** Where the history buttons sit: {@code history.size()} means the line being typed. */
+    private int historyCursor;
 
     /** Output that was read but is not on screen yet; touched on the main thread only. */
     private final StringBuilder pending = new StringBuilder();
 
-    /**
-     * Where the line being written starts in {@link #transcript}. A {@code \r} rewrites from here,
-     * which is how a progress bar that redraws itself stays one line.
-     */
-    private int lineStart;
 
-    /** How much of {@link #transcript} the view already shows, so a flush appends only the rest. */
-    private int shownChars;
+
+    /** True while the last submitted line has produced no output yet. */
+    private boolean awaitingReply;
+
+    /** Bumped per submitted line, so a stale silence report cannot fire. */
+    private int watchdogToken;
 
     /** Lines typed while no shell was live yet; they go to the shell as soon as there is one. */
     private final StringBuilder queuedInput = new StringBuilder();
@@ -108,10 +139,9 @@ public final class CortexShellActivity extends BaseActivity {
         }
         boolean follow = isAtBottom();
         writePending();
-        boolean headTrimmed = trimTranscript();
-        syncOutputView(headTrimmed);
+        renderTranscript();
         if (follow) {
-            outputScroll.fullScroll(View.FOCUS_DOWN);
+            scrollToBottom();
         }
     };
 
@@ -148,6 +178,9 @@ public final class CortexShellActivity extends BaseActivity {
         sendButton.setOnClickListener(view -> submitCommand());
         interruptButton.setOnClickListener(view -> interruptShell());
         findViewById(R.id.cortex_clear).setOnClickListener(view -> clearTranscript());
+        findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
+        findViewById(R.id.cortex_history_up).setOnClickListener(view -> recallHistory(-1));
+        findViewById(R.id.cortex_history_down).setOnClickListener(view -> recallHistory(1));
         // imeOptions="actionSend" only shows the key; without this the key does nothing.
         commandView.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
@@ -166,14 +199,11 @@ public final class CortexShellActivity extends BaseActivity {
         if (savedInstanceState != null) {
             String saved = savedInstanceState.getString(STATE_TRANSCRIPT);
             if (saved != null) {
-                transcript.append(saved);
-                lineStart = lineStartInTranscript();
-                // toString(): the text view keeps what it is given, and the builder keeps growing.
-                outputView.setText(transcript.toString());
-                shownChars = transcript.length();
+                restoreTranscript(saved);
             }
         }
-        if (transcript.length() == 0 && !CortexRuntime.isRootfsInstalled(this)) {
+        if (lines.isEmpty() && currentLine.length() == 0
+                && !CortexRuntime.isRootfsInstalled(this)) {
             append(getString(R.string.cortex_first_run_hint) + "\n\n");
         }
 
@@ -189,7 +219,7 @@ public final class CortexShellActivity extends BaseActivity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putString(STATE_TRANSCRIPT, transcript.toString() + pending);
+        state.putString(STATE_TRANSCRIPT, dumpTranscript());
     }
 
     @Override
@@ -269,6 +299,7 @@ public final class CortexShellActivity extends BaseActivity {
         if (input != null) {
             input.clear();
         }
+        remember(command);
         CortexPtySession current = session;
         if (current == null) {
             if (!shellAvailable()) {
@@ -288,7 +319,13 @@ public final class CortexShellActivity extends BaseActivity {
         // write happens off the main thread: a terminal whose buffer is full blocks until the
         // shell reads, which is not something the UI thread may do.
         final String line = command + "\r";
-        worker.execute(() -> current.write(line));
+        awaitingReply = !command.trim().isEmpty();
+        armSilenceReport();
+        worker.execute(() -> {
+            if (!current.write(line)) {
+                reportWriteFailure();
+            }
+        });
     }
 
     private void interruptShell() {
@@ -297,6 +334,79 @@ public final class CortexShellActivity extends BaseActivity {
             // Typing into a terminal whose buffer is full blocks, so not on the main thread.
             worker.execute(current::interrupt);
         }
+    }
+
+    /** Puts the clipboard on the command line, which is how a long path is retyped. */
+    private void pasteClipboard() {
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = manager == null ? null : manager.getPrimaryClip();
+        CharSequence text = clip == null || clip.getItemCount() == 0
+                ? null
+                : clip.getItemAt(0).coerceToText(this);
+        String pasted = text == null
+                ? ""
+                : text.toString().replace('\n', ' ').replace('\r', ' ');
+        if (pasted.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
+            return;
+        }
+        Editable editable = commandView.getText();
+        if (editable == null) {
+            return;
+        }
+        int at = Math.max(0, commandView.getSelectionStart());
+        editable.replace(at, at, pasted);
+    }
+
+    /** Keeps a typed line so the history buttons can bring it back. */
+    private void remember(String command) {
+        if (command.trim().isEmpty()) {
+            return;
+        }
+        if (history.isEmpty() || !history.get(history.size() - 1).equals(command)) {
+            history.add(command);
+            if (history.size() > 100) {
+                history.remove(0);
+            }
+        }
+        historyCursor = history.size();
+    }
+
+    /** Walks the typed lines: -1 goes back in time, 1 comes forward to the line being typed. */
+    private void recallHistory(int delta) {
+        if (history.isEmpty()) {
+            return;
+        }
+        int next = Math.max(0, Math.min(history.size(), historyCursor + delta));
+        if (next == historyCursor) {
+            return;
+        }
+        historyCursor = next;
+        String line = next == history.size() ? "" : history.get(next);
+        commandView.setText(line);
+        commandView.setSelection(line.length());
+    }
+
+    /**
+     * Reports a line that produced no output at all. Without this a terminal that took the
+     * bytes but never answered looks exactly like one that ignored them.
+     */
+    private void armSilenceReport() {
+        final int token = ++watchdogToken;
+        AppExecutors.mainHandler().postDelayed(() -> {
+            if (token != watchdogToken || !awaitingReply || isFinishing() || isDestroyed()) {
+                return;
+            }
+            awaitingReply = false;
+            append("\n[" + getString(R.string.cortex_term_silent) + "]\n");
+        }, SILENCE_MS);
+    }
+
+    private void reportWriteFailure() {
+        AppExecutors.runOnUiIfAlive(this, () -> {
+            awaitingReply = false;
+            append("\n[" + getString(R.string.cortex_term_write_failed) + "]\n");
+        });
     }
 
     private void startInstall() {
@@ -347,9 +457,8 @@ public final class CortexShellActivity extends BaseActivity {
         AppExecutors.mainHandler().removeCallbacks(flushOutput);
         flushScheduled = false;
         pending.setLength(0);
-        transcript.setLength(0);
-        lineStart = 0;
-        shownChars = 0;
+        lines.clear();
+        currentLine.setLength(0);
         outputView.setText("");
     }
 
@@ -359,98 +468,134 @@ public final class CortexShellActivity extends BaseActivity {
      * follows replaces it. A tab is widened to the next stop, and a backspace takes away the
      * character before it, which is what a {@code \b} that arrived in an earlier read means.
      */
+    /**
+     * Turns what the shell wrote into lines. A carriage return rewrites the line being written,
+     * which is how a progress bar stays one line; a tab stops every {@link #TAB_WIDTH} columns;
+     * a backspace removes the character before it.
+     */
     private void writePending() {
         int length = pending.length();
         for (int i = 0; i < length; i++) {
             char c = pending.charAt(i);
             if (c == '\r') {
-                if (lineStart >= 0 && lineStart <= transcript.length()) {
-                    transcript.setLength(lineStart);
+                currentLine.setLength(0);
+            } else if (c == '\n') {
+                pushLine(currentLine.toString());
+                currentLine.setLength(0);
+            } else if (c == '\b') {
+                if (currentLine.length() > 0) {
+                    currentLine.setLength(currentLine.length() - 1);
                 }
             } else if (c == '\t') {
-                int column = transcript.length() - lineStart;
-                int spaces = TAB_WIDTH - column % TAB_WIDTH;
-                for (int space = 0; space < spaces; space++) {
-                    transcript.append(' ');
+                int spaces = TAB_WIDTH - currentLine.length() % TAB_WIDTH;
+                for (int s = 0; s < spaces; s++) {
+                    currentLine.append(' ');
                 }
-            } else if (c == '\b') {
-                if (transcript.length() > lineStart) {
-                    transcript.setLength(transcript.length() - 1);
-                }
-            } else {
-                transcript.append(c);
-                if (c == '\n') {
-                    lineStart = transcript.length();
-                }
+            } else if (c >= ' ') {
+                currentLine.append(c);
             }
         }
         pending.setLength(0);
     }
 
-    private int lineStartInTranscript() {
-        return transcript.lastIndexOf("\n") + 1;
+    private void pushLine(String line) {
+        lines.addLast(line);
+        while (lines.size() > MAX_LINES) {
+            lines.removeFirst();
+        }
     }
+
+    /** Puts the tail of the scrollback on screen; older lines stay in memory only. */
+    private void renderTranscript() {
+        int skip = Math.max(0, lines.size() - VIEW_LINES);
+        StringBuilder view = new StringBuilder();
+        Iterator<String> iterator = lines.iterator();
+        for (int i = 0; i < skip && iterator.hasNext(); i++) {
+            iterator.next();
+        }
+        while (iterator.hasNext()) {
+            view.append(iterator.next()).append('\n');
+        }
+        view.append(currentLine);
+        outputView.setText(view.toString());
+    }
+
+    private String dumpTranscript() {
+        StringBuilder all = new StringBuilder();
+        for (String line : lines) {
+            all.append(line).append('\n');
+        }
+        all.append(currentLine);
+        int overflow = all.length() - MAX_SAVED_CHARS;
+        return overflow > 0 ? all.substring(overflow) : all.toString();
+    }
+
+    /** Rebuilds the scrollback after the screen was recreated, so a rotation keeps the session. */
+    private void restoreTranscript(String saved) {
+        lines.clear();
+        currentLine.setLength(0);
+        int start = 0;
+        while (true) {
+            int end = saved.indexOf('\n', start);
+            if (end < 0) {
+                currentLine.append(saved, start, saved.length());
+                break;
+            }
+            pushLine(saved.substring(start, end));
+            start = end + 1;
+        }
+        renderTranscript();
+    }
+
+    private void scrollToBottom() {
+        outputScroll.post(() -> {
+            View child = outputScroll.getChildAt(0);
+            if (child != null) {
+                outputScroll.scrollTo(0, child.getHeight());
+            }
+        });
+    }
+
 
     /**
      * Drops whole lines only, so the transcript never starts mid-line or mid-character. Returns
      * true when the head of the transcript is gone, which the view cannot follow by appending.
      */
-    private boolean trimTranscript() {
-        int overflow = transcript.length() - MAX_TRANSCRIPT_CHARS;
-        if (overflow <= 0) {
-            return false;
-        }
-        int newline = transcript.indexOf("\n", overflow);
-        int cut = newline < 0 ? overflow : newline + 1;
-        transcript.delete(0, cut);
-        lineStart = Math.max(0, lineStart - cut);
-        return true;
-    }
 
     /**
      * Puts the transcript on screen by appending what the view does not have yet: rewriting the
      * whole text on every read is what makes a chatty command stutter. A rewrite happens when the
      * head was dropped or when a {@code \r} went back into text that is already shown.
      */
-    private void syncOutputView(boolean headTrimmed) {
-        int length = transcript.length();
-        if (headTrimmed || shownChars > length || lineStart < shownChars) {
-            // toString(): the view keeps the sequence it is given, and the builder keeps growing.
-            outputView.setText(transcript.toString());
-            shownChars = length;
-            return;
-        }
-        if (length > shownChars) {
-            outputView.append(transcript.subSequence(shownChars, length));
-            shownChars = length;
-        }
-    }
 
     private void append(final String text) {
         if (text == null || text.isEmpty()) {
             return;
         }
         AppExecutors.runOnUiIfAlive(this, () -> {
+            awaitingReply = false;
             pending.append(text);
             if (flushScheduled) {
                 return;
             }
             flushScheduled = true;
-            AppExecutors.mainHandler().postDelayed(flushOutput, FLUSH_DELAY_MS);
+            long delay = pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
+            AppExecutors.mainHandler().postDelayed(flushOutput, delay);
         });
     }
 
     /**
-     * True when the newest line is visible, which is when the transcript may follow the output;
+     * True when the newest line is visible, which is when the screen may follow the output;
      * scrolling up to read something must not be undone by the next line the shell writes.
      */
     private boolean isAtBottom() {
         View child = outputScroll.getChildAt(0);
-        if (child == null) {
+        if (child == null || outputScroll.getHeight() <= 0) {
+            // Before the first layout nothing is scrolled, so the newest line is what shows.
             return true;
         }
-        int distance = child.getBottom() - outputScroll.getScrollY() - outputScroll.getHeight();
-        return distance <= outputView.getLineHeight();
+        int distance = child.getHeight() - outputScroll.getScrollY() - outputScroll.getHeight();
+        return distance <= outputView.getLineHeight() * 3;
     }
 
     /** The size the terminal is told, in cells and in pixels, from the view that shows it. */

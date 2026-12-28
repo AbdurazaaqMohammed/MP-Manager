@@ -1,31 +1,30 @@
-<androidx.appcompat.widget.LinearLayoutCompat
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/cortex_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:layout_marginEnd="10dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="4dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="2dp">
 
-        <androidx.appcompat.widget.AppCompatImageButton
+        <ImageButton
             android:id="@+id/cortex_back"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_gravity="center"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/back"
-            android:scaleType="fitCenter"
+            android:scaleType="center"
             android:src="@drawable/ic_back"
-            android:tint="?attr/colorPrimary" />
+            app:tint="@color/colorPrimary" />
 
         <TextView
             android:id="@+id/cortex_title"
@@ -38,24 +37,23 @@
             android:text="@string/cortex_shell_title"
             android:textAppearance="?attr/textAppearanceTitleMedium" />
 
-        <!-- Only there while the rootfs is missing: it is hidden as soon as it is installed. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_install"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
+            android:layout_marginStart="8dp"
             android:text="@string/install" />
-    </androidx.appcompat.widget.LinearLayoutCompat>
+    </LinearLayout>
 
     <TextView
         android:id="@+id/cortex_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="6dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
         android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorPrimary" />
+        android:textColor="@color/colorPrimary" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/cortex_output_scroll"
@@ -63,66 +61,139 @@
         android:layout_height="0dp"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="12dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:background="@drawable/cortex_terminal_background"
+        android:fillViewport="true"
+        android:padding="10dp"
+        android:scrollbars="vertical">
 
         <TextView
             android:id="@+id/cortex_output"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
+            android:lineSpacingExtra="1dp"
+            android:textColor="@color/cortex_terminal_text"
             android:textIsSelectable="true"
             android:textSize="12sp" />
     </androidx.core.widget.NestedScrollView>
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="8dp"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp">
 
-        <!-- The line field takes the full width: sharing one row with three buttons left it
-             about 90dp wide on a 360dp screen, which is too narrow to read a command in. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_interrupt"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/cortex_term_interrupt"
+            android:textSize="12sp"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_clear"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/clear"
+            android:textSize="12sp"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_paste"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/cortex_term_paste"
+            android:textSize="12sp"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_history_up"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/cortex_term_older"
+            android:textSize="12sp"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_history_down"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="@string/cortex_term_newer"
+            android:textSize="12sp"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
         <androidx.appcompat.widget.AppCompatEditText
             android:id="@+id/cortex_command"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:hint="@string/cortex_command_hint"
             android:imeOptions="actionSend"
+            android:importantForAutofill="no"
             android:inputType="textVisiblePassword|textNoSuggestions"
             android:maxLines="1"
             android:textSize="13sp" />
 
-        <androidx.appcompat.widget.LinearLayoutCompat
-            android:layout_width="match_parent"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_send"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_send"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/cortex_term_send" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_interrupt"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:enabled="false"
-                android:text="@string/cortex_term_interrupt" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_clear"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/clear" />
-        </androidx.appcompat.widget.LinearLayoutCompat>
-    </androidx.appcompat.widget.LinearLayoutCompat>
-</androidx.appcompat.widget.LinearLayoutCompat>
+            android:layout_marginStart="6dp"
+            android:minWidth="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/cortex_term_send"
+            app:insetBottom="0dp"
+            app:insetTop="0dp" />
+    </LinearLayout>
+</LinearLayout>

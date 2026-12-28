@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.system.OsConstants;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -138,15 +139,18 @@ public final class CortexPtySession {
         return !closed;
     }
 
-    /** Writes to the terminal, as typing would; a command ends with {@code \r}. */
-    public void write(String text) {
+    /**
+     * Writes to the terminal, as typing would; a command ends with {@code \r}. False when the
+     * bytes did not go out, which is how a line typed into a dead terminal is noticed.
+     */
+    public boolean write(String text) {
         if (text == null || text.isEmpty()) {
-            return;
+            return true;
         }
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
         synchronized (writeLock) {
             if (closed) {
-                return;
+                return false;
             }
             FileDescriptor fd = terminal.getFileDescriptor();
             int offset = 0;
@@ -160,13 +164,15 @@ public final class CortexPtySession {
                         continue;
                     }
                     if (written <= 0) {
-                        break;
+                        return false;
                     }
                     offset += written;
                 }
-            } catch (ErrnoException ignored) {
-                // The terminal is gone; the read loop reports the exit.
+            } catch (ErrnoException error) {
+                // Nothing more of the line goes out; the read loop reports why.
+                return false;
             }
+            return true;
         }
     }
 
@@ -242,11 +248,21 @@ public final class CortexPtySession {
                 int read;
                 try {
                     read = Os.read(fd, chunk, 0, chunk.length);
-                } catch (ErrnoException end) {
+                } catch (ErrnoException error) {
+                    if (error.errno == OsConstants.EINTR) {
+                        // A signal cut the read short; the shell is still there.
+                        continue;
+                    }
+                    if (error.errno == OsConstants.EAGAIN) {
+                        // The descriptor is not blocking: wait a moment instead of spinning.
+                        pauseBriefly();
+                        continue;
+                    }
                     // EIO once the other side of the terminal closed.
                     break;
                 } catch (InterruptedIOException retry) {
-                    // A signal interrupted the read, not the shell.
+                    // A signal interrupted the read, not the shell: ending here is what made the
+                    // screen stop after the first prompt, long before the shell itself was gone.
                     continue;
                 }
                 if (read <= 0) {
@@ -268,6 +284,15 @@ public final class CortexPtySession {
             }
         } finally {
             finish();
+        }
+    }
+
+    /** Gives the terminal a moment before it is read again, without holding a lock. */
+    private static void pauseBriefly() {
+        try {
+            Thread.sleep(5L);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
