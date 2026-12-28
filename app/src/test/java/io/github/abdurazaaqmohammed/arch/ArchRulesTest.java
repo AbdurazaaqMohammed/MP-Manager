@@ -1619,8 +1619,8 @@ public class ArchRulesTest {
         hits.addAll(scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/re"), FEATURE_RE_UI_RX));
         int files = countDistinctFiles(hits);
-        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 73 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 73);
+        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 72 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 72);
     }
 
     /**
@@ -1645,8 +1645,8 @@ public class ArchRulesTest {
         List<String> hits = scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("data/ files referencing feature.* must stay <= 54 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 54);
+        assertTrue("data/ files referencing feature.* must stay <= 53 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 53);
     }
 
     /** Distinct source files behind scanLinePattern hits ("rel -> line" entries). */
