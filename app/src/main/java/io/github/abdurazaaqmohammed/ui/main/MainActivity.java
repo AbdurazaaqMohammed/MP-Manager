@@ -5290,13 +5290,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         else refreshGen2 = -1;
         boolean changed = updateShownListing(pane, pane1);
         if (!(pane instanceof FastScrollerRecyclerView list)) {
-            UiPrefs.playFolderTransition(pane);
+            FolderTransitionAnimator.play(pane);
             return;
         }
         String mode = UiPrefs.folderAnim(this);
         if (!refresh && !UiPrefs.FOLDER_ANIM_FADE.equals(mode)) {
             list.cancelRowFadeIn();
-            UiPrefs.playFolderTransition(pane);
+            FolderTransitionAnimator.play(pane);
             return;
         }
         pane.animate().cancel();
