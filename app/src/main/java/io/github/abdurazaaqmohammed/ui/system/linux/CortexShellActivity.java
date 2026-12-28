@@ -87,6 +87,8 @@ public final class CortexShellActivity extends BaseActivity {
 
     /** The line the shell is still writing; a {@code \r} rewrites it in place. */
     private final StringBuilder currentLine = new StringBuilder();
+    /** Where the next character lands inside {@link #currentLine}; a carriage return sets it to 0. */
+    private int cursor;
 
     /** Lines typed here, oldest first, recalled by the history buttons. */
     private final List<String> history = new ArrayList<>();
@@ -460,6 +462,7 @@ public final class CortexShellActivity extends BaseActivity {
         lines.clear();
         currentLine.setLength(0);
         outputView.setText("");
+            cursor = 0;
     }
 
     /**
@@ -473,29 +476,52 @@ public final class CortexShellActivity extends BaseActivity {
      * which is how a progress bar stays one line; a tab stops every {@link #TAB_WIDTH} columns;
      * a backspace removes the character before it.
      */
+        /**
+     * Turns what the shell wrote into lines. A carriage return only goes back to the start of the
+     * line being written and the following characters overwrite what is under the cursor: the
+     * echo of a command arrives as {@code ls\r\n}, so wiping the line on every carriage return
+     * left the screen with nothing but prompts. A tab stops every {@link #TAB_WIDTH} columns and a
+     * backspace steps back over one character.
+     */
     private void writePending() {
         int length = pending.length();
         for (int i = 0; i < length; i++) {
             char c = pending.charAt(i);
             if (c == '\r') {
-                currentLine.setLength(0);
+                cursor = 0;
             } else if (c == '\n') {
                 pushLine(currentLine.toString());
                 currentLine.setLength(0);
+                cursor = 0;
             } else if (c == '\b') {
-                if (currentLine.length() > 0) {
-                    currentLine.setLength(currentLine.length() - 1);
+                if (cursor > 0) {
+                    currentLine.deleteCharAt(cursor - 1);
+                    cursor--;
+                }
+            } else if (c == AnsiStripper.CLEAR_TO_END) {
+                if (cursor < currentLine.length()) {
+                    currentLine.setLength(cursor);
                 }
             } else if (c == '\t') {
-                int spaces = TAB_WIDTH - currentLine.length() % TAB_WIDTH;
-                for (int s = 0; s < spaces; s++) {
-                    currentLine.append(' ');
+                int stop = (cursor / TAB_WIDTH + 1) * TAB_WIDTH;
+                while (cursor < stop) {
+                    writeChar(' ');
                 }
             } else if (c >= ' ') {
-                currentLine.append(c);
+                writeChar(c);
             }
         }
         pending.setLength(0);
+    }
+
+    /** Puts one character at the cursor, over whatever a carriage return left there. */
+    private void writeChar(char c) {
+        if (cursor < currentLine.length()) {
+            currentLine.setCharAt(cursor, c);
+        } else {
+            currentLine.append(c);
+        }
+        cursor++;
     }
 
     private void pushLine(String line) {
@@ -544,6 +570,7 @@ public final class CortexShellActivity extends BaseActivity {
             pushLine(saved.substring(start, end));
             start = end + 1;
         }
+        cursor = currentLine.length();
         renderTranscript();
     }
 
@@ -556,17 +583,6 @@ public final class CortexShellActivity extends BaseActivity {
         });
     }
 
-
-    /**
-     * Drops whole lines only, so the transcript never starts mid-line or mid-character. Returns
-     * true when the head of the transcript is gone, which the view cannot follow by appending.
-     */
-
-    /**
-     * Puts the transcript on screen by appending what the view does not have yet: rewriting the
-     * whole text on every read is what makes a chatty command stutter. A rewrite happens when the
-     * head was dropped or when a {@code \r} went back into text that is already shown.
-     */
 
     private void append(final String text) {
         if (text == null || text.isEmpty()) {

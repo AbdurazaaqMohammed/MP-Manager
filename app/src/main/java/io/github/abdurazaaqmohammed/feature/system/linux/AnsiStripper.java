@@ -18,6 +18,12 @@ public final class AnsiStripper {
     private static final char BELL = '\u0007';
     private static final char BACKSPACE = '\b';
 
+    /**
+     * Stands for "erase from the cursor to the end of the line", which is what ESC [ K means. The
+     * screen cannot resize a line on its own, so it needs the marker instead of the sequence.
+     */
+    public static final char CLEAR_TO_END = '\u0000';
+
     /** Nothing special is being read. */
     private static final int TEXT = 0;
     /** After ESC: the next character selects the kind of sequence. */
@@ -32,6 +38,9 @@ public final class AnsiStripper {
     private static final int CHARSET_SEQUENCE = 5;
 
     private final StringBuilder out = new StringBuilder();
+
+    /** CSI parameters seen so far, needed to tell a plain ESC [ K from the rarer ESC [ 1 K . */
+    private final StringBuilder csi = new StringBuilder();
 
     private int state = TEXT;
 
@@ -62,6 +71,7 @@ public final class AnsiStripper {
                     break;
                 case ESCAPE_SEEN:
                     if (c == '[') {
+                        csi.setLength(0);
                         state = CONTROL_SEQUENCE;
                     } else if (c == ']') {
                         state = STRING_SEQUENCE;
@@ -83,7 +93,14 @@ public final class AnsiStripper {
                     break;
                 case CONTROL_SEQUENCE:
                     if (c >= 0x40 && c <= 0x7e) {
+                        if (c == 'K' && (csi.length() == 0 || csi.toString().equals("0"))) {
+                            // A line drawn over a longer one keeps the old tail unless the
+                            // program erases the rest: pass that on to the screen.
+                            out.append(CLEAR_TO_END);
+                        }
                         state = TEXT;
+                    } else if (csi.length() < 16) {
+                        csi.append(c);
                     }
                     break;
                 case STRING_SEQUENCE:
