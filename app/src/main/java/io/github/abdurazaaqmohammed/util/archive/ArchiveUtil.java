@@ -288,12 +288,17 @@ public class ArchiveUtil {
         extractTar(tarStream, archive, destDir, preserveTime, listener);
     }
 
-    private static String readAsciiLine(InputStream is) throws IOException {
+    static String readAsciiLine(InputStream is) throws IOException {
+        // header lines are short; a corrupt file with no newline would grow
+        // the builder over the whole stream before hitting EOF
         StringBuilder sb = new StringBuilder();
         int b;
         while ((b = is.read()) != -1) {
             if (b == '\n') break;
             if (b != '\r') sb.append((char) b);
+            if (sb.length() > 4096) {
+                throw new IOException("Header line exceeds 4096 bytes, not a valid backup archive");
+            }
         }
         return sb.length() == 0 && b == -1 ? null : sb.toString();
     }
