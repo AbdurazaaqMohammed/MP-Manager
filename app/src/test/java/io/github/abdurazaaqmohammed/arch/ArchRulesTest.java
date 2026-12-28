@@ -306,8 +306,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/WifiManagerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/system/appops/AppOpsActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/system/appops/AppOpsDetailActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/ocr/ScreenOcrActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/system/ocr/ScreenOcrService.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/shell/CommandShellActivity.java -> androidx.appcompat.app.AlertDialog",

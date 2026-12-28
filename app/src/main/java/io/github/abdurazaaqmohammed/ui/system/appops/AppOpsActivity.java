@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.system.appops;
+package io.github.abdurazaaqmohammed.ui.system.appops;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;

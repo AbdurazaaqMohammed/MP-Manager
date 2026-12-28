@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.system.appops;
+package io.github.abdurazaaqmohammed.ui.system.appops;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.system.appops.AppItem;
+import io.github.abdurazaaqmohammed.feature.system.appops.AppOpsCache;
 
 /**
  * AppOpsActivity recreation: the search query, chip filter and list
