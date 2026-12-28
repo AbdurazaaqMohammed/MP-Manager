@@ -1356,6 +1356,36 @@ public class ArchRulesTest {
                     + "|androidx\\.appcompat|androidx\\.fragment\\.app"
                     + "|com\\.google\\.android\\.material)\\.[A-Za-z_]");
 
+    private static final Pattern DOMAIN_DATA_REF = Pattern.compile(
+            "\\bio\\.github\\.abdurazaaqmohammed\\.data\\.");
+
+    private static final Pattern DOMAIN_CONTEXT_REF = Pattern.compile(
+            "(?<![\\w.])android\\.content\\.Context\\b");
+
+    private static final Pattern DATA_ANDROID_VIEW_REF = Pattern.compile(
+            "(?<![\\w.])android\\.view\\.[A-Za-z_]");
+
+    // Ratchet: reflection and feature FQCN strings in domain/data.
+    // Resolving batch: data-feature decoupling (B3). Only shrink.
+    private static final Pattern APP_REFLECTION_RX = Pattern.compile(
+            "Class\\.forName|\"io\\.github\\.abdurazaaqmohammed\\.feature\\.");
+
+    // Ratchet: feature/ and re/ references to non-common ui packages.
+    // Resolving batch: UI-centralization W1. Only shrink.
+    private static final Pattern FEATURE_RE_UI_RX = Pattern.compile(
+            "abdurazaaqmohammed\\.ui\\.(main|viewer|editor|reader|network"
+                    + "|database|apk|files|signing|organizer|mcp|player)");
+
+    // Ratchet: ui references to data.prefs.
+    // Resolving batch: UI-centralization W1. Only shrink.
+    private static final Pattern UI_DATA_PREFS_RX = Pattern.compile(
+            "abdurazaaqmohammed\\.data\\.prefs\\.");
+
+    // Ratchet: data references to feature packages.
+    // Resolving batch: data-feature decoupling (B3). Only shrink.
+    private static final Pattern DATA_FEATURE_RX = Pattern.compile(
+            "abdurazaaqmohammed\\.feature\\.");
+
     private static final Pattern STATIC_RULE_CALL = Pattern.compile(
             "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
 
@@ -1455,6 +1485,35 @@ public class ArchRulesTest {
                 + String.join("\n  ", hits), hits.isEmpty());
     }
 
+    /** Gate G4: no domain package may reference the data layer. No allow-list. */
+    @Test
+    public void domainMayNotDependOnDataLayer() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_DATA_REF);
+        assertTrue("domain/ must not reference data.*:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Gate G5: platform Context never crosses into the business layer. */
+    @Test
+    public void domainMayNotUseAndroidContext() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_CONTEXT_REF);
+        assertTrue("domain/ must not reference android.content.Context:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Gate G6: the entire data layer stays free of UI packages and Android views. */
+    @Test
+    public void dataLayerMayNotDependOnUiOrAndroidViews() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_LAYER_UI_PKG);
+        hits.addAll(scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_ANDROID_VIEW_REF));
+        assertTrue("data/ must not reference ui.* or android.view.*:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
     /**
      * Three-layer gate G2: UI classes never call *Rules classes statically.
      * Rules are interfaces exposed through ServiceLocator (or an interface-typed
@@ -1529,6 +1588,73 @@ public class ArchRulesTest {
                 new HashSet<>(KNOWN_UI_ENGINE_IMPL_FILES));
     }
 
+    /**
+     * Ratchet A2-G4: reflection calls and feature FQCN strings in domain/ and
+     * data/ may only shrink. Baseline: 2 files at seed time. Resolving batch:
+     * data-feature decoupling (B3).
+     */
+    @Test
+    public void reflectionAndFeatureFqcnRatchet() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"), APP_REFLECTION_RX);
+        hits.addAll(scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/data"), APP_REFLECTION_RX));
+        int files = countDistinctFiles(hits);
+        assertTrue("Reflection/feature-FQCN files in domain+data must stay <= 2 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 2);
+    }
+
+    /**
+     * Ratchet A2-G5a: feature/ and re/ may not reference non-common ui
+     * packages. Resolving batch: UI-centralization W1. Cap may only shrink.
+     */
+    @Test
+    public void featureReUiRatchet() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/feature"), FEATURE_RE_UI_RX);
+        hits.addAll(scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/re"), FEATURE_RE_UI_RX));
+        int files = countDistinctFiles(hits);
+        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 73 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 73);
+    }
+
+    /**
+     * Ratchet A2-G5b: ui/ may not reference data.prefs.
+     * Resolving batch: UI-centralization W1. Cap may only shrink.
+     */
+    @Test
+    public void uiDataPrefsRatchet() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/ui"), UI_DATA_PREFS_RX);
+        int files = countDistinctFiles(hits);
+        assertTrue("ui/ files referencing data.prefs must stay <= 12 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 12);
+    }
+
+    /**
+     * Ratchet A2-G5c: data/ may not reference feature packages.
+     * Resolving batch: data-feature decoupling (B3). Cap may only shrink.
+     */
+    @Test
+    public void dataFeatureRatchet() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
+        int files = countDistinctFiles(hits);
+        assertTrue("data/ files referencing feature.* must stay <= 54 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 54);
+    }
+
+    /** Distinct source files behind scanLinePattern hits ("rel -> line" entries). */
+    private static int countDistinctFiles(List<String> hits) {
+        Set<String> files = new HashSet<>();
+        for (String hit : hits) {
+            int sep = hit.indexOf(" -> ");
+            files.add(sep < 0 ? hit : hit.substring(0, sep));
+        }
+        return files.size();
+    }
+
     /** Fixture proofs for G1, G2 and G3 against temp-dir sources. */
     @Test
     public void globalThreeLayerGatesFixtureFires() throws IOException {
@@ -1568,6 +1694,41 @@ public class ArchRulesTest {
                     root.resolve("SampleLocator.java"));
             assertEquals(1, slHits.size());
             assertTrue(slHits.get(0).contains("DirtyImpl"));
+        } finally {
+            deleteRecursively(root);
+        }
+    }
+
+    /**
+     * Fixture proofs for the domain-data, domain-Context and data-UI/view
+     * hard gates against temp-dir sources.
+     */
+    @Test
+    public void hardLayerGateFixturesFire() throws IOException {
+        Path root = Files.createTempDirectory("archgate-hardlayers");
+        try {
+            writeFixture(root, "CleanDomain.java",
+                    "package io.github.abdurazaaqmohammed.domain.editor;",
+                    "class CleanDomain {",
+                    "    // data.prefs and android.content.Context in comments stay masked",
+                    "    int value() { return 1; }",
+                    "}");
+            assertTrue(scanLinePattern(root, DOMAIN_DATA_REF).isEmpty());
+            assertTrue(scanLinePattern(root, DOMAIN_CONTEXT_REF).isEmpty());
+            assertTrue(scanLinePattern(root, DATA_ANDROID_VIEW_REF).isEmpty());
+            assertTrue(scanLinePattern(root, DATA_LAYER_UI_PKG).isEmpty());
+
+            writeFixture(root, "DirtyLayer.java",
+                    "import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;",
+                    "import io.github.abdurazaaqmohammed.ui.main.MainActivity;",
+                    "class DirtyLayer {",
+                    "    android.content.Context context;",
+                    "    android.view.View view;",
+                    "}");
+            assertEquals(1, scanLinePattern(root, DOMAIN_DATA_REF).size());
+            assertEquals(1, scanLinePattern(root, DOMAIN_CONTEXT_REF).size());
+            assertEquals(1, scanLinePattern(root, DATA_ANDROID_VIEW_REF).size());
+            assertEquals(1, scanLinePattern(root, DATA_LAYER_UI_PKG).size());
         } finally {
             deleteRecursively(root);
         }
