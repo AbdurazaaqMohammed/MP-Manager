@@ -9,11 +9,13 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort;
+
 /**
  * Listing preferences: per-folder/global sort mode, hidden-file rules.
  * Extracted from MainActivity's inline PreferenceManager reads.
  */
-public final class ListPrefs {
+public final class ListPrefs implements FolderSortPrefsPort {
 
     private static final String MANUAL_HIDDEN_KEY = "manually_hidden_files";
     private static final Object HIDDEN_CACHE_LOCK = new Object();
@@ -49,16 +51,19 @@ public final class ListPrefs {
         return PreferenceManager.getDefaultSharedPreferences(context);
     }
 
+    @Override
     public int sortBy(String folderPath) {
         SharedPreferences prefs = prefs();
         return prefs.getInt("sort_by_" + folderPath, prefs.getInt("sort_by", 0));
     }
 
+    @Override
     public boolean sortReverse(String folderPath) {
         SharedPreferences prefs = prefs();
         return prefs.getBoolean("sort_reverse_" + folderPath, prefs.getBoolean("sort_reverse", false));
     }
 
+    @Override
     public boolean hasFolderSort(String folderPath) {
         if (folderPath == null) return false;
         SharedPreferences prefs = prefs();
