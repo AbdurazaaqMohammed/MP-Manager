@@ -35,6 +35,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -399,7 +400,7 @@ public class SqliteQueryActivity extends BaseActivity {
             while (entries.size() > MAX_HISTORY) entries.remove(entries.size() - 1);
             JSONArray array = new JSONArray();
             for (String entry : entries) array.put(entry);
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            ServiceLocator.get().uiStore().open(PREFS).edit()
                     .putString(historyKey, array.toString()).apply();
         } catch (Exception ignored) {
         }
@@ -408,7 +409,7 @@ public class SqliteQueryActivity extends BaseActivity {
     private List<String> readHistory() {
         List<String> entries = new ArrayList<>();
         try {
-            String raw = getSharedPreferences(PREFS, MODE_PRIVATE).getString(historyKey, null);
+            String raw = ServiceLocator.get().uiStore().open(PREFS).getString(historyKey, null);
             if (raw == null) return entries;
             JSONArray array = new JSONArray(raw);
             for (int i = 0; i < array.length(); i++) {

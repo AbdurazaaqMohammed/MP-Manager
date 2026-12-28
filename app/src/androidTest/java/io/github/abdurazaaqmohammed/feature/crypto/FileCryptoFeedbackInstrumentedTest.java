@@ -28,6 +28,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity;
+import io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity;
 
 /**
  * FileCryptoActivity feedback routing (Wave F): the private `toast()`

@@ -34,7 +34,6 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.fragment;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Spannable;
@@ -110,6 +109,7 @@ import com.android.tools.smali.dexlib2.dexbacked.*;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -455,7 +455,7 @@ public class SearchFragment extends Fragment {
     }
 
     private void showExcludeListDialog() {
-        SharedPreferences prefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
         String savedExcludes = prefs.getString("exclude_list", "");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
@@ -510,7 +510,7 @@ public class SearchFragment extends Fragment {
         CheckBox cbUseExcludeList = dialogView.findViewById(R.id.cb_use_exclude_list);
         TextView tvExcludeList = dialogView.findViewById(R.id.tv_exclude_list);
 
-        SharedPreferences prefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
         // Options persist across sessions (search_prefs), not just this fragment.
         lastUseExcludeList = prefs.getBoolean("use_exclude_list", false);
         lastIsRegex = prefs.getBoolean("is_regex", false);
@@ -683,7 +683,7 @@ public class SearchFragment extends Fragment {
 
         // Same persisted options as the search dialog, so a fresh session
         // does not silently reset match case / regex / exactly-match.
-        SharedPreferences replacePrefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store replacePrefs = ServiceLocator.get().uiStore().open("search_prefs");
         lastIsRegex = replacePrefs.getBoolean("is_regex", lastIsRegex);
         lastMatchCase = replacePrefs.getBoolean("match_case", lastMatchCase);
         lastExactlyMatch = replacePrefs.getBoolean("exactly_match", lastExactlyMatch);
@@ -1948,7 +1948,7 @@ public class SearchFragment extends Fragment {
 
             SearchFragment frag = fragmentRef.get();
             if (frag != null && useExcludeList && (this.path.equals("/") || this.path.isEmpty())) {
-                String savedExcludes = frag.requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE).getString("exclude_list", "");
+                String savedExcludes = ServiceLocator.get().uiStore().open("search_prefs").getString("exclude_list", "");
                 if (!savedExcludes.isEmpty()) {
                     for (String s : savedExcludes.split("\n")) {
                         String t = s.trim();

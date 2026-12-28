@@ -54,6 +54,7 @@ import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 
 /** Production tabbed settings chrome and controller wiring in the isolated package. */
 @SdkSuppress(minSdkVersion = 30)

@@ -14,7 +14,7 @@ import io.github.abdurazaaqmohammed.re.apk.DexMergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.DexRepairEngine;
 import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -1118,7 +1118,7 @@ public class DexTools {
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
                     } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
                         context.uiHandler().post(() -> context.context().startActivity(
-                                io.github.abdurazaaqmohammed.re.compare.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
+                                io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }

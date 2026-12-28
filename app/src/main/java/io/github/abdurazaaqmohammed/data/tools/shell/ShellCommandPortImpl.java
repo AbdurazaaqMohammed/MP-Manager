@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandSpec;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptLaunchPlan;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptMode;
 import io.github.abdurazaaqmohammed.domain.tools.shell.TerminalKey;
+import io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand;
 import io.github.abdurazaaqmohammed.feature.system.shell.ShellScriptOptionHelper;
 import io.github.abdurazaaqmohammed.feature.system.shell.TerminalKeyMapper;
 import io.github.abdurazaaqmohammed.privilege.api.ShellCommandAuditor;
@@ -22,9 +23,14 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 public final class ShellCommandPortImpl implements ShellCommandPort {
 
     private static final class InternalCalls {
+        /**
+         * This field reflects ShellExecutionCommand.inDirectory. The target
+         * method is package-private. Code in this package cannot call the
+         * method directly. Retain reflection for this member. Use a class
+         * literal, not a string class name.
+         */
         static final Method IN_DIRECTORY = lookup(
-                "io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand",
-                "inDirectory", String.class, String.class);
+                ShellExecutionCommand.class, "inDirectory", String.class, String.class);
         static final Method PLAN_WITH_CONTENT = lookup(
                 ShellScriptOptionHelper.class, "planCommand", String.class, String.class);
         static final Method CLASSIFY_CONTENT = lookup(
@@ -181,14 +187,6 @@ public final class ShellCommandPortImpl implements ShellCommandPort {
     @Override
     public String termuxBashPath() {
         return TerminalKeyMapper.TERMUX_BASH_PATH;
-    }
-
-    private static Method lookup(String className, String name, Class<?>... params) {
-        try {
-            return lookup(Class.forName(className), name, params);
-        } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Shell helper class is unavailable: " + className, e);
-        }
     }
 
     private static Method lookup(Class<?> owner, String name, Class<?>... params) {

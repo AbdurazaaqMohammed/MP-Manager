@@ -7,6 +7,7 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderCompilePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderKind;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
@@ -16,10 +17,12 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 /** Single-folder resource/smali compile adapter. */
 public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
     private final Context context;
+    private final ApkOptFolderHelperPort folderHelper;
 
     public ApkOptFolderCompileImpl(Context context) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
+        this.folderHelper = ApkOptFolderHelperPort.defaultInstance();
     }
 
     @Override
@@ -42,35 +45,17 @@ public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
 
     @Override
     public String dexNameFor(String smaliDirName) {
-        try {
-            return (String) ApkOptDataSupport.invokeStatic(FolderCompiler.class, "dexNameFor",
-                    new Class<?>[]{String.class}, smaliDirName);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("dexNameFor failed", e);
-        }
+        return folderHelper.dexNameFor(smaliDirName);
     }
 
     @Override
     public File findManifest(File folder) {
-        try {
-            return (File) ApkOptDataSupport.invokeStatic(FolderCompiler.class, "findManifest",
-                    new Class<?>[]{File.class}, folder);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("findManifest failed", e);
-        }
+        return folderHelper.findManifest(folder);
     }
 
     @Override
     public File resolveCompileResDir(File folder) {
-        try {
-            return (File) ApkOptDataSupport.invokeStatic(FolderCompiler.class,
-                    "resolveCompileResDir", new Class<?>[]{File.class}, folder);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("resolveCompileResDir failed", e);
-        }
+        return folderHelper.resolveCompileResDir(folder);
     }
 
     @Override

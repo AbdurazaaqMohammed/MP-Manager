@@ -43,8 +43,10 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.*;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 /** Only run against -PeditorRegressionBuild; never replace or modify the user's installed app. */
 public class ScreenOcrRegressionTest {

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 import android.content.Context;
 import java.io.File;

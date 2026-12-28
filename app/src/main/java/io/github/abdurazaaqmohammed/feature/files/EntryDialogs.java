@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -419,7 +420,7 @@ public class EntryDialogs {
                 // reversible 5-second window. The files stay on disk during the window;
                 // their absolute paths are hidden from listings instead. Undo just stops
                 // hiding them; expiry performs the real delete. No bin round-trip.
-                boolean undoMode = !UiPrefs.confirmDelete(context) && !isInZip
+                boolean undoMode = !uiPrefs().confirmDelete() && !isInZip
                         && !targetInsideBin && !toBin;
                 ProgressManager pm = new ProgressManager(context, false);
                 pm.showCount(true);
@@ -432,7 +433,7 @@ public class EntryDialogs {
                 Future<?> future = AppExecutors.io().submit(() -> {
                     try {
                         if (isInZip && !deferStage) {
-                            if (UiPrefs.genBackup(context)) FileUtils.backupOnce(zipFile);
+                            if (uiPrefs().genBackup()) FileUtils.backupOnce(zipFile);
                         }
                         boolean useElevatedForDelete = PrivilegeManager.Files.fileOpsOn(context);
                         long binStartMs = System.currentTimeMillis() - 1000L;
@@ -616,7 +617,7 @@ public class EntryDialogs {
             };
             checkAndRun.run();
         };
-        if (!UiPrefs.confirmDelete(context)) {
+        if (!uiPrefs().confirmDelete()) {
             // Confirmation toggled off: run the same guarded delete flow
             // directly. The Dead Man and key-directory checks inside
             // checkAndRun still apply, and the branches above have already
@@ -695,7 +696,7 @@ public class EntryDialogs {
                 proceed.run();
             }
         };
-        if (!UiPrefs.confirmDelete(activity)) {
+        if (!uiPrefs().confirmDelete()) {
             runDelete.run();
             return;
         }
@@ -1098,11 +1099,11 @@ public class EntryDialogs {
     }
 
     private static String getDuplicateRestoreName(Context context, String fileName, File destinationFolder, boolean useElevated) {
-        String saved = UiPrefs.conflictNamingStyle(context);
+        String saved = uiPrefs().conflictNamingStyle();
         io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle style =
-                UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)
+                UiPrefsPort.CONFLICT_NAMING_PAREN.equals(saved)
                         ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.PAREN
-                        : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)
+                        : UiPrefsPort.CONFLICT_NAMING_TIMESTAMP.equals(saved)
                         ? io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.TIMESTAMP
                         : io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.UNDERSCORE;
         return io.github.abdurazaaqmohammed.util.io.FileUtils.getUnusedName(fileName, style,
@@ -1668,5 +1669,9 @@ public class EntryDialogs {
             }
         });
         pm.bindFuture(future);
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

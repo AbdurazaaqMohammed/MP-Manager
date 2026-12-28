@@ -4,7 +4,6 @@ package io.github.abdurazaaqmohammed.ui.system;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -56,6 +55,7 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -184,7 +184,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void loadFavorites() {
-        SharedPreferences sp = getSharedPreferences("setedit_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store sp = ServiceLocator.get().uiStore().open("setedit_prefs");
         Set<String> set = sp.getStringSet(PREF_SETEDIT_FAVS, null);
         favoriteKeys.clear();
         if (set != null) {
@@ -193,7 +193,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void saveFavorites() {
-        SharedPreferences sp = getSharedPreferences("setedit_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store sp = ServiceLocator.get().uiStore().open("setedit_prefs");
         sp.edit().putStringSet(PREF_SETEDIT_FAVS, new HashSet<>(favoriteKeys)).apply();
     }
 

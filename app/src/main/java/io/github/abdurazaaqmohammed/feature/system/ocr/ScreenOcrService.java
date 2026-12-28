@@ -45,6 +45,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** User-initiated projection session. Captures are converted only on demand, never logged or persisted. */
@@ -88,7 +89,7 @@ public final class ScreenOcrService extends Service {
 
     public static boolean isRunning() { return running; }
 
-    static void setUiVisible(boolean visible) {
+    public static void setUiVisible(boolean visible) {
         uiVisible = visible;
         ScreenOcrService service = current.get();
         if (service != null) service.updateBubble();

@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,6 +10,9 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
@@ -81,9 +82,22 @@ public final class FileMenuOrder {
     private FileMenuOrder() {
     }
 
+    private static AppSettingsPrefsPort appSettingsPrefs(Context context) {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name for string-set keys. The name
+     * matches the default settings file, so reads and writes stay
+     * byte-identical.
+     */
+    private static UiStorePort.Store defaultStore(Context context) {
+        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+    }
+
     public static boolean isTwoColumn(Context context) {
         try {
-            return PreferenceManager.getDefaultSharedPreferences(context).getBoolean("filemenu_two_column", true);
+            return appSettingsPrefs(context).getBoolean("filemenu_two_column", true);
         } catch (Exception e) {
             return true;
         }
@@ -91,8 +105,7 @@ public final class FileMenuOrder {
 
     public static void setTwoColumn(Context context, boolean twoColumn) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putBoolean("filemenu_two_column", twoColumn).apply();
+            appSettingsPrefs(context).putBoolean("filemenu_two_column", twoColumn);
         } catch (Exception ignored) {
         }
     }
@@ -100,7 +113,7 @@ public final class FileMenuOrder {
     public static List<String> load(Context context) {
         List<String> order = new ArrayList<>();
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            AppSettingsPrefsPort prefs = appSettingsPrefs(context);
             String saved = prefs.getString("filemenu_order", "");
             if (saved != null && !saved.isEmpty()) {
                 for (String id : saved.split(",")) {
@@ -145,8 +158,7 @@ public final class FileMenuOrder {
                 if (sb.length() > 0) sb.append(',');
                 sb.append(id);
             }
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putString("filemenu_order", sb.toString()).apply();
+            appSettingsPrefs(context).putString("filemenu_order", sb.toString());
         } catch (Exception ignored) {
         }
     }
@@ -213,8 +225,7 @@ public final class FileMenuOrder {
     /** The MT hint under the menu title stays until the user closes it. */
     public static boolean showLongPressHint(Context context) {
         try {
-            return !PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(LONG_PRESS_HINT_PREF, false);
+            return !appSettingsPrefs(context).getBoolean(LONG_PRESS_HINT_PREF, false);
         } catch (Exception e) {
             return true;
         }
@@ -222,15 +233,16 @@ public final class FileMenuOrder {
 
     public static void dismissLongPressHint(Context context) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putBoolean(LONG_PRESS_HINT_PREF, true).apply();
+            appSettingsPrefs(context).putBoolean(LONG_PRESS_HINT_PREF, true);
         } catch (Exception ignored) {
         }
     }
 
     public static Set<String> getHiddenIds(Context context) {
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            // The generic settings port has no string-set access; this set key
+            // reads the default store through the named-store port instead.
+            UiStorePort.Store prefs = defaultStore(context);
             boolean applied = prefs.getBoolean(PREF_DEFAULT_HIDDEN_TOOLS_APPLIED, false);
             Set<String> resolved = resolveHiddenIds(prefs.getStringSet(PREF_HIDDEN, new HashSet<>()), applied);
             if (!applied) {
@@ -247,7 +259,8 @@ public final class FileMenuOrder {
 
     public static void setHiddenIds(Context context, Set<String> hidden) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            UiStorePort.Store prefs = defaultStore(context);
+            prefs.edit()
                     .putStringSet(PREF_HIDDEN, new HashSet<>(hidden))
                     .putBoolean(PREF_DEFAULT_HIDDEN_TOOLS_APPLIED, true)
                     .apply();
@@ -264,8 +277,7 @@ public final class FileMenuOrder {
 
     public static boolean hasExplicitLocateSlot(Context context) {
         try {
-            String saved = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString("filemenu_order", "");
+            String saved = appSettingsPrefs(context).getString("filemenu_order", "");
             if (saved == null || saved.isEmpty()) return false;
             for (String id : saved.split(",")) {
                 String trimmed = id.trim();

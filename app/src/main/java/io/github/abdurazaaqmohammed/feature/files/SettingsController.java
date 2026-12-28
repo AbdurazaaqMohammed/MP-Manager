@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -1109,7 +1110,7 @@ public class SettingsController {
         };
 
         refresh[0] = () -> {
-            var items = BottomBarButtonCatalog.load(activity, scope);
+            var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
                 final var item = items.get(i);
@@ -1143,7 +1144,7 @@ public class SettingsController {
                             picked -> {
                                 var updated = new ArrayList<>(items);
                                 updated.set(index, picked);
-                                BottomBarButtonCatalog.save(activity, scope, updated);
+                                ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                                 applyChange.run();
                             },
                             applyChange
@@ -1162,7 +1163,7 @@ public class SettingsController {
                     }
                     var updated = new ArrayList<>(items);
                     updated.remove(index);
-                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
                 container.addView(row);
@@ -1172,15 +1173,15 @@ public class SettingsController {
             }
             if (resetButton != null) {
                 boolean hasCustomShortcuts = scope == BarScope.NORMAL
-                        ? BottomBarShortcutCatalog.hasAnyCustom(activity)
-                        : BottomBarShortcutCatalog.hasAnyCustomSelection(activity);
-                resetButton.setEnabled(!BottomBarButtonCatalog.isDefault(scope, items) || hasCustomShortcuts);
+                        ? ServiceLocator.get().bottomBarShortcuts().hasAnyCustom()
+                        : ServiceLocator.get().bottomBarShortcuts().hasAnyCustomSelection();
+                resetButton.setEnabled(!ServiceLocator.get().bottomBarItems().isDefault(scope == BarScope.SELECTION, items) || hasCustomShortcuts);
             }
         };
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                var items = BottomBarButtonCatalog.load(activity, scope);
+                var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
                 if (items.size() >= appPrefs().bottomBarMaxButtons()) {
                     MpFeedback.show(activity, activity.getString(R.string.bottom_bar_max_reached), null);
                     return;
@@ -1190,7 +1191,7 @@ public class SettingsController {
                 BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
                     var updated = new ArrayList<>(items);
                     updated.add(picked);
-                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
             });
@@ -1202,7 +1203,7 @@ public class SettingsController {
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
-                            BottomBarButtonCatalog.reset(activity, scope);
+                            ServiceLocator.get().bottomBarItems().reset(scope == BarScope.SELECTION);
                             applyChange.run();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
@@ -1254,7 +1255,7 @@ public class SettingsController {
         Object moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
-        BottomBarButtonCatalog.save(activity, scope, updated);
+        ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
         if (applyChange != null) applyChange.run();
     }
 

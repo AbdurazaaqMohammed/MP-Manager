@@ -1872,12 +1872,12 @@ public class ArscData implements ArscDataPort {
     public static final class ArscDataLoaderImpl implements ArscDataLoader {
         @Override
         public ArscDataPort sessionData(long sessionId) {
-            return io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.getSessionData(sessionId);
+            return io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity.getSessionData(sessionId);
         }
 
         @Override
         public void markSessionDirty(long sessionId) {
-            io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.markSessionDirty(sessionId);
+            io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity.markSessionDirty(sessionId);
         }
 
         @Override

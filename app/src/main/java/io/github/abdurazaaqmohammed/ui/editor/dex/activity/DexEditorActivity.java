@@ -34,11 +34,9 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -65,6 +63,7 @@ import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
@@ -261,7 +260,7 @@ public class DexEditorActivity extends BaseActivity {
     private boolean needsModifiedTreeRebuild = true;
     private boolean needsExplorerRefresh = false;
     private long lastBackPressTime = 0;
-    private SharedPreferences dexPref;
+    private UiStorePort.Store dexPref;
     private Menu optionsMenu;
     private boolean isJavaMode = false;
     // --- UI Components ---
@@ -758,7 +757,7 @@ public class DexEditorActivity extends BaseActivity {
 
         initializeExplorerTabs();
         initializeFab();
-        dexPref = getSharedPreferences("dexPref", Activity.MODE_PRIVATE);
+        dexPref = ServiceLocator.get().uiStore().open("dexPref");
     }
 
     private void initializeExplorerTabs() {
@@ -1117,7 +1116,7 @@ public class DexEditorActivity extends BaseActivity {
             MenuItem wrapItem = menu.findItem(R.id.wrap_text);
             if (wrapItem != null) {
                 wrapItem.setVisible(!isGraph);
-                android.content.SharedPreferences ep = getSharedPreferences("editor_prefs", MODE_PRIVATE);
+                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             handleUndoRedo();
@@ -1271,7 +1270,7 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             } else if (id == R.id.wrap_text) {
                 item.setChecked(!item.isChecked());
-                android.content.SharedPreferences ep = getSharedPreferences("editor_prefs", MODE_PRIVATE);
+                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 boolean antiWordBreak = ep.getBoolean("pref_wrap_without_splitting_words", true);
                 editor.setWordwrap(item.isChecked(), antiWordBreak, true);
                 ep.edit().putBoolean("wrap_text", item.isChecked()).putBoolean("pref_word_wrap", item.isChecked()).apply();
@@ -3454,7 +3453,7 @@ public class DexEditorActivity extends BaseActivity {
         container.addView(filterBox);
 
         // Match case / regex / exactly match, like the other search dialogs of the app.
-        SharedPreferences searchPrefs = getSharedPreferences("search_prefs", MODE_PRIVATE);
+        UiStorePort.Store searchPrefs = ServiceLocator.get().uiStore().open("search_prefs");
         StringAdapter.FilterSpec current = adapter.getCurrentSpec();
         boolean matchCase = searchPrefs.getBoolean("strings_filter_match_case", false);
         boolean regex = searchPrefs.getBoolean("strings_filter_regex", false);
@@ -3540,7 +3539,7 @@ public class DexEditorActivity extends BaseActivity {
         final TextInputEditText etReplace = (TextInputEditText) replaceBox.getEditText();
         final com.google.android.material.materialswitch.MaterialSwitch swMatchCase =
                 MpFields.switchControl(dialogContext, getString(R.string.match_case),
-                        getSharedPreferences("search_prefs", MODE_PRIVATE)
+                        ServiceLocator.get().uiStore().open("search_prefs")
                                 .getBoolean("strings_replace_all_match_case", true), null);
 
         container.addView(findBox);
@@ -3563,7 +3562,7 @@ public class DexEditorActivity extends BaseActivity {
                 MpFields.setError(findBox, getString(R.string.invalid_values));
                 return;
             }
-            getSharedPreferences("search_prefs", MODE_PRIVATE).edit()
+            ServiceLocator.get().uiStore().open("search_prefs").edit()
                     .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
                     .apply();
             if (!find.trim().isEmpty()) {

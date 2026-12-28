@@ -84,9 +84,9 @@ import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
+import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
-import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
+import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
 import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.feature.system.ToolShortcuts;
@@ -1202,37 +1202,37 @@ public class SidebarController {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts}. */
+    /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort}. */
     public boolean executeShortcut(String payload) {
         if (payload == null || payload.isEmpty()) return false;
-        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+        if (io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_EXPAND_PAYLOAD.equals(payload)) {
             activity.openSidebarDrawer();
             return true;
         }
-        String storagePath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_STORAGE_PREFIX);
+        String storagePath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_STORAGE_PREFIX);
         if (storagePath != null) {
             activity.loadFolderInPaneAsync(new File(storagePath), activity.lastPaneSelected == 1, true);
             return true;
         }
-        String bookmarkPath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
+        String bookmarkPath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_BOOKMARK_PREFIX);
         if (bookmarkPath != null) {
             File target = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(bookmarkPath);
             activity.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
                     activity.lastPaneSelected == 1, true);
             return true;
         }
-        String pinId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_PIN_PREFIX);
+        String pinId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_PIN_PREFIX);
         if (pinId != null) {
             if (!openPinnedEntry(pinId)) {
                 MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
-        String toolId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_TOOL_PREFIX);
+        String toolId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_TOOL_PREFIX);
         if (toolId != null) {
             if (!openSidebarToolChecked(toolId)) {
                 MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);

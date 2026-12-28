@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
 import io.github.abdurazaaqmohammed.plugins.packs.PackPrompts;
-import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 /**
  * Thin host for toolkit screens.

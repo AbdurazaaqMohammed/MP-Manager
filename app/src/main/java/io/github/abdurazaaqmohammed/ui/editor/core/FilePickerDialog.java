@@ -12,7 +12,6 @@ import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Environment;
 import android.os.Handler;
@@ -37,7 +36,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -46,7 +44,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -104,7 +104,7 @@ public class FilePickerDialog {
     private final Properties props;
     private final Handler mainHandler = AppExecutors.mainHandler();
     private final AtomicInteger loadGeneration = new AtomicInteger(0);
-    private SharedPreferences settings;
+    private AppSettingsPrefsPort settings;
     private OnFileSelectedListener listener;
     private String title;
     private AlertDialog dialog;
@@ -144,7 +144,7 @@ public class FilePickerDialog {
     }
 
     public void show() {
-        settings = PreferenceManager.getDefaultSharedPreferences(context);
+        settings = ServiceLocator.get().appSettingsPrefs();
         iconLoader = new PickerIconLoader(context);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
@@ -319,7 +319,7 @@ public class FilePickerDialog {
         currentDir = dir;
         pathView.setText(dir.getAbsolutePath());
         if (props.restoreLastPath) {
-            settings.edit().putString(prefLastPath(), dir.getAbsolutePath()).apply();
+            settings.putString(prefLastPath(), dir.getAbsolutePath());
         }
         if (!dirChanged && loadedRawFiles != null) {
             bindRawFiles(loadedRawFiles);
@@ -464,10 +464,8 @@ public class FilePickerDialog {
                 .setTitle(R.string.sort_by)
                 .setView(boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    settings.edit()
-                            .putInt(PREF_SORT, group.getCheckedRadioButtonId())
-                            .putBoolean(PREF_REVERSE, directionToggle.isDescending())
-                            .apply();
+                    settings.putInt(PREF_SORT, group.getCheckedRadioButtonId());
+                    settings.putBoolean(PREF_REVERSE, directionToggle.isDescending());
                     reloadCurrent();
                 })
                 .setNegativeButton(android.R.string.cancel, null));

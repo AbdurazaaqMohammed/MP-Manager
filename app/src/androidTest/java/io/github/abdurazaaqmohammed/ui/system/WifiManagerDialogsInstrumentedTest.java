@@ -52,6 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
 import io.github.abdurazaaqmohammed.util.net.WifiPasswordUtil;
+import io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity;
 
 /**
  * WifiManagerActivity dialog/feedback tail: add-profile, tile-help and QR

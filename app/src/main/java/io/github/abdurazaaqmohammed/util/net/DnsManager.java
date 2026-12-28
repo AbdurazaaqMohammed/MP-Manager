@@ -26,7 +26,7 @@ import java.util.UUID;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 public class DnsManager {
@@ -177,8 +177,7 @@ public class DnsManager {
             } catch (Exception ignored) {
             }
             if (PrivilegeManager.Root.isRootAvailable(context)
-                    && io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.enabled(
-                        context, io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs.Channel.ROOT)) {
+                    && pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT)) {
                 String mode = validDnsMode(profile.mode);
                 String host = validDnsHostname(profile.hostname);
                 if (mode == null || host == null) return false;
@@ -317,5 +316,10 @@ public class DnsManager {
 
     public static SharedPreferences prefs(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context);
+    }
+
+    /** Privilege-channel port from the composition root. */
+    private static PrivilegeChannelPrefsPort pcChannelPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().privilegeChannelPrefs();
     }
 }

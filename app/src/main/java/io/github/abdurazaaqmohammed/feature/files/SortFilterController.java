@@ -39,7 +39,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -57,19 +57,19 @@ import java.util.Set;
 /**
  * Listing sort/filter/hidden-files behaviour extracted from MainActivity.
  * Pure sort math lives in domain.files.FileSorting, prefs in
- * data.prefs.ListPrefs; this class owns the dialogs and pane rebinding.
+ * ListPrefsPort; this class owns the dialogs and pane rebinding.
  */
 public class SortFilterController {
 
     private final MainActivity activity;
-    private final ListPrefs prefs;
+    private final ListPrefsPort prefs;
     private String currentPane1Filter = "";
     private String currentPane2Filter = "";
     private TextInputLayout filterBox;
 
     public SortFilterController(MainActivity activity) {
         this.activity = activity;
-        this.prefs = new ListPrefs(activity);
+        this.prefs = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
     }
 
     private void feedback(CharSequence message) {

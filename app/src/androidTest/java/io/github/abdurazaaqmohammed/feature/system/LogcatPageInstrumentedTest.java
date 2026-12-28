@@ -70,8 +70,10 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.system.LogcatActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
+import io.github.abdurazaaqmohammed.ui.system.LogcatActivity;
 
 /**
  * Exercises LogcatActivity's page chrome: toolbar/banner/search/level-select/

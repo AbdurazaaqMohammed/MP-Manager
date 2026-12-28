@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,16 +15,18 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizeDialog;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettingsRulePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
 
 /** SharedPreferences-backed settings adapter using the legacy key names and defaults. */
 public final class ApkOptSettingsImpl implements ApkOptSettings {
     private final SharedPreferences prefs;
+    private final ApkOptSettingsRulePort settingsRule;
 
     public ApkOptSettingsImpl(Context context) {
         Context app = context.getApplicationContext();
         this.prefs = PreferenceManager.getDefaultSharedPreferences(app != null ? app : context);
+        this.settingsRule = ApkOptSettingsRulePort.defaultInstance();
     }
 
     private boolean getBool(String key, boolean def) {
@@ -162,14 +163,7 @@ public final class ApkOptSettingsImpl implements ApkOptSettings {
 
     @Override
     public String regexRuleBody(String entry) {
-        try {
-            Method method = ApkOptimizeDialog.class.getDeclaredMethod("regexRuleBody", String.class);
-            method.setAccessible(true);
-            return (String) method.invoke(null, entry);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("regexRuleBody failed", e);
-        }
+        return settingsRule.regexRuleBody(entry);
     }
 
     @Override

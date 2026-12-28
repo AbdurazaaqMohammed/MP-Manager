@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.viewer.image;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -61,6 +60,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
@@ -387,7 +387,7 @@ public class ImageViewerActivity extends BaseActivity {
         });
 
         updateForPosition(currentIndex);
-        SharedPreferences viewerPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        UiStorePort.Store viewerPrefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         comicFitHeight = viewerPrefs.getBoolean(PREF_COMIC_FIT_HEIGHT, false);
         comicSpacingDp = viewerPrefs.getInt(PREF_COMIC_SPACING_DP, 0);
         applyReadingMode(viewerPrefs.getBoolean(PREF_COMIC_MODE, false));
@@ -417,7 +417,7 @@ public class ImageViewerActivity extends BaseActivity {
         pager.invalidateItemDecorations();
         pager.scrollToPosition(currentIndex);
         pagerPage = currentIndex;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_MODE, comic).apply();
         View btn = findViewById(R.id.btnReadingMode);
         if (btn != null) {
@@ -572,7 +572,7 @@ public class ImageViewerActivity extends BaseActivity {
 
     private void applyComicOptions() {
         int page = comicMode ? getCurrentPage() : -1;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_FIT_HEIGHT, comicFitHeight)
                 .putInt(PREF_COMIC_SPACING_DP, comicSpacingDp)
                 .apply();

@@ -4,7 +4,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Menu;
@@ -46,6 +45,7 @@ import io.github.abdurazaaqmohammed.domain.editor.text.PagedPageCache;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedScrollTurnPolicy;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedSearch;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedDocument;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -162,7 +162,7 @@ public class PagedTextEditorActivity extends BaseActivity
         nextButton.setOnClickListener(v -> switchToPage(currentPage + 1));
         pageLabel.setOnClickListener(v -> showJumpDialog());
 
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         pageBarVisible = prefs.getBoolean(PREF_PAGE_BAR, false);
         pageBar.setVisibility(pageBarVisible ? ViewGroup.VISIBLE : ViewGroup.GONE);
 
@@ -265,7 +265,7 @@ public class PagedTextEditorActivity extends BaseActivity
             pageBar.setVisibility(visible ? ViewGroup.VISIBLE : ViewGroup.GONE);
         }
         if (pageBarItem != null) pageBarItem.setChecked(visible);
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_PAGE_BAR, visible).apply();
     }
 

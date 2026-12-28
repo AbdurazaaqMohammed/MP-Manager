@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
+import io.github.abdurazaaqmohammed.ui.system.LogcatActivity;
 import io.github.abdurazaaqmohammed.util.misc.LogcatReader;
 
 import android.Manifest;
@@ -10,7 +11,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
@@ -21,7 +21,6 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -43,7 +42,9 @@ import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.util.misc.ForegroundServices;
@@ -239,7 +240,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     /** Enabled crash types from stored prefs (all on by default). */
     public static EnumSet<CrashType> crashTypesFromPrefs(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         EnumSet<CrashType> enabled = EnumSet.noneOf(CrashType.class);
         if (prefs.getBoolean(PREF_CRASH_JAVA, true)) enabled.add(CrashType.JAVA);
         if (prefs.getBoolean(PREF_CRASH_JNI, true)) enabled.add(CrashType.JNI);
@@ -254,8 +255,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     /** Persists one crash-type toggle and applies it to the detector immediately. */
     public static void setCrashTypeEnabled(Context context, CrashType type, boolean enabled) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit().putBoolean(crashPrefKey(type), enabled).apply();
+        ServiceLocator.get().appSettingsPrefs().putBoolean(crashPrefKey(type), enabled);
         crashDetector.setTypeEnabled(type, enabled);
     }
 
@@ -407,11 +407,13 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         try {
             // Root > Shizuku; Dhizuku has no logcat reader (device-owner
             // grants don't cover the log kernel buffer).
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
+            if (ServiceLocator.get().privilegeChannelPrefs()
+                    .enabled(PrivilegeChannelPrefsPort.Channel.ROOT)
                     && PrivilegeManager.Root.isRootAvailable(context)) {
                 return LogcatReader.Mode.ROOT;
             }
-            if (PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+            if (ServiceLocator.get().privilegeChannelPrefs()
+                    .enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU)
                     && PrivilegeManager.Shizuku.ready()) {
                 return LogcatReader.Mode.SHIZUKU;
             }

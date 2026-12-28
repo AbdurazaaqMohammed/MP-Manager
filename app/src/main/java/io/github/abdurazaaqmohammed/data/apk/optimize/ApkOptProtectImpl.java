@@ -14,7 +14,9 @@ import java.util.concurrent.CancellationException;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDptProtectOptions;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptEditorProtectOptions;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptPackSpec;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
@@ -27,10 +29,12 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 /** Protection adapter for APKEditor protector, dpt-shell protector and dpt runtime pack. */
 public final class ApkOptProtectImpl implements ApkOptProtectPort {
     private final Context context;
+    private final ApkOptProtectHelperPort protectHelper;
 
     public ApkOptProtectImpl(Context context) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
+        this.protectHelper = ApkOptProtectHelperPort.defaultInstance();
     }
 
     @Override
@@ -216,13 +220,11 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
     public void downloadAndInstallDptPack(final ApkOptProgressCallback progress,
                                           final ApkOptTaskControl control) throws Exception {
         try {
-            final String url = (String) ApkOptDataSupport.getStaticField(DptShellPack.class, "PACK_URL");
-            final long size = ((Number) ApkOptDataSupport.getStaticField(
-                    DptShellPack.class, "PACK_SIZE")).longValue();
-            final String sha256 = (String) ApkOptDataSupport.getStaticField(
-                    DptShellPack.class, "PACK_SHA256");
-            final String cacheName = (String) ApkOptDataSupport.getStaticField(
-                    DptShellPack.class, "PACK_CACHE_NAME");
+            ApkOptPackSpec pack = protectHelper.dptPackSpec();
+            final String url = pack.getUrl();
+            final long size = pack.getSize();
+            final String sha256 = pack.getSha256();
+            final String cacheName = pack.getCacheName();
             ApkOptDataSupport.checkpoint(null, control);
             ReaderPackDownloader.Progress rp = new ReaderPackDownloader.Progress() {
                 @Override

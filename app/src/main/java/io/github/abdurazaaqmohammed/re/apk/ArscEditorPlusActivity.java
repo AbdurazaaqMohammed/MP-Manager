@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscQuerier;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscTreeAdapter;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;

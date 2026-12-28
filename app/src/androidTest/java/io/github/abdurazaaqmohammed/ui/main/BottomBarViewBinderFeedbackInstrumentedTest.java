@@ -31,7 +31,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -111,10 +112,10 @@ public class BottomBarViewBinderFeedbackInstrumentedTest {
     @Test public void unavailableRightActionShowsFeedback() throws Exception {
         BottomBarViewBinder binder = new BottomBarViewBinder(host);
         Method executeTap = BottomBarViewBinder.class.getDeclaredMethod("executeTap",
-                BottomBarButtonCatalog.BarScope.class, BottomBarItems.Item.class);
+                BottomBarButtonCatalog.BarScope.class, BottomBarItem.class);
         executeTap.setAccessible(true);
-        BottomBarItems.Item item = new BottomBarItems.Item(
-                BottomBarItems.Kind.RIGHT, "probe-nonexistent-action");
+        BottomBarItem item = new BottomBarItem(
+                BottomBarKind.RIGHT, "probe-nonexistent-action");
         instrumentation.runOnMainSync(() -> {
             try {
                 executeTap.invoke(binder, BottomBarButtonCatalog.BarScope.NORMAL, item);

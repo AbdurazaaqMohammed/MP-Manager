@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
@@ -17,7 +18,7 @@ import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
-import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
@@ -1848,7 +1849,7 @@ public class FileOpener {
             return;
         }
         withReadableCopy(file, readable -> {
-            Intent intent = io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity
+            Intent intent = io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassFileViewerActivity
                     .intent(context, readable, fileName, zipFile, zipEntryPath);
             if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
                 context.startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
@@ -2187,7 +2188,7 @@ public class FileOpener {
     }
 
     private void importSignature(File file, String fileName) {
-        File keysDir = UiPrefs.keysDir(context);
+        File keysDir = uiPrefs().keysDir();
         AppExecutors.io().execute(() -> {
             try {
                 if (!keysDir.isDirectory() && !keysDir.mkdirs() && !keysDir.isDirectory()) {
@@ -2255,7 +2256,7 @@ public class FileOpener {
     private void completeBackupClick(File file, boolean nativeBackup, String fileName) {
         if (nativeBackup) {
             openArchiveOrDefault(file, fileName);
-        } else if (UiPrefs.showRestoreDialog(context)) {
+        } else if (uiPrefs().showRestoreDialog()) {
             EntryDialogs.showBackupRestoreDialog(context, dialogUtil, pane1, file);
         } else {
             String originalName = BackupOpenPolicy.originalName(fileName);
@@ -3630,5 +3631,9 @@ public class FileOpener {
                     if (apkFile != null) context.startActivityForResult(arscIntent, ReContract.REQUEST_CODE_MODIFIED_FILE);
                     else context.startActivity(arscIntent);
                 }).create());
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

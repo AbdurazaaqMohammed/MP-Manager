@@ -48,6 +48,7 @@ import io.github.abdurazaaqmohammed.domain.crypto.CryptoExtractResult;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoResult;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -100,7 +101,7 @@ public class FileCryptoActivity extends BaseActivity {
     private CryptoFinding selected;
     private CryptoResult lastResult;
     private File lastOutput;
-    private android.content.SharedPreferences prefs;
+    private UiStorePort.Store prefs;
     private MaterialToolbar toolbar;
     private ScrollView pageScroll;
 
@@ -147,7 +148,7 @@ public class FileCryptoActivity extends BaseActivity {
                 }
             }
         }
-        prefs = getSharedPreferences("file_crypto_ui", MODE_PRIVATE);
+        prefs = ServiceLocator.get().uiStore().open("file_crypto_ui");
         buildUi();
         EditorLongPressHints.showMinimizeOnlyHint(this, "file_crypto", R.string.file_crypto_title);
         ParkedCryptoState parked = takeParkedState(ParkedCryptoState.class);

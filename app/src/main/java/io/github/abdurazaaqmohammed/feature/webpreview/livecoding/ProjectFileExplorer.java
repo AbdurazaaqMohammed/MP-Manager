@@ -38,7 +38,8 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
@@ -115,7 +116,7 @@ public final class ProjectFileExplorer {
         }
         if (searchLayout != null) {
             SearchHistoryDropdown.attach(searchLayout, searchInput,
-                    SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, activity, null);
+                    SearchHistoryPrefsPort.KEY_LIVE_EXPLORER_SEARCH, activity, null);
         }
 
         this.adapter = new TreeAdapter();
@@ -170,7 +171,8 @@ public final class ProjectFileExplorer {
     private void pushCurrentSearchQuery() {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (!query.isEmpty()) {
-            SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_LIVE_EXPLORER_SEARCH, query);
+            ServiceLocator.get().searchHistoryPrefs()
+                    .push(SearchHistoryPrefsPort.KEY_LIVE_EXPLORER_SEARCH, query);
         }
     }
 

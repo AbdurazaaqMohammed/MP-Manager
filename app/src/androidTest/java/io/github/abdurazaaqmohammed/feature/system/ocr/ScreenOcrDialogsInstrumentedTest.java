@@ -35,6 +35,8 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 /**
  * ScreenOcrActivity dialog cluster migration (Wave B): all six raw

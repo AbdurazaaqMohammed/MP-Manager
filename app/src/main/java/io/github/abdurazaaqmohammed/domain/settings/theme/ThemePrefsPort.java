@@ -7,4 +7,7 @@ public interface ThemePrefsPort {
 
     /** Custom accent color int with the caller's fallback when unset. */
     int customAccent(int fallback);
+
+    /** Custom font file path, or the empty string when unset. */
+    String fontPath();
 }

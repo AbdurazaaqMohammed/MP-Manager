@@ -13,7 +13,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
@@ -226,7 +227,7 @@ public class FilePropertiesDialog {
             final TextView[] modifiedHolder = new TextView[1];
             long displayMtime = file != null ? file.lastModified() : selectedFilesList.get(0).lastModified();
             final TextView modifiedView = addPropertyRow(propRows, context.getString(R.string.modified),
-                    UiPrefs.formatDate(context, displayMtime),
+                    uiPrefs().formatDate(displayMtime),
                     R.drawable.edit_24px,
                     v -> showEditLastModifiedDialog(selectedFilesList, modifiedHolder[0]));
             if (displayMtime > 0) modifiedView.setTag(formatFullTimestamp(displayMtime));
@@ -250,7 +251,7 @@ public class FilePropertiesDialog {
                     long finalM = m;
                     context.handler.post(() -> {
                         try {
-                            modifiedView.setText(UiPrefs.formatDate(context, finalM));
+                            modifiedView.setText(uiPrefs().formatDate(finalM));
                             modifiedView.setTag(formatFullTimestamp(finalM));
                         } catch (Exception ignored) {
                         }
@@ -285,7 +286,7 @@ public class FilePropertiesDialog {
                             if (!TextUtils.isEmpty(dtOriginal)) {
                                 long millis = parseExifDate(dtOriginal);
                                 if (millis > 0) {
-                                    dtDisplay = UiPrefs.formatDate(context, millis);
+                                    dtDisplay = uiPrefs().formatDate(millis);
                                     fullDt = formatFullTimestamp(millis);
                                 } else {
                                     dtDisplay = dtOriginal;
@@ -375,7 +376,7 @@ public class FilePropertiesDialog {
             long modTime = entry.getLastModified();
             if (modTime > 0) {
                 addPropertyRow(propRows, context.getString(R.string.modified),
-                        UiPrefs.formatDate(context, modTime));
+                        uiPrefs().formatDate(modTime));
             }
         }
 
@@ -801,7 +802,7 @@ public class FilePropertiesDialog {
             int finalFailed = failedCount;
             context.handler.post(() -> {
                 if (finalSuccess > 0) {
-                    modifiedView.setText(UiPrefs.formatDate(context, newTime));
+                    modifiedView.setText(uiPrefs().formatDate(newTime));
                     String msg = finalFailed > 0
                             ? context.getString(R.string.mtime_updated) + " (" + finalSuccess + "/" + (finalSuccess + finalFailed) + ")"
                             : context.getString(R.string.mtime_updated);
@@ -941,7 +942,7 @@ public class FilePropertiesDialog {
             context.handler.post(() -> {
                 if (finalCount > 0) {
                     if (dateTakenView != null) {
-                        dateTakenView.setText(millis > 0 ? UiPrefs.formatDate(context, millis) : "—");
+                        dateTakenView.setText(millis > 0 ? uiPrefs().formatDate(millis) : "—");
                         if (millis > 0) dateTakenView.setTag(formatFullTimestamp(millis));
                         else dateTakenView.setTag(null);
                     }
@@ -1535,5 +1536,9 @@ public class FilePropertiesDialog {
         ScrollView sv = new ScrollView(context);
         sv.addView(content);
         return sv;
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

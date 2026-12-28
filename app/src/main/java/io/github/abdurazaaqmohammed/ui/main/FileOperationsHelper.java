@@ -1,8 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -38,7 +40,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 
 
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -49,7 +50,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.reandroid.apkeditor.Util;
@@ -511,7 +511,7 @@ public class FileOperationsHelper {
 
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
         runWithProgress(context.rss.getString(R.string.moving_f, summarizeItems(items)), items, R.string.op_moving, () -> {
-            if (!deferStage && zipFile != null && UiPrefs.genBackup(context)) {
+            if (!deferStage && zipFile != null && uiPrefs().genBackup()) {
                 FileUtils.backupOnce(zipFile);
             }
             if (!copyFromZip(items)) return;
@@ -1595,10 +1595,14 @@ public class FileOperationsHelper {
 
     /** Reads the files-settings naming style for duplicate operations. */
     private FileUtils.ConflictStyle conflictStyle() {
-        String saved = UiPrefs.conflictNamingStyle(context);
-        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
-        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
+        String saved = uiPrefs().conflictNamingStyle();
+        if (UiPrefsPort.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
+        if (UiPrefsPort.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
         return FileUtils.ConflictStyle.UNDERSCORE;
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {
@@ -1609,7 +1613,7 @@ public class FileOperationsHelper {
                               boolean destinationPane1, boolean createOnly) throws IOException {
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
         final boolean isApk = !deferStage && zipFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        final AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] proceed = {false};
         final CompressionLevel[] compressionLevel = new CompressionLevel[1];
@@ -1642,7 +1646,7 @@ public class FileOperationsHelper {
                     : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
             compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
                 pickedLevel[0] = position2;
-                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply();
+                settings.putString("compressLevel", compressionLevels.get(position2));
             });
 
             AutoCompleteTextView updateModeInput = ll.findViewById(R.id.update_mode);
@@ -1658,7 +1662,7 @@ public class FileOperationsHelper {
             if (isApk) {
                 CheckBox autosignCb = ll.findViewById(R.id.autosign);
                 autosignCb.setChecked(autosign[0] = settings.getBoolean("autosign", true));
-                autosignCb.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", autosign[0] = isChecked).apply());
+                autosignCb.setOnCheckedChangeListener((buttonView, isChecked) -> settings.putBoolean("autosign", autosign[0] = isChecked));
                 ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             } else signRow.setVisibility(View.GONE);
 
@@ -1728,7 +1732,7 @@ public class FileOperationsHelper {
                     }
                 };
                 if (createOnly) {
-                    ArchiveEntryCreation.commit(zipFile, UiPrefs.genBackup(context), transferControl(),
+                    ArchiveEntryCreation.commit(zipFile, uiPrefs().genBackup(), transferControl(),
                             FileUtils::backupCopy, edit);
                 } else edit.run(zipFile);
                 ArchiveBrowseUtil.invalidateCache(zipFile);
@@ -2007,7 +2011,7 @@ public class FileOperationsHelper {
                 : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
 
         File bak = new File(zipFile.getParent(), zipFile.getName() + ".bak");
-        if (!createOnly && UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
+        if (!createOnly && uiPrefs().genBackup() && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
         File tempFileDir = null;
         // Lets the dialog pause and stop the work while the archive is written.
         ZipTransferControl zipControl = null;
@@ -2590,7 +2594,7 @@ public class FileOperationsHelper {
                 pm.setText(context.rss.getString(R.string.extracting_to_folder, destDir.getName()));
                 pm.show();
                 FileUtils.TransferListener listener = pm.listener();
-                boolean keepTime = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("preserve_mtime", true);
+                boolean keepTime = ServiceLocator.get().appSettingsPrefs().getBoolean("preserve_mtime", true);
                 while (true) {
                     try {
                         ArchiveUtil.extract(readable, destDir, keepTime, password, listener);

@@ -4,13 +4,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 
-import androidx.preference.PreferenceManager;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 /**
@@ -61,8 +60,8 @@ import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
  * launcher image. Unknown identifiers fall back to the default icon, so a
  * malformed pack can never leave the app unlaunchable.
  *
- * <p>Persisted strings live in
- * {@link androidx.preference.PreferenceManager} default shared preferences:
+ * <p>Persisted strings live in the app settings default shared preferences
+ * (read through the {@code AppSettingsPrefsPort}):
  * {@link #PREF_SELECTION} (user pick; missing reads as {@link #ID_FOLLOW_THEME})
  * and {@link #PREF_THEME_REQUEST} (last request resolved from the active pack,
  * missing reads as {@link #ID_DEFAULT}). {@link PackageManager} component
@@ -201,6 +200,10 @@ public final class LauncherIcons {
 
     private LauncherIcons() {}
 
+    private static io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs(Context context) {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
     /**
      * True when {@code className} is one of the launcher alias components.
      * Tasks started from the launcher record the ALIAS component (not
@@ -255,8 +258,7 @@ public final class LauncherIcons {
             if (target == null) target = ICONS[0];
         }
         if (!apply(context, target)) return false;
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString(PREF_SELECTION, selection).apply();
+        appSettingsPrefs(context).putString(PREF_SELECTION, selection);
         return true;
     }
 
@@ -278,8 +280,7 @@ public final class LauncherIcons {
     public static synchronized String sync(Context context, String snapshotLauncherIcon) {
         Choice requested = choiceFor(resolvePackRequest(snapshotLauncherIcon));
         if (requested == null) requested = ICONS[0];
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString(PREF_THEME_REQUEST, requested.id).apply();
+        appSettingsPrefs(context).putString(PREF_THEME_REQUEST, requested.id);
         Choice effective = choiceFor(effectiveRequested(context));
         apply(context, effective == null ? ICONS[0] : effective);
         return currentIdentifier(context);
@@ -287,8 +288,7 @@ public final class LauncherIcons {
 
     /** User selection as persisted by {@link #setSelection} (never null). */
     public static String selection(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PREF_SELECTION, ID_FOLLOW_THEME);
+        return appSettingsPrefs(context).getString(PREF_SELECTION, ID_FOLLOW_THEME);
     }
 
     /**
@@ -415,8 +415,7 @@ public final class LauncherIcons {
 
     /** Last pack request resolved by {@link #sync} (never null). */
     private static String themeRequest(Context context) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(PREF_THEME_REQUEST, ID_DEFAULT);
+        return appSettingsPrefs(context).getString(PREF_THEME_REQUEST, ID_DEFAULT);
     }
 
     /** The icon {@code sync}/settings would activate right now (never null). */

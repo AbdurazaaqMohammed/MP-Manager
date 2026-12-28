@@ -7,7 +7,8 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 
 import android.content.SharedPreferences;
@@ -437,8 +438,8 @@ public class RightMenuController {
         RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
         boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
                 && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
-        boolean showMinimizedInRight = !UiPrefs.isMinimizedProcessesInLeftMenu(activity);
-        boolean individualMinimized = UiPrefs.isMinimizedProcessesIndividual(activity);
+        boolean showMinimizedInRight = !uiPrefs().isMinimizedProcessesInLeftMenu();
+        boolean individualMinimized = uiPrefs().isMinimizedProcessesIndividual();
         List<MinimizedEditors.Item> minimized = showMinimizedInRight
                 ? MinimizedEditors.getItems()
                 : java.util.Collections.emptyList();
@@ -466,7 +467,7 @@ public class RightMenuController {
     /** Executes any {@link RightMenuOrder} action directly (used by drawer rows and shortcuts). */
     public boolean executeAction(String id) {
         if (id == null) return false;
-        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(id)) {
+        if (io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.RIGHT_EXPAND_PAYLOAD.equals(id)) {
             activity.openRightMenuDrawer();
             return true;
         }
@@ -562,12 +563,12 @@ public class RightMenuController {
                         activity.getString(R.string.folder_size_all),
                         activity.getString(R.string.folder_size_none)
                 };
-                int currentMode = UiPrefs.folderSizeMode(activity);
-                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_NONE;
+                int currentMode = uiPrefs().folderSizeMode();
+                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefsPort.FOLDER_SIZE_NONE;
                 AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
-                            prefs.edit().putInt(UiPrefs.FOLDER_SIZE_KEY, which).apply();
+                            prefs.edit().putInt(UiPrefsPort.FOLDER_SIZE_KEY, which).apply();
                             d.dismiss();
                             activity.reloadCurrentFolder();
                         }));
@@ -642,5 +643,9 @@ public class RightMenuController {
                 next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
                 activity.getString(labelRes)));
         build();
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

@@ -4,9 +4,6 @@ import com.reandroid.apk.APKLogger;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
@@ -15,55 +12,10 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
-/** Package-private reflection and callback plumbing for APK feature delegation. */
+/** Package-private callback and transfer plumbing for APK optimize adapters. */
 final class ApkOptDataSupport {
-    private static final String FEATURE_APK_PKG = "io.github.abdurazaaqmohammed.feature.apk.";
 
     private ApkOptDataSupport() {
-    }
-
-    static Class<?> featureClass(String simpleName) throws ClassNotFoundException {
-        return Class.forName(FEATURE_APK_PKG + simpleName);
-    }
-
-    static Object invokeStatic(Class<?> cls, String name, Class<?>[] paramTypes, Object... args)
-            throws Exception {
-        Method method = cls.getDeclaredMethod(name, paramTypes);
-        method.setAccessible(true);
-        try {
-            return method.invoke(null, args);
-        } catch (InvocationTargetException e) {
-            throw unwrap(e.getCause());
-        }
-    }
-
-    static Object invoke(Object target, String name, Class<?>[] paramTypes, Object... args)
-            throws Exception {
-        Method method = target.getClass().getDeclaredMethod(name, paramTypes);
-        method.setAccessible(true);
-        try {
-            return method.invoke(target, args);
-        } catch (InvocationTargetException e) {
-            throw unwrap(e.getCause());
-        }
-    }
-
-    private static Exception unwrap(Throwable cause) {
-        if (cause instanceof Error) throw (Error) cause;
-        if (cause instanceof Exception) return (Exception) cause;
-        return new IOException(cause);
-    }
-
-    static Object getField(Object target, String fieldName) throws Exception {
-        Field field = target.getClass().getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.get(target);
-    }
-
-    static Object getStaticField(Class<?> cls, String fieldName) throws Exception {
-        Field field = cls.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        return field.get(null);
     }
 
     static boolean isCancelled(ApkOptTaskControl control) {

@@ -38,6 +38,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
+import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
 
 /**
  * SetEditActivity Toast tail: the three remaining raw `Toast.makeText`

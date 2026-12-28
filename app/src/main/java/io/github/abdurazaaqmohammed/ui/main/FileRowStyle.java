@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 
 import android.content.Context;
@@ -25,10 +26,15 @@ public final class FileRowStyle {
 
     /** Refreshes row scale, icon size, and line limit after settings changes. */
     public void reload() {
-        int scale = UiPrefs.getScale(context);
-        nameSize = UiPrefs.nameSize(scale);
-        maxLines = UiPrefs.getMaxLines(context);
-        iconPx = UiPrefs.iconDp(context, scale);
+        UiPrefsPort prefs = uiPrefs();
+        int scale = prefs.scale();
+        nameSize = prefs.nameSize(scale);
+        maxLines = prefs.maxLines();
+        iconPx = prefs.iconDp(scale);
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 
     public void apply(TextView name, ImageView icon) {

@@ -24,8 +24,8 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrResult;
 
 /** Fit-center bitmap, crop selection and tappable OCR word geometry in image coordinates. */
-final class OcrSelectionView extends View {
-    interface Listener { void selectionChanged(String text, boolean hasSelection); }
+public final class OcrSelectionView extends View {
+    public interface Listener { void selectionChanged(String text, boolean hasSelection); }
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF imageBounds = new RectF();
     private final RectF region = new RectF();
@@ -41,7 +41,7 @@ final class OcrSelectionView extends View {
     private boolean panning, multiTouch;
     private final int primary;
 
-    OcrSelectionView(Context context) {
+    public OcrSelectionView(Context context) {
         super(context);
         primary = MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.BLUE);
         setFocusable(true);
@@ -85,8 +85,8 @@ final class OcrSelectionView extends View {
         });
     }
 
-    void setListener(Listener listener) { this.listener = listener; }
-    void setImage(Bitmap image) {
+    public void setListener(Listener listener) { this.listener = listener; }
+    public void setImage(Bitmap image) {
         bitmap = image;
         result = null;
         selected.clear();
@@ -96,23 +96,23 @@ final class OcrSelectionView extends View {
         requestLayout();
         invalidate();
     }
-    void setResult(OcrResult value) {
+    public void setResult(OcrResult value) {
         result = value;
         selected.clear();
         invalidate();
     }
-    void selectAll() {
+    public void selectAll() {
         selected.clear();
         if (result != null) for (OcrResult.Line line : result.lines) selected.addAll(line.words());
         notifySelection();
         invalidate();
     }
-    void clearSelection() { selected.clear(); notifySelection(); invalidate(); }
-    void fullImage() {
+    public void clearSelection() { selected.clear(); notifySelection(); invalidate(); }
+    public void fullImage() {
         if (bitmap != null) region.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
         invalidate();
     }
-    Rect region() {
+    public Rect region() {
         Rect rect = new Rect();
         region.roundOut(rect);
         return rect;

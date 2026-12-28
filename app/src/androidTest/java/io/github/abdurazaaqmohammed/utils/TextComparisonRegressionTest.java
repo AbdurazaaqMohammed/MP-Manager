@@ -41,10 +41,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.compare.CompareTextActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 import static org.junit.Assert.*;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
 
 /** Checks the comparison screen's real filter menu and system-save intent. */
 public class TextComparisonRegressionTest {

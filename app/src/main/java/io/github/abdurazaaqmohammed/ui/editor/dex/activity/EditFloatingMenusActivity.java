@@ -37,7 +37,6 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import androidx.appcompat.widget.Toolbar;
@@ -53,6 +52,8 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.plugins.ext.EditorAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
@@ -150,7 +151,7 @@ public class EditFloatingMenusActivity extends BaseActivity implements StartDrag
 
 
 	public void _load_shortcut_keys() {
-        SharedPreferences prefs = getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
         String jsonConfig = prefs.getString("menu_order", null);
         ArrayList<HashMap<String, Object>> menu_items = new Gson().fromJson(jsonConfig, new TypeToken<ArrayList<HashMap<String, Object>>>() {
         }.getType());

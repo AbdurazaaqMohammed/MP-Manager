@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 public class ImageEditActivity extends BaseActivity {
 
@@ -1602,7 +1603,7 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void chooseCropMode(Runnable lossless, Runnable precise) {
-        String mode = getSharedPreferences(PREFS_EDITOR, MODE_PRIVATE)
+        String mode = ServiceLocator.get().uiStore().open(PREFS_EDITOR)
                 .getString(PREF_JPEG_CROP_MODE, CROP_MODE_ASK);
         if (CROP_MODE_LOSSLESS.equals(mode)) {
             lossless.run();
@@ -1645,7 +1646,7 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void saveCropMode(String mode) {
-        getSharedPreferences(PREFS_EDITOR, MODE_PRIVATE)
+        ServiceLocator.get().uiStore().open(PREFS_EDITOR)
                 .edit().putString(PREF_JPEG_CROP_MODE, mode).apply();
     }
 

@@ -12,7 +12,7 @@ import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.JsonEditorModePolicy;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -171,6 +171,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private CodeEditor editor;
     private TextActionWindow currentActionWindow;
+    private String lastMenuOrderSnapshot;
     private final ActivityResultLauncher<Intent> externalEditorLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 try {
@@ -470,11 +471,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public void onResume() {
         super.onResume();
         loadBottomBarFunctions();
-        // Catch theme/pack changes that happened while backgrounded: refresh
-        // in place before anything else so the editor never paints stale
-        // colors. Only rebuilds schemes; never touches text/selection/scroll.
         maybeApplyThemeInPlace();
         applyPreferences();
+        reloadActionWindowIfMenuOrderChanged();
         Activity activity = getActivity();
         if (pendingJsonTranslationFile != null) {
             String completed = COMPLETED_JSON_TRANSLATIONS.remove(
@@ -1018,6 +1017,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return true;
     }
 
+    /**
+     * Rebuilds the floating text-action menu when the customize screen changed
+     * its persisted order. Reads the snapshot saved by the last build; a
+     * changed value means the user edited the menu, so loadEditorSettings
+     * constructs a fresh TextActionWindow from the new JSON.
+     */
+    private void reloadActionWindowIfMenuOrderChanged() {
+        if (editorPrefs == null || editor == null) return;
+        String current = editorPrefs.getString("menu_order", null);
+        if (java.util.Objects.equals(current, lastMenuOrderSnapshot)) return;
+        lastMenuOrderSnapshot = current;
+        if (currentActionWindow == null) return;
+        loadEditorSettings(false);
+    }
+
     public void loadEditorSettings(boolean loadTypeface) {
         editor.setTextSize(SettingsFragment.getFontSize(requireContext()));
         editor.setLineNumberEnabled(resolveShowLineNumbers(editorPrefs));
@@ -1035,6 +1049,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         actionWindow.setExternalRunner(this::launchExternalEditor);
         editor.replaceComponent(EditorTextActionWindow.class, actionWindow);
         currentActionWindow = actionWindow;
+        lastMenuOrderSnapshot = editorPrefs != null
+                ? editorPrefs.getString("menu_order", null) : null;
         try {
             Activity act = getActivity();
             if (act instanceof ArscTextActivity arscActivity) {

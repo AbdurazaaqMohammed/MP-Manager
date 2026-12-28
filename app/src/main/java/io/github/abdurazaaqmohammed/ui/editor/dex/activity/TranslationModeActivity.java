@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -68,6 +67,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
@@ -182,7 +182,7 @@ public class TranslationModeActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_translation_mode);
-        filterNonTranslatable = getSharedPreferences("translation_prefs", 0)
+        filterNonTranslatable = ServiceLocator.get().uiStore().open("translation_prefs")
                 .getBoolean(PREF_FILTER_NON_TRANSLATABLE, true);
 
         Intent launch = getIntent();
@@ -881,7 +881,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void toggleNoiseFilter() {
         filterNonTranslatable = !filterNonTranslatable;
-        getSharedPreferences("translation_prefs", 0).edit()
+        ServiceLocator.get().uiStore().open("translation_prefs").edit()
                 .putBoolean(PREF_FILTER_NON_TRANSLATABLE, filterNonTranslatable)
                 .apply();
         rebuildFilteredOriginals();
@@ -1101,8 +1101,8 @@ public class TranslationModeActivity extends BaseActivity {
         button.setText(R.string.translating);
         AppExecutors.io().execute(() -> {
             try {
-                SharedPreferences prefs =
-                        getSharedPreferences("translation_prefs", 0);
+                UiStorePort.Store prefs =
+                        ServiceLocator.get().uiStore().open("translation_prefs");
                 int provider = prefs.getInt(PREF_AT_PROVIDER,
                         AutoTranslateClient.DEFAULT_PROVIDER);
                 if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1166,7 +1166,7 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private boolean ensureServiceConfigured() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (prefs.contains(PREF_AT_PROVIDER)) return true;
         showServiceOptionsDialog(null);
         return false;
@@ -1190,7 +1190,7 @@ public class TranslationModeActivity extends BaseActivity {
     /** Service options: provider, endpoint, API key, model, saved dictionary, target info,
      *  and privacy warning. Passing a runnable runs it after the config is saved. */
     private void showServiceOptionsDialog(Runnable onConfigured) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         String[] displayNames = providerDisplayNames();
         int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
         if (provider < 0 || provider >= displayNames.length) {
@@ -1399,7 +1399,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private String endpointFor(int provider) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         String saved = prefs.getString(PREF_AT_ENDPOINT, "");
         return saved.isEmpty() ? AutoTranslateClient.defaultEndpoint(provider) : saved;
     }
@@ -1430,7 +1430,7 @@ public class TranslationModeActivity extends BaseActivity {
         String scope = adapter.isSelectionMode() && !adapter.getSelected().isEmpty()
                 ? getString(R.string.translation_scope_selection)
                 : getString(R.string.translation_scope_all);
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
         String confirmMsg;
         if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1456,7 +1456,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void startAutoTranslate(List<String> targets) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         final int provider = prefs.getInt(PREF_AT_PROVIDER,
                 AutoTranslateClient.DEFAULT_PROVIDER);
         final String endpoint = endpointFor(provider);
@@ -1630,7 +1630,7 @@ public class TranslationModeActivity extends BaseActivity {
             }
             return;
         }
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (!prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) {
             TranslationPlaceholderChecker.CheckReport report =
                     TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
@@ -2027,7 +2027,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void showFilterDialog() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         String lastSpecJson = prefs.getString(PREF_LAST_FILTER, null);
 
         StringAdapter.FilterSpec activeSpec = adapter.getCurrentSpec();
@@ -2416,7 +2416,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void maybePromptFormatCheckAfterAutoTranslate() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) return;
         TranslationPlaceholderChecker.CheckReport report =
                 TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());

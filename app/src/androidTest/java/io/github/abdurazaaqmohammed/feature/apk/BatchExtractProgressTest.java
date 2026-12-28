@@ -23,8 +23,9 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 /**
  * Regression for the batch APK-extract redesign (performAction case 0). The

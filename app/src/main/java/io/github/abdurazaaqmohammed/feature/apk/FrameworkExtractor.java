@@ -23,11 +23,12 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
- * Android framework APKs extracted under {@link UiPrefs#frameworkDir(Context)}.
+ * Android framework APKs extracted under {@link UiPrefsPort#frameworkDir()}.
  *
  * <p>The 14 framework APKs used to be bundled under {@code res/raw} and copied
  * out on startup. They now ship as one pinned release asset
@@ -98,10 +99,8 @@ public final class FrameworkExtractor {
     public static boolean isFrameworkAvailable(Context context, int apiLevel) {
         if (context == null) return false;
         try {
-            Context app = context.getApplicationContext();
-            if (app == null) app = context;
             int clamped = FrameworkFiles.clampApiLevel(apiLevel);
-            File out = new File(UiPrefs.frameworkDir(app), FrameworkFiles.entryNameForApi(clamped));
+            File out = new File(uiPrefs().frameworkDir(), FrameworkFiles.entryNameForApi(clamped));
             return out.isFile() && out.length() > 0;
         } catch (Exception ignored) {
             return false;
@@ -121,9 +120,7 @@ public final class FrameworkExtractor {
                     "Framework resources are not downloaded and cannot be downloaded "
                             + "without an application context.");
         }
-        Context app = context.getApplicationContext();
-        if (app == null) app = context;
-        File frameworks = UiPrefs.frameworkDir(app);
+        File frameworks = uiPrefs().frameworkDir();
         if (!frameworks.exists() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new IOException("Cannot create frameworks directory: " + frameworks);
         }
@@ -155,7 +152,7 @@ public final class FrameworkExtractor {
         }
         Context app = context.getApplicationContext();
         if (app == null) app = context;
-        File frameworks = UiPrefs.frameworkDir(app);
+        File frameworks = uiPrefs().frameworkDir();
         if (!frameworks.isDirectory() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new UnavailableException("Cannot create the frameworks directory.");
         }
@@ -377,5 +374,9 @@ public final class FrameworkExtractor {
         if (file != null && file.exists() && !file.delete()) {
             file.deleteOnExit();
         }
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

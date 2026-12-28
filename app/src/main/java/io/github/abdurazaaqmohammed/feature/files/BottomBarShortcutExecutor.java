@@ -3,11 +3,11 @@ package io.github.abdurazaaqmohammed.feature.files;
 import android.view.View;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -30,17 +30,17 @@ public final class BottomBarShortcutExecutor {
         feedback(activity, activity.getString(resId));
     }
 
-    public static boolean handleLongPress(MainActivity activity, View v, ButtonId button) {
+    public static boolean handleLongPress(MainActivity activity, View v, BottomBarButtonId button) {
         if (activity == null || button == null) return false;
-        return executeNormalTarget(activity, v, BottomBarShortcutCatalog.getTarget(activity, button));
+        return executeNormalTarget(activity, v, ServiceLocator.get().bottomBarShortcuts().getTarget(button));
     }
 
-    public static boolean handleNormalItemLongPress(MainActivity activity, View v, Item item) {
+    public static boolean handleNormalItemLongPress(MainActivity activity, View v, BottomBarItem item) {
         if (activity == null || item == null) return false;
-        return executeNormalTarget(activity, v, BottomBarShortcutCatalog.getTarget(activity, item));
+        return executeNormalTarget(activity, v, ServiceLocator.get().bottomBarShortcuts().getTarget(item));
     }
 
-    private static boolean executeNormalTarget(MainActivity activity, View v, ShortcutTarget target) {
+    private static boolean executeNormalTarget(MainActivity activity, View v, BottomBarShortcutTarget target) {
         if (target == null || !target.isCustom()) return false;
 
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
@@ -61,16 +61,16 @@ public final class BottomBarShortcutExecutor {
     }
 
     public static boolean handleSelectionLongPress(MainActivity activity, View v,
-                                                     Item slotItem, MultiSelectController controller) {
+                                                     BottomBarItem slotItem, MultiSelectController controller) {
         if (activity == null || slotItem == null) return false;
-        Item target = BottomBarShortcutCatalog.getSelectionTarget(activity, slotItem);
+        BottomBarItem target = ServiceLocator.get().bottomBarShortcuts().getSelectionTarget(slotItem);
         if (target == null) return false;
 
         Haptics.perform(v, Haptics.Event.LONG_PRESS);
-        if (target.kind() == BottomBarItems.Kind.SEL) {
+        if (target.kind() == BottomBarKind.SEL) {
             return controller != null && controller.executeSelectionAction(target.id());
         }
-        if (target.kind() == BottomBarItems.Kind.FILE) {
+        if (target.kind() == BottomBarKind.FILE) {
             return BottomBarFileActionExecutor.execute(activity, target.id());
         }
         return false;

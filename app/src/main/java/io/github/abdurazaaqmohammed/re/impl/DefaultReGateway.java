@@ -20,14 +20,14 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**

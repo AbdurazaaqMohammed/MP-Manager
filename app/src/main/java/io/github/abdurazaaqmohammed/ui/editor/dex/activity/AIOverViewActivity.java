@@ -66,6 +66,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -143,7 +144,7 @@ public class AIOverViewActivity extends BaseActivity {
             startActivity(settingsIntent);
             return;
         }
-        if (getSharedPreferences("editor_prefs", MODE_PRIVATE).getBoolean("ai_disclaimer_accepted", false)) {
+        if (ServiceLocator.get().uiStore().open("editor_prefs").getBoolean("ai_disclaimer_accepted", false)) {
             runAiRequest();
         } else {
             showAiDisclaimerDialog();
@@ -166,7 +167,7 @@ public class AIOverViewActivity extends BaseActivity {
                 .setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> finish())
                 .setPositiveButton(R.string.agree, (dialog, which) -> {
-                    getSharedPreferences("editor_prefs", MODE_PRIVATE).edit().putBoolean("ai_disclaimer_accepted", true).apply();
+                    ServiceLocator.get().uiStore().open("editor_prefs").edit().putBoolean("ai_disclaimer_accepted", true).apply();
                     runAiRequest();
                 }));
         applyChrome(disclaimerDialog);

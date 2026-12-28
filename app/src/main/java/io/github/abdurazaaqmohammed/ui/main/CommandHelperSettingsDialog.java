@@ -5,7 +5,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -21,7 +20,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -35,6 +33,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -75,7 +75,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Context activityContext = requireContext();
         profileManager = new ProfileManager(activityContext);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activityContext);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activityContext);
         Context dialogContext = builder.getContext();
@@ -86,7 +86,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
 
         MaterialCheckBox autoCopyCheck = MpFields.checkBox(dialogContext,
                 dialogContext.getString(R.string.auto_copy), prefs.getBoolean("auto_copy", false),
-                checked -> prefs.edit().putBoolean("auto_copy", checked).apply());
+                checked -> prefs.putBoolean("auto_copy", checked));
         root.addView(autoCopyCheck);
 
         TextView autoCopyDesc = new TextView(dialogContext);

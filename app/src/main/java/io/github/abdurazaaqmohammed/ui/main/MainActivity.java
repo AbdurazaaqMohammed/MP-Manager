@@ -3,22 +3,20 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
 import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.feature.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.feature.files.FtpController;
-import io.github.abdurazaaqmohammed.feature.files.MainSettingsActivity;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
@@ -105,7 +103,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -161,7 +158,6 @@ import androidx.core.view.GestureDetectorCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -423,8 +419,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setLogEnabled(boolean logEnabled) {
         this.logEnabled = logEnabled;
         try {
-            PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putBoolean("logEnabled", logEnabled).apply();
+            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                    .putBoolean("logEnabled", logEnabled);
         } catch (Exception ignored) {
         }
     }
@@ -587,7 +583,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View dividerHandle = findViewById(R.id.panesDividerHandle);
         if (panesRow == null || dividerHandle == null) return;
 
-        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(this);
+        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store preferences =
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                        .open(this.getPackageName() + "_preferences");
         float storedRatio = preferences.getFloat(PREF_PANE_SPLIT_RATIO, DEFAULT_PANE_SPLIT_RATIO);
         paneSplitRatio = savedInstanceState == null
                 ? storedRatio
@@ -777,7 +775,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void persistPaneSplitRatio() {
-        PreferenceManager.getDefaultSharedPreferences(this).edit()
+        io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                .open(this.getPackageName() + "_preferences").edit()
                 .putFloat(PREF_PANE_SPLIT_RATIO, paneSplitRatio)
                 .apply();
     }
@@ -818,8 +817,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (rightMenu != null) rightMenu.setDrawerVisible(false);
         if (bookmarksUI != null) bookmarksUI.setDrawerVisible(false);
         updates.unregister();
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
-        SharedPreferences.Editor editor = settings.edit()
+        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store settings =
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                        .open(this.getPackageName() + "_preferences");
+        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store.Editor editor = settings.edit()
                 .putBoolean("systemTheme", systemTheme)
                 .putBoolean("checkForUpdates", checkForUpdates)
                 .putInt("theme", theme);
@@ -1516,7 +1517,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      */
     private void upgradeThemePrefsIfNeeded() {
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+            io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort prefs =
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
             if (prefs.contains(ThemeRegistry.PREF_KEY)) return;
             String id;
             if (prefs.getBoolean("systemTheme", true)) {
@@ -1544,22 +1546,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // status-bar tinting, icon colors and intent extras during transition.
         theme = ThemeRegistry.currentStyleRes(this);
         systemTheme = BuiltInThemes.SYSTEM_DEFAULT_ID.equals(ThemeRegistry.appliedBaseId(this));
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
+        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
         PrivilegeManager.Shizuku.init(this);
         DirSizeCache.init(this);
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
-        if (PreferenceManager.getDefaultSharedPreferences(this)
+        if (io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
                 .getBoolean(LogcatService.PREF_AUTO_START, false)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !doesNotHaveStoragePerm(this)
-                    && !PreferenceManager.getDefaultSharedPreferences(this)
+                    && !io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
                             .getBoolean(LogcatService.PREF_NOTIF_PROMPTED, false)
                     && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
                 // Prompt once only. Do not ask again on every cold start.
-                PreferenceManager.getDefaultSharedPreferences(this).edit()
-                        .putBoolean(LogcatService.PREF_NOTIF_PROMPTED, true).apply();
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                        .putBoolean(LogcatService.PREF_NOTIF_PROMPTED, true);
                 requestNotificationPermission(() -> {
                     if (LogcatService.canPostNotifications(this)) {
                         LogcatService.refreshNotification();
@@ -1896,7 +1899,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             });
             View addButton = findViewById(R.id.addButton);
-            bindBottomLongPress(addButton, BottomBarShortcuts.ButtonId.ADD);
+            bindBottomLongPress(addButton, BottomBarButtonId.ADD);
             if (addButton != null) addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
                     MpFeedback.show(this, getString(R.string.network_ftp_create_unsupported), findViewById(R.id.bottomBar));
@@ -1988,7 +1991,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
 
             View syncPaneButton = findViewById(R.id.syncPaneButton);
-            bindBottomLongPress(syncPaneButton, BottomBarShortcuts.ButtonId.SYNC);
+            bindBottomLongPress(syncPaneButton, BottomBarButtonId.SYNC);
             if (syncPaneButton != null) syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 final boolean destPane1 = lastPaneSelected != 1;
@@ -2029,7 +2032,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             setupPluginToolbarButton();
 
             View upButton = findViewById(R.id.upButton);
-            bindBottomLongPress(upButton, BottomBarShortcuts.ButtonId.UP);
+            bindBottomLongPress(upButton, BottomBarButtonId.UP);
             if (upButton != null) upButton.setOnClickListener(v -> {
                 boolean isPane1 = lastPaneSelected == 1;
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
@@ -2208,7 +2211,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private File resolveStartupFolder(boolean pane1, File home) {
         try {
             if ("last".equals(UiPrefs.startupMode(this, pane1))) {
-                String saved = PreferenceManager.getDefaultSharedPreferences(this)
+                String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
                         .getString(pane1 ? "last_path_1" : "last_path_2", null);
                 if (!TextUtils.isEmpty(saved)) {
                     File f = new File(saved);
@@ -2288,11 +2291,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View backButton = findViewById(R.id.backButton);
         View forwardButton = findViewById(R.id.forwardButton);
         if (backButton != null) {
-            bindBottomLongPress(backButton, BottomBarShortcuts.ButtonId.BACK);
+            bindBottomLongPress(backButton, BottomBarButtonId.BACK);
             backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
         }
         if (forwardButton != null) {
-            bindBottomLongPress(forwardButton, BottomBarShortcuts.ButtonId.FORWARD);
+            bindBottomLongPress(forwardButton, BottomBarButtonId.FORWARD);
             forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
         }
         buildPane1Button = findViewById(R.id.buildPane1);
@@ -2606,8 +2609,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (filterBar != null) filterBar.setText("");
             } else {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
-                boolean navigateOnBack = PreferenceManager.getDefaultSharedPreferences(this)
-                        .getBoolean("back_navigates_folders", true);
+                boolean navigateOnBack =
+                        io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().backNavigatesFolders();
                 if(a instanceof MainFilesArrayAdapter adapter) {
                     if (adapter.isMultiSelectMode()) adapter.clearSelection();
                     else if (adapter.isSearchResultsMode()) {
@@ -2727,11 +2730,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void applyNavButtons(boolean canGoBack, boolean canGoForward) {
         lastCanGoBack = canGoBack;
         lastCanGoForward = canGoForward;
-        applyBottomButtonEnabled(R.id.backButton, canGoBack, BottomBarShortcuts.ButtonId.BACK);
-        applyBottomButtonEnabled(R.id.forwardButton, canGoForward, BottomBarShortcuts.ButtonId.FORWARD);
+        applyBottomButtonEnabled(R.id.backButton, canGoBack, BottomBarButtonId.BACK);
+        applyBottomButtonEnabled(R.id.forwardButton, canGoForward, BottomBarButtonId.FORWARD);
         applyBottomButtonEnabled(R.id.addButton,
                 !(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter),
-                BottomBarShortcuts.ButtonId.ADD);
+                BottomBarButtonId.ADD);
     }
 
     @Override
@@ -3183,8 +3186,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         clearArchivePasswordNotice(pane1);
         // Callers pass an array already ordered by sortFiles (folders first, user sort mode).
         try {
-            PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putString(pane1 ? "last_path_1" : "last_path_2", folder.getAbsolutePath()).apply();
+            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                    .putString(pane1 ? "last_path_1" : "last_path_2", folder.getAbsolutePath());
         } catch (Exception ignored) {
         }
 
@@ -3217,7 +3220,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
         
         try {
-            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
+            io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store settings =
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                            .open(this.getPackageName() + "_preferences");
             String prefKey = pane1 ? "pane1_selected" : "pane2_selected";
             Set<String> savedSelection = settings.getStringSet(prefKey, null);
             if (savedSelection != null && !savedSelection.isEmpty()) {
@@ -4121,7 +4126,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         Context dialogContext = builder.getContext();
         View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
 
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
+        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
 
         // Flag checkboxes and the res-dir field are MpFields controls built in
         // builder context (48dp targets, app font) and slotted into the layout
@@ -4188,7 +4194,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 indexOfValue(resEngineValues, resEngineHolder[0], 0),
                 index -> {
                     resEngineHolder[0] = resEngineValues[index];
-                    settings.edit().putString("build_res_engine", resEngineHolder[0]).apply();
+                    settings.putString("build_res_engine", resEngineHolder[0]);
                     dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
                 });
         dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
@@ -4202,7 +4208,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         autosignSlot.addView(autosign, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         autosign.setChecked(sign[0] = autosignChecked);
-        autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+        autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
+                settings.putBoolean("autosign", sign[0] = isChecked));
         content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
         NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
@@ -5026,7 +5033,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void bindBottomLongPress(View view, BottomBarShortcuts.ButtonId buttonId) {
+    private void bindBottomLongPress(View view, BottomBarButtonId buttonId) {
         if (view == null) return;
         view.setOnLongClickListener(v -> {
             if (BottomBarShortcutExecutor.handleLongPress(this, v, buttonId)) {
@@ -5036,10 +5043,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         });
     }
 
-    private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarShortcuts.ButtonId buttonId) {
+    private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarButtonId buttonId) {
         View v = findViewById(viewId);
         if (v != null) {
-            v.setEnabled(normalEnabled || BottomBarShortcutCatalog.hasCustom(this, buttonId));
+            v.setEnabled(normalEnabled || io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().hasCustom(buttonId));
         }
     }
 
@@ -6052,7 +6059,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         boolean b = a instanceof MainFilesArrayAdapter;
         applyBottomButtonEnabled(R.id.syncPaneButton,
                 b || a instanceof RemoteFilesArrayAdapter,
-                BottomBarShortcuts.ButtonId.SYNC);
+                BottomBarButtonId.SYNC);
         if (b) {
             MainFilesArrayAdapter adapter = (MainFilesArrayAdapter) a;
             if (adapter.isInZip) {
@@ -6234,7 +6241,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             RecyclerView.Adapter<?> cur = getCurrentPane().getAdapter();
             applyBottomButtonEnabled(R.id.syncPaneButton,
                     cur instanceof MainFilesArrayAdapter || cur instanceof RemoteFilesArrayAdapter,
-                    BottomBarShortcuts.ButtonId.SYNC);
+                    BottomBarButtonId.SYNC);
             updateArchiveSaveButtons();
         } catch (Exception ignored) {
         }
@@ -6769,8 +6776,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void maybePromptLegacyBottomBarReset() {
         if (isFinishing() || isDestroyed()) return;
         if (legacyResetDialog != null && legacyResetDialog.isShowing()) return;
-        if (!BottomBarButtonCatalog.needsLegacyResetPrompt(this)) {
-            BottomBarButtonCatalog.markLegacyResetPromptHandled(this);
+        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().needsLegacyResetPrompt()) {
+            io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled();
             return;
         }
         legacyResetDialog = dialogUtil.getDialogBuilder()
@@ -6778,11 +6785,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setMessage(R.string.bottom_bar_v2_reset_message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.bottom_bar_v2_reset_btn, (d, w) -> {
-                    BottomBarButtonCatalog.resetLegacyAndMarkHandled(this);
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().resetLegacyAndMarkHandled();
                     refreshBottomBar();
                 })
                 .setNegativeButton(R.string.bottom_bar_v2_keep_btn, (d, w) ->
-                        BottomBarButtonCatalog.markLegacyResetPromptHandled(this))
+                        io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled())
                 .show();
     }
 
@@ -6911,7 +6918,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void showHiddenFilesMenu(View anchor) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store prefs =
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                        .open(this.getPackageName() + "_preferences");
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
         PopupMenus.show(anchor, menu -> {
             MenuItem sysItem = menu.add(0, 1, 0, getString(R.string.menu_show_system_hidden));

@@ -12,7 +12,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
-import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;

@@ -1,8 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.rive.RiveRuntimeLibs;
@@ -50,8 +51,6 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
-
-import androidx.preference.PreferenceManager;
 
 import org.apache.commons.io.FilenameUtils;
 
@@ -271,7 +270,7 @@ public class FileIconLoader {
         reloadDisplayPrefs();
         String mode;
         try {
-            mode = PreferenceManager.getDefaultSharedPreferences(context)
+            mode = ServiceLocator.get().appSettingsPrefs()
                     .getString("pref_folder_size_mode", "archive");
         } catch (Exception e) {
             mode = "archive";
@@ -304,11 +303,11 @@ public class FileIconLoader {
 
     /** Refreshes display prefs (scale, date format, permissions) after Settings edits. */
     public void reloadDisplayPrefs() {
-        this.dateTextSize = UiPrefs.dateSize(UiPrefs.getScale(context));
+        this.dateTextSize = uiPrefs().dateSize(uiPrefs().scale());
         this.dateTextSizePx = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
                 this.dateTextSize, context.getResources().getDisplayMetrics()));
-        this.datePattern = UiPrefs.getDatePattern(context);
-        boolean nextShowPerms = UiPrefs.showFilePermissions(context);
+        this.datePattern = uiPrefs().datePattern();
+        boolean nextShowPerms = uiPrefs().showFilePermissions();
         if (nextShowPerms != this.showPerms) {
             this.showPerms = nextShowPerms;
             permMemo.clear();
@@ -347,7 +346,7 @@ public class FileIconLoader {
             detail.setVisibility(View.INVISIBLE);
         } else {
             detail.setVisibility(View.VISIBLE);
-            String date = modified > 0 || !directory ? UiPrefs.formatDate(datePattern, modified) : "";
+            String date = modified > 0 || !directory ? uiPrefs().formatDate(datePattern, modified) : "";
             detail.setText(directory ? date : date + " " + FileSize.getHumanReadableFileSize(size));
         }
     }
@@ -364,7 +363,7 @@ public class FileIconLoader {
             fileIconView.setImageDrawable(cachedFolderIcon);
             fileDateView.setVisibility(View.VISIBLE);
             applyDateTextSize(fileDateView);
-            StringBuilder sb = new StringBuilder(UiPrefs.formatDate(datePattern, zipEntry.getLastModified()));
+            StringBuilder sb = new StringBuilder(uiPrefs().formatDate(datePattern, zipEntry.getLastModified()));
             if (!"never".equals(folderSizeMode)) {
                 sb.append(' ').append(FileSize.getHumanReadableFileSize(zipEntry.getSize()));
             }
@@ -379,7 +378,7 @@ public class FileIconLoader {
             setupZipThumbnailAsync(zipEntry, fileIconView);
             fileDateView.setVisibility(View.VISIBLE);
             applyDateTextSize(fileDateView);
-            StringBuilder sb = new StringBuilder(UiPrefs.formatDate(datePattern, zipEntry.getLastModified()));
+            StringBuilder sb = new StringBuilder(uiPrefs().formatDate(datePattern, zipEntry.getLastModified()));
             if (!"never".equals(folderSizeMode)) {
                 sb.append(' ').append(FileSize.getHumanReadableFileSize(zipEntry.getSize()));
             }
@@ -582,7 +581,7 @@ public class FileIconLoader {
      * them.
      */
     private String detailPrefix(File file, long mtime) {
-        String date = UiPrefs.formatDate(datePattern, mtime);
+        String date = uiPrefs().formatDate(datePattern, mtime);
         if (!showPerms || file == null) return date;
         String path;
         try {
@@ -741,7 +740,7 @@ public class FileIconLoader {
 
     /** Folder row detail: permissions text, plus the folder size per its mode. */
     private void renderFolderDetail(File file, TextView view, String perms) {
-        if (UiPrefs.folderSizeMode(context) == UiPrefs.FOLDER_SIZE_NONE) {
+        if (uiPrefs().folderSizeMode() == UiPrefsPort.FOLDER_SIZE_NONE) {
             view.setVisibility(View.VISIBLE);
             applyDateTextSize(view);
             view.setText(perms);
@@ -923,19 +922,19 @@ public class FileIconLoader {
                 }
             }
         }
-        int sizeMode = UiPrefs.folderSizeMode(context);
-        if (sizeMode == UiPrefs.FOLDER_SIZE_NONE) {
+        int sizeMode = uiPrefs().folderSizeMode();
+        if (sizeMode == UiPrefsPort.FOLDER_SIZE_NONE) {
             // "Never": date-only row
             fileDateView.setTag(null);
             if (mtime > 0) {
                 fileDateView.setVisibility(View.VISIBLE);
                 applyDateTextSize(fileDateView);
-                fileDateView.setText(UiPrefs.formatDate(datePattern, mtime));
+                fileDateView.setText(uiPrefs().formatDate(datePattern, mtime));
                 return;
             }
         } else if (mtime > 0) {
             fileDateView.setTag(null);
-            showFolderSizeAndDate(file, fileDateView, UiPrefs.formatDate(datePattern, mtime));
+            showFolderSizeAndDate(file, fileDateView, uiPrefs().formatDate(datePattern, mtime));
             return;
         }
 
@@ -943,12 +942,12 @@ public class FileIconLoader {
         Long cached = mtimeCache.get(tag);
         if (cached != null && cached > 0) {
             fileDateView.setTag(null);
-            if (sizeMode == UiPrefs.FOLDER_SIZE_NONE) {
+            if (sizeMode == UiPrefsPort.FOLDER_SIZE_NONE) {
                 fileDateView.setVisibility(View.VISIBLE);
                 applyDateTextSize(fileDateView);
-                fileDateView.setText(UiPrefs.formatDate(datePattern, cached));
+                fileDateView.setText(uiPrefs().formatDate(datePattern, cached));
             } else {
-                showFolderSizeAndDate(file, fileDateView, UiPrefs.formatDate(datePattern, cached));
+                showFolderSizeAndDate(file, fileDateView, uiPrefs().formatDate(datePattern, cached));
             }
             return;
         }
@@ -986,12 +985,12 @@ public class FileIconLoader {
             final long finalM = m;
             AppExecutors.runOnUiIfAlive(context, () -> {
                 if (tag.equals(fileDateView.getTag())) {
-                    if (sizeMode == UiPrefs.FOLDER_SIZE_NONE) {
+                    if (sizeMode == UiPrefsPort.FOLDER_SIZE_NONE) {
                         fileDateView.setVisibility(View.VISIBLE);
                         applyDateTextSize(fileDateView);
-                        fileDateView.setText(UiPrefs.formatDate(datePattern, finalM));
+                        fileDateView.setText(uiPrefs().formatDate(datePattern, finalM));
                     } else {
-                        showFolderSizeAndDate(file, fileDateView, UiPrefs.formatDate(datePattern, finalM));
+                        showFolderSizeAndDate(file, fileDateView, uiPrefs().formatDate(datePattern, finalM));
                     }
                 }
             });
@@ -1009,7 +1008,7 @@ public class FileIconLoader {
     }
 
     private boolean shouldMeasureFolder(File file, int mode) {
-        if (file == null || mode == UiPrefs.FOLDER_SIZE_NONE || !treatAsFolder(file)) return false;
+        if (file == null || mode == UiPrefsPort.FOLDER_SIZE_NONE || !treatAsFolder(file)) return false;
         String path;
         try {
             path = file.getAbsolutePath();
@@ -1017,7 +1016,7 @@ public class FileIconLoader {
             return false;
         }
         if (FileTreeStats.virtualFilesystem(path)) return false;
-        if (mode == UiPrefs.FOLDER_SIZE_USER && !isUserStorage(path)) return false;
+        if (mode == UiPrefsPort.FOLDER_SIZE_USER && !isUserStorage(path)) return false;
         return true;
     }
 
@@ -1029,8 +1028,8 @@ public class FileIconLoader {
      */
     public void prefetchListingSizes(Object[] values) {
         if (cancelled || isInZip || values == null || values.length == 0) return;
-        final int mode = UiPrefs.folderSizeMode(context);
-        if (mode == UiPrefs.FOLDER_SIZE_NONE) return;
+        final int mode = uiPrefs().folderSizeMode();
+        if (mode == UiPrefsPort.FOLDER_SIZE_NONE) return;
         final Object[] snapshot = values.clone();
         folderSizeService.execute(() -> {
             if (cancelled) return;
@@ -1299,14 +1298,14 @@ public class FileIconLoader {
             fileDateView.setText(dateStr);
             return;
         }
-        int mode = UiPrefs.folderSizeMode(context);
-        if (mode == UiPrefs.FOLDER_SIZE_NONE) {
+        int mode = uiPrefs().folderSizeMode();
+        if (mode == UiPrefsPort.FOLDER_SIZE_NONE) {
             pendingFolderRows.remove(fileDateView);
             fileDateView.setText(dateStr);
             return;
         }
         String path = file.getAbsolutePath();
-        if (mode == UiPrefs.FOLDER_SIZE_USER && !isUserStorage(path)) {
+        if (mode == UiPrefsPort.FOLDER_SIZE_USER && !isUserStorage(path)) {
             pendingFolderRows.remove(fileDateView);
             fileDateView.setText(dateStr);
             return;
@@ -1727,7 +1726,7 @@ public class FileIconLoader {
                 resolved = cachedFileIcon;
             }
         }
-        if (UiPrefs.ICON_STYLE_MODERN.equals(cachedIconStyle) && ext.length() > 1) {
+        if (UiPrefsPort.ICON_STYLE_MODERN.equals(cachedIconStyle) && ext.length() > 1) {
             resolved = modernDrawableForResolved(resolved, ext);
         }
         iconMemo.put(path, resolved);
@@ -2007,7 +2006,7 @@ public class FileIconLoader {
         int bucket = (int) (density * 4);
         int epoch = ThemeRegistry.currentEpoch();
         boolean dark = ThemeRegistry.isDarkTheme(context);
-        String iconStyle = UiPrefs.fileIconStyle(context);
+        String iconStyle = uiPrefs().fileIconStyle();
         if (cachedIconTheme == theme && cachedIconEpoch == epoch
                 && cachedIconDark == dark && Objects.equals(cachedIconStyle, iconStyle)
                 && cachedIconBucket == bucket) return;
@@ -2267,5 +2266,9 @@ public class FileIconLoader {
             } catch (Throwable ignored) {}
         }
         return loadVideoThumbnailElevated(path);
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -143,7 +144,7 @@ public final class InstallInfoDialog {
                                 .setTitle(R.string.install_enable_root_mode_title)
                                 .setMessage(R.string.install_enable_root_mode_msg)
                                 .setPositiveButton(android.R.string.ok, (d, which) -> {
-                                    PrivilegeManager.Root.setWorkingMode(activity, io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs.WorkingMode.ROOT);
+                                    wmPrefs().setRootMode();
                                     uninstallThenInstall(activity, analysis, true, onInstall);
                                 })
                                 .setNegativeButton(android.R.string.cancel, (d, which) -> {
@@ -725,5 +726,10 @@ public final class InstallInfoDialog {
             if (value.data != 0) return value.data;
         }
         return 0xFFB3261E;
+    }
+
+    /** Working-mode port from the composition root. */
+    private static WorkingModePrefsPort wmPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().workingModePrefs();
     }
 }

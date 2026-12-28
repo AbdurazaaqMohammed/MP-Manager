@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -25,12 +26,10 @@ import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import android.annotation.SuppressLint;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Color;
-import androidx.preference.PreferenceManager;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -317,7 +316,8 @@ public class ApkManifestEditor {
             List<String> levels = new ArrayList<>();
             for (CompressionLevel cl
                     : CompressionLevel.values()) levels.add(cl.name());
-            SharedPreferences defSettings = PreferenceManager.getDefaultSharedPreferences(context);
+            UiStorePort.Store defSettings =
+                    ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
             compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY,
                     CompressionLevel.NORMAL.name()), false);
             compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
@@ -497,7 +497,8 @@ public class ApkManifestEditor {
         String finalMinSdkVersion = minSdkVersion;
         String finalInstallLoc = installLoc;
         final boolean[] sign = new boolean[1];
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         MaterialCheckBox autosign = quickEditDialog.findViewById(R.id.autosign);
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -707,7 +708,8 @@ public class ApkManifestEditor {
         fpd.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
             String selectedIconPath = files[0];
-            boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+            boolean doSign = ServiceLocator.get().uiStore()
+                    .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
             SignWrapper[] wrapper = new SignWrapper[1];
             Runnable runIcon = () -> {
                 ProgressManager pm = new ProgressManager(context, false)
@@ -1261,7 +1263,8 @@ public class ApkManifestEditor {
                 .setView(listView)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
-                    boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+                    boolean doSign = ServiceLocator.get().uiStore()
+                    .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable saveTask = () -> {
                         ProgressManager pm = new ProgressManager(context, false)
@@ -1725,7 +1728,8 @@ public class ApkManifestEditor {
             }
             if (pm.isCancelling()) return;
             context.handler.post(() -> {
-                SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = {settings.getBoolean("autosign", true)};
 
                 View permDialog = LayoutInflater.from(context).inflate(R.layout.dialog_permissions, null, false);
@@ -1869,7 +1873,8 @@ public class ApkManifestEditor {
                     boxes[i].setChecked(current[i]);
                     root.addView(boxes[i]);
                 }
-                SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = new boolean[1];
                 CheckBox autosign = new CheckBox(context);
                 autosign.setText(rss.getString(R.string.auto_sign));

@@ -34,7 +34,8 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -134,7 +135,7 @@ public final class LiveCodeEditor {
         }
         if (searchLayout != null) {
             SearchHistoryDropdown.attach(searchLayout, searchInput,
-                    SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, hostActivity, null);
+                    SearchHistoryPrefsPort.KEY_LIVE_EDITOR_SEARCH, hostActivity, null);
         }
         this.tabsRecycler = root.findViewById(R.id.lr_editor_tabs);
         this.footerLang = root.findViewById(R.id.lr_footer_lang);
@@ -797,7 +798,8 @@ public final class LiveCodeEditor {
     private void hideSearchBar() {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (!query.isEmpty()) {
-            SearchHistoryHelper.push(context, SearchHistoryHelper.KEY_LIVE_EDITOR_SEARCH, query);
+            ServiceLocator.get().searchHistoryPrefs()
+                    .push(SearchHistoryPrefsPort.KEY_LIVE_EDITOR_SEARCH, query);
         }
         searchInput.clearFocus();
         searchBar.setVisibility(View.GONE);

@@ -51,7 +51,7 @@ public final class ArscTranslationEngine {
         public final int translatedCount;
         public final int totalDefaultCount;
 
-        ConfigEntry(String packageName, String qualifiers, String displayLabel,
+        public ConfigEntry(String packageName, String qualifiers, String displayLabel,
                     String listTitle, int translatedCount, int totalDefaultCount) {
             this.packageName = packageName;
             this.qualifiers = qualifiers;

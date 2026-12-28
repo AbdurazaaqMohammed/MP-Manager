@@ -11,15 +11,15 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity;
 import io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity;
 import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
 import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
 import io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity;
 import io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity;
-import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
-import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
+import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -30,6 +30,10 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
+import io.github.abdurazaaqmohammed.ui.system.LogcatActivity;
+import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
+import io.github.abdurazaaqmohammed.ui.system.FridaConsoleActivity;
+import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
 
 /** One launch path for built-in tools, regardless of where the user opens them. */
 public final class ToolLauncher {
@@ -113,7 +117,7 @@ public final class ToolLauncher {
             // No standalone DB browser activity exists: open the file browser at
             // /data/data, where tapping a database opens the editor automatically.
             case "sqlite_editor" -> MainActivity.class;
-            case "native_re" -> io.github.abdurazaaqmohammed.re.ui.NativeReActivity.class;
+            case "native_re" -> io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity.class;
             case "reader_library" -> io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity.class;
             default -> null;
         };

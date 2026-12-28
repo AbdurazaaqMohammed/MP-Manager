@@ -558,8 +558,36 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.prefs.BookmarkPrefsPortImpl(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.UiPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort searchHistoryPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.SearchHistoryPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort workingModePrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort privilegeChannelPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort bottomBarItems() {
+        return new io.github.abdurazaaqmohammed.data.prefs.BottomBarItemsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort bottomBarShortcuts() {
+        return new io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcutsPortImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort listPrefs() {
         return new io.github.abdurazaaqmohammed.data.prefs.ListPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.prefs.UiStorePort uiStore() {
+        return new io.github.abdurazaaqmohammed.data.prefs.UiStorePortImpl(appContext);
     }
 
     public io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort sidebarPins() {

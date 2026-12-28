@@ -46,7 +46,8 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import android.widget.ScrollView;
 import androidx.appcompat.widget.SwitchCompat;
 import java.util.LinkedHashMap;
@@ -516,7 +517,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         Activity activity = getActivity();
         if (activity == null || activity.isFinishing()) return;
 
-        SharedPreferences prefs = activity.getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("smali_nav_menu_prefs");
         Map<String, SwitchCompat> switchMap = new LinkedHashMap<>();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
@@ -563,7 +564,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 .setTitle(R.string.nav_menu_title)
                 .setView(boundedScroll(dialogContext, root))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    SharedPreferences.Editor editor = prefs.edit();
+                    UiStorePort.Store.Editor editor = prefs.edit();
                     for (Map.Entry<String, SwitchCompat> entry : switchMap.entrySet()) {
                         editor.putBoolean(entry.getKey(), entry.getValue().isChecked());
                     }
@@ -1355,7 +1356,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 final String methodOrFieldName1 = Objects.requireNonNull(methodOrFieldInfo.get(position).get("MethodOrFieldName")).toString();
 
                 // Create a popup menu attached to the clicked view
-                SharedPreferences navPrefs = requireContext().getSharedPreferences("smali_nav_menu_prefs", Context.MODE_PRIVATE);
+                UiStorePort.Store navPrefs = ServiceLocator.get().uiStore().open("smali_nav_menu_prefs");
                 PopupMenus.show(_view, menu -> {
 
                 // Check if this is a class signature (starts with L and ends with ;)

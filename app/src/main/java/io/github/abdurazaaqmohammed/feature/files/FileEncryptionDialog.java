@@ -23,7 +23,8 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -48,11 +49,11 @@ public final class FileEncryptionDialog {
     /** Files-setting naming style applied to encryption output files. */
     private static io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle conflictStyle(
             MainActivity activity) {
-        String saved = UiPrefs.conflictNamingStyle(activity);
-        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) {
+        String saved = uiPrefs().conflictNamingStyle();
+        if (UiPrefsPort.CONFLICT_NAMING_PAREN.equals(saved)) {
             return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.PAREN;
         }
-        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) {
+        if (UiPrefsPort.CONFLICT_NAMING_TIMESTAMP.equals(saved)) {
             return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.TIMESTAMP;
         }
         return io.github.abdurazaaqmohammed.util.io.FileUtils.ConflictStyle.UNDERSCORE;
@@ -314,5 +315,9 @@ public final class FileEncryptionDialog {
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

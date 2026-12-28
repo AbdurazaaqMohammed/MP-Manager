@@ -2,7 +2,10 @@ package io.github.abdurazaaqmohammed.ui.signing;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.re.apk.KeystoreInspector;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.SigningProfilesDialog;
@@ -27,7 +30,6 @@ import io.github.abdurazaaqmohammed.util.security.SigningKeyStore;
 
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.text.Editable;
@@ -49,7 +51,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -102,11 +103,11 @@ public class SignatureKeyDialog {
         show(activity, null, false);
     }
     public static void show(AppCompatActivity activity, File file, boolean isSplitApk) {
-        File keysDir = UiPrefs.keysDir(activity);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        File keysDir = uiPrefs().keysDir();
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         String PREF_SIGNATURE_PATHS = "signature_key_paths";
 
-        List<String> signaturePaths = new ArrayList<>(getSavedPaths(prefs, PREF_SIGNATURE_PATHS));
+        List<String> signaturePaths = new ArrayList<>(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
         Collections.sort(signaturePaths);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
@@ -193,7 +194,11 @@ public class SignatureKeyDialog {
         btnResetKey.setOnClickListener(v -> {
             userPickedKey[0] = true;
             userEditedPass[0] = true;
-            prefs.edit().remove("keyPath").remove("keyPass").remove("keyAlias").remove("useBiometrics").putBoolean("save_password", false).apply();
+            prefs.remove("keyPath");
+            prefs.remove("keyPass");
+            prefs.remove("keyAlias");
+            prefs.remove("useBiometrics");
+            prefs.putBoolean("save_password", false);
             pickedPath[0] = debugKeyPathHolder[0];
             if (debugKeyPathHolder[0] != null) actv.setText(debugKeyPathHolder[0], false);
             else actv.setText("", false);
@@ -254,7 +259,7 @@ public class SignatureKeyDialog {
                     ddAdapter.notifyDataSetChanged();
                 }
 
-                prefs.edit()
+                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences").edit()
                                 .putStringSet(PREF_SIGNATURE_PATHS, new HashSet<>(finalSignaturePaths))
                                 .putString("keyPath", path).apply();
 
@@ -297,7 +302,7 @@ public class SignatureKeyDialog {
                     }
                     if (path == null) return;
                     actv.setText(path);
-                    prefs.edit().putString("keyPath", path).apply();
+                    prefs.putString("keyPath", path);
                     feedback(activity, activity.getString(R.string.sig_keys_generated, path));
                 }
 
@@ -326,7 +331,7 @@ public class SignatureKeyDialog {
      * dialog open on a validation failure so the user can correct the entry.
      */
     private static boolean onSignatureOk(AppCompatActivity activity,
-            SharedPreferences prefs, AutoCompleteTextView actv, TextView passwordEt,
+            AppSettingsPrefsPort prefs, AutoCompleteTextView actv, TextView passwordEt,
             CompoundButton cbBiometric, CompoundButton cbSavePassword,
             CompoundButton view1, CompoundButton view2, CompoundButton view3,
             CompoundButton view4, CompoundButton cbZipalign, TextView signedBy,
@@ -357,7 +362,7 @@ public class SignatureKeyDialog {
             ? password : "android";
 
         boolean savePass = cbSavePassword.isChecked();
-        prefs.edit().putBoolean("save_password", savePass).apply();
+        prefs.putBoolean("save_password", savePass);
 
         if (SignWrapper.requiresPassword(selectedFile)) {
             if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
@@ -370,8 +375,8 @@ public class SignatureKeyDialog {
             }
             if (biometricChecked) {
                 if (!TextUtils.isEmpty(resolvedPassword)) {
-                    prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword)).apply();
-                    prefs.edit().putBoolean("useBiometrics", true).apply();
+                    prefs.putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword));
+                    prefs.putBoolean("useBiometrics", true);
                     useBiometrics = true;
                 } else if (wasUsingBiometrics) {
                     useBiometrics = true;
@@ -381,12 +386,12 @@ public class SignatureKeyDialog {
                 }
             } else {
                 if (wasUsingBiometrics) {
-                    prefs.edit().putBoolean("useBiometrics", false).apply();
+                    prefs.putBoolean("useBiometrics", false);
                 }
                 if (savePass && !TextUtils.isEmpty(resolvedPassword)) {
-                    prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword)).apply();
+                    prefs.putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword));
                 } else if (!savePass) {
-                    prefs.edit().remove("keyPass").apply();
+                    prefs.remove("keyPass");
                 }
                 if (TextUtils.isEmpty(resolvedPassword)) {
                     feedback(activity, activity.getString(R.string.sig_no_password));
@@ -404,7 +409,13 @@ public class SignatureKeyDialog {
         boolean v4 = view4.isChecked();
         boolean zipalign = cbZipalign.isChecked();
         String signedByS = signedBy.getText().toString();
-        prefs.edit().putString("keyPath", selectedPath).putBoolean("v1", v1).putBoolean("v2", v2).putBoolean("v3", v3).putBoolean("v4", v4).putBoolean("zipalign", zipalign).putString("signedBy", signedByS).apply();
+        prefs.putString("keyPath", selectedPath);
+        prefs.putBoolean("v1", v1);
+        prefs.putBoolean("v2", v2);
+        prefs.putBoolean("v3", v3);
+        prefs.putBoolean("v4", v4);
+        prefs.putBoolean("zipalign", zipalign);
+        prefs.putString("signedBy", signedByS);
         final String signPassword = resolvedPassword;
 
         if (file != null) {
@@ -567,7 +578,7 @@ public class SignatureKeyDialog {
      * only saves on the dialog's OK button.
      */
     public static void bindLive(AppCompatActivity activity, View view) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
 
         CompoundButton view1 = view.findViewById(R.id.v1);
         CompoundButton view2 = view.findViewById(R.id.v2);
@@ -577,10 +588,10 @@ public class SignatureKeyDialog {
         view2.setChecked(prefs.getBoolean("v2", true));
         view3.setChecked(prefs.getBoolean("v3", true));
         view4.setChecked(prefs.getBoolean("v4", false));
-        view1.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v1", c).apply());
-        view2.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v2", c).apply());
-        view3.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v3", c).apply());
-        view4.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("v4", c).apply());
+        view1.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("v1", c));
+        view2.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("v2", c));
+        view3.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("v3", c));
+        view4.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("v4", c));
 
         View col1 = view.findViewById(R.id.col_v1);
         View col2 = view.findViewById(R.id.col_v2);
@@ -593,7 +604,7 @@ public class SignatureKeyDialog {
 
         CompoundButton cbZipalign = view.findViewById(R.id.cb_zipalign);
         cbZipalign.setChecked(prefs.getBoolean("zipalign", true));
-        cbZipalign.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("zipalign", c).apply());
+        cbZipalign.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("zipalign", c));
 
         TextView passwordEt = view.findViewById(R.id.et_password);
         CompoundButton cbSavePassword = view.findViewById(R.id.cb_save_password);
@@ -601,13 +612,13 @@ public class SignatureKeyDialog {
         cbSavePassword.setChecked(savePassword);
         final boolean[] userEditedPass = {false};
         cbSavePassword.setOnCheckedChangeListener((b, checked) -> {
-            prefs.edit().putBoolean("save_password", checked).apply();
+            prefs.putBoolean("save_password", checked);
             String pass = passwordEt.getText() != null ? passwordEt.getText().toString() : "";
             if (checked && !TextUtils.isEmpty(pass)) {
                 final String p = pass;
                 PASSWORD_SAVE_EXECUTOR.execute(() ->
-                        prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(p)).apply());
-            } else prefs.edit().remove("keyPass").apply();
+                        prefs.putString("keyPass", PasswordEncryptor.encryptString(p)));
+            } else prefs.remove("keyPass");
         });
         passwordEt.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -617,8 +628,8 @@ public class SignatureKeyDialog {
                 if (prefs.getBoolean("save_password", false) && !TextUtils.isEmpty(pass)) {
                     final String p = pass;
                     PASSWORD_SAVE_EXECUTOR.execute(() ->
-                            prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(p)).apply());
-                } else prefs.edit().remove("keyPass").apply();
+                            prefs.putString("keyPass", PasswordEncryptor.encryptString(p)));
+                } else prefs.remove("keyPass");
             }
         });
 
@@ -629,7 +640,7 @@ public class SignatureKeyDialog {
         boolean hasBiometrics = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
         cbBiometric.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
         cbBiometric.setChecked(prefs.getBoolean("useBiometrics", false));
-        cbBiometric.setOnCheckedChangeListener((b, c) -> prefs.edit().putBoolean("useBiometrics", c).apply());
+        cbBiometric.setOnCheckedChangeListener((b, c) -> prefs.putBoolean("useBiometrics", c));
 
         View bioContainer = view.findViewById(R.id.biometric_container);
         View authDivider = view.findViewById(R.id.auth_divider);
@@ -641,9 +652,9 @@ public class SignatureKeyDialog {
             authDivider.setVisibility(hasBiometrics ? View.VISIBLE : View.GONE);
         }
 
-        File keysDir = UiPrefs.keysDir(activity);
+        File keysDir = uiPrefs().keysDir();
         String PREF_SIGNATURE_PATHS = "signature_key_paths";
-        List<String> finalPaths = new ArrayList<>(getSavedPaths(prefs, PREF_SIGNATURE_PATHS));
+        List<String> finalPaths = new ArrayList<>(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
         Collections.sort(finalPaths);
 
         AutoCompleteTextView actv = view.findViewById(R.id.actv_signature_key);
@@ -655,7 +666,7 @@ public class SignatureKeyDialog {
         actv.setAdapter(ddAdapter);
         actv.setOnItemClickListener((p, v, position, id) -> {
             String path = finalPaths.get(position);
-            prefs.edit().putString("keyPath", path).apply();
+            prefs.putString("keyPath", path);
             updatePasswordUiForKeyAsync(activity, path, actv, passwordEt, cbBiometric);
         });
 
@@ -694,7 +705,7 @@ public class SignatureKeyDialog {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 String path = files[0];
                 actv.setText(path, false);
-                prefs.edit()
+                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences").edit()
                         .putStringSet(PREF_SIGNATURE_PATHS, new HashSet<>(finalPaths))
                         .putString("keyPath", path).apply();
                 if (!finalPaths.contains(path)) {
@@ -711,7 +722,11 @@ public class SignatureKeyDialog {
         });
 
         view.findViewById(R.id.btn_reset_key).setOnClickListener(v -> {
-            prefs.edit().remove("keyPath").remove("keyPass").remove("keyAlias").remove("useBiometrics").putBoolean("save_password", false).apply();
+            prefs.remove("keyPath");
+            prefs.remove("keyPass");
+            prefs.remove("keyAlias");
+            prefs.remove("useBiometrics");
+            prefs.putBoolean("save_password", false);
             actv.setText("", false);
             passwordEt.setText("");
             cbSavePassword.setChecked(false);
@@ -727,7 +742,7 @@ public class SignatureKeyDialog {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
-                prefs.edit().putString("signedBy", s == null ? "" : s.toString()).apply();
+                prefs.putString("signedBy", s == null ? "" : s.toString());
             }
         });
     }
@@ -737,14 +752,14 @@ public class SignatureKeyDialog {
     }
 
     private static void loadSigningDetailsAsync(AppCompatActivity activity, File keysDir,
-                                                SharedPreferences prefs, String pathsPrefKey,
+                                                AppSettingsPrefsPort prefs, String pathsPrefKey,
                                                 boolean loadSavedPassword,
                                                 SigningDetailsCallback callback) {
         final android.content.Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
             List<String> paths = new ArrayList<>();
             paths.addAll(getKeystoreFiles(keysDir));
-            paths.addAll(getSavedPaths(prefs, pathsPrefKey));
+            paths.addAll(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), pathsPrefKey));
             String debugKeyPath = null;
             try {
                 debugKeyPath = FileUtils.getDebugKeystore(app).getPath();
@@ -789,8 +804,8 @@ public class SignatureKeyDialog {
         return out;
     }
 
-    private static List<String> getSavedPaths(SharedPreferences prefs, String key) {
-        Set<String> set = prefs.getStringSet(key, null);
+    private static List<String> getSavedPaths(UiStorePort.Store store, String key) {
+        Set<String> set = store.getStringSet(key, null);
         if (set == null) return new ArrayList<>();
         return new ArrayList<>(set);
     }
@@ -821,14 +836,14 @@ public class SignatureKeyDialog {
             return;
         }
 
-        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        final AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         String savedAlias = prefs.getString("keyAlias", "");
         if (!TextUtils.isEmpty(savedAlias)) aliasActv.setText(savedAlias, false);
         aliasActv.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
-                prefs.edit().putString("keyAlias", s == null ? "" : s.toString().trim()).apply();
+                prefs.putString("keyAlias", s == null ? "" : s.toString().trim());
             }
         });
 
@@ -1049,8 +1064,7 @@ public class SignatureKeyDialog {
                 String currentAlias = text(aliasActv).trim();
                 if (!currentAlias.isEmpty() && !names.contains(currentAlias)) {
                     aliasActv.setText("", false);
-                    PreferenceManager.getDefaultSharedPreferences(activity)
-                            .edit().remove("keyAlias").apply();
+                    ServiceLocator.get().appSettingsPrefs().remove("keyAlias");
                 }
                 if (text(aliasActv).trim().isEmpty() && found.size() == 1) {
                     aliasActv.setText(found.get(0).alias, false);
@@ -1091,5 +1105,9 @@ public class SignatureKeyDialog {
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
         return SignWrapper.verifySigningKeyPassword(keyFile, password);
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

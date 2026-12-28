@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.system.shell;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /** Keeps every shell backend in the directory used for the safety audit. */
-final class ShellExecutionCommand {
+public final class ShellExecutionCommand {
     private ShellExecutionCommand() { }
 
     static String inDirectory(String command, String cwd) {

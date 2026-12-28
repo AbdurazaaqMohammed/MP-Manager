@@ -31,11 +31,11 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.ButtonAction;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -52,13 +52,13 @@ public final class BottomBarButtonPickerDialog {
     private BottomBarButtonPickerDialog() {}
 
     /** Backwards-compatible add-button helper defaulting to {@link BarScope#NORMAL}. */
-    public static void show(Activity activity, Set<String> unavailable, Consumer<Item> onPick) {
+    public static void show(Activity activity, Set<String> unavailable, Consumer<BottomBarItem> onPick) {
         showAdd(activity, BarScope.NORMAL, unavailable, onPick);
     }
 
     /** Opens the picker to add a new button inside {@code scope}. */
     public static void showAdd(Activity activity, BarScope scope,
-                               Set<String> unavailable, Consumer<Item> onAdded) {
+                               Set<String> unavailable, Consumer<BottomBarItem> onAdded) {
         showInternal(activity, scope, null, unavailable, onAdded, null);
     }
 
@@ -66,9 +66,9 @@ public final class BottomBarButtonPickerDialog {
      * Opens a dual-tab picker ({@code Short press} | {@code Long press}) to customize an
      * existing slot's tap action or its long-press shortcut.
      */
-    public static void showEdit(Activity activity, BarScope scope, @NonNull Item currentItem,
+    public static void showEdit(Activity activity, BarScope scope, @NonNull BottomBarItem currentItem,
                                 Set<String> unavailableShortPress,
-                                Consumer<Item> onReplaced, Runnable onLongPressChanged) {
+                                Consumer<BottomBarItem> onReplaced, Runnable onLongPressChanged) {
         showInternal(activity, scope, currentItem, unavailableShortPress, onReplaced, onLongPressChanged);
     }
 
@@ -83,9 +83,9 @@ public final class BottomBarButtonPickerDialog {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private static void showInternal(Activity activity, BarScope scope, @Nullable Item currentItem,
+    private static void showInternal(Activity activity, BarScope scope, @Nullable BottomBarItem currentItem,
                                      Set<String> unavailableShortPress,
-                                     Consumer<Item> onShortPick, Runnable onLongPressChanged) {
+                                     Consumer<BottomBarItem> onShortPick, Runnable onLongPressChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         final boolean isEdit = currentItem != null;
 
@@ -125,7 +125,7 @@ public final class BottomBarButtonPickerDialog {
         String longSelectedRaw = resolveCurrentLongPressRaw(activity, scope, currentItem);
 
         final boolean[] editingLongPress = {false};
-        final Kind[] activeFilter = {null};
+        final BottomBarKind[] activeFilter = {null};
         final String[] activeQuery = {""};
         final boolean[] loadingActions = {scope == BarScope.NORMAL && BottomBarShortcutCatalog.peekCachedActions() == null};
         final List<Row> rows = new ArrayList<>();
@@ -136,7 +136,7 @@ public final class BottomBarButtonPickerDialog {
                 applyLongPressSelection(activity, scope, currentItem, action);
                 if (onLongPressChanged != null) onLongPressChanged.run();
             } else {
-                if (onShortPick != null) onShortPick.accept(new Item(action.kind(), action.id()));
+                if (onShortPick != null) onShortPick.accept(new BottomBarItem(action.kind(), action.id()));
             }
             if (dialogRef[0] != null) dialogRef[0].dismiss();
         });
@@ -249,11 +249,11 @@ public final class BottomBarButtonPickerDialog {
 
         chips.setOnCheckedStateChangeListener((group, checkedIds) -> {
             int checked = group.getCheckedChipId();
-            if (checked == R.id.chipShortcutNav) activeFilter[0] = Kind.NAV;
-            else if (checked == R.id.chipShortcutFile) activeFilter[0] = Kind.FILE;
-            else if (checked == R.id.chipShortcutSelection) activeFilter[0] = Kind.SEL;
-            else if (checked == R.id.chipShortcutRight) activeFilter[0] = Kind.RIGHT;
-            else if (checked == R.id.chipShortcutLeft) activeFilter[0] = Kind.LEFT;
+            if (checked == R.id.chipShortcutNav) activeFilter[0] = BottomBarKind.NAV;
+            else if (checked == R.id.chipShortcutFile) activeFilter[0] = BottomBarKind.FILE;
+            else if (checked == R.id.chipShortcutSelection) activeFilter[0] = BottomBarKind.SEL;
+            else if (checked == R.id.chipShortcutRight) activeFilter[0] = BottomBarKind.RIGHT;
+            else if (checked == R.id.chipShortcutLeft) activeFilter[0] = BottomBarKind.LEFT;
             else activeFilter[0] = null;
             rebuild.run();
         });
@@ -290,32 +290,32 @@ public final class BottomBarButtonPickerDialog {
         if (v != null) v.setVisibility(visible ? View.VISIBLE : View.GONE);
     }
 
-    private static String resolveCurrentLongPressRaw(Activity activity, BarScope scope, @Nullable Item item) {
+    private static String resolveCurrentLongPressRaw(Activity activity, BarScope scope, @Nullable BottomBarItem item) {
         if (item == null) return "";
         if (scope == BarScope.SELECTION) {
-            Item target = BottomBarShortcutCatalog.getSelectionTarget(activity, item);
+            BottomBarItem target = ServiceLocator.get().bottomBarShortcuts().getSelectionTarget(item);
             return target != null ? target.rawValue() : "";
         }
-        ShortcutTarget target = BottomBarShortcutCatalog.getTarget(activity, item);
+        BottomBarShortcutTarget target = ServiceLocator.get().bottomBarShortcuts().getTarget(item);
         return target.isCustom() ? target.rawValue() : "";
     }
 
-    private static void applyLongPressSelection(Activity activity, BarScope scope, Item slotItem, ButtonAction picked) {
+    private static void applyLongPressSelection(Activity activity, BarScope scope, BottomBarItem slotItem, ButtonAction picked) {
         if (slotItem == null || picked == null) return;
         if (scope == BarScope.SELECTION) {
-            BottomBarShortcutCatalog.setSelectionTarget(activity, slotItem, new Item(picked.kind(), picked.id()));
+            ServiceLocator.get().bottomBarShortcuts().setSelectionTarget(slotItem, new BottomBarItem(picked.kind(), picked.id()));
             return;
         }
-        Category category = picked.kind() == Kind.RIGHT ? Category.RIGHT_MENU : Category.LEFT_MENU;
-        BottomBarShortcutCatalog.setTarget(activity, slotItem, category, picked.id());
+        BottomBarShortcutCategory category = picked.kind() == BottomBarKind.RIGHT ? BottomBarShortcutCategory.RIGHT_MENU : BottomBarShortcutCategory.LEFT_MENU;
+        ServiceLocator.get().bottomBarShortcuts().setTarget(slotItem, category, picked.id());
     }
 
-    private static void clearLongPressSelection(Activity activity, BarScope scope, Item slotItem) {
+    private static void clearLongPressSelection(Activity activity, BarScope scope, BottomBarItem slotItem) {
         if (slotItem == null) return;
         if (scope == BarScope.SELECTION) {
-            BottomBarShortcutCatalog.clearSelectionTarget(activity, slotItem);
+            ServiceLocator.get().bottomBarShortcuts().clearSelectionTarget(slotItem);
         } else {
-            BottomBarShortcutCatalog.clearTarget(activity, slotItem);
+            ServiceLocator.get().bottomBarShortcuts().clearTarget(slotItem);
         }
     }
 
@@ -324,28 +324,28 @@ public final class BottomBarButtonPickerDialog {
                                                 List<ButtonAction> out) {
         if (drawerActions == null) return;
         for (BottomBarShortcutCatalog.ActionItem item : drawerActions) {
-            Kind kind = item.category() == Category.RIGHT_MENU ? Kind.RIGHT : Kind.LEFT;
+            BottomBarKind kind = item.category() == BottomBarShortcutCategory.RIGHT_MENU ? BottomBarKind.RIGHT : BottomBarKind.LEFT;
             out.add(new ButtonAction(kind, item.payload(), item.encodedValue(),
                     item.title(), item.subtitle(), item.iconRes()));
         }
     }
 
     private static void rebuildRows(Activity activity, BarScope scope, boolean longPress,
-                                    List<ButtonAction> actions, Kind filter, String query,
+                                    List<ButtonAction> actions, BottomBarKind filter, String query,
                                     List<Row> out, Set<String> unavailable) {
         out.clear();
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        Kind[] order;
+        BottomBarKind[] order;
         if (scope == BarScope.SELECTION) {
-            order = new Kind[]{Kind.SEL, Kind.FILE};
+            order = new BottomBarKind[]{BottomBarKind.SEL, BottomBarKind.FILE};
         } else if (longPress) {
-            order = new Kind[]{Kind.RIGHT, Kind.LEFT};
+            order = new BottomBarKind[]{BottomBarKind.RIGHT, BottomBarKind.LEFT};
         } else {
-            order = new Kind[]{Kind.NAV, Kind.RIGHT, Kind.LEFT};
+            order = new BottomBarKind[]{BottomBarKind.NAV, BottomBarKind.RIGHT, BottomBarKind.LEFT};
         }
 
         Set<String> seen = new HashSet<>();
-        for (Kind kind : order) {
+        for (BottomBarKind kind : order) {
             if (filter != null && filter != kind) continue;
             List<ButtonAction> bucket = new ArrayList<>();
             for (ButtonAction action : actions) {
