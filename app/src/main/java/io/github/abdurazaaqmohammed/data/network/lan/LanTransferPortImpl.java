@@ -43,6 +43,7 @@ import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferPermission;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferServer;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -248,9 +249,7 @@ public final class LanTransferPortImpl implements LanTransferPort {
         try (InputStream in = resolver.openInputStream(uri);
              FileOutputStream out = new FileOutputStream(target)) {
             if (in == null) throw new IOException("Cannot read the picked file");
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+            FileUtils.copyFile(in, out);
         }
         return target.getAbsolutePath();
     }

@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterInfo;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterInspect;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterVersionInfo;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 import net.lingala.zip4j.model.FileHeader;
 
@@ -68,9 +69,7 @@ public final class FlutterInspectImpl implements FlutterInspect {
                 if (parent != null && !parent.exists()) parent.mkdirs();
                 try (InputStream is = ZipCompat.openEntry(apkFile, name);
                      OutputStream os = new FileOutputStream(target)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
+                    FileUtils.copyFile(is, os);
                 }
             }
         }

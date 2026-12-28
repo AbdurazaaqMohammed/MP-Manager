@@ -3,11 +3,7 @@ package io.github.abdurazaaqmohammed.data.apk.optimize;
 import com.reandroid.apk.APKLogger;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -16,6 +12,7 @@ import java.util.concurrent.CancellationException;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** Package-private reflection and callback plumbing for APK feature delegation. */
@@ -128,13 +125,6 @@ final class ApkOptDataSupport {
     }
 
     static void copyFile(File source, File destination) throws IOException {
-        try (InputStream in = new FileInputStream(source);
-             OutputStream out = new FileOutputStream(destination)) {
-            byte[] buffer = new byte[32768];
-            int count;
-            while ((count = in.read(buffer)) != -1) {
-                out.write(buffer, 0, count);
-            }
-        }
+        FileUtils.copyFile(source, destination);
     }
 }
