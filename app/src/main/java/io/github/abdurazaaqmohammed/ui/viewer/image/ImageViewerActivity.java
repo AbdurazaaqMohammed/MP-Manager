@@ -60,6 +60,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
@@ -844,22 +845,23 @@ public class ImageViewerActivity extends BaseActivity {
         }
         if (PrivilegeManager.Staging.isStagingFile(this, startFile)) return;
         AppExecutors.io().execute(() -> {
-            List<String> scanned = new ArrayList<>();
             File dir = startFile.getParentFile();
             String startPath = startFile.getAbsolutePath();
+            File[] files = null;
             if (dir != null && dir.isDirectory()) {
-                File[] files = dir.listFiles();
+                files = dir.listFiles();
                 if (files != null) {
-                    for (File f : files) {
-                        if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
-                            scanned.add(f.getAbsolutePath());
-                        }
-                    }
+                    // Sort with the same per-folder mode as the file list.
+                    // The swipe queue then matches the order the user sees.
+                    String dirPath = dir.getAbsolutePath();
+                    FileSorting.sortFiles(files,
+                            ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath),
+                            ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
+                            ServiceLocator.get().dirSizeStore(),
+                            ServiceLocator.get().elevatedDirSizer());
                 }
             }
-            if (!scanned.contains(startPath)) {
-                scanned.add(startPath);
-            }
+            List<String> scanned = buildScannedPaths(files, startPath);
             if (scanned.size() <= 1) return;
             AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
                 if (imagePaths == null || imagePaths.size() > 1) return;
@@ -878,6 +880,27 @@ public class ImageViewerActivity extends BaseActivity {
                 updateForPosition(idx);
             });
         });
+    }
+
+    /**
+     * Builds the swipe queue from a directory listing that the caller already
+     * sorted with FileSorting.sortFiles. Keeps image files in sorted order and
+     * force-includes startPath when it is not an image file.
+     * Package-private for JVM unit tests (ImageQueueOrderTest).
+     */
+    static List<String> buildScannedPaths(File[] sortedFiles, String startPath) {
+        List<String> scanned = new ArrayList<>();
+        if (sortedFiles != null) {
+            for (File f : sortedFiles) {
+                if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
+                    scanned.add(f.getAbsolutePath());
+                }
+            }
+        }
+        if (!scanned.contains(startPath)) {
+            scanned.add(startPath);
+        }
+        return scanned;
     }
 
     @Override
