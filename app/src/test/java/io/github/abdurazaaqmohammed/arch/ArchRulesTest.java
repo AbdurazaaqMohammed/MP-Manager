@@ -303,8 +303,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolRunnerActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolShortcutActivity.java -> Activity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolShortcutActivity.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/ToolShortcuts.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
@@ -486,7 +484,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/system/DocumentsBrowserActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/system/SystemImageMountManager.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolShortcutActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolShortcuts.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter"

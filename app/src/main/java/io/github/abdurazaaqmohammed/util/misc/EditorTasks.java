@@ -201,7 +201,7 @@ public final class EditorTasks {
                 || isLauncherAliasClassName(cls)
                 || (CORE_EDITOR_PKG + ".PickFileActivity").equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.SharedEntryActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.feature.system.ToolShortcutActivity".equals(cls)
+                || "io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity".equals(cls)
                 || "io.github.ratul.topactivity.ui.ClipboardActivity".equals(cls);
     }
 

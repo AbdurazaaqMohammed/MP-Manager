@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public final class ToolShortcuts {
