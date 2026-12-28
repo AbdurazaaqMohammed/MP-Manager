@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -23,7 +21,6 @@ public final class FileTypes {
         return file != null && !SafFs.isSaf(file)
                 && !(file instanceof ShizukuFile)
                 && !(file instanceof RootFile)
-                && !(file instanceof RemoteFile)
-                && !(file instanceof FTPFileWrapper);
+                && !(file instanceof RemoteEntry);
     }
 }

@@ -2,8 +2,6 @@ package io.github.abdurazaaqmohammed.domain.files;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -138,8 +136,7 @@ public final class FileSorting {
         if (needSizes) {
             List<File> dirsToSize = new ArrayList<>();
             for (int i = 0; i < n; i++) {
-                if (files[i] instanceof RemoteFile
-                        || files[i] instanceof FTPFileWrapper) {
+                if (files[i] instanceof RemoteEntry) {
                     sizes[i] = dirs[i] ? 0 : files[i].length(); // No recursive network walks or fake local-path stats.
                 } else if (dirs[i]) {
                     Long cached = DirSizeCache.peek(files[i]);
@@ -163,8 +160,7 @@ public final class FileSorting {
             }
             computeSizesParallel(dirsToSize);
             for (int i = 0; i < n; i++) {
-                if (dirs[i] && !(files[i] instanceof RemoteFile)
-                        && !(files[i] instanceof FTPFileWrapper)) sizes[i] = dirSize(files[i]);
+                if (dirs[i] && !(files[i] instanceof RemoteEntry)) sizes[i] = dirSize(files[i]);
             }
             if (!dirsToSize.isEmpty()) DirSizeCache.scheduleSave();
         }
