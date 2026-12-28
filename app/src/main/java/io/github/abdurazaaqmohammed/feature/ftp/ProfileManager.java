@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
 public class ProfileManager {
     private static final String PREFS_NAME = "FtpProfiles";
@@ -79,7 +79,7 @@ public class ProfileManager {
             profiles.set(index, profile);
             saveProfiles();
             if (!old.isServerProfile() && !profile.isServerProfile())
-                SidebarPins.replace(context, SidebarPins.FTP_PREFIX + old.getName(), SidebarPins.FTP_PREFIX + profile.getName());
+                sidebarPins().replace(SidebarPinsPort.FTP_PREFIX + old.getName(), SidebarPinsPort.FTP_PREFIX + profile.getName());
         }
     }
 
@@ -87,7 +87,7 @@ public class ProfileManager {
         if (profiles.size() > 1) { // Don't allow deleting the last profile
             FtpProfile old = profiles.remove(index);
             saveProfiles();
-            if (!old.isServerProfile()) SidebarPins.remove(context, SidebarPins.FTP_PREFIX + old.getName());
+            if (!old.isServerProfile()) sidebarPins().remove(SidebarPinsPort.FTP_PREFIX + old.getName());
         }
     }
 
@@ -100,5 +100,9 @@ public class ProfileManager {
             return profiles.get(index);
         }
         return null;
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 }

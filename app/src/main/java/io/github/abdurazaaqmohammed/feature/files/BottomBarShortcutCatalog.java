@@ -22,7 +22,7 @@ import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
 import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
@@ -61,6 +61,10 @@ public final class BottomBarShortcutCatalog {
     private static volatile int sCachedPackageEpoch = -1;
 
     private BottomBarShortcutCatalog() {}
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
 
     public static void invalidateCache() {
         synchronized (ACTIONS_CACHE_LOCK) {
@@ -497,12 +501,12 @@ public final class BottomBarShortcutCatalog {
                 }
             } catch (Exception ignored) {}
 
-            for (String pin : SidebarPins.get(context)) {
+            for (String pin : sidebarPins().pins()) {
                 if (TextUtils.isEmpty(pin)) continue;
                 String label = pin;
                 int icon = R.drawable.keep_24px;
-                if (pin.startsWith(SidebarPins.SAF_PREFIX)) {
-                    String uri = pin.substring(SidebarPins.SAF_PREFIX.length());
+                if (pin.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+                    String uri = pin.substring(SidebarPinsPort.SAF_PREFIX.length());
                     try {
                         String parsed = DocumentsBrowserActivity.treeDisplayName(context, Uri.parse(uri));
                         label = TextUtils.isEmpty(parsed) ? uri : parsed;
@@ -510,8 +514,8 @@ public final class BottomBarShortcutCatalog {
                         label = uri;
                     }
                     icon = R.drawable.folder_24px;
-                } else if (pin.startsWith(SidebarPins.FTP_PREFIX)) {
-                    label = pin.substring(SidebarPins.FTP_PREFIX.length());
+                } else if (pin.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+                    label = pin.substring(SidebarPinsPort.FTP_PREFIX.length());
                     icon = R.drawable.cloud_upload_24px;
                 } else {
                     NetworkProfile profile = networkProfiles.get(pin);

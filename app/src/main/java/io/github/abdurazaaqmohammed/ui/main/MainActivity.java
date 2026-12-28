@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
 import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
@@ -337,7 +336,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private final FileSearchController fileSearch = new FileSearchController(this);
     /** Right (more-options) drawer content; see RightMenuController. */
     private final RightMenuController rightMenu = new RightMenuController(this, fileSearch, sortFilter);
-    private final BookmarkStore bookmarkStore = new BookmarkStore(this);
     private final SidebarController sidebar = new SidebarController(this);
     private boolean lastCanGoBack;
     private boolean lastCanGoForward;

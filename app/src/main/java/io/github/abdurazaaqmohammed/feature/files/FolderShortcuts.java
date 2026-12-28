@@ -10,7 +10,7 @@ import androidx.core.graphics.drawable.IconCompat;
 import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -49,6 +49,10 @@ public final class FolderShortcuts {
 
     private FolderShortcuts() {}
 
+    private static BookmarkPrefsPort bookmarkPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+    }
+
     private static String idOf(String path) {
         if (isDownloadPath(path)) return DOWNLOAD_ID;
         // Reuse the shared shortcut identity hash, but keep our own prefix so
@@ -57,11 +61,11 @@ public final class FolderShortcuts {
     }
 
     /** Collect folder paths to publish: user bookmarks first, then Download. */
-    private static List<String> collect(Context context) {
+    private static List<String> collect() {
         List<String> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         try {
-            BookmarkStore store = new BookmarkStore(context);
+            BookmarkPrefsPort store = bookmarkPrefs();
             addAll(out, seen, store.loadBookmarks());
             for (String group : store.loadGroups()) {
                 addAll(out, seen, store.loadGroup(group));
@@ -125,7 +129,7 @@ public final class FolderShortcuts {
     /** Publish/refresh dynamic shortcuts. Safe to call from onResume. */
     public static synchronized void refresh(Context context) {
         try {
-            List<String> chosen = limit(collect(context));
+            List<String> chosen = limit(collect());
             String digest = digest(chosen);
             Set<String> desired = new HashSet<>();
             for (String path : chosen) desired.add(idOf(path));

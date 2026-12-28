@@ -8,7 +8,7 @@ import android.util.Base64;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -88,7 +88,7 @@ public final class NetworkProfileStore {
             profiles.add(profile);
             save(profiles);
             if (profile.previousName != null)
-                SidebarPins.replace(context, profile.protocol + ":" + profile.previousName, profile.pinId());
+                sidebarPins().replace(profile.protocol + ":" + profile.previousName, profile.pinId());
         }
     }
 
@@ -116,7 +116,11 @@ public final class NetworkProfileStore {
             List<NetworkProfile> profiles = loadLocked();
             profiles.removeIf(p -> p.protocol.equals(profile.protocol) && p.name.equals(profile.name));
             save(profiles);
-            SidebarPins.remove(context, profile.pinId());
+            sidebarPins().remove(profile.pinId());
         }
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 }

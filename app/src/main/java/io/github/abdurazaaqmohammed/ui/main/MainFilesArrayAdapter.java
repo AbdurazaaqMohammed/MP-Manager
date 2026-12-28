@@ -8,9 +8,9 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileTypes;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
@@ -155,7 +155,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         return fileOpener;
     }
     private final EntryDialogs entryDialogs;
-    private final ListPrefs listPrefs;
+    private final ListPrefsPort listPrefs;
 
     /** Row metrics snapshotted once: bind previously re-read prefs per row. */
     private final FileRowStyle rowStyle;
@@ -583,7 +583,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             iconLoader.prefetchListingSizes(prefetchChildren);
         }
         manifestEditor = new ApkManifestEditor(context, dialogUtil, uiHelper);
-        listPrefs = new ListPrefs(context);
+        listPrefs = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
         checksumDialogs = new ChecksumDialogs(context, dialogUtil);
         archiveIntegrityDialog = new ArchiveIntegrityDialog(context, dialogUtil);
         propertiesDialog = new FilePropertiesDialog(context, dialogUtil, checksumDialogs);

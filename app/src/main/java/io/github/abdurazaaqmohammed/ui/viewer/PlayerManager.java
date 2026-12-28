@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
@@ -37,6 +36,7 @@ import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerStateSnapshot;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
+import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -812,7 +812,7 @@ public class PlayerManager implements PlayerSessionPort {
             } catch (Exception ignored) {}
         }
         try {
-            ListPrefs lp = new ListPrefs(appContext);
+            ListPrefsPort lp = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
             String dirPath = dir.getAbsolutePath();
             File[] arr = out.toArray(new File[0]);
             FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath),

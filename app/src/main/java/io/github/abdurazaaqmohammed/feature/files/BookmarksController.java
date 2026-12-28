@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout;
-import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -62,7 +62,7 @@ import java.util.Set;
 
 /**
  * Bookmarks drawer UI: lists, groups, pager, labels, batch ops, drag reorder.
- * Extracted from MainActivity. Persistence lives in data.prefs.BookmarkStore.
+ * Extracted from MainActivity. Persistence lives behind BookmarkPrefsPort.
  */
 public class BookmarksController {
 
@@ -71,7 +71,7 @@ public class BookmarksController {
     private static final String TAB_GROUP_PREFIX = "group:";
 
     private final MainActivity activity;
-    private final BookmarkStore store;
+    private final BookmarkPrefsPort store;
 
     private ArrayList<File> bookmarks;
     private final List<String> bookmarkGroups = new ArrayList<>();
@@ -99,7 +99,11 @@ public class BookmarksController {
 
     public BookmarksController(MainActivity activity) {
         this.activity = activity;
-        this.store = new BookmarkStore(activity);
+        this.store = bookmarkPrefs();
+    }
+
+    private static BookmarkPrefsPort bookmarkPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
     }
 
     public class BookmarkListController implements BookmarksAdapter.Callbacks {

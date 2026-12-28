@@ -53,7 +53,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpsCertificateUtil;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileHelper;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -367,12 +367,16 @@ public class FtpController {
         }
         if (index >= 0) store.updateProfile(index, profile);
         else store.addProfile(profile);
-        String id = SidebarPins.FTP_PREFIX + profile.getName();
+        String id = SidebarPinsPort.FTP_PREFIX + profile.getName();
         spaceReports.remove(profile.getName());
         if (previousName != null) spaceReports.remove(previousName);
-        if (pin) SidebarPins.add(activity, id);
-        else SidebarPins.remove(activity, id);
+        if (pin) sidebarPins().add(id);
+        else sidebarPins().remove(id);
         activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
     /** Evicts cached free-space reports when profile details change through the port. */

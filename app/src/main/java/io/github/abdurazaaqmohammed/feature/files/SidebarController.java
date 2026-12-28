@@ -49,7 +49,7 @@ import com.google.gson.reflect.TypeToken;
 import android.net.Uri;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -663,7 +663,7 @@ public class SidebarController {
         if (type == SidebarAdapter.EntryType.HEADER) {
             prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.PIN) {
-            SidebarPins.saveOrder(activity, filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
+            sidebarPins().saveOrder(filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
         } else if (type == SidebarAdapter.EntryType.TOOL) {
             prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
         } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
@@ -910,10 +910,10 @@ public class SidebarController {
             if (info != null && info.grantedTreeUri != null) volumeTreeGrants.add(info.grantedTreeUri);
         }
         try {
-            Map<String, String> customLabels = SidebarPins.getLabels(activity);
-            for (String pin : SidebarPins.get(activity)) {
-                if (pin.startsWith(SidebarPins.SAF_PREFIX)) {
-                    String uri = pin.substring(SidebarPins.SAF_PREFIX.length());
+            Map<String, String> customLabels = sidebarPins().labels();
+            for (String pin : sidebarPins().pins()) {
+                if (pin.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+                    String uri = pin.substring(SidebarPinsPort.SAF_PREFIX.length());
                     if (volumeTreeGrants.contains(uri)) continue;
                     String label = customLabels.get(pin);
                     if (label == null || label.isEmpty()) {
@@ -926,13 +926,13 @@ public class SidebarController {
                     if (label == null || label.isEmpty()) label = uri;
                     data.pinned.add(new SidebarAdapter.SidebarEntry(SidebarAdapter.EntryType.PIN,
                             "storage", pin, label, R.drawable.folder_24px, null, null));
-                } else if (pin.startsWith(SidebarPins.FTP_PREFIX)) {
-                    String name = pin.substring(SidebarPins.FTP_PREFIX.length());
+                } else if (pin.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+                    String name = pin.substring(SidebarPinsPort.FTP_PREFIX.length());
                     FtpProfile profile = ftpProfiles.get(name);
                     if (profile != null) data.pinned.add(networkPin(pin, name, "FTP",
                             activity.getFtp().spaceForProfile(profile), activity.getFtp().hasCheckedSpace(profile)));
-                } else if (pin.startsWith(SidebarPins.SFTP_PREFIX) || pin.startsWith(SidebarPins.WEBDAV_PREFIX)
-                        || pin.startsWith(SidebarPins.SMB_PREFIX)) {
+                } else if (pin.startsWith(SidebarPinsPort.SFTP_PREFIX) || pin.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
+                        || pin.startsWith(SidebarPinsPort.SMB_PREFIX)) {
                     NetworkProfile profile = networkProfiles.get(pin);
                     if (profile != null) data.pinned.add(networkPin(pin, profile.name,
                             profile.protocol.equals("smb") ? "SMB" : profile.protocol.equals("sftp") ? "SFTP" : "WebDAV",
@@ -1150,7 +1150,7 @@ public class SidebarController {
             }
             DocumentsBrowserActivity.recordGrantedTree(activity, uri);
             if (pinInSidebar) {
-                SidebarPins.add(activity, SidebarPins.SAF_PREFIX + uri);
+                sidebarPins().add(SidebarPinsPort.SAF_PREFIX + uri);
             }
             SafFs.init(activity);
             refreshSidebarAsync(getSidebarSectionOrder());
@@ -1168,22 +1168,26 @@ public class SidebarController {
             }
             return false;
         }
-        if (id.startsWith(SidebarPins.SAF_PREFIX)) {
-            activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
+        if (id.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+            activity.openSafTree(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
             return true;
         }
-        if (id.startsWith(SidebarPins.FTP_PREFIX)) {
-            activity.getFtp().connectProfile(id.substring(SidebarPins.FTP_PREFIX.length()),
+        if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+            activity.getFtp().connectProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length()),
                     activity.lastPaneSelected == 1);
             return true;
         }
-        if (id.startsWith(SidebarPins.SFTP_PREFIX)
-                || id.startsWith(SidebarPins.WEBDAV_PREFIX)
-                || id.startsWith(SidebarPins.SMB_PREFIX)) {
+        if (id.startsWith(SidebarPinsPort.SFTP_PREFIX)
+                || id.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
+                || id.startsWith(SidebarPinsPort.SMB_PREFIX)) {
             activity.getNetwork().connectProfile(id, activity.lastPaneSelected == 1);
             return true;
         }
         return false;
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
     private void showFastEnvironmentDialog() {
@@ -1243,9 +1247,9 @@ public class SidebarController {
         String id = entry.id();
         if (id == null) return;
         Haptics.perform(view, Haptics.Event.LONG_PRESS);
-        List<String> pins = SidebarPins.get(activity);
+        List<String> pins = sidebarPins().pins();
         boolean pinnedNow = pins.contains(id);
-        boolean isSaf = id.startsWith(SidebarPins.SAF_PREFIX);
+        boolean isSaf = id.startsWith(SidebarPinsPort.SAF_PREFIX);
 
         PopupMenus.show(view, menu -> {
         int order = 0;
@@ -1280,16 +1284,16 @@ public class SidebarController {
             Haptics.perform(view, Haptics.Event.ACTION);
             int itemId = item.getItemId();
             if (itemId == 1) {
-                SidebarPins.remove(activity, id);
+                sidebarPins().remove(id);
                 refreshSidebarAsync(getSidebarSectionOrder());
                 return true;
             }
             if (itemId == 2) {
                 if (isSaf) {
                     showEditPinLabelDialog(id, entry.label());
-                } else if (id.startsWith(SidebarPins.FTP_PREFIX)) {
+                } else if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
                     activity.runFromDrawer(GravityCompat.START, () ->
-                            activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length())));
+                            activity.getNetwork().editFtpProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length())));
                 } else {
                     activity.runFromDrawer(GravityCompat.START, () ->
                             activity.getNetwork().editProfile(id));
@@ -1301,13 +1305,13 @@ public class SidebarController {
                 return true;
             }
             if (itemId == 4) {
-                if (SidebarPins.moveToTop(activity, id)) {
+                if (sidebarPins().moveToTop(id)) {
                     refreshSidebarAsync(getSidebarSectionOrder());
                 }
                 return true;
             }
             if (itemId == 5 && isSaf) {
-                Uri treeUri = Uri.parse(id.substring(SidebarPins.SAF_PREFIX.length()));
+                Uri treeUri = Uri.parse(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
                 activity.runFromDrawer(GravityCompat.START, () ->
                         new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show());
                 return true;
@@ -1343,11 +1347,11 @@ public class SidebarController {
                 .setView(labelField)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
-                    SidebarPins.setCustomLabel(activity, pinId, next);
+                    sidebarPins().setCustomLabel(pinId, next);
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .setNeutralButton(R.string.reset, (d, w) -> {
-                    SidebarPins.setCustomLabel(activity, pinId, null);
+                    sidebarPins().setCustomLabel(pinId, null);
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1401,7 +1405,7 @@ public class SidebarController {
             public void onBindViewHolder(@NonNull PinVH holder, int position) {
                 SidebarAdapter.SidebarEntry entry = rows.get(position);
                 holder.name.setText(entry.label());
-                if (entry.id() != null && entry.id().startsWith(SidebarPins.SAF_PREFIX)) {
+                if (entry.id() != null && entry.id().startsWith(SidebarPinsPort.SAF_PREFIX)) {
                     holder.icon.setColorFilter(null);
                     holder.icon.setImageDrawable(FileIconSpec.FOLDER.drawable(activity));
                 } else {
@@ -1474,7 +1478,7 @@ public class SidebarController {
                     for (SidebarAdapter.SidebarEntry se : rows) {
                         if (se.id() != null) newIds.add(se.id());
                     }
-                    SidebarPins.saveOrder(activity, filterUserPinnedIds(newIds));
+                    sidebarPins().saveOrder(filterUserPinnedIds(newIds));
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .show();

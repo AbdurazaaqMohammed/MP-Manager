@@ -554,6 +554,18 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.data.settings.main.AppSettingsPrefsAdapter(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort bookmarkPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.BookmarkPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort listPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.ListPrefsPortImpl(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort sidebarPins() {
+        return new io.github.abdurazaaqmohammed.data.prefs.SidebarPinsPortImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.files.DirSizeStore dirSizeStore() {
         return new io.github.abdurazaaqmohammed.data.files.DirSizeStoreAdapter();
     }

@@ -40,7 +40,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -138,7 +138,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
         progress.setVisibility(View.VISIBLE);
         io.github.abdurazaaqmohammed.util.misc.AppExecutors.io().execute(() -> {
             List<Row> out = new ArrayList<>();
-            java.util.Map<String, String> customLabels = SidebarPins.getLabels(this);
+            java.util.Map<String, String> customLabels = sidebarPins().labels();
             for (String value : grantedTrees()) {
                 Uri uri;
                 try {
@@ -148,7 +148,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
                 }
                 Row row = new Row();
                 row.treeUri = uri;
-                String custom = customLabels.get(SidebarPins.SAF_PREFIX + value);
+                String custom = customLabels.get(SidebarPinsPort.SAF_PREFIX + value);
                 row.title = !TextUtils.isEmpty(custom) ? custom : displayName(uri);
                 row.subtitle = uri.getAuthority();
                 out.add(row);
@@ -256,8 +256,8 @@ public class DocumentsBrowserActivity extends BaseActivity {
         Set<String> granted = grantedTrees();
         if (!granted.remove(uri.toString())) return;
         prefs().edit().putStringSet(KEY_TREES, granted).apply();
-        SidebarPins.remove(this, SidebarPins.SAF_PREFIX + uri);
-        SidebarPins.setCustomLabel(this, SidebarPins.SAF_PREFIX + uri, null);
+        sidebarPins().remove(SidebarPinsPort.SAF_PREFIX + uri);
+        sidebarPins().setCustomLabel(SidebarPinsPort.SAF_PREFIX + uri, null);
         refreshMainSidebar();
         try {
             getContentResolver().releasePersistableUriPermission(uri,
@@ -280,17 +280,21 @@ public class DocumentsBrowserActivity extends BaseActivity {
                 .setView(UiFields.wrap(dialogContext, input, null, 16))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
-                    SidebarPins.setCustomLabel(this, SidebarPins.SAF_PREFIX + uri, next);
+                    sidebarPins().setCustomLabel(SidebarPinsPort.SAF_PREFIX + uri, next);
                     refreshMainSidebar();
                     loadLocations();
                 })
                 .setNeutralButton(R.string.reset, (d, w) -> {
-                    SidebarPins.setCustomLabel(this, SidebarPins.SAF_PREFIX + uri, null);
+                    sidebarPins().setCustomLabel(SidebarPinsPort.SAF_PREFIX + uri, null);
                     refreshMainSidebar();
                     loadLocations();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         applyChrome(dialog);
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
     /** Hands the location to the file manager: it browses it in a pane. */
@@ -360,8 +364,8 @@ public class DocumentsBrowserActivity extends BaseActivity {
             holder.subtitle.setText(row.subtitle);
             holder.itemView.setOnClickListener(v -> openInPane(row.treeUri));
             holder.itemView.setOnLongClickListener(v -> {
-                String pin = SidebarPins.SAF_PREFIX + row.treeUri;
-                boolean pinnedNow = SidebarPins.isPinned(DocumentsBrowserActivity.this, pin);
+                String pin = SidebarPinsPort.SAF_PREFIX + row.treeUri;
+                boolean pinnedNow = sidebarPins().isPinned(pin);
                 androidx.appcompat.app.AlertDialog actions = DialogUtil.showHorizontal(
                         BaseDialog.builder(DocumentsBrowserActivity.this)
                         .setTitle(row.title)
@@ -371,8 +375,8 @@ public class DocumentsBrowserActivity extends BaseActivity {
                                 getString(R.string.docs_forget)},
                                 (d, which) -> {
                                     if (which == 0) {
-                                        if (pinnedNow) SidebarPins.remove(DocumentsBrowserActivity.this, pin);
-                                        else SidebarPins.add(DocumentsBrowserActivity.this, pin);
+                                        if (pinnedNow) sidebarPins().remove(pin);
+                                        else sidebarPins().add(pin);
                                         refreshMainSidebar();
                                     } else if (which == 1) {
                                         showEditPinLabelDialog(row.treeUri, row.title);

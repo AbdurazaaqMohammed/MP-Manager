@@ -9,7 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import androidx.annotation.StringRes;
@@ -174,12 +174,13 @@ public class ProfileHelper {
             // Long-press pins/unpins the profile among the sidebar storage
             // entries, so a server is one tap away.
             if (!isServer) {
-                String pin = SidebarPins.FTP_PREFIX + profile.getName();
-                boolean pinnedNow = SidebarPins.isPinned(context, pin);
+                SidebarPinsPort sp = sidebarPins();
+                String pin = SidebarPinsPort.FTP_PREFIX + profile.getName();
+                boolean pinnedNow = sp.isPinned(pin);
                 PopupMenus.show(anchor, menu -> menu.add(context.rss.getString(pinnedNow
                                 ? R.string.unpin_from_sidebar : R.string.pin_to_sidebar)), item -> {
-                    if (pinnedNow) SidebarPins.remove(context, pin);
-                    else SidebarPins.add(context, pin);
+                    if (pinnedNow) sp.remove(pin);
+                    else sp.add(pin);
                     feedback(item.getTitle());
                     MainActivity main =
                             MainActivity.current();
@@ -190,6 +191,10 @@ public class ProfileHelper {
         });
 
         recyclerView.setAdapter(adapter);
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
     private void showEditProfileDialog(boolean allowDelete, FtpProfile profile) {
