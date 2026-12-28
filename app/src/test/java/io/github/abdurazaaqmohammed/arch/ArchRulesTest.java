@@ -1367,6 +1367,9 @@ public class ArchRulesTest {
 
     // Ratchet: reflection and feature FQCN strings in domain/data.
     // Resolving batch: data-feature decoupling (B3). Only shrink.
+    private static final Pattern UIKIT_FORBIDDEN_REF = Pattern.compile(
+            "\\bio\\.github\\.abdurazaaqmohammed\\.(feature|re|data)\\.");
+
     private static final Pattern APP_REFLECTION_RX = Pattern.compile(
             "Class\\.forName|\"io\\.github\\.abdurazaaqmohammed\\.feature\\.");
 
@@ -1511,6 +1514,15 @@ public class ArchRulesTest {
         hits.addAll(scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_ANDROID_VIEW_REF));
         assertTrue("data/ must not reference ui.* or android.view.*:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** ui/common is the base kit: it must never depend on engines or storage. */
+    @Test
+    public void uiCommonStaysEngineAndDataFree() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/ui/common"), UIKIT_FORBIDDEN_REF);
+        assertTrue("ui/common must not reference feature.*, re.* or data.*:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
 
