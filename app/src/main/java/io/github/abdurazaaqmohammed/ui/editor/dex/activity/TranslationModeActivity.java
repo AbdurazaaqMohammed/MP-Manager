@@ -14,6 +14,7 @@ import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
@@ -989,8 +990,26 @@ public class TranslationModeActivity extends BaseActivity {
         container.addView(originalView);
 
         TextInputLayout translationBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_hint), null, false);
+                getString(R.string.translation_hint), null, true);
         final EditText translationInput = translationBox.getEditText();
+        translationInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        translationInput.setHorizontallyScrolling(false);
+        translationInput.setMinLines(3);
+        translationInput.setMaxLines(6);
+        translationInput.setVerticalScrollBarEnabled(true);
+        translationInput.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
+        AppFont.applyTo(translationInput);
+        translationInput.setOnTouchListener((v, event) -> {
+            if (v.getParent() != null) {
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    v.getParent().requestDisallowInterceptTouchEvent(false);
+                } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+            }
+            return false;
+        });
         translationInput.setText(adapter.getPendingValue(original));
         translationInput.setSelection(translationInput.getText().length());
         LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(
