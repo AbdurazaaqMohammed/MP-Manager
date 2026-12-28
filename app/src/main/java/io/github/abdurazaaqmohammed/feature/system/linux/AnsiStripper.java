@@ -1,0 +1,123 @@
+package io.github.abdurazaaqmohammed.feature.system.linux;
+
+/**
+ * Removes what a program writes for a terminal that can move a cursor, because a TextView cannot.
+ *
+ * <p>Colours, cursor moves, line erases, window titles and the like are dropped; the text they
+ * decorate is kept. Only the two control characters a plain text view can honour are passed on:
+ * {@code \r}, which redraws the line it is on, and {@code \b}, which is applied here to the text
+ * this stream produced. A real terminal would also need the screen to be addressed, which is why
+ * full-screen programs are out of scope: their output is readable, their layout is not.
+ *
+ * <p>One instance follows one stream. It keeps the state of a sequence that was cut in two by a
+ * read, so no escape sequence ever ends up on screen because it straddled a buffer boundary.
+ */
+public final class AnsiStripper {
+
+    private static final char ESCAPE = '\u001b';
+    private static final char BELL = '\u0007';
+    private static final char BACKSPACE = '\b';
+
+    /**
+     * Stands for "erase from the cursor to the end of the line", which is what ESC [ K means. The
+     * screen cannot resize a line on its own, so it needs the marker instead of the sequence.
+     */
+    public static final char CLEAR_TO_END = '\u0000';
+
+    /** Nothing special is being read. */
+    private static final int TEXT = 0;
+    /** After ESC: the next character selects the kind of sequence. */
+    private static final int ESCAPE_SEEN = 1;
+    /** Inside ESC [ ... , which ends with a byte in 0x40..0x7e. */
+    private static final int CONTROL_SEQUENCE = 2;
+    /** Inside ESC ] ... , a string that ends with a bell or with ESC \ . */
+    private static final int STRING_SEQUENCE = 3;
+    /** ESC seen inside a string sequence: a backslash ends it, anything else continues it. */
+    private static final int STRING_ESCAPE = 4;
+    /** Inside ESC ( B : a character set is selected by a third character, which is not text. */
+    private static final int CHARSET_SEQUENCE = 5;
+
+    private final StringBuilder out = new StringBuilder();
+
+    /** CSI parameters seen so far, needed to tell a plain ESC [ K from the rarer ESC [ 1 K . */
+    private final StringBuilder csi = new StringBuilder();
+
+    private int state = TEXT;
+
+    /** Strips one chunk and returns the text that is to be shown for it. */
+    public String feed(String chunk) {
+        out.setLength(0);
+        for (int i = 0; i < chunk.length(); i++) {
+            char c = chunk.charAt(i);
+            switch (state) {
+                case TEXT:
+                    if (c == ESCAPE) {
+                        state = ESCAPE_SEEN;
+                    } else if (c == BACKSPACE) {
+                        // A backspace erases the last character of what was already produced.
+                        if (out.length() > 0) {
+                            out.setLength(out.length() - 1);
+                        } else {
+                            // This chunk has produced nothing yet, so the character to erase is
+                            // the last one of the chunk before it: the screen takes that one away.
+                            out.append(c);
+                        }
+                    } else if (c == BELL) {
+                        // A bell is a sound, not a character.
+                        break;
+                    } else {
+                        out.append(c);
+                    }
+                    break;
+                case ESCAPE_SEEN:
+                    if (c == '[') {
+                        csi.setLength(0);
+                        state = CONTROL_SEQUENCE;
+                    } else if (c == ']') {
+                        state = STRING_SEQUENCE;
+                    } else if (c == '(' || c == ')' || c == '*' || c == '+' || c == '-'
+                            || c == '.' || c == '/') {
+                        // ESC ( B selects a character set: its third character is not text and
+                        // would otherwise show up as a letter in the middle of the output.
+                        state = CHARSET_SEQUENCE;
+                    } else if (c == ESCAPE) {
+                        // A second ESC restarts the sequence.
+                        break;
+                    } else {
+                        // Two-character sequences such as ESC M or ESC = carry nothing to show.
+                        state = TEXT;
+                    }
+                    break;
+                case CHARSET_SEQUENCE:
+                    state = TEXT;
+                    break;
+                case CONTROL_SEQUENCE:
+                    if (c >= 0x40 && c <= 0x7e) {
+                        if (c == 'K' && (csi.length() == 0 || csi.toString().equals("0"))) {
+                            // A line drawn over a longer one keeps the old tail unless the
+                            // program erases the rest: pass that on to the screen.
+                            out.append(CLEAR_TO_END);
+                        }
+                        state = TEXT;
+                    } else if (csi.length() < 16) {
+                        csi.append(c);
+                    }
+                    break;
+                case STRING_SEQUENCE:
+                    if (c == BELL) {
+                        state = TEXT;
+                    } else if (c == ESCAPE) {
+                        state = STRING_ESCAPE;
+                    }
+                    break;
+                case STRING_ESCAPE:
+                    state = c == '\\' ? TEXT : STRING_SEQUENCE;
+                    break;
+                default:
+                    state = TEXT;
+                    break;
+            }
+        }
+        return out.toString();
+    }
+}

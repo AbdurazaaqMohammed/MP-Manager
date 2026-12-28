@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -94,6 +95,7 @@ public final class ToolLauncher {
             case "logcat" -> LogcatActivity.class;
             case "frida_console" -> FridaConsoleActivity.class;
             case "command_shell" -> CommandShellActivity.class;
+            case "cortex_shell" -> CortexShellActivity.class;
             case "app_ops" -> AppOpsActivity.class;
             case "process_monitor" -> ProcessMonitorActivity.class;
             case "set_edit" -> SetEditActivity.class;

@@ -69,6 +69,8 @@ public final class ToolRegistry {
                     R.drawable.ic_inspect, R.string.cat_device, "tools", false, false),
             new Definition("command_shell", R.string.command_shell, R.string.command_shell_subtitle,
                     R.drawable.terminal_24px, R.string.cat_device, "tools", true, false),
+            new Definition("cortex_shell", R.string.cortex_shell_title, R.string.cortex_shell_subtitle,
+                    R.drawable.terminal_24px, R.string.cat_device, "tools", true, false),
             new Definition("logcat", R.string.sidebar_logcat, R.string.logcat_subtitle,
                     R.drawable.terminal_24px, R.string.cat_device, "plugins", true, false),
             new Definition("layout", R.string.sidebar_layout_inspector, R.string.tool_layout_subtitle,

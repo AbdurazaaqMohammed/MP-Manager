@@ -105,6 +105,19 @@ public final class AppExecutors {
         return activity != null && !activity.isFinishing() && !activity.isDestroyed();
     }
 
+    /**
+     * Starts {@code task} on a daemon thread of its own.
+     *
+     * <p>A pool cannot host a blocking reader: it would lose one of its threads for as long as the
+     * session it reads from lives. The few such readers therefore get a named thread that dies with
+     * the process instead of a pool slot.
+     */
+    public static Thread startDaemon(String name, Runnable task) {
+        Thread thread = new NamedDaemonFactory(name + "-").newThread(task);
+        thread.start();
+        return thread;
+    }
+
     private static final class NamedDaemonFactory implements ThreadFactory {
         private final String prefix;
         private final AtomicInteger counter = new AtomicInteger(1);
