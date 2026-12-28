@@ -1911,7 +1911,6 @@ public class TranslationModeActivity extends BaseActivity {
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             File stageUnsigned = null;
             File stageFinal = null;
-            boolean ok = false;
             try {
                 File parent = outFile.getParentFile();
                 if (parent != null && !parent.exists() && !parent.mkdirs()) {
@@ -1942,7 +1941,6 @@ public class TranslationModeActivity extends BaseActivity {
                 }
                 pm.setProgress(100, 100);
                 dirty = false;
-                ok = true;
                 AppExecutors.runOnUiIfAlive(TranslationModeActivity.this, () -> {
                     toast(getString(R.string.apk_xml_translation_saved,
                             res.modifiedEntries, res.replacedOccurrences, outFile.getName()));
@@ -1969,9 +1967,6 @@ public class TranslationModeActivity extends BaseActivity {
                         if (sidecar.exists()) //noinspection ResultOfMethodCallIgnored
                             sidecar.delete();
                     }
-                }
-                if (!ok) {
-                    // Leave any pre-existing outFile untouched when staging fails.
                 }
                 pm.onFinished();
                 pm.dismiss();
@@ -2132,7 +2127,7 @@ public class TranslationModeActivity extends BaseActivity {
         }
         if (zipFilePath != null) result.putExtra("zipFilePath", zipFilePath);
         if (zipEntryPath != null) result.putExtra("zipEntryPath", zipEntryPath);
-        session.keepResult();
+        if (session != null) session.keepResult();
         setEditorResult(757, result);
         finish();
     }
