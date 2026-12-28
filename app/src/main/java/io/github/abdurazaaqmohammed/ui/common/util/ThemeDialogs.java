@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.R;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -15,7 +14,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -76,10 +74,10 @@ public final class ThemeDialogs {
         String current = null;
         int currentCustomColor = 0;
         try {
-            SharedPreferences prefs =
-                    PreferenceManager.getDefaultSharedPreferences(context);
-            current = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
-            currentCustomColor = prefs.getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
+            current = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .themePrefs().accentMode();
+            currentCustomColor = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .themePrefs().customAccent(0);
         } catch (Exception ignored) {
         }
 
@@ -227,8 +225,8 @@ public final class ThemeDialogs {
     private static void showCustomAccentPicker(final Context context) {
         final int initial;
         try {
-            initial = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0xFF6750A4);
+            initial = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .themePrefs().customAccent(0xFF6750A4);
         } catch (Exception e) {
             return;
         }

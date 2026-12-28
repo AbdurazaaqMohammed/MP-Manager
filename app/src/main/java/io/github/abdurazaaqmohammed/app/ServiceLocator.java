@@ -538,6 +538,10 @@ public final class ServiceLocator {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkToolsSigning(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.settings.theme.ThemePrefsPort themePrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.ThemePrefsPortImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs() {
         return new io.github.abdurazaaqmohammed.data.settings.main.AppSettingsPrefsAdapter(appContext);
     }
