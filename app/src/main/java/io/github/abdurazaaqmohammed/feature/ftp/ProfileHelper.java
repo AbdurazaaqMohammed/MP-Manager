@@ -3,12 +3,12 @@ package io.github.abdurazaaqmohammed.feature.ftp;
 import io.github.abdurazaaqmohammed.ui.network.ftp.ProfileAdapter;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -17,7 +17,6 @@ import androidx.annotation.StringRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -69,7 +68,7 @@ public class ProfileHelper {
             FtpProfile profile = profiles.get(i);
             values[i] = profile.getName();
          }
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort settings = appSettings();
         ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.dropdownitem, values) {
             @NonNull
             @Override
@@ -82,7 +81,7 @@ public class ProfileHelper {
                 view.setText(values[position]);
                 view.setOnClickListener(v -> {
                     profileSpinner.dismissDropDown();
-                    settings.edit().putInt(isServer ? "lastSelectedServerProfile" : "lastSelectedClientProfile", position).apply();
+                    settings.putInt(isServer ? "lastSelectedServerProfile" : "lastSelectedClientProfile", position);
                     FtpProfile profile = profiles.get(position);
                     if (profile != null) {
                         setupProfileSpinner(isServer, profile);
@@ -197,6 +196,10 @@ public class ProfileHelper {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
+    private static AppSettingsPrefsPort appSettings() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+    }
+
     private void showEditProfileDialog(boolean allowDelete, FtpProfile profile) {
         showProfileDialog(allowDelete, profile, profile.isServerProfile());
     }
@@ -268,10 +271,10 @@ public class ProfileHelper {
             builder.setNeutralButton(context.rss.getString(R.string.delete), allowDelete ? (dialog, which) ->  {
                 int i = profileManager.getProfiles().indexOf(profile);
                 profileManager.deleteProfile(i);
-                SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+                AppSettingsPrefsPort settings = appSettings();
                 String key = isServer ? "lastSelectedServerProfile" : "lastSelectedClientProfile";
                 if(settings.getInt(key, 0) == i) {
-                    settings.edit().putInt(key, 0).apply();
+                    settings.putInt(key, 0);
                 }
                 setupProfileSpinner(profile.isServerProfile());
             } : null);

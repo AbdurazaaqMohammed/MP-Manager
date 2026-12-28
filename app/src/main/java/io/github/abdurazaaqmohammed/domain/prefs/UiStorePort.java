@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.domain.prefs;
 
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -27,6 +28,9 @@ public interface UiStorePort {
         Set<String> getStringSet(String key, Set<String> defValue);
 
         boolean contains(String key);
+
+        /** Reads every key-value pair of the store. The map is a snapshot. */
+        Map<String, ?> getAll();
 
         Editor edit();
 

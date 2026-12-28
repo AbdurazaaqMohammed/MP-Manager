@@ -67,7 +67,7 @@ public class DesignRulesComplianceTest {
 
     /** su literal owners outside privilege/: the two terminal emulators. */
     private static final Set<String> SU_ALLOWED_FILES = Set.of(
-            "feature/system/shell/CommandShellActivity.java");
+            "ui/system/shell/CommandShellActivity.java");
 
     /** Concurrency owners: shared executor, privilege backends, servers. */
     private static final List<String> CONC_ALLOWED_PREFIXES = List.of(
@@ -75,7 +75,7 @@ public class DesignRulesComplianceTest {
     private static final Set<String> CONC_ALLOWED_FILES = Set.of(
             "mcp/McpHttpServer.java",
             "feature/httpserv/FileHttpServer.java",
-            "feature/system/shell/CommandShellActivity.java");
+            "ui/system/shell/CommandShellActivity.java");
 
     /** Color literal owners: theme machinery, color previews, markup strings. */
     private static final List<String> COLOR_JAVA_ALLOWED_PREFIXES = List.of(

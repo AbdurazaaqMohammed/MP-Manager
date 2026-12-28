@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Build;
 import android.provider.DocumentsContract;
@@ -19,7 +18,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageButton;
 
-import androidx.preference.PreferenceManager;
 import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
@@ -49,6 +47,8 @@ import com.google.gson.reflect.TypeToken;
 import android.net.Uri;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
@@ -169,7 +169,7 @@ public class SidebarController {
                 }
                 boolean collapsed = !sidebarAdapter.isCollapsed(entry.section());
                 sidebarAdapter.setCollapsed(entry.section(), collapsed);
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store prefs = defaultStore();
                 Set<String> saved = new HashSet<>(prefs.getStringSet("sidebar_collapsed_sections", Collections.emptySet()));
                 if (collapsed) saved.add(entry.section());
                 else saved.remove(entry.section());
@@ -252,11 +252,11 @@ public class SidebarController {
             public void onEntryHideRequested(SidebarAdapter.SidebarEntry entry) {
                 if (sidebarAdapter.isHidden(entry)) sidebarAdapter.unhideEntry(entry);
                 else sidebarAdapter.hideEntry(entry);
-                PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                defaultStore().edit()
                         .putStringSet("sidebar_hidden_items", sidebarAdapter.getHiddenItems()).apply();
             }
         });
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store prefs = defaultStore();
         List<String> sectionOrder = new ArrayList<>();
         try {
             List<String> saved = AppGson.get().fromJson(prefs.getString("sidebar_section_order", "[]"),
@@ -322,7 +322,7 @@ public class SidebarController {
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
         View.OnClickListener onClickListener = v -> {
             if (sidebarOrganizeMode) {
-                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store p = defaultStore();
                 Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
                 if (hidden.contains("settings")) hidden.remove("settings");
                 else hidden.add("settings");
@@ -340,7 +340,7 @@ public class SidebarController {
         ImageButton settingsHideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
         if (settingsHideBtn != null) {
             settingsHideBtn.setOnClickListener(v -> {
-                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store p = defaultStore();
                 Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
                 boolean isHidden = hidden.contains("settings");
                 if (isHidden) hidden.remove("settings");
@@ -535,7 +535,7 @@ public class SidebarController {
     private void updateSettingsFooterVisibility(boolean organizeMode) {
         View card = activity.findViewById(R.id.sidebarSettingsCard);
         if (card == null) return;
-        SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store p = defaultStore();
         Set<String> hidden = p.getStringSet("sidebar_hidden_items", Collections.emptySet());
         boolean isHidden = hidden != null && hidden.contains("settings");
 
@@ -659,13 +659,12 @@ public class SidebarController {
 
     private void persistSidebarOrderAfterDrag(SidebarAdapter.EntryType type, String section) {
         if (sidebarAdapter == null || type == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         if (type == SidebarAdapter.EntryType.HEADER) {
-            prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
+            appSettings().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder()));
         } else if (type == SidebarAdapter.EntryType.PIN) {
             sidebarPins().saveOrder(filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
         } else if (type == SidebarAdapter.EntryType.TOOL) {
-            prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
+            appSettings().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder()));
         } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
             String groupKey = "bookmarks".equals(section)
                     ? "bookmarks"
@@ -714,7 +713,7 @@ public class SidebarController {
     public List<String> getSidebarSectionOrder() {
         List<String> order = new ArrayList<>();
         try {
-            List<String> saved = AppGson.get().fromJson(PreferenceManager.getDefaultSharedPreferences(activity)
+            List<String> saved = AppGson.get().fromJson(appSettings()
                     .getString("sidebar_section_order", "[]"), new TypeToken<List<String>>() {}.getType());
             if (saved != null) order.addAll(saved);
         } catch (Exception ignored) {
@@ -722,8 +721,7 @@ public class SidebarController {
         for (String section : new String[]{"storage", "bookmarks", "tools", "plugins"}) {
             if (!order.contains(section)) order.add(section);
         }
-        if (PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("sidebar_show_bookmark_groups", false)) {
+        if (appSettings().getBoolean("sidebar_show_bookmark_groups", false)) {
             for (String group : activity.bookmarkGroups()) {
                 String section = "bookmark_group:" + group;
                 if (!order.contains(section)) order.add(section);
@@ -833,7 +831,7 @@ public class SidebarController {
 
     /** Raw sidebar inputs; safe on any thread, never touches views. */
     private SidebarData loadSidebarData(List<String> sectionOrder) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store prefs = defaultStore();
         SidebarData data = new SidebarData();
         data.order = sectionOrder;
         List<String> toolOrder = new ArrayList<>();
@@ -1188,6 +1186,19 @@ public class SidebarController {
 
     private static SidebarPinsPort sidebarPins() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
+
+    private static AppSettingsPrefsPort appSettings() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name. The name matches the
+     * default settings file, so reads and writes stay byte-identical.
+     */
+    private UiStorePort.Store defaultStore() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                .uiStore().open(activity.getPackageName() + "_preferences");
     }
 
     private void showFastEnvironmentDialog() {

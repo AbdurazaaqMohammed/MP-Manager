@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -59,8 +60,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.preference.PreferenceManager;
-
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -100,7 +99,7 @@ public class MergeUtil {
 
     public static CompressionLevel getPreferredCompressionLevel(Context context) {
         try {
-            String s = PreferenceManager.getDefaultSharedPreferences(context)
+            String s = ServiceLocator.get().appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
             return CompressionLevel.valueOf(s);
         } catch (Exception e) {
@@ -156,7 +155,7 @@ public class MergeUtil {
         for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
         String current;
         try {
-            current = PreferenceManager.getDefaultSharedPreferences(context)
+            current = ServiceLocator.get().appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
         } catch (Exception e) {
             current = CompressionLevel.NORMAL.name();
@@ -166,8 +165,8 @@ public class MergeUtil {
                 android.R.layout.simple_dropdown_item_1line, levels));
         tv.setOnItemClickListener((p, v, pos, id) -> {
             try {
-                PreferenceManager.getDefaultSharedPreferences(context).edit()
-                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply();
+                ServiceLocator.get().appSettingsPrefs()
+                        .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos));
             } catch (Exception ignored) { }
         });
         tv.setKeyListener(null);
@@ -199,9 +198,9 @@ public class MergeUtil {
     public static void mergeSplitApk(File file, MainActivity context) {
         Options opts = new Options();
         try {
-            opts.autosign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
-            opts.deviceOnly = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("antisplit_device_only", true);
-            opts.extractNativeLibs = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("antisplit_extract_native_libs", true);
+            opts.autosign = ServiceLocator.get().appSettingsPrefs().getBoolean("autosign", true);
+            opts.deviceOnly = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            opts.extractNativeLibs = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
         } catch (Exception ignored) {
         }
         mergeSplitApk(file, context, opts);
@@ -369,9 +368,9 @@ public class MergeUtil {
         boolean extractSaved = true;
         boolean autosignSaved = true;
         try {
-            deviceOnlySaved = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("antisplit_device_only", true);
-            extractSaved = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("antisplit_extract_native_libs", true);
-            autosignSaved = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+            deviceOnlySaved = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            extractSaved = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
+            autosignSaved = ServiceLocator.get().appSettingsPrefs().getBoolean("autosign", true);
         } catch (Exception ignored) {
         }
 
@@ -427,7 +426,9 @@ public class MergeUtil {
                     boolean extractLibs = extractSwitch.isChecked();
                     boolean autosign = autosignBox.isChecked();
                     try {
-                        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                        ServiceLocator.get().uiStore()
+                                .open(context.getPackageName() + "_preferences")
+                                .edit()
                                 .putBoolean("antisplit_device_only", deviceOnly)
                                 .putBoolean("antisplit_extract_native_libs", extractLibs)
                                 .putBoolean("autosign", autosign)

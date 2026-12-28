@@ -1,11 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import com.google.gson.reflect.TypeToken;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
 import java.lang.reflect.Type;
@@ -20,6 +21,11 @@ public final class AppDetailsConfig {
     public static final String PREF_NAME = "app_details_config";
     public static final String KEY_ORDER = "details_order";
     public static final String KEY_HIDDEN = "details_hidden";
+
+    /** Opens the named preference file that holds the order and hidden keys. */
+    private static UiStorePort.Store openStore() {
+        return ServiceLocator.get().uiStore().open(PREF_NAME);
+    }
 
     // Item category
     public enum ItemCategory {
@@ -113,8 +119,7 @@ public final class AppDetailsConfig {
     }
 
     public static List<String> getOrder(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        String json = prefs.getString(KEY_ORDER, null);
+        String json = openStore().getString(KEY_ORDER, null);
         List<String> list = new ArrayList<>();
         if (json != null) {
             try {
@@ -131,13 +136,11 @@ public final class AppDetailsConfig {
     }
 
     public static void setOrder(Context context, List<String> order) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_ORDER, AppGson.get().toJson(order)).apply();
+        openStore().edit().putString(KEY_ORDER, AppGson.get().toJson(order)).apply();
     }
 
     public static Set<String> getHiddenKeys(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        Set<String> saved = prefs.getStringSet(KEY_HIDDEN, null);
+        Set<String> saved = openStore().getStringSet(KEY_HIDDEN, null);
         if (saved == null) {
             return new HashSet<>(DEFAULT_HIDDEN);
         }
@@ -145,8 +148,7 @@ public final class AppDetailsConfig {
     }
 
     public static void setHiddenKeys(Context context, Set<String> hidden) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putStringSet(KEY_HIDDEN, new HashSet<>(hidden)).apply();
+        openStore().edit().putStringSet(KEY_HIDDEN, new HashSet<>(hidden)).apply();
     }
 
     public static boolean isHidden(Context context, String id) {

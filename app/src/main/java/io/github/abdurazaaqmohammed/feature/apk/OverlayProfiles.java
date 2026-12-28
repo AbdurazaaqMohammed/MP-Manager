@@ -4,12 +4,12 @@ import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 
 
 import android.content.Context;
-import android.content.SharedPreferences;
-
-import androidx.preference.PreferenceManager;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -77,8 +77,7 @@ public final class OverlayProfiles {
 
     private static Map<String, String> loadMap(Context context, String key) {
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String json = prefs.getString(key, "");
+            String json = ServiceLocator.get().appSettingsPrefs().getString(key, "");
             if (json == null || json.isEmpty()) return new LinkedHashMap<>();
             Map<String, String> map = GSON.fromJson(json,
                     new TypeToken<LinkedHashMap<String, String>>() {
@@ -91,8 +90,7 @@ public final class OverlayProfiles {
 
     private static void saveMap(Context context, String key, Map<String, String> map) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .putString(key, GSON.toJson(map)).apply();
+            ServiceLocator.get().appSettingsPrefs().putString(key, GSON.toJson(map));
         } catch (Exception ignored) {
         }
     }

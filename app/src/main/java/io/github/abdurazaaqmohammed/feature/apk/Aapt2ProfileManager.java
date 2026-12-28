@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -11,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 
@@ -21,14 +22,14 @@ final class Aapt2ProfileManager {
     private static final String LAST_USED_KEY = "last_used";
     private static final String LAST_SELECTED_KEY = "last_selected";
 
-    private final SharedPreferences prefs;
+    private final UiStorePort.Store prefs;
     private final Gson gson = AppGson.get();
     private final Context context;
     private final List<Aapt2Profile> profiles = new ArrayList<>();
 
     Aapt2ProfileManager(Context context) {
         this.context = context.getApplicationContext();
-        this.prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        this.prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         load();
         ensureDeviceDefault();
     }

@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -31,7 +32,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.Bitmap;
@@ -64,7 +64,6 @@ import android.widget.TextView;
 
 
 import androidx.core.text.HtmlCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -1731,7 +1730,7 @@ public class ApkOverlayTools {
     }
 
     private void showToastMessageDialog(File file, List<String> selectedActivities) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         overlayImageBase64 = null;
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_overlay_editor, null);
@@ -3163,7 +3162,7 @@ public class ApkOverlayTools {
     }
 
     public void showRemoveAllToastsDialog(File file) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);

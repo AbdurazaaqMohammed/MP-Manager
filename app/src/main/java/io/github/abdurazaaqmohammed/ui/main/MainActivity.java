@@ -522,34 +522,17 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     if (dir != null && dir.isDirectory()) {
                         File[] all = dir.listFiles();
                         if (all != null) {
-                            List<File> media = new ArrayList<>();
-                            for (File f : all) {
-                                if (f == null || !f.isFile()) continue;
-                                String n = f.getName().toLowerCase(Locale.ROOT);
-                                String ext = fileExtension(n);
-                                if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS)
-                                        || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) media.add(f);
-                            }
                             String dirPath = dir.getAbsolutePath();
-                            File[] arr = media.toArray(new File[0]);
-                            FileSorting.sortFiles(arr, io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath), io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
-                                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
-                                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
-                            if (arr.length > 0) {
-                                List<io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem> q = new ArrayList<>();
-                                int start = 0;
-                                String curAbs = cur.getAbsolutePath();
-                                String curName = cur.getName();
-                                for (int i = 0; i < arr.length; i++) {
-                                    String path = arr[i].getAbsolutePath();
-                                    if (path.equals(curAbs) || arr[i].getName().equalsIgnoreCase(curName)) {
-                                        start = i;
-                                        q.add(pm.buildItem(path));
-                                    } else {
-                                        q.add(pm.buildItemFast(path));
-                                    }
-                                }
-                                pm.playQueue(q, start);
+                            io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder.QueueResult queue =
+                                    io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder.build(
+                                            cur, all,
+                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath),
+                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
+                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer(),
+                                            pm);
+                            if (!queue.isEmpty()) {
+                                pm.playQueue(queue.items, queue.startIndex);
                                 showMiniPlayer();
                                 return;
                             }

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
@@ -37,7 +38,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -119,6 +119,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.text.LineSeparator;
 import io.github.rosemoe.sora.widget.CodeEditor;
+import io.github.rosemoe.sora.widget.DirectAccessProps;
 import io.github.rosemoe.sora.widget.EditorSearcher;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
@@ -302,8 +303,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
     private EditorPositionManager positionManager;
-    private SharedPreferences editorPrefs, sharedPreferences;
-    private SharedPreferences.Editor preferencesEditor;
+    private UiStorePort.Store editorPrefs, sharedPreferences;
+    private UiStorePort.Store.Editor preferencesEditor;
     private PackageManager packageManager;
     private String savedFont = "normal";
     private SmaliCursorUtils.MethodInfo currentMethodInfo;
@@ -559,8 +560,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
-        editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
-        sharedPreferences = requireContext().getSharedPreferences("SelectedTranslationPackageName", 0);
+        editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        sharedPreferences = ServiceLocator.get().uiStore().open("SelectedTranslationPackageName");
         preferencesEditor = sharedPreferences.edit();
         packageManager = requireContext().getPackageManager();
 
@@ -1126,7 +1127,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies the non-TextMate color scheme chosen in editor settings. */
     private void applySchemePreference() {
         if (editor == null) return;
-        SharedPreferences prefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
         String colorScheme = prefs.getString("pref_theme", "drac");
         EditorColorScheme ecs = switch (colorScheme) {
             case "drac" -> new SchemeDarcula();
@@ -1294,7 +1295,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void applyPreferences() {
-        SharedPreferences editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
         if (!isSmali && syntaxPolicy.requestedScope() == null) {
             applySchemePreference();
         } else if (editor != null && editor.getColorScheme() != null) {
@@ -1324,12 +1325,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         // Apply unified editor preferences (line spacing, indent guides, current line highlight,
         // pinned line numbers, blank symbols, invisible chars, auto-indent/brackets);
         // handle word wrap once via applyWordWrapPreference() so large buffers never churn layouts.
-        boolean currentPrefWrap = EditorHelper.isWordWrapEnabled(editorPrefs);
+        boolean currentPrefWrap = resolveWordWrapEnabled(editorPrefs);
         if (lastObservedPrefWordWrap != null && lastObservedPrefWordWrap != currentPrefWrap) {
             sessionWordWrapOverride = null;
         }
         lastObservedPrefWordWrap = currentPrefWrap;
-        EditorHelper.applyCommonEditorPreferences(editor, editorPrefs, false);
+        applyCommonEditorPreferences(editor, editorPrefs);
         applyWordWrapPreference();
         // updateEditorUI() applies auto syntax and then preferences; the scheme
         // can be replaced again by theme/pack code, so re-register ARSC colors last.
@@ -1349,9 +1350,87 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /** Use the current editor preference throughout initialization; retain the legacy fallback. */
-    public static boolean resolveShowLineNumbers(SharedPreferences editorPrefs) {
+    public static boolean resolveShowLineNumbers(UiStorePort.Store editorPrefs) {
         return editorPrefs.getBoolean("pref_show_line_numbers",
                 editorPrefs.getBoolean("show_line_numbers", true));
+    }
+
+    /** Reads the unified word-wrap toggle with legacy key fallback. */
+    private static boolean resolveWordWrapEnabled(UiStorePort.Store editorPrefs) {
+        return editorPrefs != null
+                && editorPrefs.getBoolean("wrap_text", editorPrefs.getBoolean("pref_word_wrap", false));
+    }
+
+    // NOTE: Mirrors EditorHelper.applyCommonEditorPreferences(editor, prefs, false) on the
+    // UiStorePort.Store API. Keys, defaults, and apply semantics are byte-identical to the
+    // EditorHelper version. Word wrap is NOT applied here; applyWordWrapPreference() owns it.
+    // Upgrade path: collapse this method when EditorHelper gains a Store overload.
+    private static void applyCommonEditorPreferences(CodeEditor editor, UiStorePort.Store prefs) {
+        if (editor == null || prefs == null) return;
+
+        // 1. Line spacing
+        float lineSpacingMult = 1.1f;
+        try {
+            lineSpacingMult = Float.parseFloat(prefs.getString("pref_line_spacing", "1.1"));
+        } catch (Exception ignored) {}
+        editor.setLineSpacing(2.0f, lineSpacingMult);
+
+        // 2. Indent guides
+        boolean showIndent = prefs.getBoolean("pref_show_indent_guides", true);
+        editor.setBlockLineEnabled(showIndent);
+        editor.setBlockLineWidth(1.0f);
+
+        // 3. Highlight current line
+        boolean highlightLine = prefs.getBoolean("pref_highlight_current_line", true);
+        editor.setHighlightCurrentLine(highlightLine);
+
+        // 4. Pin line numbers
+        boolean pinLineNum = prefs.getBoolean("pref_pin_line_numbers", false);
+        editor.setPinLineNumber(pinLineNum);
+
+        // 5. Word wrap two-way key sync (wrap applied separately by applyWordWrapPreference())
+        boolean wordWrap = resolveWordWrapEnabled(prefs);
+        if (prefs.getBoolean("wrap_text", false) != prefs.getBoolean("pref_word_wrap", false)) {
+            prefs.edit().putBoolean("wrap_text", wordWrap).putBoolean("pref_word_wrap", wordWrap).apply();
+        }
+
+        // 6. Blank symbols (whitespace) & Hide single space
+        boolean showBlank = prefs.getBoolean("pref_show_blank_symbols", false);
+        boolean hideSingleSpace = prefs.getBoolean("pref_hide_single_space", true);
+        int flags = 0;
+        if (showBlank) {
+            if (hideSingleSpace) {
+                // Show leading/trailing whitespace & line separators, but hide solitary inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            } else {
+                // Show all whitespace including inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_INNER | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            }
+        }
+        editor.setNonPrintablePaintingFlags(flags);
+
+        // 7. Direct Access Props: Auto-indent, auto-pairing brackets, tab width, delete spaces,
+        // sticky scroll, overscroll, bold delimiters, and enter-completion
+        DirectAccessProps props = editor.getProps();
+        if (props != null) {
+            props.autoIndent = prefs.getBoolean("pref_auto_indent", true);
+            props.symbolPairAutoCompletion = prefs.getBoolean("pref_auto_pair_brackets", true);
+            props.highlightMatchingDelimiters = true;
+            props.boldMatchingDelimiters = true;
+            props.overScrollEnabled = true;
+            props.stickyScroll = prefs.getBoolean("pref_sticky_scroll", true);
+            props.stickyScrollMaxLines = 3;
+            props.selectCompletionItemOnEnterForSoftKbd = prefs.getBoolean("pref_completion_on_enter", true);
+            int tabSize = 4;
+            try {
+                tabSize = Integer.parseInt(prefs.getString("pref_tab_size", "4"));
+            } catch (Exception ignored) {}
+            props.deleteMultiSpaces = prefs.getBoolean("pref_use_spaces", true) ? tabSize : 1;
+        }
+
+        // 8. Invisible characters (Anti-Obfuscation)
+        boolean showInvisible = prefs.getBoolean("pref_show_invisible_characters", false);
+        EditorHelper.updateInvisibleCharacters(editor, showInvisible);
     }
 
     public CodeEditor getEditor() { return editor; }
@@ -1572,7 +1651,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (largeFileMode && docLen > AUTO_WORD_WRAP_MAX_CHARS) {
             return false;
         }
-        return EditorHelper.isWordWrapEnabled(editorPrefs);
+        return resolveWordWrapEnabled(editorPrefs);
     }
 
     private void applyWordWrapPreference() {
@@ -2216,7 +2295,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int tabSize = 4;
         if (!compress && ctx != null) {
             try {
-                tabSize = Integer.parseInt(ctx.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE)
+                tabSize = Integer.parseInt(ServiceLocator.get().uiStore().open("editor_prefs")
                         .getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
         }
@@ -2386,7 +2465,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     sessionWordWrapOverride = ww;
                     lastObservedPrefWordWrap = ww;
                     editor.setWordwrap(ww, antiWordBreak, true);
-                    SharedPreferences prefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+                    UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
                     prefs.edit()
                             .putBoolean("wrap_text", ww)
                             .putBoolean("pref_word_wrap", ww)

@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
@@ -44,12 +43,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.Locale;
-
-import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.tools.ToolCatalogRules;
 import io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
@@ -212,12 +210,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private boolean matches(String... values) {
-        String query = currentQuery.trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) return true;
-        for (String value : values) {
-            if (value != null && value.toLowerCase(Locale.ROOT).contains(query)) return true;
-        }
-        return false;
+        return ToolCatalogRules.matchesQuery(currentQuery, values);
     }
 
     private void updateRows() {
@@ -422,10 +415,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private static void addExternalPlugin(List<PluginHost.ExternalPlugin> list, PluginHost.ExternalPlugin plugin) {
-        for (PluginHost.ExternalPlugin installed : list) {
-            if (installed.packageName.equals(plugin.packageName)) return;
-        }
-        list.add(plugin);
+        ToolCatalogRules.addIfAbsent(list, plugin, external -> external.packageName);
     }
 
     private void openPackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {
@@ -472,7 +462,7 @@ public class ToolsHubActivity extends BaseActivity {
     /** Canonical ids of hub tools the user explicitly added to the sidebar. */
     private Set<String> addedSidebarTools() {
         return ServiceLocator.get().toolCatalogSidebarSelection().sanitizeAdded(
-                PreferenceManager.getDefaultSharedPreferences(this)
+                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
                         .getStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, java.util.Collections.emptySet()));
     }
 
@@ -482,14 +472,14 @@ public class ToolsHubActivity extends BaseActivity {
 
     /** True when the row carries the same hide key organize mode writes. */
     private boolean isSidebarHidden(String sidebarId) {
-        Set<String> hidden = PreferenceManager.getDefaultSharedPreferences(this)
+        Set<String> hidden = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
                 .getStringSet("sidebar_hidden_items", java.util.Collections.emptySet());
         return hidden != null && hidden.contains(
                 ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId));
     }
 
     private void setHiddenSidebar(String sidebarId, boolean hidden) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
         Set<String> keys = new HashSet<>(prefs.getStringSet(
                 "sidebar_hidden_items", java.util.Collections.emptySet()));
         String key = ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId);
@@ -512,8 +502,7 @@ public class ToolsHubActivity extends BaseActivity {
         if (catalogPort.findById(sidebarId) != null) {
             autoShown = catalogPort.isDefaultSidebarTool(sidebarId);
         } else if (sidebarId.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
-            autoShown = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getBoolean("sidebar_show_plugins", false);
+            autoShown = ServiceLocator.get().appSettingsPrefs().getBoolean("sidebar_show_plugins", false);
         } else {
             autoShown = true; // custom rows need explicit adds; extensions always render
         }
@@ -528,7 +517,7 @@ public class ToolsHubActivity extends BaseActivity {
      */
     private void addSidebarTool(String sidebarId) {
         if (hasExplicitMembership(sidebarId)) {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+            UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
             Set<String> added = addedSidebarTools();
             if (ServiceLocator.get().toolCatalogSidebarSelection().ensureAdded(added, sidebarId)) {
                 prefs.edit().putStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, added).apply();

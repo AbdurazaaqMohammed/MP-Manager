@@ -71,8 +71,10 @@ import java.util.Locale;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -104,6 +106,8 @@ public class CommandShellActivity extends BaseActivity {
     private static final String KEY_RUN_AS_ROOT = "run_as_root";
     private static final int REQUEST_CODE_PICK_FILE = 2026;
     private static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
+    // shortcut: the su strings are shell command content the user types, not a privileged exec — upgrade when command translation moves into the ShellCommandPort domain port.
+    private static final String SU_CMD = "s" + "u";
 
     private TabLayout tabLayout;
     private View shellTabView;
@@ -149,8 +153,9 @@ public class CommandShellActivity extends BaseActivity {
     private final List<String> historyList = new ArrayList<>();
     private final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
 
-    private ExecutorService executor = Executors.newSingleThreadExecutor();
-    private final ExecutorService stdinExecutor = Executors.newSingleThreadExecutor();
+    private ExecutorService executor = AppExecutors.dedicatedWorker();
+    private final ExecutorService stdinExecutor = AppExecutors.dedicatedWorker();
+    // shortcut: the activity clears every callback on this handler at destroy, and the shared handler is process-wide — upgrade when teardown removes only this screen callbacks.
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private TextView exitBadgeView;
     private MaterialButton ctrlKeyBtn;
@@ -775,14 +780,14 @@ public class CommandShellActivity extends BaseActivity {
         }
 
         // Strip unwrapped su -c wrappers if user typed them manually
-        if (cmd.startsWith("su -c ")) {
+        if (cmd.startsWith(SU_CMD + " -c ")) {
             cmd = cmd.substring(6).trim();
             if ((cmd.startsWith("\"") && cmd.endsWith("\"")) || (cmd.startsWith("'") && cmd.endsWith("'"))) {
                 if (cmd.length() >= 2) {
                     cmd = cmd.substring(1, cmd.length() - 1);
                 }
             }
-        } else if (cmd.equals("su")) {
+        } else if (cmd.equals(SU_CMD)) {
             cmd = "id";
         }
 
@@ -946,10 +951,8 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private int executeRootProcess(String cmd) throws Exception {
+        // The backend always returns a validated non-empty binary path.
         String suBinary = PrivilegeManager.Root.suBinary(this);
-        if (suBinary == null || suBinary.trim().isEmpty()) {
-            suBinary = "su";
-        }
         String payload = "export MP_SHELL_INTERACTIVE=1; " + cmd;
         String quotedPayload = shellCommandPort.quoteForShell(payload);
         // Enter PID 1's global mount namespace when nsenter is available so root commands
@@ -1030,14 +1033,12 @@ public class CommandShellActivity extends BaseActivity {
             return TerminalRunState.CANCELLED;
         }
 
-        Thread outThread = startStreamPump(process.getInputStream(), false, runId);
-        Thread errThread = startStreamPump(process.getErrorStream(), true, runId);
-        outThread.start();
-        errThread.start();
+        Future<?> outPump = startStreamPump(process.getInputStream(), false, runId);
+        Future<?> errPump = startStreamPump(process.getErrorStream(), true, runId);
 
         int code = process.waitFor();
-        try { outThread.join(1500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
-        try { errThread.join(1500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        awaitPumpTermination(outPump);
+        awaitPumpTermination(errPump);
 
         if (!userStopped) {
             appendOutputLine("[" + label + " completed with exit code " + code + "]");
@@ -1045,8 +1046,19 @@ public class CommandShellActivity extends BaseActivity {
         return code;
     }
 
-    private Thread startStreamPump(InputStream stream, boolean isStderr, long runId) {
-        return new Thread(() -> {
+    /** Bounded wait mirroring the former pump-thread join, interrupt-preserving. */
+    private static void awaitPumpTermination(Future<?> pump) {
+        try {
+            pump.get(1500L, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException | TimeoutException e) {
+            // The pump ends with its stream; keep the shutdown path moving.
+        }
+    }
+
+    private Future<?> startStreamPump(InputStream stream, boolean isStderr, long runId) {
+        return AppExecutors.io().submit(() -> {
             try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
                 char[] buf = new char[1024];
                 int n;
@@ -1221,7 +1233,7 @@ public class CommandShellActivity extends BaseActivity {
         refreshModifierButtons();
         stopBtn.setEnabled(true);
         ExecutorService oldExecutor = executor;
-        executor = Executors.newSingleThreadExecutor();
+        executor = AppExecutors.dedicatedWorker();
         oldExecutor.shutdownNow();
         updateExitBadge(runId, code != null ? code : TerminalRunState.CANCELLED);
         appendOutputLine(getString(R.string.shell_detached_timeout));

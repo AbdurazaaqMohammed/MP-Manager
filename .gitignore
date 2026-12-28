@@ -74,3 +74,11 @@ tools/strings_sync.py
 __pycache__/
 
 /vendor/elf-refs/
+
+# Local scratch: build logs, test output, agent working files
+tmp/
+
+# Eclipse/ADT project metadata
+.classpath
+.project
+.settings/

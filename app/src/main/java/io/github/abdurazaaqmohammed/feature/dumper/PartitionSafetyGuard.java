@@ -30,7 +30,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.color.MaterialColors;
 
@@ -43,6 +42,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.privilege.api.SafetyPathResolver;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -99,7 +100,7 @@ public final class PartitionSafetyGuard {
 
     public static boolean isEnabled(@Nullable Context context) {
         if (context == null) return true;
-        return PreferenceManager.getDefaultSharedPreferences(context)
+        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences")
                 .getBoolean(PREF_DEAD_MAN_ENABLED, true);
     }
 

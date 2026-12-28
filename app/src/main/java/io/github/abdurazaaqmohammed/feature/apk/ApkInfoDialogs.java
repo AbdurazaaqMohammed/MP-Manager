@@ -31,6 +31,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResObfuscateResult;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
@@ -76,7 +77,6 @@ import android.content.ClipData;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -121,7 +121,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
@@ -278,7 +277,7 @@ public class ApkInfoDialogs {
         LinearLayout abiBox = ll.findViewById(R.id.il2cpp_abis);
         MaterialCheckBox providerBox = ll.findViewById(R.id.il2cpp_provider);
         MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -461,7 +460,7 @@ public class ApkInfoDialogs {
         TextView archView = ll.findViewById(R.id.lp_arch);
         LinearLayout fieldsBox = ll.findViewById(R.id.lp_fields);
         MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -624,7 +623,7 @@ public class ApkInfoDialogs {
      * should dismiss (validation passed and work launched); {@code false} keeps
      * it open on a validation failure so the draft is not lost.
      */
-    private boolean onRefactorOk(SharedPreferences settings,
+    private boolean onRefactorOk(UiStorePort.Store settings,
                                   MaterialRadioButton obfuscateMode,
                                   MaterialRadioButton restoreMode,
                                   TextInputEditText prefixInput,
@@ -888,7 +887,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.JADX_JAVA.equals(actionId)) {
             handleApkToJava(file, fileName);
         } else if (ApkMoreMenuOrder.REFACTOR.equals(actionId)) {
-            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+            UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
             boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
             boolean cleanMeta = settings.getBoolean("cleanMeta", true);
             boolean fixTypes = settings.getBoolean("fixTypes", true);
@@ -1029,7 +1028,7 @@ public class ApkInfoDialogs {
             String pkgNameFromApk = overlay.getPackageNameFromApk(filePath);
             pkgNameView.setText(ServiceLocator.get().apkToolsClone().suggestClonedPackageName(pkgNameFromApk));
             final boolean[] sign = new boolean[1];
-            SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+            UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
             CheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -1420,7 +1419,7 @@ public class ApkInfoDialogs {
     }
 
     public void showDecompileOptionsDialog(File file, String fileName) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_decompile_options);

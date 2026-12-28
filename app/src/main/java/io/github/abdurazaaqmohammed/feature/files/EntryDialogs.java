@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
@@ -44,7 +45,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.app.Activity;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.text.InputType;
 import android.text.format.Formatter;
@@ -61,7 +61,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -195,7 +194,7 @@ public class EntryDialogs {
         final File zipFile = isInZip && entry != null ? entry.getZipFile() : null;
         final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
         final boolean zipIsApk = zipFile != null && !deferStage && ApkIconHelper.isApkArchiveName(zipFile.getName());
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        final AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
         LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -207,7 +206,7 @@ public class EntryDialogs {
             autosign.setChecked(sign[0]);
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 sign[0] = isChecked;
-                settings.edit().putBoolean("autosign", isChecked).apply();
+                settings.putBoolean("autosign", isChecked);
             });
             signRow.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             container.addView(signRow);
@@ -350,7 +349,7 @@ public class EntryDialogs {
         boolean isInZip = state.isInZip();
         MaterialAlertDialogBuilder deleteDialog = dialogUtil.getDialogBuilder();
         CharSequence filesToDisplay = getFilesToDisplay(multi, position);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         boolean[] sign = new boolean[1];
         File zipFile = isInZip ? entry.getZipFile() : null;
         TextView customMsgView = null;
@@ -382,7 +381,7 @@ public class EntryDialogs {
             customMsgView.setText(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
             MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
-            autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+            autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.putBoolean("autosign", sign[0] = isChecked));
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             deleteDialog.setView(ll);
         } else if (!isInZip && !isTargetInsideBin && RecycleBin.MODE_ASK.equals(binMode)) {
@@ -948,7 +947,7 @@ public class EntryDialogs {
 
         // Inside archive (especially APK): show single confirmation dialog covering all selected files
         CharSequence filesToDisplay = getFilesToDisplay(multi, position);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         boolean[] sign = new boolean[1];
 
         MaterialAlertDialogBuilder moveDialog = dialogUtil.getDialogBuilder();
@@ -959,7 +958,7 @@ public class EntryDialogs {
             customMsgView.setText(context.rss.getString(R.string.confirm_move_f, filesToDisplay));
             MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
-            autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+            autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.putBoolean("autosign", sign[0] = isChecked));
             ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             moveDialog.setView(ll);
         } else {
@@ -1356,7 +1355,7 @@ public class EntryDialogs {
 
         TextInputEditText filenameEditText = compressView.findViewById(R.id.filename_compress_edittext);
         filenameEditText.setText((multi ? parentFileName : FilenameUtils.removeExtension(fileName)) + ".zip");
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
 
         String[] archiveFormats = ArchiveUtil.getSupportedCreateExts();
         AutoCompleteTextView archiveFormatInput = compressView.findViewById(R.id.compress_format);
@@ -1399,7 +1398,7 @@ public class EntryDialogs {
         compressLevelInput.setText(compressionLabels.get(storedCompressIndex >= 0 ? storedCompressIndex
                 : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())), false);
         compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) ->
-                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply());
+                settings.putString("compressLevel", compressionLevels.get(position2)));
         compressDialog.setView(compressView);
         compressDialog.setNegativeButton(context.rss.getString(android.R.string.cancel), null);
         compressDialog.setPositiveButton(context.rss.getString(R.string.compress), (dialog4, which) -> {
@@ -1458,7 +1457,7 @@ public class EntryDialogs {
         pm.setText(context.rss.getString(R.string.compressing));
         pm.setControllable(true);
         pm.show();
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         Future<?> future = AppExecutors.io().submit(() -> {
             final File[] outerStageRef = new File[1];
             try {

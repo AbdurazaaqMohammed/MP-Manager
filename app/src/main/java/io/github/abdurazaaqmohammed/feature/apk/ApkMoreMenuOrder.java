@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -11,6 +9,9 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
@@ -57,6 +58,18 @@ public final class ApkMoreMenuOrder {
 
     private ApkMoreMenuOrder() {}
 
+    private static AppSettingsPrefsPort appSettingsPrefs() {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name for string-set keys. The name
+     * matches the default settings file, so reads and writes stay byte-identical.
+     */
+    private static UiStorePort.Store defaultStore(Context context) {
+        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+    }
+
     public static List<String> load(Context context) {
         Set<String> validIds = new LinkedHashSet<>();
         for (String id : DEFAULT_ORDER) {
@@ -80,8 +93,7 @@ public final class ApkMoreMenuOrder {
 
         List<String> order = new ArrayList<>();
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String saved = prefs.getString("apk_more_menu_order", "");
+            String saved = appSettingsPrefs().getString("apk_more_menu_order", "");
             if (saved != null && !saved.isEmpty()) {
                 for (String id : saved.split(",")) {
                     id = id.trim();
@@ -106,14 +118,12 @@ public final class ApkMoreMenuOrder {
             if (i > 0) sb.append(',');
             sb.append(order.get(i));
         }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString("apk_more_menu_order", sb.toString()).apply();
+        appSettingsPrefs().putString("apk_more_menu_order", sb.toString());
     }
 
     public static Set<String> getHiddenIds(Context context) {
         try {
-            Set<String> set = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getStringSet("apk_more_menu_hidden_ids", null);
+            Set<String> set = defaultStore(context).getStringSet("apk_more_menu_hidden_ids", null);
             if (set != null) return new HashSet<>(set);
         } catch (Exception ignored) {}
         return new HashSet<>();
@@ -121,7 +131,7 @@ public final class ApkMoreMenuOrder {
 
     public static void setHiddenIds(Context context, Set<String> hiddenIds) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            defaultStore(context).edit()
                     .putStringSet("apk_more_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
                     .apply();
         } catch (Exception ignored) {}

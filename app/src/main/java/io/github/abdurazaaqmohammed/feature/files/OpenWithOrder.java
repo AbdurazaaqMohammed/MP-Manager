@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,6 +28,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
@@ -142,6 +143,11 @@ public final class OpenWithOrder {
 
     private OpenWithOrder() {}
 
+    /** Opens the named preference file that holds the order and hidden keys. */
+    private static UiStorePort.Store openStore() {
+        return ServiceLocator.get().uiStore().open(PREF_FILE);
+    }
+
     /** Registry lookup by tool id; null when the id is not declared. */
     public static Option optionById(String id) {
         return id == null ? null : OPTION_MAP.get(id);
@@ -153,8 +159,7 @@ public final class OpenWithOrder {
     }
 
     public static List<Option> loadAllOrdered(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
-        String saved = prefs.getString(KEY_ORDER, "");
+        String saved = openStore().getString(KEY_ORDER, "");
         List<Option> ordered = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         if (saved != null && !saved.isEmpty()) {
@@ -175,8 +180,7 @@ public final class OpenWithOrder {
     }
 
     public static Set<String> getHiddenIds(Context context) {
-        SharedPreferences prefs = context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE);
-        Set<String> set = prefs.getStringSet(KEY_HIDDEN, null);
+        Set<String> set = openStore().getStringSet(KEY_HIDDEN, null);
         return set == null ? new HashSet<>() : new HashSet<>(set);
     }
 
@@ -197,13 +201,11 @@ public final class OpenWithOrder {
             if (i > 0) sb.append(',');
             sb.append(items.get(i).id);
         }
-        context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit()
-                .putString(KEY_ORDER, sb.toString()).apply();
+        openStore().edit().putString(KEY_ORDER, sb.toString()).apply();
     }
 
     private static void saveHiddenIds(Context context, Set<String> hidden) {
-        context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit()
-                .putStringSet(KEY_HIDDEN, new HashSet<>(hidden)).apply();
+        openStore().edit().putStringSet(KEY_HIDDEN, new HashSet<>(hidden)).apply();
     }
 
     private static void feedback(Activity activity, CharSequence message) {
@@ -217,8 +219,7 @@ public final class OpenWithOrder {
     }
 
     private static void resetDefaults(Context context) {
-        context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit()
-                .remove(KEY_ORDER).remove(KEY_HIDDEN).apply();
+        openStore().edit().remove(KEY_ORDER).remove(KEY_HIDDEN).apply();
     }
 
     public static void showCustomizer(Activity context, @Nullable Runnable onDismiss) {

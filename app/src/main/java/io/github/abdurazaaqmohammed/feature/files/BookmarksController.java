@@ -7,7 +7,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -24,7 +23,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -42,6 +40,8 @@ import io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.main.HistoryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.ViewPagers;
 import io.github.abdurazaaqmohammed.ui.common.views.DirectionLockSwipeLayout;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -104,6 +104,19 @@ public class BookmarksController {
 
     private static BookmarkPrefsPort bookmarkPrefs() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+    }
+
+    private static AppSettingsPrefsPort appSettings() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name. The name matches the
+     * default settings file, so reads and writes stay byte-identical.
+     */
+    private UiStorePort.Store defaultStore() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                .uiStore().open(activity.getPackageName() + "_preferences");
     }
 
     public class BookmarkListController implements BookmarksAdapter.Callbacks {
@@ -285,8 +298,7 @@ public class BookmarksController {
         bookmarksTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
-                PreferenceManager.getDefaultSharedPreferences(activity)
-                        .edit().putInt("bookmarks_last_tab", tab.getPosition()).apply();
+                appSettings().putInt("bookmarks_last_tab", tab.getPosition());
                 if (batchController != null) exitBookmarkBatchMode();
                 exitHistoryBatchModeIfActive();
                 exitOrganizeModeIfActive();
@@ -309,7 +321,7 @@ public class BookmarksController {
         activity.findViewById(R.id.batchMove).setOnClickListener(v -> batchCopyOrMove(false));
         activity.findViewById(R.id.batchDelete).setOnClickListener(v -> batchDeleteSelected());
         activity.findViewById(R.id.batchCancel).setOnClickListener(v -> exitBookmarkBatchMode());
-        applyBookmarksBarHeight(PreferenceManager.getDefaultSharedPreferences(activity).getInt("bookmarks_bar_pct", 35));
+        applyBookmarksBarHeight(appSettings().getInt("bookmarks_bar_pct", 35));
         updateReorderButtonForTab(bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0);
     }
 
@@ -344,7 +356,7 @@ public class BookmarksController {
 
     public void addBookmark(File toBookmark) {
         ensureBookmarkMeta();
-        if (PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("ask_bookmark_tab", false)) {
+        if (appSettings().getBoolean("ask_bookmark_tab", false)) {
             showBookmarkTargetDialog(toBookmark);
             return;
         }
@@ -469,7 +481,7 @@ public class BookmarksController {
                 (tab, position) -> tab.setText(titles.get(position)));
         bookmarksMediator.attach();
 
-        int lastTab = PreferenceManager.getDefaultSharedPreferences(activity).getInt("bookmarks_last_tab", 0);
+        int lastTab = appSettings().getInt("bookmarks_last_tab", 0);
         if (bookmarksTabs.getTabAt(lastTab) != null) bookmarksTabs.getTabAt(lastTab).select();
         int selectedTab = bookmarksTabs != null ? bookmarksTabs.getSelectedTabPosition() : 0;
         updateReorderButtonForTab(selectedTab);
@@ -702,8 +714,7 @@ public class BookmarksController {
         tabOrder.add(toTab, moved);
         store.saveTabOrder(tabOrder);
         syncGroupOrderFromTabs();
-        PreferenceManager.getDefaultSharedPreferences(activity)
-                .edit().putInt("bookmarks_last_tab", toTab).apply();
+        appSettings().putInt("bookmarks_last_tab", toTab);
         BottomBarShortcutCatalog.invalidateCache();
         rebuildBookmarksPager();
         bookmarksPager.post(() -> {
@@ -794,8 +805,7 @@ public class BookmarksController {
         }
 
         int targetTab = Math.max(0, tabIndexOf(TAB_BOOKMARKS));
-        PreferenceManager.getDefaultSharedPreferences(activity)
-                .edit().putInt("bookmarks_last_tab", targetTab).apply();
+        appSettings().putInt("bookmarks_last_tab", targetTab);
         BottomBarShortcutCatalog.invalidateCache();
         rebuildBookmarksPager();
         bookmarksPager.post(() -> {
@@ -820,7 +830,7 @@ public class BookmarksController {
     }
 
     private void showAdjustHeightDialog() {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
+        AppSettingsPrefsPort settings = appSettings();
         int currentPct = settings.getInt("bookmarks_bar_pct", 35);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
@@ -877,7 +887,7 @@ public class BookmarksController {
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
                     try {
                         int pct = Math.max(15, Math.min(90, Integer.parseInt(input.getText().toString().trim())));
-                        settings.edit().putInt("bookmarks_bar_pct", pct).apply();
+                        settings.putInt("bookmarks_bar_pct", pct);
                         applyBookmarksBarHeight(pct);
                     } catch (NumberFormatException ignored) {
                     }
@@ -1127,7 +1137,7 @@ public class BookmarksController {
             Integer maxItems = parseHistoryInt(maxInput, maxField);
             Integer retentionDays = parseHistoryInt(daysInput, daysField);
             if (maxItems == null || retentionDays == null) return;
-            PreferenceManager.getDefaultSharedPreferences(activity).edit()
+            defaultStore().edit()
                     .putInt(NavigationHistoryStore.PREF_KEY_MAX_ITEMS,
                             NavigationHistoryStore.clampMaxItems(maxItems))
                     .putInt(NavigationHistoryStore.PREF_KEY_RETENTION_DAYS,

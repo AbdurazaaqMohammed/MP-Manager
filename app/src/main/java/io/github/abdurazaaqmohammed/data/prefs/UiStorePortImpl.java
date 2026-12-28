@@ -65,6 +65,11 @@ public final class UiStorePortImpl implements UiStorePort {
         }
 
         @Override
+        public java.util.Map<String, ?> getAll() {
+            return prefs.getAll();
+        }
+
+        @Override
         public Editor edit() {
             return new EditorImpl(prefs.edit());
         }

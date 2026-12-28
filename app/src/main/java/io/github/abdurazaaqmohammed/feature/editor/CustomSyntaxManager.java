@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.editor;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -32,6 +31,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
@@ -738,13 +739,13 @@ public final class CustomSyntaxManager {
     }
 
     public static boolean isBuiltInHidden(@NonNull Context context, @NonNull String label) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         Set<String> hidden = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         return hidden != null && hidden.contains(label);
     }
 
     public static void hideBuiltInSyntax(@NonNull Context context, @NonNull String label) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         Set<String> prev = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         Set<String> next = prev == null ? new HashSet<>() : new HashSet<>(prev);
         next.add(label);

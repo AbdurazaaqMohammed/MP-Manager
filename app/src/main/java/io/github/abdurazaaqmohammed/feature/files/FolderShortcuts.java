@@ -7,9 +7,9 @@ import android.os.Environment;
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
-import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
@@ -51,6 +51,10 @@ public final class FolderShortcuts {
 
     private static BookmarkPrefsPort bookmarkPrefs() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+    }
+
+    private static AppSettingsPrefsPort appSettingsPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
     }
 
     private static String idOf(String path) {
@@ -142,8 +146,7 @@ public final class FolderShortcuts {
                 String id = s.getId();
                 if (id != null && isOurs(id)) current.add(id);
             }
-            String last = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(PREF_DIGEST, null);
+            String last = appSettingsPrefs().getString(PREF_DIGEST, null);
             if (digest.equals(last) && desired.equals(current)) {
                 return;
             }
@@ -174,8 +177,7 @@ public final class FolderShortcuts {
                 infos.add(info);
             }
             if (!infos.isEmpty()) ShortcutManagerCompat.addDynamicShortcuts(context, infos);
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit().putString(PREF_DIGEST, digest).apply();
+            appSettingsPrefs().putString(PREF_DIGEST, digest);
         } catch (Throwable ignored) {
             // Shortcuts are optional; a launcher limitation must never break the app.
         }

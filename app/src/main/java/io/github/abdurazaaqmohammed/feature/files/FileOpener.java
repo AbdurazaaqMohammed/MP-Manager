@@ -2,7 +2,10 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.files.OpenTargetRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
@@ -84,7 +87,6 @@ import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -110,7 +112,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import java.nio.charset.StandardCharsets;
 import androidx.core.content.FileProvider;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -424,7 +425,7 @@ public class FileOpener {
                     int pos = holder.getBindingAdapterPosition();
                     if (pos < 0 || pos >= actionIds.size()) return true;
                     String key = builtinDefaultKey(fileName);
-                    SharedPreferences longPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+                    AppSettingsPrefsPort longPrefs = ServiceLocator.get().appSettingsPrefs();
                     String current = longPrefs.getString(key, null);
                     String id = actionIds.get(pos);
                     boolean isDef = id.equals(current);
@@ -432,8 +433,8 @@ public class FileOpener {
                             menu -> menu.add(context.getString(
                                     isDef ? R.string.clear_default : R.string.set_as_default)),
                             menuItem -> {
-                                if (isDef) longPrefs.edit().remove(key).apply();
-                                else longPrefs.edit().putString(key, id).apply();
+                                if (isDef) longPrefs.remove(key);
+                                else longPrefs.putString(key, id);
                                 notifyDataSetChanged();
                                 return true;
                             });
@@ -449,7 +450,7 @@ public class FileOpener {
                     holder.icon.getDrawable().mutate();
                     ColorUtil.changeImageColor(holder.icon.getDrawable(), onSurfaceColor);
                 }
-                String defId = PreferenceManager.getDefaultSharedPreferences(context)
+                String defId = ServiceLocator.get().appSettingsPrefs()
                         .getString(builtinDefaultKey(fileName), null);
                 String label = actionNames.get(position);
                 if (defId != null && defId.equals(actionIds.get(position))) label += " ✓";
@@ -533,15 +534,14 @@ public class FileOpener {
             reportedView.setText(context.getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
-        SharedPreferences openWithPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort openWithPrefs = ServiceLocator.get().appSettingsPrefs();
         boolean initialUseActual = openWithPrefs.contains(PREF_OPEN_WITH_USE_ACTUAL_MIME)
                 ? openWithPrefs.getBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, false)
                 : MimeUtil.shouldAutoDetectMime(initialReported, fileName);
         com.google.android.material.materialswitch.MaterialSwitch useActualSwitch =
                 MpFields.switchControl(dialogContext,
                         dialogContext.getString(R.string.use_actual_mime), initialUseActual,
-                        isChecked -> openWithPrefs.edit()
-                                .putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked).apply());
+                        isChecked -> openWithPrefs.putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked));
         mimeHeader.addView(useActualSwitch);
         content.addView(mimeHeader);
         content.addView(gridView);
@@ -595,9 +595,7 @@ public class FileOpener {
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
 
     public static boolean isCompareDiffName(String fileName) {
-        if (fileName == null) return false;
-        String lower = fileName.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".mtcr") || lower.endsWith(".dexdiff");
+        return OpenTargetRules.isCompareDiffName(fileName);
     }
 
     private static boolean isCompareDiffContent(File file) {
@@ -619,11 +617,7 @@ public class FileOpener {
     }
 
     private static String builtinDefaultKey(String fileName) {
-        String ext = FilenameUtils.getExtension(fileName);
-        if (ext == null) ext = "";
-        ext = ext.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        if (ext.isEmpty()) ext = "noext";
-        return "openwith_builtin_" + ext;
+        return OpenTargetRules.builtinDefaultKey(fileName);
     }
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile, String zipEntryPath) {
@@ -912,10 +906,10 @@ public class FileOpener {
     private boolean tryRunBuiltinDefault(File file, String fileName, File zipFile, String zipEntryPath) {
         if (file == null || fileName == null) return false;
         String key = builtinDefaultKey(fileName);
-        String def = PreferenceManager.getDefaultSharedPreferences(context).getString(key, null);
+        String def = ServiceLocator.get().appSettingsPrefs().getString(key, null);
         if (def == null) return false;
         if (isCompareDiffName(fileName) && BUILTIN_ARCHIVE.equals(def)) {
-            PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+            ServiceLocator.get().appSettingsPrefs().remove(key);
             return false;
         }
         switch (def) {
@@ -944,7 +938,7 @@ public class FileOpener {
                 confirmThenRun(def, file, fileName, zipFile, zipEntryPath);
                 return true;
             default:
-                PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+                ServiceLocator.get().appSettingsPrefs().remove(key);
                 return false;
         }
     }
@@ -968,12 +962,12 @@ public class FileOpener {
      */
     private boolean tryLaunchDefaultApp(Uri uri, String mime) {
         if (mime == null || uri == null) return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         String def = prefs.getString(defaultAppKey(mime), null);
         if (def == null) return false;
         ComponentName cn = ComponentName.unflattenFromString(def);
         if (cn == null) {
-            prefs.edit().remove(defaultAppKey(mime)).apply();
+            prefs.remove(defaultAppKey(mime));
             return false;
         }
         try {
@@ -985,7 +979,7 @@ public class FileOpener {
             context.startActivity(launch);
             return true;
         } catch (ActivityNotFoundException e) {
-            prefs.edit().remove(defaultAppKey(mime)).apply();
+            prefs.remove(defaultAppKey(mime));
             return false;
         } catch (Exception e) {
             // SecurityException and friends: the default may still be valid in
@@ -1086,7 +1080,8 @@ public class FileOpener {
      * sniffed type, or the unknown-type catch-all).
      */
     private boolean hasSavedExternalDefault(File file, String fileName) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                .open(context.getPackageName() + "_preferences");
         boolean anyDefault = false;
         for (String key : prefs.getAll().keySet()) {
             if (key.startsWith("openwith_default_")) {
@@ -1192,7 +1187,8 @@ public class FileOpener {
             new ErrorUtil(context).showError(e);
             return;
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                .open(context.getPackageName() + "_preferences");
         PackageManager pm = context.getPackageManager();
         List<ResolveInfo> apps = new ArrayList<>();
 
@@ -2201,7 +2197,8 @@ public class FileOpener {
                     int n;
                     while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                 }
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                        .open(context.getPackageName() + "_preferences");
                 Set<String> paths = new HashSet<>(prefs.getStringSet("signature_key_paths", new HashSet<>()));
                 paths.add(dest.getAbsolutePath());
                 prefs.edit().putStringSet("signature_key_paths", paths).putString("keyPath", dest.getAbsolutePath()).apply();

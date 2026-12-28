@@ -25,7 +25,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Looper;
@@ -37,7 +36,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -173,7 +171,6 @@ public class ApkResultHandler {
         }
         Log.d(TAG, "offering archive update: " + path + " -> " + zipFile.getName()
                 + " entry=" + entryPath);
-                    SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
                     MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
                     android.content.Context dialogContext = builder.getContext();
                     LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
@@ -195,7 +192,7 @@ public class ApkResultHandler {
                         signRow.setVisibility(View.VISIBLE);
                         signSettingsRow.setVisibility(View.VISIBLE);
                     }
-                    autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+                    autosign.setOnCheckedChangeListener((buttonView, isChecked) -> ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
                     signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
                     applyDialogChrome(DialogUtil.showHorizontal(builder
                         .setTitle(activity.getString(R.string.file_modified))
@@ -477,7 +474,6 @@ public class ApkResultHandler {
             executeStagedCommit(session, false, null, pane1, onCommitted);
             return;
         }
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
         LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
@@ -490,7 +486,7 @@ public class ApkResultHandler {
         autosign.setVisibility(View.VISIBLE);
         signSettingsRow.setVisibility(View.VISIBLE);
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
+                ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
         signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
         applyDialogChrome(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.save_archive_changes)

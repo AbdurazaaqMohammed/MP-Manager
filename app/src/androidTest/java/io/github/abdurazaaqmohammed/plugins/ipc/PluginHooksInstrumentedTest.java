@@ -9,6 +9,9 @@ import android.os.Bundle;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -123,8 +126,8 @@ public class PluginHooksInstrumentedTest {
         PluginHost.setTrusted(context, SAMPLE, digest, "Sample", true);
         ExternalActions.Entry setting = findSample(ExternalActions.settingEntries(context));
         assertNotNull(setting);
-        android.content.SharedPreferences prefs = context.getSharedPreferences(
-                "plugin_setting_migration_test", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(
+                "plugin_setting_migration_test");
         prefs.edit().clear().putBoolean("plugin.sample.demo_enabled", true)
                 .putString("theme_plugin_id", "host-owned").commit();
         ExternalActions.migrateSetting(context, setting, prefs);

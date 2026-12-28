@@ -1,14 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.animation.ValueAnimator;
-import android.content.SharedPreferences;
 import android.view.View;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
-
-import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -67,12 +66,11 @@ public class PaneHighlightController {
     /** Re-reads the style prefs (called when returning from Settings). */
     public void reload() {
         if (fillLayer == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
-        int mode = PaneHighlightView.modeFromString(
-                prefs.getString(PaneHighlightView.PREF_KEY, PaneHighlightView.DEFAULT_STYLE));
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        int mode = PaneHighlightView.modeFromString(prefs.paneHighlightStyle());
         fillLayer.setMode(mode);
         overlayLayer.setMode(mode);
-        animateEnabled = prefs.getBoolean(ANIMATE_PREF_KEY, true);
+        animateEnabled = prefs.paneHighlightAnimate();
     }
 
     /**

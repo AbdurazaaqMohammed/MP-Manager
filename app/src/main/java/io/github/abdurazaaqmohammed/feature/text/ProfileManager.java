@@ -1,10 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.text;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,10 +14,10 @@ import java.util.List;
 public class ProfileManager {
 
     private static final String PREF_KEY = "profiles_cache";
-    private final SharedPreferences prefs;
+    private final UiStorePort.Store prefs;
 
     public ProfileManager(Context context) {
-        this.prefs = context.getSharedPreferences("command_helper", Context.MODE_PRIVATE);
+        this.prefs = ServiceLocator.get().uiStore().open("command_helper");
     }
 
     public List<Profile> getProfiles() {

@@ -20,7 +20,6 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Typeface;
@@ -52,7 +51,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -70,6 +68,7 @@ import io.github.abdurazaaqmohammed.ui.common.views.DialogScrollView;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.files.ContentHit;
 import io.github.abdurazaaqmohammed.domain.files.FileSearch;
 import io.github.abdurazaaqmohammed.domain.files.FileSearch.NameMatchMode;
@@ -330,7 +329,7 @@ public class FileSearchController {
         AppFont.applyTo(matchCase);
         AppFont.applyTo(contentRegex);
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences");
         final NameMatchMode[] selectedMode = {NameMatchMode.fromKey(prefs.getString(PREF_SEARCH_MODE, null))};
         final SizePreset[] selectedSizePreset = {SizePreset.fromKey(prefs.getString(PREF_SEARCH_SIZE_PRESET, null))};
         final long[] customMinSize = {prefs.getLong(PREF_SEARCH_SIZE_MIN, -1L)};
