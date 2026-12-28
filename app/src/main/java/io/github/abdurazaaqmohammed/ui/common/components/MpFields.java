@@ -341,8 +341,10 @@ public final class MpFields {
         @NonNull public final View headerView;
         /** Section title on the header row. Text and font are already applied. */
         @NonNull public final TextView titleView;
-        /** Header chevron. Expanded points down (rotation 90f); collapsed points right (0f). */
+        /** Header chevron. Expanded points down; collapsed points toward content end. */
         @NonNull public final ImageView chevronView;
+        /** Optional divider between header and content. */
+        @Nullable final View dividerView;
         /** Content group below the header. Holds the section rows. */
         @NonNull public final LinearLayout contentGroup;
 
@@ -350,20 +352,28 @@ public final class MpFields {
                         @NonNull View headerView,
                         @NonNull TextView titleView,
                         @NonNull ImageView chevronView,
+                        @Nullable View dividerView,
                         @NonNull LinearLayout contentGroup) {
             this.root = root;
             this.headerView = headerView;
             this.titleView = titleView;
             this.chevronView = chevronView;
+            this.dividerView = dividerView;
             this.contentGroup = contentGroup;
         }
 
         /** Expands or collapses the section content and rotates the chevron. */
         public void setExpanded(boolean expanded) {
             contentGroup.setVisibility(expanded ? View.VISIBLE : View.GONE);
-            // Match the packs section pattern: a right chevron rotated 90f
-            // points down when expanded, and 0f points right when collapsed.
-            chevronView.setRotation(expanded ? 90f : 0f);
+            if (dividerView != null) {
+                dividerView.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            }
+            // In LTR '>' rotates +90f to point down. In RTL auto-mirrored '<'
+            // rotates -90f so it also points down instead of up.
+            boolean isRtl = chevronView.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
+                    || (chevronView.getResources().getConfiguration().getLayoutDirection()
+                            == View.LAYOUT_DIRECTION_RTL);
+            chevronView.setRotation(expanded ? (isRtl ? -90f : 90f) : 0f);
         }
 
         /** True when the section content is visible. */
@@ -386,6 +396,7 @@ public final class MpFields {
         View header = root.findViewById(R.id.mp_section_header);
         TextView titleView = root.findViewById(R.id.mp_section_title);
         ImageView chevron = root.findViewById(R.id.mp_section_chevron);
+        View divider = root.findViewById(R.id.mp_section_divider);
         LinearLayout content = root.findViewById(R.id.mp_section_content);
 
         // See outlinedText: each inflated section gets unique IDs instead of
@@ -394,12 +405,13 @@ public final class MpFields {
         header.setId(View.generateViewId());
         titleView.setId(View.generateViewId());
         chevron.setId(View.generateViewId());
+        if (divider != null) divider.setId(View.generateViewId());
         content.setId(View.generateViewId());
 
         titleView.setText(title);
         AppFont.applyTo(titleView);
 
-        SettingsSection section = new SettingsSection(root, header, titleView, chevron, content);
+        SettingsSection section = new SettingsSection(root, header, titleView, chevron, divider, content);
         header.setOnClickListener(v -> section.setExpanded(!section.isExpanded()));
         // The IDs above are unique per inflated section, so a later lookup
         // by template ID would find nothing. Keep the holder on the root.

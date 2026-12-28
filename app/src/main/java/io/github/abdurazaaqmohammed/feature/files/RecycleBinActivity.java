@@ -36,6 +36,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,8 +49,12 @@ import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinDeleteProgress;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRestoreResult;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinSizeStats;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
@@ -61,7 +66,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -378,7 +382,8 @@ public class RecycleBinActivity extends BaseActivity {
     private void reloadEntries() {
         loading = true;
         AppExecutors.io().execute(() -> {
-            List<RecycleBin.Entry> loaded = RecycleBin.entries(this);
+            List<RecycleBinItem> items = ServiceLocator.get().recycleBinRepository().listItems();
+            List<RecycleBin.Entry> loaded = toEntries(items);
             AppExecutors.runOnUiIfAlive(this, () -> {
                 loading = false;
                 allEntries.clear();
@@ -500,14 +505,7 @@ public class RecycleBinActivity extends BaseActivity {
         List<RecycleBin.Entry> targets = selectedEntries();
         if (targets.isEmpty()) return;
         AppExecutors.io().execute(() -> {
-            int restored = 0;
-            for (RecycleBin.Entry entry : targets) {
-                if (entry.originPath != null && !entry.originPath.isEmpty()
-                        && RecycleBin.restoreEntry(this, entry) != null) {
-                    restored++;
-                }
-            }
-            int count = restored;
+            int count = ServiceLocator.get().recycleBinRepository().restoreAll(toItems(targets));
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (count > 0) changed = true;
                 selectedPaths.clear();
@@ -573,15 +571,16 @@ public class RecycleBinActivity extends BaseActivity {
             Runnable onRestored,
             Runnable onDeleted,
             Consumer<String> onJump) {
-        String modStr = dateFormat.format(new Date(entry.lastModified));
-        String delStr = dateFormat.format(new Date(entry.deletedAt));
-        String reasonStr = "overwrite".equals(entry.reason)
+        RecycleBinItem item = toItem(entry);
+        String modStr = dateFormat.format(new Date(item.lastModified()));
+        String delStr = dateFormat.format(new Date(item.deletedAt()));
+        String reasonStr = "overwrite".equals(item.reason())
                 ? host.getString(R.string.recycle_bin_reason_overwrite)
                 : host.getString(R.string.recycle_bin_reason_delete);
 
         StringBuilder details = new StringBuilder();
-        if (entry.originPath != null && !entry.originPath.isEmpty()) {
-            details.append(host.getString(R.string.deleted_from_x, entry.originPath)).append("\n");
+        if (item.originPath() != null && !item.originPath().isEmpty()) {
+            details.append(host.getString(R.string.deleted_from_x, item.originPath())).append("\n");
         }
         details.append(host.getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
         details.append(host.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
@@ -605,7 +604,7 @@ public class RecycleBinActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final AlertDialog[] holder = new AlertDialog[1];
-        boolean canRestore = entry.originPath != null && !entry.originPath.isEmpty();
+        boolean canRestore = item.originPath() != null && !item.originPath().isEmpty();
         if (canRestore) {
             MaterialButton jumpBtn = UiButtons.create(
                     dialogContext, host.getString(R.string.action_jump), 0, UiButtons.Variant.TONAL);
@@ -619,7 +618,7 @@ public class RecycleBinActivity extends BaseActivity {
             content.addView(jumpBtn, jumpLp);
         }
 
-        builder.setTitle(entry.displayName())
+        builder.setTitle(item.displayName())
                 .setView(content)
                 .setNeutralButton(R.string.delete, (d, w) -> {
                     d.dismiss();
@@ -633,7 +632,7 @@ public class RecycleBinActivity extends BaseActivity {
         if (canRestore) {
             builder.setPositiveButton(R.string.restore, (d, w) -> {
                 d.dismiss();
-                restoreSingleAsync(host, entry, onRestored);
+                restoreSingleAsync(host, item, onRestored);
             });
         } else {
             builder.setPositiveButton(R.string.action_jump, (d, w) -> {
@@ -647,13 +646,14 @@ public class RecycleBinActivity extends BaseActivity {
         applyChrome(dialog);
     }
 
-    private static void restoreSingleAsync(Activity host, RecycleBin.Entry entry, Runnable onRestored) {
+    private static void restoreSingleAsync(Activity host, RecycleBinItem item, Runnable onRestored) {
         AppExecutors.io().execute(() -> {
-            RecycleBin.RestoreResult result = RecycleBin.restoreEntry(host, entry);
+            RecycleBinRepositoryPort repository = ServiceLocator.get().recycleBinRepository();
+            RecycleBinRestoreResult result = repository.restore(item);
             AppExecutors.runOnUiIfAlive(host, () -> {
                 if (result != null) {
-                    String dest = result.restoredFile != null
-                            ? result.restoredFile.getAbsolutePath() : entry.originPath;
+                    String dest = result.restoredFile() != null
+                            ? result.restoredFile().getAbsolutePath() : item.originPath();
                     MpFeedback.show(host, host.getString(R.string.restore_to_x, dest), null);
                     if (onRestored != null) onRestored.run();
                 } else {
@@ -671,52 +671,29 @@ public class RecycleBinActivity extends BaseActivity {
         pm.setControllable(true);
         pm.show();
         Future<?> future = AppExecutors.io().submit(() -> {
-            int total = 0;
             try {
-                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(host);
-                if (backend == PrivilegeManager.Backend.ROOT) {
-                    List<String> paths = new ArrayList<>(targets.size());
-                    for (RecycleBin.Entry e : targets) {
-                        if (e != null && e.file != null) paths.add(e.file.getAbsolutePath());
-                    }
-                    if (!paths.isEmpty()) {
-                        List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                                host, paths, pm.control(), 15_000L);
-                        if (stats != null) {
-                            long sum = 0L;
-                            boolean exact = true;
-                            for (DirectoryStats ds : stats) {
-                                sum += ds.entries();
-                                exact &= ds.complete();
-                            }
-                            if (exact && sum > 0 && sum <= Integer.MAX_VALUE) {
-                                total = (int) sum;
-                                pm.setProgress(0, total);
-                            }
-                        }
-                    }
+                RecycleBinRepositoryPort repository = ServiceLocator.get().recycleBinRepository();
+                List<RecycleBinItem> items = toItems(targets);
+                RecycleBinSizeStats stats = repository.measureStats(items, pm.control());
+                final int knownTotal = stats != null ? stats.knownTotalCount() : 0;
+                if (knownTotal > 0) {
+                    pm.setProgress(0, knownTotal);
                 }
-                final int knownTotal = total;
-                final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
-                        || PrivilegeManager.Native.isShizukuNativeReady(host);
-                ShellProgress.Listener listener = new ShellProgress.Listener() {
-                    @Override
-                    public void onProgress(int filesDone, long bytesDone) {
-                        if (entryProgress && knownTotal > 0) {
-                            pm.setProgress(Math.min(filesDone, knownTotal), knownTotal);
-                        }
-                    }
-
+                final boolean entryProgress = repository.supportsEntryProgress();
+                RecycleBinDeleteProgress progress = new RecycleBinDeleteProgress() {
                     @Override
                     public void onProgress(int filesDone, long bytesDone, String currentItem) {
                         if (currentItem != null && !currentItem.isEmpty()) {
                             pm.setFile(currentItem);
                             pm.setPaths(currentItem, null);
                         }
-                        onProgress(filesDone, bytesDone);
+                        if (entryProgress && knownTotal > 0) {
+                            pm.setProgress(Math.min(filesDone, knownTotal), knownTotal);
+                        }
                     }
                 };
-                RecycleBin.deleteEntries(host, targets, listener, pm.control());
+                pm.control().checkpoint();
+                repository.deleteAll(items, progress, pm.control());
                 if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
             } catch (TransferCancelledException ignored) {
             } finally {
@@ -728,6 +705,94 @@ public class RecycleBinActivity extends BaseActivity {
             }
         });
         pm.bindFuture(future);
+    }
+
+    private static List<RecycleBin.Entry> toEntries(List<RecycleBinItem> items) {
+        List<RecycleBin.Entry> out = new ArrayList<>();
+        if (items == null) return out;
+        for (RecycleBinItem item : items) {
+            if (item == null) continue;
+            File file = item.file();
+            if (file == null && item.path() != null && !item.path().isEmpty()) {
+                file = new File(item.path());
+            }
+            if (file != null) {
+                out.add(new RecycleBin.Entry(file, item.originPath(), item.deletedAt(),
+                        item.reason(), item.lastModified()));
+            }
+        }
+        return out;
+    }
+
+    private static List<RecycleBinItem> toItems(List<RecycleBin.Entry> entries) {
+        List<RecycleBinItem> out = new ArrayList<>();
+        if (entries == null) return out;
+        for (RecycleBin.Entry entry : entries) {
+            if (entry != null) out.add(toItem(entry));
+        }
+        return out;
+    }
+
+    private static RecycleBinItem toItem(RecycleBin.Entry entry) {
+        return new EntryItemView(entry);
+    }
+
+    private static final class EntryItemView implements RecycleBinItem {
+        private final RecycleBin.Entry entry;
+
+        EntryItemView(RecycleBin.Entry entry) {
+            this.entry = entry;
+        }
+
+        @Override
+        public File file() {
+            return entry.file;
+        }
+
+        @Override
+        public String path() {
+            return entry.file != null ? entry.file.getAbsolutePath() : "";
+        }
+
+        @Override
+        public String key() {
+            return entry.file != null ? entry.file.getAbsolutePath() : displayName();
+        }
+
+        @Override
+        public String displayName() {
+            return entry.file != null ? entry.displayName() : "";
+        }
+
+        @Override
+        public String originPath() {
+            return entry.originPath;
+        }
+
+        @Override
+        public long deletedAt() {
+            return entry.deletedAt;
+        }
+
+        @Override
+        public long lastModified() {
+            return entry.lastModified;
+        }
+
+        @Override
+        public String reason() {
+            return entry.reason;
+        }
+
+        @Override
+        public boolean isDirectory() {
+            return entry.file != null && entry.file.isDirectory();
+        }
+
+        @Override
+        public long size() {
+            return entry.file != null && entry.file.isFile() ? entry.file.length() : -1L;
+        }
     }
 
     private static void applyChrome(AlertDialog dialog) {

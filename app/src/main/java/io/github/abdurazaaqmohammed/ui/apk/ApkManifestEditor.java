@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -10,7 +11,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -79,8 +80,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 
 public class ApkManifestEditor {
@@ -113,19 +112,6 @@ public class ApkManifestEditor {
         List<ResEntry> res;
     }
 
-    private static int resolveInstallLocIndex(String installLoc) {
-        if (installLoc == null || installLoc.isEmpty()) return 3;
-        try {
-            return Integer.parseInt(installLoc.trim());
-        } catch (Exception ignored) {
-            String l = installLoc.trim().toLowerCase();
-            if (l.startsWith("auto")) return 0;
-            if (l.startsWith("internal")) return 1;
-            if (l.startsWith("prefer")) return 2;
-            return 3;
-        }
-    }
-
     /**
      * True when the row is one inlined element line that carries its own
      * attributes inside the tag text (the decoder merges short elements such
@@ -137,21 +123,9 @@ public class ApkManifestEditor {
         return !"=\"".equals(e.getMiddleTag()) && tag != null && tag.contains("=\"");
     }
 
-    private static final Pattern BARE_AMP = Pattern.compile("&(?!(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-fA-F]+);)");
-
-    private static String escapeXmlAttr(String value) {
-        if (value == null || value.isEmpty()) return "";
-        return BARE_AMP.matcher(value).replaceAll("&amp;")
-                .replace("\"", "&quot;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;");
-    }
-
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
     private static String inlineAttrValue(String line, String name) {
-        if (line == null) return null;
-        Matcher m = Pattern.compile("(?:^|\\s)" + Pattern.quote(name) + "=\"([^\"]*)\"").matcher(line);
-        return m.find() ? m.group(1) : null;
+        return ServiceLocator.get().manifestRules().inlineAttrValue(line, name);
     }
 
     /**
@@ -165,37 +139,12 @@ public class ApkManifestEditor {
 
     /** Rewrites {@code name="..."} inside an inlined element line. */
     private static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
-        String tag = e.getTag();
-        if (tag == null) return;
-        Matcher m = Pattern.compile("(^|\\s)" + Pattern.quote(attrName) + "=\"[^\"]*\"").matcher(tag);
-        if (m.find()) {
-            e.setTag(tag.substring(0, m.start()) + m.group(1) + attrName + "=\"" + escapeXmlAttr(newValue) + '"'
-                    + tag.substring(m.end()));
-        }
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
     }
 
     /** Inserts or updates {@code name="..."} inside an inlined element line. */
     private static void upsertInlineAttr(XMLEntry e, String attrName, String newValue) {
-        String tag = e.getTag();
-        if (tag == null) return;
-        String safeValue = escapeXmlAttr(newValue);
-        Matcher m = Pattern.compile("(^|\\s)" + Pattern.quote(attrName) + "=\"[^\"]*\"").matcher(tag);
-        if (m.find()) {
-            e.setTag(tag.substring(0, m.start()) + m.group(1) + attrName + "=\"" + safeValue + '"'
-                    + tag.substring(m.end()));
-            return;
-        }
-        int selfClose = tag.lastIndexOf("/>");
-        if (selfClose >= 0) {
-            e.setTag(tag.substring(0, selfClose) + ' ' + attrName + "=\"" + safeValue + '"' + tag.substring(selfClose));
-            return;
-        }
-        int close = tag.lastIndexOf('>');
-        if (close >= 0) {
-            e.setTag(tag.substring(0, close) + ' ' + attrName + "=\"" + safeValue + '"' + tag.substring(close));
-        } else {
-            e.setTag(tag + ' ' + attrName + "=\"" + safeValue + '"');
-        }
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withInlineAttr(e.getTag(), attrName, newValue));
     }
 
     private static int findApplicationStart(List<XMLEntry> entries) {
@@ -279,12 +228,7 @@ public class ApkManifestEditor {
 
     /** Deletes {@code name="..."} (with its leading space) from an inlined element line. */
     private static void removeInlineAttr(XMLEntry e, String attrName) {
-        String tag = e.getTag();
-        if (tag == null) return;
-        Matcher m = Pattern.compile("\\s+" + Pattern.quote(attrName) + "=\"[^\"]*\"").matcher(tag);
-        if (m.find()) {
-            e.setTag(tag.substring(0, m.start()) + tag.substring(m.end()));
-        }
+        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withoutInlineAttr(e.getTag(), attrName));
     }
 
     private ManifestData decodeManifestWithRes(File apkFile) {
@@ -524,20 +468,9 @@ public class ApkManifestEditor {
         targetSdk.setAdapter(adapter);
         minSdk.setAdapter(adapter);
         String[] items = rss.getStringArray(R.array.install_locations);
-        if ("".equals(installLoc)) installLocationTextView.setText(items[3]);
-        else {
-            int locIdx = 3;
-            try {
-                locIdx = Integer.parseInt(installLoc.trim());
-            } catch (Exception ignored) {
-                String l = installLoc.trim().toLowerCase();
-                if (l.startsWith("auto")) locIdx = 0;
-                else if (l.startsWith("internal")) locIdx = 1;
-                else if (l.startsWith("prefer")) locIdx = 2;
-            }
-            if (locIdx < 0 || locIdx >= items.length) locIdx = 3;
-            installLocationTextView.setText(items[locIdx]);
-        }
+        int locIdx = ServiceLocator.get().manifestRules().installLocationIndex(installLoc);
+        if (locIdx < 0 || locIdx >= items.length) locIdx = 3;
+        installLocationTextView.setText(items[locIdx]);
 
         final String[] installLocationSelected = new String[1];
         installLocationTextView.setOnItemClickListener((parent, view, position, id) -> installLocationSelected[0] = position +"");
@@ -596,7 +529,7 @@ public class ApkManifestEditor {
                     boolean targetSdkVersionChanged = targetSdkVersionSelected[0] != null && (!finalTargetSdkVersion.equals(targetSdkVersionSelected[0]));
 
                     boolean installLocationChanged = installLocationSelected[0] != null
-                            && !installLocationSelected[0].equals(String.valueOf(resolveInstallLocIndex(finalInstallLoc)));
+                            && !installLocationSelected[0].equals(String.valueOf(ServiceLocator.get().manifestRules().installLocationIndex(finalInstallLoc)));
                     StringBuilder sb = new StringBuilder();
                     String[] options = {
                             rss.getString(R.string.me_icon),
@@ -1208,7 +1141,7 @@ public class ApkManifestEditor {
      * existing backup with an already-modified APK, which is what made backups useless.
      */
     private void backupApk(File apkFile) {
-        if (!UiPrefs.genBackup(context)) return;
+        if (!ServiceLocator.get().genBackup()) return;
         File bak = new File(apkFile.getPath() + ".bak");
         if (bak.exists()) return;
         try {
@@ -1387,12 +1320,10 @@ public class ApkManifestEditor {
 
     private boolean isDisabledEntry(XMLEntry entry) {
         if ("=\"".equals(entry.getMiddleTag())) {
-            String val = entry.getValue();
-            return val != null && val.startsWith(DISABLED_PREFIX);
+            return ServiceLocator.get().manifestRules().isDisabledName(entry.getValue());
         }
         if (isInlinedElement(entry)) {
-            String name = inlineAttrValue(entry.getTag(), "android:name");
-            return name != null && name.startsWith(DISABLED_PREFIX);
+            return ServiceLocator.get().manifestRules().isDisabledName(inlineAttrValue(entry.getTag(), "android:name"));
         }
         return false;
     }
@@ -1404,13 +1335,13 @@ public class ApkManifestEditor {
         String current = inline ? inlineAttrValue(entry.getTag(), "android:name") : entry.getValue();
         if (current == null) current = "";
         if (disable) {
-            if (!current.startsWith(DISABLED_PREFIX)) {
+            if (!ServiceLocator.get().manifestRules().isDisabledName(current)) {
                 if (inline) setInlineAttr(entry, "android:name", DISABLED_PREFIX + current);
                 else entry.setValue(DISABLED_PREFIX + current);
             }
         } else {
-            if (current.startsWith(DISABLED_PREFIX)) {
-                String restored = current.substring(DISABLED_PREFIX.length());
+            if (ServiceLocator.get().manifestRules().isDisabledName(current)) {
+                String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(current);
                 if (inline) setInlineAttr(entry, "android:name", restored);
                 else entry.setValue(restored);
             }
@@ -1543,7 +1474,7 @@ public class ApkManifestEditor {
     }
 
     /** Prefix marking a permission ineffective while keeping it declared (and re-listable). */
-    public static final String DISABLED_PREFIX = "__DISABLED__";
+    public static final String DISABLED_PREFIX = ManifestRules.DISABLED_PREFIX;
 
     /**
      * Enables/disables permissions non-destructively in a single decode/encode pass.
@@ -1593,9 +1524,9 @@ public class ApkManifestEditor {
                     if (inline) setInlineAttr(attr, "android:name", DISABLED_PREFIX + v);
                     else attr.setValue(DISABLED_PREFIX + v);
                     changed++;
-                } else if (v.startsWith(DISABLED_PREFIX)
-                        && enableSet.contains(v.substring(DISABLED_PREFIX.length()))) {
-                    String restored = v.substring(DISABLED_PREFIX.length());
+                } else if (ServiceLocator.get().manifestRules().isDisabledName(v)
+                        && enableSet.contains(ServiceLocator.get().manifestRules().stripDisabledPrefix(v))) {
+                    String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(v);
                     if (!restored.isEmpty()) {
                         if (inline) setInlineAttr(attr, "android:name", restored);
                         else attr.setValue(restored);

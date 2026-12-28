@@ -22,30 +22,24 @@ import androidx.appcompat.app.ActionBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.apk.axml.ResourceTableParser;
-import com.apk.axml.aXMLDecoder;
-import com.apk.axml.serializableItems.ResEntry;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 
-import java.io.BufferedInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
+import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.diff.AxmlArchiveDiff;
-import io.github.abdurazaaqmohammed.re.diff.AxmlDiffEngine;
-import io.github.abdurazaaqmohammed.re.diff.AxmlTextSource;
-import io.github.abdurazaaqmohammed.re.diff.AxmlTextSources;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlArchiveResult;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlComparePort;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlDiffResult;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlElementChange;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlFileChange;
+import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlSourceSession;
+import io.github.abdurazaaqmohammed.domain.compare.core.FilePair;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -74,8 +68,6 @@ public class CompareAxmlActivity extends BaseActivity {
     private static final String EXTRA_LABEL1 = "label1";
     private static final String EXTRA_LABEL2 = "label2";
     private static final String MODE_STRUCTURE = "structure";
-    /** Upper bound for the plain-text XML fallback; larger inputs are not documents. */
-    private static final int MAX_TEXT_DOCUMENT_BYTES = 32 * 1024 * 1024;
 
     private static final int FALLBACK_DIFF_ADDED = 0xFF2E7D32;
     private static final int FALLBACK_DIFF_REMOVED = 0xFFC62828;
@@ -106,14 +98,16 @@ public class CompareAxmlActivity extends BaseActivity {
     private ProgressBar progressBar;
     private RecyclerView listView;
 
+    private final AxmlComparePort axmlCompare = ServiceLocator.get().compareAxmlDiff();
+
     // File-list mode
-    private AxmlArchiveDiff.Result baseArchiveResult;
-    private AxmlArchiveDiff.Result archiveResult;
+    private AxmlArchiveResult baseArchiveResult;
+    private AxmlArchiveResult archiveResult;
     private final List<Row> rows = new ArrayList<>();
     private FileAdapter fileAdapter;
     private final Object sourceLock = new Object();
-    private AxmlTextSource source1;
-    private AxmlTextSource source2;
+    private AxmlSourceSession source1;
+    private AxmlSourceSession source2;
     private boolean sourcesOpening;
     private boolean sourcesReady;
     private final List<SourceWaiter> sourceWaiters = new ArrayList<>();
@@ -122,14 +116,14 @@ public class CompareAxmlActivity extends BaseActivity {
     private volatile boolean destroyed;
     private boolean decoding;
     private boolean verifying;
-    private final java.util.Set<String> textIdentical = new java.util.LinkedHashSet<>();
+    private final Set<String> textIdentical = new LinkedHashSet<>();
 
     // Structure mode
-    private final List<AxmlDiffEngine.Change> changes = new ArrayList<>();
+    private final List<AxmlElementChange> changes = new ArrayList<>();
     private ChangeAdapter changeAdapter;
     private String decoded1 = "";
     private String decoded2 = "";
-    private AxmlDiffEngine.Result result;
+    private AxmlDiffResult result;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -196,18 +190,13 @@ public class CompareAxmlActivity extends BaseActivity {
         toolbar.setSubtitle(name1 + "  /  " + name2);
     }
 
-    private static boolean shouldUseFileList(Intent intent) {
-        if (MODE_STRUCTURE.equals(intent.getStringExtra(EXTRA_MODE))) return false;
-        if (intent.getBooleanExtra(EXTRA_IS_ZIP1, false)
-                || intent.getBooleanExtra(EXTRA_IS_ZIP2, false)) return false;
-        return isArchive(intent.getStringExtra(EXTRA_FILE1))
-                && isArchive(intent.getStringExtra(EXTRA_FILE2));
-    }
-
-    private static boolean isArchive(String path) {
-        if (path == null) return false;
-        String lower = path.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".apk") || lower.endsWith(".zip") || lower.endsWith(".jar");
+    private boolean shouldUseFileList(Intent intent) {
+        return axmlCompare.shouldUseFileList(
+                intent.getStringExtra(EXTRA_MODE),
+                intent.getBooleanExtra(EXTRA_IS_ZIP1, false),
+                intent.getBooleanExtra(EXTRA_IS_ZIP2, false),
+                intent.getStringExtra(EXTRA_FILE1),
+                intent.getStringExtra(EXTRA_FILE2));
     }
 
     // ---------------------------------------------------------------- archives
@@ -220,8 +209,8 @@ public class CompareAxmlActivity extends BaseActivity {
         final String path1 = intent.getStringExtra(EXTRA_FILE1);
         final String path2 = intent.getStringExtra(EXTRA_FILE2);
         AppExecutors.io().execute(() -> {
-            try (ZipFile left = new ZipFile(path1); ZipFile right = new ZipFile(path2)) {
-                AxmlArchiveDiff.Result compared = AxmlArchiveDiff.compare(left, right);
+            try {
+                AxmlArchiveResult compared = axmlCompare.compareArchives(new File(path1), new File(path2));
                 AppExecutors.runOnUiIfAlive(this, () -> showArchiveResult(compared));
             } catch (Exception error) {
                 AppExecutors.runOnUiIfAlive(this, () -> showArchiveError(error));
@@ -229,14 +218,14 @@ public class CompareAxmlActivity extends BaseActivity {
         });
     }
 
-    private void showArchiveResult(AxmlArchiveDiff.Result compared) {
+    private void showArchiveResult(AxmlArchiveResult compared) {
         if (isFinishing() || isDestroyed()) return;
         baseArchiveResult = compared;
         applyResult(compared);
         if (compared.modified > 0) startVerification(compared);
     }
 
-    private void applyResult(AxmlArchiveDiff.Result compared) {
+    private void applyResult(AxmlArchiveResult compared) {
         archiveResult = compared;
         progressBar.setVisibility(View.GONE);
         int changed = compared.files.size();
@@ -284,21 +273,21 @@ public class CompareAxmlActivity extends BaseActivity {
         emptyView.setText(getString(R.string.axml_open_failed, String.valueOf(error.getMessage())));
     }
 
-    private void buildRows(AxmlArchiveDiff.Result compared) {
+    private void buildRows(AxmlArchiveResult compared) {
         rows.clear();
-        addSection(compared, AxmlArchiveDiff.Kind.MODIFIED, R.string.axml_section_modified);
-        addSection(compared, AxmlArchiveDiff.Kind.ADDED, R.string.axml_section_added);
-        addSection(compared, AxmlArchiveDiff.Kind.REMOVED, R.string.axml_section_removed);
+        addSection(compared, AxmlFileChange.Kind.MODIFIED, R.string.axml_section_modified);
+        addSection(compared, AxmlFileChange.Kind.ADDED, R.string.axml_section_added);
+        addSection(compared, AxmlFileChange.Kind.REMOVED, R.string.axml_section_removed);
         fileAdapter.notifyDataSetChanged();
     }
 
-    private void addSection(AxmlArchiveDiff.Result compared, AxmlArchiveDiff.Kind kind,
+    private void addSection(AxmlArchiveResult compared, AxmlFileChange.Kind kind,
                             int titleRes) {
-        int count = kind == AxmlArchiveDiff.Kind.MODIFIED ? compared.modified
-                : kind == AxmlArchiveDiff.Kind.ADDED ? compared.added : compared.removed;
+        int count = kind == AxmlFileChange.Kind.MODIFIED ? compared.modified
+                : kind == AxmlFileChange.Kind.ADDED ? compared.added : compared.removed;
         if (count == 0) return;
         rows.add(Row.section(getString(titleRes, count)));
-        for (AxmlArchiveDiff.FileChange change : compared.files) {
+        for (AxmlFileChange change : compared.files) {
             if (change.kind == kind) rows.add(Row.file(change));
         }
     }
@@ -308,11 +297,11 @@ public class CompareAxmlActivity extends BaseActivity {
      * whose XML text is identical on both sides. That is what MT's comparator
      * shows: files that only differ in compiled bytes do not count as changes.
      */
-    private void startVerification(AxmlArchiveDiff.Result compared) {
+    private void startVerification(AxmlArchiveResult compared) {
         if (verifying) return;
-        final List<AxmlArchiveDiff.FileChange> targets = new ArrayList<>();
-        for (AxmlArchiveDiff.FileChange change : compared.files) {
-            if (change.kind == AxmlArchiveDiff.Kind.MODIFIED) targets.add(change);
+        final List<AxmlFileChange> targets = new ArrayList<>();
+        for (AxmlFileChange change : compared.files) {
+            if (change.kind == AxmlFileChange.Kind.MODIFIED) targets.add(change);
         }
         if (targets.isEmpty()) return;
         verifying = true;
@@ -326,31 +315,19 @@ public class CompareAxmlActivity extends BaseActivity {
         });
     }
 
-    private void verify(List<AxmlArchiveDiff.FileChange> targets) {
-        long started = android.os.SystemClock.elapsedRealtime();
-        java.util.Set<String> equal = new java.util.LinkedHashSet<>();
-        int processed = 0;
-        for (AxmlArchiveDiff.FileChange change : targets) {
-            if (destroyed) return;
-            try {
-                String left = source1.read(change.path);
-                String right = source2.read(change.path);
-                if (left.equals(right)) equal.add(change.path);
-            } catch (Throwable ignored) {
-                // Decode failure keeps the file listed; it can still be opened.
-            }
-            processed++;
-        }
-        android.util.Log.d("AxmlDiffPerf", "verified " + processed + " files in "
-                + (android.os.SystemClock.elapsedRealtime() - started) + "ms text-identical="
-                + equal.size() + " source=" + (source1.isArscLib() ? "ARSCLib" : "legacy"));
+    private void verify(List<AxmlFileChange> targets) {
+        AxmlSourceSession left = source1;
+        AxmlSourceSession right = source2;
+        if (left == null || right == null || destroyed) return;
+        Set<String> equal = axmlCompare.verifyModifiedEntries(left, right, targets, () -> destroyed);
+        if (destroyed) return;
         // One update at the end: rebuilding the list every 50 files made rows
         // jump under the user's finger while they were reading or scrolling.
         publish(equal);
     }
 
-    private void publish(java.util.Set<String> equal) {
-        final java.util.Set<String> snapshot = new java.util.LinkedHashSet<>(equal);
+    private void publish(Set<String> equal) {
+        final Set<String> snapshot = new LinkedHashSet<>(equal);
         AppExecutors.runOnUiIfAlive(this, () -> {
             if (isFinishing() || isDestroyed()) return;
             synchronized (textIdentical) {
@@ -359,35 +336,27 @@ public class CompareAxmlActivity extends BaseActivity {
             }
             verifying = false;
             if (baseArchiveResult != null) {
-                applyResult(AxmlArchiveDiff.refine(baseArchiveResult, snapshot));
+                applyResult(axmlCompare.refineArchive(baseArchiveResult, snapshot));
             }
         });
     }
 
-    private void requestOpenFile(AxmlArchiveDiff.FileChange change) {
+    private void requestOpenFile(AxmlFileChange change) {
         if (change == null || decoding) return;
         decoding = true;
         setDecodeBusy(true);
         runWithSources(() -> decodeAndOpen(change), this::showDecodeFailure);
     }
 
-    private void decodeAndOpen(AxmlArchiveDiff.FileChange change) {
-        long started = android.os.SystemClock.elapsedRealtime();
+    private void decodeAndOpen(AxmlFileChange change) {
         try {
-            String left = change.kind == AxmlArchiveDiff.Kind.ADDED
-                    ? "" : source1.read(change.path);
-            String right = change.kind == AxmlArchiveDiff.Kind.REMOVED
-                    ? "" : source2.read(change.path);
-            android.util.Log.d("AxmlDiffPerf", "decoded " + change.path + " in "
-                    + (android.os.SystemClock.elapsedRealtime() - started) + "ms");
+            // Archive-name prefixes in the cache pair keep CompareTextActivity's
+            // toolbar labels meaningful when both entries share a file name.
+            FilePair pair = axmlCompare.decodeEntryToTempFiles(
+                    getCacheDir(), source1, source2, change, name1, name2);
             if (destroyed) return;
-            String flat = flatten(change.path);
-            // Prefix with the archive name: CompareTextActivity titles the
-            // panes after the file names, and "left_AndroidManifest.xml"
-            // does not tell the user which APK each side came from.
-            File[] pair = writeTempPair(flat, left, right);
-            File leftFile = pair[0];
-            File rightFile = pair[1];
+            File leftFile = pair.leftFile;
+            File rightFile = pair.rightFile;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 decoding = false;
                 setDecodeBusy(false);
@@ -437,13 +406,13 @@ public class CompareAxmlActivity extends BaseActivity {
         final String path1 = filePath1;
         final String path2 = filePath2;
         AppExecutors.io().execute(() -> {
-            AxmlTextSource first = null;
-            AxmlTextSource second = null;
+            AxmlSourceSession first = null;
+            AxmlSourceSession second = null;
             Throwable failure = null;
             try {
-                AxmlTextSources.warmUp();
-                first = AxmlTextSources.open(new File(path1));
-                second = AxmlTextSources.open(new File(path2));
+                axmlCompare.warmUpSources();
+                first = axmlCompare.openSource(new File(path1));
+                second = axmlCompare.openSource(new File(path2));
             } catch (Throwable error) {
                 failure = error;
                 closeQuietly(first);
@@ -529,43 +498,7 @@ public class CompareAxmlActivity extends BaseActivity {
         if (listView != null) listView.setEnabled(!busy);
     }
 
-    private static String flatten(String path) {
-        return path.replace('/', '_').replace('\\', '_');
-    }
-
-    /** File-name-safe label for an archive, without its extension. */
-    private static String safePrefix(String name) {
-        String base = displayName(name);
-        int dot = base.lastIndexOf('.');
-        if (dot > 0) base = base.substring(0, dot);
-        StringBuilder out = new StringBuilder(base.length());
-        for (int i = 0; i < base.length(); i++) {
-            char c = base.charAt(i);
-            out.append(Character.isLetterOrDigit(c) || c == '-' || c == '_' ? c : '_');
-        }
-        return out.length() == 0 ? "xml" : out.toString();
-    }
-
-    /**
-     * Writes both decoded sides to the cache with archive names in the file
-     * names, so the text comparator's title says which APK each pane is from.
-     */
-    private File[] writeTempPair(String suffix, String left, String right) throws Exception {
-        String leftPrefix = safePrefix(name1);
-        String rightPrefix = safePrefix(name2);
-        if (leftPrefix.equals(rightPrefix)) {
-            // Two files with the same name in different directories would
-            // otherwise overwrite each other's cache file.
-            leftPrefix = "1_" + leftPrefix;
-            rightPrefix = "2_" + rightPrefix;
-        }
-        return new File[]{
-                writeTempDocument(leftPrefix + suffix, left),
-                writeTempDocument(rightPrefix + suffix, right)
-        };
-    }
-
-    private static void closeQuietly(AxmlTextSource source) {
+    private static void closeQuietly(AxmlSourceSession source) {
         if (source == null) return;
         try {
             source.close();
@@ -590,9 +523,9 @@ public class CompareAxmlActivity extends BaseActivity {
                 // The two documents are independent and dominated by ARSC
                 // parsing, so read them on separate pool threads.
                 java.util.concurrent.Future<String> first =
-                        AppExecutors.io().submit(() -> loadDocument(file1, isZip1, zip1));
+                        AppExecutors.io().submit(() -> axmlCompare.loadDocument(file1, isZip1, zip1));
                 java.util.concurrent.Future<String> second =
-                        AppExecutors.io().submit(() -> loadDocument(file2, isZip2, zip2));
+                        AppExecutors.io().submit(() -> axmlCompare.loadDocument(file2, isZip2, zip2));
                 String xml1;
                 String xml2;
                 try {
@@ -602,7 +535,7 @@ public class CompareAxmlActivity extends BaseActivity {
                     Throwable cause = e.getCause();
                     throw cause instanceof Exception ? (Exception) cause : e;
                 }
-                AxmlDiffEngine.Result diff = AxmlDiffEngine.diff(xml1, xml2);
+                AxmlDiffResult diff = axmlCompare.diffXml(xml1, xml2);
                 AppExecutors.runOnUiIfAlive(this, () -> showDocumentResult(xml1, xml2, diff));
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -614,7 +547,7 @@ public class CompareAxmlActivity extends BaseActivity {
         });
     }
 
-    private void showDocumentResult(String xml1, String xml2, AxmlDiffEngine.Result diff) {
+    private void showDocumentResult(String xml1, String xml2, AxmlDiffResult diff) {
         if (isFinishing() || isDestroyed()) return;
         decoded1 = xml1;
         decoded2 = xml2;
@@ -628,111 +561,6 @@ public class CompareAxmlActivity extends BaseActivity {
         emptyView.setText(R.string.axml_no_differences);
         invalidateOptionsMenu();
         applyRestoredScroll();
-    }
-
-    private String loadDocument(String path, boolean isZipEntry, String zipPath) throws Exception {
-        if (path == null) throw new IllegalArgumentException("Missing document path");
-        if (isZipEntry) {
-            // A nested archive staged through the document pipeline would be
-            // read into memory as if it were one XML document. The file menu
-            // stages such entries to real files instead; refuse them here so
-            // a direct intent cannot bypass that.
-            if (isArchive(path)) {
-                throw new java.io.IOException("Nested archive cannot be compared as an XML document: " + path);
-            }
-            return readFromZip(new File(zipPath), path);
-        }
-        File file = new File(path);
-        String lower = file.getName().toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".apk") || lower.endsWith(".zip") || lower.endsWith(".jar")) {
-            return readFromZip(file, "AndroidManifest.xml");
-        }
-        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
-            return decodeStream(in, null, file.getName());
-        }
-    }
-
-    private String readFromZip(File zipFile, String entryName) throws Exception {
-        try (ZipFile zf = new ZipFile(zipFile)) {
-            ZipEntry entry = zf.getEntry(entryName);
-            if (entry == null && "AndroidManifest.xml".equals(entryName)) {
-                entry = findManifestEntry(zf);
-            }
-            if (entry == null) throw new java.io.IOException("AndroidManifest.xml not found in " + zipFile.getName());
-            List<ResEntry> resources = emptyResources();
-            ZipEntry table = zf.getEntry("resources.arsc");
-            if (table != null) {
-                try (InputStream ris = zf.getInputStream(table)) {
-                    long r0 = android.os.SystemClock.elapsedRealtime();
-                    // Lazy mode: only the @type/name spelling of referenced
-                    // entries is needed, so value strings stay undecoded.
-                    resources = new ResourceTableParser(ris, true).parse();
-                    android.util.Log.d("AxmlDiffPerf", "arsc " + table.getSize() + "B in "
-                            + (android.os.SystemClock.elapsedRealtime() - r0) + "ms entries="
-                            + resources.size());
-                } catch (Exception ignored) {
-                    resources = emptyResources();
-                }
-            }
-            try (InputStream is = zf.getInputStream(entry)) {
-                return decodeStream(is, resources, entry.getName());
-            }
-        }
-    }
-
-    private static ZipEntry findManifestEntry(ZipFile zf) {
-        java.util.Enumeration<? extends ZipEntry> entries = zf.entries();
-        while (entries.hasMoreElements()) {
-            ZipEntry entry = entries.nextElement();
-            String name = entry.getName();
-            if ("AndroidManifest.xml".equals(name) || name.endsWith("/AndroidManifest.xml")) {
-                return entry;
-            }
-        }
-        return null;
-    }
-
-    private static List<ResEntry> emptyResources() {
-        return new ArrayList<>();
-    }
-
-    private static String decodeStream(InputStream in, List<ResEntry> resources, String label)
-            throws Exception {
-        BufferedInputStream buffered = in instanceof BufferedInputStream
-                ? (BufferedInputStream) in : new BufferedInputStream(in);
-        buffered.mark(8);
-        byte[] header = new byte[4];
-        int read = buffered.read(header);
-        buffered.reset();
-        if (read >= 4 && isBinaryXml(header)) {
-            aXMLDecoder decoder = resources == null
-                    ? new aXMLDecoder(buffered)
-                    : new aXMLDecoder(buffered, resources);
-            return decoder.decodeAsString();
-        }
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int count;
-        while ((count = buffered.read(buffer)) != -1) {
-            if (out.size() + count > MAX_TEXT_DOCUMENT_BYTES) {
-                throw new java.io.IOException(label + " exceeds the maximum comparable document size");
-            }
-            out.write(buffer, 0, count);
-        }
-        String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
-        String trimmed = text.trim();
-        if (!trimmed.startsWith("<")) {
-            throw new java.io.IOException(label + " is not binary XML and does not contain XML text");
-        }
-        return text;
-    }
-
-    private static boolean isBinaryXml(byte[] header) {
-        return header.length >= 4
-                && (header[0] & 0xFF) == 0x03
-                && (header[1] & 0xFF) == 0x00
-                && (header[2] & 0xFF) == 0x08
-                && (header[3] & 0xFF) == 0x00;
     }
 
     // ------------------------------------------------------------------- menu
@@ -796,10 +624,11 @@ public class CompareAxmlActivity extends BaseActivity {
     private void openTextDiff() {
         if (result == null) return;
         try {
-            File[] pair = writeTempPair(".xml", decoded1, decoded2);
+            FilePair pair = axmlCompare.writeTempPair(
+                    getCacheDir(), name1, name2, ".xml", decoded1, decoded2);
             startActivity(new Intent(this, CompareTextActivity.class)
-                    .putExtra("file1", pair[0].getAbsolutePath())
-                    .putExtra("file2", pair[1].getAbsolutePath()));
+                    .putExtra("file1", pair.leftFile.getAbsolutePath())
+                    .putExtra("file2", pair.rightFile.getAbsolutePath()));
         } catch (Exception e) {
             new ErrorUtil(this).showError(e);
         }
@@ -819,26 +648,16 @@ public class CompareAxmlActivity extends BaseActivity {
         String report;
         if (fileMode) {
             if (archiveResult == null) return;
-            report = AxmlArchiveDiff.report(archiveResult, name1, name2);
+            report = axmlCompare.archiveReport(archiveResult, name1, name2);
         } else {
             if (result == null) return;
-            report = AxmlDiffEngine.report(result, name1, name2);
+            report = axmlCompare.diffReport(result, name1, name2);
         }
         ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.axml_copy_report), report));
             feedback(R.string.axml_report_copied);
         }
-    }
-
-    private File writeTempDocument(String name, String xml) throws Exception {
-        File dir = new File(getCacheDir(), "axml_diff");
-        if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("Cannot create cache directory");
-        File out = new File(dir, name);
-        try (FileOutputStream fos = new FileOutputStream(out)) {
-            fos.write(xml.getBytes(StandardCharsets.UTF_8));
-        }
-        return out;
     }
 
     private static String displayName(String path) {
@@ -883,9 +702,9 @@ public class CompareAxmlActivity extends BaseActivity {
     private static final class Row {
         final int type;
         final String title;
-        final AxmlArchiveDiff.FileChange change;
+        final AxmlFileChange change;
 
-        private Row(int type, String title, AxmlArchiveDiff.FileChange change) {
+        private Row(int type, String title, AxmlFileChange change) {
             this.type = type;
             this.title = title;
             this.change = change;
@@ -895,7 +714,7 @@ public class CompareAxmlActivity extends BaseActivity {
             return new Row(TYPE_SECTION, title, null);
         }
 
-        static Row file(AxmlArchiveDiff.FileChange change) {
+        static Row file(AxmlFileChange change) {
             return new Row(TYPE_FILE, null, change);
         }
     }
@@ -925,24 +744,24 @@ public class CompareAxmlActivity extends BaseActivity {
                 return;
             }
             FileHolder fileHolder = (FileHolder) holder;
-            AxmlArchiveDiff.FileChange change = row.change;
-            int color = change.kind == AxmlArchiveDiff.Kind.ADDED ? diffAddedColor
-                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? diffRemovedColor
+            AxmlFileChange change = row.change;
+            int color = change.kind == AxmlFileChange.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlFileChange.Kind.REMOVED ? diffRemovedColor
                     : diffModifiedColor;
-            fileHolder.badge.setText(change.kind == AxmlArchiveDiff.Kind.ADDED ? "+"
-                    : change.kind == AxmlArchiveDiff.Kind.REMOVED ? "−" : "~");
-            fileHolder.badge.setTextColor(change.kind == AxmlArchiveDiff.Kind.REMOVED
+            fileHolder.badge.setText(change.kind == AxmlFileChange.Kind.ADDED ? "+"
+                    : change.kind == AxmlFileChange.Kind.REMOVED ? "−" : "~");
+            fileHolder.badge.setTextColor(change.kind == AxmlFileChange.Kind.REMOVED
                     ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);
             background.setCornerRadius(6f * holder.itemView.getResources().getDisplayMetrics().density);
             fileHolder.badge.setBackground(background);
             fileHolder.path.setText(change.path);
-            if (change.kind == AxmlArchiveDiff.Kind.MODIFIED) {
+            if (change.kind == AxmlFileChange.Kind.MODIFIED) {
                 fileHolder.detail.setText(getString(R.string.axml_file_modified_detail,
                         Formatter.formatShortFileSize(CompareAxmlActivity.this, change.oldSize),
                         Formatter.formatShortFileSize(CompareAxmlActivity.this, change.newSize)));
-            } else if (change.kind == AxmlArchiveDiff.Kind.ADDED) {
+            } else if (change.kind == AxmlFileChange.Kind.ADDED) {
                 fileHolder.detail.setText(getString(R.string.axml_file_added_detail,
                         Formatter.formatShortFileSize(CompareAxmlActivity.this, change.newSize)));
             } else {
@@ -995,13 +814,13 @@ public class CompareAxmlActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            AxmlDiffEngine.Change change = changes.get(position);
-            int color = change.kind == AxmlDiffEngine.Kind.ADDED ? diffAddedColor
-                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? diffRemovedColor
+            AxmlElementChange change = changes.get(position);
+            int color = change.kind == AxmlElementChange.Kind.ADDED ? diffAddedColor
+                    : change.kind == AxmlElementChange.Kind.REMOVED ? diffRemovedColor
                     : diffModifiedColor;
-            holder.badge.setText(change.kind == AxmlDiffEngine.Kind.ADDED ? "+"
-                    : change.kind == AxmlDiffEngine.Kind.REMOVED ? "−" : "~");
-            holder.badge.setTextColor(change.kind == AxmlDiffEngine.Kind.REMOVED
+            holder.badge.setText(change.kind == AxmlElementChange.Kind.ADDED ? "+"
+                    : change.kind == AxmlElementChange.Kind.REMOVED ? "−" : "~");
+            holder.badge.setTextColor(change.kind == AxmlElementChange.Kind.REMOVED
                     ? badgeRemovedTextColor : 0xFFFFFFFF);
             GradientDrawable background = new GradientDrawable();
             background.setColor(color);

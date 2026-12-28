@@ -20,7 +20,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import modder.hub.dexeditor.utils.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 
 /**
  * Shared UI helpers for locating, inspecting, applying, and deleting saved translation

@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.viewer.image;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -34,6 +35,7 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRules;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -137,7 +139,16 @@ public final class NinePatchEditorDialog {
         axisParams.topMargin = dp(context, 8);
         body.addView(axisGroup, axisParams);
 
-        PreviewView preview = new PreviewView(context, bitmap, chunk);
+        int imageWidth = bitmap.getWidth();
+        int imageHeight = bitmap.getHeight();
+        int[] pixels = new int[imageWidth * imageHeight];
+        bitmap.getPixels(pixels, 0, imageWidth, 0, 0, imageWidth, imageHeight);
+        // Legacy chunks carry no padding block; prefill from the border rules
+        // instead of silently saving zeros over the existing content box.
+        int[] padding = chunk.hasPaddingBlock()
+                ? chunk.padding()
+                : ServiceLocator.get().ninePatchRules().inferPadding(pixels, imageWidth, imageHeight);
+        PreviewView preview = new PreviewView(context, bitmap, chunk, pixels, padding);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 280));
         previewParams.topMargin = dp(context, 8);
@@ -162,7 +173,6 @@ public final class NinePatchEditorDialog {
         paddingLabel.setPadding(0, dp(context, 10), 0, 0);
         body.addView(paddingLabel);
 
-        int[] padding = chunk.padding();
         TextInputLayout paddingLeft = paddingField(context,
                 R.string.nine_patch_padding_left, padding[0]);
         TextInputLayout paddingRight = paddingField(context,
@@ -216,9 +226,8 @@ public final class NinePatchEditorDialog {
                     final int top = paddingValue(paddingTop);
                     final int right = paddingValue(paddingRight);
                     final int bottom = paddingValue(paddingBottom);
-                    if (left < 0 || top < 0 || right < 0 || bottom < 0
-                            || (long) left + right >= preview.imageWidth()
-                            || (long) top + bottom >= preview.imageHeight()) {
+                    if (!ServiceLocator.get().ninePatchRules().isPaddingValid(left, right, top, bottom,
+                            preview.imageWidth(), preview.imageHeight())) {
                         MpFeedback.show(activity,
                                 activity.getString(R.string.nine_patch_padding_too_large,
                                         preview.imageWidth(), preview.imageHeight()), null);
@@ -354,12 +363,25 @@ public final class NinePatchEditorDialog {
         private int[] contentPadding;
         Runnable onChanged;
 
-        PreviewView(Context context, Bitmap bitmap, NinePatchChunk chunk) {
+        PreviewView(Context context, Bitmap bitmap, NinePatchChunk chunk,
+                    int[] pixels, int[] initialPadding) {
             super(context);
             this.bitmap = bitmap;
-            this.contentPadding = chunk.padding();
+            this.contentPadding = initialPadding.clone();
             for (int value : chunk.xDivs()) xDivs.add(value);
             for (int value : chunk.yDivs()) yDivs.add(value);
+            if (xDivs.isEmpty()) {
+                for (int value : ServiceLocator.get().ninePatchRules().stretchDivs(pixels,
+                        bitmap.getWidth(), bitmap.getHeight(), true)) {
+                    xDivs.add(value);
+                }
+            }
+            if (yDivs.isEmpty()) {
+                for (int value : ServiceLocator.get().ninePatchRules().stretchDivs(pixels,
+                        bitmap.getWidth(), bitmap.getHeight(), false)) {
+                    yDivs.add(value);
+                }
+            }
             Collections.sort(xDivs);
             Collections.sort(yDivs);
             linePaint.setStyle(Paint.Style.STROKE);
@@ -439,19 +461,7 @@ public final class NinePatchEditorDialog {
          * {@code null} when either axis has an unpaired line after collapsing.
          */
         int[][] divsForSave() {
-            int[] x = dedupeSorted(xDivs);
-            int[] y = dedupeSorted(yDivs);
-            if ((x.length & 1) != 0 || (y.length & 1) != 0) return null;
-            return new int[][]{x, y};
-        }
-
-        private static int[] dedupeSorted(List<Integer> values) {
-            int[] out = new int[values.size()];
-            int count = 0;
-            for (int value : values) {
-                if (count == 0 || out[count - 1] != value) out[count++] = value;
-            }
-            return count == out.length ? out : java.util.Arrays.copyOf(out, count);
+            return ServiceLocator.get().ninePatchRules().pairedDivs(toArray(xDivs), toArray(yDivs));
         }
 
         @Override
@@ -505,15 +515,11 @@ public final class NinePatchEditorDialog {
          * padding fields already flag the value and Save refuses it.
          */
         private void drawContentBox(Canvas canvas) {
-            int left = contentPadding[0];
-            int right = contentPadding[1];
-            int top = contentPadding[2];
-            int bottom = contentPadding[3];
-            int rightEdge = bitmap.getWidth() - right;
-            int bottomEdge = bitmap.getHeight() - bottom;
-            if (left < 0 || top < 0 || rightEdge <= left || bottomEdge <= top) return;
+            int[] box = ServiceLocator.get().ninePatchRules().contentBox(contentPadding,
+                    bitmap.getWidth(), bitmap.getHeight());
+            if (box == null) return;
             contentPaint.setColor(COLOR_CONTENT);
-            canvas.drawRect(left, top, rightEdge, bottomEdge, contentPaint);
+            canvas.drawRect(box[0], box[1], box[2], box[3], contentPaint);
         }
 
         @Override

@@ -46,6 +46,8 @@ import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.i18n.LocalizedResources;
 import io.github.abdurazaaqmohammed.i18n.LocalizingLayoutInflater;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DefaultEditorNavigation;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.ratul.topactivity.manager.NotificationUiManager;
 import io.github.ratul.topactivity.ui.ClipboardActivity;
@@ -116,6 +118,8 @@ public class App extends Application {
         // activity can route a file open into the domain.
         io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
                 new io.github.abdurazaaqmohammed.re.impl.DefaultReGateway());
+        EditorNavigationHolder.bind(new DefaultEditorNavigation());
+        bindMinimizedEditorsHost();
         // APK tools can be opened directly without starting MainActivity first.
         io.github.abdurazaaqmohammed.data.prefs.UiPrefs.frameworkDir(this);
         io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.initAsync(this);
@@ -174,6 +178,42 @@ public class App extends Application {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         LanguagePacks.sync(this);
+    }
+
+    private void bindMinimizedEditorsHost() {
+        io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors.bindHost(
+                new io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors.Host() {
+            @Override
+            public Class<? extends Activity> mainActivityClass() {
+                return io.github.abdurazaaqmohammed.ui.main.MainActivity.class;
+            }
+
+            @Override
+            public java.io.File archiveForStagedFile(String stagedPath) {
+                return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                        .archiveForStagedFile(stagedPath);
+            }
+
+            @Override
+            public void discardDetachedSession(Intent intent, java.io.File dexWorkspace) {
+                io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
+                        .discardMinimizedSession(intent);
+                if (dexWorkspace != null) {
+                    ServiceLocator.get().dexWorkspaceRepository()
+                            .deleteWhenUnused(dexWorkspace);
+                }
+            }
+
+            @Override
+            public void refreshMinimizedProcessesUi(Activity activity) {
+                try {
+                    if (activity instanceof io.github.abdurazaaqmohammed.ui.main.MainActivity main) {
+                        main.refreshMinimizedProcessesUi();
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        });
     }
 
     public static void copyString(Context context, String str, String msg) {

@@ -54,18 +54,24 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmInstruction;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.BranchXref;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgBlock;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgEdge;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgEdgeKind;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DartMetadata;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DecompileRequest;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DecompileResult;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DisasmLine;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfProbeInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.FunctionCode;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.HexWindow;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Assembler;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
-import io.github.abdurazaaqmohammed.re.arm64.Elf32DisasmSupport;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
-import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -78,13 +84,9 @@ import android.text.style.ForegroundColorSpan;
 import android.widget.ProgressBar;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import io.github.abdurazaaqmohammed.re.dart.DartAotParser;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
-import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
-import io.github.abdurazaaqmohammed.re.dart.DartFunctionInfo;
-import io.github.abdurazaaqmohammed.re.pseudocode.DecompilerEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -152,7 +154,7 @@ public class FunctionDetailActivity extends BaseActivity {
     private boolean functionIsDart;
     private boolean pendingOpenXrefs;
     private long selectedInstructionVa = -1L;
-    private final Map<Long, DecompilerEngine.Result> decompileCache = new HashMap<>();
+    private final Map<Long, DecompileResult> decompileCache = new HashMap<>();
     private static final Map<String, Map<Long, String>> DART_POOL_NOTES_CACHE = new HashMap<>();
     private static final Map<String, Map<Long, String>> DART_FUNC_NAMES_CACHE = new HashMap<>();
     private volatile Map<Long, String> dartPoolNotes = Collections.emptyMap();
@@ -163,12 +165,14 @@ public class FunctionDetailActivity extends BaseActivity {
     private final Deque<Long> forwardHistory = new ArrayDeque<>(16);
 
     // Shared discovery and decode state.
-    private final List<Arm64Function> allFunctions = new ArrayList<>();
-    private final Map<Long, Arm64Function> functionByVa = new HashMap<>();
-    private Arm64Function currentFunction;
-    private final List<Arm64Instruction> instructions = new ArrayList<>();
-    private final List<DisasmInsn> insnModel = new ArrayList<>();
-    private CfgGraph currentCfg = CfgGraph.empty();
+    private final List<ArmFunction> allFunctions = new ArrayList<>();
+    private final Map<Long, ArmFunction> functionByVa = new HashMap<>();
+    private ArmFunction currentFunction;
+    private final List<ArmInstruction> instructions = new ArrayList<>();
+    private final List<DisasmLine> insnModel = new ArrayList<>();
+    private CfgSnapshot currentCfg;
+    // Legacy CFG model kept only for CfgDialog.show / CfgView.setGraph boundaries.
+    private CfgGraph widgetCfg;
     private boolean isArm64 = true;
     private boolean supportedElf = true;
     private boolean analyzing;
@@ -232,18 +236,6 @@ public class FunctionDetailActivity extends BaseActivity {
         int load;
         int normal;
         int hex;
-    }
-
-    private static final class XrefItem {
-        final long from;
-        final long to;
-        final int kind;
-
-        XrefItem(long from, long to, int kind) {
-            this.from = from;
-            this.to = to;
-            this.kind = kind;
-        }
     }
 
     @Override
@@ -623,12 +615,12 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void showCfgDialog() {
         if (currentFunction == null) return;
-        if (currentCfg == null || currentCfg.isEmpty()) {
+        if (currentCfg == null || currentCfg.isEmpty() || widgetCfg == null) {
             MpFeedback.show(this, getString(R.string.so_editor_cfg_placeholder), null);
             return;
         }
         CfgDialog.show(this, getString(R.string.so_editor_cfg_dialog_title, getDisplayName()),
-                currentCfg);
+                widgetCfg);
     }
 
     private void showIndexMenu() {
@@ -637,10 +629,10 @@ public class FunctionDetailActivity extends BaseActivity {
             MpFeedback.show(this, getString(R.string.so_editor_no_insns), null);
             return;
         }
-        final List<CfgGraph.Node> nodes = currentCfg.nodes;
+        final List<CfgBlock> nodes = currentCfg.nodes;
         String[] labels = new String[nodes.size()];
         for (int i = 0; i < nodes.size(); i++) {
-            CfgGraph.Node node = nodes.get(i);
+            CfgBlock node = nodes.get(i);
             labels[i] = formatHex(node.start) + " · "
                     + getString(R.string.so_editor_instruction_count, node.instructions.size());
         }
@@ -666,7 +658,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Navigation history ----
 
-    private void navigateToFunction(Arm64Function target) {
+    private void navigateToFunction(ArmFunction target) {
         if (target == null) return;
         if (currentFunction != null && currentFunction.vaddr == target.vaddr) {
             scrollToInstruction(target.vaddr);
@@ -683,7 +675,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void navigateToAddress(long rawVa) {
         if (rawVa <= 0) return;
-        long targetVa = Elf32DisasmSupport.normalizeSymbolAddress(rawVa, isArm64);
+        long targetVa = port().normalizeSymbolAddress(rawVa, isArm64);
         if (currentFunction != null) {
             long start = currentFunction.vaddr;
             long end = start + Math.max(1L, currentFunction.size);
@@ -708,7 +700,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 return;
             }
         }
-        Arm64Function target = findFunction(targetVa);
+        ArmFunction target = findFunction(targetVa);
         if (target == null) {
             MpFeedback.show(this,
                     getString(R.string.so_editor_function_not_found, formatHex(targetVa)), null);
@@ -740,7 +732,7 @@ public class FunctionDetailActivity extends BaseActivity {
     private void navigateBackward() {
         if (backwardHistory.isEmpty()) return;
         forwardHistory.push(currentFunction != null ? currentFunction.vaddr : functionVa);
-        Arm64Function target = popValidFunction(backwardHistory);
+        ArmFunction target = popValidFunction(backwardHistory);
         if (target == null) {
             updateBottomBar();
             return;
@@ -752,7 +744,7 @@ public class FunctionDetailActivity extends BaseActivity {
     private void navigateForward() {
         if (forwardHistory.isEmpty()) return;
         backwardHistory.push(currentFunction != null ? currentFunction.vaddr : functionVa);
-        Arm64Function target = popValidFunction(forwardHistory);
+        ArmFunction target = popValidFunction(forwardHistory);
         if (target == null) {
             updateBottomBar();
             return;
@@ -761,10 +753,10 @@ public class FunctionDetailActivity extends BaseActivity {
         loadFunctionCode(target);
     }
 
-    private Arm64Function popValidFunction(Deque<Long> stack) {
+    private ArmFunction popValidFunction(Deque<Long> stack) {
         while (!stack.isEmpty()) {
             long va = stack.pop();
-            Arm64Function f = findFunction(va);
+            ArmFunction f = findFunction(va);
             if (f != null) {
                 selectedInstructionVa = va;
                 return f;
@@ -790,6 +782,10 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Shared discovery and decode ----
 
+    private static NativeInspectPort port() {
+        return ServiceLocator.get().viewerReNativeInspectPort();
+    }
+
     private void startAnalysis() {
         if (analyzing) return;
         analyzing = true;
@@ -798,40 +794,43 @@ public class FunctionDetailActivity extends BaseActivity {
         currentFunction = null;
         instructions.clear();
         insnModel.clear();
-        currentCfg = CfgGraph.empty();
+        currentCfg = port().emptyCfg();
+        widgetCfg = null;
         renderedInstructionRows.clear();
         renderCurrentTab();
 
         final String path = soPath;
         final long requestedVa = functionVa;
         AppExecutors.io().execute(() -> {
-            final List<Arm64Function> found = new ArrayList<>();
-            final Map<Long, Arm64Function> foundByVa = new HashMap<>();
-            Arm64Function selected = null;
-            List<Arm64Instruction> decoded = new ArrayList<>();
-            List<DisasmInsn> model = new ArrayList<>();
-            CfgGraph cfg = CfgGraph.empty();
+            final List<ArmFunction> found = new ArrayList<>();
+            final Map<Long, ArmFunction> foundByVa = new HashMap<>();
+            ArmFunction selected = null;
+            List<ArmInstruction> decoded = new ArrayList<>();
+            List<DisasmLine> model = new ArrayList<>();
+            CfgSnapshot cfg = port().emptyCfg();
+            CfgGraph nextWidgetCfg = null;
             int consumedBytes = 0;
             boolean arm64 = true;
             boolean supported = true;
             String error = null;
-            try (RandomAccessFile raf = new RandomAccessFile(new File(path), "r")) {
-                ElfParser elf = new ElfParser(raf);
-                arm64 = ArmFunctionDiscovery.isArm64Elf(elf);
-                supported = Elf32DisasmSupport.isSupportedElf(elf.is64, elf.machine);
-                long normalized = Elf32DisasmSupport.normalizeSymbolAddress(requestedVa, arm64);
+            try {
+                File sourceFile = new File(path);
+                ElfProbeInfo probe = port().probeElf(sourceFile);
+                arm64 = probe.arm64;
+                supported = probe.supported;
+                long normalized = port().normalizeSymbolAddress(requestedVa, arm64);
                 // Fast path: when opening a Dart function (or any function with known offset/size),
-                // skip the slow full-binary ArmFunctionDiscovery scan so disassembly opens instantly.
+                // skip the slow full-binary function discovery scan so disassembly opens instantly.
                 if (functionIsDart && functionOffset >= 0 && functionSize > 0) {
                     selected = buildFallbackFunction(normalized, arm64);
                 } else {
-                    List<Arm64Function> discovered = ArmFunctionDiscovery.discover(raf, elf);
+                    List<ArmFunction> discovered = port().discoverFunctions(sourceFile);
                     if (discovered != null) found.addAll(discovered);
-                    for (Arm64Function f : found) foundByVa.put(f.vaddr, f);
+                    for (ArmFunction f : found) foundByVa.put(f.vaddr, f);
                     selected = foundByVa.get(normalized);
                     if (selected == null) selected = buildFallbackFunction(normalized, arm64);
                     if (selected == null && !found.isEmpty()) {
-                        selected = ArmFunctionDiscovery.findForAddress(found, normalized);
+                        selected = port().findFunctionForAddress(found, normalized);
                     }
                 }
                 if (selected != null) {
@@ -841,14 +840,12 @@ public class FunctionDetailActivity extends BaseActivity {
                         foundByVa.put(selected.vaddr, selected);
                     }
                     if (supported) {
-                        int[] consumed = new int[1];
-                        decoded = ArmFunctionDisassembler.decodeFunction(raf, selected,
-                                arm64, Collections.emptyMap(),
-                                new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
-                                ArmFunctionDisassembler.DEFAULT_MAX_BYTES, consumed);
-                        consumedBytes = consumed[0];
-                        model = toModel(decoded);
-                        cfg = CfgGraph.fromInstructions(selected.vaddr, model);
+                        FunctionCode code = port().decodeFunction(sourceFile, selected, arm64);
+                        decoded = new ArrayList<>(code.instructions);
+                        consumedBytes = code.consumedBytes;
+                        model = new ArrayList<>(code.model);
+                        cfg = port().buildCfg(selected.vaddr, model);
+                        nextWidgetCfg = toWidgetCfg(selected.vaddr, model);
                     }
                 }
             } catch (Exception e) {
@@ -859,32 +856,24 @@ public class FunctionDetailActivity extends BaseActivity {
                 Map<Long, String> cachedPool = DART_POOL_NOTES_CACHE.get(soPath);
                 Map<Long, String> cachedNames = DART_FUNC_NAMES_CACHE.get(soPath);
                 if (cachedPool == null || cachedNames == null) {
-                    try (RandomAccessFile dRaf = new RandomAccessFile(new File(soPath), "r");
-                         ElfParser dElf = new ElfParser(dRaf)) {
-                        DartAotParser.ParseResult dr = DartAotParser.parse(dRaf, dElf);
-                        if (dr.supported && dr.objectPool != null) {
-                            cachedPool = dr.objectPool.buildDecompilerAnnotations();
-                            cachedNames = new HashMap<>();
-                            for (DartFunctionInfo df : dr.functions) {
-                                if (df.displayName != null && !df.displayName.isEmpty()) {
-                                    cachedNames.put(df.va, df.displayName);
-                                }
-                            }
-                            DART_POOL_NOTES_CACHE.put(soPath, cachedPool);
-                            DART_FUNC_NAMES_CACHE.put(soPath, cachedNames);
-                        }
-                    } catch (Exception ignored) {
+                    DartMetadata dm = port().loadDartMetadata(new File(soPath));
+                    if (dm != null && dm.supported) {
+                        cachedPool = new HashMap<>(dm.poolAnnotations);
+                        cachedNames = new HashMap<>(dm.functionNames);
+                        DART_POOL_NOTES_CACHE.put(soPath, cachedPool);
+                        DART_FUNC_NAMES_CACHE.put(soPath, cachedNames);
                     }
                 }
                 if (cachedPool != null) dartPoolNotes = cachedPool;
                 if (cachedNames != null) dartFuncNames = cachedNames;
             }
-            final List<Arm64Function> finalFound = found;
-            final Map<Long, Arm64Function> finalByVa = foundByVa;
-            final Arm64Function finalSelected = selected;
-            final List<Arm64Instruction> finalDecoded = decoded;
-            final List<DisasmInsn> finalModel = model;
-            final CfgGraph finalCfg = cfg;
+            final List<ArmFunction> finalFound = found;
+            final Map<Long, ArmFunction> finalByVa = foundByVa;
+            final ArmFunction finalSelected = selected;
+            final List<ArmInstruction> finalDecoded = decoded;
+            final List<DisasmLine> finalModel = model;
+            final CfgSnapshot finalCfg = cfg;
+            final CfgGraph finalWidgetCfg = nextWidgetCfg;
             final int finalConsumed = consumedBytes;
             final boolean finalArm64 = arm64;
             final boolean finalSupported = supported;
@@ -915,6 +904,7 @@ public class FunctionDetailActivity extends BaseActivity {
                     insnModel.clear();
                     insnModel.addAll(finalModel);
                     currentCfg = finalCfg;
+                    widgetCfg = finalWidgetCfg;
                     loadedBytes = finalConsumed;
                     visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
                     updateToolbarSubtitle();
@@ -925,31 +915,26 @@ public class FunctionDetailActivity extends BaseActivity {
         });
     }
 
-    private Arm64Function buildFallbackFunction(long normalizedVa, boolean arm64) {
+    private ArmFunction buildFallbackFunction(long normalizedVa, boolean arm64) {
         if (functionOffset < 0 && functionSize <= 0) return null;
-        Arm64Function f = new Arm64Function();
-        f.vaddr = normalizedVa;
-        f.fileOffset = functionOffset;
-        f.size = functionSize;
         String raw = functionRawName != null && !functionRawName.isEmpty()
                 ? functionRawName : functionName;
-        f.name = raw != null && !raw.isEmpty() ? raw : "sub_" + Long.toHexString(normalizedVa);
-        f.demangledName = functionName != null && !functionName.isEmpty() ? functionName : f.name;
-        f.bindName = functionBind != null && !functionBind.isEmpty() ? functionBind : "LOCAL";
-        f.isExported = "GLOBAL".equals(f.bindName);
-        f.isArm32 = !arm64 || functionArm32;
-        f.isThumb = functionThumb;
-        f.hasSymbol = functionHasSymbol;
-        return f;
+        String name = raw != null && !raw.isEmpty() ? raw : "sub_" + Long.toHexString(normalizedVa);
+        String demangled = functionName != null && !functionName.isEmpty() ? functionName : name;
+        String bind = functionBind != null && !functionBind.isEmpty() ? functionBind : "LOCAL";
+        return new ArmFunction(name, demangled, normalizedVa, functionOffset, functionSize,
+                bind, "GLOBAL".equals(bind), !arm64 || functionArm32, functionThumb,
+                functionHasSymbol, false);
     }
 
-    private void loadFunctionCode(Arm64Function target) {
+    private void loadFunctionCode(ArmFunction target) {
         final int token = ++loadToken;
         instructionsLoading = true;
         loadError = null;
         instructions.clear();
         insnModel.clear();
-        currentCfg = CfgGraph.empty();
+        currentCfg = port().emptyCfg();
+        widgetCfg = null;
         loadedBytes = 0;
         visibleInstructionCount = 0;
         renderedInstructionRows.clear();
@@ -959,28 +944,28 @@ public class FunctionDetailActivity extends BaseActivity {
         final boolean arm64 = isArm64;
         final boolean supported = supportedElf;
         AppExecutors.io().execute(() -> {
-            List<Arm64Instruction> decoded = new ArrayList<>();
-            List<DisasmInsn> model = new ArrayList<>();
-            CfgGraph cfg = CfgGraph.empty();
+            List<ArmInstruction> decoded = new ArrayList<>();
+            List<DisasmLine> model = new ArrayList<>();
+            CfgSnapshot cfg = port().emptyCfg();
+            CfgGraph nextWidgetCfg = null;
             int consumedBytes = 0;
             String error = null;
             if (supported && path != null) {
-                try (RandomAccessFile raf = new RandomAccessFile(new File(path), "r")) {
-                    int[] consumed = new int[1];
-                    decoded = ArmFunctionDisassembler.decodeFunction(raf, target,
-                            arm64, Collections.emptyMap(),
-                            new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
-                            ArmFunctionDisassembler.DEFAULT_MAX_BYTES, consumed);
-                    consumedBytes = consumed[0];
-                    model = toModel(decoded);
-                    cfg = CfgGraph.fromInstructions(target.vaddr, model);
+                try {
+                    FunctionCode code = port().decodeFunction(new File(path), target, arm64);
+                    decoded = new ArrayList<>(code.instructions);
+                    model = new ArrayList<>(code.model);
+                    consumedBytes = code.consumedBytes;
+                    cfg = port().buildCfg(target.vaddr, model);
+                    nextWidgetCfg = toWidgetCfg(target.vaddr, model);
                 } catch (Exception e) {
                     error = Exceptions.briefMessage(e);
                 }
             }
-            final List<Arm64Instruction> finalDecoded = decoded;
-            final List<DisasmInsn> finalModel = model;
-            final CfgGraph finalCfg = cfg;
+            final List<ArmInstruction> finalDecoded = decoded;
+            final List<DisasmLine> finalModel = model;
+            final CfgSnapshot finalCfg = cfg;
+            final CfgGraph finalWidgetCfg = nextWidgetCfg;
             final int finalConsumed = consumedBytes;
             final String finalError = error;
 
@@ -995,6 +980,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 insnModel.clear();
                 insnModel.addAll(finalModel);
                 currentCfg = finalCfg;
+                widgetCfg = finalWidgetCfg;
                 loadedBytes = finalConsumed;
                 visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
                 updateBottomBar();
@@ -1005,14 +991,14 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void loadMoreCode() {
         if (currentFunction == null || instructionsLoading || !supportedElf) return;
-        final Arm64Function target = currentFunction;
+        final ArmFunction target = currentFunction;
         long remaining = target.size - loadedBytes;
         if (remaining <= 0 || target.fileOffset < 0) return;
         final long startOffset = target.fileOffset + loadedBytes;
         final long startVaddr = target.vaddr + loadedBytes;
         final boolean thumbMode = !isArm64 && target.isThumb;
         int align = thumbMode ? 2 : 4;
-        int numBytes = (int) Math.min(remaining, ArmFunctionDisassembler.DEFAULT_MAX_BYTES);
+        int numBytes = (int) Math.min(remaining, port().defaultMaxDisasmBytes());
         numBytes = (numBytes / align) * align;
         if (numBytes <= 0) return;
         final int finalNumBytes = numBytes;
@@ -1021,28 +1007,29 @@ public class FunctionDetailActivity extends BaseActivity {
         renderCurrentTab();
         final int token = ++loadToken;
         AppExecutors.io().execute(() -> {
-            List<Arm64Instruction> extra = new ArrayList<>();
-            List<DisasmInsn> model = new ArrayList<>();
-            CfgGraph cfg = CfgGraph.empty();
+            List<ArmInstruction> extra = new ArrayList<>();
+            List<DisasmLine> model = new ArrayList<>();
+            CfgSnapshot cfg = port().emptyCfg();
+            CfgGraph nextWidgetCfg = null;
             int consumedBytes = 0;
             String error = null;
-            try (RandomAccessFile raf = new RandomAccessFile(new File(soPath), "r")) {
-                int[] consumed = new int[1];
-                extra = ArmFunctionDisassembler.decodeChunk(raf, startOffset, startVaddr,
-                        finalNumBytes, isArm64, thumbMode, isLastChunk,
-                        Collections.emptyMap(), new ArmDisasmDecoder(), new Arm32DisasmDecoder(),
-                        consumed);
-                consumedBytes = consumed[0];
-                List<Arm64Instruction> merged = new ArrayList<>(instructions);
+            try {
+                FunctionCode chunk = port().decodeChunk(new File(soPath), startOffset, startVaddr,
+                        finalNumBytes, isArm64, thumbMode, isLastChunk);
+                extra = new ArrayList<>(chunk.instructions);
+                consumedBytes = chunk.consumedBytes;
+                List<ArmInstruction> merged = new ArrayList<>(instructions);
                 merged.addAll(extra);
-                model = toModel(merged);
-                cfg = CfgGraph.fromInstructions(target.vaddr, model);
+                model = port().buildDisasmModel(merged);
+                cfg = port().buildCfg(target.vaddr, model);
+                nextWidgetCfg = toWidgetCfg(target.vaddr, model);
             } catch (Exception e) {
                 error = Exceptions.briefMessage(e);
             }
-            final List<Arm64Instruction> finalExtra = extra;
-            final List<DisasmInsn> finalModel = model;
-            final CfgGraph finalCfg = cfg;
+            final List<ArmInstruction> finalExtra = extra;
+            final List<DisasmLine> finalModel = model;
+            final CfgSnapshot finalCfg = cfg;
+            final CfgGraph finalWidgetCfg = nextWidgetCfg;
             final int finalConsumed = consumedBytes;
             final String finalError = error;
             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -1056,6 +1043,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 insnModel.clear();
                 insnModel.addAll(finalModel);
                 currentCfg = finalCfg;
+                widgetCfg = finalWidgetCfg;
                 if (visibleInstructionCount == 0) {
                     visibleInstructionCount = Math.min(INSTRUCTION_PAGE_SIZE, instructions.size());
                 }
@@ -1065,7 +1053,7 @@ public class FunctionDetailActivity extends BaseActivity {
         });
     }
 
-    private void applyFunction(Arm64Function f) {
+    private void applyFunction(ArmFunction f) {
         currentFunction = f;
         functionVa = f.vaddr;
         functionName = f.getDisplayName();
@@ -1081,29 +1069,26 @@ public class FunctionDetailActivity extends BaseActivity {
         updateToolbarSubtitle();
     }
 
-    private static List<DisasmInsn> toModel(List<Arm64Instruction> list) {
-        List<DisasmInsn> out = new ArrayList<>(list.size());
-        for (Arm64Instruction inst : list) {
-            int size = inst.rawBytes != null && inst.rawBytes.length > 0
-                    ? inst.rawBytes.length : (inst.isThumb ? 2 : 4);
-            String text = inst.fullAsm != null && !inst.fullAsm.isEmpty()
-                    ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
-            out.add(new DisasmInsn(inst.address, size, text));
+    /** Adapts domain disassembly lines for CfgDialog.show / CfgView.setGraph only. */
+    private static CfgGraph toWidgetCfg(long baseAddress, List<DisasmLine> model) {
+        List<DisasmInsn> legacy = new ArrayList<>(model.size());
+        for (DisasmLine line : model) {
+            legacy.add(new DisasmInsn(line.address, line.size, line.text));
         }
-        return out;
+        return CfgGraph.fromInstructions(baseAddress, legacy);
     }
 
-    private Arm64Function findFunction(long va) {
-        long normalized = Elf32DisasmSupport.normalizeSymbolAddress(va, isArm64);
-        Arm64Function exact = functionByVa.get(normalized);
+    private ArmFunction findFunction(long va) {
+        long normalized = port().normalizeSymbolAddress(va, isArm64);
+        ArmFunction exact = functionByVa.get(normalized);
         if (exact != null) return exact;
-        exact = ArmFunctionDiscovery.findExact(allFunctions, normalized);
+        exact = port().findExactFunction(allFunctions, normalized);
         if (exact != null) return exact;
-        return ArmFunctionDiscovery.findContaining(allFunctions, normalized);
+        return port().findContainingFunction(allFunctions, normalized);
     }
 
     private int findInstructionIndex(long va) {
-        long normalized = Elf32DisasmSupport.normalizeSymbolAddress(va, isArm64);
+        long normalized = port().normalizeSymbolAddress(va, isArm64);
         for (int i = 0; i < instructions.size(); i++) {
             if (instructions.get(i).address == normalized) return i;
         }
@@ -1158,7 +1143,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void renderDecompileTab(int onSurface, int onSurfaceVariant) {
         final long targetVa = functionVa;
-        DecompilerEngine.Result cached = decompileCache.get(targetVa);
+        DecompileResult cached = decompileCache.get(targetVa);
         if (cached != null) {
             displayDecompiledResult(cached, onSurface, onSurfaceVariant);
             return;
@@ -1179,9 +1164,9 @@ public class FunctionDetailActivity extends BaseActivity {
         loadingBox.addView(label);
         contentContainer.addView(loadingBox);
 
-        final List<DisasmInsn> snapshot = new ArrayList<>(insnModel);
+        final List<DisasmLine> snapshot = new ArrayList<>(insnModel);
         final Map<Long, String> symMap = new HashMap<>();
-        for (Arm64Function f : allFunctions) {
+        for (ArmFunction f : allFunctions) {
             if (f != null && f.name != null && !f.name.isEmpty()) {
                 symMap.put(f.vaddr, f.name);
             }
@@ -1198,8 +1183,8 @@ public class FunctionDetailActivity extends BaseActivity {
 
         AppExecutors.io().execute(() -> {
             Map<Long, String> poolNotes = (isDartFn && dartPoolNotes != null) ? dartPoolNotes : Collections.emptyMap();
-            DecompilerEngine.Result res = DecompilerEngine.decompile(
-                    new DecompilerEngine.Request(name, raw, lib, targetVa, size,
+            DecompileResult res = port().decompileFunction(
+                    new DecompileRequest(name, raw, lib, targetVa, size,
                             arch, isDartFn, snapshot, symMap, Collections.emptyMap(), poolNotes));
             AppExecutors.runOnUiIfAlive(this, () -> {
                 decompileCache.put(targetVa, res);
@@ -1211,7 +1196,7 @@ public class FunctionDetailActivity extends BaseActivity {
         });
     }
 
-    private void displayDecompiledResult(DecompilerEngine.Result res, int onSurface, int onSurfaceVariant) {
+    private void displayDecompiledResult(DecompileResult res, int onSurface, int onSurfaceVariant) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -1303,32 +1288,23 @@ public class FunctionDetailActivity extends BaseActivity {
             return;
         }
 
-        long fnStart = currentFunction.fileOffset;
-        long fnEnd = fnStart + Math.min(functionSize, MAX_HEX_BYTES);
-        // Align window start back by ~5 rows (0x50 bytes) for MT-style surrounding context.
-        long baseAligned = Math.max(0L, (fnStart - 0x50L) & ~0xFL);
-        long windowEnd;
-        byte[] buf;
-        int read;
-        try (RandomAccessFile raf = new RandomAccessFile(new File(soPath), "r")) {
-            long fileLen = raf.length();
-            windowEnd = Math.min(fileLen, ((fnEnd + 0x40L) + 0xFL) & ~0xFL);
-            int total = (int) Math.min(Math.max(0L, windowEnd - baseAligned), MAX_HEX_BYTES + 0x100);
-            if (total <= 0) {
-                renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-                return;
-            }
-            raf.seek(baseAligned);
-            buf = new byte[total];
-            read = raf.read(buf);
-            if (read <= 0) {
-                renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
-                return;
-            }
+        final HexWindow window;
+        try {
+            window = port().readHexWindow(new File(soPath), currentFunction.fileOffset,
+                    functionSize, MAX_HEX_BYTES);
         } catch (Exception e) {
             renderPlaceholderTab(Exceptions.briefMessage(e), onSurfaceVariant);
             return;
         }
+        if (window == null || window.isEmpty()) {
+            renderPlaceholderTab(getString(R.string.so_editor_no_insns), onSurfaceVariant);
+            return;
+        }
+        long baseAligned = window.baseOffset;
+        long fnStart = window.functionStart;
+        long fnEnd = window.functionEnd;
+        byte[] buf = window.data;
+        int read = window.length;
 
         int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         int dividerCol = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
@@ -1649,7 +1625,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return p;
     }
 
-    private Arm64Function findNeighborFunction(int delta) {
+    private ArmFunction findNeighborFunction(int delta) {
         if (currentFunction == null) return null;
         long curVa = currentFunction.vaddr;
         if (!allFunctions.isEmpty()) {
@@ -1676,12 +1652,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 }
             }
             if (bestName != null) {
-                Arm64Function f = new Arm64Function();
-                f.vaddr = bestVa;
-                f.fileOffset = bestVa;
-                f.size = 0;
-                f.name = bestName;
-                return f;
+                return new ArmFunction(bestVa, bestVa, 0L, bestName);
             }
         }
         return null;
@@ -1852,9 +1823,9 @@ public class FunctionDetailActivity extends BaseActivity {
         LinearLayout insnList = new LinearLayout(this);
         insnList.setOrientation(LinearLayout.VERTICAL);
 
-        Arm64Function prevNeighbor = findNeighborFunction(-1);
+        ArmFunction prevNeighbor = findNeighborFunction(-1);
         if (prevNeighbor != null) {
-            final Arm64Function target = prevNeighbor;
+            final ArmFunction target = prevNeighbor;
             addBoundaryHeaderRow(insnList, "↑ " + target.getDisplayName(), "",
                     target.size, false, v -> navigateToFunction(target));
         }
@@ -1869,9 +1840,9 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(footer);
         addDisassemblyFooter(footer, insnList, palette);
 
-        Arm64Function nextNeighbor = findNeighborFunction(1);
+        ArmFunction nextNeighbor = findNeighborFunction(1);
         if (nextNeighbor != null) {
-            final Arm64Function target = nextNeighbor;
+            final ArmFunction target = nextNeighbor;
             addBoundaryHeaderRow(footer, "↓ " + target.getDisplayName(), "",
                     target.size, false, v -> navigateToFunction(target));
         }
@@ -1894,7 +1865,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void appendInstructionRows(LinearLayout insnList, int from, int to, RowPalette palette) {
         for (int i = from; i < to && i < instructions.size(); i++) {
-            Arm64Instruction inst = instructions.get(i);
+            ArmInstruction inst = instructions.get(i);
             LinearLayout row = makeInsnRow(inst, palette);
             insnList.addView(row);
             renderedInstructionRows.put(inst.address, row);
@@ -1934,7 +1905,7 @@ public class FunctionDetailActivity extends BaseActivity {
         }
     }
 
-    private LinearLayout makeInsnRow(Arm64Instruction inst, RowPalette palette) {
+    private LinearLayout makeInsnRow(ArmInstruction inst, RowPalette palette) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(4), dp(4), dp(4), dp(4));
@@ -1955,11 +1926,11 @@ public class FunctionDetailActivity extends BaseActivity {
 
         String line = inst.fullAsm != null && !inst.fullAsm.isEmpty()
                 ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
-        long branchTarget = ArmFunctionDisassembler.branchTarget(inst);
+        long branchTarget = inst.branchTarget;
         String annotation = "";
         if (branchTarget > 0) {
-            long lookup = Elf32DisasmSupport.normalizeSymbolAddress(branchTarget, isArm64);
-            Arm64Function target = functionByVa.get(lookup);
+            long lookup = port().normalizeSymbolAddress(branchTarget, isArm64);
+            ArmFunction target = functionByVa.get(lookup);
             if (target != null && (currentFunction == null || target.vaddr != currentFunction.vaddr)) {
                 annotation = "  <" + target.getDisplayName() + ">";
             } else if (functionIsDart && dartFuncNames != null) {
@@ -2017,7 +1988,7 @@ public class FunctionDetailActivity extends BaseActivity {
             try {
                 long off = (tok.startsWith("0x") || tok.startsWith("0X"))
                         ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
-                String jni = JniEnvTable.lookup64(off);
+                String jni = port().lookupJniEnv64(off);
                 if (jni != null) annotation = "  ; JNIEnv->" + jni;
             } catch (NumberFormatException ignored) {}
         }
@@ -2098,10 +2069,10 @@ public class FunctionDetailActivity extends BaseActivity {
         }
     }
 
-    private int mnemonicColor(Arm64Instruction inst, RowPalette palette) {
+    private int mnemonicColor(ArmInstruction inst, RowPalette palette) {
         String m = inst.mnemonic;
-        if (Elf32DisasmSupport.isReturnMnemonic(m, inst.fullAsm)) return palette.ret;
-        if (Elf32DisasmSupport.isBranchMnemonic(m)) return palette.branch;
+        if (port().isReturnMnemonic(m, inst.fullAsm)) return palette.ret;
+        if (port().isBranchMnemonic(m)) return palette.branch;
         if (m != null && (m.startsWith("LDR") || m.startsWith("STR")
                 || m.startsWith("LDP") || m.startsWith("STP")
                 || m.startsWith("PUSH") || m.startsWith("POP")
@@ -2226,51 +2197,53 @@ public class FunctionDetailActivity extends BaseActivity {
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
         contentContainer.addView(div);
 
-        // Embedded vertical top-to-bottom CFG preview; tap anywhere to expand full screen.
-        FrameLayout graphCard = new FrameLayout(this);
-        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
-        cardBg.setCornerRadius(dp(12));
-        cardBg.setColor(resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow));
-        cardBg.setStroke(dp(1), withAlpha(resolveColor(
-                com.google.android.material.R.attr.colorSecondary), 0x33));
-        graphCard.setBackground(cardBg);
-        graphCard.setClipToOutline(true);
-        LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(260));
-        gcLp.bottomMargin = dp(10);
-        graphCard.setLayoutParams(gcLp);
+        if (widgetCfg != null) {
+            // Embedded vertical top-to-bottom CFG preview; tap anywhere to expand full screen.
+            FrameLayout graphCard = new FrameLayout(this);
+            android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+            cardBg.setCornerRadius(dp(12));
+            cardBg.setColor(resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow));
+            cardBg.setStroke(dp(1), withAlpha(resolveColor(
+                    com.google.android.material.R.attr.colorSecondary), 0x33));
+            graphCard.setBackground(cardBg);
+            graphCard.setClipToOutline(true);
+            LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(260));
+            gcLp.bottomMargin = dp(10);
+            graphCard.setLayoutParams(gcLp);
 
-        CfgView preview = new CfgView(this);
-        preview.setPreviewMode(true);
-        preview.setGraph(currentCfg);
-        preview.setOnExpandRequested(this::showCfgDialog);
-        graphCard.addView(preview, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            CfgView preview = new CfgView(this);
+            preview.setPreviewMode(true);
+            preview.setGraph(widgetCfg);
+            preview.setOnExpandRequested(this::showCfgDialog);
+            graphCard.addView(preview, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView expandBadge = new TextView(this);
-        expandBadge.setText("Tap for full screen ⤢");
-        expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        expandBadge.setTypeface(null, Typeface.BOLD);
-        expandBadge.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
-        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
-        badgeBg.setCornerRadius(dp(14));
-        badgeBg.setColor(withAlpha(resolveColor(
-                com.google.android.material.R.attr.colorSurfaceContainerHigh), 0xB8));
-        expandBadge.setBackground(badgeBg);
-        expandBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
-        AppFont.applyTo(expandBadge);
-        FrameLayout.LayoutParams ebLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        ebLp.setMargins(dp(8), dp(8), dp(8), dp(8));
-        expandBadge.setOnClickListener(v -> showCfgDialog());
-        graphCard.addView(expandBadge, ebLp);
+            TextView expandBadge = new TextView(this);
+            expandBadge.setText("Tap for full screen ⤢");
+            expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            expandBadge.setTypeface(null, Typeface.BOLD);
+            expandBadge.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
+            android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+            badgeBg.setCornerRadius(dp(14));
+            badgeBg.setColor(withAlpha(resolveColor(
+                    com.google.android.material.R.attr.colorSurfaceContainerHigh), 0xB8));
+            expandBadge.setBackground(badgeBg);
+            expandBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+            AppFont.applyTo(expandBadge);
+            FrameLayout.LayoutParams ebLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP | Gravity.END);
+            ebLp.setMargins(dp(8), dp(8), dp(8), dp(8));
+            expandBadge.setOnClickListener(v -> showCfgDialog());
+            graphCard.addView(expandBadge, ebLp);
 
-        contentContainer.addView(graphCard);
+            contentContainer.addView(graphCard);
+        }
 
         for (int i = 0; i < currentCfg.nodes.size(); i++) {
-            CfgGraph.Node node = currentCfg.nodes.get(i);
-            CfgGraph.Node next = i + 1 < currentCfg.nodes.size()
+            CfgBlock node = currentCfg.nodes.get(i);
+            CfgBlock next = i + 1 < currentCfg.nodes.size()
                     ? currentCfg.nodes.get(i + 1) : null;
             contentContainer.addView(makeBlockCard(node, next, onSurface, onSurfaceVariant));
         }
@@ -2350,7 +2323,7 @@ public class FunctionDetailActivity extends BaseActivity {
         return null;
     }
 
-    private LinearLayout makeBlockCard(CfgGraph.Node block, CfgGraph.Node nextBlock,
+    private LinearLayout makeBlockCard(CfgBlock block, CfgBlock nextBlock,
                                        int onSurface, int onSurfaceVariant) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -2369,7 +2342,7 @@ public class FunctionDetailActivity extends BaseActivity {
         card.addView(header);
 
         RowPalette palette = currentPalette();
-        for (DisasmInsn insn : block.instructions) {
+        for (DisasmLine insn : block.instructions) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(dp(2), dp(2), dp(2), dp(2));
@@ -2418,17 +2391,17 @@ public class FunctionDetailActivity extends BaseActivity {
             LinearLayout edgesCol = new LinearLayout(this);
             edgesCol.setOrientation(LinearLayout.VERTICAL);
             edgesCol.setPadding(dp(2), dp(6), dp(2), dp(2));
-            for (CfgGraph.Edge edge : block.outgoing) {
+            for (CfgEdge edge : block.outgoing) {
                 String edgeLabel;
                 int edgeColor;
                 if (edge.back) {
                     edgeLabel = "Jump → " + formatHex(edge.to.start) + " (loop)";
                     edgeColor = resolveColor(com.google.android.material.R.attr.colorTertiary);
-                } else if (edge.kind == CfgGraph.EdgeKind.TRUE) {
+                } else if (edge.kind == CfgEdgeKind.TRUE) {
                     edgeLabel = "Condition true → " + formatHex(edge.to.start);
                     edgeColor = palette.branch;
-                } else if (edge.kind == CfgGraph.EdgeKind.FALSE
-                        || edge.kind == CfgGraph.EdgeKind.FALLTHROUGH) {
+                } else if (edge.kind == CfgEdgeKind.FALSE
+                        || edge.kind == CfgEdgeKind.FALLTHROUGH) {
                     edgeLabel = "Fall through → " + formatHex(edge.to.start);
                     edgeColor = palette.load;
                 } else {
@@ -2506,8 +2479,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private int mnemonicColorForText(String mnemonic, String fullText, RowPalette palette) {
-        if (Elf32DisasmSupport.isReturnMnemonic(mnemonic, fullText)) return palette.ret;
-        if (Elf32DisasmSupport.isBranchMnemonic(mnemonic)) return palette.branch;
+        if (port().isReturnMnemonic(mnemonic, fullText)) return palette.ret;
+        if (port().isBranchMnemonic(mnemonic)) return palette.branch;
         if (mnemonic.startsWith("LDR") || mnemonic.startsWith("STR")
                 || mnemonic.startsWith("LDP") || mnemonic.startsWith("STP")
                 || mnemonic.startsWith("PUSH") || mnemonic.startsWith("POP")
@@ -2519,23 +2492,13 @@ public class FunctionDetailActivity extends BaseActivity {
 
     // ---- Xrefs bottom sheet ----
 
-    private List<XrefItem> collectXrefs() {
-        List<XrefItem> out = new ArrayList<>();
-        for (Arm64Instruction inst : instructions) {
-            long target = ArmFunctionDisassembler.branchTarget(inst);
-            if (target <= 0) continue;
-            long normalized = Elf32DisasmSupport.normalizeSymbolAddress(target, isArm64);
-            boolean call = inst.mnemonic != null
-                    && (inst.mnemonic.equalsIgnoreCase("BL")
-                    || inst.mnemonic.equalsIgnoreCase("BLX"));
-            out.add(new XrefItem(inst.address, normalized, call ? XREF_CALL : XREF_JUMP));
-        }
-        return out;
+    private List<BranchXref> collectXrefs() {
+        return port().collectBranchXrefs(instructions, isArm64);
     }
 
     private void showXrefsSheet() {
         if (currentFunction == null) return;
-        List<XrefItem> allXrefs = collectXrefs();
+        List<BranchXref> allXrefs = collectXrefs();
 
         BottomSheetDialog sheet = BaseDialog.bottomSheet(this);
         LinearLayout container = new LinearLayout(this);
@@ -2577,8 +2540,8 @@ public class FunctionDetailActivity extends BaseActivity {
         int[] selectedKind = {-1};
         Runnable refresh = () -> {
             list.removeAllViews();
-            List<XrefItem> filtered = new ArrayList<>();
-            for (XrefItem x : allXrefs) {
+            List<BranchXref> filtered = new ArrayList<>();
+            for (BranchXref x : allXrefs) {
                 if (selectedKind[0] < 0 || x.kind == selectedKind[0]) filtered.add(x);
             }
             if (filtered.isEmpty()) {
@@ -2591,13 +2554,13 @@ public class FunctionDetailActivity extends BaseActivity {
                 AppFont.applyTo(empty);
                 list.addView(empty);
             } else {
-                for (XrefItem x : filtered) {
+                for (BranchXref x : filtered) {
                     TextView row = new TextView(this);
                     StringBuilder label = new StringBuilder();
                     label.append("VA ").append(formatHex(x.from))
                             .append(" → VA ").append(formatHex(x.to))
                             .append(" · ").append(xrefKindLabel(x.kind));
-                    Arm64Function target = functionByVa.get(x.to);
+                    ArmFunction target = functionByVa.get(x.to);
                     if (target != null) {
                         label.append(" · ").append(target.getDisplayName());
                     }
@@ -2682,7 +2645,7 @@ public class FunctionDetailActivity extends BaseActivity {
     // ---- Edit instructions dialog ----
 
     private void showEditInstructionsDialog() {
-        Arm64Instruction target = null;
+        ArmInstruction target = null;
         if (selectedInstructionVa > 0) {
             int idx = findInstructionIndex(selectedInstructionVa);
             if (idx >= 0) target = instructions.get(idx);
@@ -2693,7 +2656,7 @@ public class FunctionDetailActivity extends BaseActivity {
         showEditInstructionsDialog(target);
     }
 
-    private void showEditInstructionsDialog(Arm64Instruction targetInst) {
+    private void showEditInstructionsDialog(ArmInstruction targetInst) {
         long targetVa = targetInst != null ? targetInst.address
                 : (selectedInstructionVa > 0 ? selectedInstructionVa : functionVa);
         long baseOff = currentFunction != null ? currentFunction.fileOffset : functionOffset;
@@ -2786,7 +2749,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 try {
                     assembled = assembleEditBytes(txt, editVa, maxBytes,
                             nopFill.isChecked(), arm64Mode, thumbEdit);
-                } catch (Arm64Assembler.AssemblyException e) {
+                } catch (IOException e) {
                     err = e.getMessage();
                 }
             }
@@ -2851,7 +2814,7 @@ public class FunctionDetailActivity extends BaseActivity {
         }
     }
 
-    private static String formatDataFallbackInitial(Arm64Instruction inst, int maxBytes) {
+    private static String formatDataFallbackInitial(ArmInstruction inst, int maxBytes) {
         if (inst != null && inst.rawBytes != null && inst.rawBytes.length > 0) {
             byte[] raw = inst.rawBytes;
             if (raw.length == 2) {
@@ -2863,47 +2826,20 @@ public class FunctionDetailActivity extends BaseActivity {
                         | ((raw[2] & 0xFF) << 16) | ((raw[3] & 0xFF) << 24);
                 return String.format(Locale.US, ".word 0x%08X", value);
             }
-            return ElfPatchQueue.toHex(raw);
+            return port().bytesToHex(raw);
         }
         return maxBytes == 2 ? ".hword 0x0000" : ".word 0x00000000";
     }
 
     /**
      * Assembles ARM64 instructions, or parses .word/.inst/raw hex bytes for
-     * ARM32 and Thumb. NOP fill uses the correct instruction size for each
-     * architecture.
+     * ARM32 and Thumb through the inspection port. Failures throw IOException
+     * carrying the assembler diagnostic message.
      */
     private static byte[] assembleEditBytes(String text, long pc, int maxBytes, boolean nopFill,
                                             boolean arm64, boolean thumb)
-            throws Arm64Assembler.AssemblyException {
-        if (arm64) {
-            return Arm64Assembler.assemble(pc, text, maxBytes, nopFill);
-        }
-        byte[] raw = Arm64Assembler.assembleData(text, maxBytes, false);
-        if (!nopFill || raw.length == maxBytes) return raw;
-        if (raw.length > maxBytes) {
-            throw new Arm64Assembler.AssemblyException("Bytes do not fit in " + maxBytes + " bytes");
-        }
-        int unit = thumb ? 2 : 4;
-        if (raw.length % unit != 0 || maxBytes % unit != 0) {
-            throw new Arm64Assembler.AssemblyException(
-                    "NOP fill needs a multiple of " + unit + " bytes");
-        }
-        byte[] padded = Arrays.copyOf(raw, maxBytes);
-        for (int off = raw.length; off < maxBytes; off += unit) {
-            if (thumb) {
-                // Thumb NOP is 0xBF00 (little-endian bytes 00 BF).
-                padded[off] = 0x00;
-                padded[off + 1] = (byte) 0xBF;
-            } else {
-                // ARM32 NOP hint is 0xE320F000 (little-endian bytes 00 F0 20 E3).
-                padded[off] = 0x00;
-                padded[off + 1] = (byte) 0xF0;
-                padded[off + 2] = 0x20;
-                padded[off + 3] = (byte) 0xE3;
-            }
-        }
-        return padded;
+            throws IOException {
+        return port().assembleInstructionBytes(text, pc, maxBytes, nopFill, arm64, thumb);
     }
 
     private void queueInstructionPatch(long offset, byte[] replacement, String instText)
@@ -3289,7 +3225,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
             TextView tvSub = new TextView(this);
             tvSub.setText(String.format(Locale.US, "OFF %08X · %s",
-                    patch.offset & 0xFFFFFFFFL, ElfPatchQueue.toHex(patch.replacement)));
+                    patch.offset & 0xFFFFFFFFL, port().bytesToHex(patch.replacement)));
             tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             tvSub.setTypeface(Typeface.MONOSPACE);
             tvSub.setTextColor(onSurfaceVariant);
@@ -3357,7 +3293,7 @@ public class FunctionDetailActivity extends BaseActivity {
             try {
                 boolean rootDifferent = rootOriginal != null
                         && !rootOriginal.equals(target.getAbsolutePath());
-                if (rootDifferent && UiPrefs.genBackup(appContext)
+                if (rootDifferent && ServiceLocator.get().genBackup()
                         && PrivilegeManager.Files.fileOpsOn(appContext)
                         && PrivilegeManager.Files.exists(appContext, rootOriginal)
                         && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {

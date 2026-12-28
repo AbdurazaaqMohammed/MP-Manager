@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.organizer;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -36,6 +37,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
@@ -148,11 +150,12 @@ public final class OrganizerActivity extends BaseActivity {
     }
 
     private void runRule(OrganizerRule rule) {
-        if (rule.sourceDir == null || rule.sourceDir.trim().isEmpty()) {
+        String action = rule.action == null ? null : rule.action.name();
+        if (!ServiceLocator.get().organizerRuleValidator().isSourceDirValid(rule.sourceDir)) {
             feedback(getString(R.string.organizer_need_source));
             return;
         }
-        if (rule.needsTargetDir() && (rule.targetDir == null || rule.targetDir.trim().isEmpty())) {
+        if (!ServiceLocator.get().organizerRuleValidator().isTargetDirValid(action, rule.targetDir)) {
             feedback(getString(R.string.organizer_need_target));
             return;
         }

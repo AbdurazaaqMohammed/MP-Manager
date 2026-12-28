@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.WrappedIndentPolicy;
 import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;

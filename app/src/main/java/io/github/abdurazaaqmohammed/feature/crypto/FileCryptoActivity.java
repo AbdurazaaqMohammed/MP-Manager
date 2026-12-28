@@ -43,8 +43,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
-import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoExtractResult;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoResult;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -52,7 +56,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -90,11 +94,11 @@ public class FileCryptoActivity extends BaseActivity {
     private ListView list;
     private ArrayAdapter<String> adapter;
 
-    private final List<FileCryptoEngine.Finding> findings = new ArrayList<>();
+    private final List<CryptoFinding> findings = new ArrayList<>();
     private File source;
     private String sourceLabel = "";
-    private FileCryptoEngine.Finding selected;
-    private FileCryptoEngine.Result lastResult;
+    private CryptoFinding selected;
+    private CryptoResult lastResult;
     private File lastOutput;
     private android.content.SharedPreferences prefs;
     private MaterialToolbar toolbar;
@@ -108,7 +112,7 @@ public class FileCryptoActivity extends BaseActivity {
     private String pendingSourceLabel;
     private String pendingStatus;
     private String pendingDetail;
-    private ArrayList<FileCryptoEngine.Finding> pendingFindings;
+    private ArrayList<CryptoFinding> pendingFindings;
     private int pendingSelectedIndex = -1;
     private int pendingListPos = -1;
     private int pendingListTop;
@@ -134,11 +138,14 @@ public class FileCryptoActivity extends BaseActivity {
             pendingListPos = savedInstanceState.getInt(KEY_LIST_POS, -1);
             pendingListTop = savedInstanceState.getInt(KEY_LIST_TOP, 0);
             pendingPageScrollY = savedInstanceState.getInt(KEY_PAGE_SCROLL_Y, -1);
-            @SuppressWarnings("unchecked")
-            ArrayList<FileCryptoEngine.Finding> restoredFindings =
-                    (ArrayList<FileCryptoEngine.Finding>) (ArrayList<?>)
-                            savedInstanceState.getParcelableArrayList(KEY_FINDINGS);
-            pendingFindings = restoredFindings;
+            ArrayList<Bundle> savedFindings =
+                    savedInstanceState.getParcelableArrayList(KEY_FINDINGS);
+            if (savedFindings != null) {
+                pendingFindings = new ArrayList<>(savedFindings.size());
+                for (Bundle item : savedFindings) {
+                    if (item != null) pendingFindings.add(new SavedFinding(item));
+                }
+            }
         }
         prefs = getSharedPreferences("file_crypto_ui", MODE_PRIVATE);
         buildUi();
@@ -155,9 +162,9 @@ public class FileCryptoActivity extends BaseActivity {
         if (pendingOutput != null) outputInput.setText(pendingOutput);
         if (pendingFindings != null || pendingSourcePath != null) {
             File restoredSource = pendingSourcePath != null ? new File(pendingSourcePath) : null;
-            List<FileCryptoEngine.Finding> restoredFindings = pendingFindings != null
+            List<CryptoFinding> restoredFindings = pendingFindings != null
                     ? pendingFindings : new ArrayList<>();
-            FileCryptoEngine.Finding restoredSelected = pendingSelectedIndex >= 0
+            CryptoFinding restoredSelected = pendingSelectedIndex >= 0
                     && pendingSelectedIndex < restoredFindings.size()
                     ? restoredFindings.get(pendingSelectedIndex) : null;
             applyRestoredWorkspace(restoredSource, pendingSourceLabel, restoredFindings,
@@ -192,18 +199,18 @@ public class FileCryptoActivity extends BaseActivity {
     // Shared by the minimize-parked restore and the plain-recreation
     // bundle restore: repopulates the workspace without rescanning.
     private void applyRestoredWorkspace(File restoredSource, String restoredLabel,
-                                        List<FileCryptoEngine.Finding> restoredFindings,
-                                        FileCryptoEngine.Finding restoredSelected,
+                                        List<CryptoFinding> restoredFindings,
+                                        CryptoFinding restoredSelected,
                                         CharSequence restoredStatus, CharSequence restoredDetail) {
         source = restoredSource;
         sourceLabel = restoredLabel != null ? restoredLabel : "";
         findings.clear();
-        findings.addAll(restoredFindings);
+        if (restoredFindings != null) findings.addAll(restoredFindings);
         selected = restoredSelected;
         adapter.clear();
-        for (FileCryptoEngine.Finding f : findings) {
-            adapter.add(f.shortLabel() + "\n" + FileCryptoEngine.formatSize(f.size)
-                    + "  ·  " + f.path);
+        for (CryptoFinding f : findings) {
+            adapter.add(f.shortLabel() + "\n" + port().formatSize(f.size())
+                    + "  ·  " + f.path());
         }
         adapter.notifyDataSetChanged();
         if (source != null) {
@@ -233,7 +240,11 @@ public class FileCryptoActivity extends BaseActivity {
             outState.putString(KEY_SOURCE_PATH, source.getAbsolutePath());
             outState.putString(KEY_SOURCE_LABEL, sourceLabel);
         }
-        outState.putParcelableArrayList(KEY_FINDINGS, new ArrayList<>(findings));
+        ArrayList<Bundle> savedFindings = new ArrayList<>(findings.size());
+        for (CryptoFinding f : findings) {
+            if (f != null) savedFindings.add(SavedFinding.toBundle(f));
+        }
+        outState.putParcelableArrayList(KEY_FINDINGS, savedFindings);
         outState.putInt(KEY_SELECTED_INDEX, selected != null ? findings.indexOf(selected) : -1);
         if (statusText != null && statusText.getText() != null) {
             outState.putString(KEY_STATUS, statusText.getText().toString());
@@ -271,13 +282,13 @@ public class FileCryptoActivity extends BaseActivity {
     private static final class ParkedCryptoState implements MinimizedEditors.ParkedState {
         final File source;
         final String sourceLabel;
-        final List<FileCryptoEngine.Finding> findings;
-        final FileCryptoEngine.Finding selected;
+        final List<CryptoFinding> findings;
+        final CryptoFinding selected;
         final CharSequence statusText;
         final CharSequence detailText;
 
-        ParkedCryptoState(File source, String sourceLabel, List<FileCryptoEngine.Finding> findings,
-                          FileCryptoEngine.Finding selected, CharSequence statusText,
+        ParkedCryptoState(File source, String sourceLabel, List<CryptoFinding> findings,
+                          CryptoFinding selected, CharSequence statusText,
                           CharSequence detailText) {
             this.source = source;
             this.sourceLabel = sourceLabel;
@@ -291,6 +302,124 @@ public class FileCryptoActivity extends BaseActivity {
         public void discard() {
             findings.clear();
         }
+    }
+
+    /** Parcel-free snapshot so findings survive Bundle recreation behind the domain interface. */
+    private static final class SavedFinding implements CryptoFinding {
+        private final String path;
+        private final String name;
+        private final String container;
+        private final String type;
+        private final String encoding;
+        private final String cipher;
+        private final String status;
+        private final String detail;
+        private final String archivePath;
+        private final String entryName;
+        private final String textPreview;
+        private final String kind;
+        private final long size;
+        private final double entropy;
+        private final int confidence;
+        private final boolean encoded;
+        private final boolean compressed;
+        private final boolean encrypted;
+        private final boolean needsKey;
+        private final boolean zipEncrypted;
+        private final boolean tooLarge;
+
+        SavedFinding(Bundle b) {
+            path = text(b, "path");
+            name = text(b, "name");
+            container = text(b, "container");
+            type = text(b, "type");
+            encoding = text(b, "encoding");
+            cipher = text(b, "cipher");
+            status = text(b, "status");
+            detail = text(b, "detail");
+            archivePath = text(b, "archivePath");
+            entryName = text(b, "entryName");
+            textPreview = text(b, "textPreview");
+            kind = text(b, "kind");
+            size = b.getLong("size");
+            entropy = b.getDouble("entropy");
+            confidence = b.getInt("confidence");
+            encoded = b.getBoolean("encoded");
+            compressed = b.getBoolean("compressed");
+            encrypted = b.getBoolean("encrypted");
+            needsKey = b.getBoolean("needsKey");
+            zipEncrypted = b.getBoolean("zipEncrypted");
+            tooLarge = b.getBoolean("tooLarge");
+        }
+
+        static Bundle toBundle(CryptoFinding f) {
+            Bundle b = new Bundle();
+            b.putString("path", f.path());
+            b.putString("name", f.name());
+            b.putString("container", f.container());
+            b.putString("type", f.type());
+            b.putString("encoding", f.encoding());
+            b.putString("cipher", f.cipher());
+            b.putString("status", f.status());
+            b.putString("detail", f.detail());
+            b.putString("archivePath", f.archivePath());
+            b.putString("entryName", f.entryName());
+            b.putString("textPreview", f.textPreview());
+            b.putString("kind", f.kind());
+            b.putLong("size", f.size());
+            b.putDouble("entropy", f.entropy());
+            b.putInt("confidence", f.confidence());
+            b.putBoolean("encoded", f.encoded());
+            b.putBoolean("compressed", f.compressed());
+            b.putBoolean("encrypted", f.encrypted());
+            b.putBoolean("needsKey", f.needsKey());
+            b.putBoolean("zipEncrypted", f.zipEncrypted());
+            b.putBoolean("tooLarge", f.tooLarge());
+            return b;
+        }
+
+        private static String text(Bundle b, String key) {
+            String value = b.getString(key);
+            return value != null ? value : "";
+        }
+
+        @Override public String path() { return path; }
+        @Override public String name() { return name; }
+        @Override public String container() { return container; }
+        @Override public String type() { return type; }
+        @Override public String encoding() { return encoding; }
+        @Override public String cipher() { return cipher; }
+        @Override public String status() { return status; }
+        @Override public String detail() { return detail; }
+        @Override public String archivePath() { return archivePath; }
+        @Override public String entryName() { return entryName; }
+        @Override public String textPreview() { return textPreview; }
+        @Override public String kind() { return kind; }
+        @Override public long size() { return size; }
+        @Override public double entropy() { return entropy; }
+        @Override public int confidence() { return confidence; }
+        @Override public boolean encoded() { return encoded; }
+        @Override public boolean compressed() { return compressed; }
+        @Override public boolean encrypted() { return encrypted; }
+        @Override public boolean needsKey() { return needsKey; }
+        @Override public boolean zipEncrypted() { return zipEncrypted; }
+        @Override public boolean tooLarge() { return tooLarge; }
+
+        @Override
+        public boolean interesting() {
+            return encoded || compressed || encrypted || needsKey || zipEncrypted
+                    || "ENCRYPTION".equals(kind) || "ENCODING".equals(kind)
+                    || "COMPRESSION".equals(kind) || "ARCHIVE".equals(kind);
+        }
+
+        @Override
+        public String shortLabel() {
+            return name + "  ·  " + type + "  ·  " + status;
+        }
+    }
+
+    private CryptoFilePort port() {
+        return ServiceLocator.get().cryptoFilePort();
     }
 
     private int color(int attr) {
@@ -726,7 +855,7 @@ public class FileCryptoActivity extends BaseActivity {
         File target = source;
         boolean includeAll = allBox.isChecked();
         AppExecutors.io().execute(() -> {
-            List<FileCryptoEngine.Finding> result = FileCryptoEngine.scan(target, includeAll,
+            List<CryptoFinding> result = port().scan(target, includeAll,
                     (message, done, total) -> AppExecutors.runOnUiIfAlive(this,
                             () -> statusText.setText(message)));
             AppExecutors.runOnUiIfAlive(this, () -> {
@@ -734,9 +863,9 @@ public class FileCryptoActivity extends BaseActivity {
                 findings.clear();
                 findings.addAll(result);
                 adapter.clear();
-                for (FileCryptoEngine.Finding f : findings) {
-                    adapter.add(f.shortLabel() + "\n" + FileCryptoEngine.formatSize(f.size)
-                            + "  ·  " + f.path);
+                for (CryptoFinding f : findings) {
+                    adapter.add(f.shortLabel() + "\n" + port().formatSize(f.size())
+                            + "  ·  " + f.path());
                 }
                 adapter.notifyDataSetChanged();
                 statusText.setText(getString(R.string.crypto_scan_found, findings.size()));
@@ -751,37 +880,37 @@ public class FileCryptoActivity extends BaseActivity {
         });
     }
 
-    private void showDetails(FileCryptoEngine.Finding f) {
+    private void showDetails(CryptoFinding f) {
         if (f == null) return;
         StringBuilder sb = new StringBuilder();
-        sb.append(getString(R.string.crypto_field_name)).append(": ").append(f.name).append('\n');
-        sb.append(getString(R.string.crypto_field_path)).append(": ").append(f.path).append('\n');
-        if (!f.container.isEmpty()) sb.append(getString(R.string.crypto_field_container)).append(": ").append(f.container).append('\n');
-        sb.append(getString(R.string.crypto_field_size)).append(": ").append(FileCryptoEngine.formatSize(f.size)).append('\n');
-        sb.append(getString(R.string.crypto_field_type)).append(": ").append(f.type).append('\n');
-        sb.append(getString(R.string.crypto_field_classification)).append(": ").append(kindLabel(f.kind)).append('\n');
-        sb.append(getString(R.string.crypto_field_status)).append(": ").append(f.status).append('\n');
-        if (!f.encoding.isEmpty()) sb.append(getString(R.string.crypto_field_encoding)).append(": ").append(f.encoding).append('\n');
-        if (!f.cipher.isEmpty()) sb.append(getString(R.string.crypto_field_cipher)).append(": ").append(f.cipher).append('\n');
-        sb.append(getString(R.string.crypto_field_entropy)).append(": ").append(String.format(java.util.Locale.US, "%.2f", f.entropy))
-                .append("/8.0  ·  ").append(getString(R.string.crypto_field_confidence)).append(": ").append(f.confidence).append("%\n");
-        if (!f.detail.isEmpty()) sb.append('\n').append(f.detail);
-        if (f.needsKey || f.encrypted) {
+        sb.append(getString(R.string.crypto_field_name)).append(": ").append(f.name()).append('\n');
+        sb.append(getString(R.string.crypto_field_path)).append(": ").append(f.path()).append('\n');
+        if (!f.container().isEmpty()) sb.append(getString(R.string.crypto_field_container)).append(": ").append(f.container()).append('\n');
+        sb.append(getString(R.string.crypto_field_size)).append(": ").append(port().formatSize(f.size())).append('\n');
+        sb.append(getString(R.string.crypto_field_type)).append(": ").append(f.type()).append('\n');
+        sb.append(getString(R.string.crypto_field_classification)).append(": ").append(kindLabel(f.kind())).append('\n');
+        sb.append(getString(R.string.crypto_field_status)).append(": ").append(f.status()).append('\n');
+        if (!f.encoding().isEmpty()) sb.append(getString(R.string.crypto_field_encoding)).append(": ").append(f.encoding()).append('\n');
+        if (!f.cipher().isEmpty()) sb.append(getString(R.string.crypto_field_cipher)).append(": ").append(f.cipher()).append('\n');
+        sb.append(getString(R.string.crypto_field_entropy)).append(": ").append(String.format(java.util.Locale.US, "%.2f", f.entropy()))
+                .append("/8.0  ·  ").append(getString(R.string.crypto_field_confidence)).append(": ").append(f.confidence()).append("%\n");
+        if (!f.detail().isEmpty()) sb.append('\n').append(f.detail());
+        if (f.needsKey() || f.encrypted()) {
             sb.append("\n\n").append(getString(R.string.crypto_details_key_note));
         }
         detailText.setText(sb.toString());
-        keyStatus.setText(f.zipEncrypted ? R.string.crypto_status_zip_encrypted
-                : f.needsKey ? R.string.crypto_status_needs_key
+        keyStatus.setText(f.zipEncrypted() ? R.string.crypto_status_zip_encrypted
+                : f.needsKey() ? R.string.crypto_status_needs_key
                 : R.string.crypto_status_ready_decode);
     }
 
-    private String kindLabel(FileCryptoEngine.Kind kind) {
-        if (kind == FileCryptoEngine.Kind.TEXT) return getString(R.string.crypto_kind_text);
-        if (kind == FileCryptoEngine.Kind.ENCODING) return getString(R.string.crypto_kind_encoding);
-        if (kind == FileCryptoEngine.Kind.COMPRESSION) return getString(R.string.crypto_kind_compression);
-        if (kind == FileCryptoEngine.Kind.ENCRYPTION) return getString(R.string.crypto_kind_encryption);
-        if (kind == FileCryptoEngine.Kind.ARCHIVE) return getString(R.string.crypto_kind_archive);
-        if (kind == FileCryptoEngine.Kind.BINARY) return getString(R.string.crypto_kind_binary);
+    private String kindLabel(String kind) {
+        if ("TEXT".equals(kind)) return getString(R.string.crypto_kind_text);
+        if ("ENCODING".equals(kind)) return getString(R.string.crypto_kind_encoding);
+        if ("COMPRESSION".equals(kind)) return getString(R.string.crypto_kind_compression);
+        if ("ENCRYPTION".equals(kind)) return getString(R.string.crypto_kind_encryption);
+        if ("ARCHIVE".equals(kind)) return getString(R.string.crypto_kind_archive);
+        if ("BINARY".equals(kind)) return getString(R.string.crypto_kind_binary);
         return getString(R.string.crypto_kind_unknown);
     }
 
@@ -792,13 +921,13 @@ public class FileCryptoActivity extends BaseActivity {
         }
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(true);
-        FileCryptoEngine.Finding f = selected;
+        CryptoFinding f = selected;
         AppExecutors.io().execute(() -> {
             try {
                 byte[] data = readFinding(f);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     progress.setVisibility(View.GONE);
-                    showPreview(getString(R.string.crypto_preview_before, f.name), data);
+                    showPreview(getString(R.string.crypto_preview_before, f.name()), data);
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -809,20 +938,8 @@ public class FileCryptoActivity extends BaseActivity {
         });
     }
 
-    private byte[] readFinding(FileCryptoEngine.Finding f) throws Exception {
-        if (f.archivePath != null && !f.archivePath.isEmpty()
-                && f.entryName != null && !f.entryName.isEmpty()) {
-            net.lingala.zip4j.ZipFile z = new net.lingala.zip4j.ZipFile(new File(f.archivePath));
-            for (net.lingala.zip4j.model.FileHeader h : z.getFileHeaders()) {
-                if (f.entryName.equals(h.getFileName())) {
-                    try (InputStream in = z.getInputStream(h)) {
-                        return FileCryptoEngine.readLimited(in, FileCryptoEngine.MAX_SCAN_BYTES);
-                    }
-                }
-            }
-            throw new Exception(getString(R.string.crypto_entry_not_found));
-        }
-        return FileCryptoEngine.readFile(new File(f.path));
+    private byte[] readFinding(CryptoFinding f) throws Exception {
+        return port().readFindingData(f);
     }
 
     private void decryptSelected() {
@@ -830,7 +947,7 @@ public class FileCryptoActivity extends BaseActivity {
             toast(getString(R.string.crypto_select_first));
             return;
         }
-        FileCryptoEngine.Finding f = selected;
+        CryptoFinding f = selected;
         String password = passwordInput.getText().toString();
         String key = keyInput.getText().toString();
         String iv = ivInput.getText().toString();
@@ -838,25 +955,25 @@ public class FileCryptoActivity extends BaseActivity {
                 .putString("iv", iv).apply();
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(true);
-        statusText.setText(getString(R.string.crypto_decoding_item, f.name));
+        statusText.setText(getString(R.string.crypto_decoding_item, f.name()));
         AppExecutors.io().execute(() -> {
             try {
-                byte[] data = f.zipEncrypted ? null : readFinding(f);
-                FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, password, key, iv);
+                byte[] data = f.zipEncrypted() ? null : readFinding(f);
+                CryptoResult r = port().decrypt(f, data, password, key, iv);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     progress.setVisibility(View.GONE);
-                    if (r.success) {
+                    if (r.success()) {
                         lastResult = r;
-                        statusText.setText(getString(r.uncertain
+                        statusText.setText(getString(r.uncertain()
                                 ? R.string.crypto_method_applied_heuristic
-                                : R.string.crypto_method_applied, r.method));
-                        showPreview(getString(R.string.crypto_preview_after, f.name), r.data);
+                                : R.string.crypto_method_applied, r.method()));
+                        showPreview(getString(R.string.crypto_preview_after, f.name()), r.data());
                     } else {
-                        statusText.setText(r.needsKey ? R.string.crypto_decode_requires_key
+                        statusText.setText(r.needsKey() ? R.string.crypto_decode_requires_key
                                 : R.string.crypto_decode_no_valid);
                         applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.crypto_decode_result_title)
-                                .setMessage(getString(R.string.crypto_decode_failed_note, r.message))
+                                .setMessage(getString(R.string.crypto_decode_failed_note, r.message()))
                                 .setPositiveButton(android.R.string.ok, null)));
                     }
                 });
@@ -882,7 +999,7 @@ public class FileCryptoActivity extends BaseActivity {
             toast(getString(R.string.crypto_output_dir_failed));
             return;
         }
-        List<FileCryptoEngine.Finding> targets = new ArrayList<>(findings);
+        List<CryptoFinding> targets = new ArrayList<>(findings);
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(false);
         progress.setMax(targets.size());
@@ -893,27 +1010,27 @@ public class FileCryptoActivity extends BaseActivity {
             int needKey = 0;
             List<String> lines = new ArrayList<>();
             for (int i = 0; i < targets.size(); i++) {
-                FileCryptoEngine.Finding f = targets.get(i);
+                CryptoFinding f = targets.get(i);
                 try {
-                    byte[] data = f.zipEncrypted ? null : readFinding(f);
-                    FileCryptoEngine.Result r = FileCryptoEngine.decrypt(f, data, password, key, iv);
-                    if (r.success && r.data != null) {
+                    byte[] data = f.zipEncrypted() ? null : readFinding(f);
+                    CryptoResult r = port().decrypt(f, data, password, key, iv);
+                    if (r.success() && r.data() != null) {
                         File saved = writeResult(f, r, outDir);
                         if (saved != null) {
                             ok++;
-                            lines.add("✔ " + f.name + " → " + r.method + " → " + saved.getName());
+                            lines.add("✔ " + f.name() + " → " + r.method() + " → " + saved.getName());
                         } else {
                             failed++;
-                            lines.add("✘ " + f.name + " -> " + getString(R.string.crypto_failed_to_save_short));
+                            lines.add("✘ " + f.name() + " -> " + getString(R.string.crypto_failed_to_save_short));
                         }
                     } else {
                         failed++;
-                        if (r.needsKey) needKey++;
-                        lines.add("✘ " + f.name + " → " + r.message);
+                        if (r.needsKey()) needKey++;
+                        lines.add("✘ " + f.name() + " → " + r.message());
                     }
                 } catch (Exception e) {
                     failed++;
-                    lines.add("✘ " + f.name + " → " + e.getMessage());
+                    lines.add("✘ " + f.name() + " → " + e.getMessage());
                 }
                 final int done = i + 1;
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -938,35 +1055,10 @@ public class FileCryptoActivity extends BaseActivity {
         });
     }
 
-    private File writeResult(FileCryptoEngine.Finding f, FileCryptoEngine.Result r, File outDir) {
-        try {
-            String base = f.name == null || f.name.isEmpty() ? "result" : f.name;
-            base = base.replaceAll("[^A-Za-z0-9._-]", "_");
-            String ext = extensionFor(r.outputType, r.data);
-            File out = new File(outDir, base + "." + r.method.replaceAll("[^A-Za-z0-9_-]", "_") + ext);
-            try (FileOutputStream fos = new FileOutputStream(out)) {
-                fos.write(r.data);
-            }
-            lastOutput = out;
-            return out;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private String extensionFor(String type, byte[] data) {
-        if (type.contains("PNG")) return ".png";
-        if (type.contains("JPEG")) return ".jpg";
-        if (type.contains("GIF")) return ".gif";
-        if (type.contains("WEBP")) return ".webp";
-        if (type.contains("PDF")) return ".pdf";
-        if (type.contains("ZIP")) return ".zip";
-        if (type.contains("GZIP")) return ".gz";
-        if (type.contains("DEX")) return ".dex";
-        if (type.contains("ELF")) return ".so";
-        if (type.contains("SQLite")) return ".db";
-        if (FileCryptoEngine.isPlainText(data)) return ".txt";
-        return ".bin";
+    private File writeResult(CryptoFinding f, CryptoResult r, File outDir) {
+        File out = port().writeDecryptedResult(f, r, outDir);
+        if (out != null) lastOutput = out;
+        return out;
     }
 
     private void showPreview(String title, byte[] data) {
@@ -989,9 +1081,9 @@ public class FileCryptoActivity extends BaseActivity {
         }
         TextView info = new TextView(dialogContext);
         info.setText(getString(R.string.crypto_preview_meta,
-                FileCryptoEngine.detectType(data, ""),
-                FileCryptoEngine.formatSize(data.length),
-                FileCryptoEngine.sha256(data)));
+                port().detectType(data, ""),
+                port().formatSize(data.length),
+                port().sha256(data)));
         info.setTextSize(13f);
         info.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
         info.setPadding(0, dp(3), 0, dp(3));
@@ -999,7 +1091,7 @@ public class FileCryptoActivity extends BaseActivity {
         info.setTextIsSelectable(true);
         box.addView(info);
         TextView body = new TextView(dialogContext);
-        body.setText(FileCryptoEngine.previewText(data, 20000));
+        body.setText(port().previewText(data, 20000));
         body.setTextSize(13f);
         body.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
         body.setPadding(0, dp(3), 0, dp(3));
@@ -1017,7 +1109,7 @@ public class FileCryptoActivity extends BaseActivity {
                 .setNeutralButton(R.string.crypto_copy_text, (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("crypto-preview",
-                            FileCryptoEngine.previewText(data, 20000)));
+                            port().previewText(data, 20000)));
                     toast(getString(R.string.crypto_content_copied));
                 })
                 .create();
@@ -1027,7 +1119,7 @@ public class FileCryptoActivity extends BaseActivity {
     }
 
     private void saveLastResult() {
-        if (lastResult == null || lastResult.data == null) {
+        if (lastResult == null || lastResult.data() == null) {
             toast(getString(R.string.crypto_no_result_to_save));
             return;
         }
@@ -1059,14 +1151,14 @@ public class FileCryptoActivity extends BaseActivity {
             toast(getString(R.string.crypto_select_first));
             return;
         }
-        File archive = selected.archivePath != null && !selected.archivePath.isEmpty()
-                ? new File(selected.archivePath) : new File(selected.path);
-        if (!archive.isFile() || !FileCryptoEngine.isZip(archive)) {
+        File archive = selected.archivePath() != null && !selected.archivePath().isEmpty()
+                ? new File(selected.archivePath()) : new File(selected.path());
+        if (!archive.isFile() || !port().isZip(archive)) {
             toast(getString(R.string.crypto_not_archive));
             return;
         }
         File outDir = new File(outputInput.getText().toString().trim(),
-                FileCryptoEngine.baseName(archive.getName()) + "_extracted");
+                port().baseName(archive.getName()) + "_extracted");
         if (!outDir.exists() && !outDir.mkdirs()) {
             toast(getString(R.string.crypto_extract_dir_failed));
             return;
@@ -1075,37 +1167,9 @@ public class FileCryptoActivity extends BaseActivity {
         progress.setVisibility(View.VISIBLE);
         progress.setIndeterminate(true);
         AppExecutors.io().execute(() -> {
-            int count = 0;
-            String error = "";
-            try {
-                String canonicalOut = outDir.getCanonicalPath();
-                if (!canonicalOut.endsWith(File.separator)) canonicalOut += File.separator;
-                net.lingala.zip4j.ZipFile z = new net.lingala.zip4j.ZipFile(archive);
-                if (password != null && !password.isEmpty()) z.setPassword(password.toCharArray());
-                for (net.lingala.zip4j.model.FileHeader h : z.getFileHeaders()) {
-                    if (h.isDirectory()) continue;
-                    String safe = h.getFileName().replace('\\', '/');
-                    while (safe.startsWith("/")) safe = safe.substring(1);
-                    if (safe.isEmpty()) continue;
-                    File target = new File(outDir, safe);
-                    if (!target.getCanonicalPath().startsWith(canonicalOut)) {
-                        throw new java.io.IOException(getString(R.string.crypto_extract_blocked_entry, h.getFileName()));
-                    }
-                    File parent = target.getParentFile();
-                    if (parent != null) parent.mkdirs();
-                    try (InputStream in = z.getInputStream(h);
-                         FileOutputStream fos = new FileOutputStream(target)) {
-                        byte[] buf = new byte[16384];
-                        int n;
-                        while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
-                    }
-                    count++;
-                }
-            } catch (Exception e) {
-                error = Exceptions.briefMessage(e);
-            }
-            final int extracted = count;
-            final String err = error;
+            CryptoExtractResult result = port().extractArchive(archive, outDir, password, null);
+            int extracted = result.extractedCount();
+            String err = result.errorMessage() == null ? "" : result.errorMessage();
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 String successMsg = getString(R.string.crypto_extract_success, extracted, outDir.getAbsolutePath());
@@ -1125,14 +1189,14 @@ public class FileCryptoActivity extends BaseActivity {
         }
         StringBuilder prompt = new StringBuilder();
         prompt.append(getString(R.string.crypto_analysis_header)).append("\n\n");
-        prompt.append(getString(R.string.crypto_field_name)).append(": ").append(selected.name).append('\n');
-        prompt.append(getString(R.string.crypto_field_path)).append(": ").append(selected.path).append('\n');
-        prompt.append(getString(R.string.crypto_field_type)).append(": ").append(selected.type).append('\n');
-        prompt.append(getString(R.string.crypto_field_status)).append(": ").append(selected.status).append('\n');
-        if (!selected.encoding.isEmpty()) prompt.append(getString(R.string.crypto_field_encoding)).append(": ").append(selected.encoding).append('\n');
-        if (!selected.cipher.isEmpty()) prompt.append(getString(R.string.crypto_field_cipher)).append(": ").append(selected.cipher).append('\n');
-        prompt.append(getString(R.string.crypto_field_entropy)).append(": ").append(String.format(java.util.Locale.US, "%.2f", selected.entropy)).append('\n');
-        if (!selected.detail.isEmpty()) prompt.append(getString(R.string.crypto_field_detail)).append(": ").append(selected.detail).append('\n');
+        prompt.append(getString(R.string.crypto_field_name)).append(": ").append(selected.name()).append('\n');
+        prompt.append(getString(R.string.crypto_field_path)).append(": ").append(selected.path()).append('\n');
+        prompt.append(getString(R.string.crypto_field_type)).append(": ").append(selected.type()).append('\n');
+        prompt.append(getString(R.string.crypto_field_status)).append(": ").append(selected.status()).append('\n');
+        if (!selected.encoding().isEmpty()) prompt.append(getString(R.string.crypto_field_encoding)).append(": ").append(selected.encoding()).append('\n');
+        if (!selected.cipher().isEmpty()) prompt.append(getString(R.string.crypto_field_cipher)).append(": ").append(selected.cipher()).append('\n');
+        prompt.append(getString(R.string.crypto_field_entropy)).append(": ").append(String.format(java.util.Locale.US, "%.2f", selected.entropy())).append('\n');
+        if (!selected.detail().isEmpty()) prompt.append(getString(R.string.crypto_field_detail)).append(": ").append(selected.detail()).append('\n');
 
         final String reportText = prompt.toString();
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -1158,14 +1222,14 @@ public class FileCryptoActivity extends BaseActivity {
         sb.append("File Decryption & Cryptographic Analysis Report\n");
         if (source != null) sb.append("Source: ").append(source.getAbsolutePath()).append('\n');
         sb.append("Total findings: ").append(findings.size()).append("\n\n");
-        for (FileCryptoEngine.Finding f : findings) {
+        for (CryptoFinding f : findings) {
             sb.append(f.shortLabel()).append('\n');
-            sb.append("  ").append(f.path).append('\n');
-            if (!f.cipher.isEmpty()) sb.append("  Cipher: ").append(f.cipher).append('\n');
-            if (!f.encoding.isEmpty()) sb.append("  Encoding: ").append(f.encoding).append('\n');
-            sb.append("  Entropy: ").append(String.format(java.util.Locale.US, "%.2f", f.entropy))
-                    .append(" · Confidence: ").append(f.confidence).append("%\n");
-            if (!f.detail.isEmpty()) sb.append("  ").append(f.detail.replace("\n", "\n  ")).append('\n');
+            sb.append("  ").append(f.path()).append('\n');
+            if (!f.cipher().isEmpty()) sb.append("  Cipher: ").append(f.cipher()).append('\n');
+            if (!f.encoding().isEmpty()) sb.append("  Encoding: ").append(f.encoding()).append('\n');
+            sb.append("  Entropy: ").append(String.format(java.util.Locale.US, "%.2f", f.entropy()))
+                    .append(" · Confidence: ").append(f.confidence()).append("%\n");
+            if (!f.detail().isEmpty()) sb.append("  ").append(f.detail().replace("\n", "\n  ")).append('\n');
             sb.append('\n');
         }
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

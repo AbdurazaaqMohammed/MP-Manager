@@ -268,4 +268,49 @@ public class CppGrammarHighlightTest {
             }
         }
     }
+
+    @Test
+    public void rawStringDelimitersWithRegexMetacharsMustNotBleed() throws Exception {
+        IGrammar grammar = loadGrammar("cpp.tmLanguage.json");
+
+        String[] samples = new String[] {
+                "auto r1 = R\"foo-bar(hello)foo-bar\";",
+                "auto r2 = R\"***(hello)***\";",
+                "auto r3 = R\".+(hello).+\";",
+                "auto r4 = R\"[a](hello)[a]\";",
+                "auto r5 = R\"$(hello)$\";",
+                "auto r6 = R\"#(hello)#\";",
+                "auto r7 = R\"delim(hello)delim\";",
+                "auto r8 = R\"(hello)\";"
+        };
+
+        for (String sample : samples) {
+            ITokenizeLineResult<IToken[]> line1 = grammar.tokenizeLine(sample + "\n", null, null);
+            assertTrue("Raw string missing string scope in: " + sample,
+                    tokenTextHasScopePrefix(sample, line1.getTokens(), "hello", "string.quoted.double.raw"));
+            ITokenizeLineResult<IToken[]> line2 = grammar.tokenizeLine("void afterRaw() {}\n", line1.getRuleStack(), null);
+            assertFalse("Raw string delimiter bled into next function after: " + sample,
+                    lineHasScopePrefix(line2.getTokens(), "string."));
+        }
+
+        // Multi-line raw string with regex metacharacter delimiter
+        String[] multi = new String[] {
+                "auto rm = R\"foo-bar(",
+                "line1",
+                ")foo-bar\";",
+                "void afterMultiRaw() {}"
+        };
+        IStateStack state = null;
+        for (int i = 0; i < multi.length; i++) {
+            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(multi[i] + "\n", state, null);
+            state = res.getRuleStack();
+            if (i == 1) {
+                assertTrue("Multi-line raw string body missing raw string scope",
+                        tokenTextHasScopePrefix(multi[i], res.getTokens(), "line1", "string.quoted.double.raw"));
+            } else if (i == 3) {
+                assertFalse("Multi-line raw string with '-' delimiter bled into next function",
+                        lineHasScopePrefix(res.getTokens(), "string."));
+            }
+        }
+    }
 }

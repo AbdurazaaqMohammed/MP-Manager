@@ -30,7 +30,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.reandroid.apk.APKLogger;
 
-import modder.hub.dexeditor.views.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 import org.apache.commons.io.FilenameUtils;
 

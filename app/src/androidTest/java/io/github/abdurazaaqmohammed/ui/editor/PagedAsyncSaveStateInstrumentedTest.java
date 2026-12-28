@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -20,13 +21,14 @@ import org.junit.Test;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import io.github.abdurazaaqmohammed.util.io.PagedTextFile;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFile;
 
 /**
  * Async dirty-page commit from {@code onSaveInstanceState} (§8.78 deferral,
@@ -73,10 +75,10 @@ public class PagedAsyncSaveStateInstrumentedTest {
         instrumentation.runOnMainSync(() -> editPage(first, "edited line\n"));
         instrumentation.runOnMainSync(() -> first.onContentModified(null));
         instrumentation.waitForIdleSync();
-        assertEquals("Dirty after edit", true, booleanField(activity, "dirty"));
+        assertEquals("Dirty after edit", true, isDirtyOnMain(activity));
 
         // Save-state must not block on disk IO, but the write lands async.
-        instrumentation.runOnMainSync(() -> first.onSaveInstanceState(new Bundle()));
+        instrumentation.runOnMainSync(() -> invokeSaveInstanceState(first, new Bundle()));
         File page0 = new File(new File(sessionDir, "pages"), "p0");
         long deadline = SystemClock.uptimeMillis() + 15_000;
         String landed = "";
@@ -154,6 +156,19 @@ public class PagedAsyncSaveStateInstrumentedTest {
         }
     }
 
+    // onSaveInstanceState is protected in PagedTextEditorActivity; invoke it
+    // reflectively to trigger the async dirty-page commit from this package.
+    private static void invokeSaveInstanceState(PagedTextEditorActivity activity, Bundle outState) {
+        try {
+            Method method = activity.getClass()
+                    .getDeclaredMethod("onSaveInstanceState", Bundle.class);
+            method.setAccessible(true);
+            method.invoke(activity, outState);
+        } catch (Exception e) {
+            throw new AssertionError("reflective save-state failed", e);
+        }
+    }
+
     private PagedTextEditorActivity launch() {
         PagedTextEditorActivity activity = (PagedTextEditorActivity) instrumentation
                 .startActivitySync(new Intent(context, PagedTextEditorActivity.class)
@@ -198,5 +213,11 @@ public class PagedAsyncSaveStateInstrumentedTest {
         } catch (Exception e) {
             throw new AssertionError("Cannot read field " + name, e);
         }
+    }
+
+    private boolean isDirtyOnMain(Object target) {
+        final java.util.concurrent.atomic.AtomicBoolean v = new java.util.concurrent.atomic.AtomicBoolean();
+        instrumentation.runOnMainSync(() -> v.set(((PagedTextEditorActivity) target).isPageDirty()));
+        return v.get();
     }
 }

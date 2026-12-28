@@ -6,7 +6,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerSupport;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerSupport;
 
 import static org.junit.Assert.*;
 

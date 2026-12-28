@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
 
 /**
  * Decodes SVG and gzipped SVGZ files/streams via AndroidSVG into bounded,

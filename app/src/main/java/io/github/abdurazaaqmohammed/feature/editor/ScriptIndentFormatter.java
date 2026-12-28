@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import modder.hub.dexeditor.smali.SmaliIndentFormatter;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliIndentFormatter;
 
 /**
  * Structural indentation for Python and Lua, whose blocks are delimited by

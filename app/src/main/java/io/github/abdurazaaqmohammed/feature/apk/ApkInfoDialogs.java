@@ -19,10 +19,19 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.apk.ApkDeepOptimizer;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInjectionTarget;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResObfuscateResult;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
-import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
@@ -30,7 +39,6 @@ import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
 import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog;
 import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
-import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 
@@ -45,7 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -161,8 +169,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-import mt.modder.hub.apkCloner.util.ApkCloner;
-
 /**
  * APK info + decompile option dialogs extracted from ApkToolsHandler.
  */
@@ -244,10 +250,12 @@ public class ApkInfoDialogs {
         AppExecutors.io().execute(() -> {
             boolean[] r = new boolean[3];
             try {
-                ApkInfoLoader.ArchiveFacts facts = ApkInfoLoader.scanArchive(file);
-                r[0] = facts.il2cpp;
-                r[1] = facts.nativeLibs;
-                r[2] = facts.flutter;
+                ApkArchiveFacts facts = ServiceLocator.get().apkToolsInfoQuery().scanArchive(file);
+                if (facts != null) {
+                    r[0] = facts.il2cpp();
+                    r[1] = facts.nativeLibs();
+                    r[2] = facts.flutter();
+                }
             } catch (Exception ignored) {
                 // Keep all-false fallback, same as the previous synchronous scan.
             }
@@ -280,18 +288,19 @@ public class ApkInfoDialogs {
                 settings.edit().putBoolean("il2cpp_provider", checked).apply());
 
         final List<MaterialCheckBox> abiChecks = new ArrayList<>();
-        final List<Il2CppDumperUtil.Target> targets = new ArrayList<>();
+        final List<ApkInjectionTarget> targets = new ArrayList<>();
         final String[] target = {null};
         targetLayout.setEnabled(false);
         AppExecutors.io().execute(() -> {
-            List<Il2CppDumperUtil.Target> found = new ArrayList<>();
+            List<ApkInjectionTarget> found = new ArrayList<>();
             List<String> abis = new ArrayList<>();
             try {
-                found = Il2CppDumperUtil.listTargets(context, file);
-                abis = Il2CppDumperUtil.dumpableAbis(file);
+                ApkIl2CppTools il2cppTools = ServiceLocator.get().apkToolsIl2Cpp();
+                found = il2cppTools.listTargets(file);
+                abis = il2cppTools.dumpableAbis(file);
             } catch (Exception ignored) {
             }
-            List<Il2CppDumperUtil.Target> fTargets = found;
+            List<ApkInjectionTarget> fTargets = found;
             List<String> fAbis = abis;
             AppExecutors.runOnUiIfAlive(context, () -> {
                 targets.addAll(fTargets);
@@ -299,7 +308,7 @@ public class ApkInfoDialogs {
                     targetView.setText(context.getString(R.string.il2cpp_target_none), false);
                 } else {
                     List<String> labels = new ArrayList<>();
-                    for (Il2CppDumperUtil.Target t : targets) labels.add(targetLabel(t));
+                    for (ApkInjectionTarget t : targets) labels.add(targetLabel(t));
                     targetView.setAdapter(new ArrayAdapter<>(context,
                             android.R.layout.simple_dropdown_item_1line, labels));
                     // Restore the last pick when this APK still offers it,
@@ -307,12 +316,12 @@ public class ApkInfoDialogs {
                     String remembered = settings.getString("il2cpp_target", null);
                     int index = 0;
                     for (int i = 0; i < targets.size(); i++) {
-                        if (targets.get(i).className.equals(remembered)) {
+                        if (targets.get(i).className().equals(remembered)) {
                             index = i;
                             break;
                         }
                     }
-                    target[0] = targets.get(index).className;
+                    target[0] = targets.get(index).className();
                     targetView.setText(labels.get(index), false);
                     targetLayout.setEnabled(true);
                 }
@@ -335,7 +344,7 @@ public class ApkInfoDialogs {
         });
         targetView.setOnItemClickListener((parent, view, position, id) -> {
             if (position < 0 || position >= targets.size()) return;
-            target[0] = targets.get(position).className;
+            target[0] = targets.get(position).className();
             settings.edit().putString("il2cpp_target", target[0]).apply();
         });
 
@@ -371,8 +380,8 @@ public class ApkInfoDialogs {
                             try {
                                 pm.control().checkpoint();
                                 pm.setProgress(15, 100);
-                                out = Il2CppDumperUtil.patchApk(context, file, chosen,
-                                        target[0], injectProvider, logger);
+                                out = ServiceLocator.get().apkToolsIl2Cpp().patchIl2CppApk(file, chosen,
+                                        target[0], injectProvider, logger::logMessage);
                                 pm.control().checkpoint();
                                 pm.setProgress(sign[0] ? 65 : 100, 100);
                                 if (sign[0]) wrapper[0].signApk(out, pm, 65, 100);
@@ -414,15 +423,15 @@ public class ApkInfoDialogs {
     }
 
     /** Dropdown text for an injection point, prefixed by what kind of class it is. */
-    private String targetLabel(Il2CppDumperUtil.Target target) {
+    private String targetLabel(ApkInjectionTarget target) {
         int res;
-        switch (target.kind) {
-            case Il2CppDumperUtil.Target.APPLICATION: res = R.string.il2cpp_target_application; break;
-            case Il2CppDumperUtil.Target.LAUNCHER: res = R.string.il2cpp_target_launcher; break;
-            case Il2CppDumperUtil.Target.UNITY: res = R.string.il2cpp_target_unity; break;
+        switch (target.kind()) {
+            case ApkIl2CppTools.KIND_APPLICATION: res = R.string.il2cpp_target_application; break;
+            case ApkIl2CppTools.KIND_LAUNCHER: res = R.string.il2cpp_target_launcher; break;
+            case ApkIl2CppTools.KIND_UNITY: res = R.string.il2cpp_target_unity; break;
             default: res = R.string.il2cpp_target_activity; break;
         }
-        return context.getString(res, target.className);
+        return context.getString(res, target.className());
     }
 
     /** Offsets the label resource for a LibPatcher patch type. */
@@ -475,7 +484,7 @@ public class ApkInfoDialogs {
         final List<String> libDisplay = new ArrayList<>();
         final String[] chosenEntry = {null};
         AppExecutors.io().execute(() -> {
-            Map<String, String> libs = NativeLibPatcher.nativeLibArchives(file);
+            Map<String, String> libs = ServiceLocator.get().apkToolsNativeLib().nativeLibArchives(file);
             List<String> entries = new ArrayList<>(libs.keySet());
             List<String> display = new ArrayList<>();
             for (String entry : entries) {
@@ -525,7 +534,7 @@ public class ApkInfoDialogs {
                         return;
                     }
                     try {
-                        NativeLibPatcher.parseOffsets(raw);
+                        ServiceLocator.get().apkToolsNativeLib().parseOffsets(raw);
                     } catch (IOException e) {
                         feedback(context.getString(R.string.libpatcher_invalid_offsets));
                         return;
@@ -549,12 +558,14 @@ public class ApkInfoDialogs {
                                 pm.setProgress(10, 100);
                                 workDir.mkdirs();
                                 logger.logMessage("Patching " + entry);
-                                byte[] so = FastDexPatch.readDexBytes(file, entry);
+                                ApkNativeLibTools nativeLibTools = ServiceLocator.get().apkToolsNativeLib();
+                                Map<String, List<Long>> offsets = nativeLibTools.parseOffsets(raw);
+                                byte[] so = ServiceLocator.get().apkToolsDexPatch().readDexBytes(file, entry);
                                 pm.control().checkpoint();
-                                NativeLibPatcher.patch(so, entry, NativeLibPatcher.parseOffsets(raw));
+                                byte[] patched = nativeLibTools.patchLibraryBytes(so, entry, offsets);
                                 File patchedSo = new File(workDir, new File(entry).getName());
                                 try (FileOutputStream fos = new FileOutputStream(patchedSo)) {
-                                    fos.write(so);
+                                    fos.write(patched);
                                 }
                                 pm.setProgress(35, 100);
                                 pm.control().checkpoint();
@@ -628,7 +639,7 @@ public class ApkInfoDialogs {
         final boolean force = settings.getBoolean("flagForce", false);
         if (obfuscate) {
             try {
-                io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.validateResRootPrefix(prefix);
+                ServiceLocator.get().apkToolsResGuard().validateResRootPrefix(prefix);
             } catch (IllegalArgumentException e) {
                 feedback(e.getMessage());
                 return false;
@@ -653,21 +664,22 @@ public class ApkInfoDialogs {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
                 if (obfuscate) {
-                    io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.ObfuscationReport report = obfuscateResourceNames(
-                            file, outputFile, prefix, clean, force, logger);
+                    final ApkResObfuscateResult obfResult = ServiceLocator.get().apkToolsResGuard()
+                            .obfuscateResources(file, outputFile, prefix, null, null, clean, force,
+                                    resGuardProgress(logger));
                     pm.control().checkpoint();
                     pm.setProgress(100, 100);
                     File mappingFile = mappingFileFor(outputFile);
                     AppExecutors.runOnUiIfAlive(context, () -> {
                         feedback(context.getString(
                                 R.string.resguard_obfuscated, fileName,
-                                report.renamedEntries, report.renamedPaths,
+                                obfResult.renamedEntries(), obfResult.renamedPaths(),
                                 mappingFile.getName()));
                         context.refreshAllPanes();
                     });
                 } else if (restore) {
-                    int restored = restoreResourceNames(file, outputFile,
-                            new File(chosenMapping), clean, force, logger);
+                    int restored = ServiceLocator.get().apkToolsResGuard().restoreResources(file, outputFile,
+                            new File(chosenMapping), clean, force, resGuardProgress(logger));
                     pm.control().checkpoint();
                     pm.setProgress(100, 100);
                     AppExecutors.runOnUiIfAlive(context, () -> {
@@ -722,6 +734,15 @@ public class ApkInfoDialogs {
         return true;
     }
 
+    private static io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress resGuardProgress(
+            APKLogger logger) {
+        return new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+            @Override public void onMessage(String message) {
+                if (message != null) logger.logMessage(message);
+            }
+        };
+    }
+
     private void feedback(CharSequence message) {
         if (context == null || context.isFinishing() || context.isDestroyed()) return;
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
@@ -763,8 +784,9 @@ public class ApkInfoDialogs {
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
         ImageButton editButton = dialogView.findViewById(R.id.apkMoreMenuEditButton);
 
-        List<String> order = ApkMoreMenuOrder.load(context);
-        Set<String> hidden = ApkMoreMenuOrder.getHiddenIds(context);
+        final ApkMoreMenuStore moreMenuStore = ServiceLocator.get().apkToolsMoreMenu();
+        List<String> order = moreMenuStore.loadOrder();
+        Set<String> hidden = moreMenuStore.getHiddenIds();
         List<String> visibleActions = new ArrayList<>();
         for (String id : order) {
             if (!hidden.contains(id)) visibleActions.add(id);
@@ -798,9 +820,9 @@ public class ApkInfoDialogs {
             public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
                 String actionId = visibleActions.get(position);
                 TextView label = holder.itemView.findViewById(R.id.menuItemLabel);
-                label.setText(ApkMoreMenuOrder.labelFor(context, actionId));
+                label.setText(moreMenuStore.labelFor(actionId));
 
-                int iconRes = ApkMoreMenuOrder.iconFor(actionId);
+                int iconRes = moreMenuStore.iconFor(actionId);
                 Drawable drawable = ResourcesCompat.getDrawable(
                         context.getResources(), iconRes, context.getTheme());
                 if (drawable != null) {
@@ -1005,7 +1027,7 @@ public class ApkInfoDialogs {
             applyBodyChrome(ll);
             TextView pkgNameView = ll.findViewById(R.id.package_name_input);
             String pkgNameFromApk = overlay.getPackageNameFromApk(filePath);
-            pkgNameView.setText(ApkCloner.changeEndCharacter(pkgNameFromApk));
+            pkgNameView.setText(ServiceLocator.get().apkToolsClone().suggestClonedPackageName(pkgNameFromApk));
             final boolean[] sign = new boolean[1];
             SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
             CheckBox autosign = ll.findViewById(R.id.autosign);
@@ -1019,7 +1041,7 @@ public class ApkInfoDialogs {
             cloneDialog.setOnShowListener(ignored -> cloneDialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
                         String pkgNameInput = pkgNameView.getText().toString().trim();
-                        if (!ApkCoexistenceCloner.isValidPackageName(pkgNameInput)
+                        if (!ServiceLocator.get().apkToolsClone().isValidPackageName(pkgNameInput)
                                 || pkgNameInput.equals(pkgNameFromApk)) {
                             MpFeedback.show(context, context.getString(R.string.invalid_pkg_name),
                                     context.findViewById(R.id.bottomBar));
@@ -1036,19 +1058,24 @@ public class ApkInfoDialogs {
                                     .show();
                             APKLogger logger = pm.getLogger();
                             Future<?> future = AppExecutors.io().submit(() -> {
-                                ApkCloner apkCloner = new ApkCloner(context, new ApkCloner.ApkClonerCallBack() {
-                                    @Override public void onMessage(String msg) { logger.logMessage(msg); }
-                                    @Override public void onProgress(int progress, int total) {
-                                        pm.control().checkpoint();
-                                        pm.setScaledProgress(progress, total, 0, sign[0] ? 75 : 100);
-                                    }
-                                });
-                                apkCloner.setPath(filePath, pkgNameFromApk, pkgNameInput);
-                                File cloned = new File(apkCloner.getOutApk());
+                                String outPath = filePath.replaceFirst("(?i)\\.apk$", "_clone.apk");
+                                if (outPath.equals(filePath)) outPath = filePath + "_clone.apk";
+                                File produced = new File(outPath);
                                 try {
                                     pm.control().checkpoint();
-                                    apkCloner.processApk();
+                                    produced = ServiceLocator.get().apkToolsClone().cloneApk(file, pkgNameInput,
+                                            new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
+                                                @Override public void onMessage(String message) {
+                                                    logger.logMessage(message);
+                                                }
+                                                @Override public void update(long done, long total) {
+                                                    pm.control().checkpoint();
+                                                    pm.setScaledProgress((int) done, (int) total, 0, sign[0] ? 75 : 100);
+                                                }
+                                            });
                                     pm.control().checkpoint();
+                                    pm.setProgress(sign[0] ? 75 : 100, 100);
+                                    final File cloned = produced;
                                     if (sign[0]) {
                                         wrapper[0].signApk(cloned, pm, 75, 100);
                                     }
@@ -1059,14 +1086,14 @@ public class ApkInfoDialogs {
                                     });
                                 } catch (OutOfMemoryError oom) {
                                     //noinspection ResultOfMethodCallIgnored
-                                    cloned.delete();
+                                    produced.delete();
                                     System.gc();
                                     AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
                                             new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
                                 } catch (Exception e) {
                                     if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                                         //noinspection ResultOfMethodCallIgnored
-                                        cloned.delete();
+                                        produced.delete();
                                         AppExecutors.runOnUiIfAlive(context, () -> feedback(context.getString(R.string.cancelled)));
                                         return;
                                     }
@@ -1199,15 +1226,10 @@ public class ApkInfoDialogs {
                                             // gates on trust and asks before use.
                                             if (result != null && result.getResultCode() == Activity.RESULT_OK) {
                                                 PluginThemeRequests.handle(context, found, data);
-                                                String outName = data == null ? null : data.getStringExtra(
-                                                        PluginContracts.EXTRA_OUTPUT_NAME);
-                                                if (outName == null || outName.isEmpty()
-                                                        || outName.length() > 128 || outName.equals(".") || outName.equals("..")
-                                                        || outName.matches(".*[\\p{Cntrl}\\p{Cf}].*")
-                                                        || outName.contains("/") || outName.contains("\\")) {
-                                                    int dot = fileName.lastIndexOf('.');
-                                                    outName = (dot > 0 ? fileName.substring(0, dot) : fileName) + "_killed.apk";
-                                                }
+                                                String outName = ServiceLocator.get().apkToolsMoreMenu()
+                                                        .sanitizePluginOutputName(fileName,
+                                                                data == null ? null : data.getStringExtra(
+                                                                        PluginContracts.EXTRA_OUTPUT_NAME));
                                                 outFile = new File(file.getParentFile(), outName);
                                                 int i = 1;
                                                 while (outFile.exists()) {
@@ -1224,7 +1246,7 @@ public class ApkInfoDialogs {
                                                 String msg = data == null ? null : data.getStringExtra(
                                                         PluginContracts.EXTRA_MESSAGE);
                                                 if (msg == null || msg.isEmpty()) msg = "Done";
-                                                msg = boundedPluginMessage(msg);
+                                                msg = ServiceLocator.get().apkToolsMoreMenu().boundedPluginMessage(msg);
                                                 if (selectedSign[0]) {
                                                     final String m = msg;
                                                     File finalOutFile = outFile;
@@ -1364,7 +1386,7 @@ public class ApkInfoDialogs {
                 List<File> dexFiles = new ArrayList<>();
                 ArrayList<String> dexPaths = new ArrayList<>();
                 try {
-                    List<String> names = DexTools.listAllDexNames(file);
+                    List<String> names = ServiceLocator.get().apkToolsDexPatch().listDexEntries(file);
                     for (String name : names) {
                         File f = new File(session.outputDir(), name);
                         dexFiles.add(f);
@@ -1927,6 +1949,8 @@ public class ApkInfoDialogs {
         final ApkInfoLoader loader = new ApkInfoLoader(context, file, new ApkInfoLoader.Listener() {
             @Override
             public void onBasic(ApkInfoLoader.Basic basic) {
+                final io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoQuery infoQuery =
+                        ServiceLocator.get().apkToolsInfoQuery();
                 long candVerCode = basic.versionCode;
                 // Installed-package state is live and must be read on every open.
                 PackageInfo installed = null;
@@ -1970,10 +1994,10 @@ public class ApkInfoDialogs {
                     fileSize.setText(Formatter.formatFileSize(context, file.length()));
                     int target = basic.targetSdk;
                     apkTargetSdk.setText(target <= 0 ? context.getString(R.string.unknown_sdk)
-                            : ApkInfoUtil.getAndroidVersionName(target));
+                            : infoQuery.androidVersionName(target));
                     int min = basic.minSdk;
                     apkMinSdk.setText(min < 0 ? context.getString(R.string.unknown_sdk)
-                            : ApkInfoUtil.getAndroidVersionName(min));
+                            : infoQuery.androidVersionName(min));
                     apkInstalled.setText(finalComparison);
                 });
             }
@@ -2232,10 +2256,11 @@ public class ApkInfoDialogs {
         searchBg.setStroke(Math.max(1, dp(1)), (onSurface & 0x00FFFFFF) | (0x33 << 24));
         searchEdit.setBackground(searchBg);
 
-        final List<ApkPermissionAnalyzer.Entry> allEntries = new ArrayList<>();
+        final ApkPermissionQuery permissionQuery = ServiceLocator.get().apkToolsPermissions();
+        final List<ApkPermissionItem> allEntries = new ArrayList<>();
         final boolean[] loaded = {false};
         final boolean[] loading = {false};
-        final ApkPermissionAnalyzer.Risk[] activeRisk = {null};
+        final ApkPermissionRisk[] activeRisk = {null};
         final String[] queryHolder = {""};
         final LayoutInflater inflater = LayoutInflater.from(ad.getContext());
 
@@ -2243,23 +2268,24 @@ public class ApkInfoDialogs {
             listContainer.removeAllViews();
             String q = queryHolder[0].toLowerCase(Locale.ROOT);
             int shown = 0;
-            for (ApkPermissionAnalyzer.Entry entry : allEntries) {
-                if (activeRisk[0] != null && entry.risk != activeRisk[0]) continue;
+            for (ApkPermissionItem entry : allEntries) {
+                if (activeRisk[0] != null && entry.risk() != activeRisk[0]) continue;
                 if (!entry.matchesQuery(q)) continue;
                 View card = inflater.inflate(R.layout.item_apk_permission, listContainer, false);
-                ApkPermissionAnalyzer.applyCardBackground(card, entry.risk);
+                ApkPermissionAnalyzer.Risk uiRisk = toUiRisk(entry.risk());
+                ApkPermissionAnalyzer.applyCardBackground(card, uiRisk);
                 TextView titleView = card.findViewById(R.id.permTitle);
                 TextView badgeView = card.findViewById(R.id.permRiskBadge);
                 TextView descView = card.findViewById(R.id.permDescription);
                 TextView fullNameView = card.findViewById(R.id.permFullName);
                 TextView metaView = card.findViewById(R.id.permMeta);
 
-                titleView.setText(entry.title);
-                ApkPermissionAnalyzer.applyTitleColor(titleView, entry.risk);
-                ApkPermissionAnalyzer.applyBadgeStyle(badgeView, entry.risk);
-                descView.setText(entry.description);
-                fullNameView.setText(entry.fullName);
-                metaView.setText(context.getString(R.string.perm_meta_format, entry.protectionSummary));
+                titleView.setText(entry.title());
+                ApkPermissionAnalyzer.applyTitleColor(titleView, uiRisk);
+                ApkPermissionAnalyzer.applyBadgeStyle(badgeView, uiRisk);
+                descView.setText(entry.description());
+                fullNameView.setText(entry.fullName());
+                metaView.setText(context.getString(R.string.perm_meta_format, entry.protectionSummary()));
 
                 final boolean[] expanded = {false};
                 card.setOnClickListener(cv -> {
@@ -2271,7 +2297,7 @@ public class ApkInfoDialogs {
                     metaView.setVisibility(expanded[0] ? View.VISIBLE : View.GONE);
                 });
                 card.setOnLongClickListener(cv -> {
-                    CopyUtil.copyToClipboard(ad, entry.fullName);
+                    CopyUtil.copyToClipboard(ad, entry.fullName());
                     return true;
                 });
                 listContainer.addView(card);
@@ -2288,11 +2314,11 @@ public class ApkInfoDialogs {
         filterGroup.setOnCheckedStateChangeListener((group, checkedIds) -> {
             int checkedId = checkedIds.isEmpty() ? R.id.chipPermAll : checkedIds.get(0);
             if (checkedId == R.id.chipPermHigh) {
-                activeRisk[0] = ApkPermissionAnalyzer.Risk.HIGH;
+                activeRisk[0] = ApkPermissionRisk.HIGH;
             } else if (checkedId == R.id.chipPermMedium) {
-                activeRisk[0] = ApkPermissionAnalyzer.Risk.MEDIUM;
+                activeRisk[0] = ApkPermissionRisk.MEDIUM;
             } else if (checkedId == R.id.chipPermNormal) {
-                activeRisk[0] = ApkPermissionAnalyzer.Risk.NORMAL;
+                activeRisk[0] = ApkPermissionRisk.NORMAL;
             } else {
                 activeRisk[0] = null;
             }
@@ -2315,7 +2341,7 @@ public class ApkInfoDialogs {
 
         header.setOnLongClickListener(v -> {
             if (!loaded[0] || allEntries.isEmpty()) return false;
-            CopyUtil.copyToClipboard(ad, ApkPermissionAnalyzer.formatPlainSummary(allEntries));
+            CopyUtil.copyToClipboard(ad, permissionQuery.formatPlainSummary(allEntries));
             return true;
         });
 
@@ -2334,20 +2360,12 @@ public class ApkInfoDialogs {
             controls.setVisibility(View.GONE);
 
             AppExecutors.io().execute(() -> {
-                List<ApkPermissionAnalyzer.Entry> analyzed = new ArrayList<>();
+                List<ApkPermissionItem> analyzed = new ArrayList<>();
                 try {
-                    PackageInfo pi = context.getPackageManager().getPackageArchiveInfo(
-                            filePath, PackageManager.GET_PERMISSIONS);
-                    if (pi != null) {
-                        if (pi.applicationInfo != null) {
-                            pi.applicationInfo.sourceDir = filePath;
-                            pi.applicationInfo.publicSourceDir = filePath;
-                        }
-                        analyzed = ApkPermissionAnalyzer.analyze(context, pi);
-                    }
+                    analyzed = permissionQuery.analyzePermissions(new File(filePath));
                 } catch (Exception ignored) { }
 
-                List<ApkPermissionAnalyzer.Entry> finalEntries = analyzed;
+                List<ApkPermissionItem> finalEntries = analyzed != null ? analyzed : new ArrayList<>();
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!ad.isShowing()) return;
                     loaded[0] = true;
@@ -2364,19 +2382,19 @@ public class ApkInfoDialogs {
                         return;
                     }
 
-                    int[] counts = ApkPermissionAnalyzer.countByRisk(allEntries);
-                    summaryView.setText(counts[0] > 0
-                            ? context.getString(R.string.perm_summary_with_high, allEntries.size(), counts[0])
+                    ApkPermissionCounts counts = permissionQuery.countByRisk(allEntries);
+                    summaryView.setText(counts.high() > 0
+                            ? context.getString(R.string.perm_summary_with_high, allEntries.size(), counts.high())
                             : String.valueOf(allEntries.size()));
                     summaryView.setVisibility(View.VISIBLE);
 
                     chipAll.setText(context.getString(R.string.perm_filter_all, allEntries.size()));
-                    chipHigh.setText(context.getString(R.string.perm_filter_high, counts[0]));
-                    chipHigh.setVisibility(counts[0] > 0 ? View.VISIBLE : View.GONE);
-                    chipMedium.setText(context.getString(R.string.perm_filter_medium, counts[1]));
-                    chipMedium.setVisibility(counts[1] > 0 ? View.VISIBLE : View.GONE);
-                    chipNormal.setText(context.getString(R.string.perm_filter_normal, counts[2]));
-                    chipNormal.setVisibility(counts[2] > 0 ? View.VISIBLE : View.GONE);
+                    chipHigh.setText(context.getString(R.string.perm_filter_high, counts.high()));
+                    chipHigh.setVisibility(counts.high() > 0 ? View.VISIBLE : View.GONE);
+                    chipMedium.setText(context.getString(R.string.perm_filter_medium, counts.medium()));
+                    chipMedium.setVisibility(counts.medium() > 0 ? View.VISIBLE : View.GONE);
+                    chipNormal.setText(context.getString(R.string.perm_filter_normal, counts.normal()));
+                    chipNormal.setVisibility(counts.normal() > 0 ? View.VISIBLE : View.GONE);
                     boolean showSearch = allEntries.size() >= 6;
                     searchEdit.setVisibility(showSearch ? View.VISIBLE : View.GONE);
                     if (showSearch && ad.getWindow() != null) {
@@ -2390,120 +2408,17 @@ public class ApkInfoDialogs {
         });
     }
 
+    private static ApkPermissionAnalyzer.Risk toUiRisk(ApkPermissionRisk risk) {
+        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalyzer.Risk.HIGH;
+        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalyzer.Risk.MEDIUM;
+        return ApkPermissionAnalyzer.Risk.NORMAL;
+    }
+
     private static File mappingFileFor(@NonNull File output) {
         File parent = output.getParentFile();
         return parent != null
                 ? new File(parent, output.getName() + ".mapping.txt")
                 : new File(output.getAbsolutePath() + ".mapping.txt");
-    }
-
-    private static io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.ObfuscationReport obfuscateResourceNames(
-            @NonNull File input, @NonNull File output, @Nullable String prefix,
-            boolean cleanMeta, boolean force, @NonNull APKLogger logger) throws IOException {
-        File mapping = mappingFileFor(output);
-        prepareResGuardOutput(input, output, mapping, force);
-        io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.Options resOptions = new io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.Options();
-        if (prefix != null && !prefix.trim().isEmpty()) {
-            resOptions.resRootPrefix = io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.validateResRootPrefix(prefix);
-        }
-        // Stage both artefacts in temp files next to their finals and commit them only
-        // once both are complete. Previously the APK was written straight to its final
-        // path and the mapping was then truncated/written in place, so a mapping
-        // failure (or a pre-existing mapping) destroyed the recovery artefact for an
-        // already-obfuscated APK, and a failed APK write left a partial APK behind.
-        Path apkTemp = null;
-        Path mappingTemp = null;
-        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
-            module.setLoadDefaultFramework(false);
-            if (!module.hasTableBlock()) {
-                throw new IOException("APK has no resources.arsc: " + input.getName());
-            }
-            logger.logMessage("Obfuscating resource names ...");
-            io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.ObfuscationReport report =
-                    io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.obfuscate(module, resOptions);
-            mappingTemp = writeResGuardMappingTemp(mapping, report.mappingText);
-            apkTemp = newResGuardTempFile(output, "apk");
-            writeResGuardApk(module, apkTemp.toFile(), cleanMeta, logger);
-            commitResGuardPair(apkTemp, output, mappingTemp, mapping, force);
-            apkTemp = null;
-            mappingTemp = null;
-            logger.logMessage("Saved to: " + output);
-            logger.logMessage("Mapping saved to: " + mapping);
-            return report;
-        } finally {
-            deleteResGuardQuietly(apkTemp);
-            deleteResGuardQuietly(mappingTemp);
-        }
-    }
-
-    private static int restoreResourceNames(@NonNull File input, @NonNull File output,
-                                            @NonNull File mapping, boolean cleanMeta,
-                                            boolean force, @NonNull APKLogger logger) throws IOException {
-        if (!mapping.isFile()) throw new IOException("Mapping file not found: " + mapping);
-        prepareResGuardOutput(input, output, null, force);
-        String mappingText = new String(Files.readAllBytes(mapping.toPath()),
-                java.nio.charset.StandardCharsets.UTF_8);
-        // deobfuscate() validates the mapping against this APK before mutating
-        // anything, and the APK is staged to a temp file that is atomically moved
-        // over the output only after a complete write, so a wrong mapping or a
-        // failed write never clobbers a previously restored APK.
-        Path apkTemp = null;
-        try (com.reandroid.apk.ApkModule module = com.reandroid.apk.ApkModule.loadApkFile(input)) {
-            module.setLoadDefaultFramework(false);
-            if (!module.hasTableBlock()) {
-                throw new IOException("APK has no resources.arsc: " + input.getName());
-            }
-            logger.logMessage("Restoring resource names from " + mapping.getName() + " ...");
-            int restored = io.github.abdurazaaqmohammed.re.apk.ResGuardObfuscator.deobfuscate(module, mappingText);
-            apkTemp = newResGuardTempFile(output, "apk");
-            writeResGuardApk(module, apkTemp.toFile(), cleanMeta, logger);
-            commitResGuardFile(apkTemp, output, force);
-            apkTemp = null;
-            logger.logMessage("Saved to: " + output);
-            return restored;
-        } finally {
-            deleteResGuardQuietly(apkTemp);
-        }
-    }
-
-    /**
-     * Checks (without deleting anything) that the targets can be committed to:
-     * they must differ from the input, must not already exist unless {@code force}
-     * allows replacement at commit time, and must be regular files. Existing outputs
-     * are preserved until the staged replacements are complete, so a failure midway
-     * cannot destroy the previous APK/mapping.
-     */
-    private static void prepareResGuardOutput(@NonNull File input, @NonNull File output,
-                                              @Nullable File mappingOutput,
-                                              boolean force) throws IOException {
-        Path inputPath = input.getCanonicalFile().toPath();
-        Path outputPath = output.getCanonicalFile().toPath();
-        if (inputPath.equals(outputPath)) {
-            throw new IOException("Output must differ from the input APK: " + output.getName());
-        }
-        if (mappingOutput != null) {
-            Path mappingPath = mappingOutput.getCanonicalFile().toPath();
-            if (mappingPath.equals(inputPath) || mappingPath.equals(outputPath)) {
-                throw new IOException("Mapping path must differ from the input and output: "
-                        + mappingOutput.getName());
-            }
-        }
-        checkResGuardTarget(output, force, "Output");
-        if (mappingOutput != null) checkResGuardTarget(mappingOutput, force, "Mapping");
-    }
-
-    private static void checkResGuardTarget(@NonNull File target, boolean force,
-                                            @NonNull String label) throws IOException {
-        if (target.exists()) {
-            if (!target.isFile()) {
-                throw new IOException(label + " path exists and is not a file: " + target.getName());
-            }
-            if (!force) throw new IOException(label + " already exists: " + target.getName());
-        }
-        File parent = target.getCanonicalFile().getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw new IOException("Failed to create output directory: " + parent);
-        }
     }
 
     private static Path newResGuardTempFile(@NonNull File target, @NonNull String kind) throws IOException {
@@ -2653,24 +2568,5 @@ public class ApkInfoDialogs {
         } catch (IOException ignored) {
         }
     }
-
-    private static void writeResGuardApk(@NonNull com.reandroid.apk.ApkModule module,
-                                         @NonNull File output, boolean cleanMeta,
-                                         @NonNull APKLogger logger) throws IOException {
-        if (cleanMeta) {
-            com.reandroid.archive.ZipEntryMap archive = module.getZipEntryMap();
-            archive.removeIf(java.util.regex.Pattern.compile(
-                    "(?i)^META-INF/(MANIFEST\\.MF|.*\\.(SF|RSA|DSA|EC))$"));
-            archive.remove("stamp-cert-sha256");
-            module.setApkSignatureBlock(null);
-        }
-        String message = module.refreshTable();
-        if (message != null) logger.logMessage(message);
-        logger.logMessage("Writing APK ...");
-        // Callers stage this to a temp file and commit it atomically; they log the
-        // final destination after the commit succeeds.
-        module.writeApk(output);
-    }
-
 
 }

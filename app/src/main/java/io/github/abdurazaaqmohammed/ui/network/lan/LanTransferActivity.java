@@ -1,14 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.network.lan;
 
-import android.content.ContentResolver;
 import android.content.Context;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -26,15 +21,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -44,10 +31,17 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferClient;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdRegistration;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanPeerInfo;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanReceiverSession;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanShare;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanSharedFile;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanUploadResult;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferPermission;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferServer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -74,11 +68,10 @@ public class LanTransferActivity extends BaseActivity {
     private record Target(String host, int port, String pin) {
     }
 
-    private final SecureRandom random = new SecureRandom();
+    private final LanTransferPort transferPort = ServiceLocator.get().netLanTransferPort();
     private final Handler handler = AppExecutors.mainHandler();
     private final List<File> sharedFiles = new ArrayList<>();
     private final Map<String, Peer> peers = new LinkedHashMap<>();
-    private final LanTransferClient client = new LanTransferClient();
 
     // Public seams let instrumentation control real screen transitions
     // without system permission dialogs, real mDNS, or racing the shared IO executor.
@@ -98,24 +91,32 @@ public class LanTransferActivity extends BaseActivity {
 
     public PermissionAccess permissionAccess = new PermissionAccess() {
         @Override public boolean isGranted() {
-            return LanTransferPermission.hasAccess(Build.VERSION.SDK_INT,
-                    getApplicationInfo().targetSdkVersion,
-                    checkSelfPermission(LanTransferPermission.NAME) == PackageManager.PERMISSION_GRANTED);
+            return transferPort.hasLocalNetworkAccess();
         }
 
         @Override public void request() {
-            networkPermission.launch(LanTransferPermission.NAME);
+            networkPermission.launch(transferPort.localNetworkPermissionName());
         }
     };
 
     public NetworkServices networkServices = new NetworkServices() {
         @Override public LanTransferNsd.Registration register(Context context, String name, int port) {
-            return LanTransferNsd.register(context, name, port);
+            LanNsdRegistration registration = transferPort.advertise(name, port);
+            return registration == null ? () -> { } : registration::stop;
         }
 
         @Override public LanTransferNsd.Registration discover(Context context,
                 LanTransferNsd.DiscoveryListener listener) {
-            return LanTransferNsd.discover(context, listener);
+            LanNsdRegistration registration = transferPort.discoverPeers(new LanDiscoveryListener() {
+                @Override public void onPeer(String name, String host, int port) {
+                    if (listener != null) listener.onPeer(name, host, port);
+                }
+
+                @Override public void onError(String message) {
+                    if (listener != null) listener.onError(message);
+                }
+            });
+            return registration == null ? () -> { } : registration::stop;
         }
     };
     public Executor receiverExecutor = AppExecutors.io();
@@ -134,7 +135,7 @@ public class LanTransferActivity extends BaseActivity {
     private TextInputEditText pinInput;
     private ProgressBar progress;
 
-    private LanTransferServer server;
+    private LanReceiverSession server;
     private boolean stoppingReceiver;
     private CompletableFuture<Void> watchedShutdown;
     private LanTransferNsd.Registration advertisement;
@@ -185,12 +186,12 @@ public class LanTransferActivity extends BaseActivity {
         MaterialButton sendFile = findViewById(R.id.lanSendFile);
         MaterialButton sendText = findViewById(R.id.lanSendText);
 
-        sessionPin = String.format(Locale.US, "%06d", random.nextInt(1_000_000));
+        sessionPin = transferPort.generateSessionPin();
         pinView.setText(getString(R.string.lan_pin_label, sessionPin));
-        incomingDir = new File(sharedRoot(), "lan_received");
-        downloadsDir = new File(sharedRoot(), "lan_downloads");
+        incomingDir = new File(transferPort.defaultIncomingDirPath());
+        downloadsDir = new File(transferPort.defaultDownloadsDirPath());
         incomingView.setText(getString(R.string.lan_incoming_label, incomingDir.getAbsolutePath()));
-        portInput.setText(String.valueOf(LanTransferProtocol.DEFAULT_PORT));
+        portInput.setText(String.valueOf(transferPort.defaultPort()));
         addressView.setText(getString(R.string.lan_address_label, "—"));
 
         serverSwitch.setOnCheckedChangeListener((button, checked) -> {
@@ -252,13 +253,13 @@ public class LanTransferActivity extends BaseActivity {
         }
         serverSwitch.setEnabled(false);
         serverStatus.setText(getString(R.string.lan_server_running, port));
-        final String deviceName = shortenedDeviceName();
-        LanTransferServer created = receiverFactory.create(
-                incomingDir, deviceName, sessionPin, port);
-        created.setListener(file -> AppExecutors.runOnUiIfAlive(this,
+        final String deviceName = transferPort.defaultDeviceName();
+        LanReceiverSession created = transferPort.createReceiver(
+                incomingDir.getAbsolutePath(), deviceName, sessionPin, port);
+        created.setListener((fileName, filePath) -> AppExecutors.runOnUiIfAlive(this,
                 () -> {
                     if (server == created && !stoppingReceiver) MpFeedback.show(this,
-                            getString(R.string.lan_upload_received, file.getName()), null);
+                            getString(R.string.lan_upload_received, fileName), null);
                 }));
         // Own the resource BEFORE starting it. Destruction always closes it, even if
         // the worker has not run yet or its eventual UI callback is dropped.
@@ -294,7 +295,7 @@ public class LanTransferActivity extends BaseActivity {
                 }
                 for (File file : sharedFiles) {
                     try {
-                        created.share(file);
+                        created.share(file.getAbsolutePath());
                     } catch (Exception ignored) {
                     }
                 }
@@ -302,7 +303,7 @@ public class LanTransferActivity extends BaseActivity {
                         deviceName, created.port());
                 serverStatus.setText(getString(R.string.lan_server_running, created.port()));
                 addressView.setText(getString(R.string.lan_address_label,
-                        localAddresses(created.port())));
+                        transferPort.localAddresses(created.port())));
             });
         });
     }
@@ -314,7 +315,7 @@ public class LanTransferActivity extends BaseActivity {
             advertisement = null;
         }
         if (server != null && !stoppingReceiver) {
-            LanTransferServer stopping = server;
+            LanReceiverSession stopping = server;
             stoppingReceiver = true;
             // Signal even a queued startup immediately, without waiting for a commit's
             // monitor. close() remains the terminal barrier and always runs off the UI.
@@ -364,26 +365,26 @@ public class LanTransferActivity extends BaseActivity {
     }
 
     private void addShare(Uri uri) {
-        final String name = displayName(uri);
         AppExecutors.io().execute(() -> {
-            File target = null;
+            String target = null;
             Exception failure = null;
             try {
-                target = copyUri(uri, new File(getCacheDir(), "lan_shared"), name);
+                target = transferPort.stageSharedUri(uri.toString());
             } catch (Exception e) {
                 failure = e;
             }
-            final File copied = target;
+            final String copiedPath = target;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (error != null) {
                     MpFeedback.show(this, getString(R.string.lan_error, Exceptions.briefMessage(error)), null);
                     return;
                 }
+                File copied = new File(copiedPath);
                 sharedFiles.add(copied);
                 if (server != null) {
                     try {
-                        server.share(copied);
+                        server.share(copied.getAbsolutePath());
                     } catch (Exception ignored) {
                     }
                 }
@@ -424,15 +425,14 @@ public class LanTransferActivity extends BaseActivity {
     private void removeShare(File file) {
         sharedFiles.remove(file);
         if (server != null) {
-            for (LanTransferServer.Share share : server.shares()) {
-                if (share.file().getAbsolutePath().equals(file.getAbsolutePath())) {
+            for (LanSharedFile share : server.shares()) {
+                if (share.path().equals(file.getAbsolutePath())) {
                     server.unshare(share.token());
                     break;
                 }
             }
         }
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
+        transferPort.deleteFile(file.getAbsolutePath());
         refreshShares();
     }
 
@@ -487,18 +487,17 @@ public class LanTransferActivity extends BaseActivity {
     private void sendTextGranted(Target target, String name, String body) {
         showProgress(getString(R.string.lan_sending, name));
         AtomicInteger lastPercent = new AtomicInteger(-1);
-        LanTransferClient.Progress listener = (done, total) ->
-                publishPercent(lastPercent, done, total);
         AppExecutors.io().execute(() -> {
             Exception failure = null;
-            LanTransferClient.UploadResult result = null;
+            LanUploadResult result = null;
             try {
-                result = client.uploadText(target.host(), target.port(),
-                        target.pin(), name, body, listener);
+                result = transferPort.uploadText(target.host(), target.port(),
+                        target.pin(), name, body,
+                        (done, total) -> publishPercent(lastPercent, done, total));
             } catch (Exception e) {
                 failure = e;
             }
-            final LanTransferClient.UploadResult uploaded = result;
+            final LanUploadResult uploaded = result;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
@@ -518,16 +517,15 @@ public class LanTransferActivity extends BaseActivity {
     private void sendFileGranted(Uri uri) {
         final Target target = targetOrWarn();
         if (target == null) return;
-        final String name = displayName(uri);
         AppExecutors.io().execute(() -> {
-            File staged = null;
+            String staged = null;
             Exception failure = null;
             try {
-                staged = copyUri(uri, new File(getCacheDir(), "lan_outgoing"), name);
+                staged = transferPort.stageOutgoingUri(uri.toString());
             } catch (Exception e) {
                 failure = e;
             }
-            final File file = staged;
+            final String stagedPath = staged;
             final Exception copyError = failure;
             if (copyError != null) {
                 AppExecutors.runOnUiIfAlive(this, () -> {
@@ -536,21 +534,21 @@ public class LanTransferActivity extends BaseActivity {
                 });
                 return;
             }
+            final File file = new File(stagedPath);
             final AtomicInteger lastPercent = new AtomicInteger(-1);
             AppExecutors.runOnUiIfAlive(this,
                     () -> showProgress(getString(R.string.lan_sending, file.getName())));
             Exception uploadFailure = null;
-            LanTransferClient.UploadResult result = null;
+            LanUploadResult result = null;
             try {
-                result = client.upload(target.host(), target.port(), target.pin(), file,
-                        (done, total) -> publishPercent(lastPercent, done, total));
+                result = transferPort.upload(target.host(), target.port(), target.pin(),
+                        file.getPath(), (done, total) -> publishPercent(lastPercent, done, total));
             } catch (Exception e) {
                 uploadFailure = e;
             } finally {
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
+                transferPort.deleteFile(file.getAbsolutePath());
             }
-            final LanTransferClient.UploadResult uploaded = result;
+            final LanUploadResult uploaded = result;
             final Exception error = uploadFailure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
@@ -572,14 +570,14 @@ public class LanTransferActivity extends BaseActivity {
         if (target == null) return;
         sendStatus.setText(R.string.lan_searching);
         AppExecutors.io().execute(() -> {
-            List<LanTransferClient.Share> shares = null;
+            List<LanShare> shares = null;
             Exception failure = null;
             try {
-                shares = client.shares(target.host(), target.port(), target.pin());
+                shares = transferPort.shares(target.host(), target.port(), target.pin());
             } catch (Exception e) {
                 failure = e;
             }
-            final List<LanTransferClient.Share> found = shares;
+            final List<LanShare> found = shares;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 sendStatus.setText("");
@@ -593,7 +591,7 @@ public class LanTransferActivity extends BaseActivity {
                 }
                 CharSequence[] labels = new CharSequence[found.size()];
                 for (int i = 0; i < found.size(); i++) {
-                    LanTransferClient.Share share = found.get(i);
+                    LanShare share = found.get(i);
                     labels[i] = share.name() + " · " + formatBytes(share.size());
                 }
                 DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -604,30 +602,30 @@ public class LanTransferActivity extends BaseActivity {
         });
     }
 
-    private void download(Target target, LanTransferClient.Share share) {
+    private void download(Target target, LanShare share) {
         withLocalNetworkAccess(() -> downloadGranted(target, share));
     }
 
-    private void downloadGranted(Target target, LanTransferClient.Share share) {
-        if (!downloadsDir.isDirectory() && !downloadsDir.mkdirs()
-                && !downloadsDir.isDirectory()) {
+    private void downloadGranted(Target target, LanShare share) {
+        if (!transferPort.ensureDirectory(downloadsDir.getAbsolutePath())) {
             sendStatus.setText(getString(R.string.lan_error,
                     "Cannot create " + downloadsDir));
             return;
         }
-        File destination = new File(downloadsDir, LanTransferServer.safeName(share.name()));
+        String destinationPath = transferPort.safeDownloadPath(
+                downloadsDir.getAbsolutePath(), share.name());
         showProgress(getString(R.string.lan_downloading, share.name()));
         AtomicInteger lastPercent = new AtomicInteger(-1);
         AppExecutors.io().execute(() -> {
             Exception failure = null;
-            File saved = null;
+            String saved = null;
             try {
-                saved = client.download(target.host(), target.port(), target.pin(), share,
-                        destination, (done, total) -> publishPercent(lastPercent, done, total));
+                saved = transferPort.download(target.host(), target.port(), target.pin(), share,
+                        destinationPath, (done, total) -> publishPercent(lastPercent, done, total));
             } catch (Exception e) {
                 failure = e;
             }
-            final File downloaded = saved;
+            final String downloadedPath = saved;
             final Exception error = failure;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 hideProgress();
@@ -635,8 +633,7 @@ public class LanTransferActivity extends BaseActivity {
                     sendStatus.setText(getString(R.string.lan_error, Exceptions.briefMessage(error)));
                     return;
                 }
-                sendStatus.setText(getString(R.string.lan_downloaded,
-                        downloaded.getAbsolutePath()));
+                sendStatus.setText(getString(R.string.lan_downloaded, downloadedPath));
             });
         });
     }
@@ -712,7 +709,7 @@ public class LanTransferActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String detail;
             try {
-                LanTransferClient.Info info = client.info(peer.host(), peer.port());
+                LanPeerInfo info = transferPort.info(peer.host(), peer.port());
                 detail = getString(R.string.lan_peer_info, info.name(), info.version());
             } catch (Exception e) {
                 detail = getString(R.string.lan_error, Exceptions.briefMessage(e));
@@ -773,30 +770,19 @@ public class LanTransferActivity extends BaseActivity {
 
     private Target targetOrWarn() {
         String host = text(hostInput).trim();
-        if (host.isEmpty()) {
-            MpFeedback.show(this, getString(R.string.lan_bad_host), null);
-            return null;
-        }
-        Integer port = parsePort();
-        if (port == null) {
-            MpFeedback.show(this, getString(R.string.lan_bad_port), null);
-            return null;
-        }
+        int port = transferPort.parsePortOrDefault(text(portInput), -1);
         String pin = text(pinInput).trim();
-        if (pin.length() < 4) {
-            MpFeedback.show(this, getString(R.string.lan_bad_pin), null);
+        ValidationResult checked = transferPort.validateTarget(host, port, pin);
+        if (!checked.valid()) {
+            MpFeedback.show(this, checked.message(), null);
             return null;
         }
         return new Target(host, port, pin);
     }
 
     private Integer parsePort() {
-        try {
-            int port = Integer.parseInt(text(portInput).trim());
-            return port >= 1024 && port <= 65535 ? port : null;
-        } catch (Exception e) {
-            return null;
-        }
+        int port = transferPort.parsePortOrDefault(text(portInput), -1);
+        return transferPort.isValidPort(port) ? port : null;
     }
 
     private void showProgress(String label) {
@@ -817,68 +803,6 @@ public class LanTransferActivity extends BaseActivity {
             progress.setVisibility(android.view.View.VISIBLE);
             progress.setProgress(percent);
         });
-    }
-
-    private File copyUri(Uri uri, File directory, String fallbackName) throws IOException {
-        if (!directory.isDirectory() && !directory.mkdirs() && !directory.isDirectory()) {
-            throw new IOException("Cannot create " + directory);
-        }
-        String name = LanTransferServer.safeName(fallbackName);
-        File target = new File(directory,
-                System.currentTimeMillis() + "-" + name);
-        ContentResolver resolver = getContentResolver();
-        try (InputStream in = resolver.openInputStream(uri);
-             FileOutputStream out = new FileOutputStream(target)) {
-            if (in == null) throw new IOException("Cannot read the picked file");
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-        }
-        return target;
-    }
-
-    private String displayName(Uri uri) {
-        try (Cursor cursor = getContentResolver().query(uri,
-                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) {
-                return cursor.getString(0);
-            }
-        } catch (Exception ignored) {
-        }
-        String last = uri.getLastPathSegment();
-        return last == null ? "payload.bin" : last;
-    }
-
-    private String shortenedDeviceName() {
-        String model = Build.MODEL == null ? "Android" : Build.MODEL.trim();
-        if (model.isEmpty()) model = "Android";
-        return model + " (MP Manager)";
-    }
-
-    private File sharedRoot() {
-        File external = getExternalFilesDir(null);
-        return external != null ? external : getFilesDir();
-    }
-
-    private static String localAddresses(int port) {
-        StringBuilder builder = new StringBuilder();
-        try {
-            for (NetworkInterface network : Collections.list(
-                    NetworkInterface.getNetworkInterfaces())) {
-                if (!network.isUp() || network.isLoopback()) continue;
-                for (InetAddress address : Collections.list(network.getInetAddresses())) {
-                    if (!(address instanceof Inet4Address) || address.isLoopbackAddress()) {
-                        continue;
-                    }
-                    if (builder.length() > 0) builder.append(", ");
-                    builder.append("http://").append(address.getHostAddress())
-                            .append(':').append(port);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        if (builder.length() == 0) builder.append("http://127.0.0.1:").append(port);
-        return builder.toString();
     }
 
     private static String text(TextInputEditText input) {

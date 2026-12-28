@@ -48,6 +48,10 @@ import java.util.Locale;
 import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort;
+import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
+import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
@@ -73,7 +77,7 @@ public class ToolsHubActivity extends BaseActivity {
     private RecyclerView grid;
     private EditText searchInput;
     private ToolAdapter adapter;
-    private List<ToolRegistry.ToolItem> allTools = new ArrayList<>();
+    private List<ToolInfo> allTools = new ArrayList<>();
     private List<PackDescriptor> catalog = new ArrayList<>();
     private MaterialToolbar toolbar;
     private String currentQuery = "";
@@ -127,7 +131,7 @@ public class ToolsHubActivity extends BaseActivity {
             }
         });
         grid.setLayoutManager(layout);
-        allTools = ToolRegistry.visibleTools(this);
+        allTools = ServiceLocator.get().toolCatalog().visibleTools();
         catalog = sCachedCatalog != null ? new ArrayList<>(sCachedCatalog) : new ArrayList<>();
         if (sCachedExternalPlugins != null && sCachedExternalEpoch == PackageMetaCache.packageEpoch()) {
             installedExternal.clear();
@@ -175,21 +179,22 @@ public class ToolsHubActivity extends BaseActivity {
     /** Ready-to-use tools first; plugin management below. */
     private List<Object> displayRows() {
         List<Object> tools = new ArrayList<>();
-        for (ToolRegistry.ToolItem tool : allTools) {
+        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        for (ToolInfo tool : allTools) {
             if (matches(tool.id(), tool.title(), tool.subtitle(), tool.category())) tools.add(tool);
         }
         for (PackDescriptor pack : catalog) {
             if (!PackManager.isInstalled(this, pack.id)) continue;
             for (PackDescriptor.ToolMeta tool : pack.tools) {
-                if (ToolRegistry.findById(this, tool.id) != null) continue;
+                if (catalogPort.findById(tool.id) != null) continue;
                 if (matches(tool.id, packToolTitle(tool), packToolSubtitle(tool), pack.title,
-                        ToolRegistry.localizeCategory(this, pack.category))) {
+                        catalogPort.localizeCategory(pack.category))) {
                     tools.add(new PackTool(pack, tool));
                 }
             }
         }
         for (ToolPlugin plugin : PluginRegistry.customPlugins()) {
-            if (ToolRegistry.findById(this, plugin.id()) != null
+            if (catalogPort.findById(plugin.id()) != null
                     || PackCatalog.packForTool(catalog, plugin.id()) != null) continue;
             if (matches(plugin.id(), plugin.title(this), plugin.subtitle(this), plugin.category(this))) tools.add(plugin);
         }
@@ -354,7 +359,7 @@ public class ToolsHubActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             List<PackDescriptor> freshCatalog = PackCatalog.load(appCtx);
             sCachedCatalog = Collections.unmodifiableList(new ArrayList<>(freshCatalog));
-            List<ToolRegistry.ToolItem> freshTools = ToolRegistry.visibleTools(appCtx);
+            List<ToolInfo> freshTools = ServiceLocator.get().toolCatalog().visibleTools();
             int epoch = PackageMetaCache.packageEpoch();
             List<PluginHost.ExternalPlugin> freshExternal;
             if (sCachedExternalPlugins != null && sCachedExternalEpoch == epoch) {
@@ -385,7 +390,7 @@ public class ToolsHubActivity extends BaseActivity {
         for (PackDescriptor pack : catalog) {
             if (PackManager.isInstalled(this, pack.id)) {
                 for (PackDescriptor.ToolMeta tool : pack.tools) {
-                    if (ToolRegistry.findById(this, tool.id) == null) installedTools++;
+                    if (ServiceLocator.get().toolCatalog().findById(tool.id) == null) installedTools++;
                 }
             }
         }
@@ -425,7 +430,7 @@ public class ToolsHubActivity extends BaseActivity {
     private void openPackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {
         if (ToolLauncher.open(this, tool.id)) return;
         Intent intent = new Intent(this, ToolRunnerActivity.class);
-        intent.putExtra("tool_id", tool.id);
+        intent.putExtra(ToolCatalogPort.EXTRA_TOOL_ID, tool.id);
         intent.putExtra("tool_title", packToolTitle(tool));
         startActivity(intent);
     }
@@ -442,10 +447,11 @@ public class ToolsHubActivity extends BaseActivity {
 
     private List<Object> buildRows(List<Object> items) {
         Map<String, List<Object>> grouped = new LinkedHashMap<>();
-        for (String cat : ToolRegistry.categoriesInOrder(this)) grouped.put(cat, new ArrayList<>());
+        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        for (String cat : catalogPort.categoriesInOrder()) grouped.put(cat, new ArrayList<>());
         for (Object item : items) {
-            String category = item instanceof ToolRegistry.ToolItem tool ? tool.category()
-                    : item instanceof PackTool tool ? ToolRegistry.localizeCategory(this, tool.pack.category)
+            String category = item instanceof ToolInfo tool ? tool.category()
+                    : item instanceof PackTool tool ? catalogPort.localizeCategory(tool.pack.category)
                     : item instanceof ToolPlugin plugin ? plugin.category(this)
                     : getString(R.string.tools_hub_advanced_plugins);
             grouped.computeIfAbsent(category, key -> new ArrayList<>()).add(item);
@@ -458,55 +464,59 @@ public class ToolsHubActivity extends BaseActivity {
         }
         return rows;
     }
-    private void openTool(ToolRegistry.ToolItem item) {
+    private void openTool(ToolInfo item) {
         ToolLauncher.open(this, item.id());
     }
 
     /** Canonical ids of hub tools the user explicitly added to the sidebar. */
     private Set<String> addedSidebarTools() {
-        return SidebarToolSelection.sanitizeAdded(PreferenceManager.getDefaultSharedPreferences(this)
-                .getStringSet(SidebarToolSelection.PREF_ADDED_TOOLS, java.util.Collections.emptySet()));
+        return ServiceLocator.get().toolCatalogSidebarSelection().sanitizeAdded(
+                PreferenceManager.getDefaultSharedPreferences(this)
+                        .getStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, java.util.Collections.emptySet()));
     }
 
     private boolean isSidebarAdded(String sidebarId) {
-        return SidebarToolSelection.isAdded(addedSidebarTools(), sidebarId);
+        return ServiceLocator.get().toolCatalogSidebarSelection().isAdded(addedSidebarTools(), sidebarId);
     }
 
     /** True when the row carries the same hide key organize mode writes. */
     private boolean isSidebarHidden(String sidebarId) {
         Set<String> hidden = PreferenceManager.getDefaultSharedPreferences(this)
                 .getStringSet("sidebar_hidden_items", java.util.Collections.emptySet());
-        return hidden != null && hidden.contains(SidebarToolSelection.hiddenKey(sidebarId));
+        return hidden != null && hidden.contains(
+                ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId));
     }
 
     private void setHiddenSidebar(String sidebarId, boolean hidden) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         Set<String> keys = new HashSet<>(prefs.getStringSet(
                 "sidebar_hidden_items", java.util.Collections.emptySet()));
-        String key = SidebarToolSelection.hiddenKey(sidebarId);
+        String key = ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId);
         if (hidden) keys.add(key);
         else keys.remove(key);
         prefs.edit().putStringSet("sidebar_hidden_items", keys).apply();
     }
 
     private boolean hasExplicitMembership(String sidebarId) {
-        boolean registryTool = ToolRegistry.findById(this, sidebarId) != null;
-        return SidebarToolSelection.membershipIsExplicit(sidebarId, registryTool,
-                registryTool && ToolRegistry.isDefaultSidebarTool(sidebarId));
+        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        boolean registryTool = catalogPort.findById(sidebarId) != null;
+        return ServiceLocator.get().toolCatalogSidebarSelection().membershipIsExplicit(sidebarId, registryTool,
+                registryTool && catalogPort.isDefaultSidebarTool(sidebarId));
     }
 
     /** The state the sidebar actually renders (membership plus organize hides). */
     private boolean isSidebarPresent(String sidebarId) {
         boolean autoShown;
-        if (ToolRegistry.findById(this, sidebarId) != null) {
-            autoShown = ToolRegistry.isDefaultSidebarTool(sidebarId);
+        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        if (catalogPort.findById(sidebarId) != null) {
+            autoShown = catalogPort.isDefaultSidebarTool(sidebarId);
         } else if (sidebarId.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
             autoShown = PreferenceManager.getDefaultSharedPreferences(this)
                     .getBoolean("sidebar_show_plugins", false);
         } else {
             autoShown = true; // custom rows need explicit adds; extensions always render
         }
-        return SidebarToolSelection.isRendered(hasExplicitMembership(sidebarId),
+        return ServiceLocator.get().toolCatalogSidebarSelection().isRendered(hasExplicitMembership(sidebarId),
                 isSidebarAdded(sidebarId), autoShown, isSidebarHidden(sidebarId));
     }
 
@@ -519,8 +529,8 @@ public class ToolsHubActivity extends BaseActivity {
         if (hasExplicitMembership(sidebarId)) {
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
             Set<String> added = addedSidebarTools();
-            if (SidebarToolSelection.ensureAdded(added, sidebarId)) {
-                prefs.edit().putStringSet(SidebarToolSelection.PREF_ADDED_TOOLS, added).apply();
+            if (ServiceLocator.get().toolCatalogSidebarSelection().ensureAdded(added, sidebarId)) {
+                prefs.edit().putStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, added).apply();
             }
         }
         setHiddenSidebar(sidebarId, false);
@@ -681,7 +691,7 @@ public class ToolsHubActivity extends BaseActivity {
                 h.subtitle.setText(plugin.subtitle(ToolsHubActivity.this));
                 h.badge.setVisibility(View.GONE);
                 h.card.setOnLongClickListener(v -> {
-                    showToolMenu(v, SidebarToolSelection.CUSTOM_TOOL_PREFIX + plugin.id(),
+                    showToolMenu(v, SidebarToolSelectionPort.CUSTOM_TOOL_PREFIX + plugin.id(),
                             () -> ToolShortcuts.pin(ToolsHubActivity.this, new ToolRegistry.ToolItem(
                                     plugin.id(), plugin.title(ToolsHubActivity.this),
                                     plugin.subtitle(ToolsHubActivity.this),
@@ -692,7 +702,7 @@ public class ToolsHubActivity extends BaseActivity {
                 h.card.setOnClickListener(v -> startActivity(new Intent(ToolsHubActivity.this, ToolRunnerActivity.class)
                         .putExtra("tool_id", plugin.id()).putExtra("tool_title", plugin.title(ToolsHubActivity.this))));
             } else if (holder instanceof ToolViewHolder h) {
-                ToolRegistry.ToolItem item = (ToolRegistry.ToolItem) row;
+                ToolInfo item = (ToolInfo) row;
                 h.icon.setImageResource(item.iconRes());
                 ImageViewCompat.setImageTintList(h.icon, ColorStateList.valueOf(MaterialColors.getColor(h.card.getContext(), android.R.attr.colorPrimary, 0xFF000000)));
                 h.title.setText(item.title());
@@ -703,7 +713,7 @@ public class ToolsHubActivity extends BaseActivity {
                 h.badge.setVisibility(needsPack ? View.VISIBLE : View.GONE);
                 h.card.setOnClickListener(v -> openTool(item));
                 h.card.setOnLongClickListener(v -> {
-                    showToolMenu(v, item.id(), () -> ToolShortcuts.pin(ToolsHubActivity.this, item));
+                    showToolMenu(v, item.id(), () -> ToolShortcuts.pin(ToolsHubActivity.this, toShortcutItem(item)));
                     return true;
                 });
             }
@@ -711,6 +721,10 @@ public class ToolsHubActivity extends BaseActivity {
         public int getItemCount() {
             return rows.size();
         }
+    }
+    private static ToolRegistry.ToolItem toShortcutItem(ToolInfo item) {
+        return new ToolRegistry.ToolItem(item.id(), item.title(), item.subtitle(),
+                item.iconRes(), item.category());
     }
     private static class HeaderHolder extends RecyclerView.ViewHolder {
         final TextView label;

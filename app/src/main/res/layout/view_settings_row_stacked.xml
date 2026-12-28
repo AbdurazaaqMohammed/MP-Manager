@@ -13,6 +13,10 @@
     android:layout_height="wrap_content"
     android:minHeight="@dimen/mp_list_row_min_height"
     android:gravity="center_vertical"
+    android:paddingStart="@dimen/mp_space_md"
+    android:paddingEnd="@dimen/mp_space_md"
+    android:paddingTop="@dimen/mp_space_sm"
+    android:paddingBottom="@dimen/mp_space_sm"
     android:orientation="vertical">
 
     <LinearLayout

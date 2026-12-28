@@ -42,7 +42,8 @@ import java.util.Map;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Column;
@@ -660,7 +661,7 @@ public class H2ViewerActivity extends BaseActivity {
                         if (text.isEmpty() && column.nullable && !column.primaryKey) {
                             values.put(column.name, null);
                         } else if (!insert || !text.isEmpty()) {
-                            values.put(column.name, typed(column, text));
+                            values.put(column.name, ServiceLocator.get().cellValueRules().parseH2Value(column.type, text));
                         }
                     }
                     dialog.dismiss();
@@ -917,7 +918,7 @@ public class H2ViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        final boolean backup = UiPrefs.genBackup(this);
+        final boolean backup = ServiceLocator.get().genBackup();
         ProgressManager saving = new ProgressManager(this, true)
                 .setOperation(R.string.database_saving)
                 .setText(getString(R.string.database_saving))
@@ -1075,26 +1076,6 @@ public class H2ViewerActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
-    private Object typed(Column column, String value) {
-        String type = column.type.toUpperCase(java.util.Locale.ROOT);
-        try {
-            if (type.contains("INT")) return Long.parseLong(value.trim());
-            if (type.contains("DECIMAL") || type.contains("NUMERIC")) {
-                return new java.math.BigDecimal(value.trim());
-            }
-            if (type.contains("DOUBLE") || type.contains("REAL") || type.contains("FLOAT")) {
-                return Double.parseDouble(value.trim());
-            }
-            if (type.contains("BOOL")) return Boolean.parseBoolean(value.trim());
-            if (type.contains("TIMESTAMP")) return java.sql.Timestamp.valueOf(value.trim());
-            if (type.equals("DATE")) return java.sql.Date.valueOf(value.trim());
-            if (type.equals("TIME")) return java.sql.Time.valueOf(value.trim());
-        } catch (Exception ignored) {
-            // Send the raw text; H2 reports the conversion error verbatim.
-        }
-        return value;
     }
 
     private static String text(EditText input) {

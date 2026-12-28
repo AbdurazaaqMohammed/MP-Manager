@@ -4,7 +4,7 @@
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
-    <io.github.abdurazaaqmohammed.ui.viewer.PdfZoomImageView
+    <io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView
         android:id="@+id/pageImageView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

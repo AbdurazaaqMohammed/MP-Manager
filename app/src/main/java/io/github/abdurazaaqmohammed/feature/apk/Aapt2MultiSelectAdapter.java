@@ -11,11 +11,11 @@ import android.widget.Filterable;
 import android.widget.TextView;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMultiSelection;
 
 /**
  * Multi-choice adapter rendered inside the exposed dropdown menus. Values not
@@ -23,43 +23,35 @@ import io.github.abdurazaaqmohammed.MPManager.R;
  */
 final class Aapt2MultiSelectAdapter extends BaseAdapter implements Filterable {
     private final Context context;
-    private final List<String> all;
-    private final Set<String> selected = new LinkedHashSet<>();
+    private final ApkOptMultiSelection selection;
     private final List<String> visible = new ArrayList<>();
 
     Aapt2MultiSelectAdapter(Context context, List<String> values) {
         this.context = context;
-        this.all = new ArrayList<>(values);
-        this.visible.addAll(this.all);
+        this.selection = ServiceLocator.get().apkOptMultiSelectionFactory().create(values);
+        this.visible.addAll(this.selection.getItems());
     }
 
     void setSelected(List<String> values) {
-        selected.clear();
-        if (values != null) {
-            for (String value : values) {
-                String match = match(value);
-                if (match != null) selected.add(match);
-            }
-        }
+        selection.setSelected(values);
         notifyDataSetChanged();
     }
 
     List<String> getSelected() {
-        return new ArrayList<>(selected);
+        return selection.getSelected();
     }
 
     List<String> getItems() {
-        return new ArrayList<>(all);
+        return selection.getItems();
     }
 
     String getValue() {
-        return String.join(",", selected);
+        return selection.getValue();
     }
 
     void toggleAt(int position) {
         if (position < 0 || position >= visible.size()) return;
-        String value = visible.get(position);
-        if (!selected.remove(value)) selected.add(value);
+        selection.toggleAt(position);
         notifyDataSetChanged();
     }
 
@@ -88,16 +80,8 @@ final class Aapt2MultiSelectAdapter extends BaseAdapter implements Filterable {
         CheckBox check = view.findViewById(R.id.aapt2_dropdown_check);
         TextView label = view.findViewById(R.id.aapt2_dropdown_label);
         label.setText(value);
-        check.setChecked(selected.contains(value));
+        check.setChecked(selection.isSelected(value));
         return view;
-    }
-
-    private String match(String value) {
-        if (value == null) return null;
-        for (String candidate : all) {
-            if (candidate.equalsIgnoreCase(value)) return candidate;
-        }
-        return null;
     }
 
     /** AutoCompleteTextView applies a filter after setText; keep every row visible. */
@@ -107,8 +91,9 @@ final class Aapt2MultiSelectAdapter extends BaseAdapter implements Filterable {
             @Override
             protected FilterResults performFiltering(CharSequence constraint) {
                 FilterResults results = new FilterResults();
-                results.values = new ArrayList<>(all);
-                results.count = all.size();
+                List<String> items = selection.getItems();
+                results.values = new ArrayList<>(items);
+                results.count = items.size();
                 return results;
             }
 

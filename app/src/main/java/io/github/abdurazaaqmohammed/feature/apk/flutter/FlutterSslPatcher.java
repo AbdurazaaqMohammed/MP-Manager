@@ -165,7 +165,31 @@ public final class FlutterSslPatcher {
     /**
      * Patches all libflutter.so instances inside an APK and writes out the patched APK.
      */
+    /** Non-UI progress/cancellation bridge so adapters do not need to pass a UI ProgressManager. */
+    public interface Bridge {
+        void checkpoint();
+
+        void setText(String text);
+
+        void setProgress(int progress, int max);
+    }
+
+    private static Bridge toBridge(final ProgressManager pm) {
+        if (pm == null) return null;
+        return new Bridge() {
+            @Override public void checkpoint() { pm.control().checkpoint(); }
+
+            @Override public void setText(String text) { pm.setText(text); }
+
+            @Override public void setProgress(int progress, int max) { pm.setProgress(progress, max); }
+        };
+    }
+
     public static int patchApk(File apkFile, File outputApk, ProgressManager pm) throws Exception {
+        return patchApk(apkFile, outputApk, toBridge(pm));
+    }
+
+    public static int patchApk(File apkFile, File outputApk, Bridge pm) throws Exception {
         if (apkFile == null || !apkFile.isFile()) throw new IOException("Invalid APK file");
         if (outputApk == null) {
             String outName = apkFile.getName().replaceFirst("(?i)\\.apk$", "_unpinned.apk");
@@ -191,7 +215,7 @@ public final class FlutterSslPatcher {
             int totalSteps = Math.max(1, toPatch.size() + 1);
             int step = 0;
             for (String entryPath : toPatch) {
-                if (pm != null) pm.control().checkpoint();
+                if (pm != null) pm.checkpoint();
                 if (pm != null) pm.setText("Patching " + entryPath + "…");
                 File extractedLib = new File(tempDir, entryPath.replace('/', '_'));
                 try (InputStream is = ZipCompat.openEntry(apkFile, entryPath);
@@ -199,7 +223,7 @@ public final class FlutterSslPatcher {
                     byte[] buf = new byte[64 * 1024];
                     int n;
                     while ((n = is.read(buf)) != -1) {
-                        if (pm != null) pm.control().checkpoint();
+                        if (pm != null) pm.checkpoint();
                         os.write(buf, 0, n);
                     }
                 }
@@ -214,7 +238,7 @@ public final class FlutterSslPatcher {
 
             if (patchedCount > 0) {
                 if (pm != null) {
-                    pm.control().checkpoint();
+                    pm.checkpoint();
                     pm.setText("Aligning & rebuilding APK…");
                 }
                 ApkZipAlignUtil.rebuildApk(apkFile, outputApk, replacements, null, null, null);

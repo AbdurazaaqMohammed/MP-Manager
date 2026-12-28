@@ -39,18 +39,17 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.HtmlViewerActivity;
-import io.github.abdurazaaqmohammed.ui.editor.MarkdownOpeningDialog;
-import io.github.abdurazaaqmohammed.ui.editor.MarkdownPreviewActivity;
-import io.github.abdurazaaqmohammed.ui.editor.PagedTextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.html.HtmlViewerActivity;
+import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownOpeningDialog;
+import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.image.StickerPreviewDialog;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.ui.viewer.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -158,6 +157,10 @@ import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
+import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:
@@ -1476,9 +1479,9 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(context, io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME, fileName);
+            Intent intent = new Intent(context, io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME, fileName);
             context.startActivity(intent);
         });
     }
@@ -1500,10 +1503,10 @@ public class FileOpener {
                 return;
             }
             Intent intent = new Intent(context,
-                    io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH,
+                    io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME,
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
                             fileName);
             context.startActivity(intent);
         });
@@ -1526,10 +1529,10 @@ public class FileOpener {
             OfficeDiagnosticLog.log(context, "route office name=%s staged=%s",
                     fileName, readable.getAbsolutePath());
             Intent intent = new Intent(context,
-                    io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.EXTRA_FILE_PATH,
+                    io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.OfficeReaderActivity.EXTRA_FILE_NAME,
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.EXTRA_FILE_NAME,
                             fileName);
             context.startActivity(intent);
         });
@@ -1541,10 +1544,10 @@ public class FileOpener {
                 return;
             }
             Intent intent = new Intent(context,
-                    io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.class)
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_PATH,
+                    io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
-                    .putExtra(io.github.abdurazaaqmohammed.ui.viewer.UnifiedReaderActivity.EXTRA_FILE_NAME,
+                    .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
                             fileName);
             context.startActivity(intent);
         });
@@ -2276,7 +2279,7 @@ public class FileOpener {
             // First-party office preview: straight to the dedicated activity,
             // ahead of every legacy gate; saved defaults already ran earlier.
             showOfficeReader(file, fileName);
-        } else if (io.github.abdurazaaqmohammed.feature.reader.ReaderFormat.isDirectReaderName(fileName)) {
+        } else if (io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat.isDirectReaderName(fileName)) {
             // Unified reader formats (pdf/epub/fb2/mobi/azw3/djvu/docx/odt/rtf/cbz/cbr).
             // TXT intentionally stays with the text editor above all reader routing.
             showUnifiedReader(file, fileName);

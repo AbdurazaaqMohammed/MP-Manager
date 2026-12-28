@@ -43,38 +43,19 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
 
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
-public class ArscData {
+public class ArscData implements ArscDataPort {
 
     public TableBlock table;
     public File arscFile;
     public File apkFile;
     public String zipEntryPath = "resources.arsc";
     public final List<HistoryEntry> history = new ArrayList<>();
-
-    public static class Node {
-        public String label;
-        public String key;
-        public int depth;
-        public boolean dir;
-        public boolean expanded;
-        public boolean checked;
-        public Object tag;
-        public Node parent;
-        public final List<Node> children = new ArrayList<>();
-    }
-
-    public static class HistoryEntry {
-        public final long time = System.currentTimeMillis();
-        public final String desc;
-        public final Runnable revert;
-
-        public HistoryEntry(String desc, Runnable revert) {
-            this.desc = desc;
-            this.revert = revert;
-        }
-    }
 
     public static ArscData load(File arsc, File apk, String entryPath) throws IOException {
         ArscData data = new ArscData();
@@ -85,6 +66,7 @@ public class ArscData {
         return data;
     }
 
+    @Override
     public List<Node> buildTree() {
         List<Node> roots = new ArrayList<>();
         for (PackageBlock pkg : table.listPackages()) {
@@ -187,7 +169,7 @@ public class ArscData {
         FAILED
     }
 
-    public static final class ConfigOpResult {
+    public static final class ConfigOpResult implements ArscConfigOpResult {
         public final ConfigOpStatus status;
         public final String targetLabel;
         public final String errorDetail;
@@ -201,6 +183,26 @@ public class ArscData {
             this.errorDetail = errorDetail;
             this.entryCount = entryCount;
             this.affectedBlock = affectedBlock;
+        }
+
+        @Override
+        public ArscConfigOpStatus status() {
+            return ArscConfigOpStatus.valueOf(this.status.name());
+        }
+
+        @Override
+        public String targetLabel() {
+            return targetLabel;
+        }
+
+        @Override
+        public String errorDetail() {
+            return errorDetail;
+        }
+
+        @Override
+        public int entryCount() {
+            return entryCount;
         }
 
         public static ConfigOpResult ok(String targetLabel, int entryCount, TypeBlock block) {
@@ -269,6 +271,7 @@ public class ArscData {
     }
 
     /** Copies a configuration block's entries to {@code rawTarget} within the same resource type. */
+    @Override
     public ConfigOpResult copyTypeBlock(TypeBlock src, String rawTarget, boolean allowMerge) {
         if (src == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
         SpecTypePair spec = src.getParentSpecTypePair();
@@ -326,6 +329,7 @@ public class ArscData {
     }
 
     /** Renames a configuration block's qualifiers, optionally merging if the target already exists. */
+    @Override
     public ConfigOpResult renameTypeBlock(TypeBlock tb, String rawTarget, boolean allowMerge) {
         if (tb == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
         SpecTypePair spec = tb.getParentSpecTypePair();
@@ -400,6 +404,7 @@ public class ArscData {
     }
 
     /** Removes a configuration block from its type container with undo support. */
+    @Override
     public ConfigOpResult removeTypeBlock(TypeBlock tb) {
         if (tb == null) return ConfigOpResult.of(ConfigOpStatus.FAILED, "", null);
         SpecTypePair spec = tb.getParentSpecTypePair();
@@ -476,6 +481,7 @@ public class ArscData {
         return String.format(Locale.US, "%02X", id & 0xFF);
     }
 
+    @Override
     public String entryDisplay(ResourceEntry re) {
         StringBuilder sb = new StringBuilder();
         try {
@@ -506,6 +512,7 @@ public class ArscData {
         return sb.toString();
     }
 
+    @Override
     public String entryXml(ResourceEntry re) {
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n");
@@ -538,6 +545,7 @@ public class ArscData {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
+    @Override
     public Entry defaultEntry(ResourceEntry re) {
         try {
             Entry e = re.get();
@@ -553,6 +561,7 @@ public class ArscData {
         return null;
     }
 
+    @Override
     public List<ConfigValue> configValues(ResourceEntry re) {
         List<ConfigValue> out = new ArrayList<>();
         try {
@@ -599,18 +608,7 @@ public class ArscData {
         return out;
     }
 
-    public static class ConfigValue {
-        public final String qualifiers;
-        public final Entry entry;
-        public final String value;
-
-        public ConfigValue(String qualifiers, Entry entry, String value) {
-            this.qualifiers = qualifiers;
-            this.entry = entry;
-            this.value = value;
-        }
-    }
-
+    @Override
     public boolean setEntryValue(Entry e, String newText) {
         if (e == null) return false;
         try {
@@ -706,6 +704,7 @@ public class ArscData {
         return parseNumber(t);
     }
 
+    @Override
     public ResourceEntry addEntry(String pkgName, String type, String name) {
         PackageBlock pkg = null;
         for (PackageBlock p : table.listPackages()) {
@@ -804,6 +803,7 @@ public class ArscData {
         }
     }
 
+    @Override
     public boolean deleteEntry(ResourceEntry re) {
         try {
             List<Entry> removed = new ArrayList<>();
@@ -844,6 +844,7 @@ public class ArscData {
         }
     }
 
+    @Override
     public int deleteType(String pkgName, String type) {
         int count = 0;
         try {
@@ -868,22 +869,17 @@ public class ArscData {
         return count;
     }
 
+    @Override
     public void pushHistory(String desc, Runnable revert) {
         history.add(0, new HistoryEntry(desc, revert));
         while (history.size() > 200) history.remove(history.size() - 1);
-    }
-
-    public static class SearchHit {
-        public ResourceEntry entry;
-        public String line;
-        public String detail;
-        public Entry sample;
     }
 
     public List<SearchHit> search(String query, String searchType, String pathFilter, String[] SEARCH_TYPES) {
         return search(query, searchType, pathFilter, true, false, false, SEARCH_TYPES);
     }
 
+    @Override
     public List<SearchHit> search(String query, String searchType, String pathFilter, boolean searchSubfolders, boolean matchCase, boolean regex, String[] SEARCH_TYPES) {
         List<SearchHit> out = new ArrayList<>();
         if (query == null) query = "";
@@ -1113,6 +1109,7 @@ public class ArscData {
         return (int) (Long.parseLong(t, 16) & 0xFFFFFFFFL);
     }
 
+    @Override
     public File exportStringsXml(File dir) throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("Cannot create dir");
         StringBuilder sb = new StringBuilder();
@@ -1156,6 +1153,7 @@ public class ArscData {
         return out;
     }
 
+    @Override
     public int importStringsXml(File xml) throws Exception {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         dbf.setNamespaceAware(false);
@@ -1195,6 +1193,7 @@ public class ArscData {
         return applied;
     }
 
+    @Override
     public List<ResourceEntry> stringEntries(String query) {
         List<ResourceEntry> out = new ArrayList<>();
         try {
@@ -1221,7 +1220,7 @@ public class ArscData {
         return out;
     }
 
-
+    @Override
     public PackageBlock packageByName(String name) {
         try {
             for (PackageBlock p : table.listPackages()) {
@@ -1245,6 +1244,7 @@ public class ArscData {
         return out;
     }
 
+    @Override
     public List<TypeBlock> configsOf(String pkgName, String typeName) {
         List<TypeBlock> out = new ArrayList<>();
         try {
@@ -1314,13 +1314,7 @@ public class ArscData {
         }
     }
 
-    public static class SimpleHit {
-        public ResourceEntry re;
-        public Entry entry;
-        public String value;
-        public int resId;
-    }
-
+    @Override
     public List<SimpleHit> searchSimple(String query, int kind) {
         List<SimpleHit> out = new ArrayList<>();
         if (query == null) query = "";
@@ -1432,16 +1426,7 @@ public class ArscData {
         return out;
     }
 
-    public static class PoolString {
-        public final int index;
-        public final String text;
-
-        public PoolString(int index, String text) {
-            this.index = index;
-            this.text = text;
-        }
-    }
-
+    @Override
     public List<PoolString> poolStrings(String filter) {
         List<PoolString> out = new ArrayList<>();
         try {
@@ -1467,6 +1452,7 @@ public class ArscData {
         return out;
     }
 
+    @Override
     public boolean setPoolString(int index, String text) {
         try {
             TableStringPool pool = table.getTableStringPool();
@@ -1479,7 +1465,6 @@ public class ArscData {
             return false;
         }
     }
-
 
     public static final int TEXT_ENTRY_CAP = 5000;
 
@@ -1504,14 +1489,6 @@ public class ArscData {
         } catch (Exception ex) {
             return "";
         }
-    }
-
-    public static class TextApplyResult {
-        public int updated;
-        public int created;
-        public int skippedComplex;
-        public int invalid;
-        public final List<String> badNames = new ArrayList<>();
     }
 
     public static String typeInfoText(SpecTypePair spec) {
@@ -1661,6 +1638,7 @@ public class ArscData {
         return r;
     }
 
+    @Override
     public ResourceEntry findByHexId(String hex) {
         if (hex == null) return null;
         String t = hex.trim();
@@ -1677,6 +1655,7 @@ public class ArscData {
         }
     }
 
+    @Override
     public void save() throws IOException {
         try {
             table.refresh();
@@ -1708,6 +1687,7 @@ public class ArscData {
         }
     }
 
+    @Override
     public File backup() throws IOException {
         File bak;
         if (apkFile != null && apkFile.isFile()) {
@@ -1730,6 +1710,7 @@ public class ArscData {
         }
     }
 
+    @Override
     public void exportEntries(List<ResourceEntry> entries, File dir, String baseName) throws IOException {
         if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("Cannot create dir");
         Map<String, List<ResourceEntry>> byType = new LinkedHashMap<>();
@@ -1774,6 +1755,7 @@ public class ArscData {
             }
         }
     }
+    @Override
     public int importFromArsc(File other, String pkgName, String typeName) throws IOException {
         TableBlock otherTable = TableBlock.load(other);
         int count = 0;
@@ -1859,5 +1841,93 @@ public class ArscData {
         }
         if (count > 0) pushHistory("Import " + count + " entries", null);
         return count;
+    }
+
+
+    @Override
+    public TableBlock table() {
+        return table;
+    }
+
+    @Override
+    public File arscFile() {
+        return arscFile;
+    }
+
+    @Override
+    public File apkFile() {
+        return apkFile;
+    }
+
+    @Override
+    public String zipEntryPath() {
+        return zipEntryPath;
+    }
+
+    @Override
+    public List<HistoryEntry> history() {
+        return history;
+    }
+
+    public static final class ArscDataLoaderImpl implements ArscDataLoader {
+        @Override
+        public ArscDataPort sessionData(long sessionId) {
+            return io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.getSessionData(sessionId);
+        }
+
+        @Override
+        public void markSessionDirty(long sessionId) {
+            io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity.markSessionDirty(sessionId);
+        }
+
+        @Override
+        public int parseColor(String text) {
+            return ArscData.parseColor(text);
+        }
+
+        @Override
+        public String typeInfoText(SpecTypePair spec) {
+            return ArscData.typeInfoText(spec);
+        }
+
+        @Override
+        public String typeBlockText(TypeBlock tb, int cap) {
+            return ArscData.typeBlockText(tb, cap);
+        }
+
+        @Override
+        public ArscDataPort load(File arsc, File apk, String entryPath) throws IOException {
+            return ArscData.load(arsc, apk, entryPath);
+        }
+
+        @Override
+        public String configLabel(TypeBlock tb) {
+            return ArscData.configLabel(tb);
+        }
+
+        @Override
+        public List<ResourceEntry> resourcesOf(SpecTypePair spec) {
+            return ArscData.resourcesOf(spec);
+        }
+
+        @Override
+        public List<ResourceEntry> resourcesOf(TypeBlock tb) {
+            return ArscData.resourcesOf(tb);
+        }
+
+        @Override
+        public String typeIdHex(PackageBlock pkg, SpecTypePair spec) {
+            return ArscData.typeIdHex(pkg, spec);
+        }
+
+        @Override
+        public String entryValue(Entry e) {
+            return ArscData.entryValue(e);
+        }
+
+        @Override
+        public String entryIdHex(Entry e) {
+            return ArscData.entryIdHex(e);
+        }
     }
 }

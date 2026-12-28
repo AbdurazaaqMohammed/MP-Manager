@@ -14,6 +14,8 @@ import java.util.Locale;
 import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Lightweight per-format book metadata for the library list: title, author,

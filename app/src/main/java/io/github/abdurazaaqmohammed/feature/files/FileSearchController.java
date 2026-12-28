@@ -13,8 +13,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
@@ -81,7 +81,7 @@ import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions;
 import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.UiFields;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -357,7 +357,7 @@ public class FileSearchController {
         matchCase.setChecked(prefs.getBoolean(PREF_SEARCH_MATCH_CASE, false));
         contentRegex.setChecked(prefs.getBoolean(PREF_SEARCH_CONTENT_REGEX, false));
 
-        String lastMain = SearchHistoryHelper.lastQuery(activity, SearchHistoryHelper.KEY_MAIN);
+        String lastMain = ServiceLocator.get().searchHistoryStore().lastQuery("search_history");
         if (searchQuery.length() == 0 && !lastMain.isEmpty()) {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
@@ -448,11 +448,11 @@ public class FileSearchController {
 
         searchHistoryDropdown.setOnClickListener(v ->
                 SearchHistoryDropdown.showForInput(activity, searchQuery, searchQuery,
-                        SearchHistoryHelper.KEY_MAIN, activity, dialog));
+                        "search_history", activity, dialog));
 
         contentHistoryDropdown.setOnClickListener(v ->
                 SearchHistoryDropdown.showForInput(activity, textInsideFile, textInsideFile,
-                        SearchHistoryHelper.KEY_MAIN_CONTENT, activity, dialog));
+                        "search_content_history", activity, dialog));
 
         lastResultsBtn.setVisibility(hasSearchResults() ? View.VISIBLE : View.GONE);
         lastResultsBtn.setOnClickListener(v -> {
@@ -463,7 +463,7 @@ public class FileSearchController {
 
         queryHistoryBtn.setOnClickListener(v ->
                 SearchHistoryDropdown.showForInput(activity, searchQuery, searchQuery,
-                        SearchHistoryHelper.KEY_MAIN, activity, dialog));
+                        "search_history", activity, dialog));
 
         final android.graphics.Rect hostFrame = new android.graphics.Rect();
         final int[] lastHostHeight = {0};
@@ -584,10 +584,10 @@ public class FileSearchController {
                 }
 
                 if (!query.isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_MAIN, query);
+                    ServiceLocator.get().searchHistoryStore().push("search_history", query);
                 }
                 if (!textInside.isEmpty()) {
-                    SearchHistoryHelper.push(activity, SearchHistoryHelper.KEY_MAIN_CONTENT, textInside);
+                    ServiceLocator.get().searchHistoryStore().push("search_content_history", textInside);
                 }
                 saveSearchUiPrefs.run();
                 dialog.dismiss();

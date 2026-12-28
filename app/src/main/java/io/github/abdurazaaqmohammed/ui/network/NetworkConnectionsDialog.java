@@ -15,7 +15,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -23,27 +22,31 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpConnectionProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionPort;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkDiscoveryListener;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkDiscoverySession;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkProtocolInfo;
+import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkDiscovery;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocol;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistry;
 import io.github.abdurazaaqmohammed.feature.files.network.PrivateKeyImporter;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 /** A single connection editor. Switching protocol never loses the other tab's input. */
 public final class NetworkConnectionsDialog implements AutoCloseable {
@@ -55,14 +58,16 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
     private static final String AUTH_PRIVATE_KEY = "private_key";
     private final MainActivity activity;
     private final NetworkController controller;
+    private final NetworkConnectionPort networkPort = ServiceLocator.get().netNetworkConnectionPort();
+    private final FtpProfilePort ftpPort = ServiceLocator.get().netFtpProfilePort();
     private final AlertDialog dialog;
     private final TabLayout tabs;
     private final NestedScrollView scroll;
     private final Map<String, Form> forms = new LinkedHashMap<>();
-    private final Map<String, NetworkProfile> discovered = new LinkedHashMap<>();
+    private final Map<String, NetworkConnectionProfile> discovered = new LinkedHashMap<>();
     private final LinearLayout results;
     private final TextView discoveryStatus;
-    private NetworkDiscovery discovery;
+    private NetworkDiscoverySession discovery;
     private String protocol = "ftp";
 
     private void feedback(CharSequence message) {
@@ -91,9 +96,9 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
         scrollHost.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         protocols.add(FTP);
-        protocols.addAll(NetworkProtocolRegistry.ids());
+        protocols.addAll(networkPort.protocolIds());
         for (String p : protocols) {
-            tabs.addTab(tabs.newTab().setText(tabLabelRes(p)), false);
+            tabs.addTab(tabs.newTab().setText(tabLabel(p)), false);
             Form form = new Form(p);
             forms.put(p, form);
             container.addView(form.view);
@@ -157,21 +162,35 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
     public void loadFtpProfile(FtpProfile profile) { forms.get("ftp").load(profile); }
 
     private void reloadSaved() {
-        List<FtpProfile> ftpProfiles = activity.getFtp().clientProfiles();
+        List<FtpProfile> ftpProfiles = new ArrayList<>();
+        for (FtpConnectionProfile dto : ftpPort.loadFtpProfiles(false)) {
+            ftpProfiles.add(toFtpFeature(dto));
+        }
         Form ftp = forms.get("ftp");
         ftp.ftpProfiles = ftpProfiles;
         ftp.refreshSaved();
         if (!ftp.dirty && ftp.savedName == null && !ftpProfiles.isEmpty()) {
-            int last = PreferenceManager.getDefaultSharedPreferences(activity).getInt("lastSelectedClientProfile", 0);
-            ftp.load(ftpProfiles.get(Math.max(0, Math.min(ftpProfiles.size() - 1, last))));
+            ftp.load(ftpProfiles.get(ftpPort.initialFtpSelectionIndex(false, ftpProfiles.size())));
         }
-        controller.loadSaved(profiles -> {
-            if (!isShowing()) return;
-            for (String p : NetworkProtocolRegistry.ids()) {
-                Form form = forms.get(p);
-                form.profiles = new ArrayList<>();
-                for (NetworkProfile profile : profiles) if (p.equals(profile.protocol)) form.profiles.add(profile);
-                form.refreshSaved();
+        AppExecutors.io().execute(() -> {
+            try {
+                List<NetworkConnectionProfile> loaded = networkPort.loadNetworkProfiles();
+                activity.handler.post(() -> {
+                    if (activity.isDestroyed() || !isShowing()) return;
+                    for (String p : networkPort.protocolIds()) {
+                        Form form = forms.get(p);
+                        if (form == null) continue;
+                        form.profiles = new ArrayList<>();
+                        for (NetworkConnectionProfile dto : loaded) {
+                            if (p.equals(dto.protocol)) form.profiles.add(toNetworkFeature(dto));
+                        }
+                        form.refreshSaved();
+                    }
+                });
+            } catch (Exception e) {
+                activity.handler.post(() -> {
+                    if (!activity.isDestroyed()) new ErrorUtil(activity).showError(e);
+                });
             }
         });
     }
@@ -184,30 +203,31 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             String host = form.address.getText().toString().trim();
             int port;
             try {
-                port = Integer.parseInt(form.port.getText().toString());
-                if (port < 1 || port > 65535) throw new NumberFormatException();
-            } catch (NumberFormatException e) { form.port.setError(activity.getString(R.string.network_invalid_port)); return; }
-            try { new URI("ftp", null, host, port, "/", null, null); }
-            catch (Exception e) { form.address.setError(activity.getString(R.string.network_invalid_host)); return; }
-            if (host.isEmpty() || host.contains("/") || host.contains("\\")) {
-                form.address.setError(activity.getString(R.string.network_invalid_host)); return;
+                port = Integer.parseInt(form.port.getText().toString().trim());
+            } catch (NumberFormatException e) {
+                form.port.setError(activity.getString(R.string.network_invalid_port)); return;
             }
-            String name = form.name.getText().toString().trim();
-            if (name.isEmpty()) name = host + ":" + port;
-            int security = 0;
-            String[] options = activity.getResources().getStringArray(R.array.ftp_security_options);
-            for (int i = 0; i < options.length; i++) if (options[i].contentEquals(form.security.getText())) security = i;
-            FtpProfile profile = new FtpProfile(name, host, port, form.username.getText().toString(),
-                    form.password.getText().toString(), false, security);
+            ValidationResult endpoint = networkPort.validateFtpEndpoint(host, port);
+            if (!endpoint.valid()) {
+                if ("port".equals(endpoint.errorField())) form.port.setError(endpoint.message());
+                else form.address.setError(endpoint.message());
+                return;
+            }
+            String name = networkPort.defaultFtpProfileName(form.name.getText().toString(), host, port);
+            int security = networkPort.ftpSecurityIndexOf(form.security.getText().toString());
+            FtpConnectionProfile dto = new FtpConnectionProfile(name, host, port,
+                    form.username.getText().toString(), form.password.getText().toString(), false, security);
             if (!connect || remember) {
-                activity.getFtp().saveClientProfile(profile, form.savedName, pin);
-                form.load(profile);
+                ftpPort.saveFtpProfile(dto, form.savedName, pin);
+                activity.getFtp().evictSpaceReports(name, form.savedName);
+                activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                form.load(toFtpFeature(dto));
                 reloadSaved();
             }
             if (connect) {
                 boolean pane1 = activity.lastPaneSelected == 1;
                 dialog.dismiss();
-                activity.getFtp().connect(profile, pane1);
+                activity.getFtp().connect(toFtpFeature(dto), pane1);
             } else feedback(R.string.network_connection_saved);
         } else {
             boolean keyAuth = protocol.equals("sftp") && form.keyAuth();
@@ -230,7 +250,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             // unless the user typed a new one on purpose.
             String hostKey = form.hostKey == null ? "" : form.hostKey.getText().toString().trim();
             if (form.hostKey != null && !hostKey.isEmpty()) {
-                try { NetworkProfile.fingerprintOf(hostKey); }
+                try { networkPort.normalizeFingerprint(hostKey); }
                 catch (IllegalArgumentException e) {
                     form.hostKey.setError(activity.getString(R.string.network_sftp_key_invalid));
                     form.hostKey.requestFocus(); return;
@@ -245,32 +265,32 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             }
             // Clearing the field is how a saved key is deliberately forgotten.
             boolean pinDropped = form.hostKey != null && !form.loadedPin.isEmpty() && hostKey.isEmpty();
-            NetworkProfile profile = new NetworkProfile();
-            profile.protocol = protocol;
-            profile.name = form.name.getText().toString().trim();
-            profile.address = form.address.getText().toString().trim();
-            profile.username = form.username.getText().toString();
-            profile.password = keyAuth ? "" : form.password.getText().toString();
-            profile.authentication = keyAuth ? AUTH_PRIVATE_KEY : AUTH_PASSWORD;
-            if (protocol.equals("sftp")) {
-                profile.privateKey = keyAuth ? form.privateKeyContents : "";
-                profile.privateKeyPassphrase = keyAuth ? form.passphrase.getText().toString() : "";
-                profile.privateKeyName = keyAuth ? form.privateKeyName : "";
-            }
-            profile.domain = form.domain == null ? "" : form.domain.getText().toString().trim();
-            profile.hostKeyFingerprint = hostKey;
-            profile.previousName = form.savedName;
-            try { profile.validate(); }
-            catch (IllegalArgumentException e) {
+            NetworkConnectionProfile dto = new NetworkConnectionProfile();
+            dto.protocol = protocol;
+            dto.name = form.name.getText().toString().trim();
+            dto.address = form.address.getText().toString().trim();
+            dto.username = form.username.getText().toString();
+            dto.password = keyAuth ? "" : form.password.getText().toString();
+            dto.authentication = keyAuth ? AUTH_PRIVATE_KEY : AUTH_PASSWORD;
+            dto.privateKey = protocol.equals("sftp") && keyAuth ? form.privateKeyContents : "";
+            dto.privateKeyPassphrase = protocol.equals("sftp") && keyAuth
+                    ? form.passphrase.getText().toString() : "";
+            dto.privateKeyName = protocol.equals("sftp") && keyAuth ? form.privateKeyName : "";
+            dto.domain = form.domain == null ? "" : form.domain.getText().toString().trim();
+            dto.hostKeyFingerprint = hostKey;
+            dto.previousName = form.savedName;
+            ValidationResult validation = networkPort.validateNetworkProfile(dto);
+            if (!validation.valid()) {
                 // Point at the field the rule is about instead of always the address.
-                String message = Exceptions.briefMessage(e);
-                if (protocol.equals("sftp") && message.contains("username")) {
+                String field = validation.errorField();
+                String message = validation.message();
+                if ("username".equals(field)) {
                     form.username.setError(message); form.username.requestFocus();
-                } else if (protocol.equals("sftp") && message.contains("password")) {
+                } else if ("password".equals(field)) {
                     form.password.setError(message); form.password.requestFocus();
-                } else if (message.contains("fingerprint") || message.contains("host key")) {
+                } else if ("hostKey".equals(field)) {
                     if (form.hostKey != null) form.hostKey.setError(message);
-                } else if (protocol.equals("sftp") && message.contains("key")) {
+                } else if ("key".equals(field)) {
                     if (form.keyName != null) form.keyName.setError(message);
                 } else form.address.setError(message);
                 return;
@@ -289,14 +309,18 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                 if (form.hostKey != null) form.pinEndpoint = hostKey.isEmpty() ? null : form.endpoint();
                 boolean pane1 = activity.lastPaneSelected == 1;
                 dialog.dismiss();
-                controller.connect(profile, remember, pin, pane1);
-            } else controller.save(profile, pin, () -> {
-                if (!isShowing()) return;
-                form.load(profile, true);
-                reloadSaved();
-                feedback(pinDropped
-                        ? R.string.network_sftp_key_cleared_saved : R.string.network_connection_saved);
-            });
+                controller.connect(toNetworkFeature(dto), remember, pin, pane1);
+            } else {
+                controller.runOperation(activity.getString(R.string.save),
+                        () -> networkPort.saveNetworkProfile(dto, pin), () -> {
+                            activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                            if (!isShowing()) return;
+                            form.load(toNetworkFeature(dto), true);
+                            reloadSaved();
+                            feedback(pinDropped
+                                    ? R.string.network_sftp_key_cleared_saved : R.string.network_connection_saved);
+                        });
+            }
         }
     }
 
@@ -307,18 +331,18 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             if (!isShowing() || !protocol.equals("smb")) return;
             stopDiscovery();
             if (rescan) { discovered.clear(); results.removeAllViews(); }
-            NetworkDiscovery session = new NetworkDiscovery(activity, new NetworkDiscovery.Listener() {
-                @Override public void found(NetworkProfile profile) {
+            NetworkDiscoverySession session = networkPort.createDiscovery(new NetworkDiscoveryListener() {
+                @Override public void onFound(NetworkConnectionProfile profile) {
                     if (!isShowing()) return;
-                    discovered.put(NetworkDiscovery.endpointKey(profile), profile);
+                    discovered.put(networkPort.discoveryEndpointKey(profile), profile);
                     results.removeAllViews();
-                    for (NetworkProfile found : discovered.values()) {
+                    for (NetworkConnectionProfile found : discovered.values()) {
                         MaterialButton result = textButton(0);
                         result.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
                         result.setText((found.protocol.equals("smb") ? "SMB • " : "WebDAV • ") + found.name + "\n" + found.address);
                         result.setOnClickListener(v -> {
                             Form target = forms.get(found.protocol);
-                            target.load(found, false);
+                            target.load(toNetworkFeature(found), false);
                             if (!found.protocol.equals(protocol)) show(found.protocol);
                             else scroll.scrollTo(0, 0);
                             target.address.requestFocus();
@@ -327,7 +351,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                         results.addView(result);
                     }
                 }
-                @Override public void status(String message) { discoveryStatus.setText(message); }
+                @Override public void onStatus(String message) { discoveryStatus.setText(message); }
             });
             discovery = session;
             session.start();
@@ -344,23 +368,62 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
 
     private int dp(int value) { return (int) (value * activity.getResources().getDisplayMetrics().density + 0.5f); }
 
+    private static NetworkConnectionProfile toNetworkDto(NetworkProfile profile) {
+        NetworkConnectionProfile dto = new NetworkConnectionProfile();
+        dto.name = profile.name;
+        dto.protocol = profile.protocol;
+        dto.address = profile.address;
+        dto.username = profile.username;
+        dto.password = profile.password;
+        dto.domain = profile.domain;
+        dto.authentication = profile.authentication;
+        dto.privateKey = profile.privateKey;
+        dto.privateKeyPassphrase = profile.privateKeyPassphrase;
+        dto.privateKeyName = profile.privateKeyName;
+        dto.hostKeyFingerprint = profile.hostKeyFingerprint;
+        dto.previousName = profile.previousName;
+        return dto;
+    }
+
+    private static NetworkProfile toNetworkFeature(NetworkConnectionProfile dto) {
+        NetworkProfile profile = new NetworkProfile();
+        profile.name = dto.name;
+        profile.protocol = dto.protocol;
+        profile.address = dto.address;
+        profile.username = dto.username;
+        profile.password = dto.password;
+        profile.domain = dto.domain;
+        profile.authentication = dto.authentication;
+        profile.privateKey = dto.privateKey;
+        profile.privateKeyPassphrase = dto.privateKeyPassphrase;
+        profile.privateKeyName = dto.privateKeyName;
+        profile.hostKeyFingerprint = dto.hostKeyFingerprint;
+        profile.previousName = dto.previousName;
+        return profile;
+    }
+
+    private static FtpProfile toFtpFeature(FtpConnectionProfile dto) {
+        return new FtpProfile(dto.getName(), dto.getIp(), dto.getPort(), dto.getUsername(),
+                dto.getPassword(), dto.isServerProfile(), dto.getSecurityType());
+    }
+
     /** Tab label for a registered protocol; FTP keeps its own fixed label. */
-    private int tabLabelRes(String protocol) {
-        if (FTP.equals(protocol)) return R.string.network_ftp_tab;
-        return NetworkProtocolRegistry.require(protocol).labelRes();
+    private CharSequence tabLabel(String protocol) {
+        if (FTP.equals(protocol)) return activity.getString(R.string.network_ftp_tab);
+        NetworkProtocolInfo info = networkPort.protocolInfo(protocol);
+        return info == null ? protocol : info.label();
     }
 
-    /** Help text for a registered non-FTP protocol, or 0 when it supplies none. */
-    private static int registryHelpRes(String protocol) {
-        NetworkProtocol registered = NetworkProtocolRegistry.get(protocol);
-        return registered == null ? 0 : registered.helpRes();
+    /** Localized help text for a registered non-FTP protocol, with the WebDAV fallback. */
+    private String protocolHelp(String protocol) {
+        NetworkProtocolInfo info = networkPort.protocolInfo(protocol);
+        return info == null ? activity.getString(R.string.network_webdav_help) : info.help();
     }
 
-    /** Address hint for a registered non-FTP protocol, falling back to the WebDAV hint. */
-    private static int registryAddressRes(String protocol) {
-        NetworkProtocol registered = NetworkProtocolRegistry.get(protocol);
-        if (registered == null || registered.addressHintRes() == 0) return R.string.network_webdav_address;
-        return registered.addressHintRes();
+    /** Localized address hint for a registered non-FTP protocol, with the WebDAV fallback. */
+    private String protocolAddressHint(String protocol) {
+        NetworkProtocolInfo info = networkPort.protocolInfo(protocol);
+        return info == null ? activity.getString(R.string.network_webdav_address) : info.addressHint();
     }
 
     private MaterialButton textButton(int label) {
@@ -408,11 +471,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             view.setOrientation(LinearLayout.VERTICAL);
             view.setVisibility(View.GONE);
             TextView help = new TextView(activity);
-            int helpRes = p.equals("ftp") ? R.string.network_ftp_help
-                    : p.equals("sftp") ? R.string.network_sftp_help
-                    : p.equals("smb") ? R.string.network_smb_help
-                    : registryHelpRes(p);
-            help.setText(helpRes != 0 ? helpRes : R.string.network_webdav_help);
+            help.setText(p.equals("ftp") ? activity.getString(R.string.network_ftp_help) : protocolHelp(p));
             view.addView(help);
             TextInputLayout savedBox = UiFields.dropdownBox(activity, activity.getString(R.string.network_saved_connections));
             saved = new MaterialAutoCompleteTextView(savedBox.getContext());
@@ -421,9 +480,8 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             savedBox.addView(saved, new LinearLayout.LayoutParams(-1, -2));
             addBox(savedBox);
             name = field(R.string.network_connection_name, InputType.TYPE_CLASS_TEXT);
-            address = field(p.equals("ftp") ? R.string.ip_address_hint
-                    : p.equals("sftp") ? R.string.network_sftp_address
-                    : p.equals("smb") ? R.string.network_smb_address : registryAddressRes(p),
+            address = fieldText(p.equals("ftp") ? activity.getString(R.string.ip_address_hint)
+                            : protocolAddressHint(p),
                     InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
             port = p.equals("ftp") ? field(R.string.port, InputType.TYPE_CLASS_NUMBER) : null;
             username = field(p.equals("sftp") ? R.string.network_sftp_username
@@ -486,7 +544,8 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                 security.setInputType(InputType.TYPE_NULL);
                 box.addView(security, new LinearLayout.LayoutParams(-1, -2));
                 addBox(box);
-                security.setSimpleItems(activity.getResources().getStringArray(R.array.ftp_security_options));
+                List<String> options = networkPort.ftpSecurityOptions();
+                security.setSimpleItems(options.toArray(new String[0]));
             } else security = null;
             remember = new MaterialCheckBox(activity);
             remember.setText(p.equals("ftp") ? R.string.network_remember_ftp : R.string.network_remember);
@@ -540,10 +599,15 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
         }
 
         private EditText field(int hint, int type) {
-            TextInputLayout box = UiFields.box(activity, activity.getString(hint));
+            EditText edit = fieldText(activity.getString(hint), type);
+            if (hint == R.string.network_password) boxOf(edit).setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+            return edit;
+        }
+
+        private EditText fieldText(String hint, int type) {
+            TextInputLayout box = UiFields.box(activity, hint);
             final EditText edit = UiFields.field(box, type);
             edit.setSingleLine(true);
-            if (hint == R.string.network_password) box.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
             // A corrected field should stop showing the mistake it had.
             edit.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -563,20 +627,8 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
          * Falls back to the raw text when the address is not yet a usable SFTP URL.
          */
         private String endpoint() {
-            String raw = address.getText().toString().trim();
-            String host = raw.toLowerCase(Locale.ROOT);
-            String resolvedPort = port == null ? "22" : port.getText().toString().trim();
-            String account = username.getText().toString();
-            try {
-                URI uri = new URI(raw);
-                if (uri.getHost() != null) {
-                    host = uri.getHost().toLowerCase(Locale.ROOT);
-                    if (host.startsWith("[") && host.endsWith("]"))
-                        host = host.substring(1, host.length() - 1);
-                    resolvedPort = String.valueOf(uri.getPort() == -1 ? 22 : uri.getPort());
-                }
-            } catch (Exception ignored) { /* Validation reports the address problem. */ }
-            return host + "\n" + resolvedPort + "\n" + account;
+            return networkPort.pinEndpointKey(address.getText().toString(),
+                    port == null ? null : port.getText().toString(), username.getText().toString());
         }
 
         private void clearErrors() {
@@ -644,7 +696,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             if (port != null) port.setText("21");
             if (domain != null) domain.setText("");
             if (hostKey != null) hostKey.setText("");
-            if (security != null) security.setText(activity.getResources().getStringArray(R.array.ftp_security_options)[0], false);
+            if (security != null) security.setText(networkPort.ftpSecurityLabel(0), false);
             pin.setChecked(false); remember.setChecked(false);
             address.setError(null);
             clearErrors();
@@ -671,18 +723,13 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             }
             if (domain != null) domain.setText(profile.domain);
             if (hostKey != null) {
-                String fingerprint = "";
-                try { fingerprint = profile.pinnedFingerprint(); }
-                catch (IllegalArgumentException corrupt) {
-                    // Show the unusable stored value so the user can see and replace it.
-                    fingerprint = profile.hostKeyFingerprint == null ? "" : profile.hostKeyFingerprint.trim();
-                }
+                String fingerprint = networkPort.pinnedFingerprintForDisplay(toNetworkDto(profile));
                 hostKey.setText(fingerprint);
                 loadedPin = fingerprint;
                 pinEndpoint = fingerprint.isEmpty() ? null : endpoint();
                 pinTouched = false;
             }
-            pin.setChecked(savedProfile && SidebarPins.isPinned(activity, profile.pinId()));
+            pin.setChecked(savedProfile && networkPort.isPinned(toNetworkDto(profile).pinId()));
             remember.setChecked(savedProfile);
             address.setError(null);
             clearErrors();
@@ -695,12 +742,11 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
             savedName = profile.getName();
             name.setText(profile.getName()); address.setText(profile.getIp()); port.setText(String.valueOf(profile.getPort()));
             username.setText(profile.getUsername()); password.setText(profile.getPassword());
-            String[] options = activity.getResources().getStringArray(R.array.ftp_security_options);
-            security.setText(options[Math.max(0, Math.min(options.length - 1, profile.getSecurityType()))], false);
-            pin.setChecked(SidebarPins.isPinned(activity, SidebarPins.FTP_PREFIX + profile.getName()));
+            security.setText(networkPort.ftpSecurityLabel(profile.getSecurityType()), false);
+            pin.setChecked(ftpPort.isFtpProfilePinned(profile.getName()));
             remember.setChecked(true);
             for (int i = 0; i < ftpProfiles.size(); i++) if (ftpProfiles.get(i).getName().equals(profile.getName())) {
-                PreferenceManager.getDefaultSharedPreferences(activity).edit().putInt("lastSelectedClientProfile", i).apply();
+                ftpPort.setLastSelectedFtpProfileIndex(false, i);
                 break;
             }
             dirty = false; loading = false;
@@ -714,12 +760,16 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                     .setMessage(activity.getString(R.string.network_delete_connection_confirm, name))
                     .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
                         if (protocol.equals("ftp")) {
-                            activity.getFtp().deleteClientProfile(name);
+                            ftpPort.deleteFtpProfile(name, false);
+                            activity.getFtp().evictSpaceReports(name, null);
+                            activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                             reset(); reloadSaved();
                         } else {
-                            NetworkProfile profile = new NetworkProfile();
-                            profile.protocol = protocol; profile.name = name;
-                            controller.deleteProfile(profile, () -> { if (isShowing()) { reset(); reloadSaved(); } });
+                            controller.runOperation(activity.getString(R.string.delete),
+                                    () -> networkPort.deleteNetworkProfile(protocol, name), () -> {
+                                        activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
+                                        if (isShowing()) { reset(); reloadSaved(); }
+                                    });
                         }
                     }).show();
         }

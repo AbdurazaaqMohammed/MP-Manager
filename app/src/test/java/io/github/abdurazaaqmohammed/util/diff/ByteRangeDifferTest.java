@@ -12,8 +12,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.util.io.ChannelPagedSource;
-import io.github.abdurazaaqmohammed.util.io.PagedSource;
+import io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSource;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedSource;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;

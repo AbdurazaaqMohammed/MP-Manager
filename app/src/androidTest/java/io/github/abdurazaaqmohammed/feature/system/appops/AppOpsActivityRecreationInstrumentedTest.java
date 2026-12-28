@@ -124,9 +124,9 @@ public class AppOpsActivityRecreationInstrumentedTest {
         // completion would populate it and re-run the filter pass.
         instrumentation.runOnMainSync(() -> {
             try {
-                List<AppItem> master = fieldOf(host, "masterList");
+                List<io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo> master = fieldOf(host, "masterList");
                 master.clear();
-                master.addAll(seededItems);
+                for (AppItem it : seededItems) { master.add(new io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo(it.packageName, it.label, it.isSystem, it.isEnabled, it.isHidden, it.lastUpdateTime)); }
                 java.lang.reflect.Method filterList =
                         AppOpsActivity.class.getDeclaredMethod("filterList");
                 filterList.setAccessible(true);

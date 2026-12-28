@@ -18,13 +18,13 @@ import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.JavaScriptConsoleActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.LiveReloadActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ProjectPreviewActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.ResponsiveInspectorActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
 
 /**
  * Central coordinator for Web Preview Studio: manages workspace preparation (for archives),

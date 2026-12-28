@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Recursive library scan + pure presentation logic (sort, filter, group).

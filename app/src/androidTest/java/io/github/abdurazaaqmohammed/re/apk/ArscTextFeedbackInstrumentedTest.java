@@ -43,7 +43,7 @@ import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.editor.EditorLongPressHints;
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 
 /**
  * ArscTextActivity feedback routing: every former `Extensions.showMessage`

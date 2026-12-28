@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
@@ -20,7 +20,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.IOException;
-import java.util.Locale;
 import java.util.UUID;
 
 
@@ -226,43 +225,10 @@ public final class AppReinstaller {
         AppExecutors.io().execute(() -> {
             boolean done = false;
             try {
-                if (PrivilegeManager.Root.isRootAvailable(activity)) {
-                    // Try full uninstall first to clear package signature completely across system
-                    ShellSession.ShellResult r = PrivilegeManager.Root.execute(activity,
-                            "pm uninstall " + ShellQuote.escapeShellArg(packageName), 120);
-                    String out = r.output();
-                    if (r.isSuccess() && out != null && out.toLowerCase(Locale.ROOT).contains("success")) {
-                        done = true;
-                    } else {
-                        // Fallback to --user 0 if multi-user or system restrictions require it
-                        ShellSession.ShellResult rUser0 = PrivilegeManager.Root.execute(activity,
-                                "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
-                        String outUser0 = rUser0.output();
-                        if (rUser0.isSuccess() && outUser0 != null && outUser0.toLowerCase(Locale.ROOT).contains("success")) {
-                            done = true;
-                        } else {
-                            Log.w(TAG, "Root pm uninstall output: " + out + " / " + outUser0 + ", error: " + r.error());
-                        }
-                    }
-                }
+                done = ServiceLocator.get().apkExtractPackageInstallQuery()
+                        .uninstallAppSilently(packageName);
             } catch (Throwable t) {
-                Log.w(TAG, "Root uninstall failed", t);
-            }
-            if (!done) {
-                try {
-                    if (PrivilegeManager.shizuku().isGranted()) {
-                        ShellSession.Result r = PrivilegeManager.shizuku().exec(
-                                "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
-                        if (r != null && r.success && r.stdout != null
-                                && r.stdout.toLowerCase(Locale.ROOT).contains("success")) {
-                            done = true;
-                        } else if (r != null) {
-                            Log.w(TAG, "Shizuku pm uninstall stdout: " + r.stdout + ", stderr: " + r.stderr);
-                        }
-                    }
-                } catch (Throwable t) {
-                    Log.w(TAG, "Shizuku uninstall failed", t);
-                }
+                Log.w(TAG, "Silent uninstall failed", t);
             }
             final boolean removed = done;
             AppExecutors.runOnUiIfAlive(activity, () -> {
@@ -293,7 +259,8 @@ public final class AppReinstaller {
                         Thread.currentThread().interrupt();
                         return;
                     }
-                    boolean stillThere = ApkInfoUtil.isInstalled(activity, packageName);
+                    boolean stillThere = ServiceLocator.get().apkExtractPackageInstallQuery()
+                            .isPackageInstalled(packageName);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (!stillThere && onDone != null) onDone.run();
                     });

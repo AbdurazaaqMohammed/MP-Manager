@@ -111,19 +111,13 @@ public class FileCryptoDialogsInstrumentedTest {
     @Test public void workspaceInputsAndScrollsRestoredAcrossRecreation() throws Exception {
         File fixture = new File(context.getCacheDir(), "probe-source.bin");
         java.nio.file.Files.write(fixture.toPath(), new byte[64]);
-        List<FileCryptoEngine.Finding> fabricated = new ArrayList<>();
+        List<io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding> fabricated = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
-            FileCryptoEngine.Finding finding = new FileCryptoEngine.Finding();
-            finding.name = "probe" + i;
-            finding.path = "/probe/file" + i;
-            finding.type = "ZIP";
-            finding.status = "probe-status";
-            finding.size = 2048L * (i + 1);
-            fabricated.add(finding);
+            fabricated.add(makeFinding("probe" + i, "/probe/file" + i, "ZIP", "probe-status", 2048L * (i + 1)));
         }
         Method applyRestored = FileCryptoActivity.class.getDeclaredMethod(
                 "applyRestoredWorkspace", File.class, String.class, List.class,
-                FileCryptoEngine.Finding.class, CharSequence.class, CharSequence.class);
+                io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding.class, CharSequence.class, CharSequence.class);
         applyRestored.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
@@ -199,8 +193,8 @@ public class FileCryptoDialogsInstrumentedTest {
                     ArrayAdapter<?> adapter = fieldOf(host, "adapter");
                     diag[2] = adapter.getCount();
                     Object selected = fieldOf(host, "selected");
-                    String selectedName = selected instanceof FileCryptoEngine.Finding f
-                            ? f.name : null;
+                    String selectedName = selected instanceof io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding f
+                            ? f.name() : null;
                     diagText[0] = "probe-password".equals(
                             ((EditText) fieldOf(host, "passwordInput")).getText().toString())
                             && "probe-key".equals(
@@ -275,11 +269,8 @@ public class FileCryptoDialogsInstrumentedTest {
     }
 
     @Test public void askAiReportShowsAndOkDismisses() throws Exception {
-        FileCryptoEngine.Finding finding = new FileCryptoEngine.Finding();
-        finding.name = "probe.bin";
-        finding.path = "/probe/probe.bin";
-        finding.type = "ProbeType";
-        finding.status = "ProbeStatus";
+        io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding finding =
+                makeFinding("probe.bin", "/probe/probe.bin", "ProbeType", "ProbeStatus", 0L);
         Field selected = FileCryptoActivity.class.getDeclaredField("selected");
         selected.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
@@ -400,4 +391,19 @@ public class FileCryptoDialogsInstrumentedTest {
         }
         assertTrue("Preferences restored", edit.commit());
     }
+
+    private static io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding makeFinding(
+            String name, String path, String type, String status, long size) throws Exception {
+        Class<?> cls = Class.forName("io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity$SavedFinding");
+        java.lang.reflect.Constructor<?> c = cls.getDeclaredConstructor(android.os.Bundle.class);
+        c.setAccessible(true);
+        android.os.Bundle b = new android.os.Bundle();
+        b.putString("name", name);
+        b.putString("path", path);
+        b.putString("type", type);
+        b.putString("status", status);
+        b.putLong("size", size);
+        return (io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding) c.newInstance(b);
+    }
+
 }

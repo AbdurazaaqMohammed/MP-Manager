@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;

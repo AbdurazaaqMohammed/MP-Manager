@@ -107,7 +107,7 @@ public class ArscConfigUiFeedbackInstrumentedTest {
 
     @Test public void sameConfigResultShowsFeedback() throws Exception {
         Method handle = ArscConfigUi.class.getDeclaredMethod("handleResultToast",
-                Activity.class, ArscData.ConfigOpResult.class, boolean.class, Runnable.class);
+                Activity.class, io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult.class, boolean.class, Runnable.class);
         handle.setAccessible(true);
         boolean[] handled = {true};
         instrumentation.runOnMainSync(() -> {

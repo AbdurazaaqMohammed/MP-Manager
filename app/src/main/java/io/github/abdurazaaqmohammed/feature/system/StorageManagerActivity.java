@@ -2,13 +2,7 @@ package io.github.abdurazaaqmohammed.feature.system;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
-import android.annotation.TargetApi;
-import android.app.usage.StorageStatsManager;
-import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -17,10 +11,7 @@ import android.media.ThumbnailUtils;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
-import android.os.Process;
-import android.os.storage.StorageManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.LruCache;
@@ -43,7 +34,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -57,38 +47,42 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.PriorityQueue;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheEntry;
+import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheListResult;
+import io.github.abdurazaaqmohammed.domain.tools.storage.CacheCleanerPort;
+import io.github.abdurazaaqmohammed.domain.tools.storage.CacheClearResult;
+import io.github.abdurazaaqmohammed.domain.tools.storage.DeleteSummary;
+import io.github.abdurazaaqmohammed.domain.tools.storage.LargeFileEntry;
+import io.github.abdurazaaqmohammed.domain.tools.storage.StorageScanListener;
+import io.github.abdurazaaqmohammed.domain.tools.storage.StorageScanResult;
+import io.github.abdurazaaqmohammed.domain.tools.storage.StorageStatsPort;
+import io.github.abdurazaaqmohammed.domain.tools.storage.VolumeInfo;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.MediaPlayerActivity;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.util.io.StorageUtil;
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
 
 public class StorageManagerActivity extends BaseActivity {
     private static final String KEY_TYPE_FILTER = "storage_type_filter";
     private static final String KEY_CHECKED_FILES = "storage_checked_files";
     private static final String KEY_CHECKED_PACKAGES = "storage_checked_packages";
 
+    private final StorageStatsPort storageStats = ServiceLocator.get().toolStorageStats();
+    private final CacheCleanerPort cacheCleaner = ServiceLocator.get().toolStorageCacheCleaner();
     private final Handler handler = AppExecutors.mainHandler();
     private LinearLayout volumeBox;
     private LinearLayout typeBox;
@@ -252,12 +246,11 @@ public class StorageManagerActivity extends BaseActivity {
         cacheStatus.setTextColor(onSurface);
         AppFont.applyTo(cacheStatus);
         box.addView(cacheStatus);
-        final SharedPreferences clearModePrefs = PreferenceManager.getDefaultSharedPreferences(this);
-        int modeIndex = clearModePrefs.getInt("cache_clear_mode", 0);
+        int modeIndex = cacheCleaner.getClearMode();
         clearModeField = MpFields.exposedSelect(this, getString(R.string.storage_clear_mode),
                 new String[]{getString(R.string.storage_mode_root), getString(R.string.storage_mode_accessibility)},
                 modeIndex,
-                position -> clearModePrefs.edit().putInt("cache_clear_mode", position).apply());
+                position -> cacheCleaner.setClearMode(position));
         box.addView(clearModeField);
         ResponsiveButtonBar cacheRow = UiButtons.createResponsiveBar(this, false);
         cacheRow.setPadding(0, dp(6), 0, dp(4));
@@ -301,27 +294,17 @@ public class StorageManagerActivity extends BaseActivity {
         });
         loadCache.setOnClickListener(v -> loadCaches());
         clearSel.setOnClickListener(v -> {
-            int mode = PreferenceManager.getDefaultSharedPreferences(this).getInt("cache_clear_mode", 0);
+            int mode = cacheCleaner.getClearMode();
             if (mode == 1) autoClearCaches(true);
             else clearCaches(true);
         });
         clearAll.setOnClickListener(v -> {
-            int mode = PreferenceManager.getDefaultSharedPreferences(this).getInt("cache_clear_mode", 0);
+            int mode = cacheCleaner.getClearMode();
             if (mode == 1) autoClearCaches(false);
             else clearCaches(false);
         });
 
         refreshVolumes();
-    }
-
-    private String safeErr(ShellSession.ShellResult r) {
-        try {
-            if (r == null || r.error() == null) return "";
-            String e = r.error().trim().replace("\n", " ");
-            return e.length() > 120 ? e.substring(0, 120) : e;
-        } catch (Exception e) {
-            return "";
-        }
     }
 
     private void runRootRoundTrip(TextView body) {
@@ -488,27 +471,7 @@ public class StorageManagerActivity extends BaseActivity {
     }
 
     private void rootEmptyCacheDirsWithVerify(String pkg) {
-        try {
-            String[] dirs = new String[]{
-                    "/data/data/" + pkg + "/cache",
-                    "/data/data/" + pkg + "/code_cache",
-                    "/data/user_de/0/" + pkg + "/cache",
-                    "/data/media/0/Android/data/" + pkg + "/cache"
-            };
-            StringBuilder script = new StringBuilder("rm -rf");
-            for (String dir : dirs) {
-                script.append(' ').append(ShellQuote.escapeShellArg(dir));
-            }
-            script.append(" 2>/dev/null; ec=$?; echo RM_EXIT=$ec");
-            ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(StorageManagerActivity.this, script.toString(), 60);
-            boolean ok = r.isSuccess() && r.output() != null && r.output().contains("RM_EXIT=0");
-            if (!ok) {
-                String err = r.error() == null ? "" : r.error().trim();
-                if (err.isEmpty() && r.output() != null) err = r.output().trim();
-                feedback(err.isEmpty() ? getString(R.string.storage_cleared_x, 0, 1) : err);
-            }
-        } catch (Exception ignored) {
-        }
+        cacheCleaner.emptyPackageCacheDirs(pkg);
     }
 
     private int dp(int v) {
@@ -530,10 +493,10 @@ public class StorageManagerActivity extends BaseActivity {
 
     private void refreshVolumes() {
         AppExecutors.io().execute(() -> {
-            List<StorageUtil.StorageInfo> infos = StorageUtil.getStorageInfos(StorageManagerActivity.this);
+            List<VolumeInfo> infos = storageStats.listVolumes();
             handler.post(() -> {
                 volumeBox.removeAllViews();
-                for (StorageUtil.StorageInfo si : infos) {
+                for (VolumeInfo si : infos) {
                     MaterialCardView card = new MaterialCardView(this);
                     card.setRadius(dp(12));
                     LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -578,58 +541,25 @@ public class StorageManagerActivity extends BaseActivity {
         scanBar.setIndeterminate(true);
         scanStatus.setText(getString(R.string.storage_scanning));
         AppExecutors.io().execute(() -> {
-            Map<String, Long> buckets = new HashMap<>();
-            String[] names = new String[]{"Images", "Videos", "Audio", "Documents", "Archives", "APKs", "Other"};
-            for (String n : names) buckets.put(n, 0L);
-            PriorityQueue<FileRow> top = new PriorityQueue<>(40, Comparator.comparingLong(a -> a.size));
-            long totalFiles = 0;
-            try {
-                File rootDir = Environment.getExternalStorageDirectory();
-                Deque<File> stack = new ArrayDeque<>();
-                if (rootDir != null) stack.push(rootDir);
-                int visited = 0;
-                while (!stack.isEmpty() && scanning && visited < 400000) {
-                    File dir = stack.pop();
-                    File[] kids;
-                    try {
-                        kids = dir.listFiles();
-                    } catch (Exception e) {
-                        continue;
-                    }
-                    if (kids == null) continue;
-                    for (File kid : kids) {
-                        if (!scanning) break;
-                        try {
-                            if (kid.isDirectory()) {
-                                if (!isSymlink(kid)) stack.push(kid);
-                            } else {
-                                long len = kid.length();
-                                totalFiles++;
-                                String bucket = bucketFor(kid.getName());
-                                buckets.put(bucket, buckets.get(bucket) + len);
-                                if (len > 1024 * 1024) {
-                                    if (top.size() < 40) {
-                                        top.offer(new FileRow(kid, len, bucket));
-                                    } else if (len > top.peek().size) {
-                                        top.poll();
-                                        top.offer(new FileRow(kid, len, bucket));
-                                    }
-                                }
-                            }
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    visited++;
-                    if (visited % 400 == 0) {
-                        long done = totalFiles;
-                        handler.post(() -> scanStatus.setText(getString(R.string.storage_scanning_n, done)));
-                    }
+            StorageScanResult result = storageStats.scanExternalStorage(new StorageScanListener() {
+                @Override
+                public boolean isCancelled() {
+                    return !scanning;
                 }
-            } catch (Exception ignored) {
+
+                @Override
+                public void onProgress(long filesScanned) {
+                    handler.post(() -> scanStatus.setText(
+                            getString(R.string.storage_scanning_n, filesScanned)));
+                }
+            });
+            List<FileRow> sorted = new ArrayList<>();
+            for (LargeFileEntry entry : result.largestFiles) {
+                sorted.add(new FileRow(entry.file, entry.size, entry.bucket));
             }
-            List<FileRow> sorted = new ArrayList<>(top);
-            sorted.sort((a, b) -> Long.compare(b.size, a.size));
-            long files = totalFiles;
+            Map<String, Long> buckets = new HashMap<>(result.buckets);
+            long grand = result.grandTotalBytes;
+            long files = result.filesScanned;
             scanning = false;
             handler.post(() -> {
                 scanBar.setIndeterminate(false);
@@ -639,8 +569,7 @@ public class StorageManagerActivity extends BaseActivity {
                 largeFiles.addAll(sorted);
                 applyPendingChecked();
                 lastBuckets = buckets;
-                lastGrand = 0;
-                for (long v : buckets.values()) lastGrand += v;
+                lastGrand = grand;
                 applyTypeFilter();
                 rebuildTypeRows();
                 updateDeleteSelectedBtn();
@@ -648,39 +577,6 @@ public class StorageManagerActivity extends BaseActivity {
                 refreshVolumes();
             });
         });
-    }
-
-    private boolean isSymlink(File f) {
-        try {
-            File canon;
-            if (Build.VERSION.SDK_INT >= 26) {
-                canon = f.getCanonicalFile();
-            } else {
-                canon = new File(f.getCanonicalPath());
-            }
-            File parent = f.getAbsoluteFile().getParentFile();
-            return parent != null && !canon.getParent().equals(parent.getCanonicalPath());
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private String bucketFor(String name) {
-        String n = name.toLowerCase(Locale.US);
-        int dot = n.lastIndexOf('.');
-        String ext = dot >= 0 ? n.substring(dot + 1) : "";
-        if (isExt(ext, new String[]{"jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "svg", "raw", "dng"})) return "Images";
-        if (isExt(ext, new String[]{"mp4", "mkv", "webm", "avi", "mov", "3gp", "ts", "m2ts", "flv"})) return "Videos";
-        if (isExt(ext, new String[]{"mp3", "wav", "ogg", "flac", "m4a", "aac", "opus", "mid", "midi"})) return "Audio";
-        if (isExt(ext, new String[]{"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "epub", "rtf", "odt"})) return "Documents";
-        if (isExt(ext, new String[]{"zip", "rar", "7z", "tar", "gz", "bz2", "xz"})) return "Archives";
-        if (isExt(ext, new String[]{"apk", "apks", "xapk"})) return "APKs";
-        return "Other";
-    }
-
-    private boolean isExt(String ext, String[] list) {
-        for (String s : list) if (s.equals(ext)) return true;
-        return false;
     }
 
     private void updateScanButtons() {
@@ -1008,17 +904,7 @@ public class StorageManagerActivity extends BaseActivity {
     }
 
     private boolean deleteOneFile(File file) {
-        try {
-            PrivilegeManager.Files.delete(StorageManagerActivity.this, file.getAbsolutePath(), true);
-        } catch (Exception ignored) {
-        }
-        if (file.exists()) {
-            try {
-                file.delete();
-            } catch (Exception ignored) {
-            }
-        }
-        return !file.exists();
+        return storageStats.deleteFile(file);
     }
 
     private void confirmDeleteSelected() {
@@ -1033,17 +919,17 @@ public class StorageManagerActivity extends BaseActivity {
                 .setTitle(getString(R.string.storage_delete_n_files, targets.size()))
                 .setMessage(getString(R.string.storage_will_be_freed, FileSize.getHumanReadableFileSize(total)))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
-                    int ok = 0;
-                    for (FileRow row : targets) {
-                        if (deleteOneFile(row.file)) ok++;
-                    }
-                    int done = ok;
+                    List<File> files = new ArrayList<>();
+                    for (FileRow row : targets) files.add(row.file);
+                    DeleteSummary summary = storageStats.deleteFiles(files);
+                    int done = summary.deletedCount;
+                    int totalCount = summary.totalCount;
                     handler.post(() -> {
                         for (FileRow row : targets) {
                             if (!row.file.exists()) removeFromLargeLists(row.file.getAbsolutePath());
                         }
                         refreshVolumes();
-                        feedback(getString(R.string.storage_deleted_x, done, targets.size()));
+                        feedback(getString(R.string.storage_deleted_x, done, totalCount));
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
@@ -1130,59 +1016,22 @@ public class StorageManagerActivity extends BaseActivity {
         };
     }
 
-    @TargetApi(26)
-    private long queryCacheBytes26(ApplicationInfo app) {
-        try {
-            StorageStatsManager stats = (StorageStatsManager) getSystemService(Context.STORAGE_STATS_SERVICE);
-            StorageManager sm = (StorageManager) getSystemService(Context.STORAGE_SERVICE);
-            if (stats == null || sm == null) return -1;
-            return stats.queryStatsForPackage(sm.getUuidForPath(new File(app.sourceDir)), app.packageName, Process.myUserHandle()).getCacheBytes();
-        } catch (Exception e) {
-            return -1;
-        }
-    }
-
     private void loadCaches() {
         cacheStatus.setText(getString(R.string.storage_loading_caches));
         AppExecutors.io().execute(() -> {
+            AppCacheListResult result = cacheCleaner.listAppCaches();
             List<CacheRow> rows = new ArrayList<>();
-            boolean rootReady = PrivilegeManager.Permissions.isRootShellReady(StorageManagerActivity.this);
-            Map<String, Long> rootSizes = rootReady ? readCacheSizesViaRoot() : new HashMap<>();
-            boolean statsReady = Build.VERSION.SDK_INT >= 26 && PrivilegeManager.Permissions.hasUsageAccess(StorageManagerActivity.this);
-            PackageManager pm = getPackageManager();
-            List<ApplicationInfo> apps;
-            try {
-                apps = pm.getInstalledApplications(0);
-            } catch (Exception e) {
-                apps = new ArrayList<>();
+            for (AppCacheEntry entry : result.entries) {
+                rows.add(new CacheRow(entry.packageName, entry.label, entry.cacheBytes));
             }
-            for (ApplicationInfo app : apps) {
-                long cache = -1;
-                if (statsReady) {
-                    cache = queryCacheBytes26(app);
-                } else if (rootSizes.containsKey(app.packageName)) {
-                    cache = rootSizes.get(app.packageName);
-                }
-                if (cache < 0) continue;
-                if (cache == 0 && !statsReady) continue;
-                String label;
-                try {
-                    label = String.valueOf(pm.getApplicationLabel(app));
-                } catch (Exception e) {
-                    label = app.packageName;
-                }
-                rows.add(new CacheRow(app.packageName, label, cache));
-            }
-            rows.sort((a, b) -> Long.compare(b.cacheBytes, a.cacheBytes));
+            long total = result.totalCacheBytes;
             handler.post(() -> {
                 cacheRows.clear();
                 cacheRows.addAll(rows);
                 applyPendingChecked();
                 cacheAdapter.notifyDataSetChanged();
-                long total = 0;
-                for (CacheRow r : rows) total += r.cacheBytes;
                 if (rows.isEmpty()) {
-                    if (Build.VERSION.SDK_INT >= 26 && !PrivilegeManager.Permissions.hasUsageAccess(StorageManagerActivity.this) && !rootReady) {
+                    if (result.needsUsageAccessGrant()) {
                         cacheStatus.setText(getString(R.string.storage_grant_usage));
                         MaterialButton grant = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
                                 StorageManagerActivity.this,
@@ -1201,55 +1050,6 @@ public class StorageManagerActivity extends BaseActivity {
         });
     }
 
-    private Map<String, Long> readCacheSizesViaRoot() {
-        Map<String, Long> out = new HashMap<>();
-        try {
-            ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(this, "du -sk /data/data/*/cache /data/data/*/code_cache /data/user_de/*/*/cache /data/user_de/*/*/code_cache /data/media/*/Android/data/*/cache 2>/dev/null", 60);
-            if (r.isSuccess() && r.output() != null && !r.output().trim().isEmpty()) {
-                parseDuOutput(r.output(), 1024L, out);
-            }
-        } catch (Exception ignored) {
-        }
-        return out;
-    }
-
-    private void parseDuOutput(String output, long factor, Map<String, Long> out) {
-        for (String line : output.split("\n")) {
-            String t = line.trim();
-            if (t.isEmpty()) continue;
-            int tab = t.indexOf('\t');
-            if (tab <= 0) tab = t.indexOf(' ');
-            if (tab <= 0) continue;
-            try {
-                long size = Long.parseLong(t.substring(0, tab).trim()) * factor;
-                String path = t.substring(tab).trim();
-                String pkg = null;
-                if (path.startsWith("/data/data/")) {
-                    String rest = path.substring("/data/data/".length());
-                    int slash = rest.indexOf('/');
-                    if (slash > 0) pkg = rest.substring(0, slash);
-                } else if (path.startsWith("/data/user_de/") || path.startsWith("/data/user/")) {
-                    String rest = path.substring(path.startsWith("/data/user_de/") ? "/data/user_de/".length() : "/data/user/".length());
-                    int s1 = rest.indexOf('/');
-                    if (s1 > 0) {
-                        String rest2 = rest.substring(s1 + 1);
-                        int s2 = rest2.indexOf('/');
-                        if (s2 > 0) pkg = rest2.substring(0, s2);
-                    }
-                } else if (path.contains("/Android/data/")) {
-                    String rest = path.substring(path.indexOf("/Android/data/") + "/Android/data/".length());
-                    int slash = rest.indexOf('/');
-                    if (slash > 0) pkg = rest.substring(0, slash);
-                }
-                if (pkg != null && !pkg.isEmpty()) {
-                    Long prev = out.get(pkg);
-                    out.put(pkg, (prev == null ? 0L : prev) + size);
-                }
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
     private void clearCaches(boolean selectedOnly) {
         List<String> targets = new ArrayList<>();
         for (CacheRow r : cacheRows) {
@@ -1259,7 +1059,7 @@ public class StorageManagerActivity extends BaseActivity {
             feedback(getString(R.string.storage_nothing_sel));
             return;
         }
-        if (!PrivilegeManager.Permissions.isRootShellReady(this)) {
+        if (!cacheCleaner.isRootReady()) {
             AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_root_needed))
                     .setMessage(getString(R.string.storage_root_need_msg))
@@ -1272,61 +1072,11 @@ public class StorageManagerActivity extends BaseActivity {
                 .setTitle(selectedOnly ? getString(R.string.storage_clear_sel) : getString(R.string.storage_clear_all_caches))
                 .setMessage(getString(R.string.storage_apps_n, targets.size()))
                 .setPositiveButton(getString(R.string.clear), (d, w) -> AppExecutors.io().execute(() -> {
-                    int ok = 0;
-                    List<String> failures = new ArrayList<>();
-                    String firstError = "";
-                    for (String pkg : targets) {
-                        try {
-                            String[] dirs = new String[]{
-                                    "/data/data/" + pkg + "/cache",
-                                    "/data/data/" + pkg + "/code_cache",
-                                    "/data/user_de/0/" + pkg + "/cache",
-                                    "/data/media/0/Android/data/" + pkg + "/cache"
-                            };
-                            StringBuilder script = new StringBuilder("rm -rf");
-                            for (String dir : dirs) {
-                                script.append(' ').append(ShellQuote.escapeShellArg(dir));
-                            }
-                            script.append(" 2>/dev/null; ec=$?; ");
-                            for (String dir : dirs) {
-                                script.append("if [ -e ").append(ShellQuote.escapeShellArg(dir)).append(" ] || [ -L ").append(ShellQuote.escapeShellArg(dir)).append(" ]; then echo LEFT: ").append(ShellQuote.escapeShellArg(dir)).append("; fi; ");
-                            }
-                            script.append("echo RM_EXIT=$ec");
-                            ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(StorageManagerActivity.this, script.toString(), 60);
-                            boolean clearedOk = r.isSuccess() && r.output() != null && r.output().contains("RM_EXIT=0") && !r.output().contains("LEFT:");
-                            if (clearedOk) {
-                                ok++;
-                            } else {
-                                failures.add(pkg);
-                                if (firstError.isEmpty()) {
-                                    String err = r.error() == null ? "" : r.error().trim();
-                                    if (err.isEmpty() && r.output() != null) err = r.output().trim();
-                                    if (!err.isEmpty()) firstError = err.length() > 300 ? err.substring(0, 300) : err;
-                                }
-                            }
-                        } catch (Exception e) {
-                            failures.add(pkg);
-                            if (firstError.isEmpty() && e.getMessage() != null) firstError = e.getMessage();
-                        }
-                    }
-                    try {
-                        PrivilegeManager.Root.execute(StorageManagerActivity.this, "pm trim-caches 9223372036854775807", 90);
-                    } catch (Exception ignored) {
-                    }
-                    if (!failures.isEmpty()) {
-                        try {
-                            ShellSession.ShellResult diag = PrivilegeManager.Root.executeFs(StorageManagerActivity.this, "id; ls -ld " + ShellQuote.escapeShellArg("/data/data/" + failures.get(0) + "/cache") + " 2>&1", 15);
-                            String extra = diag.output() == null ? "" : diag.output().trim();
-                            String derr = diag.error() == null ? "" : diag.error().trim();
-                            if (!derr.isEmpty()) extra = (extra + " " + derr).trim();
-                            if (!extra.isEmpty()) firstError = (firstError + "\n" + extra).trim();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    int done = ok;
-                    int total = targets.size();
-                    List<String> failedPkgs = new ArrayList<>(failures);
-                    String errText = firstError;
+                    CacheClearResult result = cacheCleaner.clearCaches(targets);
+                    int done = result.clearedCount;
+                    int total = result.totalCount;
+                    List<String> failedPkgs = new ArrayList<>(result.failedPackages);
+                    String errText = result.firstError;
                     handler.post(() -> {
                         feedback(getString(R.string.storage_cleared_x, done, total));
                         if (!failedPkgs.isEmpty()) {

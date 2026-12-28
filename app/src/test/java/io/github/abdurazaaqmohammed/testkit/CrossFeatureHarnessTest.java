@@ -17,8 +17,8 @@ import javax.crypto.SecretKey;
 
 import io.github.abdurazaaqmohammed.re.diff.FileHexSource;
 import io.github.abdurazaaqmohammed.re.diff.HexDiffEngine;
-import io.github.abdurazaaqmohammed.util.io.ChannelPagedSource;
-import io.github.abdurazaaqmohammed.util.io.PagedLineReader;
+import io.github.abdurazaaqmohammed.domain.editor.text.ChannelPagedSource;
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedLineReader;
 import io.github.abdurazaaqmohammed.util.security.AesGcmSecretCodec;
 import io.github.abdurazaaqmohammed.util.security.Credential;
 import io.github.abdurazaaqmohammed.util.security.CredentialVault;

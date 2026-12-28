@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
+import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHintPolicy;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

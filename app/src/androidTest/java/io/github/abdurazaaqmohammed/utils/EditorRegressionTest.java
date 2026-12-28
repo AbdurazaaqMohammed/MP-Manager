@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.utils;
 
-import io.github.abdurazaaqmohammed.data.prefs.MinimizedEditors;
+import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 
 import android.app.Activity;
 import android.app.Application;
@@ -59,12 +59,12 @@ import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.editor.HexEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentIO;
-import modder.hub.dexeditor.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 import com.android.tools.smali.dexlib2.Opcodes;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.dexlib2.writer.io.FileDataStore;

@@ -6,7 +6,7 @@ other change (see AGENTS.md §4).
 
 Related plans: [`plugin_plan.md`](plugin_plan.md) for the plugin SDK tracks.
 The UI standard lives in
-[`docs/UI_THEME_CONSISTENCY_PLAN.md`](UI_THEME_CONSISTENCY_PLAN.md); it
+[`docs/UI_THEME_CONSISTENCY_PLAN.md`](archive/UI_THEME_CONSISTENCY_PLAN.md); it
 governs every surface listed here.
 
 ## 1. Target boundaries

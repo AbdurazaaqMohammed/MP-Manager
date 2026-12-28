@@ -6,7 +6,7 @@ import android.content.Intent;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewStudioActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
 
 /**
  * Central navigation helper connecting Navigation Drawer, Context Menu, and Smart Opening Dialog

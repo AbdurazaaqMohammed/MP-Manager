@@ -19,14 +19,14 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.security.Credential;
@@ -262,7 +262,7 @@ public final class SigningProfilesDialog {
                             SigningMaterialIO.Export export = SigningMaterialIO.export(
                                     keyFile, SigningKeyStore.aliasOf(entry),
                                     storePass.toCharArray(), storePass.toCharArray(),
-                                    UiPrefs.keysDir(activity), entry.label, pass.toCharArray());
+                                    ServiceLocator.get().keysDir(), entry.label, pass.toCharArray());
                             String files = export.pkcs12().getName() + ", "
                                     + export.certificatePem().getName();
                             AppExecutors.runOnUiIfAlive(activity, () -> MpFeedback.show(activity,
@@ -287,7 +287,7 @@ public final class SigningProfilesDialog {
         FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
         properties.selection_mode = FilePickerDialog.SINGLE_MODE;
         properties.selection_type = FilePickerDialog.FILE_SELECT;
-        properties.root = UiPrefs.keysDir(activity);
+        properties.root = ServiceLocator.get().keysDir();
         properties.offset = properties.root;
         properties.preferenceKey = "signing_import";
         properties.extensions = new String[]{"p12", "pfx", "jks", "bks", "keystore"};
@@ -318,7 +318,7 @@ public final class SigningProfilesDialog {
                             try {
                                 SigningMaterialIO.Imported imported = SigningMaterialIO
                                         .importKeyStore(source, pass.toCharArray(),
-                                                UiPrefs.keysDir(activity), stem);
+                                                ServiceLocator.get().keysDir(), stem);
                                 String label = source.getName();
                                 int labelDot = label.lastIndexOf('.');
                                 if (labelDot > 0) label = label.substring(0, labelDot);

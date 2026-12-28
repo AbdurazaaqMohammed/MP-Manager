@@ -175,7 +175,7 @@ public class CompareDexDialogsInstrumentedTest {
 
     private void seedDiffLine() throws Exception {
         Class<?> diffLineClass = Class.forName(
-                "io.github.abdurazaaqmohammed.re.compare.CompareDexActivity$DiffLine");
+                "io.github.abdurazaaqmohammed.domain.compare.core.LineDiff");
         Constructor<?> ctor = diffLineClass.getDeclaredConstructor(
                 DiffRow.Tag.class, String.class, String.class, int.class, int.class);
         ctor.setAccessible(true);

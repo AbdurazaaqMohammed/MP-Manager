@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.LruCache;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,12 +30,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo;
+import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppOpsActivity extends BaseActivity {
 
+    private static final int MAX_ICON_CACHE = 150;
+
     private final Handler mainHandler = AppExecutors.mainHandler();
+    private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
+    private final LruCache<String, Drawable> iconCache = new LruCache<>(MAX_ICON_CACHE);
 
     private MaterialToolbar toolbar;
     private ChipGroup chipGroup;
@@ -47,8 +55,8 @@ public class AppOpsActivity extends BaseActivity {
     private static final String KEY_SCROLL_STATE = "app_ops_scroll_state";
     private static final String KEY_SCROLL_POS = "app_ops_scroll_pos";
 
-    private final List<AppItem> masterList = new ArrayList<>();
-    private final List<AppItem> filteredList = new ArrayList<>();
+    private final List<AppOpsItemInfo> masterList = new ArrayList<>();
+    private final List<AppOpsItemInfo> filteredList = new ArrayList<>();
     private String currentQuery = "";
     private int currentFilterId = R.id.chip_all;
     private android.os.Parcelable pendingScrollState;
@@ -111,7 +119,7 @@ public class AppOpsActivity extends BaseActivity {
     }
 
     private void loadApps() {
-        List<AppItem> cached = AppOpsCache.getCachedAppList();
+        List<AppOpsItemInfo> cached = appOpsPort.getCachedInstalledApps();
         if (cached != null && !cached.isEmpty()) {
             masterList.clear();
             masterList.addAll(cached);
@@ -123,10 +131,10 @@ public class AppOpsActivity extends BaseActivity {
 
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
-            List<AppItem> apps = AppOpsEngine.loadInstalledApps(this);
+            List<AppOpsItemInfo> apps = appOpsPort.loadInstalledApps();
             mainHandler.post(() -> {
                 masterList.clear();
-                masterList.addAll(apps);
+                if (apps != null) masterList.addAll(apps);
                 progressBar.setVisibility(View.GONE);
                 updateChipCounts();
                 filterList();
@@ -141,7 +149,7 @@ public class AppOpsActivity extends BaseActivity {
         int disabledCount = 0;
         int hiddenCount = 0;
 
-        for (AppItem item : masterList) {
+        for (AppOpsItemInfo item : masterList) {
             if (item.isSystem) systemCount++;
             else userCount++;
 
@@ -167,7 +175,7 @@ public class AppOpsActivity extends BaseActivity {
 
     private void filterList() {
         filteredList.clear();
-        for (AppItem item : masterList) {
+        for (AppOpsItemInfo item : masterList) {
             // Apply category filter
             if (currentFilterId == R.id.chip_user && item.isSystem) continue;
             if (currentFilterId == R.id.chip_system && !item.isSystem) continue;
@@ -226,7 +234,7 @@ public class AppOpsActivity extends BaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            AppItem item = filteredList.get(position);
+            AppOpsItemInfo item = filteredList.get(position);
             holder.nameText.setText(item.label);
             holder.packageText.setText(item.packageName);
 
@@ -235,7 +243,7 @@ public class AppOpsActivity extends BaseActivity {
             holder.tagHidden.setVisibility(item.isHidden ? View.VISIBLE : View.GONE);
 
             // Lazy icon loading with cache
-            Drawable cached = AppOpsCache.getIcon(item.packageName);
+            Drawable cached = iconCache.get(item.packageName);
             if (cached != null) {
                 holder.iconView.setImageDrawable(cached);
             } else {
@@ -244,7 +252,7 @@ public class AppOpsActivity extends BaseActivity {
                     try {
                         PackageManager pm = getPackageManager();
                         Drawable icon = pm.getApplicationIcon(item.packageName);
-                        AppOpsCache.putIcon(item.packageName, icon);
+                        iconCache.put(item.packageName, icon);
                         mainHandler.post(() -> {
                             if (holder.getBindingAdapterPosition() == position) {
                                 holder.iconView.setImageDrawable(icon);

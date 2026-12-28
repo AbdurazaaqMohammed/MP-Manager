@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Unified OOXML preview engine for xlsx workbooks and pptx decks.
@@ -79,6 +81,8 @@ public final class OfficeDocEngine implements ReaderEngine {
     @Override public int unitCount() { return unitFiles.size(); }
 
     @Override public List<TocEntry> toc() { return new ArrayList<>(toc); }
+
+    @Override public File sessionDir() { return sessionDir; }
 
     @Override public File chapterFile(int unit) { return unitFiles.get(unit); }
 

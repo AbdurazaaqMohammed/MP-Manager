@@ -17,12 +17,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
@@ -85,7 +86,8 @@ public final class WebPreviewUiHelper {
     }
 
     public static void showProjectSwitcher(Activity activity, Consumer<WebProject> onSelected) {
-        List<WebProject> projects = WebPreviewManager.library(activity).getAllProjects();
+        List<WebProject> projects = toFeatureProjects(
+                ServiceLocator.get().webPreviewPort().getAllProjects());
         if (projects.isEmpty()) {
             feedback(activity, R.string.wp_no_project_selected);
             return;
@@ -104,10 +106,12 @@ public final class WebPreviewUiHelper {
     public static void showRecentProjectsDialog(Activity activity,
                                                 String activeProjectId,
                                                 Consumer<WebProject> onSelected) {
-        List<WebProject> recent = WebPreviewManager.library(activity).getRecentProjects();
-        if (recent.isEmpty()) {
-            recent = WebPreviewManager.library(activity).getAllProjects();
+        List<io.github.abdurazaaqmohammed.domain.viewer.web.WebProject> domainRecent =
+                ServiceLocator.get().webPreviewPort().getRecentProjects();
+        if (domainRecent.isEmpty()) {
+            domainRecent = ServiceLocator.get().webPreviewPort().getAllProjects();
         }
+        List<WebProject> recent = toFeatureProjects(domainRecent);
         if (recent.isEmpty()) {
             feedback(activity, R.string.wp_lc_no_recent_projects);
             return;
@@ -191,7 +195,7 @@ public final class WebPreviewUiHelper {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText().toString().trim();
                     if (!next.isEmpty()) {
-                        WebPreviewManager.library(activity).rename(project.id, next);
+                        ServiceLocator.get().webPreviewPort().renameProject(project.id, next);
                         feedback(activity, R.string.wp_renamed_toast);
                         if (onRenamed != null) onRenamed.run();
                     }
@@ -269,5 +273,38 @@ public final class WebPreviewUiHelper {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    private static List<WebProject> toFeatureProjects(
+            List<io.github.abdurazaaqmohammed.domain.viewer.web.WebProject> src) {
+        List<WebProject> out = new ArrayList<>();
+        if (src != null) {
+            for (io.github.abdurazaaqmohammed.domain.viewer.web.WebProject p : src) {
+                if (p != null) out.add(toFeatureProject(p));
+            }
+        }
+        return out;
+    }
+
+    private static WebProject toFeatureProject(
+            io.github.abdurazaaqmohammed.domain.viewer.web.WebProject src) {
+        if (src == null) return null;
+        WebProject dst = new WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type == null ? null : WebProjectType.valueOf(src.type.name());
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus == null
+                ? null : DetectionStatus.valueOf(src.detectionStatus.name());
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
     }
 }

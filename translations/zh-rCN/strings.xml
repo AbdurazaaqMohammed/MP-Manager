@@ -4584,4 +4584,11 @@ Layout Inspector
     <string name="confirm_delete_selected_count">删除选中的 %1$d 个项目？包中的类也会一并删除。</string>
     <string name="undo_delete_restored">已恢复 %1$d 个类</string>
     <string name="deleted_count">已删除 %1$d 个项目</string>
+    <string name="show_explanation">显示说明</string>
+    <string name="hide_explanation">隐藏说明</string>
+    <string name="settings_action_open">打开</string>
+    <string name="settings_storage_about">存储与关于</string>
+    <string name="invalid_su_command_kept">su 命令无效，保留原设置</string>
+    <string name="rebooting">正在重启…</string>
+    <string name="reboot_failed_fmt">重启失败：%1$s</string>
 </resources>

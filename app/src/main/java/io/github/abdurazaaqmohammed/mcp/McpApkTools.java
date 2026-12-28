@@ -1,25 +1,25 @@
 package io.github.abdurazaaqmohammed.mcp;
 
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.util.hash.HashUtil;
-import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignPort;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpCertificateInfo;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguDumpResult;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguRebuildResult;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguToolPort;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpSignatureInfo;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpToolOperationResult;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Base64;
 
 import androidx.core.content.FileProvider;
-import androidx.preference.PreferenceManager;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.Opcodes;
@@ -59,27 +59,24 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import com.reandroid.apk.ApkModule;
-import modder.hub.dexeditor.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
 
 /**
  * MCP APK tools — the app's specialty. Wraps the same engines the GUI uses:
  * com.apk.axml.APKParser for manifest/permission analysis, ARSCLib
  * (com.reandroid) for resource tables and module rebuilding, zip4j for entry
- * edits, ApkZipAlignUtil + apksig (SignWrapper) for the build/sign step, and
+ * edits, ApkZipAlignUtil + apksig for the build/sign step, and
  * jadx for Java decompilation. Source APKs are never modified: edits land in a
  * session working copy and builds write to a separate output file.
  */
@@ -708,11 +705,16 @@ public final class McpApkTools {
             }
             File buildInput = aligned;
             if (sign) {
-                SignWrapper wrapper = defaultSignWrapper();
-                wrapper.signApk(buildInput, output);
+                McpToolOperationResult signResult = ServiceLocator.get().mcpToolApkSign()
+                        .signWithDefaultKey(buildInput, output);
+                if (!signResult.success()) {
+                    throw new McpJson.McpToolException("Build failed: " + signResult.errorMessage());
+                }
             } else {
                 copyFileFallback(buildInput, output);
             }
+        } catch (McpJson.McpToolException e) {
+            throw e;
         } catch (Exception e) {
             throw new McpJson.McpToolException("Build failed: " + e.getMessage());
         } finally {
@@ -735,47 +737,47 @@ public final class McpApkTools {
      * memory through su. Optionally rebuilds an unpacked APK right away.
      */
     public JsonObject jiaguDump(JsonObject args) throws McpJson.McpToolException {
+        McpJiaguToolPort jiagu = ServiceLocator.get().mcpToolJiagu();
         String pkg = McpJson.reqStr(args, "package");
-        if (!JiaguDumpEngine.isValidPackage(pkg)) {
+        if (!jiagu.isValidPackage(pkg)) {
             throw new McpJson.McpToolException("Invalid package name: " + pkg);
         }
-        if (!PrivilegeManager.Root.isRootAvailable(ctx.context)) {
+        if (!jiagu.isRootAvailable()) {
             throw new McpJson.McpToolException("Root is required for the Jiagu Dumper");
         }
-        if (!PrivilegeManager.Root.isRootMode(ctx.context)) {
+        if (!jiagu.isRootMode()) {
             throw new McpJson.McpToolException("Root mode is disabled: switch the app's working mode to Root first");
         }
         int waitSec = McpJson.intVal(args, "wait_seconds", 15);
-        final JsonArray logLines = new JsonArray();
-        JiaguDumpEngine.LogSink sink = line -> logLines.add(String.valueOf(line));
-        File outDir;
-        try {
-            outDir = JiaguDumpEngine.dump(ctx.context, pkg, waitSec, sink);
-        } catch (Exception e) {
+        McpJiaguDumpResult dumpResult = jiagu.dumpPackage(pkg, waitSec, null);
+        JsonArray logLines = toJsonArray(dumpResult.logLines());
+        if (!dumpResult.success()) {
             JsonObject err = new JsonObject();
-            err.addProperty("error", String.valueOf(e.getMessage()));
+            err.addProperty("error", String.valueOf(dumpResult.errorMessage()));
             err.add("log", logLines);
             return err;
         }
+        File outDir = dumpResult.outputDir();
         JsonObject result = new JsonObject();
         result.addProperty("output_dir", outDir.getPath());
         JsonArray dexes = new JsonArray();
-        File[] children = outDir.listFiles();
-        if (children != null) {
-            for (File c : children) {
-                if (c.isFile() && c.getName().endsWith(".dex")) dexes.add(c.getName());
-            }
+        for (String dexName : dumpResult.dexFiles()) {
+            dexes.add(dexName);
         }
         result.add("dexes", dexes);
         String apkPath = McpJson.str(args, "apk_path", null);
         if (apkPath != null && !apkPath.isEmpty()) {
             File apk = resolvePath(apkPath, true);
             if (!apk.isFile()) throw new McpJson.McpToolException("APK not found: " + apk);
-            try {
-                File rebuilt = JiaguDumpEngine.rebuild(ctx.context, apk, outDir, sink);
-                result.addProperty("rebuilt", rebuilt.getPath());
-            } catch (Exception e) {
-                result.addProperty("rebuild_error", String.valueOf(e.getMessage()));
+            McpJiaguRebuildResult rebuildResult =
+                    jiagu.rebuildFromDump(apk, outDir, null, null);
+            for (String line : rebuildResult.logLines()) {
+                logLines.add(line);
+            }
+            if (rebuildResult.success()) {
+                result.addProperty("rebuilt", rebuildResult.outputPath());
+            } else {
+                result.addProperty("rebuild_error", rebuildResult.errorMessage());
             }
         }
         result.add("log", logLines);
@@ -791,45 +793,43 @@ public final class McpApkTools {
         if (!apk.isFile()) throw new McpJson.McpToolException("APK not found: " + apk);
         String outDirArg = McpJson.str(args, "output_dir", null);
         File outDir = (outDirArg != null && !outDirArg.isEmpty()) ? resolvePath(outDirArg, true) : null;
+        McpJiaguToolPort jiagu = ServiceLocator.get().mcpToolJiagu();
         String dumpDirArg = McpJson.str(args, "dump_dir", null);
         File dumpDir;
         if (dumpDirArg != null && !dumpDirArg.isEmpty()) {
             dumpDir = resolvePath(dumpDirArg, false);
         } else {
-            String pkg = null;
-            try (ApkModule module = ApkModule.loadApkFile(apk)) {
-                module.setLoadDefaultFramework(false);
-                pkg = module.getPackageName();
-            } catch (Exception e) {
-                throw new McpJson.McpToolException("Cannot read APK: " + e.getMessage());
+            String pkg = jiagu.readApkPackageName(apk);
+            if (pkg == null) {
+                throw new McpJson.McpToolException("Cannot read APK: package name unavailable");
             }
-            dumpDir = JiaguDumpEngine.latestDump(ctx.context, pkg);
+            dumpDir = jiagu.latestDumpDir(pkg);
         }
         if (dumpDir == null || !dumpDir.isDirectory()) {
             throw new McpJson.McpToolException("No dump folder found - run mp_apk_jiagu_dump or the Tools Hub dumper first");
         }
-        final JsonArray logLines = new JsonArray();
-        JiaguDumpEngine.LogSink sink = line -> logLines.add(String.valueOf(line));
-        File rebuilt;
-        try {
-            rebuilt = JiaguDumpEngine.rebuild(ctx.context, apk, dumpDir, sink, outDir);
-        } catch (Exception e) {
+        McpJiaguRebuildResult rebuildResult =
+                jiagu.rebuildFromDump(apk, dumpDir, outDir, null);
+        JsonArray logLines = toJsonArray(rebuildResult.logLines());
+        if (!rebuildResult.success()) {
             JsonObject err = new JsonObject();
-            err.addProperty("error", String.valueOf(e.getMessage()));
+            err.addProperty("error", String.valueOf(rebuildResult.errorMessage()));
             err.add("log", logLines);
             return err;
         }
+        File rebuilt = rebuildResult.outputFile();
         JsonObject result = new JsonObject();
-        result.addProperty("output", rebuilt.getPath());
+        result.addProperty("output", rebuildResult.outputPath());
         result.addProperty("size", rebuilt.length());
         if (McpJson.bool(args, "sign", true)) {
-            File signed = new File(rebuilt.getParentFile(),
-                    rebuilt.getName().replaceFirst("(?i)" + Pattern.quote(".apk"), "") + "-signed.apk");
-            try {
-                defaultSignWrapper().signApk(rebuilt, signed);
-                result.addProperty("signed", signed.getPath());
-            } catch (Exception e) {
-                result.addProperty("sign_error", String.valueOf(e.getMessage()));
+            McpApkSignPort signer = ServiceLocator.get().mcpToolApkSign();
+            File signed = new File(signer.defaultSignedPath(rebuilt));
+            McpToolOperationResult signResult =
+                    signer.signWithDefaultKey(rebuilt, signed);
+            if (signResult.success()) {
+                result.addProperty("signed", signResult.outputPath());
+            } else {
+                result.addProperty("sign_error", signResult.errorMessage());
             }
         }
         result.add("log", logLines);
@@ -845,37 +845,17 @@ public final class McpApkTools {
             input = resolvePath(pathArg, true);
         }
         if (!input.isFile()) throw new McpJson.McpToolException("APK not found: " + input);
-        File output = new File(input.getParentFile(), stripExt(input.getName()) + "-signed.apk");
-        try {
-            defaultSignWrapper().signApk(input, output);
-        } catch (Exception e) {
-            throw new McpJson.McpToolException("Sign failed: " + e.getMessage());
+        McpApkSignPort signer = ServiceLocator.get().mcpToolApkSign();
+        File output = new File(signer.defaultSignedPath(input));
+        McpToolOperationResult signResult = signer.signWithDefaultKey(input, output);
+        if (!signResult.success()) {
+            throw new McpJson.McpToolException("Sign failed: " + signResult.errorMessage());
         }
         JsonObject result = new JsonObject();
         result.addProperty("input", input.getPath());
-        result.addProperty("output", output.getPath());
+        result.addProperty("output", signResult.outputPath());
         result.addProperty("size", output.length());
         return result;
-    }
-
-    /**
-     * Signs with the user's configured signing key when one is stored (no
-     * interactive prompt is possible mid-conversation), else falls back to the
-     * app's debug keystore.
-     */
-    private SignWrapper defaultSignWrapper() throws Exception {
-        SharedPreferences prefs =
-                PreferenceManager.getDefaultSharedPreferences(ctx.context);
-        String keyPath = prefs.getString("keyPath", null);
-        if (keyPath != null && !keyPath.isEmpty() && new File(keyPath).isFile()
-                && !keyPath.endsWith("debug.keystore")) {
-            String keyPass = PasswordEncryptor.tryDecryptString(
-                    prefs.getString("keyPass", ""));
-            if (keyPass != null && !keyPass.isEmpty()) {
-                return new SignWrapper(keyPath, keyPass, true, true, true, false);
-            }
-        }
-        return new SignWrapper(FileUtils.getDebugKeystore(ctx.context), "android", true, true, true, false);
     }
 
     // ------------------------------------------------------------------
@@ -964,33 +944,33 @@ public final class McpApkTools {
             input = resolvePath(pathArg, false);
         }
         if (!input.isFile()) throw new McpJson.McpToolException("APK not found: " + input);
-        ApkSignatureInfo sig =
-                ApkSignatureInfo.analyze(input);
+        McpApkSignaturePort signaturePort = ServiceLocator.get().mcpToolApkSignature();
+        McpSignatureInfo sig = signaturePort.inspectSignature(input);
         JsonObject result = new JsonObject();
         result.addProperty("apk", input.getPath());
-        int status = sig.getStatus();
-        result.addProperty("status", status == ApkSignatureInfo.STATUS_VERIFIED ? "verified"
-                : status == ApkSignatureInfo.STATUS_INVALID ? "invalid"
-                : status == ApkSignatureInfo.STATUS_NOT_SIGNED ? "not_signed" : "unknown");
-        result.addProperty("schemes", sig.getSchemes());
-        if (!sig.getErrors().isEmpty()) {
-            JsonArray errors = new JsonArray();
-            for (String err : sig.getErrors()) errors.add(err);
-            result.add("errors", errors);
+        result.addProperty("status", sig != null ? sig.status() : "unknown");
+        result.addProperty("schemes", sig != null ? sig.schemes() : null);
+        if (sig != null) {
+            List<String> errorList = sig.errors();
+            if (errorList != null && !errorList.isEmpty()) {
+                JsonArray errors = new JsonArray();
+                for (String err : errorList) errors.add(err);
+                result.add("errors", errors);
+            }
         }
         JsonArray certs = new JsonArray();
-        for (X509Certificate cert : sig.getCertificates()) {
-            JsonObject obj = new JsonObject();
-            obj.addProperty("subject", cert.getSubjectX500Principal().getName());
-            obj.addProperty("issuer", cert.getIssuerX500Principal().getName());
-            try {
-                obj.addProperty("sha256", HashUtil.hashStream(
-                        new ByteArrayInputStream(cert.getEncoded()), "SHA-256"));
-            } catch (Exception ignored) {
+        if (sig != null) {
+            for (McpCertificateInfo cert : sig.certificates()) {
+                JsonObject obj = new JsonObject();
+                obj.addProperty("subject", cert.subject());
+                obj.addProperty("issuer", cert.issuer());
+                if (cert.sha256() != null && !cert.sha256().isEmpty()) {
+                    obj.addProperty("sha256", cert.sha256());
+                }
+                obj.addProperty("not_before", cert.notBefore());
+                obj.addProperty("not_after", cert.notAfter());
+                certs.add(obj);
             }
-            obj.addProperty("not_before", cert.getNotBefore().toString());
-            obj.addProperty("not_after", cert.getNotAfter().toString());
-            certs.add(obj);
         }
         result.add("certificates", certs);
         return result;
@@ -1179,11 +1159,6 @@ public final class McpApkTools {
 
     private static String baseName(String path) {
         String name = new File(path).getName();
-        int dot = name.lastIndexOf('.');
-        return dot > 0 ? name.substring(0, dot) : name;
-    }
-
-    private static String stripExt(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
     }
@@ -1393,17 +1368,14 @@ public final class McpApkTools {
     }
 
     private static String describeSignature(File apk) {
-        try {
-            ApkSignatureInfo sig =
-                    ApkSignatureInfo.analyze(apk);
-            if (sig.getStatus() == ApkSignatureInfo.STATUS_NOT_SIGNED) {
-                return "not signed";
-            }
-            String schemes = sig.getSchemes();
-            int count = sig.getCertificates().size();
-            return "schemes=" + schemes + ", certificates=" + count;
-        } catch (Throwable t) {
-            return "unknown";
+        return ServiceLocator.get().mcpToolApkSignature().describeSignature(apk);
+    }
+
+    private static JsonArray toJsonArray(List<String> lines) {
+        JsonArray array = new JsonArray();
+        if (lines != null) {
+            for (String line : lines) array.add(line);
         }
+        return array;
     }
 }

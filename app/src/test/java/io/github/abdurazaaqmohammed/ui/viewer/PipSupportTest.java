@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
 
 import org.junit.Test;
+import io.github.abdurazaaqmohammed.ui.player.media.PipSupport;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

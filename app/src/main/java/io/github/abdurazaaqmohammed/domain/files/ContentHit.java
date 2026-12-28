@@ -10,4 +10,3 @@ public record ContentHit(File file, int line, String snippet, String displayPath
         this(file, line, snippet, file != null ? file.getName() : "");
     }
 }
-

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 
 /**
  * Optional MuPDF engine pack (AGPL-3.0), following the Rive/Database pattern:

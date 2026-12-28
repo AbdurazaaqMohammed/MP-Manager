@@ -27,7 +27,7 @@
         android:id="@+id/hexHeader"
         layout="@layout/item_hex_row" />
 
-    <modder.hub.dexeditor.views.FastScrollerRecyclerView
+    <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
         android:id="@+id/hexRecycler"
         android:layout_width="match_parent"
         android:layout_height="0dp"

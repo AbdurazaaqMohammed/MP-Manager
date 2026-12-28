@@ -28,7 +28,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -56,6 +55,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -140,11 +140,10 @@ public class SetEditActivity extends BaseActivity {
         initViews();
         setupListeners();
 
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        if (prefs.getBoolean(PREF_WARNED_SETEDIT, false)) {
+        if (ServiceLocator.get().readerKeyValuePrefs().getBoolean(PREF_WARNED_SETEDIT, false)) {
             loadAllSettings();
         } else {
-            showOpeningWarning(prefs);
+            showOpeningWarning();
         }
     }
 
@@ -153,7 +152,7 @@ public class SetEditActivity extends BaseActivity {
      * root can break the device. Settings are loaded regardless; the warning
      * only gates the initial load so users read it before touching anything.
      */
-    private void showOpeningWarning(SharedPreferences prefs) {
+    private void showOpeningWarning() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         View view = BaseDialog.inflate(dialogContext, R.layout.dialog_safety_warning);
@@ -178,7 +177,7 @@ public class SetEditActivity extends BaseActivity {
                 .setCancelable(false)
                 .setPositiveButton(R.string.warning_proceed, (d, w) -> {
                     if (cbDontShow.isChecked()) {
-                        prefs.edit().putBoolean(PREF_WARNED_SETEDIT, true).apply();
+                        ServiceLocator.get().readerKeyValuePrefs().putBoolean(PREF_WARNED_SETEDIT, true);
                     }
                     loadAllSettings();
                 }));

@@ -271,7 +271,7 @@ public class ProgressManager {
                         } catch (Exception ignored) {
                         }
                     }
-                    if (!control.isPaused()) return;
+                    if (!control.isPaused() || hidden) return;
                     cancelling = true;
                     try {
                         notificationWorker.execute(control::cancel);
@@ -303,6 +303,74 @@ public class ProgressManager {
             if (pm.hidden && !pm.dismissed) {
                 pm.restore();
             }
+        }
+    }
+
+    /**
+     * Handles notification taps ({@code RESTORE_PROGRESS}) in both {@code onNewIntent}
+     * and {@code onResume}/{@code onCreate}, re-hosting the dialog onto {@code resumed}
+     * if the original host activity finished or was destroyed while hidden.
+     */
+    public static void restoreFromIntent(Activity resumed, Intent intent) {
+        if (resumed == null || intent == null) return;
+        boolean isRestoreAction = "io.github.abdurazaaqmohammed.RESTORE_PROGRESS".equals(intent.getAction());
+        boolean hasExtra = intent.getBooleanExtra("restore_progress", false);
+        if (!isRestoreAction && !hasExtra) return;
+
+        int targetId = intent.getIntExtra("progress_notification_id", -1);
+        // Consume the extras so onResume/onNewIntent do not restore twice.
+        intent.removeExtra("restore_progress");
+        intent.removeExtra("progress_notification_id");
+        if (isRestoreAction) intent.setAction(null);
+
+        Runnable action = () -> {
+            if (resumed.isFinishing() || resumed.isDestroyed()) return;
+            ProgressManager matched = null;
+            if (targetId >= 0) {
+                matched = operation(targetId);
+            }
+            // Legacy intents carry no id; only then fall back to any hidden
+            // operation. An explicit id that no longer resolves must not
+            // restore an unrelated operation.
+            if (matched == null && targetId < 0) {
+                for (ProgressManager pm : activeInstances) {
+                    if (pm.hidden && !pm.dismissed) {
+                        matched = pm;
+                        break;
+                    }
+                }
+            }
+            if (matched == null || matched.dismissed) return;
+            matched.restoreOn(resumed);
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) action.run();
+        else AppExecutors.mainHandler().post(action);
+    }
+
+    private void restoreOn(Activity host) {
+        if (dismissed || host == null || host.isFinishing() || host.isDestroyed()) return;
+        hidden = false;
+        activityPaused = false;
+        cancelNotification();
+        stopBackgroundServiceIfIdle();
+        if (activity != host) {
+            AlertDialog old = dialog;
+            dialog = null;
+            contentView = null;
+            dialogViews = null;
+            if (old != null) {
+                try {
+                    if (old.isShowing()) old.dismiss();
+                } catch (Exception ignored) {
+                }
+            }
+            activity = host;
+            ensureDialogShown();
+        } else if (dialog != null) {
+            dialog.show();
+            startTicker();
+        } else {
+            ensureDialogShown();
         }
     }
 
@@ -1561,6 +1629,7 @@ public class ProgressManager {
         Intent intent = new Intent(activity, activity.getClass());
         intent.setAction("io.github.abdurazaaqmohammed.RESTORE_PROGRESS");
         intent.putExtra("restore_progress", true);
+        intent.putExtra("progress_notification_id", notificationId);
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         PendingIntent pi = PendingIntent.getActivity(activity, notificationId, intent,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);

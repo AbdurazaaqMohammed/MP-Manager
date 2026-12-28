@@ -41,7 +41,7 @@ import jadx.api.JadxDecompiler;
 import jadx.api.JavaClass;
 import jadx.api.plugins.input.data.ILoadResult;
 import jadx.plugins.input.dex.DexInputPlugin;
-import modder.hub.dexeditor.smali.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 
 /**
  * On-demand single-class JADX decompiler tailored for {@link DexBrowserActivity}, extracting only

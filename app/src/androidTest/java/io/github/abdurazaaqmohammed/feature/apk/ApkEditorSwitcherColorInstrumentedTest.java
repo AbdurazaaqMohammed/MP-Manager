@@ -39,7 +39,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import modder.hub.dexeditor.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 
 /**
  * ApkEditorSwitcher selected-state tokens (§8.61/§8.93): the selected drawer

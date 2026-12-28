@@ -13,6 +13,8 @@ Read the writing rule in `AGENTS.md` §2.
 This standard applies to first-party screens and dialogs.
 This standard applies to new UI and to changed UI.
 This standard does not apply to vendored editor trees.
+This standard applied to the dex editor tree before 2026-12-26.
+The dex editor tree is first-party code now.
 This standard does not apply to imported plugin packs.
 A plugin pack applies this standard in the change that extracts the pack.
 All main UI lives under `ui/`. See section 17.
@@ -33,6 +35,11 @@ CAUTION: A duplicate palette policy breaks theme packs and black mode.
 
 ## 3. Page Structure
 
+Declare static page structure in XML.
+Put the page hierarchy in `res/layout/`.
+Use Java only to inflate the layout, bind state, and forward events.
+Do not build page structure with Java view constructors.
+
 Compose `BaseActivity` with one scaffold.
 Do not add a new mandatory activity base class.
 
@@ -43,8 +50,13 @@ Do not add a new mandatory activity base class.
 | List page | `ListPageScaffold.bind` | Row and list screens |
 
 Bind the scaffold with the activity and the title.
+The scaffold supplies page chrome around the XML body.
+The scaffold does not replace XML page structure.
 Keep existing preference keys and view identifiers.
 Keep existing callbacks and result codes.
+
+`docs/THREE_LAYER_ARCHITECTURE.md` governs layer boundaries.
+Read that standard before you change screen structure.
 
 ## 4. Dialogs
 
@@ -116,29 +128,28 @@ Build settings rows inside section container cards.
 Inflate the standard section template `view_settings_section` through an `<include>` tag.
 Call `MpFields.attachSection` with the include tag and the title.
 The section card applies `Widget.MPManager.SettingsContainer`.
-The card style owns the 16dp horizontal padding through `contentPaddingStart` and `contentPaddingEnd`.
-Give every row zero horizontal padding.
-Let the container padding align all row content.
-Keep the three-layer model: section container card, plain row line, full-width body text.
-Render body text full-width below the row line in the row body container.
-Do not add horizontal padding to a row.
+The card style sets `contentPadding` to `0dp` so ripples clip cleanly to the rounded corners.
+Give every row and custom content block `16dp` horizontal padding.
+Use a hairline divider under the section header when the section is open.
+Keep the three-layer model: section container card, plain row line, aligned body text.
+Render body text below the row title in the row body container.
 Keep the three-segment row line: icon column, title line, tail group.
 Keep the icon column at `mp_row_icon_column` in every row variant.
 Do not change the icon column geometry per row.
 Inflate `view_settings_row` for a title with a trailing control.
 Inflate `view_settings_row_stacked` when a wide control needs its own line.
 Attach both with `MpFields.attachSettingsRow`.
-Inflate `view_settings_row_select` for a single-line select row.
+Inflate `view_settings_row_select` for a select row.
 Attach it with `MpFields.attachSelectRow`.
-Show the current value in the row value line.
-Open a single-choice dialog on row click for the pick.
+Stack the title above the current value so long values never crush the title.
+Open a titled single-choice dialog on row click for the pick.
 Write the preference in the pick callback.
-Put trailing controls in the tail group in this order: info toggle, 8dp gap, switch or chevron or button.
+Put trailing controls in the tail group in this order: info toggle, 2dp gap, switch or chevron or button.
 Do not put tail controls outside the tail group.
 Persist each page fold state in a bitset preference named `settings_fold_<page>`.
 Set one bit per section index in declaration order.
 Wire the section header click to toggle the bit and the expansion.
-Use `MpInfoExpand` for the explanation.
+Use `MpInfoExpand` with the borderless `baseline_info_24` glyph for the explanation.
 Host `bodyView` in the body container, or call `setExpanded` on the whole component.
 
 Build buttons with `UiButtons`.
@@ -332,6 +343,12 @@ A move change can touch manifest entries and facade call sites.
 A move change must not touch rendering or interaction code.
 A moved screen keeps its open wave gates.
 Rebuild a moved screen only in a slice that closes its wave.
+
+The dex editor tree moved from `modder/hub/dexeditor` to `io.github.abdurazaaqmohammed.ui.editor.dex` on 2026-12-26.
+The tree is no longer vendored.
+The tree is first-party code under the editor domain.
+The move ships no theme or style migration.
+The moved screens stay verbatim.
 
 ## 14. Verification Per Slice
 

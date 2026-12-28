@@ -38,7 +38,7 @@
             android:textSize="16sp"
             android:visibility="gone" />
 
-        <!-- Intentional translucent-black scrim over video frames (UI_STANDARD.md §8). -->
+        <!-- Intentional translucent-black scrim over video frames (docs/UI_STANDARD.md §8). -->
         <TextView
             android:background="#B3000000"
             android:id="@+id/speedOverlay"
@@ -84,7 +84,7 @@
              sit over arbitrary video frames in every theme — intentional,
              theme-independent literals, not tokens (a surface/on-surface
              token would break contrast over bright video in light themes). -->
-        <!-- Intentional video scrim literal (UI_STANDARD.md §8). -->
+        <!-- Intentional video scrim literal (docs/UI_STANDARD.md §8). -->
         <LinearLayout
             android:background="#B3000000"
             android:id="@+id/seekOverlay"
@@ -107,7 +107,7 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
-            <!-- Intentional caption color over dark video scrim (UI_STANDARD.md §8). -->
+            <!-- Intentional caption color over dark video scrim (docs/UI_STANDARD.md §8). -->
             <TextView
                 android:textColor="#CCCCCC"
                 android:id="@+id/seekTargetText"

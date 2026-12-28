@@ -19,8 +19,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.editor.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.rosemoe.sora.widget.CodeEditor;
 
 /** Live theme changes must not reconstruct unsaved text-editor buffers. */

@@ -17,6 +17,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.feature.epub.EpubBook;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /** EPUB engine over the existing hardened EpubBook session, plus NCX/nav TOC parsing. */
 public final class EpubEngine implements ReaderEngine {
@@ -50,6 +52,11 @@ public final class EpubEngine implements ReaderEngine {
         return book;
     }
 
+    @Override
+    public io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort bookPort() {
+        return book;
+    }
+
     @Override public ReaderFormat format() { return ReaderFormat.EPUB; }
     @Override public String title() { return book.title; }
     @Override public int unitCount() { return book.chapters.size(); }
@@ -61,10 +68,12 @@ public final class EpubEngine implements ReaderEngine {
     }
 
     /** Styled chapter via the existing EpubBook publisher (style injection). */
+    @Override
     public File prepareChapter(int unit, String style) throws IOException {
         return book.prepareChapter(unit, style);
     }
 
+    @Override
     public String resourceUrl(File file) throws IOException {
         return book.resourceUrl(file);
     }

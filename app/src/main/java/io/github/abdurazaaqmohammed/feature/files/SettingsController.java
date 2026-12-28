@@ -2,11 +2,8 @@ package io.github.abdurazaaqmohammed.feature.files;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
@@ -39,7 +36,7 @@ import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.util.ConfirmingSwitch;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.ui.editor.FilePickerDialog;
+import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
@@ -64,10 +61,10 @@ import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
 
 import android.app.Activity;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Build;
@@ -144,6 +141,16 @@ public class SettingsController {
     private final boolean[] suppressChannelListeners = {false};
     private final AtomicBoolean cloudBackupInFlight = new AtomicBoolean(false);
     private Runnable refreshBottomBarsUi;
+    private static final String[] DATE_PRESETS = {
+            "yy-MM-dd HH:mm",
+            "yyyy-MM-dd HH:mm",
+            "dd/MM/yyyy HH:mm",
+            "MM-dd-yyyy hh:mm a",
+            "EEE, dd MMM yyyy HH:mm"
+    };
+    private static final String ICON_STYLE_CLASSIC = "classic";
+    private static final String ICON_STYLE_MODERN = "modern";
+    private static final String ICON_STYLE_3D = "3d";
     private TextView autoBackupPathText;
 
     public SettingsController(MainActivity activity) {
@@ -161,6 +168,10 @@ public class SettingsController {
         ThemeRegistry.reload(activity);
     }
 
+    private AppSettingsPrefsPort appPrefs() {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
     /** Theme-editor launcher row: exposes the bundled alias choices without
      *  letting ui.common depend on ui.main. */
     private static LauncherIconChoices themeEditorLauncherIcons() {
@@ -175,8 +186,12 @@ public class SettingsController {
     private void updateInstalledThemeButton(TextView valueView, ThemePacks.Snapshot pack) {
         // The row title carries the base label. The body shows only an
         // active theme pack name.
-        valueView.setText(pack == null ? ""
-                : activity.getString(R.string.installed_theme_current, pack.name));
+        CharSequence text = pack == null ? ""
+                : activity.getString(R.string.installed_theme_current, pack.name);
+        valueView.setText(text);
+        if (valueView.getParent() instanceof View host) {
+            host.setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+        }
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
@@ -256,7 +271,7 @@ public class SettingsController {
 
     public void attachPage(int pageIndex, ViewFinder pageRoot) {
         if (pageRoot == null) return;
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
+        AppSettingsPrefsPort settings = appPrefs();
         switch (pageIndex) {
             case 0 -> bindFilesPage(pageRoot, settings);
             case 1 -> bindRootPage(pageRoot, settings);
@@ -266,7 +281,7 @@ public class SettingsController {
         }
     }
 
-    private void bindFilesPage(ViewFinder root, SharedPreferences settings) {
+    private void bindFilesPage(ViewFinder root, AppSettingsPrefsPort settings) {
         MpFields.SettingsSection folders = attachFilesSection(
                 root, R.id.sectionFoldersCard, R.string.folders, 0, settings);
         MpFields.SettingsSection fileOps = attachFilesSection(
@@ -275,11 +290,11 @@ public class SettingsController {
         setupFileOpsSettings(fileOps, settings);
     }
 
-    private void bindRootPage(ViewFinder root, SharedPreferences settings) {
+    private void bindRootPage(ViewFinder root, AppSettingsPrefsPort settings) {
         setupAccessSettings(root, settings);
     }
 
-    private void bindGeneralPage(ViewFinder settingsDialog, SharedPreferences settings) {
+    private void bindGeneralPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
         MpFields.SettingsSection themeSection = attachGeneralSection(
                 settingsDialog, R.id.sectionThemeCard, R.string.theme, 0, settings);
         // The theme header shows the theme pack label, like the old header.
@@ -453,7 +468,7 @@ public class SettingsController {
                 updateInstalledThemeButton(installedValue, null);
                 applySystemThemeFlag(system);
                 ThemeRegistry.setCurrentId(activity, pluginId);
-                settings.edit().putInt("theme", ThemeRegistry.currentStyleRes(activity)).apply();
+                settings.setThemeStyle(ThemeRegistry.currentStyleRes(activity));
                 refreshTheme();
             }
         });
@@ -475,7 +490,7 @@ public class SettingsController {
      */
     private MpFields.SettingsSection attachGeneralSection(ViewFinder root, int sectionId,
                                                           int titleRes, int index,
-                                                          SharedPreferences settings) {
+                                                          AppSettingsPrefsPort settings) {
         MpFields.SettingsSection section = MpFields.attachSection(
                 root.findViewById(sectionId), activity.getString(titleRes));
         // attachSection uniquifies the template ids; restore the include id
@@ -488,7 +503,7 @@ public class SettingsController {
             section.setExpanded(!section.isExpanded());
             int current = settings.getInt(GENERAL_FOLD_KEY, 0);
             current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
-            settings.edit().putInt(GENERAL_FOLD_KEY, current).apply();
+            settings.putInt(GENERAL_FOLD_KEY, current);
         });
         return section;
     }
@@ -521,14 +536,18 @@ public class SettingsController {
                                    int selected, MpFields.ValueListener<Integer> onPick) {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setSingleChoiceItems(options, current[0], (dialog, which) -> {
-                    current[0] = which;
-                    onPick.onChanged(which);
-                    row.valueView.setText(options[which]);
-                    dialog.dismiss();
-                })
-                .show());
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(row.title.getText())
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.onChanged(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /**
@@ -537,23 +556,37 @@ public class SettingsController {
      * dropdown had.
      */
     private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
-        EditText input = new EditText(activity);
-        input.setSingleLine(true);
-        input.setText(UiPrefs.getDatePattern(activity));
-        AppFont.applyTo(input);
-        BaseDialog.builder(activity)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padH = UiButtons.dimen(dialogContext, R.dimen.mp_space_lg);
+        int padT = UiButtons.dimen(dialogContext, R.dimen.mp_space_sm);
+        container.setPaddingRelative(padH, padT, padH, 0);
+        TextInputLayout field = MpFields.outlinedText(dialogContext,
+                activity.getString(R.string.date_format), "yyyy-MM-dd HH:mm", false);
+        TextInputEditText input = (TextInputEditText) field.getEditText();
+        if (input != null) {
+            input.setSingleLine(true);
+            input.setText(appPrefs().datePattern());
+        }
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.date_format)
-                .setView(input)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    saveDateFormat(input.getText() != null ? input.getText().toString() : "");
-                    dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
+                .setView(container)
+                .setPositiveButton(android.R.string.ok, (d, which) -> {
+                    String value = input != null && input.getText() != null
+                            ? input.getText().toString() : "";
+                    saveDateFormat(value);
+                    dateRow.valueView.setText(appPrefs().datePattern());
                     onSaved.run();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
+        applyChrome(dialog);
     }
 
-    private void bindBehaviorPage(ViewFinder settingsDialog, SharedPreferences settings) {
+    private void bindBehaviorPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
         wireBehaviorRows(settingsDialog);
         setupHaptics(settingsDialog, settings);
 
@@ -562,13 +595,13 @@ public class SettingsController {
         logSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> setLogEnabled(isChecked));
 
         CompoundButton playerModeSwitch = settingsDialog.findViewById(R.id.playerModeToggle);
-        playerModeSwitch.setChecked(settings.getBoolean("player_open_activity", false));
-        playerModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("player_open_activity", isChecked).apply());
+        playerModeSwitch.setChecked(settings.playerOpenInActivity());
+        playerModeSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> settings.setPlayerOpenInActivity(isChecked));
 
         CompoundButton backNavigatesFoldersToggle = settingsDialog.findViewById(R.id.backNavigatesFoldersToggle);
-        backNavigatesFoldersToggle.setChecked(settings.getBoolean("back_navigates_folders", true));
+        backNavigatesFoldersToggle.setChecked(settings.backNavigatesFolders());
         backNavigatesFoldersToggle.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.edit().putBoolean("back_navigates_folders", isChecked).apply());
+                settings.setBackNavigatesFolders(isChecked));
 
         CompoundButton independentWindowsToggle = settingsDialog.findViewById(R.id.independentWindowsToggle);
         if (independentWindowsToggle != null) {
@@ -579,42 +612,42 @@ public class SettingsController {
                             .setMessage(R.string.multi_activity_windows_warning_message),
                     R.string.multi_activity_windows_enable,
                     () -> {
-                        UiPrefs.setMultiWindow(activity, true);
+                        appPrefs().setMultiWindow(true);
                         EditorTasks.updateRecentsVisibility(activity, true);
                     },
                     () -> {
                         // Cancel/dismiss of the confirmation dialog also runs this
                         // callback; only sync tasks when the setting actually changes.
-                        if (UiPrefs.isMultiWindow(activity)) {
-                            UiPrefs.setMultiWindow(activity, false);
+                        if (appPrefs().multiWindow()) {
+                            appPrefs().setMultiWindow(false);
                             EditorTasks.updateRecentsVisibility(activity, false);
                         }
                     });
-            independentWindowsHandle.setCheckedQuietly(UiPrefs.isMultiWindow(activity));
+            independentWindowsHandle.setCheckedQuietly(appPrefs().multiWindow());
         }
 
         CompoundButton askBookmarkTabToggle = settingsDialog.findViewById(R.id.askBookmarkTabToggle);
         askBookmarkTabToggle.setChecked(settings.getBoolean("ask_bookmark_tab", false));
-        askBookmarkTabToggle.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("ask_bookmark_tab", isChecked).apply());
+        askBookmarkTabToggle.setOnCheckedChangeListener((buttonView, isChecked) -> settings.putBoolean("ask_bookmark_tab", isChecked));
 
         CompoundButton sidebarBookmarksToggle = settingsDialog.findViewById(R.id.sidebarBookmarksToggle);
         sidebarBookmarksToggle.setChecked(settings.getBoolean("sidebar_show_bookmarks", true));
         sidebarBookmarksToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("sidebar_show_bookmarks", isChecked).apply();
+            settings.putBoolean("sidebar_show_bookmarks", isChecked);
             refreshSidebar();
         });
 
         CompoundButton sidebarBookmarkGroupsToggle = settingsDialog.findViewById(R.id.sidebarBookmarkGroupsToggle);
         sidebarBookmarkGroupsToggle.setChecked(settings.getBoolean("sidebar_show_bookmark_groups", false));
         sidebarBookmarkGroupsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("sidebar_show_bookmark_groups", isChecked).apply();
+            settings.putBoolean("sidebar_show_bookmark_groups", isChecked);
             refreshSidebar();
         });
 
         CompoundButton sidebarPluginsToggle = settingsDialog.findViewById(R.id.sidebarPluginsToggle);
         sidebarPluginsToggle.setChecked(settings.getBoolean("sidebar_show_plugins", false));
         sidebarPluginsToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            settings.edit().putBoolean("sidebar_show_plugins", isChecked).apply();
+            settings.putBoolean("sidebar_show_plugins", isChecked);
             refreshSidebar();
         });
 
@@ -622,7 +655,7 @@ public class SettingsController {
         if (sidebarHideHeadersToggle != null) {
             sidebarHideHeadersToggle.setChecked(settings.getBoolean("sidebar_hide_section_headers", false));
             sidebarHideHeadersToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                settings.edit().putBoolean("sidebar_hide_section_headers", isChecked).apply();
+                settings.putBoolean("sidebar_hide_section_headers", isChecked);
                 refreshSidebar();
             });
         }
@@ -631,20 +664,20 @@ public class SettingsController {
         if (rightMenuHideHeadersToggle != null) {
             rightMenuHideHeadersToggle.setChecked(settings.getBoolean("right_menu_hide_section_headers", false));
             rightMenuHideHeadersToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                settings.edit().putBoolean("right_menu_hide_section_headers", isChecked).apply();
+                settings.putBoolean("right_menu_hide_section_headers", isChecked);
                 refreshRightMenu();
             });
         }
 
         EditText searchHistoryLimitEt = settingsDialog.findViewById(R.id.searchHistoryLimitEt);
         if (searchHistoryLimitEt != null) {
-            int limit = settings.getInt("search_history_limit", 50);
+            int limit = settings.searchHistoryLimit();
             searchHistoryLimitEt.setText(String.valueOf(limit));
         }
 
         CompoundButton autosign = settingsDialog.findViewById(R.id.autosign);
-        autosign.setChecked(settings.getBoolean("autosign", true));
-        autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", isChecked).apply());
+        autosign.setChecked(settings.autosign());
+        autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.setAutosign(isChecked));
         // Signature options are embedded in the Signing card instead of the old
         // "Sign Settings" dialog button; every change persists immediately.
         View signingCard = settingsDialog.findViewById(R.id.sectionSigningCard);
@@ -697,10 +730,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesMenuSelect,
                 R.string.minimized_processes_menu_side, R.drawable.horizontal_align_right_24px,
-                menuSides, UiPrefs.isMinimizedProcessesInLeftMenu(activity) ? 1 : 0,
+                menuSides, "left".equals(appPrefs().minimizedProcessesMenuSide()) ? 1 : 0,
                 pos -> {
-                    UiPrefs.setMinimizedProcessesMenuSide(activity,
-                            pos == 1 ? UiPrefs.MINIMIZED_MENU_LEFT : UiPrefs.MINIMIZED_MENU_RIGHT);
+                    appPrefs().setMinimizedProcessesMenuSide(pos == 1 ? "left" : "right");
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -710,11 +742,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesDisplaySelect,
                 R.string.minimized_processes_display_mode, R.drawable.tab_inactive_24px,
-                displayModes, UiPrefs.isMinimizedProcessesIndividual(activity) ? 1 : 0,
+                displayModes, appPrefs().minimizedProcessesIndividual() ? 1 : 0,
                 pos -> {
-                    UiPrefs.setMinimizedProcessesDisplayMode(activity,
-                            pos == 1 ? UiPrefs.MINIMIZED_DISPLAY_INDIVIDUAL
-                                    : UiPrefs.MINIMIZED_DISPLAY_GROUPED);
+                    appPrefs().setMinimizedProcessesIndividual(pos == 1);
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -807,14 +837,14 @@ public class SettingsController {
                 includeTag, activity.getString(titleRes));
         section.root.setId(sectionId);
         section.titleView.setTag("subsection_header");
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(activity);
+        AppSettingsPrefsPort settings = appPrefs();
         boolean folded = (settings.getInt(PREF_BEHAVIOR_FOLD, 0) & (1 << foldIndex)) != 0;
         section.setExpanded(!folded);
         section.headerView.setOnClickListener(v -> {
             section.setExpanded(!section.isExpanded());
             int bits = settings.getInt(PREF_BEHAVIOR_FOLD, 0);
             bits = section.isExpanded() ? bits & ~(1 << foldIndex) : bits | (1 << foldIndex);
-            settings.edit().putInt(PREF_BEHAVIOR_FOLD, bits).apply();
+            settings.putInt(PREF_BEHAVIOR_FOLD, bits);
         });
         return section;
     }
@@ -861,18 +891,24 @@ public class SettingsController {
                                Consumer<Integer> onPick) {
         if (content == null || root.findViewById(rowId) != null) return;
         View r = LayoutInflater.from(activity).inflate(R.layout.view_settings_row_select, content, false);
-                content.addView(r);
+        content.addView(r);
         MpFields.SettingsSelectRow row = MpFields.attachSelectRow(r, activity.getString(titleRes));
         r.setId(rowId);
         row.iconView.setImageResource(iconRes);
-        row.valueView.setText(options[selectedIndex]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setTitle(titleRes)
-                .setItems(options, (dialog, which) -> {
-                    onPick.accept(which);
-                    row.valueView.setText(options[which]);
-                })
-                .show());
+        int[] current = {selectedIndex >= 0 && selectedIndex < options.length ? selectedIndex : 0};
+        row.valueView.setText(options[current[0]]);
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(titleRes)
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.accept(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /** Reparenting an inflated view requires leaving its XML parent first. */
@@ -894,7 +930,7 @@ public class SettingsController {
     private static final int[] OTHER_SECTION_TITLES = {
             R.string.bottom_bar_buttons_title, R.string.selection_bar_buttons_title,
             R.string.update, R.string.packs_settings_title, R.string.backup_restore_settings,
-            R.string.so_editor_settings_title, R.string.other};
+            R.string.so_editor_settings_title, R.string.settings_storage_about};
 
     /**
      * Attaches the seven collapsible Other page sections and moves each
@@ -902,7 +938,7 @@ public class SettingsController {
      * include keeps its stable id, and the header click toggles the fold
      * bit in {@code settings_fold_other}.
      */
-    private void attachOtherSections(ViewFinder root, SharedPreferences settings) {
+    private void attachOtherSections(ViewFinder root, AppSettingsPrefsPort settings) {
         ViewGroup staging = (ViewGroup) LayoutInflater.from(activity)
                 .inflate(R.layout.settings_other_section_content, null, false);
         int[] foldBits = {settings.getInt(PREF_FOLD_OTHER, -1)};
@@ -929,12 +965,12 @@ public class SettingsController {
                 section.setExpanded(expanded);
                 foldBits[0] = expanded ? foldBits[0] | (1 << index)
                         : foldBits[0] & ~(1 << index);
-                settings.edit().putInt(PREF_FOLD_OTHER, foldBits[0]).apply();
+                settings.putInt(PREF_FOLD_OTHER, foldBits[0]);
             });
         }
     }
 
-    private void bindOtherPage(ViewFinder settingsDialog, SharedPreferences settings) {
+    private void bindOtherPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
         attachOtherSections(settingsDialog, settings);
         // check for updates: switch row
         MpFields.SettingsRow updatesRow = mpRow(settingsDialog, R.id.checkUpdatesRow,
@@ -976,9 +1012,9 @@ public class SettingsController {
         CompoundButton soEditorExtraSwitch = mpSwitch(soEditorRow,
                 R.id.soEditorShowExtraSwitch, R.string.so_editor_show_extra);
         soEditorExtraSwitch.setOnCheckedChangeListener(null);
-        soEditorExtraSwitch.setChecked(UiPrefs.soEditorShowExtra(activity));
+        soEditorExtraSwitch.setChecked(settings.soEditorShowExtra());
         soEditorExtraSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                UiPrefs.setSoEditorShowExtra(activity, isChecked));
+                settings.setSoEditorShowExtra(isChecked));
 
         // cloud backup now: chevron row with a static summary
         MpFields.SettingsRow cloudBackupRow = mpRow(settingsDialog, R.id.btn_cloud_backup_now,
@@ -1073,10 +1109,10 @@ public class SettingsController {
         };
 
         refresh[0] = () -> {
-            List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
+            var items = BottomBarButtonCatalog.load(activity, scope);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
-                final BottomBarItems.Item item = items.get(i);
+                final var item = items.get(i);
                 final int index = i;
                 View row = inflater.inflate(R.layout.item_bottom_bar_button_row, container, false);
                 ImageView icon = row.findViewById(R.id.bottomBarButtonIcon);
@@ -1096,7 +1132,7 @@ public class SettingsController {
 
                 row.setOnClickListener(v -> {
                     Set<String> unavailable = new HashSet<>();
-                    for (BottomBarItems.Item other : items) {
+                    for (var other : items) {
                         if (!other.equals(item)) unavailable.add(other.rawValue());
                     }
                     BottomBarButtonPickerDialog.showEdit(
@@ -1105,7 +1141,7 @@ public class SettingsController {
                             item,
                             unavailable,
                             picked -> {
-                                List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                                var updated = new ArrayList<>(items);
                                 updated.set(index, picked);
                                 BottomBarButtonCatalog.save(activity, scope, updated);
                                 applyChange.run();
@@ -1124,7 +1160,7 @@ public class SettingsController {
                         MpFeedback.show(activity, activity.getString(R.string.bottom_bar_min_buttons), null);
                         return;
                     }
-                    List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                    var updated = new ArrayList<>(items);
                     updated.remove(index);
                     BottomBarButtonCatalog.save(activity, scope, updated);
                     applyChange.run();
@@ -1132,7 +1168,7 @@ public class SettingsController {
                 container.addView(row);
             }
             if (addButton != null) {
-                addButton.setEnabled(items.size() < BottomBarItems.MAX_BUTTONS);
+                addButton.setEnabled(items.size() < appPrefs().bottomBarMaxButtons());
             }
             if (resetButton != null) {
                 boolean hasCustomShortcuts = scope == BarScope.NORMAL
@@ -1144,15 +1180,15 @@ public class SettingsController {
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                List<BottomBarItems.Item> items = BottomBarButtonCatalog.load(activity, scope);
-                if (items.size() >= BottomBarItems.MAX_BUTTONS) {
+                var items = BottomBarButtonCatalog.load(activity, scope);
+                if (items.size() >= appPrefs().bottomBarMaxButtons()) {
                     MpFeedback.show(activity, activity.getString(R.string.bottom_bar_max_reached), null);
                     return;
                 }
                 Set<String> unavailable = new HashSet<>();
-                for (BottomBarItems.Item item : items) unavailable.add(item.rawValue());
+                for (var item : items) unavailable.add(item.rawValue());
                 BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
-                    List<BottomBarItems.Item> updated = new ArrayList<>(items);
+                    var updated = new ArrayList<>(items);
                     updated.add(picked);
                     BottomBarButtonCatalog.save(activity, scope, updated);
                     applyChange.run();
@@ -1185,10 +1221,10 @@ public class SettingsController {
         final boolean[] programmatic = {false};
         Runnable syncSelection = () -> {
             programmatic[0] = true;
-            BottomBarOverflowMode mode = BottomBarButtonCatalog.loadOverflowMode(activity);
+            String mode = appPrefs().bottomBarOverflowMode();
             int targetId = switch (mode) {
-                case TWO_ROWS -> R.id.overflowModeTwoRows;
-                case SHRINK -> R.id.overflowModeShrink;
+                case "two_rows" -> R.id.overflowModeTwoRows;
+                case "shrink" -> R.id.overflowModeShrink;
                 default -> R.id.overflowModeScroll;
             };
             if (group.getCheckedRadioButtonId() != targetId) {
@@ -1200,21 +1236,22 @@ public class SettingsController {
         syncSelection.run();
         group.setOnCheckedChangeListener((g, checkedId) -> {
             if (programmatic[0]) return;
-            BottomBarOverflowMode mode = BottomBarOverflowMode.SCROLL;
-            if (checkedId == R.id.overflowModeTwoRows) mode = BottomBarOverflowMode.TWO_ROWS;
-            else if (checkedId == R.id.overflowModeShrink) mode = BottomBarOverflowMode.SHRINK;
-            BottomBarButtonCatalog.saveOverflowMode(activity, mode);
+            String mode = "scroll";
+            if (checkedId == R.id.overflowModeTwoRows) mode = "two_rows";
+            else if (checkedId == R.id.overflowModeShrink) mode = "shrink";
+            appPrefs().setBottomBarOverflowMode(mode);
             if (onHostRefresh != null) onHostRefresh.run();
         });
         return syncSelection;
     }
 
-    private void moveBarButton(BarScope scope, List<BottomBarItems.Item> items, int index, int delta,
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private void moveBarButton(BarScope scope, List items, int index, int delta,
                                Runnable applyChange) {
         int target = index + delta;
         if (target < 0 || target >= items.size()) return;
-        List<BottomBarItems.Item> updated = new ArrayList<>(items);
-        BottomBarItems.Item moved = updated.get(index);
+        List updated = new ArrayList(items);
+        Object moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
         BottomBarButtonCatalog.save(activity, scope, updated);
@@ -1235,7 +1272,7 @@ public class SettingsController {
         refreshFileLists();
     }
 
-    private void setupHaptics(ViewFinder root, SharedPreferences settings) {
+    private void setupHaptics(ViewFinder root, AppSettingsPrefsPort settings) {
         int[] ids = {R.id.hapticsEnabled, R.id.hapticsSelection, R.id.hapticsActions,
                 R.id.hapticsNavigation, R.id.hapticsCompletion};
         String[] keys = {Haptics.ENABLED, "haptics_selection",
@@ -1246,7 +1283,7 @@ public class SettingsController {
             String key = keys[i];
             toggle.setChecked(settings.getBoolean(key, i < 3));
             toggle.setOnCheckedChangeListener((button, checked) -> {
-                settings.edit().putBoolean(key, checked).apply();
+                settings.putBoolean(key, checked);
                 if (checked) Haptics.perform(button,
                         Haptics.Event.ACTION);
             });
@@ -1394,6 +1431,8 @@ public class SettingsController {
         title.setTextAppearance(R.style.TextAppearance_MPManager_TitleSmall);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         AppFont.applyTo(title);
+        int headerPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        title.setPaddingRelative(headerPadH, 0, headerPadH, 0);
         wrap.addView(title);
         return wrap;
     }
@@ -1406,6 +1445,9 @@ public class SettingsController {
         LinearLayout top = new LinearLayout(activity);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int rowPadV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        top.setPaddingRelative(padH, rowPadV, padH, rowPadV);
 
         LinearLayout textCol = new LinearLayout(activity);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1415,6 +1457,8 @@ public class SettingsController {
         TextView name = new TextView(activity);
         name.setText(row.name);
         name.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
+        name.setTextColor(MaterialColors.getColor(name,
+                com.google.android.material.R.attr.colorOnSurface, 0));
         AppFont.applyTo(name);
         textCol.addView(name);
 
@@ -1434,6 +1478,8 @@ public class SettingsController {
         }
         status.setText(statusText);
         status.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
+        status.setTextColor(MaterialColors.getColor(status,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
         AppFont.applyTo(status);
         textCol.addView(status);
 
@@ -1588,7 +1634,7 @@ public class SettingsController {
      * key the plugin declares) and one button per {@link SettingAction}.
      * No section is added when no plugin contributes settings.
      */
-    private void setupPluginSettings(ViewFinder root, SharedPreferences settings) {
+    private void setupPluginSettings(ViewFinder root, AppSettingsPrefsPort settings) {
         List<SettingToggle> toggles = ExtensionRegistry.settingToggles();
         List<SettingAction> actions = ExtensionRegistry.settingActions();
         renderPluginSettingsCard(root, settings, toggles, actions, new ArrayList<>());
@@ -1598,7 +1644,8 @@ public class SettingsController {
             try {
                 external = ExternalActions.settingEntries(appCtx);
                 for (ExternalActions.Entry e : external) {
-                    if (e != null) ExternalActions.migrateSetting(appCtx, e, settings);
+                    if (e != null) ExternalActions.migrateSetting(appCtx, e,
+                                PreferenceManager.getDefaultSharedPreferences(activity));
                 }
             } catch (Exception ignored) {
             }
@@ -1609,7 +1656,7 @@ public class SettingsController {
         });
     }
 
-    private void renderPluginSettingsCard(ViewFinder root, SharedPreferences settings,
+    private void renderPluginSettingsCard(ViewFinder root, AppSettingsPrefsPort settings,
                                           List<SettingToggle> toggles,
                                           List<SettingAction> actions,
                                           List<ExternalActions.Entry> external) {
@@ -1620,45 +1667,22 @@ public class SettingsController {
         if (!(rootView instanceof ViewGroup container)) return;
         View existingCard = root.findViewById(R.id.sectionPluginsCard);
         if (existingCard != null) container.removeView(existingCard);
-        int pad = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_card_padding);
-        int spaceSm = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_space_sm);
-        int spaceXs = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_space_xs);
-        int radiusLg = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dimen(
-                activity, R.dimen.mp_radius_lg);
-        int surfaceColor = MaterialColors.getColor(
-                activity, com.google.android.material.R.attr.colorSurfaceContainer, 0);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int spaceSm = UiButtons.dimen(activity, R.dimen.mp_space_sm);
+        int spaceXs = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        int minTarget = UiButtons.dimen(activity, R.dimen.mp_touch_target);
         int onSurfaceColor = MaterialColors.getColor(
                 activity, com.google.android.material.R.attr.colorOnSurface, 0);
         int onSurfaceVariantColor = MaterialColors.getColor(
                 activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0);
-        int primaryColor = MaterialColors.getColor(
-                activity, androidx.appcompat.R.attr.colorPrimary, onSurfaceColor);
 
-        MaterialCardView card = new MaterialCardView(activity);
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = spaceSm;
-        cardParams.bottomMargin = spaceSm;
-        card.setLayoutParams(cardParams);
-        card.setRadius(radiusLg);
-        card.setCardBackgroundColor(surfaceColor);
-        card.setStrokeWidth(0);
-        card.setCardElevation(0);
-
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad, pad, pad);
-        card.addView(box);
-
-        TextView header = new TextView(activity);
-        header.setText(activity.getString(R.string.plugins_section));
-        header.setTextAppearance(R.style.TextAppearance_MPManager_SectionHeader);
-        header.setTextColor(primaryColor);
-        AppFont.applyTo(header);
-        box.addView(header);
+        View card = LayoutInflater.from(activity)
+                .inflate(R.layout.view_settings_section, container, false);
+        MpFields.SettingsSection section = MpFields.attachSection(
+                card, activity.getString(R.string.plugins_section));
+        card.setId(R.id.sectionPluginsCard);
+        section.titleView.setTag("subsection_header");
+        LinearLayout box = section.contentGroup;
 
         if (toggles != null) {
             for (SettingToggle toggle : toggles) {
@@ -1666,18 +1690,18 @@ public class SettingsController {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                rowParams.topMargin = spaceSm;
-                row.setLayoutParams(rowParams);
+                row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
+                row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
 
                 LinearLayout texts = new LinearLayout(activity);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                textsParams.setMarginEnd(spaceSm);
                 texts.setLayoutParams(textsParams);
+                String toggleTitle = toggle.title() == null ? toggle.id() : toggle.title();
                 TextView title = new TextView(activity);
-                title.setText(toggle.title() == null ? toggle.id() : toggle.title());
+                title.setText(toggleTitle);
                 title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
                 title.setTextColor(onSurfaceColor);
                 AppFont.applyTo(title);
@@ -1693,11 +1717,23 @@ public class SettingsController {
                 row.addView(texts);
 
                 MaterialSwitch sw = new MaterialSwitch(activity);
+                sw.setMinimumWidth(minTarget);
+                sw.setMinimumHeight(minTarget);
+                sw.setContentDescription(toggleTitle);
                 sw.setChecked(settings.getBoolean(toggle.key(), toggle.defaultValue()));
                 final String key = toggle.key();
                 sw.setOnCheckedChangeListener((buttonView, isChecked) ->
-                        settings.edit().putBoolean(key, isChecked).apply());
+                        settings.putBoolean(key, isChecked));
                 row.addView(sw);
+                android.util.TypedValue ripple = new android.util.TypedValue();
+                if (activity.getTheme().resolveAttribute(
+                        androidx.appcompat.R.attr.selectableItemBackground, ripple, true)
+                        && ripple.resourceId != 0) {
+                    row.setBackgroundResource(ripple.resourceId);
+                }
+                row.setOnClickListener(v -> {
+                    if (sw.isEnabled()) sw.toggle();
+                });
                 box.addView(row);
             }
         }
@@ -1710,22 +1746,23 @@ public class SettingsController {
                     summary.setText(action.title() + "\n" + action.summary());
                     summary.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
                     summary.setTextColor(onSurfaceVariantColor);
+                    summary.setPaddingRelative(padH, spaceSm, padH, 0);
                     AppFont.applyTo(summary);
-                    LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    sp.topMargin = spaceSm;
-                    summary.setLayoutParams(sp);
                     box.addView(summary);
                 }
-                MaterialButton btn = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                MaterialButton btn = UiButtons.create(
                         activity,
                         action.buttonText() == null || action.buttonText().isEmpty()
                                 ? (action.title() == null ? action.id() : action.title())
                                 : action.buttonText(),
-                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
+                        UiButtons.Variant.TONAL);
+                AppFont.applyTo(btn);
                 LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bp.setMarginStart(padH);
+                bp.setMarginEnd(padH);
                 bp.topMargin = spaceXs;
+                bp.bottomMargin = spaceXs;
                 btn.setLayoutParams(bp);
                 btn.setOnClickListener(v -> {
                     try {
@@ -1748,10 +1785,8 @@ public class SettingsController {
                     LinearLayout row = new LinearLayout(activity);
                     row.setOrientation(LinearLayout.HORIZONTAL);
                     row.setGravity(Gravity.CENTER_VERTICAL);
-                    LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    rowParams.topMargin = spaceSm;
-                    row.setLayoutParams(rowParams);
+                    row.setMinimumHeight(UiButtons.dimen(activity, R.dimen.mp_list_row_min_height));
+                    row.setPaddingRelative(padH, spaceSm, padH, spaceSm);
                     TextView title = new TextView(activity);
                     title.setText(tl);
                     title.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
@@ -1759,22 +1794,30 @@ public class SettingsController {
                     AppFont.applyTo(title);
                     LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    titleParams.setMarginEnd(spaceSm);
                     title.setLayoutParams(titleParams);
                     row.addView(title);
                     MaterialSwitch sw = new MaterialSwitch(activity);
+                    sw.setMinimumWidth(minTarget);
+                    sw.setMinimumHeight(minTarget);
+                    sw.setContentDescription(tl);
                     sw.setChecked(settings.getBoolean(key, false));
                     sw.setOnCheckedChangeListener((buttonView, isChecked) ->
-                            settings.edit().putBoolean(key, isChecked).apply());
+                            settings.putBoolean(key, isChecked));
                     row.addView(sw);
                     box.addView(row);
                 }
-                MaterialButton setup = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.create(
+                MaterialButton setup = UiButtons.create(
                         activity,
                         isAction ? tl : activity.getString(R.string.setup),
-                        io.github.abdurazaaqmohammed.ui.common.util.UiButtons.Variant.TONAL);
+                        UiButtons.Variant.TONAL);
+                AppFont.applyTo(setup);
                 LinearLayout.LayoutParams setupParams = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                setupParams.setMarginStart(padH);
+                setupParams.setMarginEnd(padH);
                 setupParams.topMargin = spaceXs;
+                setupParams.bottomMargin = spaceXs;
                 setup.setLayoutParams(setupParams);
                 setup.setOnClickListener(v -> openExternalSetting(e, key, isAction, settings));
                 box.addView(setup);
@@ -1783,12 +1826,11 @@ public class SettingsController {
         }
 
         container.addView(card);
-        card.setId(R.id.sectionPluginsCard);
     }
 
     /** Opens an external setting config screen after consent; persists booleans. */
     private void openExternalSetting(ExternalActions.Entry e, String key,
-                                     boolean isAction, SharedPreferences settings) {
+                                     boolean isAction, AppSettingsPrefsPort settings) {
         try {
             Intent intent = ExternalActions.intent(activity, e,
                     PluginContracts.ACTION_SETTING_CONFIG);
@@ -1809,9 +1851,9 @@ public class SettingsController {
                             if (extras == null || !extras.containsKey(PluginContracts.EXTRA_VALUE)) return;
                             Object v = extras.get(PluginContracts.EXTRA_VALUE);
                             if (v instanceof Boolean) {
-                                settings.edit().putBoolean(key, (Boolean) v).apply();
+                                settings.putBoolean(key, (Boolean) v);
                             } else if (v != null) {
-                                settings.edit().putString(key, String.valueOf(v)).apply();
+                                settings.putString(key, String.valueOf(v));
                             }
                         } catch (Exception ignored) {
                         }
@@ -1835,18 +1877,22 @@ public class SettingsController {
             options[langLabels.length] = activity.getString(R.string.language_pack_import);
             int[] currentIndex = {selected >= 0 ? selected : 0};
             languageRow.valueView.setText(langLabels[currentIndex[0]]);
-            languageRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                    .setItems(options, (dialog, which) -> {
-                        if (which == langLabels.length) {
-                            pickLanguagePack(root);
-                        } else {
-                            currentIndex[0] = which;
-                            languageRow.valueView.setText(langLabels[which]);
-                            handleLanguageTagChoice(langTags[which]);
-                        }
-                        dialog.dismiss();
-                    })
-                    .show());
+            languageRow.root.setOnClickListener(v -> {
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(languageRow.title.getText())
+                        .setSingleChoiceItems(options, currentIndex[0], (d, which) -> {
+                            if (which == langLabels.length) {
+                                pickLanguagePack(root);
+                            } else {
+                                currentIndex[0] = which;
+                                languageRow.valueView.setText(langLabels[which]);
+                                handleLanguageTagChoice(langTags[which]);
+                            }
+                            d.dismiss();
+                        })
+                        .show();
+                applyChrome(dialog);
+            });
         }
         updateImportedPackControls(root);
         View removePackBtn = root.findViewById(R.id.removeLanguagePackBtn);
@@ -2082,7 +2128,7 @@ public class SettingsController {
         return io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(activity, sample, false, 0);
     }
 
-    private void setupAppearanceSettings(ViewFinder root, SharedPreferences settings) {
+    private void setupAppearanceSettings(ViewFinder root, AppSettingsPrefsPort settings) {
         TextView sizeLabel = root.findViewById(R.id.fileSizeLabel);
         SeekBar sizeSeek = root.findViewById(R.id.fileSizeSeek);
         TextView linesLabel = root.findViewById(R.id.fileLinesLabel);
@@ -2145,22 +2191,22 @@ public class SettingsController {
 
         MaterialButtonToggleGroup iconStyleGroup = root.findViewById(R.id.iconStyleToggleGroup);
         if (iconStyleGroup != null) {
-            String currentStyle = UiPrefs.fileIconStyle(activity);
+            String currentStyle = appPrefs().fileIconStyle();
             int initialId = switch (currentStyle) {
-                case UiPrefs.ICON_STYLE_MODERN -> R.id.iconStyleModernButton;
-                case UiPrefs.ICON_STYLE_3D -> R.id.iconStyle3dButton;
+                case ICON_STYLE_MODERN -> R.id.iconStyleModernButton;
+                case ICON_STYLE_3D -> R.id.iconStyle3dButton;
                 default -> R.id.iconStyleClassicButton;
             };
             iconStyleGroup.check(initialId);
             iconStyleGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
                 if (!isChecked) return;
                 String chosen = checkedId == R.id.iconStyleModernButton
-                        ? UiPrefs.ICON_STYLE_MODERN
+                        ? ICON_STYLE_MODERN
                         : (checkedId == R.id.iconStyle3dButton
-                                ? UiPrefs.ICON_STYLE_3D
-                                : UiPrefs.ICON_STYLE_CLASSIC);
-                if (chosen.equals(UiPrefs.fileIconStyle(activity))) return;
-                UiPrefs.setFileIconStyle(activity, chosen);
+                                ? ICON_STYLE_3D
+                                : ICON_STYLE_CLASSIC);
+                if (chosen.equals(appPrefs().fileIconStyle())) return;
+                appPrefs().setFileIconStyle(chosen);
                 FileIconArt.clearCache();
                 Haptics.perform(group, Haptics.Event.SELECTION);
                 pvIcon.setImageDrawable(io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec.drawableForPath(
@@ -2186,7 +2232,8 @@ public class SettingsController {
                     if (trackW > 0) {
                         float frac = defaultSizeProgress / (float) Math.max(1, sizeSeek.getMax());
                         float x = sizeSeek.getPaddingStart() + trackW * frac - sizeTick.getWidth() / 2f;
-                        sizeTick.setTranslationX(x);
+                        boolean isRtl = sizeSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        sizeTick.setTranslationX(isRtl ? -x : x);
                     }
                 });
             }
@@ -2196,15 +2243,16 @@ public class SettingsController {
                     if (trackW > 0) {
                         float frac = defaultLinesProgress / (float) Math.max(1, linesSeek.getMax());
                         float x = linesSeek.getPaddingStart() + trackW * frac - linesTick.getWidth() / 2f;
-                        linesTick.setTranslationX(x);
+                        boolean isRtl = linesSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        linesTick.setTranslationX(isRtl ? -x : x);
                     }
                 });
             }
         };
 
-        int scale = UiPrefs.getScale(activity);
+        int scale = appPrefs().fileListScale();
         sizeSeek.setProgress(scale - 60);
-        int lines = UiPrefs.getMaxLines(activity);
+        int lines = appPrefs().filenameMaxLines();
         linesSeek.setProgress(lines - 1);
         positionTicks.run();
 
@@ -2213,22 +2261,22 @@ public class SettingsController {
             int ln = 1 + linesSeek.getProgress();
             sizeLabel.setText(activity.getString(R.string.file_list_size, sc));
             linesLabel.setText(activity.getString(R.string.filename_max_lines, ln));
-            pvName.setTextSize(UiPrefs.nameSize(sc));
+            pvName.setTextSize(appPrefs().nameTextSize(sc));
             pvName.setMaxLines(ln);
             pvName.setEllipsize(TextUtils.TruncateAt.END);
-            pvDate.setTextSize(UiPrefs.dateSize(sc));
+            pvDate.setTextSize(appPrefs().dateTextSize(sc));
             String pattern = dateRow != null && dateRow.valueView.getText() != null
                     ? dateRow.valueView.getText().toString() : "";
             String dateText;
             try {
                 dateText = new SimpleDateFormat(
-                        pattern.isEmpty() ? UiPrefs.DATE_PRESETS[0] : pattern,
+                        pattern.isEmpty() ? DATE_PRESETS[0] : pattern,
                         Locale.getDefault()).format(new Date());
             } catch (Exception e) {
-                dateText = UiPrefs.formatDate(activity, System.currentTimeMillis());
+                dateText = appPrefs().formatDate(System.currentTimeMillis());
             }
             pvDate.setText(dateText + " 1.2 MB");
-            int px = UiPrefs.iconDp(activity, sc);
+            int px = (int) (30f * sc / 100f * activity.getResources().getDisplayMetrics().density + 0.5f);
             ViewGroup.LayoutParams lp = pvIcon.getLayoutParams();
             if (lp != null) {
                 lp.width = px;
@@ -2270,7 +2318,7 @@ public class SettingsController {
                 if (sizeSeek.getProgress() == defaultSizeProgress) return;
                 sizeSeek.setProgress(defaultSizeProgress);
                 lastSizeProgress[0] = defaultSizeProgress;
-                settings.edit().putInt("file_list_scale", 60 + defaultSizeProgress).apply();
+                settings.setFileListScale(60 + defaultSizeProgress);
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2281,7 +2329,7 @@ public class SettingsController {
                 if (linesSeek.getProgress() == defaultLinesProgress) return;
                 linesSeek.setProgress(defaultLinesProgress);
                 lastLinesProgress[0] = defaultLinesProgress;
-                settings.edit().putInt("filename_max_lines", 1 + defaultLinesProgress).apply();
+                settings.setFilenameMaxLines(1 + defaultLinesProgress);
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2310,7 +2358,7 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.edit().putInt("file_list_scale", 60 + s.getProgress()).apply();
+                settings.setFileListScale(60 + s.getProgress());
                 refreshFileLists();
             }
         });
@@ -2336,21 +2384,21 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.edit().putInt("filename_max_lines", 1 + s.getProgress()).apply();
+                settings.setFilenameMaxLines(1 + s.getProgress());
                 refreshFileLists();
             }
         });
 
         MpFields.SettingsSelectRow folderAnimRow = selectRowOf(root, R.id.folderAnimSelect);
         if (folderAnimRow != null) {
-            String[] animValues = {UiPrefs.FOLDER_ANIM_OFF, UiPrefs.FOLDER_ANIM_SLIDE, UiPrefs.FOLDER_ANIM_SLIDE_UP, UiPrefs.FOLDER_ANIM_FADE, UiPrefs.FOLDER_ANIM_SLIDE_FADE};
+            String[] animValues = {"off", "slide", "slide_up", "fade", "slide_fade"};
             String[] animLabels = {
                     activity.getString(R.string.folder_anim_off),
                     activity.getString(R.string.folder_anim_slide),
                     activity.getString(R.string.folder_anim_slide_up),
                     activity.getString(R.string.folder_anim_fade),
                     activity.getString(R.string.folder_anim_slide_fade)};
-            String currentAnim = UiPrefs.folderAnim(activity);
+            String currentAnim = appPrefs().folderAnim();
             int selected = 0;
             for (int i = 0; i < animValues.length; i++) {
                 if (animValues[i].equals(currentAnim)) {
@@ -2359,31 +2407,43 @@ public class SettingsController {
                 }
             }
             wireGeneralSelect(folderAnimRow, animLabels, selected, which ->
-                    settings.edit().putString(UiPrefs.FOLDER_ANIM_KEY, animValues[which]).apply());
+                    settings.setFolderAnim(animValues[which]));
         }
 
         if (dateRow != null) {
-            String[] presets = UiPrefs.DATE_PRESETS;
-            dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
+            String[] presets = DATE_PRESETS;
+            dateRow.valueView.setText(appPrefs().datePattern());
             CharSequence[] options = Arrays.copyOf(presets, presets.length + 1);
             options[presets.length] = activity.getString(R.string.custom);
-            dateRow.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                    .setItems(options, (dialog, which) -> {
-                        if (which == presets.length) {
-                            showDatePatternDialog(dateRow, updatePreview);
-                        } else {
-                            saveDateFormat(presets[which]);
-                            dateRow.valueView.setText(UiPrefs.getDatePattern(activity));
-                            updatePreview.run();
-                        }
-                        dialog.dismiss();
-                    })
-                    .show());
+            dateRow.root.setOnClickListener(v -> {
+                String currentPattern = appPrefs().datePattern();
+                int checked = presets.length;
+                for (int i = 0; i < presets.length; i++) {
+                    if (presets[i].equals(currentPattern)) {
+                        checked = i;
+                        break;
+                    }
+                }
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(dateRow.title.getText())
+                        .setSingleChoiceItems(options, checked, (d, which) -> {
+                            if (which == presets.length) {
+                                showDatePatternDialog(dateRow, updatePreview);
+                            } else {
+                                saveDateFormat(presets[which]);
+                                dateRow.valueView.setText(appPrefs().datePattern());
+                                updatePreview.run();
+                            }
+                            d.dismiss();
+                        })
+                        .show();
+                applyChrome(dialog);
+            });
         }
         updatePreview.run();
     }
 
-    private void setupPaneHighlightSettings(ViewFinder root, SharedPreferences settings) {
+    private void setupPaneHighlightSettings(ViewFinder root, AppSettingsPrefsPort settings) {
         String[] values = {"none", "background", "underline", "border", "background_underline"};
         String[] labels = {
                 activity.getString(R.string.highlight_none),
@@ -2402,27 +2462,27 @@ public class SettingsController {
                 }
             }
             wireGeneralSelect(highlightRow, labels, selected, which -> {
-                settings.edit().putString(PaneHighlightView.PREF_KEY, values[which]).apply();
+                settings.setPaneHighlightStyle(values[which]);
                 if (host != null) host.reloadPaneHighlight();
             });
         }
 
         MaterialSwitch animateSwitch = root.findViewById(R.id.paneHighlightAnimateSwitch);
-        animateSwitch.setChecked(settings.getBoolean(PaneHighlightController.ANIMATE_PREF_KEY, true));
+        animateSwitch.setChecked(settings.paneHighlightAnimate());
         animateSwitch.setOnCheckedChangeListener((v, checked) -> {
-            settings.edit().putBoolean(PaneHighlightController.ANIMATE_PREF_KEY, checked).apply();
+            settings.setPaneHighlightAnimate(checked);
             if (host != null) host.reloadPaneHighlight();
         });
 
         MaterialSwitch tightFontSwitch = root.findViewById(R.id.smallerFontTightButtonsSwitch);
         if (tightFontSwitch != null) {
-            tightFontSwitch.setChecked(UiPrefs.smallerFontInTightButtons(activity));
+            tightFontSwitch.setChecked(settings.smallerFontInTightButtons());
             tightFontSwitch.setOnCheckedChangeListener((v, checked) ->
-                    UiPrefs.setSmallerFontInTightButtons(activity, checked));
+                    settings.setSmallerFontInTightButtons(checked));
         }
     }
 
-    private void setupFontSettings(ViewFinder root, SharedPreferences settings) {
+    private void setupFontSettings(ViewFinder root, AppSettingsPrefsPort settings) {
         MpFields.SettingsSelectRow fontRow = selectRowOf(root, R.id.fontSelect);
         List<String> values = new ArrayList<>();
         List<String> labels = new ArrayList<>();
@@ -2446,18 +2506,22 @@ public class SettingsController {
                 CharSequence[] options = new CharSequence[labels.size() + 1];
                 for (int i = 0; i < labels.size(); i++) options[i] = labels.get(i);
                 options[labels.size()] = activity.getString(R.string.font_pick);
-                BaseDialog.builder(activity)
-                        .setItems(options, (dialog, which) -> {
+                String currentFont = settings.appFont();
+                int checked = values.indexOf(currentFont);
+                AlertDialog dialog = BaseDialog.builder(activity)
+                        .setTitle(fontRow.title.getText())
+                        .setSingleChoiceItems(options, checked >= 0 ? checked : 0, (d, which) -> {
                             if (which == labels.size()) {
                                 pickCustomFont(settings);
                             } else if (which >= 0 && which < values.size()) {
-                                settings.edit().putString(AppFont.PREF_KEY, values.get(which)).apply();
+                                settings.setAppFont(values.get(which));
                                 AppFont.invalidate();
                                 activity.recreate();
                             }
-                            dialog.dismiss();
+                            d.dismiss();
                         })
                         .show();
+                applyChrome(dialog);
             });
         }
 
@@ -2485,15 +2549,15 @@ public class SettingsController {
 
     /** Shows the current font name on the font select row. */
     private void setFontRowValue(MpFields.SettingsSelectRow fontRow, List<String> values,
-                                 List<String> labels, SharedPreferences settings) {
-        String current = settings.getString(AppFont.PREF_KEY, "");
+                                 List<String> labels, AppSettingsPrefsPort settings) {
+        String current = settings.appFont();
         int idx = values.indexOf(current);
         if (idx >= 0) fontRow.valueView.setText(labels.get(idx));
         else if (!current.isEmpty()) fontRow.valueView.setText(new File(current).getName());
         else fontRow.valueView.setText(labels.get(0));
     }
 
-    private void pickCustomFont(SharedPreferences settings) {
+    private void pickCustomFont(AppSettingsPrefsPort settings) {
         FilePickerDialog.Properties props = new FilePickerDialog.Properties();
         props.selection_mode = FilePickerDialog.SINGLE_MODE;
         props.selection_type = FilePickerDialog.FILE_SELECT;
@@ -2513,7 +2577,7 @@ public class SettingsController {
                 FileUtils.copyFile(new FileInputStream(src), dst);
                 // Fail fast on corrupt/unsupported files instead of breaking the app.
                 Typeface.createFromFile(dst);
-                settings.edit().putString(AppFont.PREF_KEY, dst.getAbsolutePath()).apply();
+                settings.setAppFont(dst.getAbsolutePath());
                 AppFont.invalidate();
                 activity.recreate();
             } catch (Exception e) {
@@ -2530,8 +2594,7 @@ public class SettingsController {
             pattern = pattern.trim();
             if (pattern.isEmpty()) return;
             new SimpleDateFormat(pattern, Locale.getDefault());
-            PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                    .putString("date_format", pattern).apply();
+            appPrefs().setDatePattern(pattern);
         } catch (Exception ignored) {
         }
     }
@@ -2545,7 +2608,7 @@ public class SettingsController {
             int v = Integer.parseInt(s);
             if (v < 5) v = 5;
             if (v > 500) v = 500;
-            PreferenceManager.getDefaultSharedPreferences(activity).edit().putInt("search_history_limit", v).apply();
+            appPrefs().setSearchHistoryLimit(v);
         } catch (Exception ignored) {
         }
     }
@@ -2593,9 +2656,15 @@ public class SettingsController {
      * id. The tail holds the label, so the button keeps no own text.
      */
     private MaterialButton mpButton(MpFields.SettingsRow row, int buttonId, int labelRes) {
-        MaterialButton button = UiButtons.create(activity, labelRes, UiButtons.Variant.TONAL);
+        return mpButton(row, buttonId, labelRes, labelRes);
+    }
+
+    private MaterialButton mpButton(MpFields.SettingsRow row, int buttonId,
+                                    int buttonTextRes, int contentDescRes) {
+        MaterialButton button = UiButtons.create(activity, buttonTextRes, UiButtons.Variant.TONAL);
         button.setId(buttonId);
-        button.setContentDescription(activity.getString(labelRes));
+        button.setContentDescription(activity.getString(contentDescRes));
+        AppFont.applyTo(button);
         row.tailGroup.addView(button);
         return button;
     }
@@ -2641,7 +2710,7 @@ public class SettingsController {
         ViewGroup infoLayout = (ViewGroup) info.bodyView().getParent();
         infoLayout.removeView(info.bodyView());
         row.bodyContainer.addView(info.bodyView());
-        row.bodyContainer.setVisibility(View.VISIBLE);
+        row.bodyContainer.setVisibility(View.GONE);
         row.tailGroup.addView(info, 0);
         row.tailGroup.addView(mpTailGap(row.root.getContext()), 1);
     }
@@ -2668,11 +2737,11 @@ public class SettingsController {
         row.bodyContainer.setVisibility(View.VISIBLE);
     }
 
-    /** 8dp spacer between the info toggle and the switch in a tail. */
+    /** 2dp spacer between the info toggle hit box and the switch in a tail. */
     private View mpTailGap(Context context) {
         Space gap = new Space(context);
         gap.setLayoutParams(new LinearLayout.LayoutParams(
-                UiButtons.dimen(context, R.dimen.mp_space_sm), 0));
+                UiButtons.dimen(context, R.dimen.mp_space_xxs), 0));
         return gap;
     }
 
@@ -2706,7 +2775,7 @@ public class SettingsController {
      */
     private MpFields.SettingsSection attachFilesSection(ViewFinder root, int sectionId,
                                                         int titleRes, int index,
-                                                        SharedPreferences settings) {
+                                                        AppSettingsPrefsPort settings) {
         MpFields.SettingsSection section = MpFields.attachSection(
                 root.findViewById(sectionId), activity.getString(titleRes));
         // attachSection uniquifies the template ids; restore the include id
@@ -2719,7 +2788,7 @@ public class SettingsController {
             section.setExpanded(!section.isExpanded());
             int current = settings.getInt(FILES_FOLD_KEY, 0);
             current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
-            settings.edit().putInt(FILES_FOLD_KEY, current).apply();
+            settings.putInt(FILES_FOLD_KEY, current);
         });
         return section;
     }
@@ -2776,15 +2845,20 @@ public class SettingsController {
      */
     private void wireSingleSelect(MpFields.SettingsSelectRow row, CharSequence[] options,
                                   int selected, MpFields.ValueListener<Integer> onPick) {
-        int safe = selected >= 0 && selected < options.length ? selected : 0;
-        row.valueView.setText(options[safe]);
-        row.root.setOnClickListener(v -> BaseDialog.builder(activity)
-                .setSingleChoiceItems(options, safe, (dialog, which) -> {
-                    onPick.onChanged(which);
-                    row.valueView.setText(options[which]);
-                    dialog.dismiss();
-                })
-                .show());
+        int[] current = {selected >= 0 && selected < options.length ? selected : 0};
+        row.valueView.setText(options[current[0]]);
+        row.root.setOnClickListener(v -> {
+            AlertDialog dialog = BaseDialog.builder(activity)
+                    .setTitle(row.title.getText())
+                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+                        current[0] = which;
+                        onPick.onChanged(which);
+                        row.valueView.setText(options[which]);
+                        d.dismiss();
+                    })
+                    .show();
+            applyChrome(dialog);
+        });
     }
 
     /** Fold bitset for the root page sections: bit set = folded. */
@@ -2797,7 +2871,7 @@ public class SettingsController {
      */
     private MpFields.SettingsSection attachRootSection(ViewFinder root, int sectionId,
                                                        int titleRes, int index,
-                                                       SharedPreferences settings) {
+                                                       AppSettingsPrefsPort settings) {
         MpFields.SettingsSection section = MpFields.attachSection(
                 root.findViewById(sectionId), activity.getString(titleRes));
         // attachSection uniquifies the template ids; restore the include id
@@ -2809,7 +2883,7 @@ public class SettingsController {
             section.setExpanded(!section.isExpanded());
             int current = settings.getInt(ROOT_FOLD_KEY, 0);
             current = section.isExpanded() ? current & ~(1 << index) : current | (1 << index);
-            settings.edit().putInt(ROOT_FOLD_KEY, current).apply();
+            settings.putInt(ROOT_FOLD_KEY, current);
         });
         return section;
     }
@@ -2861,6 +2935,9 @@ public class SettingsController {
     private TextView rootStatusLine(ViewGroup parent, int id) {
         TextView status = new TextView(activity);
         status.setId(id);
+        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int padV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        status.setPaddingRelative(padH, padV, padH, padV);
         androidx.core.widget.TextViewCompat.setTextAppearance(
                 status, R.style.TextAppearance_MPManager_BodySmall);
         status.setTextColor(MaterialColors.getColor(status,
@@ -2870,7 +2947,7 @@ public class SettingsController {
         return status;
     }
 
-    private void setupFolderSettings(MpFields.SettingsSection section, SharedPreferences settings) {
+    private void setupFolderSettings(MpFields.SettingsSection section, AppSettingsPrefsPort settings) {
         // Startup panes keep the stacked form: the wide dropdown carries
         // the pick-folder action button, so folder picking keeps working.
         MpFields.SettingsRow startupRow1 = newStackedRow(section, R.id.startupSelect1,
@@ -2901,30 +2978,30 @@ public class SettingsController {
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
         startup1.setOnItemClickListener((p, v, pos, id) ->
-                settings.edit().putString("startup_1", pos == 1 ? "last" : "home").apply());
+                settings.setStartupMode(true, pos == 1 ? "last" : "home"));
         startup2.setOnItemClickListener((p, v, pos, id) ->
-                settings.edit().putString("startup_2", pos == 1 ? "last" : "home").apply());
+                settings.setStartupMode(false, pos == 1 ? "last" : "home"));
 
         startupSelect1.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_1", chosen -> {
-                    settings.edit().putString("home1", chosen).apply();
+                    settings.setHomeDir(true, chosen);
                     if (host != null) host.setHomeDir1(new File(chosen));
                     refreshStartupOptions(startup1, 1);
                 }));
         startupSelect2.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_2", chosen -> {
-                    settings.edit().putString("home2", chosen).apply();
+                    settings.setHomeDir(false, chosen);
                     if (host != null) host.setHomeDir2(new File(chosen));
                     refreshStartupOptions(startup2, 2);
                 }));
         MpFields.SettingsRow appPathRow = newRow(section, R.id.pickAppPathBtn,
                 R.string.app_path_dir, R.drawable.folder_24px);
         TextView appPathTv = mpPathText(appPathRow, R.id.appPathTv);
-        appPathTv.setText(UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()));
+        appPathTv.setText(settings.appPathDir(settings.defaultAppDir()));
         appPathRow.tailGroup.addView(mpChevron(appPathRow.root));
         appPathRow.root.setOnClickListener(v ->
                 pickDirInto(appPathTv, "settings_app_path", chosen -> {
-                    settings.edit().putString("app_path_dir", chosen).apply();
+                    settings.setAppPathDir(chosen);
                     updateAutoBackupPathText();
                     SettingsAutoBackupManager.onAppPathDirChanged(activity);
                 }));
@@ -2932,22 +3009,22 @@ public class SettingsController {
         MpFields.SettingsRow apkExtractRow = newRow(section, R.id.pickApkExtractPathBtn,
                 R.string.apk_extract_dir, R.drawable.apk_document_24px);
         TextView apkExtractPathTv = mpPathText(apkExtractRow, R.id.apkExtractPathTv);
-        apkExtractPathTv.setText(UiPrefs.apkExtractDir(activity, UiPrefs.defaultApkExtractDir(activity)));
+        apkExtractPathTv.setText(settings.apkExtractDir(settings.defaultApkExtractDir()));
         apkExtractRow.tailGroup.addView(mpChevron(apkExtractRow.root));
         apkExtractRow.root.setOnClickListener(v ->
                 pickDirInto(apkExtractPathTv, "settings_apk_extract", chosen -> {
-                    settings.edit().putString("apk_extract_dir", chosen).apply();
+                    settings.setApkExtractDir(chosen);
                 }));
 
         MpFields.SettingsRow logsRow = newRow(section, R.id.pickLogsPathBtn,
                 R.string.logs_dir, R.drawable.baseline_text_snippet_24);
         TextView logsPathTv = mpPathText(logsRow, R.id.logsPathTv);
-        logsPathTv.setText(UiPrefs.logsDir(activity, new File(
-                UiPrefs.appPathDir(activity, UiPrefs.defaultAppDir()), "logs").getPath()));
+        logsPathTv.setText(settings.logsDir(new File(
+                settings.appPathDir(settings.defaultAppDir()), "logs").getPath()));
         logsRow.tailGroup.addView(mpChevron(logsRow.root));
         logsRow.root.setOnClickListener(v ->
                 pickDirInto(logsPathTv, "settings_logs_dir", chosen -> {
-                    settings.edit().putString("logs_dir", chosen).apply();
+                    settings.setLogsDir(chosen);
                 }));
 
         MpFields.SettingsRow recycleBinRow = newRow(section, R.id.pickRecycleBinBtn,
@@ -2976,10 +3053,22 @@ public class SettingsController {
         int[] rootLoc = new int[2];
         tv.getLocationOnScreen(tvLoc);
         root.getLocationOnScreen(rootLoc);
-        int textStart = tv.getTotalPaddingLeft();
-        int popupLeft = tvLoc[0] + textStart;
-        int popupRight = rootLoc[0] + root.getWidth();
-        tv.setDropDownHorizontalOffset(textStart);
+        boolean isRtl = tv.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int popupLeft;
+        int popupRight;
+        int offset;
+        if (isRtl) {
+            int textEndPad = tv.getTotalPaddingRight();
+            popupLeft = rootLoc[0];
+            popupRight = tvLoc[0] + tv.getWidth() - textEndPad;
+            offset = -textEndPad;
+        } else {
+            int textStart = tv.getTotalPaddingLeft();
+            popupLeft = tvLoc[0] + textStart;
+            popupRight = rootLoc[0] + root.getWidth();
+            offset = textStart;
+        }
+        tv.setDropDownHorizontalOffset(offset);
         tv.setDropDownWidth(Math.max(0, popupRight - popupLeft));
     }
 
@@ -2998,7 +3087,7 @@ public class SettingsController {
         // The dropdown menu lists the full real path from the adapter.
         // Popup geometry (alignment + width) comes from
         // alignStartupDropdownPopup, wired where the field is created.
-        String shown = "last".equals(UiPrefs.startupMode(activity, pane == 1))
+        String shown = "last".equals(appPrefs().startupMode(pane == 1))
                 ? options.get(1) : UIHelper.shortenHome(options.get(0));
         tv.setText(shown, false);
     }
@@ -3024,13 +3113,13 @@ public class SettingsController {
         picker.show();
     }
 
-    private void setupFileOpsSettings(MpFields.SettingsSection section, SharedPreferences settings) {
+    private void setupFileOpsSettings(MpFields.SettingsSection section, AppSettingsPrefsPort settings) {
         MpFields.SettingsRow backupRow = newRow(section, 0,
                 R.string.gen_backup, R.drawable.save_24px);
         MaterialSwitch backupSwitch = mpSwitch(backupRow, R.id.backupSwitch, R.string.gen_backup);
-        backupSwitch.setChecked(settings.getBoolean("gen_backup", true));
+        backupSwitch.setChecked(settings.genBackup());
         backupSwitch.setOnCheckedChangeListener((v, checked) ->
-                settings.edit().putBoolean("gen_backup", checked).apply());
+                settings.setGenBackup(checked));
 
         // Sits right under the .bak-backup switch: the restore dialog is the
         // companion behavior for editor .bak files (moved from the behavior
@@ -3040,18 +3129,18 @@ public class SettingsController {
         MaterialSwitch showRestoreDialogToggle = mpSwitch(restoreRow,
                 R.id.showRestoreDialogToggle, R.string.show_restore_dialog);
         mpInfoBody(restoreRow, R.id.showRestoreDialogInfo, R.string.show_restore_dialog_desc);
-        showRestoreDialogToggle.setChecked(UiPrefs.showRestoreDialog(activity));
+        showRestoreDialogToggle.setChecked(settings.showRestoreDialog());
         showRestoreDialogToggle.setOnCheckedChangeListener((v, checked) ->
-                settings.edit().putBoolean(UiPrefs.SHOW_RESTORE_DIALOG_KEY, checked).apply());
+                settings.setShowRestoreDialog(checked));
 
         MpFields.SettingsRow deferredRow = newRow(section, 0,
                 R.string.deferred_archive_save, R.drawable.archive_24px);
         MaterialSwitch deferredArchiveSaveToggle = mpSwitch(deferredRow,
                 R.id.deferredArchiveSaveToggle, R.string.deferred_archive_save);
         mpStaticBody(deferredRow, R.string.deferred_archive_save_desc);
-        deferredArchiveSaveToggle.setChecked(UiPrefs.deferredArchiveSave(activity));
+        deferredArchiveSaveToggle.setChecked(settings.deferredArchiveSave());
         deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
-            settings.edit().putBoolean(UiPrefs.DEFERRED_ARCHIVE_SAVE_KEY, checked).apply();
+            settings.setDeferredArchiveSave(checked);
             if (activity instanceof MainActivity ma) {
                 ma.updateArchiveSaveButtons();
             }
@@ -3062,9 +3151,9 @@ public class SettingsController {
         MaterialSwitch confirmDeleteToggle = mpSwitch(confirmDeleteRow,
                 R.id.confirmDeleteToggle, R.string.confirm_delete_dialog);
         mpInfoBody(confirmDeleteRow, R.id.confirmDeleteDialogInfo, R.string.confirm_delete_dialog_desc);
-        confirmDeleteToggle.setChecked(UiPrefs.confirmDelete(activity));
+        confirmDeleteToggle.setChecked(settings.confirmDelete());
         confirmDeleteToggle.setOnCheckedChangeListener((v, checked) ->
-                settings.edit().putBoolean(UiPrefs.CONFIRM_DELETE_KEY, checked).apply());
+                settings.setConfirmDelete(checked));
 
         MpFields.SettingsSelectRow binModeRow = newSelectRow(section, R.id.recycleBinModeSelect,
                 R.string.recycle_bin, R.drawable.ic_dustbin);
@@ -3107,23 +3196,22 @@ public class SettingsController {
         CharSequence[] conflictNamingLabels = {activity.getString(R.string.conflict_naming_underscore),
                 activity.getString(R.string.conflict_naming_paren),
                 activity.getString(R.string.conflict_naming_timestamp)};
-        String savedNaming = settings.getString(
-                UiPrefs.CONFLICT_NAMING_KEY, UiPrefs.CONFLICT_NAMING_DEFAULT);
-        int namingIdx = UiPrefs.CONFLICT_NAMING_PAREN.equals(savedNaming) ? 1
-                : UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(savedNaming) ? 2 : 0;
+        String savedNaming = settings.conflictNamingStyle();
+        int namingIdx = "paren".equals(savedNaming) ? 1
+                : "timestamp".equals(savedNaming) ? 2 : 0;
         wireSingleSelect(conflictRow, conflictNamingLabels, namingIdx,
-                pos -> settings.edit().putString(UiPrefs.CONFLICT_NAMING_KEY,
-                        pos == 1 ? UiPrefs.CONFLICT_NAMING_PAREN
-                                : pos == 2 ? UiPrefs.CONFLICT_NAMING_TIMESTAMP
-                                : UiPrefs.CONFLICT_NAMING_UNDERSCORE).apply());
+                pos -> settings.setConflictNamingStyle(
+                        pos == 1 ? "paren"
+                                : pos == 2 ? "timestamp"
+                                : "underscore"));
 
         MpFields.SettingsRow preserveRow = newRow(section, 0,
                 R.string.preserve_mtime, R.drawable.ic_calendar_today_24);
         MaterialSwitch preserveSwitch = mpSwitch(preserveRow,
                 R.id.preserveSwitch, R.string.preserve_mtime);
-        preserveSwitch.setChecked(settings.getBoolean("preserve_mtime", true));
+        preserveSwitch.setChecked(settings.preserveMtime());
         preserveSwitch.setOnCheckedChangeListener((v, checked) ->
-                settings.edit().putBoolean("preserve_mtime", checked).apply());
+                settings.setPreserveMtime(checked));
 
         MpFields.SettingsRow customizeRow = newRow(section, R.id.customizeMenuBtn,
                 R.string.customize_file_menu, R.drawable.baseline_menu_24);
@@ -3142,9 +3230,9 @@ public class SettingsController {
                 R.string.show_file_permissions, R.drawable.lock_24px);
         MaterialSwitch filePermsSwitch = mpSwitch(permsRow,
                 R.id.filePermsSwitch, R.string.show_file_permissions);
-        filePermsSwitch.setChecked(UiPrefs.showFilePermissions(activity));
+        filePermsSwitch.setChecked(settings.showFilePermissions());
         filePermsSwitch.setOnCheckedChangeListener((v, checked) -> {
-            UiPrefs.setShowFilePermissions(activity, checked);
+            settings.setShowFilePermissions(checked);
             refreshFileLists();
         });
 
@@ -3152,9 +3240,9 @@ public class SettingsController {
                 R.string.icon_tap_toggles_selection, R.drawable.baseline_select_all_24);
         MaterialSwitch iconTapToggle = mpSwitch(iconTapRow,
                 R.id.iconTapToggle, R.string.icon_tap_toggles_selection);
-        iconTapToggle.setChecked(UiPrefs.iconTapTogglesSelection(activity));
+        iconTapToggle.setChecked(settings.iconTapTogglesSelection());
         iconTapToggle.setOnCheckedChangeListener((v, checked) ->
-                UiPrefs.setIconTapTogglesSelection(activity, checked));
+                settings.setIconTapTogglesSelection(checked));
 
         MpFields.SettingsSelectRow compressRow = newSelectRow(section, R.id.compressLevelSelect,
                 R.string.compression_level, R.drawable.baseline_compress_24);
@@ -3166,16 +3254,15 @@ public class SettingsController {
         for (int i = 0; i < levels.size(); i++) {
             labels[i] = CompressionLevelLabels.label(activity, levels.get(i));
         }
-        String storedLevel = settings.getString("compressLevel",
-                CompressionLevel.NO_COMPRESSION.name());
+        String storedLevel = settings.compressLevel(CompressionLevel.NO_COMPRESSION.name());
         int storedIndex = levels.indexOf(storedLevel);
         wireSingleSelect(compressRow, labels,
                 storedIndex >= 0 ? storedIndex
                         : levels.indexOf(CompressionLevel.NO_COMPRESSION.name()),
-                pos -> settings.edit().putString("compressLevel", levels.get(pos)).apply());
+                pos -> settings.setCompressLevel(levels.get(pos)));
     }
 
-    private void setupAccessSettings(ViewFinder root, SharedPreferences settings) {
+    private void setupAccessSettings(ViewFinder root, AppSettingsPrefsPort settings) {
         // Root section: three privilege channels plus the shared elevated
         // install options. Rows and groups attach to the section content at
         // bind time; the section card owns all padding.
@@ -3208,18 +3295,27 @@ public class SettingsController {
         MaterialButton grantShizukuBtn = mpButton(
                 inflateRootRow(groupShizukuChannel, R.id.grantShizukuRow,
                         R.string.grant_shizuku, R.drawable.ic_shell),
-                R.id.grantShizukuBtn, R.string.grant_shizuku);
+                R.id.grantShizukuBtn, R.string.grant, R.string.grant_shizuku);
         MpFields.SettingsRow grantDhizukuRow = inflateRootRow(groupDhizukuChannel,
                 R.id.grantDhizukuRow, R.string.grant_dhizuku, R.drawable.ic_shield_24);
         MaterialButton grantDhizukuBtn = mpButton(grantDhizukuRow,
-                R.id.grantDhizukuBtn, R.string.grant_dhizuku);
+                R.id.grantDhizukuBtn, R.string.grant, R.string.grant_dhizuku);
         // Static hint under the grant row; visible whenever the channel is on.
         mpStaticBody(grantDhizukuRow, R.string.dhizuku_channel_hint, R.id.dhizukuHintTv);
         TextInputLayout suCommandLayout = MpFields.outlinedText(activity,
                 activity.getString(R.string.su_command), null, false);
         TextInputEditText suCommandEt = (TextInputEditText) suCommandLayout.getEditText();
         suCommandEt.setId(R.id.suCommandEt);
-        groupRootChannel.addView(suCommandLayout);
+        LinearLayout.LayoutParams suLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int fieldH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int fieldTop = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        int fieldBottom = UiButtons.dimen(activity, R.dimen.mp_space_sm);
+        suLp.setMarginStart(fieldH);
+        suLp.setMarginEnd(fieldH);
+        suLp.topMargin = fieldTop;
+        suLp.bottomMargin = fieldBottom;
+        groupRootChannel.addView(suCommandLayout, suLp);
         MaterialSwitch silentInstallToggle = mpSwitch(
                 inflateRootRow(groupRootChannel, R.id.silentInstallRow,
                         R.string.root_install, R.drawable.apk_document_24px),
@@ -3236,7 +3332,13 @@ public class SettingsController {
         TextInputEditText installerCustomPkgEt =
                 (TextInputEditText) installerCustomPkgLayout.getEditText();
         installerCustomPkgEt.setId(R.id.installerCustomPkgEt);
-        groupInstall.addView(installerCustomPkgLayout);
+        LinearLayout.LayoutParams pkgLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pkgLp.setMarginStart(fieldH);
+        pkgLp.setMarginEnd(fieldH);
+        pkgLp.topMargin = fieldTop;
+        pkgLp.bottomMargin = fieldBottom;
+        groupInstall.addView(installerCustomPkgLayout, pkgLp);
         MaterialSwitch rootFileOpsToggle = mpSwitch(
                 inflateRootRow(groupRootChannel, R.id.rootFileOpsRow,
                         R.string.root_file_operations, R.drawable.folder_24px),
@@ -3252,8 +3354,8 @@ public class SettingsController {
         MpFields.SettingsRow rebootMenuRow = inflateRootRow(groupRootChannel, R.id.rebootMenuRow,
                 R.string.reboot_options, R.drawable.baseline_refresh_24);
         MaterialButton rebootMenuBtn = mpButton(rebootMenuRow,
-                R.id.rebootMenuBtn, R.string.reboot_options);
-        suCommandEt.setText(settings.getString("su_command", ""));
+                R.id.rebootMenuBtn, R.string.settings_action_open, R.string.reboot_options);
+        suCommandEt.setText(settings.suCommand());
         // The listener feedback guard is the suppressChannelListeners field
         // (shared with revertChannel).
 
@@ -3271,16 +3373,16 @@ public class SettingsController {
             rootChannelToggle.setChecked(false);
             suppressChannelListeners[0] = false;
             rootChannelToggle.setEnabled(false);
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, false);
+            appPrefs().setRootChannelEnabled(false);
             PrivilegeManager.invalidateRouting();
-            WorkingModePrefs.refreshMirror(activity);
+            appPrefs().refreshWorkingModeMirror();
         }};
         Runnable[] revertDhizuku = {() -> {
             suppressChannelListeners[0] = true;
             dhizukuChannelToggle.setChecked(false);
             suppressChannelListeners[0] = false;
             dhizukuChannelToggle.setEnabled(false);
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, false);
+            appPrefs().setDhizukuChannelEnabled(false);
             PrivilegeManager.invalidateRouting();
         }};
         Runnable[] revertShizuku = {() -> {
@@ -3288,9 +3390,9 @@ public class SettingsController {
             shizukuChannelToggle.setChecked(false);
             suppressChannelListeners[0] = false;
             shizukuChannelToggle.setEnabled(false);
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, false);
+            appPrefs().setShizukuChannelEnabled(false);
             PrivilegeManager.invalidateRouting();
-            WorkingModePrefs.refreshMirror(activity);
+            appPrefs().refreshWorkingModeMirror();
         }};
 
         // ---- Shared elevated-install options (unchanged behavior) ----
@@ -3328,20 +3430,21 @@ public class SettingsController {
             @Override public void afterTextChanged(Editable s) {
                 String v = s == null ? "" : s.toString().trim();
                 if (!v.isEmpty() && !PackageGuards.isPackageNameValid(v)) {
-                    installerCustomPkgEt.setError("Invalid package name");
+                    installerCustomPkgEt.setError(
+                            activity.getString(R.string.invalid_pkg_name));
                     return;
                 }
-                settings.edit().putString("installer_custom_pkg", v).apply();
+                settings.setInstallerCustomPackage(v);
             }
         });
 
         // ---- Per-channel feature switches (keys unchanged) ----
-        silentInstallToggle.setChecked(settings.getBoolean("silent_install", false));
-        silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("silent_install", checked).apply());
+        silentInstallToggle.setChecked(settings.silentInstall());
+        silentInstallToggle.setOnCheckedChangeListener((v, checked) -> settings.setSilentInstall(checked));
 
-        shizukuSilentToggle.setChecked(settings.getBoolean("shizuku_silent_install", false));
+        shizukuSilentToggle.setChecked(settings.shizukuSilentInstall());
         shizukuSilentToggle.setOnCheckedChangeListener((v, checked) -> {
-            settings.edit().putBoolean("shizuku_silent_install", checked).apply();
+            settings.setShizukuSilentInstall(checked);
             if (checked) {
                 final Context appCtx = activity.getApplicationContext();
                 AppExecutors.io().execute(() -> PrivilegeManager.Shizuku.warmUp(appCtx));
@@ -3350,11 +3453,11 @@ public class SettingsController {
 
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops",
                 !settings.contains("root_file_ops")));
-        rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_file_ops", checked).apply());
+        rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.putBoolean("root_file_ops", checked));
 
         shizukuFileOpsToggle.setChecked(settings.getBoolean("shizuku_file_ops", false));
         shizukuFileOpsToggle.setOnCheckedChangeListener((v, checked) -> {
-            settings.edit().putBoolean("shizuku_file_ops", checked).apply();
+            settings.putBoolean("shizuku_file_ops", checked);
             final Context app = activity.getApplicationContext();
             AppExecutors.io().execute(() -> {
                 // Read the latest value so rapid toggle changes cannot leave a
@@ -3373,7 +3476,7 @@ public class SettingsController {
         });
 
         rootExtractorToggle.setChecked(settings.getBoolean("root_extractor", false));
-        rootExtractorToggle.setOnCheckedChangeListener((v, checked) -> settings.edit().putBoolean("root_extractor", checked).apply());
+        rootExtractorToggle.setOnCheckedChangeListener((v, checked) -> settings.putBoolean("root_extractor", checked));
 
         // ---- Channel switches + status rendering ----
         String labelChecking = activity.getString(R.string.channel_checking);
@@ -3385,9 +3488,9 @@ public class SettingsController {
         // One render pass for all three channel cards; called on the UI
         // thread only. Probe results arrive async and re-render.
         Runnable applyChannelUi = () -> {
-            boolean rootOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.ROOT);
-            boolean dhizukuOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU);
-            boolean shizukuOn = PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU);
+            boolean rootOn = appPrefs().isRootChannelEnabled();
+            boolean dhizukuOn = appPrefs().isDhizukuChannelEnabled();
+            boolean shizukuOn = appPrefs().isShizukuChannelEnabled();
 
             // Suppress listener feedback while restoring switch states.
             suppressChannelListeners[0] = true;
@@ -3470,9 +3573,7 @@ public class SettingsController {
                 else if (!running) shizukuStatusTv.setText(labelUnavailable);
                 else shizukuStatusTv.setText(shizukuReady
                         ? activity.getString(R.string.shizuku_ready)
-                        : activity.getString(R.string.dhizuku_pending).length() > 0
-                            ? activity.getString(R.string.shizuku_running_no_perm)
-                            : labelUnavailable);
+                        : activity.getString(R.string.shizuku_running_no_perm));
             }
         };
 
@@ -3498,10 +3599,10 @@ public class SettingsController {
 
         rootChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
             if (suppressChannelListeners[0]) return;
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.ROOT, checked);
+            appPrefs().setRootChannelEnabled(checked);
             PrivilegeManager.invalidateRouting();
             // Mirror the legacy string only — never toggle sibling channels.
-            WorkingModePrefs.refreshMirror(activity);
+            appPrefs().refreshWorkingModeMirror();
             if (checked) {
                 // Explicit user pick: probe su now (may prompt). This
                 // toggle-on probe is the only path allowed to revert a
@@ -3513,12 +3614,12 @@ public class SettingsController {
                 AppExecutors.io().execute(() -> {
                     boolean ok = PrivilegeManager.Root.isRootAvailable(appCtx);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (!PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.ROOT)) {
+                        if (!appPrefs().isRootChannelEnabled()) {
                             applyChannelUi.run();
                             return;
                         }
                         if (ok && !settings.contains("root_file_ops")) {
-                            settings.edit().putBoolean("root_file_ops", true).apply();
+                            settings.putBoolean("root_file_ops", true);
                             rootFileOpsToggle.setChecked(true);
                         }
                         if (!ok) {
@@ -3538,7 +3639,7 @@ public class SettingsController {
 
         dhizukuChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
             if (suppressChannelListeners[0]) return;
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU, checked);
+            appPrefs().setDhizukuChannelEnabled(checked);
             PrivilegeManager.invalidateRouting();
             applyChannelUi.run();
             if (checked) {
@@ -3547,7 +3648,7 @@ public class SettingsController {
                     boolean avail = PrivilegeManager.Dhizuku.isAvailable(appCtx);
                     boolean granted = avail && PrivilegeManager.Dhizuku.isPermissionGranted(appCtx);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (!PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.DHIZUKU)) {
+                        if (!appPrefs().isDhizukuChannelEnabled()) {
                             applyChannelUi.run();
                             return;
                         }
@@ -3569,9 +3670,9 @@ public class SettingsController {
 
         shizukuChannelToggle.setOnCheckedChangeListener((btn, checked) -> {
             if (suppressChannelListeners[0]) return;
-            PrivilegeChannelPrefs.setEnabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU, checked);
+            appPrefs().setShizukuChannelEnabled(checked);
             PrivilegeManager.invalidateRouting();
-            WorkingModePrefs.refreshMirror(activity);
+            appPrefs().refreshWorkingModeMirror();
             applyChannelUi.run();
             if (checked && Build.VERSION.SDK_INT >= 23) {
                 final Context appCtx = activity.getApplicationContext();
@@ -3580,7 +3681,7 @@ public class SettingsController {
                     boolean granted = running && PrivilegeManager.Shizuku.hasPermission();
                     if (granted) PrivilegeManager.Shizuku.warmUp(appCtx);
                     AppExecutors.runOnUiIfAlive(activity, () -> {
-                        if (!PrivilegeChannelPrefs.enabled(activity, PrivilegeChannelPrefs.Channel.SHIZUKU)) {
+                        if (!appPrefs().isShizukuChannelEnabled()) {
                             applyChannelUi.run();
                             return;
                         }
@@ -3615,13 +3716,16 @@ public class SettingsController {
         // never behind a per-row info toggle.
         MpFields.SettingsSection deadManSection = attachRootSection(
                 root, R.id.cardDeadManProtection, R.string.dead_man_protection_title, 1,
-                PreferenceManager.getDefaultSharedPreferences(activity));
+                appPrefs());
         TextView descTv = rootStatusLine(deadManSection.contentGroup, R.id.deadManDescTv);
         descTv.setText(R.string.dead_man_protection_desc);
         ((LinearLayout.LayoutParams) descTv.getLayoutParams()).bottomMargin =
                 UiButtons.dimen(activity, R.dimen.mp_space_sm);
         TextView statusTv = new TextView(activity);
         statusTv.setId(R.id.deadManStatusTv);
+        int statusPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
+        int statusPadV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
+        statusTv.setPaddingRelative(statusPadH, statusPadV, statusPadH, statusPadV);
         androidx.core.widget.TextViewCompat.setTextAppearance(
                 statusTv, R.style.TextAppearance_MPManager_LabelMedium);
         AppFont.applyTo(statusTv);
@@ -3640,7 +3744,7 @@ public class SettingsController {
         MaterialButton rulesBtn = mpButton(
                 newRow(deadManSection, R.id.deadManRulesRow,
                         R.string.dead_man_rules_button, R.drawable.ic_shield_24),
-                R.id.deadManRulesBtn, R.string.dead_man_rules_button);
+                R.id.deadManRulesBtn, R.string.view, R.string.dead_man_rules_button);
         if (guardToggle == null) return;
 
         Runnable refreshStatus = () -> {
@@ -3773,11 +3877,10 @@ public class SettingsController {
             if (suCommandEt == null) return;
             String cmd = suCommandEt.getText() != null ? suCommandEt.getText().toString().trim() : "";
             if (!cmd.isEmpty() && !cmd.matches("^[A-Za-z0-9_./-]+$")) {
-                MpFeedback.show(activity, "Invalid su command, keeping previous", null);
+                MpFeedback.show(activity, activity.getString(R.string.invalid_su_command_kept), null);
                 return;
             }
-            PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                    .putString("su_command", cmd).apply();
+            appPrefs().setSuCommand(cmd);
             PrivilegeManager.Root.refreshRootCache(activity);
         } catch (Exception ignored) {
         }
@@ -3813,8 +3916,7 @@ public class SettingsController {
 
     private boolean isLogEnabled() {
         if (host != null) return host.isLogEnabled();
-        return PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("logEnabled", false);
+        return appPrefs().getBoolean("logEnabled", false);
     }
 
     private void setLogEnabled(boolean enabled) {
@@ -3822,14 +3924,12 @@ public class SettingsController {
             host.setLogEnabled(enabled);
             return;
         }
-        PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                .putBoolean("logEnabled", enabled).apply();
+        appPrefs().putBoolean("logEnabled", enabled);
     }
 
     private boolean isCheckForUpdates() {
         if (host != null) return host.isCheckForUpdates();
-        return PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("checkForUpdates", true);
+        return appPrefs().getBoolean("checkForUpdates", true);
     }
 
     private void setCheckForUpdates(boolean enabled) {
@@ -3837,8 +3937,7 @@ public class SettingsController {
             host.setCheckForUpdates(enabled);
             return;
         }
-        PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                .putBoolean("checkForUpdates", enabled).apply();
+        appPrefs().putBoolean("checkForUpdates", enabled);
     }
 
     private String homeDirPath(int pane) {
@@ -3847,7 +3946,7 @@ public class SettingsController {
             return dir != null ? dir.getPath() : "";
         }
         String key = pane == 1 ? "home1" : "home2";
-        String path = PreferenceManager.getDefaultSharedPreferences(activity).getString(key, null);
+        String path = appPrefs().getString(key, null);
         return TextUtils.isEmpty(path) ? Environment.getExternalStorageDirectory().getPath() : path;
     }
 
@@ -3878,9 +3977,11 @@ public class SettingsController {
                                 case 2: PrivilegeManager.Root.reboot(activity, "bootloader"); break;
                                 case 3: PrivilegeManager.Root.reboot(activity, "-p"); break;
                             }
-                            MpFeedback.show(activity, "Rebooting...", null);
+                            MpFeedback.show(activity, activity.getString(R.string.rebooting), null);
                         } catch (Exception e) {
-                            MpFeedback.show(activity, "Reboot failed: " + e.getMessage(), null);
+                            MpFeedback.show(activity,
+                                    activity.getString(R.string.reboot_failed_fmt, String.valueOf(e.getMessage())),
+                                    null);
                         }
                     };
                     if (DeadManProtectionManager.isEnabled(activity)) {

@@ -140,7 +140,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent">
 
-                        <modder.hub.dexeditor.views.FastScrollerRecyclerView
+                        <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
                             android:id="@+id/listViewPane1"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent" />
@@ -263,7 +263,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent">
 
-                        <modder.hub.dexeditor.views.FastScrollerRecyclerView
+                        <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
                             android:id="@+id/listViewPane2"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent" />

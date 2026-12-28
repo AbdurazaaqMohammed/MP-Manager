@@ -102,7 +102,7 @@
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$DialogOptions { *; }
 -keep class io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil$AdvWidget { *; }
 -keep class io.github.abdurazaaqmohammed.data.prefs.** { *; }
--keep class modder.hub.dexeditor.utils.EditorPositionManager$Position { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager$Position { *; }
 
 # Compile-time-only references from vendored jars (apkzlib's AutoValue
 # annotations); the classes are never used.
@@ -241,8 +241,8 @@
 -keep class io.github.abdurazaaqmohammed.util.archive.Aapt2Jni { *; }
 # AAPT2 profiles are stored as JSON by Gson.
 -keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor { *; }
--keep class io.github.abdurazaaqmohammed.ui.editor.IndentGuideCodeEditor$IndentGuideRenderer { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor { *; }
+-keep class io.github.abdurazaaqmohammed.ui.editor.core.IndentGuideCodeEditor$IndentGuideRenderer { *; }
 -keep class com.caverock.androidsvg.** { *; }
 -keep class org.videolan.libvlc.** { *; }
 # CodecPackManager sets the pinned binding's native-load latch after absolute-path
@@ -261,3 +261,30 @@
 # The API parcelles AIDL types across the binder to the Dhizuku server app;
 # field-based reflection keeps the request-permission bundle intact.
 -keep class com.rosan.dhizuku.** { *; }
+
+# 12) Cross-layer reflection bridges from data adapters. The global -keepnames rule allows
+# shrinking, which deletes classes, constructors, methods and fields reached only via
+# Class.forName / getDeclaredMethod (AAPT2 specs/profiles and ShellExecutionCommand in release).
+# Full -keep without allowshrinking keeps both the bytecode entries and their exact names.
+-keep class io.github.abdurazaaqmohammed.feature.system.shell.ShellExecutionCommand { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs$Specs { *; }
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager {
+    <init>(android.content.Context);
+    *;
+}
+-keep class io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler {
+    static java.io.File unusedOutputDir(java.io.File);
+}
+-keep class io.github.abdurazaaqmohammed.feature.apk.DptShellPack {
+    static java.lang.String PACK_URL;
+    static long PACK_SIZE;
+    static java.lang.String PACK_SHA256;
+    static java.lang.String PACK_CACHE_NAME;
+}
+-keep class io.github.abdurazaaqmohammed.feature.files.network.RemoteFile {
+    java.lang.String displayPath();
+}
+-keep class io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper {
+    java.lang.String displayPath();
+}

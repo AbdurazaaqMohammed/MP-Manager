@@ -34,6 +34,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
+import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 
 /**
  * Reflowable engines built only on ZIP + XML pull parsing + the bundled
@@ -102,6 +104,7 @@ public final class TextBookEngine implements ReaderEngine {
         ReaderStore.deleteTree(sessionDir);
     }
 
+    @Override
     public File sessionDir() {
         return sessionDir;
     }
