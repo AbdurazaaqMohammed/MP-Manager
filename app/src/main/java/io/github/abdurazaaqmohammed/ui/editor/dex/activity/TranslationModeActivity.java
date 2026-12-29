@@ -237,13 +237,11 @@ public class TranslationModeActivity extends BaseActivity {
             }
         });
         adapter.setSelectionListener((selectionMode, count) -> {
+            if (!selectionMode) selectionAnchor = null;
             if (getSupportActionBar() == null) return;
-            if (selectionMode) {
-                getSupportActionBar().setSubtitle(getString(R.string.translation_selected_n, count));
-            } else {
-                getSupportActionBar().setSubtitle(
-                        adapter.getTranslatedCount() + "/" + originals.size());
-            }
+            getSupportActionBar().setSubtitle(selectionMode
+                    ? getString(R.string.translation_selected_n, count)
+                    : adapter.getTranslatedCount() + "/" + originals.size());
         });
         int highlight = themeColor(com.google.android.material.R.attr.colorSecondaryContainer, 0x556750A4);
         adapter.setSelectionHighlightColor(mergeAlpha(highlight, 0x66));
@@ -1007,13 +1005,15 @@ public class TranslationModeActivity extends BaseActivity {
         }
     }
 
+    private String selectionAnchor;
     private boolean onStringLongTapped(String original) {
         lastTapped = original;
         if (!adapter.isSelectionMode()) {
             adapter.enterSelectionMode(original);
-        } else {
+        } else if (selectionAnchor == null || !adapter.selectRange(selectionAnchor, original)) {
             adapter.toggleSelected(original);
         }
+        selectionAnchor = original;
         return true;
     }
 
