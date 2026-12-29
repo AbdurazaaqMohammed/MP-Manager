@@ -585,7 +585,7 @@ public class ClassTree implements DexTreePort {
             defs.add(classDef);
             classNames.add(type);
             localTypeToDex.put(type, fileName);
-            String typeName = type.substring(1, type.length() - 1);
+            String typeName = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
             if (deleted == null || !deleted.contains(typeName)) {
                 localClassMap.put(typeName, classDef);
             }
@@ -638,7 +638,7 @@ public class ClassTree implements DexTreePort {
 
         for (ClassDef classDef : classDefList) {
             String type = classDef.getType();
-            type = type.substring(1, type.length() - 1);
+            type = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
             if (!isClassDeleted(type)) {
                 classMap.put(type, classDef);
             }
@@ -1126,7 +1126,7 @@ public class ClassTree implements DexTreePort {
 
     public String getSmaliByType(ClassDef classDef) throws Exception {
         String type = classDef.getType();
-        String typeKey = type.substring(1, type.length() - 1);
+        String typeKey = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
         String smali;
         
         // Check if we have unsaved smali in memory
