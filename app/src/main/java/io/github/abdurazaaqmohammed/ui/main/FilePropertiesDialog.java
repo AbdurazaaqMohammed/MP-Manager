@@ -984,13 +984,7 @@ public class FilePropertiesDialog {
     }
 
     private static String resolveAccessiblePath(String path) {
-        if (path == null) return null;
-        if (path.startsWith("/data/media/0/")) {
-            return "/storage/emulated/0/" + path.substring("/data/media/0/".length());
-        } else if (path.startsWith("/data/media/")) {
-            return "/storage/emulated/" + path.substring("/data/media/".length());
-        }
-        return path;
+        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     private static void scanMediaFile(MainActivity context, String path) {

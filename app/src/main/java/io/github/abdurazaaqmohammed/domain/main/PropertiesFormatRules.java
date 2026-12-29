@@ -85,12 +85,6 @@ public final class PropertiesFormatRules {
      * @return normalized path, or {@code null} if input was {@code null}
      */
     public String resolveAccessiblePath(String path) {
-        if (path == null) return null;
-        if (path.startsWith("/data/media/0/")) {
-            return "/storage/emulated/0/" + path.substring("/data/media/0/".length());
-        } else if (path.startsWith("/data/media/")) {
-            return "/storage/emulated/" + path.substring("/data/media/".length());
-        }
-        return path;
+        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 }

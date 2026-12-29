@@ -2068,13 +2068,7 @@ boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRu
     }
 
     private static String resolveAccessiblePath(String path) {
-        if (path == null) return null;
-        if (path.startsWith("/data/media/0/")) {
-            return "/storage/emulated/0/" + path.substring("/data/media/0/".length());
-        } else if (path.startsWith("/data/media/")) {
-            return "/storage/emulated/" + path.substring("/data/media/".length());
-        }
-        return path;
+        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     public static Bitmap loadImageThumbnail(String path) {
