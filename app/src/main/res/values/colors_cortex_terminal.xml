@@ -5,7 +5,7 @@
     <color name="cortex_terminal_border">#2B3440</color>
     <color name="cortex_terminal_text">#D7E1EC</color>
     <color name="cortex_terminal_accent">#4EC9B0</color>
-    <!-- The command card sits on the same dark pane, one step lighter so its edge is visible. -->
-    <color name="cortex_input_surface">#1A222B</color>
+    <!-- The command card shares the page colour: only its 1dp border marks it out. -->
+    <color name="cortex_input_surface">#11161B</color>
     <color name="cortex_input_border">#3A4756</color>
 </resources>

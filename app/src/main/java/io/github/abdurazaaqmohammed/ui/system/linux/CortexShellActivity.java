@@ -17,7 +17,6 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -64,9 +63,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** Lines the command field grows to before it scrolls inside itself. */
     private static final int INPUT_MAX_LINES = 5;
 
-    /** Lines the expanded command field asks for; the pane is the real limit. */
-    private static final int INPUT_EXPANDED_LINES = 60;
-
     /**
      * How long a held key waits between steps. Fast enough to cross a long command or the whole
      * history in a second, slow enough that the caret can still be stopped where it is wanted.
@@ -84,8 +80,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final String STATE_TAB_TEXT = "cortex_tab_text";
     private static final String STATE_TAB_SELECTED = "cortex_tab_selected";
 
-    private static final String STATE_INPUT_EXPANDED = "cortex_input_expanded";
-
     /** Where the chosen text size is kept, so it is the same size the next time. */
     private static final String PREFS_TERMINAL = "cortex_terminal";
     private static final String PREF_FONT_SIZE = "cortex_terminal_font_size";
@@ -95,11 +89,19 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int MAX_FONT_SP = 18;
     private static final int DEFAULT_FONT_SP = 12;
 
-    /** The tab row is one line inside the title bar: a chip's height, text and close icon. */
+    /**
+     * The tab row is one line inside the title bar. Every tab carries the same word, so the label
+     * is balanced against the close icon: the text keeps the middle of the chip whether or not the
+     * icon is drawn, and a tab keeps its width when the selection moves.
+     */
     private static final int TAB_HEIGHT_DP = 30;
     private static final int TAB_TEXT_SP = 12;
-    private static final int TAB_CLOSE_DP = 18;
-    private static final int TAB_CLOSE_END_DP = 10;
+    private static final int TAB_CLOSE_DP = 12;
+    private static final int TAB_CLOSE_END_DP = 6;
+    private static final int TAB_CLOSE_GAP_DP = 6;
+    private static final int TAB_START_DP = 12;
+    private static final int TAB_TEXT_START_DP = 22;
+    private static final int TAB_TEXT_END_DP = 10;
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
@@ -116,8 +118,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private TextView statusView;
     private TextView outputView;
     private EditText commandView;
-    private View inputRow;
-    private AppCompatImageButton expandButton;
     private NestedScrollView outputScroll;
     private ChipGroup tabsView;
     private MaterialButton installButton;
@@ -141,9 +141,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      */
     private String shownOutput;
 
-    /** Whether the command field owns the pane instead of one row above the keys. */
-    private boolean inputExpanded;
-
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
     private String installError;
@@ -165,8 +162,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         interruptButton = findViewById(R.id.cortex_interrupt);
         fontSmallerButton = findViewById(R.id.cortex_font_smaller);
         fontLargerButton = findViewById(R.id.cortex_font_larger);
-        inputRow = findViewById(R.id.cortex_input_row);
-        expandButton = findViewById(R.id.cortex_expand);
 
         findViewById(R.id.cortex_back).setOnClickListener(view -> finish());
         bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
@@ -186,8 +181,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
         keyEofButton = findViewById(R.id.cortex_key_eof);
         keyEofButton.setOnClickListener(view -> sendKey(KEY_EOF));
-        // The field wraps now, so the enter key breaks the line and the key row sends instead.
-        expandButton.setOnClickListener(view -> setInputExpanded(!inputExpanded));
         // The shell is told the size it was given, and that size only exists after a layout.
         outputScroll.addOnLayoutChangeListener(
                 (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
@@ -197,9 +190,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         store.attach(this, this);
         loadFontSize();
         applyFontSize();
-        inputExpanded = savedInstanceState != null
-                && savedInstanceState.getBoolean(STATE_INPUT_EXPANDED);
-        applyInputExpanded();
 
         if (store.sessionCount() == 0) {
             // No terminal survived, so this is a new process: the bundle holds the tabs the last
@@ -253,57 +243,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         super.onStop();
     }
 
-    /**
-     * Grows the command field to the whole pane, or back to the single row above the keys.
-     *
-     * <p>The transcript is hidden rather than shrunk: a view that is gone is not measured, so the
-     * shell keeps the size it was told and a long command cannot make it redraw the prompt
-     * halfway through the output.
-     */
-    private void setInputExpanded(boolean expanded) {
-        if (inputExpanded == expanded) {
-            return;
-        }
-        inputExpanded = expanded;
-        applyInputExpanded();
-        if (!expanded) {
-            // The transcript has its size back only after this layout, so ask again afterwards.
-            outputScroll.post(this::applyTerminalSize);
-        }
-    }
-
-    private void applyInputExpanded() {
-        if (expandButton == null || inputRow == null) {
-            return;
-        }
-        outputScroll.setVisibility(inputExpanded ? View.GONE : View.VISIBLE);
-        commandView.setMaxLines(inputExpanded ? INPUT_EXPANDED_LINES : INPUT_MAX_LINES);
-        expandButton.setImageResource(inputExpanded
-                ? R.drawable.ic_cortex_fullscreen_exit
-                : R.drawable.ic_cortex_fullscreen);
-        expandButton.setContentDescription(getString(inputExpanded
-                ? R.string.cortex_term_collapse_input
-                : R.string.cortex_term_expand_input));
-        ViewGroup.LayoutParams rowParams = inputRow.getLayoutParams();
-        rowParams.height = inputExpanded ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
-        if (rowParams instanceof LinearLayout.LayoutParams) {
-            ((LinearLayout.LayoutParams) rowParams).weight = inputExpanded ? 1f : 0f;
-        }
-        inputRow.setLayoutParams(rowParams);
-        ViewGroup.LayoutParams fieldParams = commandView.getLayoutParams();
-        fieldParams.height = inputExpanded
-                ? ViewGroup.LayoutParams.MATCH_PARENT
-                : ViewGroup.LayoutParams.WRAP_CONTENT;
-        commandView.setLayoutParams(fieldParams);
-        if (inputExpanded) {
-            commandView.requestFocus();
-        }
-    }
-
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putBoolean(STATE_INPUT_EXPANDED, inputExpanded);
         saveDraft();
         List<CortexTerminalSession> sessions = store.sessions();
         if (sessions.isEmpty()) {
@@ -522,9 +464,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             final CortexTerminalSession session = sessions.get(i);
             Chip chip = new Chip(this);
             chip.setId(View.generateViewId());
-            // A tab is named by where it sits, not by the id it was created with: closing the
-            // second of three must not leave tabs called 1, 3 and 4.
-            chip.setText(String.valueOf(i + 1));
+            // Every tab carries the same word, so it is sized by that word alone and the label is
+            // balanced against the room the close icon takes: the text sits in the middle of the
+            // chip instead of being pushed left by a fixed left inset.
+            chip.setText(getString(R.string.cortex_shell_title));
             chip.setCheckable(true);
             chip.setChecked(session == active);
             chip.setCloseIconContentDescription(
@@ -535,7 +478,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             chip.setChipMinHeight(dp(TAB_HEIGHT_DP));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
             chip.setCloseIconSize(dp(TAB_CLOSE_DP));
-            chip.setChipStartPadding(dp(8));
+            chip.setCloseIconEndPadding(dp(TAB_CLOSE_GAP_DP));
+            chip.setChipStartPadding(dp(TAB_START_DP));
+            chip.setTextStartPadding(dp(TAB_TEXT_START_DP));
+            chip.setTextEndPadding(dp(TAB_TEXT_END_DP));
             // Only the tab being watched carries the icon, and the room for it is kept either
             // way: a finger on the row switches tabs instead of killing a shell, and switching
             // does not shift the row sideways under that finger.
@@ -583,7 +529,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      */
     private void applyTabState(Chip chip, boolean shown) {
         chip.setCloseIconVisible(shown);
-        chip.setChipEndPadding(dp(shown ? TAB_CLOSE_END_DP : TAB_CLOSE_END_DP + TAB_CLOSE_DP));
+        // An icon that is not drawn still holds its width and its gap, so a tab neither grows nor
+        // moves its label when the selection moves away from it.
+        chip.setChipEndPadding(dp(shown
+                ? TAB_CLOSE_END_DP
+                : TAB_CLOSE_END_DP + TAB_CLOSE_GAP_DP + TAB_CLOSE_DP));
     }
 
     /** Points the close icon at the tab that is shown, without rebuilding the row. */

@@ -117,16 +117,6 @@
             android:paddingStart="2dp"
             android:paddingEnd="2dp">
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_send"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:text="@string/cortex_term_send"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_interrupt"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
@@ -288,6 +278,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/cortex_input_background"
+            android:backgroundTint="@null"
             android:gravity="top|start"
             android:hint="@string/cortex_command_hint"
             android:importantForAutofill="no"
@@ -301,16 +292,17 @@
             android:scrollbars="vertical"
             android:textSize="13sp" />
 
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/cortex_expand"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cortex_send"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:layout_gravity="bottom"
-            android:layout_marginStart="6dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/cortex_term_expand_input"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_cortex_fullscreen"
-            android:tint="@color/cortex_terminal_text" />
+            android:layout_marginStart="8dp"
+            android:minWidth="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/cortex_term_send"
+            android:textSize="12sp"
+            app:cornerRadius="12dp" />
     </LinearLayout>
 </LinearLayout>

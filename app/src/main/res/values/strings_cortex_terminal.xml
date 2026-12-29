@@ -22,7 +22,4 @@
     <string name="cortex_term_new_tab_hint">New terminal</string>
     <string name="cortex_term_limit">At most %1$d terminals can be open</string>
     <string name="cortex_term_close_tab">Close terminal %1$d</string>
-    <!-- The command field can grow to the whole pane, so a long line stays readable. -->
-    <string name="cortex_term_expand_input">Expand input</string>
-    <string name="cortex_term_collapse_input">Collapse input</string>
 </resources>
