@@ -7,9 +7,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -29,6 +33,9 @@ public class UnwiredRulesRatchetTest {
 
     private static final Pattern SINGLETON_HANDLE =
             Pattern.compile("\\b(?:defaultInstance|DEFAULT_INSTANCE)\\b");
+    private static final Pattern TOKEN_PATTERN = Pattern.compile("[A-Za-z0-9_]+");
+
+    private static volatile Set<String> cachedLiveUnwired;
 
     @Test
     public void noNewUnwiredConcreteRules() throws IOException {
@@ -67,6 +74,8 @@ public class UnwiredRulesRatchetTest {
     }
 
     private static Set<String> findLiveUnwiredRules() throws IOException {
+        Set<String> cached = cachedLiveUnwired;
+        if (cached != null) return cached;
         Path src = sourceRoot();
         List<Path> files = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(src)) {
@@ -74,6 +83,15 @@ public class UnwiredRulesRatchetTest {
         }
         List<String> contents = new ArrayList<>();
         for (Path p : files) contents.add(Files.readString(p));
+        // Index identifier tokens once; token membership equals regex word-boundary matching.
+        Map<String, BitSet> wordFiles = new HashMap<>();
+        Matcher matcher = TOKEN_PATTERN.matcher("");
+        for (int j = 0; j < files.size(); j++) {
+            matcher.reset(contents.get(j));
+            while (matcher.find()) {
+                wordFiles.computeIfAbsent(matcher.group(), k -> new BitSet()).set(j);
+            }
+        }
         Set<String> unwired = new LinkedHashSet<>();
         for (int i = 0; i < files.size(); i++) {
             String rel = src.relativize(files.get(i)).toString().replace('\\', '/');
@@ -83,17 +101,18 @@ public class UnwiredRulesRatchetTest {
             Pattern classDecl = Pattern.compile("(?m)^\\s*(?:public\\s+|final\\s+|abstract\\s+)*class\\s+"
                     + Pattern.quote(simple) + "\\b");
             if (!classDecl.matcher(text).find() || !SINGLETON_HANDLE.matcher(text).find()) continue;
-            Pattern ref = Pattern.compile("\\b" + Pattern.quote(simple) + "\\b");
+            BitSet hits = wordFiles.get(simple);
             boolean found = false;
-            for (int j = 0; j < files.size() && !found; j++) {
-                if (j == i) continue;
-                if (ref.matcher(contents.get(j)).find()) found = true;
+            if (hits != null) {
+                int first = hits.nextSetBit(0);
+                found = first >= 0 && !(first == i && hits.nextSetBit(first + 1) < 0);
             }
             if (!found) {
                 String pkg = text.substring(text.indexOf("package ") + 8, text.indexOf(';')).trim();
                 unwired.add(pkg + "." + simple);
             }
         }
+        cachedLiveUnwired = unwired;
         return unwired;
     }
 

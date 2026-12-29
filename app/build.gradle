@@ -119,7 +119,9 @@ android {
 
     testOptions {
         unitTests.all {
-            maxHeapSize = "4g"
+            maxHeapSize = "2g"
+            // Use up to eight parallel forks on large hosts; small CI runners stay single-fork.
+            maxParallelForks = Math.max(1, Math.min(8, Runtime.runtime.availableProcessors().intdiv(4)))
         }
     }
 
