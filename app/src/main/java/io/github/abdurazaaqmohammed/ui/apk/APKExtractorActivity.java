@@ -137,7 +137,7 @@ public class APKExtractorActivity extends BaseActivity {
     private boolean signApk;
     private List<AppInfo> userAppInfoList;
     private List<AppInfo> systemAppInfoList;
-    private boolean showLaunchActivities;
+    boolean showLaunchActivities;
     private boolean loadingApps;
     private InstallPackageAdapter packageAdapter;
     private boolean loadingPackages;
@@ -772,324 +772,19 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     public AppActions buildAppActions(AppInfo ai) {
-        AppActions out = new AppActions();
-        List<String> displayList = out.displayList;
-        List<Integer> iconList = out.iconList;
-        List<Integer> actionIds = out.actionIds;
-
-        displayList.add(getString(R.string.extract_apk));
-        iconList.add(ai.isSplit && !antisplit ? R.drawable.archive_24px : R.drawable.save_24px);
-        actionIds.add(0);
-
-        displayList.add(getString(R.string.share_apk));
-        iconList.add(R.drawable.baseline_share_24);
-        actionIds.add(1);
-
-        displayList.add(getString(R.string.open_in_play_store));
-        iconList.add(R.drawable.baseline_open_in_new_24);
-        actionIds.add(111);
-
-        displayList.add(getString(R.string.launch));
-        iconList.add(R.drawable.baseline_open_in_new_24);
-        actionIds.add(100);
-
-        displayList.add(getString(R.string.app_info));
-        iconList.add(R.drawable.baseline_info_24);
-        actionIds.add(101);
-
-        displayList.add(getString(R.string.uninstall));
-        iconList.add(R.drawable.baseline_delete_24);
-        actionIds.add(102);
-
-        if (showExtractRes) {
-            displayList.add(getString(R.string.extract_resources));
-            iconList.add(R.drawable.inventory_2_24px);
-            actionIds.add(2);
-        }
-        if (showExtractDex) {
-            displayList.add(getString(R.string.extract_dex));
-            iconList.add(R.drawable.baseline_folder_zip_24);
-            actionIds.add(3);
-        }
-        if (showExtractManifest) {
-            displayList.add(getString(R.string.extract_manifest));
-            iconList.add(R.drawable.baseline_text_snippet_24);
-            actionIds.add(4);
-        }
-        if (showExtractBase) {
-            displayList.add(getString(R.string.extract_base_apk));
-            iconList.add(R.drawable.apk_document_24px);
-            actionIds.add(5);
-        }
-        if (showExtractLibs) {
-            displayList.add(getString(R.string.extract_libs));
-            iconList.add(R.drawable.baseline_folder_zip_24);
-            actionIds.add(6);
-        }
-        if (showExtractIcon) {
-            displayList.add(getString(R.string.extract_icon));
-            iconList.add(R.drawable.image_24px);
-            actionIds.add(7);
-        }
-
-        if(showLaunchActivities) {
-            displayList.add(getString(R.string.launch_activity));
-            iconList.add(R.drawable.baseline_open_in_new_24);
-            actionIds.add(107);
-        }
-        if (ai.isSplit) {
-            if (showExtractSplit) {
-                displayList.add(getString(R.string.choose_split_apk));
-                iconList.add(R.drawable.baseline_arrow_drop_down_24);
-                actionIds.add(103);
-            }
-            if(antisplit) {
-                displayList.add(getString(R.string.save_split_apks));
-                iconList.add(R.drawable.archive_24px);
-                actionIds.add(106);
-            } else {
-                displayList.add(getString(R.string.antisplit_merge_and_save));
-                iconList.add(R.drawable.baseline_compress_24);
-                actionIds.add(104);
-            }
-
-            displayList.add(getString(R.string.antisplit_merge_and_share));
-            iconList.add(R.drawable.baseline_share_24);
-            actionIds.add(105);
-        }
-
-        if (ai.apkDir != null && !ai.apkDir.isEmpty()) {
-            displayList.add(getString(R.string.open_apk_dir));
-            iconList.add(R.drawable.folder_24px);
-            actionIds.add(108);
-        }
-        if (ai.dataDir != null && !ai.dataDir.isEmpty()) {
-            displayList.add(getString(R.string.open_data_dir));
-            iconList.add(R.drawable.folder_24px);
-            actionIds.add(109);
-        }
-        if (ai.extDataDir != null && !ai.extDataDir.isEmpty()) {
-            displayList.add(getString(R.string.open_ext_data_dir));
-            iconList.add(R.drawable.folder_24px);
-            actionIds.add(110);
-        }
-
-        if (ServiceLocator.get().apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
-            displayList.add(getString(R.string.clear_app_data));
-            iconList.add(R.drawable.baseline_delete_24);
-            actionIds.add(200);
-
-            displayList.add(getString(R.string.force_stop));
-            iconList.add(R.drawable.stop_circle_24px);
-            actionIds.add(201);
-
-            displayList.add(getString(R.string.enable_app));
-            iconList.add(R.drawable.baseline_check_circle_24);
-            actionIds.add(202);
-
-            displayList.add(getString(R.string.disable_app));
-            iconList.add(R.drawable.visibility_off_24px);
-            actionIds.add(203);
-
-            displayList.add(getString(R.string.uninstall_roots));
-            iconList.add(R.drawable.baseline_delete_24);
-            actionIds.add(204);
-        }
-
-        return out;
+        return ApkExtractOptionDialogHelper.buildAppActions(this, ai);
     }
 
     public void handleAppAction(int actionId, AppInfo ai, AppRecyclerViewAdapter adapter) {
-        int groupPosition = adapter == null ? -1 : adapter.filteredAppInfoList.indexOf(ai);
-        if (actionId == 0 || actionId == 1 || (actionId >= 104 && actionId <= 106)) {
-            if (groupPosition < 0) return;
-        }
-
-        if (actionId == 0) extract(groupPosition, antisplit, true);
-        else if (actionId == 1) share(groupPosition, antisplit);
-        else if (actionId < 100) {
-            if (groupPosition < 0) return;
-            adapter.selectedItems.clear();
-            adapter.selectedItems.add(ai.packageName);
-            performAction(actionId, adapter);
-            adapter.clearSelection();
-        } else {
-            String packageName = ai.packageName;
-            switch (actionId) {
-                    case 100: // Launch
-                        if (!ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName))
-                            feedback(getString(R.string.cannot_launch_app));
-                        break;
-                    case 111: // Open in Play Store
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openPlayStore(packageName);
-                        break;
-                    case 101: // App Info
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
-                        break;
-                    case 102: // Uninstall
-                        ServiceLocator.get().apkExtractPackageInstallQuery().requestUninstall(packageName);
-                        break;
-                    case 103: // Choose split APK
-                        List<File> siblingApks = ServiceLocator.get().apkExtractPackageInstallQuery()
-                                .listSiblingApks(new File(ai.filePath));
-                        ArrayList<File> splitting = new ArrayList<>();
-                        ArrayList<String> splitties = new ArrayList<>();
-                        for (File f : siblingApks) {
-                            if (f == null) continue;
-                            splitting.add(f);
-                            splitties.add(f.getName());
-                        }
-                        CharSequence[] displayArr = new CharSequence[splitties.size()];
-                        styleAlertDialog(BaseDialog.builder(this)
-                                .setSingleChoiceItems(splitties.toArray(displayArr), -1, (dialog, which) -> {
-                                    if (ask) {
-                                        File f = superSplit = splitting.get(which);
-                                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                                                .addCategory(Intent.CATEGORY_OPENABLE)
-                                                .setType("application/vnd.android.package-archive")
-                                                .putExtra(Intent.EXTRA_TITLE, f.getName()), 5010);
-                                    }
-                                }).create());
-                        break;
-                    case 104: // Antisplit merge and save
-                        extract(groupPosition, true, true);
-                        break;
-                    case 105: // Antisplit merge and share
-                        share(groupPosition, true);
-                        break;
-                    case 106: // Antisplit =true save split apk as apks
-                        extract(groupPosition, false, true);
-                        break;
-                    case 108:
-                        openInFileManager(ai.apkDir);
-                        break;
-                    case 109:
-                        openInFileManager(ai.dataDir);
-                        break;
-                    case 110:
-                        openInFileManager(ai.extDataDir);
-                        break;
-                    case 107: // Launch activity
-                        try {
-                            List<String> activities = ServiceLocator.get().apkExtractPackageInstallQuery()
-                                    .getPackageActivities(ai.packageName);
-                            if (activities.isEmpty()) feedback(getString(R.string.no_launch_activities));
-
-                            else {
-                                final List<String> labelsList = new ArrayList<>(activities);
-
-                                MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-
-                                View dialogView = getLayoutInflater().inflate(R.layout.dialog_label_search, null);
-                                EditText searchEt = dialogView.findViewById(R.id.searchEt);
-
-                                builder.setView(KeyboardUtil.boundedScroll(
-                                        builder.getContext(), dialogView));
-
-                                AlertDialog dialog = builder.create();
-
-                                RecyclerView lv = dialogView.findViewById(R.id.listView);
-                                lv.setLayoutManager(new LinearLayoutManager(this));
-                                lv.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
-                                ListAdapter<String, RecyclerView.ViewHolder> finalAdapter = new ListAdapter<>(
-                                        new DiffUtil.ItemCallback<String>() {
-                                            @Override
-                                            public boolean areItemsTheSame(@NonNull String a, @NonNull String b) {
-                                                return a.equals(b);
-                                            }
-
-                                            @Override
-                                            public boolean areContentsTheSame(@NonNull String a, @NonNull String b) {
-                                                return a.equals(b);
-                                            }
-                                        }) {
-                                    @NonNull
-                                    @Override
-                                    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                                        View v = getLayoutInflater().inflate(android.R.layout.simple_list_item_1, parent, false);
-                                        android.util.TypedValue tv = new android.util.TypedValue();
-                                        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
-                                            v.setBackgroundResource(tv.resourceId);
-                                        }
-                                        return new RecyclerView.ViewHolder(v) {};
-                                    }
-
-                                    @Override
-                                    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-                                        String selected = getItem(position);
-                                        TextView tv = holder.itemView.findViewById(android.R.id.text1);
-                                        tv.setText(selected);
-                                        holder.itemView.setOnClickListener(v -> {
-                                            dialog.dismiss();
-                                            ServiceLocator.get().apkExtractPackageInstallQuery()
-                                                    .launchActivity(packageName, selected);
-                                        });
-                                    }
-                                };
-                                lv.setAdapter(finalAdapter);
-                                finalAdapter.submitList(new ArrayList<>(labelsList));
-
-                                searchEt.addTextChangedListener(new TextWatcher() {
-                                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-                                    @Override public void afterTextChanged(Editable s) {
-                                        String q = s.toString().toLowerCase().trim();
-                                        ArrayList<String> filtered = new ArrayList<>();
-                                        if (q.isEmpty()) filtered.addAll(labelsList);
-                                        else for (String label : labelsList) if (label.toLowerCase().contains(q)) filtered.add(label);
-                                        finalAdapter.submitList(filtered);
-                                    }
-                                });
-
-                                KeyboardUtil.resizeForIme(dialog);
-                                dialog.show();
-                                DialogUtil.keepButtonsHorizontal(dialog);
-                                applyDialogChrome(dialog);
-                            }
-                        } catch (Exception e) { new ErrorUtil(APKExtractorActivity.this).showError(e); }
-                        break;
-                    case 200: // Clear app data (root)
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
-                                .setTitle(R.string.clear_app_data)
-                                .setMessage(getString(R.string.clear_all_data_for, ai.name))
-                                .setPositiveButton(R.string.clear_app_data, (d, w) -> executeRootAction("Clear data", () -> ServiceLocator.get().apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
-                                .setNegativeButton(android.R.string.cancel, null)));
-                        break;
-                    case 201: // Force stop (root)
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
-                                .setTitle(R.string.force_stop)
-                                .setMessage(getString(R.string.force_stop_x, ai.name))
-                                .setPositiveButton(R.string.force_stop, (d, w) -> executeRootAction("Force stop", () -> ServiceLocator.get().apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
-                                .setNegativeButton(android.R.string.cancel, null)));
-                        break;
-                    case 202: // Enable app (root)
-                        executeRootAction("Enable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
-                        break;
-                    case 203: // Disable app (root)
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
-                                .setTitle(R.string.disable_app)
-                                .setMessage(getString(R.string.disable_x, ai.name))
-                                .setPositiveButton(R.string.disable, (d, w) -> executeRootAction("Disable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
-                                .setNegativeButton(android.R.string.cancel, null)));
-                        break;
-                    case 204: // uninstall (root)
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
-                                .setTitle(R.string.root_uninstall)
-                                .setMessage(rss.getString(R.string.uninstall_root, ai.name))
-                                .setPositiveButton(rss.getString(R.string.uninstall), (d, w) -> executeRootAction("Uninstall", () -> ServiceLocator.get().apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
-                                .setNegativeButton(android.R.string.cancel, null)));
-                        break;
-            }
-        }
+        ApkExtractOptionDialogHelper.handleAppAction(this, actionId, ai, adapter);
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
 
-    private void executeRootAction(String actionName, RootRunnable action, String packageName) {
+    void executeRootAction(String actionName, RootRunnable action, String packageName) {
         if (!ServiceLocator.get().apkExtractPackageInstallQuery().isRootActionAvailable()) {
             feedback(getString(R.string.root_not_available));
             return;
@@ -2452,7 +2147,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
+    static void applyDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
