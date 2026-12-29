@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.system.shell;
 
-
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import android.content.ClipData;
@@ -18,13 +17,10 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -48,7 +44,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -102,8 +97,8 @@ public class CommandShellActivity extends BaseActivity {
     private static final String PREF_NAME = "command_shell_prefs";
     private static final String KEY_BOOKMARKS = "bookmarks";
     private static final String KEY_HISTORY = "history";
-    private static final String KEY_WORD_WRAP = "word_wrap";
-    private static final String KEY_RUN_AS_ROOT = "run_as_root";
+    static final String KEY_WORD_WRAP = "word_wrap";
+    static final String KEY_RUN_AS_ROOT = "run_as_root";
     private static final int REQUEST_CODE_PICK_FILE = 2026;
     private static final int REQUEST_CODE_TERMUX_PERMISSION = 2027;
     // shortcut: the su strings are shell command content the user types, not a privileged exec — upgrade when command translation moves into the ShellCommandPort domain port.
@@ -123,8 +118,8 @@ public class CommandShellActivity extends BaseActivity {
     AppCompatImageButton bookmarkStarBtn;
     MaterialButton sendBtn;
     MaterialButton stopBtn;
-    private RecyclerView commandsRv;
-    private NestedScrollView outputVerticalScroll;
+    RecyclerView commandsRv;
+    NestedScrollView outputVerticalScroll;
     private HorizontalScrollView outputHorizontalScroll;
     TextView terminalOutputTv;
     private MaterialButton topBtn, bottomBtn;
@@ -140,7 +135,7 @@ public class CommandShellActivity extends BaseActivity {
     // Adapters & Data
     private final List<String> outputLines = new CopyOnWriteArrayList<>();
     private final List<String> filteredLines = new ArrayList<>();
-    private CommandSuggestionAdapter suggestionAdapter;
+    CommandSuggestionAdapter suggestionAdapter;
     private BreadcrumbAdapter breadcrumbAdapter;
     private FolderAdapter folderAdapter;
     private FileAdapter fileAdapter;
@@ -150,34 +145,34 @@ public class CommandShellActivity extends BaseActivity {
 
     UiStorePort.Store prefs;
     private final Set<String> bookmarkSet = new HashSet<>();
-    private final List<String> historyList = new ArrayList<>();
+    final List<String> historyList = new ArrayList<>();
     final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
 
-    private ExecutorService executor = AppExecutors.dedicatedWorker();
+    ExecutorService executor = AppExecutors.dedicatedWorker();
     private final ExecutorService stdinExecutor = AppExecutors.dedicatedWorker();
     // shortcut: the activity clears every callback on this handler at destroy, and the shared handler is process-wide — upgrade when teardown removes only this screen callbacks.
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    final Handler mainHandler = new Handler(Looper.getMainLooper());
     TextView exitBadgeView;
     MaterialButton ctrlKeyBtn;
     MaterialButton altKeyBtn;
     boolean ctrlSticky;
     boolean altSticky;
     boolean suppressingTextWatch;
-    private boolean wordWrap = false;
-    private Boolean runAsRootOverride = null;
+    boolean wordWrap = false;
+    Boolean runAsRootOverride = null;
     int modInsertStart = -1;
     char modInsertChar;
     float terminalFontSp = shellCommandPort.defaultTerminalFontSp();
-    private int historyBrowseIdx = -1;
+    int historyBrowseIdx = -1;
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
     volatile boolean isProcessRunning = false;
     private volatile boolean pendingAudit = false;
-    private volatile boolean userStopped = false;
+    volatile boolean userStopped = false;
     private String pendingTermuxCommand = null;
-    private Boolean intentRunAsRoot = null;
-    private final TerminalRunState runState = new TerminalRunState();
-    private volatile long activeRunId = 0L;
+    Boolean intentRunAsRoot = null;
+    final TerminalRunState runState = new TerminalRunState();
+    volatile long activeRunId = 0L;
     private boolean hasPartialLine = false;
     private boolean lastCharWasCr = false;
 
@@ -199,10 +194,10 @@ public class CommandShellActivity extends BaseActivity {
     private final ArrayDeque<PendingOutput> pendingOutputQueue = new ArrayDeque<>();
     private boolean outputFlushScheduled = false;
     private long lastOutputFlushUptimeMs = 0L;
-    private boolean autoFollowOutput = true;
+    boolean autoFollowOutput = true;
     private boolean programmaticScroll = false;
     private final Runnable flushOutputRunnable = this::flushPendingOutputOnUi;
-    private final Runnable scrollToBottomRunnable = this::scrollOutputToBottomImmediate;
+    final Runnable scrollToBottomRunnable = this::scrollOutputToBottomImmediate;
 
     private final Object autoPromptLock = new Object();
     private final Queue<String> autoOptionQueue = new ArrayDeque<>();
@@ -237,7 +232,7 @@ public class CommandShellActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private void closeActiveProcessQuietly() {
+    void closeActiveProcessQuietly() {
         clearAutoPromptState();
         OutputStream os = activeStdin;
         activeStdin = null;
@@ -351,7 +346,7 @@ public class CommandShellActivity extends BaseActivity {
         prefs.edit().putStringSet(KEY_BOOKMARKS, new HashSet<>(bookmarkSet)).apply();
     }
 
-    private void saveHistory() {
+    void saveHistory() {
         StringBuilder sb = new StringBuilder();
         int start = Math.max(0, historyList.size() - 100);
         for (int i = start; i < historyList.size(); i++) {
@@ -534,7 +529,7 @@ public class CommandShellActivity extends BaseActivity {
         updateQuickButtonsState();
     }
 
-    private void updateQuickButtonsState() {
+    void updateQuickButtonsState() {
         bookmarksBtn.setEnabled(!bookmarkSet.isEmpty());
         historyBtn.setEnabled(!historyList.isEmpty());
         clearBtn.setEnabled(!outputLines.isEmpty());
@@ -690,144 +685,10 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
-        if (isProcessRunning) {
-            return;
-        }
-        if (!historyList.contains(cmd)) {
-            historyList.add(cmd);
-            saveHistory();
-        }
-        historyBrowseIdx = -1;
-        ctrlSticky = false;
-        altSticky = false;
-        refreshModifierButtons();
-        suppressingTextWatch = true;
-        commandEdit.setText("");
-        suppressingTextWatch = false;
-        updateQuickButtonsState();
-
-        autoFollowOutput = true;
-        appendOutputLine("$ " + cmd);
-        if (!nativeCmd.equals(cmd)) {
-            appendOutputLine("[Auto-translated] > " + nativeCmd);
-        }
-
-        userStopped = false;
-        isProcessRunning = true;
-        final long runId = runState.start();
-        activeRunId = runId;
-        stopBtn.setEnabled(true);
-        exitBadgeView.setText(R.string.shell_exit_running);
-        exitBadgeView.setTextColor(MaterialColors.getColor(this,
-                com.google.android.material.R.attr.colorOnSurface, 0xFF888888));
-        updateCommandBoxState(getEnteredCommand());
-
-        executor.execute(() -> {
-            Integer processExitCode = null;
-            try {
-                if (!runState.shouldRun(runId)) return;
-                ShellScriptLaunchPlan plan = shellCommandPort.planCommand(nativeCmd);
-                configureAutoPromptState(runId, plan);
-                // Fail closed if the audited directory is unavailable in this backend.
-                final String execCmd = shellCommandPort.inDirectory(plan.commandToRun, executionCwd);
-
-                // Priority resolution (ROOT > DHIZUKU > SHIZUKU > standard),
-                // consistent with AppOpsEngine: each channel serves only
-                // when enabled AND currently available, and an enabled-but-
-                // unavailable channel falls through to the next priority
-                // instead of being negated away by every other channel's
-                // state. Probes run only for channels that can still win
-                // (root su is probed when its channel is on, or when this
-                // shell was explicitly opened run-as-root). An explicit
-                // run-as-root intent keeps its fail-closed behavior below;
-                // an explicit non-root intent skips only root.
-                // An explicit intent wins over the saved shell toggle. When no
-                // intent was given: an unset toggle follows the global mode;
-                // true forces root (failing closed if unavailable); false skips
-                // root and falls through Dhizuku -> Shizuku -> standard sh.
-                boolean rootMode = PrivilegeManager.Root.isRootMode(this);
-                boolean explicitRootToggle = intentRunAsRoot == null && Boolean.TRUE.equals(runAsRootOverride);
-                boolean explicitNonRootToggle = intentRunAsRoot == null && Boolean.FALSE.equals(runAsRootOverride);
-                boolean rootAvailable = (rootMode || Boolean.TRUE.equals(intentRunAsRoot) || explicitRootToggle)
-                        && PrivilegeManager.Root.isRootAvailable(this);
-                boolean shizukuMode = PrivilegeManager.Root.isShizukuMode(this);
-                boolean dhizukuReady = isDhizukuChannelEnabled()
-                        && PrivilegeManager.Dhizuku.isPermissionGranted(this);
-                boolean useRoot;
-                boolean useDhizuku = false;
-                boolean useShizuku = false;
-                boolean rootToggleError = false;
-                if (Boolean.TRUE.equals(intentRunAsRoot)) {
-                    useRoot = true;
-                } else if (explicitRootToggle) {
-                    useRoot = true;
-                    rootToggleError = !rootAvailable;
-                } else if (!explicitNonRootToggle && intentRunAsRoot == null && rootMode && rootAvailable) {
-                    useRoot = true;
-                } else if (dhizukuReady) {
-                    useRoot = false;
-                    useDhizuku = true;
-                } else if (shizukuMode && PrivilegeManager.Shizuku.ready()) {
-                    useRoot = false;
-                    useShizuku = true;
-                } else {
-                    useRoot = false;
-                }
-                if (!runState.shouldRun(runId)) return;
-                if (rootToggleError) {
-                    appendOutputLine(getString(R.string.sh_root_unavailable));
-                    return;
-                }
-                if (useRoot) {
-                    if (!rootAvailable && !rootMode) {
-                        appendOutputLine(getString(R.string.sh_root_unavailable));
-                        return;
-                    }
-                    processExitCode = executeRootProcess(execCmd);
-                } else if (useDhizuku) {
-                    // Dhizuku session: exec-only (no interactive process
-                    // pipes over the device-owner binder), so run through
-                    // the Dhizuku-backed shell session with a non-streaming
-                    // execute; long-running interactive programs are not
-                    // supported in this channel.
-                    processExitCode = executeDhizukuCommand(execCmd);
-                } else if (useShizuku) {
-                    processExitCode = executeShizukuCommand(execCmd);
-                } else {
-                    processExitCode = executeStandardProcess(execCmd);
-                }
-            } catch (Exception e) {
-                if (!userStopped && activeRunId == runId) {
-                    appendOutputLine("Error: " + e.getMessage());
-                }
-            } finally {
-                clearAutoPromptState();
-                closeActiveProcessQuietly();
-                final Integer exitCode = runState.finish(runId, processExitCode);
-                mainHandler.post(() -> {
-                    if (activeRunId != runId) return;
-                    isProcessRunning = false;
-                    ctrlSticky = false;
-                    altSticky = false;
-                    refreshModifierButtons();
-                    stopBtn.setEnabled(true);
-                    if (exitCode != null) updateExitBadge(runId, exitCode);
-                    commandsRv.setVisibility(View.GONE);
-                    suggestionAdapter.setItems(Collections.emptyList());
-                    updateCommandBoxState(getEnteredCommand());
-                    commandsRv.setVisibility(View.GONE);
-                    flushPendingOutputOnUi();
-                    updateQuickButtonsState();
-                    if (autoFollowOutput && outputVerticalScroll != null) {
-                        outputVerticalScroll.removeCallbacks(scrollToBottomRunnable);
-                        outputVerticalScroll.post(scrollToBottomRunnable);
-                    }
-                });
-            }
-        });
+        CommandShellBookmarkHelper.launchCommandAfterGuard(this, cmd, nativeCmd, executionCwd);
     }
 
-    private int executeRootProcess(String cmd) throws Exception {
+    int executeRootProcess(String cmd) throws Exception {
         // The backend always returns a validated non-empty binary path.
         String suBinary = PrivilegeManager.Root.suBinary(this);
         String payload = "export MP_SHELL_INTERACTIVE=1; " + cmd;
@@ -845,7 +706,7 @@ public class CommandShellActivity extends BaseActivity {
         return runStreamingProcess(pb.start(), "Process");
     }
 
-    private int executeShizukuCommand(String cmd) throws Exception {
+    int executeShizukuCommand(String cmd) throws Exception {
         ShellSession session = PrivilegeManager.shizukuExplicit();
         Process proc = session.startProcess("export MP_SHELL_INTERACTIVE=1; " + cmd);
         if (proc != null) {
@@ -874,7 +735,7 @@ public class CommandShellActivity extends BaseActivity {
      * pipes ({@code startProcess} returns null), so commands run through
      * one non-streaming exec. stdin interaction is unavailable here.
      */
-    private int executeDhizukuCommand(String cmd) throws Exception {
+    int executeDhizukuCommand(String cmd) throws Exception {
         // Directly from the Dhizuku backend: PrivilegeManager.shell() may
         // legitimately resolve to a different channel's session, and
         // relabelling that session as Dhizuku would misreport the channel.
@@ -895,7 +756,7 @@ public class CommandShellActivity extends BaseActivity {
         return result.exitCode;
     }
 
-    private int executeStandardProcess(String cmd) throws Exception {
+    int executeStandardProcess(String cmd) throws Exception {
         ProcessBuilder pb = new ProcessBuilder("sh", "-c", cmd);
         pb.environment().put("MP_SHELL_INTERACTIVE", "1");
         return runStreamingProcess(pb.start(), "Process");
@@ -953,7 +814,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void configureAutoPromptState(long runId, ShellScriptLaunchPlan plan) {
+    void configureAutoPromptState(long runId, ShellScriptLaunchPlan plan) {
         synchronized (autoPromptLock) {
             cancelPendingAutoPromptLocked();
             autoOptionQueue.clear();
@@ -968,7 +829,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void clearAutoPromptState() {
+    void clearAutoPromptState() {
         synchronized (autoPromptLock) {
             cancelPendingAutoPromptLocked();
             autoOptionQueue.clear();
@@ -1170,7 +1031,7 @@ public class CommandShellActivity extends BaseActivity {
         autoFollowOutput = isOutputNearBottom();
     }
 
-    private void appendOutputLine(String line) {
+    void appendOutputLine(String line) {
         enqueueOutput(OutputKind.LINE, line == null ? "" : line);
     }
 
@@ -1201,7 +1062,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void flushPendingOutputOnUi() {
+    void flushPendingOutputOnUi() {
         List<PendingOutput> batch;
         synchronized (outputBufferLock) {
             outputFlushScheduled = false;
@@ -1370,7 +1231,7 @@ public class CommandShellActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
-    private boolean isDhizukuChannelEnabled() {
+    boolean isDhizukuChannelEnabled() {
         return ServiceLocator.get().appSettingsPrefs().isDhizukuChannelEnabled();
     }
 
@@ -1398,7 +1259,7 @@ public class CommandShellActivity extends BaseActivity {
                         ? "Shizuku (rish)" : "Standard (sh)");
     }
 
-    private String buildStatusMessage() {
+    String buildStatusMessage() {
         return getString(R.string.shell_mode_status, currentModeLabel()) + "\n\n" +
                 "Root Available: " + PrivilegeManager.Root.peekRootAvailable(this) + "\n" +
                 "Dhizuku Granted: " + PrivilegeManager.Dhizuku.peekGranted() + "\n" +
@@ -1406,62 +1267,15 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void showModeDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        int padH = dp(24);
-        int padTop = dp(16);
-        int padBottom = dp(4);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(padH, padTop, padH, padBottom);
-
-        TextView statusTv = new TextView(dialogContext);
-        statusTv.setText(buildStatusMessage());
-        statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        container.addView(statusTv);
-
-        MaterialSwitch rootSwitch = new MaterialSwitch(dialogContext);
-        rootSwitch.setText(R.string.shell_run_as_root);
-        rootSwitch.setChecked(Boolean.TRUE.equals(runAsRootOverride)
-                || (runAsRootOverride == null && PrivilegeManager.Root.isRootMode(this)));
-        LinearLayout.LayoutParams rootLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rootLp.topMargin = dp(12);
-        rootSwitch.setLayoutParams(rootLp);
-        rootSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            runAsRootOverride = isChecked;
-            prefs.edit().putBoolean(KEY_RUN_AS_ROOT, isChecked).apply();
-            statusTv.setText(buildStatusMessage());
-        });
-        container.addView(rootSwitch);
-
-        MaterialSwitch wrapSwitch = new MaterialSwitch(dialogContext);
-        wrapSwitch.setText(R.string.word_wrap);
-        wrapSwitch.setChecked(wordWrap);
-        LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        switchLp.topMargin = dp(12);
-        wrapSwitch.setLayoutParams(switchLp);
-        wrapSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            wordWrap = isChecked;
-            prefs.edit().putBoolean(KEY_WORD_WRAP, wordWrap).apply();
-            applyWordWrap();
-        });
-        container.addView(wrapSwitch);
-
-        DialogUtil.showHorizontal(builder
-                .setTitle(R.string.command_shell)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null));
+        CommandShellBookmarkHelper.showModeDialog(this);
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
     }
 
-    private void applyWordWrap() {
+    void applyWordWrap() {
         if (terminalOutputTv == null || outputHorizontalScroll == null) return;
         ViewGroup.LayoutParams lp = terminalOutputTv.getLayoutParams();
         if (wordWrap) {
@@ -1731,7 +1545,7 @@ public class CommandShellActivity extends BaseActivity {
     // Inner Adapters
     // ==========================================
 
-    private static class CommandSuggestionAdapter extends RecyclerView.Adapter<CommandSuggestionAdapter.VH> {
+    static class CommandSuggestionAdapter extends RecyclerView.Adapter<CommandSuggestionAdapter.VH> {
         private final List<CommandEntry> items = new ArrayList<>();
         private final SuggestionClick listener;
 
@@ -2306,7 +2120,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void updateExitBadge(long runId, int code) {
+    void updateExitBadge(long runId, int code) {
         mainHandler.post(() -> {
             if (exitBadgeView == null || activeRunId != runId) return;
             exitBadgeView.setText(shellCommandPort.formatExitBadge(code));
