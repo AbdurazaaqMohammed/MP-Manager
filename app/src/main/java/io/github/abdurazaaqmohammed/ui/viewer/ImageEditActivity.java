@@ -98,10 +98,10 @@ public class ImageEditActivity extends BaseActivity {
     private boolean isJpeg;
     private String sharedName;
     private ImageView preview;
-    private CropOverlayView overlay;
+    CropOverlayView overlay;
     private TextView infoView;
     private RectF cropImageRect;
-    private float aspect;
+    float aspect;
     private boolean dirty;
     private boolean hasPixelEdits;
     private long targetMtime = -1L;
@@ -110,11 +110,11 @@ public class ImageEditActivity extends BaseActivity {
     private int imgH;
     private RectF restoredCropRect;
     private MaterialToolbar toolbar;
-    private static final String PREFS_EDITOR = "image_editor";
-    private static final String PREF_JPEG_CROP_MODE = "jpeg_crop_mode";
-    private static final String CROP_MODE_ASK = "ask";
-    private static final String CROP_MODE_LOSSLESS = "lossless";
-    private static final String CROP_MODE_PRECISE = "precise";
+    static final String PREFS_EDITOR = "image_editor";
+    static final String PREF_JPEG_CROP_MODE = "jpeg_crop_mode";
+    static final String CROP_MODE_ASK = "ask";
+    static final String CROP_MODE_LOSSLESS = "lossless";
+    static final String CROP_MODE_PRECISE = "precise";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -386,51 +386,7 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void showCustomAspectDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = dp(16);
-        root.setPadding(pad, pad / 2, pad, 0);
-        TextInputLayout wField = MpFields.outlinedText(dialogContext, "W", null, false);
-        EditText wInput = wField.getEditText();
-        wInput.setText("3");
-        wInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        AppFont.applyTo(wInput);
-        root.addView(wField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView colon = new TextView(dialogContext);
-        colon.setText(" : ");
-        colon.setTextSize(16);
-        AppFont.applyTo(colon);
-        root.addView(colon);
-        TextInputLayout hField = MpFields.outlinedText(dialogContext, "H", null, false);
-        EditText hInput = hField.getEditText();
-        hInput.setText("2");
-        hInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        AppFont.applyTo(hInput);
-        root.addView(hField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        AlertDialog aspectDialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(R.string.img_aspect))
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    try {
-                        float fw = Float.parseFloat(wInput.getText().toString().trim());
-                        float fh = Float.parseFloat(hInput.getText().toString().trim());
-                        if (fw <= 0 || fh <= 0) {
-                            showError(getString(R.string.img_above_zero));
-                            return;
-                        }
-                        aspect = fw / fh;
-                        overlay.setAspectRatio(aspect);
-                        resetCropToFull();
-                        updateInfo();
-                    } catch (NumberFormatException e) {
-                        showError(getString(R.string.img_enter_numbers));
-                    }
-                }));
-        applyChrome(aspectDialog);
+        new ImageCropDialogHelper(this).showCustomAspectDialog();
     }
 
     private ResponsiveButtonBar buildOpsRow() {
@@ -1119,7 +1075,7 @@ public class ImageEditActivity extends BaseActivity {
         return new RectF(dx, dy, dx + imgW * scale, dy + imgH * scale);
     }
 
-    private void resetCropToFull() {
+    void resetCropToFull() {
         RectF shown = displayedRect();
         if (shown == null) {
             preview.post(this::resetCropToFull);
@@ -1131,7 +1087,7 @@ public class ImageEditActivity extends BaseActivity {
         updateInfo();
     }
 
-    private void updateInfo() {
+    void updateInfo() {
         if (infoView == null) return;
         StringBuilder sb = new StringBuilder();
         sb.append(imgW).append("x").append(imgH);
@@ -1504,26 +1460,10 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void showDateTimePicker(EditText targetInput, SimpleDateFormat sdf) {
-        long current = parseDateTime(targetInput.getText() != null ? targetInput.getText().toString().trim() : "");
-        if (current <= 0) current = System.currentTimeMillis();
-
-        Calendar cal = Calendar.getInstance();
-        cal.setTimeInMillis(current);
-        int year = cal.get(Calendar.YEAR);
-        int month = cal.get(Calendar.MONTH);
-        int day = cal.get(Calendar.DAY_OF_MONTH);
-        int hour = cal.get(Calendar.HOUR_OF_DAY);
-        int minute = cal.get(Calendar.MINUTE);
-
-        new DatePickerDialog(this, (dp, y, m, d) ->
-                new TimePickerDialog(this, (tp, h, min) -> {
-                    Calendar res = Calendar.getInstance();
-                    res.set(y, m, d, h, min, 0);
-                    targetInput.setText(sdf.format(new Date(res.getTimeInMillis())));
-                }, hour, minute, true).show(), year, month, day).show();
+        new ImageCropDialogHelper(this).showDateTimePicker(targetInput, sdf);
     }
 
-    private static long parseDateTime(String str) {
+    static long parseDateTime(String str) {
         if (str == null || str.trim().isEmpty()) return -1;
         String[] patterns = {
                 "yyyy-MM-dd HH:mm:ss",
@@ -1603,49 +1543,10 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     private void chooseCropMode(Runnable lossless, Runnable precise) {
-        String mode = ServiceLocator.get().uiStore().open(PREFS_EDITOR)
-                .getString(PREF_JPEG_CROP_MODE, CROP_MODE_ASK);
-        if (CROP_MODE_LOSSLESS.equals(mode)) {
-            lossless.run();
-            return;
-        }
-        if (CROP_MODE_PRECISE.equals(mode)) {
-            precise.run();
-            return;
-        }
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        root.setPadding(pad, pad / 2, pad, 0);
-        TextView message = new TextView(dialogContext);
-        message.setText(R.string.img_crop_msg);
-        message.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-        message.setTextColor(MaterialColors.getColor(message,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(message);
-        root.addView(message);
-        CheckBox remember = MpFields.checkBox(dialogContext,
-                getString(R.string.img_crop_remember), false, null);
-        root.addView(remember);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.img_crop_quality)
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.img_precise_crop, (d, w) -> {
-                    if (remember.isChecked()) saveCropMode(CROP_MODE_PRECISE);
-                    precise.run();
-                })
-                .setPositiveButton(R.string.img_lossless, (d, w) -> {
-                    if (remember.isChecked()) saveCropMode(CROP_MODE_LOSSLESS);
-                    lossless.run();
-                }));
-        applyChrome(dialog);
+        new ImageCropDialogHelper(this).chooseCropMode(lossless, precise);
     }
 
-    private void saveCropMode(String mode) {
+    void saveCropMode(String mode) {
         ServiceLocator.get().uiStore().open(PREFS_EDITOR)
                 .edit().putString(PREF_JPEG_CROP_MODE, mode).apply();
     }
@@ -2056,13 +1957,13 @@ public class ImageEditActivity extends BaseActivity {
         }
     }
 
-    private void showError(String message) {
+    void showError(String message) {
         if (message != null) MpFeedback.show(this, message, null);
     }
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
+    static void applyChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
@@ -2071,7 +1972,7 @@ public class ImageEditActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 }
