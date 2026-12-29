@@ -83,9 +83,9 @@ import java.util.Set;
 
 public class ApkManifestEditor {
 
-    private final MainActivity context;
-    private final DialogUtil dialogUtil;
-    private final UIHelper uiHelper;
+    final MainActivity context;
+    DialogUtil dialogUtil;
+    UIHelper uiHelper;
     final Resources rss;
     private String cachedResKey;
     private List<ResEntry> cachedResTable;
@@ -117,13 +117,13 @@ public class ApkManifestEditor {
      * as {@code <uses-sdk android:minSdkVersion="21" ... />} into a single
      * entry whose value is empty).
      */
-    private static boolean isInlinedElement(XMLEntry e) {
+    static boolean isInlinedElement(XMLEntry e) {
         String tag = e.getTag();
         return !"=\"".equals(e.getMiddleTag()) && tag != null && tag.contains("=\"");
     }
 
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
-    private static String inlineAttrValue(String line, String name) {
+    static String inlineAttrValue(String line, String name) {
         return ServiceLocator.get().manifestRules().inlineAttrValue(line, name);
     }
 
@@ -137,7 +137,7 @@ public class ApkManifestEditor {
     }
 
     /** Rewrites {@code name="..."} inside an inlined element line. */
-    private static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
+    static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
         if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
     }
 
@@ -1321,7 +1321,7 @@ public class ApkManifestEditor {
         dialogUtil.styleAlertDialog(d);
     }
 
-    private boolean isDisabledEntry(XMLEntry entry) {
+    boolean isDisabledEntry(XMLEntry entry) {
         if ("=\"".equals(entry.getMiddleTag())) {
             return ServiceLocator.get().manifestRules().isDisabledName(entry.getValue());
         }
@@ -1353,43 +1353,10 @@ public class ApkManifestEditor {
 
     @SuppressLint("SetTextI18n")
     private void showEntryEditDialog(File apkFile,
-                                     List<XMLEntry> entries,
-                                     XMLEntry entry,
-                                     Runnable onEdited) {
-
-        boolean inline = isInlinedElement(entry);
-        // Inlined lines are edited as raw text: their value slot is empty.
-        String current = inline ? entry.getTag() : entry.getValue();
-        String rawValue = current != null ? current.replace(DISABLED_PREFIX, "") : "";
-        boolean wasDisabled = isDisabledEntry(entry);
-
-        EditText input = new EditText(context);
-        input.setText(rawValue);
-        uiHelper.styleEditText(input);
-
-        AlertDialog d = dialogUtil.getDialogBuilder()
-                .setTitle(rss.getString(R.string.me_edit_prefix, entry.getMiddleTag().trim()))
-                .setView(UiFields.wrap(context, input, null, 16))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dlg, w) -> {
-                    String newVal = input.getText().toString();
-                    if (inline) {
-                        entry.setTag(newVal);
-                        // A stripped disabled marker only had somewhere to live
-                        // when the line carries the name it applies to.
-                        if (wasDisabled && newVal.contains("android:name=\"")) {
-                            String name = inlineAttrValue(newVal, "android:name");
-                            if (name != null && !name.isEmpty() && !name.startsWith(DISABLED_PREFIX)) {
-                                setInlineAttr(entry, "android:name", DISABLED_PREFIX + name);
-                            }
-                        }
-                    } else {
-                        entry.setValue(wasDisabled && !newVal.startsWith(DISABLED_PREFIX) ? DISABLED_PREFIX + newVal : newVal);
-                    }
-                    if (onEdited != null) onEdited.run();
-                })
-                .create();
-        dialogUtil.styleAlertDialog(d);
+                                      List<XMLEntry> entries,
+                                      XMLEntry entry,
+                                      Runnable onEdited) {
+        new ApkManifestDialogHelper(this).showEntryEditDialog(apkFile, entries, entry, onEdited);
     }
 
     private List<XMLEntry> decodeManifest(File apkFile) {
