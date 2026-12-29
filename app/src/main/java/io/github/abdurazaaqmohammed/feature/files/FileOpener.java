@@ -2665,7 +2665,7 @@ public class FileOpener {
         // Charset applied so the prefix matches the browsed entry names.
         try (ZipFile srcZip = ZipCompat.openZip(entry.getZipFile())) {
             String prefix = entry.getFullPath();
-            if (!prefix.endsWith("/")) prefix += "/";
+            prefix = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.withTrailingSlash(prefix);
             long total = 0;
             for (FileHeader fh : srcZip.getFileHeaders()) {
                 if (fh.getFileName().startsWith(prefix) && !fh.isDirectory()) {
@@ -2772,7 +2772,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, folder.getName() + ".zip");
+                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.folderZipName(folder.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 File sourceToCompress = folder;
@@ -2864,7 +2864,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, (baseName != null && !baseName.isEmpty() ? baseName : "archive") + ".zip");
+                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(files, pm)));
 
@@ -2936,9 +2936,7 @@ public class FileOpener {
 
     public void shareMixedFilesAndFolders(List<File> folders, List<File> plainFiles) {
         if (folders == null || folders.isEmpty()) return;
-        String name = folders.size() == 1
-                ? folders.get(0).getName()
-                : folders.get(0).getName() + "_and_more";
+        String name = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.mixedShareBaseName(folders.get(0).getName(), folders.size() == 1);
         List<File> all = new ArrayList<>(folders.size() + (plainFiles != null ? plainFiles.size() : 0));
         all.addAll(folders);
         if (plainFiles != null) all.addAll(plainFiles);
@@ -2966,7 +2964,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, (baseName != null && !baseName.isEmpty() ? baseName : "archive") + ".zip");
+                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(folders, pm)));
 
@@ -3110,7 +3108,7 @@ public class FileOpener {
                 pm.control().checkpoint();
                 File cacheDir = new File(context.getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
-                zipFile = new File(cacheDir, entry.getName().replaceAll("[^a-zA-Z0-9._-]", "_") + ".zip");
+                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.sanitizedEntryZipName(entry.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 stageExtractDir = new File(context.getCacheDir(), "stage_zip_share_" + System.currentTimeMillis());
@@ -3118,7 +3116,7 @@ public class FileOpener {
                 extractTarget.mkdirs();
 
                 String prefix = entry.getFullPath();
-                if (!prefix.endsWith("/")) prefix += "/";
+                prefix = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.withTrailingSlash(prefix);
                 ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(entry.getZipFile());
                 if (stagedSession != null && !stagedSession.isEmpty()) {
                     List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
