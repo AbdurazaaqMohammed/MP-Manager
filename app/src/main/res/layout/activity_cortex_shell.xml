@@ -40,6 +40,14 @@
             android:textStyle="bold"
             android:textColor="?android:attr/textColorPrimary" />
 
+        <!-- Says at a glance whether the shell is still writing: green while it is, grey once it
+             has gone quiet. Six dp, no text and no animation: the title row has no room to spare. -->
+        <View
+            android:id="@+id/cortex_state_dot"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="6dp" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_install"
             style="?attr/materialButtonOutlinedStyle"
@@ -93,44 +101,135 @@
             android:textSize="12sp" />
     </androidx.core.widget.NestedScrollView>
 
-    <!-- The keys a terminal is driven with. They scroll sideways so that a narrow screen keeps
-         every one of them reachable instead of pushing the row off the edge. -->
-    <android.widget.HorizontalScrollView
+    <!-- The keys a terminal is driven with. The row that is always there carries the keys a line
+         is driven with, and the rest of them wait in a second row above it: pulling that row up
+         out of the handle, or tapping the handle, is how it opens. Nothing scrolls sideways, so
+         no key is ever reachable only after panning the row. -->
+    <LinearLayout
+        android:id="@+id/cortex_keys_shell"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:paddingStart="6dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="6dp"
-        android:scrollbars="none">
+        android:paddingTop="4dp"
+        android:paddingEnd="6dp">
+
+        <LinearLayout
+            android:id="@+id/cortex_keyboard_more"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_clear"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/clear"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_key_tab"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/cortex_term_tab"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_key_escape"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/cortex_term_escape"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_key_eof"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/cortex_term_eof"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_font_smaller"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/shell_font_smaller"
+                android:textSize="12sp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_font_larger"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:minWidth="0dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
+                android:text="@string/shell_font_larger"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- A short bar that says the row can be pulled up. A swipe up on it opens the second row
+             and a swipe down closes it; a tap does the same, for anyone who would not guess. -->
+        <FrameLayout
+            android:id="@+id/cortex_keys_handle"
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="@string/cortex_term_keys_handle">
+
+            <View
+                android:id="@+id/cortex_keys_handle_bar"
+                android:layout_width="36dp"
+                android:layout_height="3dp"
+                android:layout_gravity="center" />
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/cortex_keyboard"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="center"
             android:orientation="horizontal"
-            android:paddingStart="2dp"
-            android:paddingEnd="2dp">
+            android:paddingBottom="2dp">
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_interrupt"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_interrupt"
                 android:textSize="12sp" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_history_up"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_key_up"
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
@@ -138,10 +237,10 @@
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_key_down"
                 android:textSize="12sp" />
             <com.google.android.material.button.MaterialButton
@@ -149,112 +248,36 @@
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_key_left"
                 android:textSize="12sp" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_key_right"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_key_right"
                 android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_tab"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/cortex_term_tab"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_escape"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/cortex_term_escape"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_eof"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/cortex_term_eof"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_font_smaller"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/shell_font_smaller"
-                android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_font_larger"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/shell_font_larger"
-                android:textSize="12sp" />
-
-
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_paste"
                 style="?attr/materialButtonOutlinedStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="4dp"
                 android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:text="@string/cortex_term_paste"
                 android:textSize="12sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_clear"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:minWidth="0dp"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/clear"
-                android:textSize="12sp" />
         </LinearLayout>
-    </android.widget.HorizontalScrollView>
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cortex_input_row"

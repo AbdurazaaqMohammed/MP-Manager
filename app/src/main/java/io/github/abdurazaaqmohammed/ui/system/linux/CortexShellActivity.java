@@ -4,6 +4,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -129,6 +130,27 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     @Nullable
     private String installError;
 
+    /** How long a quiet shell still counts as writing for the dot in the title row. */
+    private static final long RUNNING_MS = 1000L;
+    private static final String STATE_KEYS_EXPANDED = "cortex_terminal_keys_expanded";
+    private static final int COLOR_RUNNING = 0xFF34A853;
+    private static final int COLOR_IDLE = 0xFF9E9E9E;
+    private static final int COLOR_HANDLE = 0xFF9E9E9E;
+    /** How far a press on the handle travels before it counts as a pull. */
+    private static final int SWIPE_SLOP_DP = 6;
+
+    /** The row of keys that waits above the keys a line is driven with, and the handle for it. */
+    private View keysMore;
+    private View keysHandle;
+    private View keysHandleBar;
+    private View stateDot;
+    private boolean keysExpanded;
+    private boolean running;
+    private final Runnable stopRunning = () -> {
+        running = false;
+        paintStateDot();
+    };
+
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -188,6 +210,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         renderActive();
         applyDraft();
         refreshStatus();
+        bindKeysPanel();
+        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_KEYS_EXPANDED, false)) {
+            setKeysExpanded(true);
+        }
         if (rootfsManager.isRunning()) {
             // The install outlives this screen, so a recreated UI picks the progress back up.
             rootfsManager.install(this, installListener);
@@ -216,6 +242,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // Nothing is drawn from here on: the sessions keep their shells and keep collecting what
         // the shell writes, so coming back shows the whole of it instead of a stale tail.
         attached = false;
+        markTerminalIdle();
         saveDraft();
         store.detach(this);
         super.onStop();
@@ -229,6 +256,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // shows and the line that was typed but not sent are what it comes back to.
         state.putString(STATE_TEXT, store.dumpTranscript(RESTORED_CHARS));
         state.putString(STATE_DRAFT, store.terminal().draft);
+        state.putBoolean(STATE_KEYS_EXPANDED, keysExpanded);
     }
 
     /**
@@ -307,6 +335,123 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView.setSelection(caret);
     }
 
+    /** Wires the second row of keys, the handle that opens it and the dot in the title row. */
+    private void bindKeysPanel() {
+        keysMore = findViewById(R.id.cortex_keyboard_more);
+        keysHandle = findViewById(R.id.cortex_keys_handle);
+        stateDot = findViewById(R.id.cortex_state_dot);
+        keysHandleBar = findViewById(R.id.cortex_keys_handle_bar);
+        paintRoundBar(keysHandleBar, COLOR_HANDLE);
+        paintStateDot();
+        keysHandle.setOnClickListener(view -> setKeysExpanded(!keysExpanded));
+        // The pull is watched here rather than by a fling: a slow pull is the same gesture to the
+        // hand as a quick one, and the click above still runs when there was no pull at all.
+        keysHandle.setOnTouchListener(new View.OnTouchListener() {
+            private float downX;
+            private float downY;
+            private boolean pulled;
+
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getX();
+                        downY = event.getY();
+                        pulled = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dy = event.getY() - downY;
+                        float dx = event.getX() - downX;
+                        if (!pulled && Math.abs(dy) >= dp(SWIPE_SLOP_DP)
+                                && Math.abs(dy) > Math.abs(dx)) {
+                            pulled = true;
+                            setKeysExpanded(dy < 0);
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!pulled) {
+                            view.performClick();
+                        }
+                        return true;
+                    default:
+                        return true;
+                }
+            }
+        });
+    }
+
+    /** Opens or closes the second row of keys: it slides up out of the handle above the keys. */
+    private void setKeysExpanded(boolean expanded) {
+        if (keysMore == null) {
+            return;
+        }
+        keysExpanded = expanded;
+        keysMore.animate().cancel();
+        if (keysHandleBar != null) {
+            // A dimmer bar says the second row is already out, so the pull that closes it is found.
+            keysHandleBar.setAlpha(expanded ? 0.45f : 1f);
+        }
+        if (expanded) {
+            keysMore.setVisibility(View.VISIBLE);
+            keysMore.setAlpha(0f);
+            keysMore.setTranslationY(dp(8));
+            keysMore.animate().alpha(1f).translationY(0f).setDuration(120).start();
+        } else {
+            keysMore.setVisibility(View.GONE);
+            keysMore.setAlpha(1f);
+            keysMore.setTranslationY(0f);
+        }
+        // The output gave up a row of keys or took it back: keep the last line in sight if it was.
+        if (isAtBottom()) {
+            scrollToBottom();
+        }
+    }
+
+    /** Marks the shell as writing: the dot stays green until the shell has been quiet a second. */
+    private void markTerminalRunning() {
+        Handler main = AppExecutors.mainHandler();
+        main.removeCallbacks(stopRunning);
+        if (!running) {
+            running = true;
+            paintStateDot();
+        }
+        main.postDelayed(stopRunning, RUNNING_MS);
+    }
+
+    /** Takes the dot back to idle, for when nothing is drawn any more. */
+    private void markTerminalIdle() {
+        AppExecutors.mainHandler().removeCallbacks(stopRunning);
+        if (running) {
+            running = false;
+            paintStateDot();
+        }
+    }
+
+    private void paintStateDot() {
+        if (stateDot == null) {
+            return;
+        }
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(running ? COLOR_RUNNING : COLOR_IDLE);
+        stateDot.setBackground(dot);
+    }
+
+    private void paintRoundBar(View bar, int color) {
+        if (bar == null) {
+            return;
+        }
+        GradientDrawable shape = new GradientDrawable();
+        shape.setCornerRadius(dp(2));
+        shape.setColor(color);
+        bar.setBackground(shape);
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
+                getResources().getDisplayMetrics()));
+    }
+
     /**
      * Makes a key step while it is held: a press steps once, and holding on steps again every
      * {@link #REPEAT_MS} until the finger lifts. The two rows of keys only ever do one thing, so a
@@ -371,6 +516,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (!attached) {
             return;
         }
+        markTerminalRunning();
         boolean follow = isAtBottom();
         renderActive();
         if (follow) {
