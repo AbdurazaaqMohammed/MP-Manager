@@ -68,6 +68,126 @@ static bool fd_is_fuse(int fd) {
     return fstatfs(fd, &sfs) == 0 && (uint64_t)sfs.f_type == (uint64_t)FUSE_SUPER_MAGIC;
 }
 
+static bool path_is_fuse(const char *path) {
+    struct statfs sfs;
+    if (statfs(path, &sfs) == 0) {
+        return (uint64_t)sfs.f_type == (uint64_t)FUSE_SUPER_MAGIC;
+    }
+    if (errno == ENOENT) {
+        // Broken symlinks make statfs(path) return ENOENT; inspect parent instead.
+        char parent[4096];
+        int n = snprintf(parent, sizeof(parent), "%s", path);
+        if (n > 0 && (size_t)n < sizeof(parent)) {
+            char *slash = strrchr(parent, '/');
+            if (!slash) {
+                snprintf(parent, sizeof(parent), ".");
+            } else if (slash == parent) {
+                parent[1] = '\0';
+            } else {
+                *slash = '\0';
+            }
+            if (statfs(parent, &sfs) == 0) {
+                return (uint64_t)sfs.f_type == (uint64_t)FUSE_SUPER_MAGIC;
+            }
+        }
+    }
+    return false;
+}
+
+static bool is_fuse_ignorable_perm_err(int err) {
+    return err == EPERM || err == EACCES || err == EOPNOTSUPP
+            || err == ENOSYS || err == EINVAL;
+}
+
+static bool is_fallback_stat_err(int err) {
+    return err == ENOENT || err == ENOTDIR || err == EACCES;
+}
+
+static void write_sanitized(FILE *stream, const char *s) {
+    if (!s) return;
+    for (const char *p = s; *p; p++) {
+        fputc(*p == '\n' || *p == '\r' ? ' ' : *p, stream);
+    }
+}
+
+static void log_pair_error(const char *verb, const char *src, const char *dst,
+                           const char *resolved_src, const char *resolved_dst,
+                           const char *step, int err) {
+    const char *safe_src = src ? src : "(null)";
+    const char *safe_dst = dst ? dst : "(null)";
+    fprintf(stderr, "%s failed from ", verb);
+    write_sanitized(stderr, safe_src);
+    fprintf(stderr, " to ");
+    write_sanitized(stderr, safe_dst);
+    if (resolved_src && resolved_dst
+            && (strcmp(resolved_src, safe_src) != 0 || strcmp(resolved_dst, safe_dst) != 0)) {
+        fprintf(stderr, " (resolved ");
+        write_sanitized(stderr, resolved_src);
+        fprintf(stderr, " -> ");
+        write_sanitized(stderr, resolved_dst);
+        fputc(')', stderr);
+    }
+    fprintf(stderr, " [%s]: %s\n", step ? step : "unknown", strerror(err));
+}
+
+static void log_path_error(const char *verb, const char *path, int err) {
+    fprintf(stderr, "%s failed for ", verb);
+    write_sanitized(stderr, path);
+    fprintf(stderr, ": %s\n", strerror(err));
+}
+
+static int apply_shared_owner_mode_fd(int dfd, uid_t uid, gid_t gid, mode_t mode, bool is_fuse) {
+    if (fchown(dfd, uid, gid) != 0) {
+        int err = errno;
+        if (!(is_fuse && is_fuse_ignorable_perm_err(err))) {
+            errno = err;
+            return -1;
+        }
+    }
+    if (fchmod(dfd, mode) != 0) {
+        int err = errno;
+        if (!(is_fuse && is_fuse_ignorable_perm_err(err))) {
+            errno = err;
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int apply_shared_owner_mode_path(const char *path, uid_t uid, gid_t gid, mode_t mode) {
+    if (chown(path, uid, gid) != 0) {
+        int err = errno;
+        if (!(is_fuse_ignorable_perm_err(err) && path_is_fuse(path))) {
+            errno = err;
+            return -1;
+        }
+    }
+    if (chmod(path, mode) != 0) {
+        int err = errno;
+        if (!(is_fuse_ignorable_perm_err(err) && path_is_fuse(path))) {
+            errno = err;
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int strip_trailing_slashes(const char *in, char *out, size_t out_size) {
+    if (!in || in[0] == '\0') {
+        errno = EINVAL;
+        return -1;
+    }
+    size_t len = strlen(in);
+    while (len > 1 && in[len - 1] == '/') len--;
+    if (len >= out_size) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    memcpy(out, in, len);
+    out[len] = '\0';
+    return 0;
+}
+
 static int mpio_sync_file_range(int fd, off_t offset, off_t nbytes, unsigned int flags) {
     typedef int (*sfr_fn)(int, off64_t, off64_t, unsigned int);
     static int resolved = 0;
@@ -99,15 +219,16 @@ static ssize_t mpio_copy_file_range(int sfd, int dfd, size_t len) {
 
 // Bypass shared storage's FUSE layer for direct filesystem I/O when running as root.
 static int resolve_fast_path(const char *in, char *out, size_t out_size) {
-    // Resolve parent aliases such as /sdcard and /storage/self/primary, but
-    // never follow the final symlink (recursive copies preserve symlinks).
+    // Strip trailing slashes before splitting parent/name so realpath never
+    // follows the final symlink (recursive copies preserve symlinks).
+    char clean[4096];
     char parent[4096];
     char real_parent[4096];
     char resolved[4096];
-    if (strlen(in) >= sizeof(parent)) {
-        errno = ENAMETOOLONG;
+    if (strip_trailing_slashes(in, clean, sizeof(clean)) != 0) {
         return -1;
     }
+    in = clean;
     const char *slash = strrchr(in, '/');
     const char *name = slash ? slash + 1 : in;
     if (!slash) snprintf(parent, sizeof(parent), ".");
@@ -136,6 +257,45 @@ static int resolve_fast_path(const char *in, char *out, size_t out_size) {
     }
     return 0;
 }
+
+// Fall back to /storage/emulated/<user> only when /data/media/<user> is missing
+// or inaccessible in this mount namespace while the FUSE view exists.
+static bool fallback_missing_data_media_root(const char *fast_path, char *out, size_t out_cap) {
+    if (geteuid() != 0 || strncmp(fast_path, "/data/media/", 12) != 0) return false;
+    const char *uid_start = fast_path + 12;
+    const char *rest = strchr(uid_start, '/');
+    size_t uid_len = rest ? (size_t)(rest - uid_start) : strlen(uid_start);
+    if (uid_len == 0 || uid_len >= 32) return false;
+    char media_root[64];
+    char emu_root[64];
+    int mlen = snprintf(media_root, sizeof(media_root), "/data/media/%.*s", (int)uid_len, uid_start);
+    int elen = snprintf(emu_root, sizeof(emu_root), "/storage/emulated/%.*s", (int)uid_len, uid_start);
+    if (mlen < 0 || (size_t)mlen >= sizeof(media_root) || elen < 0 || (size_t)elen >= sizeof(emu_root)) {
+        return false;
+    }
+    struct stat st;
+    if (stat(media_root, &st) == 0) return false;
+    if (!is_fallback_stat_err(errno)) return false;
+    if (stat(emu_root, &st) != 0) return false;
+    int len = snprintf(out, out_cap, "%s%s", emu_root, rest ? rest : "");
+    return len >= 0 && (size_t)len < out_cap;
+}
+
+static int resolve_target_fast_path(const char *in, char *out, size_t out_size) {
+    if (resolve_fast_path(in, out, out_size) != 0) return -1;
+    char emu_path[4096];
+    if (fallback_missing_data_media_root(out, emu_path, sizeof(emu_path))) {
+        int len = snprintf(out, out_size, "%s", emu_path);
+        if (len < 0 || (size_t)len >= out_size) {
+            errno = ENAMETOOLONG;
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int lstat_target_path(const char *raw_path, char *chosen_path, size_t chosen_cap,
+                             struct stat *lst, int *out_errno);
 
 typedef struct {
     uint64_t files;
@@ -193,7 +353,12 @@ static int do_scan(int count, char *paths[]) {
     for (int i = 0; i < count; i++) {
         if (g_cancelled) break;
         char fast_path[4096];
-        if (resolve_fast_path(paths[i], fast_path, sizeof(fast_path)) != 0) return 1;
+        struct stat target_st;
+        int stat_err = 0;
+        if (lstat_target_path(paths[i], fast_path, sizeof(fast_path), &target_st, &stat_err) != 0) {
+            if (stat_err == ENAMETOOLONG || stat_err == EINVAL) return 1;
+            if (resolve_fast_path(paths[i], fast_path, sizeof(fast_path)) != 0) return 1;
+        }
         ScanStats item_stats = {0};
         scan_recursive(fast_path, &item_stats, true);
         total.files += item_stats.files;
@@ -237,9 +402,7 @@ static void report_copy_progress(CopyContext *ctx, const char *cur_name, bool fo
     ctx->last_report_ms = now;
     printf("PROGRESS %" PRIu64 " %" PRIu64 " ", ctx->done_files, ctx->done_bytes);
     // Filenames must not inject extra result/PID lines into the protocol.
-    if (cur_name) {
-        for (const char *p = cur_name; *p; p++) putchar(*p == '\n' || *p == '\r' ? ' ' : *p);
-    }
+    write_sanitized(stdout, cur_name);
     putchar('\n');
     fflush(stdout);
 }
@@ -358,13 +521,14 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
     }
     dst_modified = true;
 
-    bool is_fuse = fd_is_fuse(sfd) || fd_is_fuse(dfd);
+    bool dst_is_fuse = fd_is_fuse(dfd);
     (void)posix_fadvise(sfd, 0, 0, POSIX_FADV_SEQUENTIAL);
 
     const char *bname = strrchr(dst, '/');
     bname = bname ? bname + 1 : dst;
 
 #if !defined(read) && !defined(write)
+    bool is_fuse = fd_is_fuse(sfd) || dst_is_fuse;
     // Bypass copy_file_range/sendfile on FUSE (Android 15 FUSE passthrough on Linux 6.6
     // can return EIO or stale backing inode attributes on zero-copy transfers).
     bool try_cfr = (total_size > 0) && !is_fuse;
@@ -563,17 +727,16 @@ static int copy_single_file(const char *src, const char *dst, struct stat *st, C
     }
 
     if (ctx->is_shared_storage && geteuid() == 0) {
-        if (fchown(dfd, ctx->dst_uid, ctx->dst_gid) != 0 || fchmod(dfd, 0660) != 0) {
+        if (apply_shared_owner_mode_fd(dfd, ctx->dst_uid, ctx->dst_gid, 0660, dst_is_fuse) != 0) {
             fail_step = "fchown_fchmod_shared";
             goto fail;
         }
-    } else if (!is_fuse) {
+    } else if (!dst_is_fuse) {
         if (fchmod(dfd, mode) != 0) {
             fail_step = "fchmod";
             goto fail;
         }
-    } else if (fchmod(dfd, mode) != 0 && errno != EPERM && errno != EACCES
-            && errno != EOPNOTSUPP && errno != ENOSYS && errno != EINVAL) {
+    } else if (fchmod(dfd, mode) != 0 && !is_fuse_ignorable_perm_err(errno)) {
         fail_step = "fchmod_fuse";
         goto fail;
     }
@@ -638,8 +801,12 @@ fail: {
         if (sfd >= 0) close(sfd);
         if (dfd >= 0) close(dfd);
         if (dst_modified) unlink(dst);
-        fprintf(stderr, "Copy failed from %s to %s [%s copied=%" PRIu64 "/%" PRIu64 " dst_size=%" PRId64 "]: %s\n",
-                src, dst, fail_step, copied, total_size, (int64_t)dst_st.st_size, strerror(saved_errno));
+        fprintf(stderr, "Copy failed from ");
+        write_sanitized(stderr, src);
+        fprintf(stderr, " to ");
+        write_sanitized(stderr, dst);
+        fprintf(stderr, " [%s copied=%" PRIu64 "/%" PRIu64 " dst_size=%" PRId64 "]: %s\n",
+                fail_step, copied, total_size, (int64_t)dst_st.st_size, strerror(saved_errno));
         errno = saved_errno;
         return -1;
     }
@@ -672,7 +839,7 @@ static int copy_recursive_depth(const char *src, const char *dst, CopyContext *c
             return -1;
         }
         if (shared_root) {
-            if (chown(dst, ctx->dst_uid, ctx->dst_gid) != 0 || chmod(dst, 02770) != 0) return -1;
+            if (apply_shared_owner_mode_path(dst, ctx->dst_uid, ctx->dst_gid, 02770) != 0) return -1;
         }
 
         DIR *dir = opendir(src);
@@ -734,9 +901,15 @@ static int copy_recursive_depth(const char *src, const char *dst, CopyContext *c
         }
 
         if (shared_root) {
-            if (chown(dst, ctx->dst_uid, ctx->dst_gid) != 0 || chmod(dst, 02770) != 0) return -1;
+            if (apply_shared_owner_mode_path(dst, ctx->dst_uid, ctx->dst_gid, 02770) != 0) return -1;
         } else {
-            if (chmod(dst, st.st_mode & 07777) != 0) return -1;
+            if (chmod(dst, st.st_mode & 07777) != 0) {
+                int err = errno;
+                if (!(is_fuse_ignorable_perm_err(err) && path_is_fuse(dst))) {
+                    errno = err;
+                    return -1;
+                }
+            }
             if (geteuid() == 0) copy_selinux_xattr_path(src, dst);
         }
     } else if (S_ISREG(st.st_mode)) {
@@ -759,7 +932,13 @@ static int copy_recursive_depth(const char *src, const char *dst, CopyContext *c
         link_target[len] = '\0';
         if (unlink(dst) != 0 && errno != ENOENT) return -1;
         if (symlink(link_target, dst) != 0) return -1;
-        if (ctx->is_shared_storage && geteuid() == 0 && lchown(dst, ctx->dst_uid, ctx->dst_gid) != 0) return -1;
+        if (ctx->is_shared_storage && geteuid() == 0 && lchown(dst, ctx->dst_uid, ctx->dst_gid) != 0) {
+            int err = errno;
+            if (!(is_fuse_ignorable_perm_err(err) && path_is_fuse(dst))) {
+                errno = err;
+                return -1;
+            }
+        }
         ctx->done_files++;
     } else {
         errno = ENOTSUP;
@@ -775,17 +954,21 @@ static int copy_recursive(const char *src, const char *dst, CopyContext *ctx) {
 static int mkdir_p(const char *dir_path, uid_t uid, gid_t gid, bool is_shared) {
     bool shared_root = is_shared && geteuid() == 0;
     char tmp[4096];
-    snprintf(tmp, sizeof(tmp), "%s", dir_path);
-    size_t len = strlen(tmp);
+    int n = snprintf(tmp, sizeof(tmp), "%s", dir_path);
+    if (n < 0 || (size_t)n >= sizeof(tmp)) {
+        errno = ENAMETOOLONG;
+        return -1;
+    }
+    size_t len = (size_t)n;
     if (len == 0) return 0;
-    if (tmp[len - 1] == '/') tmp[len - 1] = '\0';
+    while (len > 1 && tmp[len - 1] == '/') tmp[--len] = '\0';
     for (char *p = tmp + 1; *p; p++) {
         if (*p == '/') {
             *p = '\0';
             int result = mkdir(tmp, shared_root ? 02770 : 0755);
             if (result != 0 && errno != EEXIST) return -1;
             if (result == 0 && shared_root) {
-                if (chown(tmp, uid, gid) != 0 || chmod(tmp, 02770) != 0) return -1;
+                if (apply_shared_owner_mode_path(tmp, uid, gid, 02770) != 0) return -1;
             }
             *p = '/';
         }
@@ -793,7 +976,7 @@ static int mkdir_p(const char *dir_path, uid_t uid, gid_t gid, bool is_shared) {
     int result = mkdir(tmp, shared_root ? 02770 : 0755);
     if (result != 0 && errno != EEXIST) return -1;
     if (result == 0 && shared_root) {
-        if (chown(tmp, uid, gid) != 0 || chmod(tmp, 02770) != 0) return -1;
+        if (apply_shared_owner_mode_path(tmp, uid, gid, 02770) != 0) return -1;
     }
     return 0;
 }
@@ -801,31 +984,59 @@ static int mkdir_p(const char *dir_path, uid_t uid, gid_t gid, bool is_shared) {
 static int prepare_copy_pair(const char *src, const char *dst,
                              char *fast_src, size_t fast_src_cap,
                              char *fast_dst, size_t fast_dst_cap,
-                             CopyContext *ctx) {
+                             CopyContext *ctx, const char **out_step) {
+    if (out_step) *out_step = "validate_args";
     if (!src || !dst || src[0] == '\0' || dst[0] == '\0') {
         errno = EINVAL;
         return -1;
     }
-    if (resolve_fast_path(src, fast_src, fast_src_cap) != 0
-            || resolve_fast_path(dst, fast_dst, fast_dst_cap) != 0) {
+    if (resolve_fast_path(src, fast_src, fast_src_cap) != 0) {
+        if (out_step) *out_step = "resolve_src";
         return -1;
     }
+    if (resolve_target_fast_path(dst, fast_dst, fast_dst_cap) != 0) {
+        if (out_step) *out_step = "resolve_dst";
+        return -1;
+    }
+
+    struct stat src_st;
+    if (lstat(fast_src, &src_st) != 0) {
+        int fast_err = errno;
+        char raw_src[4096];
+        if (is_fallback_stat_err(fast_err)
+                && strip_trailing_slashes(src, raw_src, sizeof(raw_src)) == 0
+                && strcmp(fast_src, raw_src) != 0
+                && strlen(raw_src) < fast_src_cap
+                && lstat(raw_src, &src_st) == 0) {
+            snprintf(fast_src, fast_src_cap, "%s", raw_src);
+        } else {
+            errno = fast_err;
+            if (out_step) *out_step = "lstat_src";
+            return -1;
+        }
+    }
+
     if (strcmp(fast_dst, "/") == 0) {
         errno = EINVAL;
+        if (out_step) *out_step = "invalid_dst";
         return -1;
     }
 
     // Reject directory copies/moves into themselves (also through symlink aliases).
     char real_src[4096];
-    struct stat src_st;
-    if (lstat(fast_src, &src_st) != 0) return -1;
     if (S_ISDIR(src_st.st_mode)) {
-        if (!realpath(fast_src, real_src)) return -1;
+        if (!realpath(fast_src, real_src)) {
+            if (out_step) *out_step = "realpath_src";
+            return -1;
+        }
         char ancestor[4096];
         char real_ancestor[4096];
         snprintf(ancestor, sizeof(ancestor), "%s", fast_dst);
         while (!realpath(ancestor, real_ancestor)) {
-            if (errno != ENOENT) return -1;
+            if (errno != ENOENT) {
+                if (out_step) *out_step = "realpath_dst";
+                return -1;
+            }
             char *parent_slash = strrchr(ancestor, '/');
             if (!parent_slash) {
                 snprintf(ancestor, sizeof(ancestor), ".");
@@ -840,6 +1051,7 @@ static int prepare_copy_pair(const char *src, const char *dst,
                 || (strncmp(real_src, real_ancestor, src_len) == 0
                     && (real_ancestor[src_len] == '/' || strcmp(real_src, "/") == 0))) {
             errno = EINVAL;
+            if (out_step) *out_step = "self_copy";
             return -1;
         }
     }
@@ -875,22 +1087,27 @@ static int prepare_copy_pair(const char *src, const char *dst,
                 ctx->dst_gid = 1023;
             }
         }
-        if (mkdir_p(dst_parent, ctx->dst_uid, ctx->dst_gid, ctx->is_shared_storage) != 0) return -1;
+        if (mkdir_p(dst_parent, ctx->dst_uid, ctx->dst_gid, ctx->is_shared_storage) != 0) {
+            if (out_step) *out_step = "mkdir_dst_parent";
+            return -1;
+        }
     }
     return 0;
 }
 
 static int do_copy(const char *src, const char *dst) {
-    char fast_src[4096];
-    char fast_dst[4096];
+    char fast_src[4096] = "";
+    char fast_dst[4096] = "";
+    const char *fail_step = "prepare";
     CopyContext ctx = {0};
     uint64_t t0 = current_time_ms();
     int result = -1;
     printf("MPIO_PID %ld\n", (long)getpid());
     report_copy_progress(&ctx, src, true);
     if (prepare_copy_pair(src, dst, fast_src, sizeof(fast_src),
-                          fast_dst, sizeof(fast_dst), &ctx) != 0) goto finished;
+                          fast_dst, sizeof(fast_dst), &ctx, &fail_step) != 0) goto finished;
 
+    fail_step = "copy_recursive";
     result = copy_recursive(fast_src, fast_dst, &ctx);
 finished:;
     int saved_errno = errno;
@@ -904,7 +1121,8 @@ finished:;
         return 1;
     }
     if (result != 0) {
-        fprintf(stderr, "Copy failed from %s to %s: %s\n", src, dst, strerror(saved_errno));
+        log_pair_error("Copy", src, dst, fast_src[0] ? fast_src : NULL,
+                       fast_dst[0] ? fast_dst : NULL, fail_step, saved_errno);
         printf("COPY_ERROR errno=%d done_files=%" PRIu64 " done_bytes=%" PRIu64 " ms=%" PRIu64 "\n",
                saved_errno, ctx.done_files, ctx.done_bytes, elapsed);
         fflush(stdout);
@@ -928,9 +1146,7 @@ static void report_delete_progress(DeleteContext *ctx, const char *cur_name, boo
     }
     ctx->last_report_ms = now;
     printf("DEL_PROGRESS %" PRIu64 " ", ctx->done_items);
-    if (cur_name) {
-        for (const char *p = cur_name; *p; p++) putchar(*p == '\n' || *p == '\r' ? ' ' : *p);
-    }
+    write_sanitized(stdout, cur_name);
     putchar('\n');
     fflush(stdout);
 }
@@ -1534,46 +1750,64 @@ static int delete_recursive(const char *path, DeleteContext *ctx) {
 
 static int move_single_item(const char *src, const char *dst,
                             uint64_t exp_files, uint64_t exp_bytes,
-                            CopyContext *ctx) {
+                            CopyContext *ctx,
+                            char *out_fast_src, size_t out_fast_src_cap,
+                            char *out_fast_dst, size_t out_fast_dst_cap,
+                            const char **out_step) {
     if (g_cancelled) {
+        if (out_step) *out_step = "cancelled";
         errno = ECANCELED;
         return -1;
     }
-    char fast_src[4096];
-    char fast_dst[4096];
-    if (prepare_copy_pair(src, dst, fast_src, sizeof(fast_src),
-                          fast_dst, sizeof(fast_dst), ctx) != 0) {
+    if (prepare_copy_pair(src, dst, out_fast_src, out_fast_src_cap,
+                          out_fast_dst, out_fast_dst_cap, ctx, out_step) != 0) {
         return -1;
     }
-    if (strcmp(fast_src, fast_dst) == 0) {
+    if (strcmp(out_fast_src, out_fast_dst) == 0) {
         ctx->done_files += (exp_files > 0 ? exp_files : 1);
         ctx->done_bytes += exp_bytes;
         return 0;
     }
-    const char *bname = strrchr(fast_dst, '/');
-    bname = bname ? bname + 1 : fast_dst;
-    if (rename(fast_src, fast_dst) == 0) {
+    const char *bname = strrchr(out_fast_dst, '/');
+    bname = bname ? bname + 1 : out_fast_dst;
+    if (rename(out_fast_src, out_fast_dst) == 0) {
         ctx->done_files += (exp_files > 0 ? exp_files : 1);
         ctx->done_bytes += exp_bytes;
         report_copy_progress(ctx, bname, false);
         return 0;
     }
-    if (errno != EXDEV) return -1;
-    if (copy_recursive(fast_src, fast_dst, ctx) != 0) return -1;
+    if (errno != EXDEV) {
+        if (out_step) *out_step = "rename";
+        return -1;
+    }
+    if (copy_recursive(out_fast_src, out_fast_dst, ctx) != 0) {
+        if (out_step) *out_step = "copy_recursive";
+        return -1;
+    }
     if (g_cancelled) {
+        if (out_step) *out_step = "cancelled";
         errno = ECANCELED;
         return -1;
     }
     DeleteContext dctx = {0};
-    return delete_recursive(fast_src, &dctx);
+    if (delete_recursive(out_fast_src, &dctx) != 0) {
+        if (out_step) *out_step = "delete_src";
+        return -1;
+    }
+    return 0;
 }
 
 static int do_move_single(const char *src, const char *dst) {
     CopyContext ctx = {0};
+    char fast_src[4096] = "";
+    char fast_dst[4096] = "";
+    const char *fail_step = "move";
     uint64_t t0 = current_time_ms();
     printf("MPIO_PID %ld\n", (long)getpid());
     report_copy_progress(&ctx, src, true);
-    int result = move_single_item(src, dst, 1ULL, 0ULL, &ctx);
+    int result = move_single_item(src, dst, 1ULL, 0ULL, &ctx,
+                                  fast_src, sizeof(fast_src),
+                                  fast_dst, sizeof(fast_dst), &fail_step);
     int saved_errno = errno;
     report_copy_progress(&ctx, "", true);
     uint64_t elapsed = current_time_ms() - t0;
@@ -1584,7 +1818,8 @@ static int do_move_single(const char *src, const char *dst) {
         return 1;
     }
     if (result != 0) {
-        fprintf(stderr, "Move failed from %s to %s: %s\n", src, dst, strerror(saved_errno));
+        log_pair_error("Move", src, dst, fast_src[0] ? fast_src : NULL,
+                       fast_dst[0] ? fast_dst : NULL, fail_step, saved_errno);
         printf("COPY_ERROR errno=%d done_files=%" PRIu64 " done_bytes=%" PRIu64 " ms=%" PRIu64 "\n",
                saved_errno, ctx.done_files, ctx.done_bytes, elapsed);
         fflush(stdout);
@@ -1665,10 +1900,21 @@ static int do_copy_list(const char *list_path) {
     char fast_src[4096], fast_dst[4096];
     for (size_t i = 0; i < count; i += 2) {
         if (g_cancelled) { errno = ECANCELED; saved_errno = ECANCELED; result = -1; break; }
+        fast_src[0] = '\0';
+        fast_dst[0] = '\0';
+        const char *fail_step = "prepare";
         if (prepare_copy_pair(tokens[i], tokens[i + 1], fast_src, sizeof(fast_src),
-                              fast_dst, sizeof(fast_dst), &ctx) != 0
-                || copy_recursive(fast_src, fast_dst, &ctx) != 0) {
+                              fast_dst, sizeof(fast_dst), &ctx, &fail_step) != 0) {
             saved_errno = errno;
+            log_pair_error("Copy", tokens[i], tokens[i + 1], fast_src[0] ? fast_src : NULL,
+                           fast_dst[0] ? fast_dst : NULL, fail_step, saved_errno);
+            result = -1;
+            break;
+        }
+        if (copy_recursive(fast_src, fast_dst, &ctx) != 0) {
+            saved_errno = errno;
+            log_pair_error("Copy", tokens[i], tokens[i + 1], fast_src, fast_dst,
+                           "copy_recursive", saved_errno);
             result = -1;
             break;
         }
@@ -1719,12 +1965,20 @@ static int do_move_list(const char *list_path) {
     report_copy_progress(&ctx, tokens[0], true);
     int result = 0;
     int saved_errno = 0;
+    char fast_src[4096], fast_dst[4096];
     for (size_t i = 0; i < count; i += 4) {
         if (g_cancelled) { errno = ECANCELED; saved_errno = ECANCELED; result = -1; break; }
+        fast_src[0] = '\0';
+        fast_dst[0] = '\0';
+        const char *fail_step = "move";
         uint64_t exp_files = parse_u64_default(tokens[i + 2], 1ULL);
         uint64_t exp_bytes = parse_u64_default(tokens[i + 3], 0ULL);
-        if (move_single_item(tokens[i], tokens[i + 1], exp_files, exp_bytes, &ctx) != 0) {
+        if (move_single_item(tokens[i], tokens[i + 1], exp_files, exp_bytes, &ctx,
+                             fast_src, sizeof(fast_src), fast_dst, sizeof(fast_dst),
+                             &fail_step) != 0) {
             saved_errno = errno;
+            log_pair_error("Move", tokens[i], tokens[i + 1], fast_src[0] ? fast_src : NULL,
+                           fast_dst[0] ? fast_dst : NULL, fail_step, saved_errno);
             result = -1;
             break;
         }
@@ -1762,13 +2016,20 @@ static int do_delete_mode(int count, char *paths[], bool contents_only) {
     for (int i = 0; i < count; i++) {
         if (g_cancelled) { result = -1; first_errno = ECANCELED; break; }
         char fast_path[4096];
-        if (resolve_fast_path(paths[i], fast_path, sizeof(fast_path)) != 0) {
-            if (result == 0) first_errno = errno;
+        struct stat target_st;
+        int stat_err = 0;
+        if (lstat_target_path(paths[i], fast_path, sizeof(fast_path), &target_st, &stat_err) != 0) {
+            if (stat_err == ENOENT) {
+                continue;
+            }
+            if (result == 0) first_errno = stat_err;
+            log_path_error(contents_only ? "Delete contents" : "Delete", paths[i], stat_err);
             result = -1;
             continue;
         }
         if (strcmp(fast_path, "/") == 0) {
             if (result == 0) first_errno = EPERM;
+            log_path_error(contents_only ? "Delete contents" : "Delete", paths[i], EPERM);
             result = -1;
             continue;
         }
@@ -1776,7 +2037,9 @@ static int do_delete_mode(int count, char *paths[], bool contents_only) {
                 ? delete_contents_recursive(fast_path, &ctx)
                 : delete_recursive(fast_path, &ctx);
         if (rc != 0) {
-            if (result == 0) first_errno = errno;
+            int err = errno;
+            if (result == 0) first_errno = err;
+            log_path_error(contents_only ? "Delete contents" : "Delete", fast_path, err);
             result = -1;
             if (g_cancelled) break;
         }
@@ -2926,8 +3189,8 @@ static int handle_serve_rename(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_old[4096], fast_new[4096];
-    if (resolve_fast_path(path_buf, fast_old, sizeof(fast_old)) != 0
-            || resolve_fast_path(dst_buf, fast_new, sizeof(fast_new)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_old, sizeof(fast_old)) != 0
+            || resolve_target_fast_path(dst_buf, fast_new, sizeof(fast_new)) != 0) {
         emit_err_code(errno);
     } else if (rename(fast_old, fast_new) != 0) {
         emit_err_code(errno);
@@ -2957,7 +3220,7 @@ static int handle_serve_mkdir(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_path[4096];
-    if (resolve_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
         emit_err_code(errno);
         fflush(stdout);
         return 1;
@@ -2987,7 +3250,7 @@ static int handle_serve_touch(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_path[4096];
-    if (resolve_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
         emit_err_code(errno);
         fflush(stdout);
         return 1;
@@ -3056,7 +3319,7 @@ static int handle_serve_symlink(char *target_buf, size_t cap) {
         return 1;
     }
     char fast_link[4096];
-    if (resolve_fast_path(link_buf, fast_link, sizeof(fast_link)) != 0) {
+    if (resolve_target_fast_path(link_buf, fast_link, sizeof(fast_link)) != 0) {
         emit_err_code(errno);
         fflush(stdout);
         return 1;
@@ -3120,7 +3383,7 @@ static int handle_serve_chmod(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_path[4096];
-    if (resolve_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
         emit_err_code(errno);
         fflush(stdout);
         return 1;
@@ -3180,7 +3443,7 @@ static int handle_serve_chown(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_path[4096];
-    if (resolve_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
         emit_err_code(errno);
         fflush(stdout);
         return 1;
@@ -3580,8 +3843,10 @@ static int handle_serve_write(char *path_buf, size_t cap) {
     int r1 = read_nul_token(path_buf, cap); if (r1 == 0) return 0;
     int r2 = read_nul_token(len_buf, sizeof(len_buf)); if (r2 == 0) return 0;
     char *end = NULL;
+    errno = 0;
     unsigned long long raw_len = strtoull(len_buf, &end, 10);
-    if (r2 < 0 || len_buf[0] == '\0' || end == len_buf || *end != '\0') {
+    if (r2 < 0 || len_buf[0] == '\0' || !isdigit((unsigned char)len_buf[0]) || errno == ERANGE
+            || end == len_buf || *end != '\0') {
         emit_err_code(EINVAL);
         fflush(stdout);
         return 1;
@@ -3594,7 +3859,7 @@ static int handle_serve_write(char *path_buf, size_t cap) {
         return 1;
     }
     char fast_path[4096];
-    if (resolve_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
+    if (resolve_target_fast_path(path_buf, fast_path, sizeof(fast_path)) != 0) {
         int e = errno;
         if (!drain_stdin_bytes(total)) return 0;
         emit_err_code(e);
