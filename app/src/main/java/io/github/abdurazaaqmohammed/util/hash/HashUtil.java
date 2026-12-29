@@ -48,6 +48,15 @@ public class HashUtil {
         return false;
     }
 
+    /** Returns a fresh SHA-256 digest for streaming or one-shot hashing. */
+    public static MessageDigest newSha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
     public static Map<String, String> hashAll(File file) throws Exception {
         return hashAll(file, null, null);
     }

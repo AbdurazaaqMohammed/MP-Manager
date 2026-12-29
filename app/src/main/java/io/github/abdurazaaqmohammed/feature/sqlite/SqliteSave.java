@@ -12,12 +12,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -294,15 +294,7 @@ public final class SqliteSave {
                 digest.update(buffer, 0, read);
             }
         }
-        return hex(digest.digest());
-    }
-
-    static String hex(byte[] bytes) {
-        StringBuilder out = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
-        }
-        return out.toString();
+        return HashUtil.toHex(digest.digest());
     }
 
     /** Removes a working database together with every sidecar SQLite may leave. */

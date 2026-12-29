@@ -17,6 +17,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,6 +66,21 @@ public class HashUtilTest {
         assertEquals("00000000", hashOfFile("", "CRC32"));
         assertEquals("900150983cd24fb0d6963f7d28e17f72", hashOfFile("abc", "MD5"));
         assertEquals("5d41402abc4b2a76b9719d911017c592", hashOfFile("hello", "MD5"));
+    }
+
+    @Test
+    public void newSha256MatchesKnownVector() {
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                HashUtil.toHex(HashUtil.newSha256().digest("abc".getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    public void newSha256StreamsUpdates() {
+        MessageDigest md = HashUtil.newSha256();
+        md.update("ab".getBytes(StandardCharsets.UTF_8));
+        md.update("c".getBytes(StandardCharsets.UTF_8));
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                HashUtil.toHex(md.digest()));
     }
 
     @Test
