@@ -130,7 +130,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/elf/ElfStructureReader.java", 1179);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/DefaultNativeReFacade.java", 757);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/apktools/extract/ApkInstallAnalysisBridge.java", 699);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/jasm/JasmMethodParser.java", 724);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/jasm/JasmMethodParser.java", 705);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/pseudocode/DecompilerEngine.java", 838);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/translation/ArscTranslationEngine.java", 647);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/CfgView.java", 1173);
