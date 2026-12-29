@@ -46,7 +46,6 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -1576,12 +1575,7 @@ public class RootManager {
     }
 
     private static String parseSessionId(String output) {
-        if (output == null) return null;
-        int bracketStart = output.lastIndexOf('[');
-        int bracketEnd = output.lastIndexOf(']');
-        if (bracketStart < 0 || bracketEnd <= bracketStart) return null;
-        String id = output.substring(bracketStart + 1, bracketEnd).trim();
-        return id.matches("\\d+") ? id : null;
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.parseSessionId(output);
     }
 
     public void installSplitSilent(List<String> apkPaths) throws IOException {
@@ -1684,20 +1678,7 @@ public class RootManager {
     }
 
     private static String findUidInDump(String dump) {
-        // Avoid regex escapes: scan for userId=/appId= digit runs manually.
-        for (String key : new String[]{"userId=", "appId="}) {
-            int from = 0;
-            while (true) {
-                int idx = dump.indexOf(key, from);
-                if (idx < 0) break;
-                int s = idx + key.length();
-                int e = s;
-                while (e < dump.length() && Character.isDigit(dump.charAt(e))) e++;
-                if (e > s) return dump.substring(s, e);
-                from = s;
-            }
-        }
-        return null;
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.findUidInDump(dump);
     }
 
     public List<String> getAppDataDirs(String packageName) {
@@ -1821,7 +1802,6 @@ public class RootManager {
         }
     }
 
-
     public static final long MAX_STAGE_BYTES = 1024L * 1024L * 1024L; // 1 GB for large APKs/archives
 
     public record RootEntry(String path, boolean exists, boolean isDirectory, boolean isFile,
@@ -1911,10 +1891,7 @@ public class RootManager {
             "^/(?:storage/emulated/\\d+|sdcard|data/media/\\d+)/Android/(?:data|obb)/?$");
 
     private static boolean isStaticSystemDir(String dir) {
-        if (dir == null) return false;
-        return dir.startsWith("/system") || dir.startsWith("/vendor")
-                || dir.startsWith("/apex") || dir.startsWith("/product")
-                || dir.startsWith("/odm") || dir.startsWith("/system_ext");
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.isStaticSystemDir(dir);
     }
 
     private static boolean isPackageRootDir(String dir) { return io.github.abdurazaaqmohammed.domain.tools.shell.RootPathRules.defaultInstance.isPackageRootDir(dir); }
