@@ -192,7 +192,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
                 .setBackgroundInsetBottom(backgroundInset);
         AlertDialog aboutDialog = DialogUtil.showHorizontal(builder
                 .setPositiveButton(R.string.close, null)
-                .setView(boundedScroll(dialogContext, aboutView)));
+                .setView(KeyboardUtil.boundedScroll(dialogContext, aboutView)));
         DialogUtil.applyAppFont(aboutDialog);
 
         // Shortcut back into Settings (About is reached from the sidebar
@@ -221,51 +221,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         }
     }
 
-    /**
-     * Wraps a dialog body in the bounded-scroll precedent (48dp minimum
-     * viewport, 55% cap): AppCompat replaces custom-view LayoutParams
-     * during attachment, so measurement is bounded instead, respecting
-     * the space left by the title/actions.
-     */
-    private NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(dp(48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
     public View.OnClickListener showSignSettingsDialog() {
         return v -> {

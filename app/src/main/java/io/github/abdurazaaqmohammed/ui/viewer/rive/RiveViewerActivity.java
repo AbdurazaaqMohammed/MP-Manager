@@ -48,6 +48,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -314,34 +315,7 @@ public class RiveViewerActivity extends BaseActivity {
             int pad = Extensions.dp2px(dialogContext, 16);
             content.setPadding(pad, pad, pad, pad);
             // Bound measurement because AppCompat replaces custom-view LayoutParams.
-            NestedScrollView scroll = new NestedScrollView(dialogContext) {
-                @Override
-                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                    int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                    int maxHeight = cap55;
-                    if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                        int available = MeasureSpec.getSize(heightMeasureSpec);
-                        View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                        if (buttons != null && buttons.getVisibility() != View.GONE) {
-                            // AlertDialogLayout reserves only the footer minimum
-                            // before measuring us. Leave room for its full height,
-                            // including the shared action bar's stacked fallback.
-                            available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                        }
-                        maxHeight = Math.min(maxHeight, Math.max(0, available));
-                    }
-                    // Never let panel/inset accounting collapse the viewport to
-                    // nothing: keep a 48dp minimum, still within the 55% cap.
-                    int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                            Math.max(1, cap55));
-                    maxHeight = Math.max(maxHeight, minViewport);
-                    super.onMeasure(widthMeasureSpec,
-                            MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-                }
-            };
-            scroll.setFillViewport(false);
-            scroll.addView(content, new NestedScrollView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
             int backgroundInset = Extensions.dp2px(dialogContext, 24);
             builder.setBackgroundInsetTop(backgroundInset)
                     .setBackgroundInsetBottom(backgroundInset);
@@ -362,14 +336,6 @@ public class RiveViewerActivity extends BaseActivity {
         }
     }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
 
     private void attach(RiveLoadResult result) {

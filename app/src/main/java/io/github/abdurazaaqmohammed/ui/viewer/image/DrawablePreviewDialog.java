@@ -46,6 +46,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -88,42 +89,7 @@ public final class DrawablePreviewDialog {
         show(activity, null, xmlFile.getAbsolutePath(), null);
     }
 
-    // AppCompat replaces custom-view LayoutParams during attachment.
-    // Bound measurement instead (55% cap, 48dp minimum viewport,
-    // button-panel aware), as in DeadManWarningDialog.
-    private static NestedScrollView boundedScroll(Context context) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        return scroll;
-    }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof android.view.ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
     private static int dp(Context context, int value) {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
@@ -234,10 +200,7 @@ public final class DrawablePreviewDialog {
                 }
             });
 
-            NestedScrollView scroll = boundedScroll(dialogContext);
-            scroll.addView(root, new NestedScrollView.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, root);
 
             dialog = builder
                     .setTitle(activity.getString(R.string.drawable_preview) + ": " + fileName)
@@ -466,7 +429,6 @@ public final class DrawablePreviewDialog {
             }
             MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
             Context ctx = builder.getContext();
-            NestedScrollView scroll = boundedScroll(ctx);
             // XML source is data text: keep its typeface as-is (like the
             // HtmlViewer view-source precedent) rather than the app font.
             TextView tv = new TextView(ctx);
@@ -475,9 +437,7 @@ public final class DrawablePreviewDialog {
             tv.setTextSize(12);
             int pad = dp(ctx, 16);
             tv.setPadding(pad, pad, pad, pad);
-            scroll.addView(tv, new NestedScrollView.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            NestedScrollView scroll = KeyboardUtil.boundedScroll(ctx, tv);
             AlertDialog xmlDialog = DialogUtil.showHorizontal(builder
                     .setTitle(activity.getString(R.string.drawable_preview_xml_title, fileName))
                     .setView(scroll)
