@@ -722,26 +722,11 @@ public final class DecompilerEngine {
     }
 
     private static String loadType(String m, String reg) {
-        if (m.contains("ldrb") || m.contains("ldurb") || m.contains("ldrsb")) return "uint8_t";
-        if (m.contains("ldrh") || m.contains("ldurh") || m.contains("ldrsh")) return "uint16_t";
-        if (m.contains("ldrsw")) return "int32_t";
-        if (reg != null && (reg.startsWith("w") || reg.startsWith("W"))) return "uint32_t";
-        return "uint64_t";
+        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.loadType(m, reg);
     }
 
     private static String binaryOp(String m) {
-        switch (m) {
-            case "add": case "adds": return "+";
-            case "sub": case "subs": return "-";
-            case "mul": return "*";
-            case "udiv": case "sdiv": return "/";
-            case "and": case "ands": return "&";
-            case "orr": return "|";
-            case "eor": return "^";
-            case "lsl": return "<<";
-            case "lsr": case "asr": return ">>";
-            default: return null;
-        }
+        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.binaryOp(m);
     }
 
     private static boolean isBranch(String m) {
@@ -756,21 +741,11 @@ public final class DecompilerEngine {
     }
 
     private static String mnemonic(String text) {
-        int sp = text.indexOf(' ');
-        int tab = text.indexOf('\t');
-        int end = text.length();
-        if (sp >= 0 && sp < end) end = sp;
-        if (tab >= 0 && tab < end) end = tab;
-        return text.substring(0, end).toLowerCase(Locale.US);
+        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.mnemonic(text);
     }
 
     private static String operands(String text) {
-        int sp = text.indexOf(' ');
-        int tab = text.indexOf('\t');
-        int start = -1;
-        if (sp >= 0 && (tab < 0 || sp < tab)) start = sp;
-        else if (tab >= 0) start = tab;
-        return start < 0 ? "" : text.substring(start + 1).trim();
+        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.operands(text);
     }
 
     private static List<String> splitOperands(String ops) {
@@ -813,12 +788,7 @@ public final class DecompilerEngine {
     }
 
     private static String extractBaseReg(String mem) {
-        int l = mem.indexOf('[');
-        if (l < 0) return null;
-        int end = mem.indexOf(',', l + 1);
-        if (end < 0) end = mem.indexOf(']', l + 1);
-        if (end < 0) return null;
-        return mem.substring(l + 1, end).trim();
+        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.extractBaseReg(mem);
     }
 
     private static String formatMem(String mem) {
