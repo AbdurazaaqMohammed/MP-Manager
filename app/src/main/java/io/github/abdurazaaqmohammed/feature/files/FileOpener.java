@@ -1672,7 +1672,7 @@ public class FileOpener {
         AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
-                    if (which >= 0 && which < optionActions.size()) {
+                    if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
                         optionActions.get(which).run();
                     }
                 })
@@ -2012,7 +2012,7 @@ public class FileOpener {
                 }
 
                 sb.append("Architecture: ").append(arch).append("\n\n");
-                if (banner != null && !banner.isEmpty()) {
+                if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.hasBanner(banner)) {
                     sb.append("Kernel Version Banner:\n").append(banner).append("\n");
                 } else {
                     sb.append("Kernel Version Banner: (Embedded banner not found; kernel may be compressed or stripped)\n");
