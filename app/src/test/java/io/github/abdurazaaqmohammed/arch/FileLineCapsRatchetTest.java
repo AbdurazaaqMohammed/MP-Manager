@@ -80,7 +80,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/system/appops/AppOpsEngine.java", 1026);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/webpreview/detector/WebProjectDetector.java", 690);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/webpreview/engine/WebViewEngine.java", 785);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/webpreview/livecoding/CodePreviewMapper.java", 782);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/webpreview/livecoding/CodePreviewMapper.java", 751);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/i18n/LanguagePacks.java", 708);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/mcp/McpApkTools.java", 1381);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/mcp/McpFileTools.java", 759);
