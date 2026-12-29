@@ -5,8 +5,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
 import android.text.Editable;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
@@ -56,6 +58,12 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** What one restored tab keeps of its output, so four tabs stay well inside a bundle. */
     private static final int RESTORED_CHARS = 2_000;
+
+    /**
+     * How long a held key waits between steps. Fast enough to cross a long command or the whole
+     * history in a second, slow enough that the caret can still be stopped where it is wanted.
+     */
+    private static final int REPEAT_MS = 80;
 
     /** Bounds of the reported size: a wild value would only confuse the programs in the shell. */
     private static final int MIN_ROWS = 4;
@@ -138,8 +146,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         fontLargerButton = findViewById(R.id.cortex_font_larger);
 
         findViewById(R.id.cortex_back).setOnClickListener(view -> finish());
-        findViewById(R.id.cortex_key_left).setOnClickListener(view -> moveCursor(-1));
-        findViewById(R.id.cortex_key_right).setOnClickListener(view -> moveCursor(1));
+        bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
+        bindRepeatingKey(findViewById(R.id.cortex_key_right), () -> moveCursor(1));
         fontSmallerButton.setOnClickListener(view -> changeFontSize(-1));
         fontLargerButton.setOnClickListener(view -> changeFontSize(1));
         installButton.setOnClickListener(view -> startInstall());
@@ -147,8 +155,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         interruptButton.setOnClickListener(view -> interruptShell());
         findViewById(R.id.cortex_clear).setOnClickListener(view -> clearTranscript());
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
-        findViewById(R.id.cortex_history_up).setOnClickListener(view -> recallHistory(-1));
-        findViewById(R.id.cortex_history_down).setOnClickListener(view -> recallHistory(1));
+        bindRepeatingKey(findViewById(R.id.cortex_history_up), () -> recallHistory(-1));
+        bindRepeatingKey(findViewById(R.id.cortex_history_down), () -> recallHistory(1));
         keyTabButton = findViewById(R.id.cortex_key_tab);
         keyTabButton.setOnClickListener(view -> sendKey(KEY_TAB));
         keyEscapeButton = findViewById(R.id.cortex_key_escape);
@@ -340,6 +348,46 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         int caret = Math.max(0, Math.min(length, start + delta));
         commandView.setSelection(caret);
+    }
+
+    /**
+     * Makes a key step while it is held: a press steps once, and holding on steps again every
+     * {@link #REPEAT_MS} until the finger lifts. The two rows of keys only ever do one thing, so a
+     * held key repeating itself is just the faster way of doing it, with no menu to open.
+     *
+     * <p>The long press that starts the run also consumes the release, so a held key does not step
+     * once more on the way up. Releasing, cancelling and sliding off the key all stop the run: one
+     * that kept stepping after the finger was gone would walk the caret or the history to the end
+     * with nothing on screen to stop it. The run also ends by itself once the screen is no longer
+     * attached, so a key held across a rotation cannot keep posting to a dead screen.
+     */
+    private void bindRepeatingKey(View view, Runnable step) {
+        final Handler main = AppExecutors.mainHandler();
+        final Runnable[] repeat = new Runnable[1];
+        repeat[0] = () -> {
+            if (!attached) {
+                return;
+            }
+            step.run();
+            main.postDelayed(repeat[0], REPEAT_MS);
+        };
+        view.setOnClickListener(pressed -> step.run());
+        view.setOnLongClickListener(held -> {
+            if (attached) {
+                // The press already stepped once; the run picks up from here.
+                main.postDelayed(repeat[0], REPEAT_MS);
+            }
+            return true;
+        });
+        // The touch is not consumed, so the key keeps its own pressed look and its click: this
+        // only watches for the end of the press, which is the one thing the key cannot report.
+        view.setOnTouchListener((touched, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                main.removeCallbacks(repeat[0]);
+            }
+            return false;
+        });
     }
 
     @Override
