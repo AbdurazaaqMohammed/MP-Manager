@@ -1427,29 +1427,27 @@ public class ApkInfoDialogs {
                         });
                     } catch (Exception ignored) {}
                     String pkgNameStr = null;
-                    synchronized (pkgHolder) {
-                        for (int i = 0; i < 100 && pkgHolder[0] == null; i++) {
+                    for (int i = 0; i < 100; i++) {
+                        synchronized (pkgHolder) {
+                            if (pkgHolder[0] != null) break;
                             try { pkgHolder.wait(100); } catch (InterruptedException ignored) {}
-                            try {
-                                final String[] retry = new String[1];
-                                AppExecutors.runOnUiIfAlive(context, () -> {
-                                    CharSequence t = pkgName.getText();
-                                    String s = t == null ? "" : t.toString().trim();
-                                    if (!s.isEmpty()
-                                            && !s.equals(context.getString(R.string.loading))) {
-                                        retry[0] = s;
-                                    }
-                                });
-                                // Give the posted runnable a moment to run.
-                                try { Thread.sleep(60); } catch (InterruptedException ignored) {}
-                                if (retry[0] != null) {
-                                    pkgHolder[0] = retry[0];
-                                    break;
-                                }
-                            } catch (Exception ignored) {}
+                            if (pkgHolder[0] != null) break;
                         }
-                        pkgNameStr = pkgHolder[0];
+                        if (context.isFinishing() || context.isDestroyed()) break;
+                        try {
+                            java.util.concurrent.CountDownLatch uiLatch = new java.util.concurrent.CountDownLatch(1);
+                            java.util.concurrent.atomic.AtomicReference<String> retry = new java.util.concurrent.atomic.AtomicReference<>();
+                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                try {
+                                    CharSequence t = pkgName.getText(); String s = t == null ? "" : t.toString().trim();
+                                    if (!s.isEmpty() && !s.equals(context.getString(R.string.loading))) retry.set(s);
+                                } finally { uiLatch.countDown(); }
+                            });
+                            try { uiLatch.await(60, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
+                            if (retry.get() != null) { synchronized (pkgHolder) { pkgHolder[0] = retry.get(); } break; }
+                        } catch (Exception ignored) {}
                     }
+                    synchronized (pkgHolder) { pkgNameStr = pkgHolder[0]; }
                     // Fall back to parsing the APK itself so root info still
                     // loads even if the main APK-info thread hasn't finished.
                     if (TextUtils.isEmpty(pkgNameStr)) {
