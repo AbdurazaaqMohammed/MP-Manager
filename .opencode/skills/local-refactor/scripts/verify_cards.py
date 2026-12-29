@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify one card without running Gradle or modifying source files."""
+"""Verify one card with JUnit and a standalone Holder compile."""
 
 import argparse
 import json
@@ -9,19 +9,29 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
-JUNIT_FALLBACK = Path("/data/docker/overlay2/2721074783dafc5955af6c6db3bcff7bc523b0f4b59474b7edc59113c824fd18/diff/opt/hadoop/share/hadoop/common/lib/junit-4.11.jar")
-HAMCREST_FALLBACK = Path("/data/docker/overlay2/2721074783dafc5955af6c6db3bcff7bc523b0f4b59474b7edc59113c824fd18/diff/opt/hadoop/share/hadoop/common/lib/hamcrest-core-1.3.jar")
 
 
 def find_jars():
     junit = os.environ.get("JUNIT_JAR")
     hamcrest = os.environ.get("HAMCREST_JAR")
+    roots = []
+    if os.environ.get("GRADLE_USER_HOME"):
+        roots.append(Path(os.environ["GRADLE_USER_HOME"]))
+    roots.append(Path.home() / ".gradle")
     if not junit:
-        matches = list(Path.home().glob(".gradle/caches/modules-2/files-2.1/junit/junit/*/junit-*.jar"))
-        junit = str(matches[0]) if matches else str(JUNIT_FALLBACK)
+        matches = []
+        for root in roots:
+            matches.extend(root.glob("caches/modules-2/files-2.1/junit/junit/*/*/junit-*.jar"))
+        matches.extend(Path("/usr/share/java").glob("junit-4*.jar"))
+        junit = str(sorted(matches)[-1]) if matches else None
     if not hamcrest:
-        matches = list(Path.home().glob(".gradle/caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/*/hamcrest-core-*.jar"))
-        hamcrest = str(matches[0]) if matches else str(HAMCREST_FALLBACK)
+        matches = []
+        for root in roots:
+            matches.extend(root.glob("caches/modules-2/files-2.1/org.hamcrest/hamcrest-core/*/*/hamcrest-core-*.jar"))
+        matches.extend(Path("/usr/share/java").glob("hamcrest-core-*.jar"))
+        hamcrest = str(sorted(matches)[-1]) if matches else None
+    if not junit or not hamcrest or not Path(junit).exists() or not Path(hamcrest).exists():
+        raise RuntimeError("Set JUNIT_JAR and HAMCREST_JAR or populate GRADLE_USER_HOME")
     return junit, hamcrest
 
 
@@ -47,14 +57,20 @@ def run_pair(domain_path, test_path, package, cls):
         return ok, ("java exit " + str(tested.returncode) + "\n" + summary[-1500:])
 
 
-def run_holder(edits, domain_path):
+def run_holder(edits, domain_path, imports=()):
     junit, hamcrest = find_jars()
-    android = Path("/opt/android-sdk/platforms/android-37.0/android.jar")
     with tempfile.TemporaryDirectory(prefix="holder-", dir=ROOT / "tmp") as tmp:
         holder = Path(tmp) / "Holder.java"
-        holder.write_text("public class Holder {\n" + "\n".join(e["newString"] for e in edits) + "\n}\n", encoding="utf-8")
-        cmd = ["javac", "-encoding", "UTF-8", "-cp", junit + ":" + hamcrest + ":" + str(android),
-               "-d", str(Path(tmp) / "classes"), str(domain_path), str(holder)]
+        imp_text = "".join("import " + fq + ";\n" for fq in imports)
+        holder.write_text(
+            imp_text + "\npublic class Holder {\n"
+            + "\n".join(e["newString"] for e in edits) + "\n}\n",
+            encoding="utf-8",
+        )
+        cmd = [
+            "javac", "-encoding", "UTF-8", "-cp", junit + ":" + hamcrest,
+            "-d", str(Path(tmp) / "classes"), str(domain_path), str(holder),
+        ]
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if result.returncode != 0:
             return False, result.stderr[-3000:]
@@ -68,12 +84,16 @@ def verify(card_path):
     target = ROOT / card["targetRel"]
     domain = ROOT / card["domainRel"]
     test = ROOT / card["testRel"]
+    required_imports = card.get("imports", [])
     current_lines = 0
     if not target.exists():
         errors.append("missing target " + card["targetRel"])
     else:
         target_text = target.read_text(encoding="utf-8")
         current_lines = len(target_text.splitlines())
+        for fq in required_imports:
+            if target_text.count("import " + fq + ";") != 1:
+                errors.append("required import missing or duplicated: " + fq)
         for index, edit in enumerate(card["edits"], 1):
             if target_text.count(edit["newString"]) != 1:
                 errors.append("delegation " + str(index) + " missing or not unique")
@@ -94,13 +114,14 @@ def verify(card_path):
         for item in card["methods"]:
             if item["body"] not in domain_text:
                 errors.append("method body changed: " + item["name"])
-    tests_ok = False
-    test_summary = "skipped"
     holder_ok = False
+    holder_imports = required_imports or [card["package"] + "." + card["cls"]]
     if domain.exists():
-        holder_ok, holder_summary = run_holder(card["edits"], domain)
+        holder_ok, holder_summary = run_holder(card["edits"], domain, holder_imports)
         if not holder_ok:
             errors.append("delegation Holder compile failed: " + holder_summary)
+    tests_ok = False
+    test_summary = "skipped"
     if domain.exists() and test.exists():
         tests_ok, test_summary = run_pair(domain, test, card["package"], card["cls"])
         if not tests_ok:

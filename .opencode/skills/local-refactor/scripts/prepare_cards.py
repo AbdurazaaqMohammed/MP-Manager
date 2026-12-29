@@ -6,7 +6,7 @@ import base64
 import itertools
 import json
 import re
-import shutil
+import importlib.util
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -14,13 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 MAIN = ROOT / "app/src/main/java"
-PKG = "io.github.abdurazaaqmohammed.domain.rules"
 SKILL_VERIFY = ".opencode/skills/local-refactor/scripts/verify_cards.py"
-EXCLUDE_FILES = {
-    "io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java",
-    "io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java",
-    "io/github/abdurazaaqmohammed/ui/system/shell/CommandShellActivity.java",
-}
 BAD_TOKENS = re.compile(
     r"R\.|Context|ServiceLocator|io\.github|Rules\b|android\.|File\b|Thread|Handler|Toast|"
     r"\bLog\.|shortcut|Prefs?\b|getSharedPreferences"
@@ -29,9 +23,6 @@ BARE_ALLOWED = {"if", "for", "while", "switch", "catch", "return"}
 BAD_CLASS_PARTS = (
     "Impl", "ClassTree", "ArscData", "HexUndoHistory", "PagedTextFile",
     "EditorSession", "EditorDocument",
-)
-IMPORTS = (
-    "import java.math.*;\nimport java.nio.charset.*;\nimport java.util.*;\nimport java.util.regex.*;\n"
 )
 VALS = {
     "String": ['""', '"a"', '"abc"', '"a,b"', '"/x/y/"', '" 42 "', '"0x1F"', '"true"', '"zh-CN"', '"  "'],
@@ -124,6 +115,11 @@ def assertions_for(results, combos, ret, name):
     return out[:12]
 
 
+def import_decl(entry):
+    if entry.startswith("static "):
+        return "import static " + entry[len("static "):] + ";\n"
+    return "import " + entry + ";\n"
+
 def probe_file(rel, candidates):
     work_root = ROOT / "tmp/local-refactor/work"
     work_root.mkdir(parents=True, exist_ok=True)
@@ -132,8 +128,9 @@ def probe_file(rel, candidates):
         pkg_name = "p" + str(abs(hash((rel, len(candidates)))) % 100000000)
         pkg_dir = tmp / pkg_name
         pkg_dir.mkdir()
-        package_stmt = "package " + pkg_name + ";\n" + IMPORTS
+        package_prefix = "package " + pkg_name + ";\n"
         for index, candidate in enumerate(candidates):
+            package_stmt = package_prefix + "".join(import_decl(imp) for imp in candidate.get("imports", []))
             cls = "T" + str(index)
             candidate["probeCls"] = cls
             source = package_stmt + "public class " + cls + " {\n" + candidate["publicMethod"] + "\n}\n"
@@ -211,6 +208,57 @@ def probe_file(rel, candidates):
         return result
 
 
+def package_for_target(rel):
+    """Map a source path to its owning family domain package, or skip."""
+    rel_path = rel.replace("app/src/main/java/", "", 1)
+    parts = rel_path.split("/")
+    stem = Path(rel).stem
+    if "domain" in parts:
+        idx = parts.index("domain")
+        if idx + 2 < len(parts) and parts[idx + 1] == "editor":
+            return "io.github.abdurazaaqmohammed.domain.editor." + parts[idx + 2]
+        return "io.github.abdurazaaqmohammed.domain." + parts[idx + 1]
+    if "editor" in parts:
+        idx = parts.index("editor")
+        if idx + 1 < len(parts):
+            family = parts[idx + 1]
+            if family in ("arsc", "bytecode", "database", "dex", "hex", "image", "manifest", "organizer", "so", "text", "theme"):
+                return "io.github.abdurazaaqmohammed.domain.editor." + family
+        return "io.github.abdurazaaqmohammed.domain.editor"
+    if "/feature/reader/" in "/" + rel_path:
+        # Generated concrete rule classes do not belong in the reader port/value catalog.
+        return "io.github.abdurazaaqmohammed.domain.editor.text"
+    if "crypto" in parts:
+        return "io.github.abdurazaaqmohammed.domain.crypto"
+    if "httpserv" in parts or "network" in parts:
+        return "io.github.abdurazaaqmohammed.domain.network"
+    if "sqlite" in parts or "database" in parts:
+        return "io.github.abdurazaaqmohammed.domain.database"
+    if "apk" in parts:
+        return "io.github.abdurazaaqmohammed.domain.apk"
+    if "webpreview" in parts or "text" in parts or "syntax" in stem.lower():
+        return "io.github.abdurazaaqmohammed.domain.editor.text"
+    if "privilege" in parts:
+        if re.search(r"Shell|Command|Root|Native|Mpio", stem):
+            return "io.github.abdurazaaqmohammed.domain.tools.shell"
+        return "io.github.abdurazaaqmohammed.domain.tools"
+    if "re" in parts and parts[0].startswith("io"):
+        idx = parts.index("re")
+        if idx + 1 < len(parts):
+            sub = parts[idx + 1]
+            if sub == "dex":
+                return "io.github.abdurazaaqmohammed.domain.editor.dex"
+            if sub in ("jasm", "bytecode"):
+                return "io.github.abdurazaaqmohammed.domain.editor.bytecode"
+        return "io.github.abdurazaaqmohammed.domain.re"
+    if parts and parts[0] == "feature":
+        pkg = "io.github.abdurazaaqmohammed.domain." + parts[1]
+        candidate_dir = MAIN / pkg.replace(".", "/")
+        if candidate_dir.is_dir():
+            return pkg
+    return None
+
+
 def line_count(text):
     return len(text.splitlines())
 
@@ -250,9 +298,12 @@ def build_prompt(card, card_path):
             edit["newString"],
             "NEW_" + str(index) + "_END>>>",
         ])
+    lines.extend(["", "STEP 4. Add each required import to the target once, using short class names."])
+    for fq in card.get("imports", []):
+        lines.append("import " + fq + ";")
     lines.extend([
         "",
-        "STEP 4. Run this verification command and record its exit status:",
+        "STEP 5. Run this verification command and record its exit status:",
         verify_cmd,
         "If it fails, repair only owned Java files and run it again.",
         "Do not change method bodies or assertion expectations to force a pass.",
@@ -263,18 +314,22 @@ def build_prompt(card, card_path):
 
 
 def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequence):
+    pkg = package_for_target(rel)
+    if pkg is None:
+        return None
+    pkg_path = pkg.replace(".", "/")
     stem = path.stem
-    cls = stem + "DomainRules"
+    cls = stem + "Rules"
     suffix = 2
-    while cls in reserved or (MAIN / ("io/github/abdurazaaqmohammed/domain/rules/" + cls + ".java")).exists():
-        cls = stem + "DomainRules" + str(suffix)
+    while cls in reserved or (MAIN / (pkg_path + "/" + cls + ".java")).exists():
+        cls = stem + "Rules" + str(suffix)
         suffix += 1
     chosen = []
     saved = 0
-    projected = 12
+    projected = 16
     for candidate in sorted(candidates, key=lambda item: -item["methodLines"]):
         new_method = (
-            candidate["sigHead"].rstrip() + " {\n        return " + PKG + "." + cls + ".defaultInstance."
+            candidate["sigHead"].rstrip() + " {\n        return " + cls + ".defaultInstance."
             + candidate["name"] + "(" + ", ".join(candidate["pnames"]) + ");\n    }"
         )
         candidate["newMethod"] = new_method
@@ -288,13 +343,16 @@ def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequenc
         projected += candidate["methodLines"]
         if saved >= 120 and len(chosen) >= 3:
             break
-    if not chosen or saved < 18:
+    min_gross = 8 if len(chosen) >= 2 else 13
+    if not chosen or saved < min_gross:
         return None
-    if len(chosen) == 1 and saved < 20:
-        return None
+    imports = sorted({imp for item in chosen for imp in item["imports"]})
+    import_block = "".join(import_decl(imp) for imp in imports)
     method_text = "\n\n".join(item["publicMethod"] for item in chosen)
     domain_content = (
-        "package " + PKG + ";\n\n" + IMPORTS + "\npublic final class " + cls + " {\n"
+        "package " + pkg + ";\n\n" + import_block
+        + ("\n" if import_block else "")
+        + "public final class " + cls + " {\n"
         + "    public static final " + cls + " defaultInstance = new " + cls + "();\n\n"
         + "    private " + cls + "() {}\n\n" + method_text + "\n}\n"
     )
@@ -305,28 +363,31 @@ def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequenc
     test_methods = []
     for index, chunk in enumerate(chunks):
         body = "\n".join("        " + item for item in chunk)
-        test_methods.append("    @Test\n    public void cases" + str(index) + "() {\n" + body + "\n    }")
+        test_methods.append("    @Test\n    public void " + chosen[0]["name"] + "Cases" + str(index) + "() {\n" + body + "\n    }")
+    test_body = "\n\n".join(test_methods)
+    assert_names = ["assertEquals", "assertFalse", "assertNull", "assertTrue"]
+    used_asserts = [name for name in assert_names if name + "(" in test_body]
+    static_imports = "".join("import static org.junit.Assert." + name + ";\n" for name in used_asserts)
     test_content = (
-        "package " + PKG + ";\n\n"
-        + "import static org.junit.Assert.assertEquals;\nimport static org.junit.Assert.assertFalse;\n"
-        + "import static org.junit.Assert.assertNull;\nimport static org.junit.Assert.assertTrue;\n\n"
-        + "import org.junit.Test;\n\npublic class " + cls + "Test {\n"
+        "package " + pkg + ";\n\n" + static_imports
+        + "\nimport org.junit.Test;\n\npublic class " + cls + "Test {\n"
         + "    private final " + cls + " r = " + cls + ".defaultInstance;\n\n"
-        + "\n\n".join(test_methods) + "\n}\n"
+        + test_body + "\n}\n"
     )
     if line_count(domain_content) > 600 or line_count(test_content) > 600:
         return None
-    domain_rel = "app/src/main/java/io/github/abdurazaaqmohammed/domain/rules/" + cls + ".java"
-    test_rel = "app/src/test/java/io/github/abdurazaaqmohammed/domain/rules/" + cls + "Test.java"
-    # Verify the combined class and tests before issuing a card.
+    domain_rel = "app/src/main/java/" + pkg_path + "/" + cls + ".java"
+    test_rel = "app/src/test/java/" + pkg_path + "/" + cls + "Test.java"
     with tempfile.TemporaryDirectory(prefix="group-", dir=ROOT / "tmp/local-refactor/work") as tmp_name:
         tmp = Path(tmp_name)
         domain_file = tmp / (cls + ".java")
         test_file = tmp / (cls + "Test.java")
         domain_file.write_text(domain_content, encoding="utf-8")
         test_file.write_text(test_content, encoding="utf-8")
-        from importlib.machinery import SourceFileLoader
-        verifier = SourceFileLoader("local_verifier", str(ROOT / ".opencode/skills/local-refactor/scripts/verify_cards.py")).load_module()
+        spec = importlib.util.spec_from_file_location(
+            "local_verifier", str(ROOT / ".opencode/skills/local-refactor/scripts/verify_cards.py"))
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
         junit, hamcrest = verifier.find_jars()
         compiled = run([
             "javac", "-encoding", "UTF-8", "-cp", junit + ":" + hamcrest,
@@ -336,16 +397,18 @@ def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequenc
             return None
         tested = run([
             "java", "-cp", str(tmp / "classes") + ":" + junit + ":" + hamcrest,
-            "org.junit.runner.JUnitCore", PKG + "." + cls + "Test",
+            "org.junit.runner.JUnitCore", pkg + "." + cls + "Test",
         ], timeout=60)
         if tested.returncode != 0 or "OK (" not in tested.stdout:
             return None
-    expected_lines = baseline_lines - saved
+    net_saved = saved - 1  # One import added to the target file.
+    expected_lines = baseline_lines - net_saved
     card = {
         "id": "mr-" + str(sequence),
         "status": "prepared",
-        "package": PKG,
+        "package": pkg,
         "cls": cls,
+        "imports": [pkg + "." + cls],
         "targetRel": rel,
         "domainRel": domain_rel,
         "testRel": test_rel,
@@ -353,7 +416,7 @@ def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequenc
         "testContent": test_content,
         "baselineLines": baseline_lines,
         "expectedLines": expected_lines,
-        "expectedSaved": saved,
+        "expectedSaved": net_saved,
         "methods": [
             {"name": item["name"], "body": item["body"], "publicMethod": item["publicMethod"]}
             for item in chosen
@@ -372,6 +435,13 @@ def make_group(rel, path, candidates, baseline_lines, reserved, out_dir, sequenc
 
 def file_candidates(rel, source):
     found = []
+    source_imports = []
+    for line in source.splitlines():
+        line = line.strip()
+        if line.startswith("import ") and line.endswith(";") and not line.endswith(".*;"):
+            fq = line[len("import "):-1]
+            entry = line[len("import "):-1]
+            source_imports.append((entry, entry.split(".")[-1]))
     used_methods = set()
     for match in re.finditer(r"^    private static (String|boolean|int|long) (\w+)\(([^)]*)\) \{", source, re.M):
         ret, name, params = match.group(1), match.group(2), match.group(3).strip()
@@ -413,6 +483,8 @@ def file_candidates(rel, source):
             "publicMethod": full.replace("private static ", "public ", 1),
             "sigHead": source[match.start():ob], "ret": ret, "name": name,
             "ptypes": ptypes, "pnames": pnames,
+            "imports": [fq for fq, simple in source_imports
+                        if re.search(r"(?<![\w.])" + re.escape(simple) + r"\b", body)],
         })
         if len(found) >= 24:
             break
@@ -454,11 +526,11 @@ def main():
     for path in MAIN.rglob("*.java"):
         rel_path = str(path.relative_to(MAIN))
         rel = "app/src/main/java/" + rel_path
-        if (rel_path in EXCLUDE_FILES or rel in dirty or rel in active_targets
+        if (rel in dirty or rel in active_targets
                 or "/ui/reader/" in str(path) or "ArmDisasmDecoder" in rel or "Arm32DisasmDecoder" in rel):
             continue
         lines = line_count(path.read_text(encoding="utf-8", errors="replace"))
-        if lines > 600:
+        if lines > 600 and package_for_target(rel) is not None:
             files.append((-lines, path, rel, lines))
     files.sort(key=lambda item: item[0])
 

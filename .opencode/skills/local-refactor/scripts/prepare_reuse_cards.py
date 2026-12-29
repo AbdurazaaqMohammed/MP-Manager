@@ -115,6 +115,8 @@ def write_card(card, card_dir):
         "Read-only rule and test: " + str(ROOT / card["domainRel"]) + " and " + str(ROOT / card["testRel"]),
         "Do not edit rule classes, tests, prompts, scripts, or ledgers. Do not run Git or Gradle.",
         "Apply these exact edits with newString verbatim.",
+        "Add each required import to the target once and use the short class name:",
+        *["import " + fq + ";" for fq in card.get("imports", [])],
     ]
     for index, edit in enumerate(card["edits"], 1):
         lines.extend([
@@ -225,8 +227,11 @@ def main():
             if chosen is None:
                 continue
             cls, package, domain_rel, test_rel, rule_method = chosen
+            conflict = re.search(r"^import\s+([\w.]+)\." + re.escape(cls) + r";", source, re.M)
+            if conflict and conflict.group(0) != "import " + package + "." + cls + ";":
+                continue
             new_string = (
-                method["sigHead"] + " {\n        return " + package + "." + cls + ".defaultInstance."
+                method["sigHead"] + " {\n        return " + cls + ".defaultInstance."
                 + rule_method["name"] + "(" + ", ".join(method["pnames"]) + ");\n    }"
             )
             grouped.setdefault((cls, package, domain_rel, test_rel), []).append((method, new_string))
@@ -237,8 +242,8 @@ def main():
         ))
         items = grouped[group_key]
         edits = [{"oldString": item[0]["full"], "newString": item[1]} for item in items]
-        saved = sum(len(item["oldString"].splitlines()) - len(item["newString"].splitlines()) for item in edits)
-        if saved < 4:
+        saved = sum(len(item["oldString"].splitlines()) - len(item["newString"].splitlines()) for item in edits) - 1
+        if saved < 1:
             continue
         cls, package, domain_rel, test_rel = group_key
         baseline = len(source.splitlines())
@@ -248,6 +253,7 @@ def main():
             "kind": "reuse",
             "package": package,
             "cls": cls,
+            "imports": [package + "." + cls],
             "targetRel": rel,
             "domainRel": domain_rel,
             "testRel": test_rel,
