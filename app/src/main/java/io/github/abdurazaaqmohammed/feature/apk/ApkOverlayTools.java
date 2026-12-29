@@ -1302,18 +1302,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseHexColor(String text, int def) {
-        try {
-            String hex = text == null ? "" : text.trim();
-            if (hex.isEmpty()) return 0;
-            if (!hex.startsWith("#")) hex = "#" + hex;
-            if (!hex.matches("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) return def;
-            return (int) Long.parseLong(hex.substring(1), 16)
-                    | (hex.length() == 7 ? 0xFF000000 : 0);
-        } catch (Exception e) {
-            return def;
-        }
-    }
+    private static int parseHexColor(String text, int def) { return io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules.defaultInstance.parseHexColor(text, def); }
 
     private static float parseFloatSafe(String text, float def) {
         try {
@@ -1323,13 +1312,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseIntSafe(String text, int def) {
-        try {
-            return Integer.parseInt(text.trim());
-        } catch (Exception e) {
-            return def;
-        }
-    }
+    private static int parseIntSafe(String text, int def) { return io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules.defaultInstance.parseIntSafe(text, def); }
 
     private void updateStylePreview(OverlayForm f) {
         try {
