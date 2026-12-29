@@ -21,12 +21,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-
 /**
  * An interactive shell of the Cortex rootfs.
  *
@@ -36,61 +30,45 @@ import java.util.concurrent.ExecutorService;
  * appended as it arrives, escape sequences are removed, and nothing else is involved — no WebView,
  * no JavaScript, no GPU — which is what keeps a long session cheap and hard to break.
  *
+ * <p>The shell belongs to the process, not to this screen: it is held by
+ * {@link CortexTerminalStore}, which this screen attaches to while it is in front. Leaving for
+ * another app, or turning the device, therefore closes nothing: the shell, the scrollback and the
+ * line being typed are all still here on the way back. Only the menu's new-session key and the
+ * shell ending on its own end it.
+ *
  * <p>A full-screen program ({@code vim}, {@code top}, {@code less}) cannot be shown: a text view
  * has no cursor addressing, so its redraws arrive as text. Everything line oriented works.
  */
 public final class CortexShellActivity extends BaseActivity {
-
-    /** Output is folded into the TextView at most this often instead of once per read. */
-    private static final long FLUSH_DELAY_MS = 60L;
-
-    /** A shell flooding the screen is folded less often, which caps the layout cost. */
-    private static final long FLUSH_BUSY_MS = 180L;
-
-    /** Pending characters above this mean the shell is flooding. */
-    private static final int BUSY_CHARS = 4000;
-
-    /** How long a submitted line may stay unanswered before the screen says so. */
-    private static final long SILENCE_MS = 1500L;
 
     /** The terminal's size until the output view has been measured. */
     private static final int DEFAULT_ROWS = 24;
     private static final int DEFAULT_COLS = 80;
 
     private static final String STATE_TRANSCRIPT = "cortex_transcript";
+    private static final String STATE_DRAFT = "cortex_draft";
 
-    private final ExecutorService worker = AppExecutors.io();
-
-    /** Finished lines, oldest first, bounded by the {@link CortexShellUiHelper} line cap. */
-    private final ArrayDeque<String> lines = new ArrayDeque<>();
-
-    /** The line the shell is still writing; a {@code \r} rewrites it in place. */
-    private final StringBuilder currentLine = new StringBuilder();
-    /** Where the next character lands inside {@link #currentLine}; a carriage return sets it to 0. */
-    private int cursor;
-
-    /** Lines typed here, oldest first, recalled by the history buttons. */
-    private final List<String> history = new ArrayList<>();
-
-    /** Where the history buttons sit: {@code history.size()} means the line being typed. */
-    private int historyCursor;
-
-    /** Output that was read but is not on screen yet; touched on the main thread only. */
-    private final StringBuilder pending = new StringBuilder();
-
-    /** True while the last submitted line has produced no output yet. */
-    private boolean awaitingReply;
-
-    /** Bumped per submitted line, so a stale silence report cannot fire. */
-    private int watchdogToken;
-
-    /** Lines typed while no shell was live yet; they go to the shell as soon as there is one. */
-    private final StringBuilder queuedInput = new StringBuilder();
+    /** The shell and its transcript, which outlive every screen that shows them. */
+    private final CortexTerminalStore store = CortexTerminalStore.shared();
 
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
 
     private final CortexRootfsManager.Listener installListener = status ->
             AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> applyStatus(status));
+
+    /** What the store calls when the transcript has to be drawn, or the shell has something to say. */
+    private final CortexTerminalStore.Host host = new CortexTerminalStore.Host() {
+        @Override
+        public void renderTranscript() {
+            render();
+        }
+
+        @Override
+        public void onTerminalStateChanged() {
+            refreshStatus();
+            applyTerminalSize();
+        }
+    };
 
     private TextView statusView;
     private TextView outputView;
@@ -108,61 +86,12 @@ public final class CortexShellActivity extends BaseActivity {
     @Nullable
     private AlertDialog installPrompt;
 
-    /** The live shell, or null while it is opening and after it has ended. */
-    private volatile CortexPtySession session;
-
-    private boolean opening;
-    private boolean closing;
-    private boolean flushScheduled;
-
     private int terminalRows = DEFAULT_ROWS;
     private int terminalCols = DEFAULT_COLS;
 
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
     private String installError;
-
-    private final Runnable flushOutput = () -> {
-        flushScheduled = false;
-        if (isFinishing() || isDestroyed() || pending.length() == 0) {
-            return;
-        }
-        boolean follow = CortexShellUiHelper.isAtBottom(outputScroll, outputView);
-        cursor = CortexShellUiHelper.writePending(lines, currentLine, cursor, pending);
-        outputView.setText(CortexShellUiHelper.renderTranscript(lines, currentLine));
-        if (follow) {
-            CortexShellUiHelper.scrollToBottom(outputScroll);
-        }
-    };
-
-    /** Bumped whenever a session is replaced, so the exit of an ended one changes nothing. */
-    private int sessionGeneration;
-
-    /**
-     * The listener of one session. A session that was replaced by a new one still reports the exit
-     * it was closed with; that report belongs to a shell nobody is looking at any more, and taking
-     * it for the end of the new one would leave the screen waiting on a shell that is running.
-     */
-    private CortexPtySession.Listener sessionListener(final int generation) {
-        return new CortexPtySession.Listener() {
-            @Override
-            public void onOutput(String text) {
-                append(text);
-            }
-
-            @Override
-            public void onExit(final int code) {
-                AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> {
-                    if (generation != sessionGeneration) {
-                        return;
-                    }
-                    session = null;
-                    append("\n[" + getString(R.string.cortex_exit_code, code) + "]\n");
-                    refreshStatus();
-                });
-            }
-        };
-    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -182,18 +111,23 @@ public final class CortexShellActivity extends BaseActivity {
         menu.applyFontSize();
 
         if (savedInstanceState != null) {
-            String saved = savedInstanceState.getString(STATE_TRANSCRIPT);
-            if (saved != null) {
-                cursor = CortexShellUiHelper.restoreTranscript(lines, currentLine, saved);
-                outputView.setText(CortexShellUiHelper.renderTranscript(lines, currentLine));
+            // The store is what a recreated screen finds its transcript in. The bundle is only for
+            // the other case, where the process was killed and the store went with it.
+            if (!store.hasTranscript()) {
+                String saved = savedInstanceState.getString(STATE_TRANSCRIPT);
+                if (saved != null) {
+                    store.restore(saved);
+                }
+            }
+            if (store.draft().isEmpty()) {
+                store.saveDraft(savedInstanceState.getString(STATE_DRAFT));
             }
         }
-        if (lines.isEmpty() && currentLine.length() == 0
-                && !CortexRuntime.isRootfsInstalled(this)) {
-            append(getString(R.string.cortex_first_run_hint) + "\n\n");
+        if (!store.hasTranscript() && !CortexRuntime.isRootfsInstalled(this)) {
+            store.append(getString(R.string.cortex_first_run_hint) + "\n\n");
         }
 
-        refreshStatus();
+        store.attach(this, host);
         if (rootfsManager.isRunning()) {
             // The install outlives this screen, so a recreated UI picks the progress back up.
             rootfsManager.install(this, installListener);
@@ -206,18 +140,39 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        // Output written while this screen was away folded into the store without being drawn.
+        store.attach(this, host);
+        String typed = store.draft();
+        if (commandView.getText().length() == 0 && !typed.isEmpty()) {
+            commandView.setText(typed);
+            commandView.setSelection(typed.length());
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        // The line being typed belongs to the terminal: it is kept before this screen lets go.
+        store.saveDraft(textOf(commandView));
+        store.detach(host);
+        super.onStop();
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putString(STATE_TRANSCRIPT, CortexShellUiHelper.dumpTranscript(lines, currentLine));
+        state.putString(STATE_TRANSCRIPT,
+                CortexShellUiHelper.dumpTranscript(store.lines, store.currentLine));
+        state.putString(STATE_DRAFT, textOf(commandView));
     }
 
     @Override
     protected void onDestroy() {
-        AppExecutors.mainHandler().removeCallbacks(flushOutput);
-        flushScheduled = false;
-        // The shell belongs to this screen: its process group goes away with it, and the read
-        // thread closes the descriptor once the read it is blocked in ends.
-        closing = true;
+        // Nothing is closed here: the shell belongs to the process, so going back to the app list
+        // and returning finds the same terminal instead of a fresh shell that has forgotten.
+        store.saveDraft(textOf(commandView));
+        store.detach(host);
         if (menu != null) {
             menu.dismiss();
         }
@@ -227,52 +182,33 @@ public final class CortexShellActivity extends BaseActivity {
             installPrompt = null;
         }
         rootfsManager.clearListener(installListener);
-        CortexPtySession current = session;
-        session = null;
-        if (current != null) {
-            current.close();
-        }
         super.onDestroy();
     }
 
+    /** Draws the transcript the store holds, following its tail unless the screen was scrolled up. */
+    private void render() {
+        boolean follow = CortexShellUiHelper.isAtBottom(outputScroll, outputView);
+        outputView.setText(CortexShellUiHelper.renderTranscript(store.lines, store.currentLine));
+        if (follow) {
+            CortexShellUiHelper.scrollToBottom(outputScroll);
+        }
+    }
+
+    private static String textOf(@Nullable EditText view) {
+        Editable text = view == null ? null : view.getText();
+        return text == null ? "" : text.toString();
+    }
+
+    private int[] terminalSize() {
+        return CortexShellUiHelper.measureTerminalSize(
+                outputScroll, outputView, terminalRows, terminalCols);
+    }
+
     private void startSession() {
-        if (session != null || opening || closing || !shellAvailable()) {
+        if (!shellAvailable()) {
             return;
         }
-        final int[] size = CortexShellUiHelper.measureTerminalSize(
-                outputScroll, outputView, terminalRows, terminalCols);
-        opening = true;
-        final int generation = ++sessionGeneration;
-        refreshStatus();
-        // Starting a program in the rootfs touches the file system: never on the main thread.
-        worker.execute(() -> {
-            try {
-                final CortexPtySession opened = CortexPtySession.open(
-                        this, size[0], size[1], size[2], size[3], sessionListener(generation));
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    opening = false;
-                    if (closing || isFinishing() || isDestroyed()) {
-                        // The read has to run once for the terminal to be released.
-                        opened.start();
-                        opened.close();
-                        return;
-                    }
-                    session = opened;
-                    // Started once this field points at it: the exit it reports clears the field.
-                    opened.start();
-                    applyTerminalSize();
-                    sendQueued(opened);
-                    refreshStatus();
-                });
-            } catch (final IOException error) {
-                final String message = error.getMessage();
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    opening = false;
-                    append("\n" + message + "\n");
-                    refreshStatus();
-                });
-            }
-        });
+        store.open(terminalSize());
     }
 
     /** True when a shell can exist at all: the device, the libraries and the rootfs are there. */
@@ -282,16 +218,6 @@ public final class CortexShellActivity extends BaseActivity {
                 && CortexRuntime.isRootfsInstalled(this);
     }
 
-    /** Sends what was typed while the shell was still opening, instead of dropping it. */
-    private void sendQueued(CortexPtySession target) {
-        if (queuedInput.length() == 0) {
-            return;
-        }
-        final String lines = queuedInput.toString();
-        queuedInput.setLength(0);
-        worker.execute(() -> target.write(lines));
-    }
-
     /** Sends the typed line to the shell, opening a session first if the last one has ended. */
     void submitCommand() {
         Editable input = commandView.getText();
@@ -299,41 +225,29 @@ public final class CortexShellActivity extends BaseActivity {
         if (input != null) {
             input.clear();
         }
-        historyCursor = CortexShellUiHelper.remember(history, command, historyCursor);
-        CortexPtySession current = session;
-        if (current == null) {
+        store.saveDraft("");
+        store.historyCursor = CortexShellUiHelper.remember(
+                store.history, command, store.historyCursor);
+        if (!store.isLive()) {
             if (!shellAvailable()) {
                 MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
                 return;
             }
             // No shell yet: the line is kept and goes out the moment there is one.
-            queuedInput.append(command).append('\r');
-            if (opening) {
+            store.queue(command + "\r");
+            if (store.isOpening()) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
             } else {
                 startSession();
             }
             return;
         }
-        // A terminal is sent a carriage return on Enter, the byte a keyboard would send. The
-        // write happens off the main thread: a terminal whose buffer is full blocks until the
-        // shell reads, which is not something the UI thread may do.
-        final String line = command + "\r";
-        awaitingReply = !command.trim().isEmpty();
-        armSilenceReport();
-        worker.execute(() -> {
-            if (!current.write(line)) {
-                reportWriteFailure();
-            }
-        });
+        // A terminal is sent a carriage return on Enter, the byte a keyboard would send.
+        store.send(command + "\r", !command.trim().isEmpty());
     }
 
     void interruptShell() {
-        final CortexPtySession current = session;
-        if (current != null) {
-            // Typing into a terminal whose buffer is full blocks, so not on the main thread.
-            worker.execute(current::interrupt);
-        }
+        store.interrupt();
     }
 
     /**
@@ -342,14 +256,13 @@ public final class CortexShellActivity extends BaseActivity {
      * opening waits in the same queue as a typed line and goes out in the order it was pressed.
      */
     void sendKey(String sequence) {
-        final CortexPtySession current = session;
-        if (current == null) {
+        if (!store.isLive()) {
             if (!shellAvailable()) {
                 MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
                 return;
             }
-            if (opening) {
-                queuedInput.append(sequence);
+            if (store.isOpening()) {
+                store.queue(sequence);
             } else {
                 // Whatever the key was meant to continue is gone with the shell, so it is dropped
                 // and the terminal is reopened instead of sending a key nobody asked for.
@@ -357,39 +270,12 @@ public final class CortexShellActivity extends BaseActivity {
             }
             return;
         }
-        // A terminal whose buffer is full blocks the write, so not on the main thread.
-        worker.execute(() -> {
-            if (!current.write(sequence)) {
-                reportWriteFailure();
-            }
-        });
+        store.send(sequence, false);
     }
 
     void recallHistory(int delta) {
-        historyCursor = CortexShellUiHelper.recallHistory(
-                history, historyCursor, delta, commandView);
-    }
-
-    /**
-     * Reports a line that produced no output at all. Without this a terminal that took the
-     * bytes but never answered looks exactly like one that ignored them.
-     */
-    private void armSilenceReport() {
-        final int token = ++watchdogToken;
-        AppExecutors.mainHandler().postDelayed(() -> {
-            if (token != watchdogToken || !awaitingReply || isFinishing() || isDestroyed()) {
-                return;
-            }
-            awaitingReply = false;
-            append("\n[" + getString(R.string.cortex_term_silent) + "]\n");
-        }, SILENCE_MS);
-    }
-
-    private void reportWriteFailure() {
-        AppExecutors.runOnUiIfAlive(this, () -> {
-            awaitingReply = false;
-            append("\n[" + getString(R.string.cortex_term_write_failed) + "]\n");
-        });
+        store.historyCursor = CortexShellUiHelper.recallHistory(
+                store.history, store.historyCursor, delta, commandView);
     }
 
     void startInstall() {
@@ -443,44 +329,20 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     void clearTranscript() {
-        AppExecutors.mainHandler().removeCallbacks(flushOutput);
-        flushScheduled = false;
-        pending.setLength(0);
-        lines.clear();
-        currentLine.setLength(0);
-        outputView.setText("");
-        cursor = 0;
-    }
-
-    private void append(final String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        AppExecutors.runOnUiIfAlive(this, () -> {
-            awaitingReply = false;
-            pending.append(text);
-            if (flushScheduled) {
-                return;
-            }
-            flushScheduled = true;
-            long delay = pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
-            AppExecutors.mainHandler().postDelayed(flushOutput, delay);
-        });
+        store.clear();
     }
 
     void applyTerminalSize() {
-        CortexPtySession current = session;
-        if (current == null) {
+        if (!store.isLive()) {
             return;
         }
-        int[] size = CortexShellUiHelper.measureTerminalSize(
-                outputScroll, outputView, terminalRows, terminalCols);
+        int[] size = terminalSize();
         if (!CortexShellUiHelper.shouldResizeTerminal(size, terminalRows, terminalCols)) {
             return;
         }
         terminalRows = size[0];
         terminalCols = size[1];
-        current.resize(size[0], size[1], size[2], size[3]);
+        store.resize(size);
     }
 
     /** Opens or closes the dots menu: what is set once lives there, not in the working row. */
@@ -490,20 +352,7 @@ public final class CortexShellActivity extends BaseActivity {
 
     /** Ends the shell and starts a new one: the transcript of the old one goes with it. */
     void newSession() {
-        if (opening) {
-            // A shell that is still opening has not run a line yet: there is nothing to restart.
-            return;
-        }
-        clearTranscript();
-        // The shell being left must not report its exit as the end of the one that replaces it.
-        sessionGeneration++;
-        CortexPtySession current = session;
-        session = null;
-        if (current != null) {
-            // Off the main thread: closing a terminal waits for the read it is blocked in.
-            worker.execute(current::close);
-        }
-        startSession();
+        store.restart(terminalSize());
         refreshStatus();
     }
 
@@ -552,8 +401,11 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     private void refreshStatus() {
+        // A shell that refused to start says why it refused; that outranks the generic hint, but
+        // an install that failed is still the more specific reason of the two.
+        String failure = installError != null ? installError : store.openError();
         CortexShellUiHelper.refreshStatus(this, statusView, sendButton, interruptButton,
-                clearButton, commandView, rootfsManager.isRunning(), opening, session != null,
-                installError);
+                clearButton, commandView, rootfsManager.isRunning(), store.isOpening(),
+                store.isLive(), failure);
     }
 }

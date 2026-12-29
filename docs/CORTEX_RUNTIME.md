@@ -116,6 +116,10 @@ Exit codes 126 and 127 mean a program that did not start or was not found.
 `CortexShellActivity` (in `ui/system/linux`) shows an interactive shell.
 `CortexPtySession` starts `/bin/sh -i` on a real PTY from `libcortex-pty.so`.
 The shell keeps line editing, job control, and terminal size.
+`CortexTerminalStore` owns the session and the transcript for the whole process,
+and the activity is one view of it: it attaches in `onStart`, detaches in `onStop`.
+A screen that is gone therefore draws nothing, and the output keeps folding into the
+line model of the store until a screen attaches and draws it in one go.
 The activity has an install button, a status line, and a transcript.
 The transcript keeps 4000 lines in memory and shows the last 300 lines.
 The activity has a command field and a row of terminal keys.
@@ -133,8 +137,9 @@ A launcher shortcut can pass the same id through `ToolShortcutActivity`.
   A `TextView` has no cursor addressing. Line-oriented programs work.
 - The runtime needs API 24 or newer. The app has `minSdk 23`.
   `isSupported()` gates the feature at run time.
-- A rotation keeps the transcript. It does not keep the live shell session.
-  The activity closes the shell in `onDestroy` and opens a new shell on restore.
+- The shell survives the screen: `CortexTerminalStore` holds it for the process, so a rotation,
+  leaving for another app, or coming back finds the same shell, scrollback, and typed line.
+  Only the menu's new-session key, or the shell ending, closes it.
 - Everything past the four libraries is Cortex's own app, not this package.
 - The transcript updates at most every 60 ms, or every 180 ms during heavy output.
 - Output is decoded as UTF-8 characters, not as fixed byte blocks.
