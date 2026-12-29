@@ -36,6 +36,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
 /** Shared Material 3 dialog and formatting helpers across Web Preview Studio activities. */
 public final class WebPreviewUiHelper {
 
@@ -86,7 +87,7 @@ public final class WebPreviewUiHelper {
     }
 
     public static void showProjectSwitcher(Activity activity, Consumer<WebProject> onSelected) {
-        List<WebProject> projects = toFeatureProjects(
+        List<WebProject> projects = WebPreviewModelMapper.toFeatureProjects(
                 ServiceLocator.get().webPreviewPort().getAllProjects());
         if (projects.isEmpty()) {
             feedback(activity, R.string.wp_no_project_selected);
@@ -111,7 +112,7 @@ public final class WebPreviewUiHelper {
         if (domainRecent.isEmpty()) {
             domainRecent = ServiceLocator.get().webPreviewPort().getAllProjects();
         }
-        List<WebProject> recent = toFeatureProjects(domainRecent);
+        List<WebProject> recent = WebPreviewModelMapper.toFeatureProjects(domainRecent);
         if (recent.isEmpty()) {
             feedback(activity, R.string.wp_lc_no_recent_projects);
             return;
@@ -275,36 +276,5 @@ public final class WebPreviewUiHelper {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    private static List<WebProject> toFeatureProjects(
-            List<io.github.abdurazaaqmohammed.domain.viewer.web.WebProject> src) {
-        List<WebProject> out = new ArrayList<>();
-        if (src != null) {
-            for (io.github.abdurazaaqmohammed.domain.viewer.web.WebProject p : src) {
-                if (p != null) out.add(toFeatureProject(p));
-            }
-        }
-        return out;
-    }
 
-    private static WebProject toFeatureProject(
-            io.github.abdurazaaqmohammed.domain.viewer.web.WebProject src) {
-        if (src == null) return null;
-        WebProject dst = new WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null : WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null
-                ? null : DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 }

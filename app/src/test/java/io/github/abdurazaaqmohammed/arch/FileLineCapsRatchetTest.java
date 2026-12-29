@@ -211,8 +211,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/image/ImageViewerActivity.java", 1627);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/image/NinePatchEditorDialog.java", 623);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/rive/RiveViewerActivity.java", 646);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/web/JavaScriptConsoleActivity.java", 620);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/web/WebPreviewStudioActivity.java", 714);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/web/WebPreviewStudioActivity.java", 634);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/webpreview/livecoding/LiveCodeEditor.java", 1029);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/webpreview/livecoding/LiveCodingWorkspace.java", 1012);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/ArchiveBrowseUtil.java", 1368);

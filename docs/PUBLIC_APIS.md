@@ -75,6 +75,14 @@ Do not re-implement an entry in another place.
 | Pack hook base | `ExtensibleToolPlugin` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ExtensibleToolPlugin.java` | Keep SDK hooks overridable in release builds | A second hook-preservation subclass | `ExtensibleToolPlugin` |
 | Translation engines | `TranslationEnginePlugin`, `TranslationPluginRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/` | Register translation engines | A second translation registry | `TranslationPluginRegistry` |
 
+## Business rules and model seams — domain and feature
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| APK signature trust | `ApkSignatureRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ApkSignatureRules.java` | Shared by ApkInstallAnalysis and ApkInstallAnalysisBridge | Another v1-only or debug-certificate check | `ApkSignatureRules` with its JUnit tests |
+| Recycle bin list rules | `RecycleBinFilterRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/recyclebin/RecycleBinFilterRules.java` | Shared by RecycleBinDialog and RecycleBinActivity | Another recycle-bin filter or sort loop | `RecycleBinFilterRules` with its JUnit tests |
+| Web project model conversion | `WebPreviewModelMapper` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/webpreview/model/WebPreviewModelMapper.java` | Shared by WebPreviewDataMapper and web preview screens | A screen-local WebProject converter | `WebPreviewModelMapper` with its JUnit tests |
+
 ## Shared utilities — util
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
