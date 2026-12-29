@@ -226,7 +226,7 @@ public class DexEditorActivity extends BaseActivity {
     public Parcelable stringsRecyclerViewState = null;
     public boolean wasStringsVisible = false;
     public String lastSmaliFilePath = "";
-    private int currentTabIndex = -1;
+    int currentTabIndex = -1;
     private final List<TreeNode> historyNodes = new ArrayList<>();
     private final List<String> stringList = new ArrayList<>();
     private int stringsVersion = 0;
@@ -266,16 +266,16 @@ public class DexEditorActivity extends BaseActivity {
     // --- UI Components ---
     private DrawerLayout drawerLayout;
     private Toolbar toolbar;
-    private Toolbar drawerToolbar;
-    private View drawerDexHome;
-    private View drawerArscSwitch;
-    private ImageView drawerDexHomeIcon;
-    private ImageView drawerArscSwitchIcon;
-    private TextView drawerDexHomeTitle;
-    private TextView drawerArscSwitchTitle;
+    Toolbar drawerToolbar;
+    View drawerDexHome;
+    View drawerArscSwitch;
+    ImageView drawerDexHomeIcon;
+    ImageView drawerArscSwitchIcon;
+    TextView drawerDexHomeTitle;
+    TextView drawerArscSwitchTitle;
     private ApkEditorSwitcher.Target arscSwitchTarget;
     private ActionBarDrawerToggle drawerToggle;
-    private ViewPager2 viewPager;
+    ViewPager2 viewPager;
     private TabAdapter tabAdapter;
     private FastScrollerRecyclerView tabsRecyclerView;
     private View classListContainer;
@@ -370,7 +370,7 @@ public class DexEditorActivity extends BaseActivity {
         return isLightTheme() ? 0xFFFFFBFE : 0xFF1C1B1F;
     }
 
-    private int themeColor(int attr, int fallback) {
+    int themeColor(int attr, int fallback) {
         try {
             TypedValue value = new TypedValue();
             if (getTheme().resolveAttribute(attr, value, true)) {
@@ -2998,26 +2998,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private void updateDrawerMenuState() {
-        Menu menu = drawerToolbar.getMenu();
-        int index = currentTabIndex;
-        int count = tabs.size();
-
-        menu.findItem(0).setEnabled(index != -1 && count > 1);
-        menu.findItem(1).setEnabled(count > 0);
-        menu.findItem(2).setEnabled(count > 0);
-
-        MenuItem closeAbove = menu.findItem(3);
-        closeAbove.setEnabled(index > 0);
-        UIHelper.setMenuItemColor(closeAbove, closeAbove.isEnabled() ? onSurfaceColor() : Color.GRAY);
-
-        MenuItem closeBelow = menu.findItem(4);
-        closeBelow.setEnabled(index != -1 && index < count - 1);
-        UIHelper.setMenuItemColor(closeBelow, closeBelow.isEnabled() ? onSurfaceColor() : Color.GRAY);
-
-        // Also update other items color if needed
-        UIHelper.setMenuItemColor(menu.findItem(0), menu.findItem(0).isEnabled() ? onSurfaceColor() : Color.GRAY);
-        UIHelper.setMenuItemColor(menu.findItem(1), menu.findItem(1).isEnabled() ? onSurfaceColor() : Color.GRAY);
-        UIHelper.setMenuItemColor(menu.findItem(2), menu.findItem(2).isEnabled() ? onSurfaceColor() : Color.GRAY);
+        new DexDrawerStateController(this).updateDrawerMenuState();
     }
 
     /** One class and cursor position to restore after a search. */
@@ -5171,22 +5152,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private void updateDrawerHomeState() {
-        if (drawerDexHome == null || drawerDexHomeTitle == null || drawerDexHomeIcon == null) return;
-        boolean isHomeSelected = viewPager == null || viewPager.getVisibility() != View.VISIBLE;
-        int onSurface = onSurfaceColor();
-        int selectedColor = themeColor(com.google.android.material.R.attr.colorPrimary, onSurface);
-        int surface = surfaceColor();
-        int selectedBg = themeColor(com.google.android.material.R.attr.colorSecondaryContainer, 0xFFD6E3F0);
-
-        drawerDexHomeTitle.setTextColor(isHomeSelected ? selectedColor : onSurface);
-        drawerDexHomeIcon.setImageTintList(ColorStateList.valueOf(isHomeSelected ? selectedColor : onSurface));
-        drawerDexHome.setBackgroundColor(isHomeSelected ? selectedBg : surface);
-
-        if (drawerArscSwitch != null && drawerArscSwitchTitle != null && drawerArscSwitchIcon != null) {
-            drawerArscSwitchTitle.setTextColor(onSurface);
-            drawerArscSwitchIcon.setImageTintList(ColorStateList.valueOf(onSurface));
-            drawerArscSwitch.setBackgroundColor(surface);
-        }
+        new DexDrawerStateController(this).updateDrawerHomeState();
     }
 
     public class TabsAdapter extends RecyclerView.Adapter<TabsAdapter.ViewHolder> {
