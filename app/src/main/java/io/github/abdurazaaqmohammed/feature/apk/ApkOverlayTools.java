@@ -1282,9 +1282,7 @@ public class ApkOverlayTools {
         refreshStyleLabels(f);
     }
 
-    private static String shortHex(int color) {
-        return String.format("#%06X", color & 0xFFFFFF);
-    }
+    private static String shortHex(int color) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.shortHex(color); }
 
     private void refreshStyleLabels(OverlayForm f) {
         f.bg1Btn.setText(context.getString(R.string.bg_format, shortHex(f.bgC1)));
@@ -1473,19 +1471,7 @@ public class ApkOverlayTools {
         return new int[]{Math.max(0, nl), Math.max(0, nt)};
     }
 
-    private static String fontLabel(String family) {
-        if (family == null || family.isEmpty()) return "Font: Default";
-        return switch (family) {
-            case "serif" -> "Font: Serif";
-            case "monospace" -> "Font: Mono";
-            case "sans-serif" -> "Font: Sans";
-            case "sans-serif-light" -> "Font: Light";
-            case "sans-serif-medium" -> "Font: Medium";
-            case "sans-serif-black" -> "Font: Black";
-            case "sans-serif-condensed" -> "Font: Condensed";
-            default -> "Font: Default";
-        };
-    }
+    private static String fontLabel(String family) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.fontLabel(family); }
 
     private static final String[] FONT_LABELS = {"Default", "Sans", "Serif", "Mono", "Light", "Medium", "Black", "Condensed"};
     private static final String[] FONT_VALUES = {"", "sans-serif", "serif", "monospace", "sans-serif-light",
@@ -1617,12 +1603,7 @@ public class ApkOverlayTools {
         });
     }
 
-    private static String baseName(String path) {
-        if (path == null) return "";
-        int i = path.lastIndexOf('/');
-        String n = i >= 0 ? path.substring(i + 1) : path;
-        return n.length() > 24 ? "…" + n.substring(n.length() - 23) : n;
-    }
+    private static String baseName(String path) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.baseName(path); }
 
     private static Typeface loadTypeface(String font, String fontPath) {
         try {
