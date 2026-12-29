@@ -149,7 +149,6 @@ import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorMergeDecisionRules;
 
@@ -1642,7 +1641,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return true;
     }
 
-    private static final int AUTO_WORD_WRAP_MAX_CHARS = 4 * 1024 * 1024;
     private boolean largeFileMode;
     private boolean hasUltraLongLine;
     @Nullable
@@ -2392,7 +2390,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editorPrefs = prefs;
                 }
                 case FILE_MENU_READ_ONLY -> {
-                    if (largeFileMode && !editor.isEditable()) {
+                    if (!editor.isEditable()
+                            && getActivity() instanceof TextEditorActivity textActivity
+                            && textActivity.isCurrentTabTailPending()) {
+                        MpFeedback.show(requireContext(), getString(
+                                textActivity.isCurrentTabTailIncomplete()
+                                        ? R.string.cannot_open_item : R.string.loading), null);
+                    } else if (largeFileMode && !editor.isEditable()) {
                         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
