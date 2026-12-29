@@ -233,7 +233,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/MarkdownHtmlRenderer.java", 888);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/TextDiffEngine.java", 629);
         FROZEN_CAPS.put("io/github/codehasan/colorpicker/services/ColorPickerService.java", 677);
-        FROZEN_CAPS.put("io/github/ratul/topactivity/analysis/UiSelector.java", 1221);
+        FROZEN_CAPS.put("io/github/ratul/topactivity/analysis/UiSelector.java", 1118);
         FROZEN_CAPS.put("io/github/ratul/topactivity/analysis/UiSnapshotExporter.java", 961);
         FROZEN_CAPS.put("io/github/ratul/topactivity/manager/InspectOverlayManager.java", 785);
         FROZEN_CAPS.put("io/github/ratul/topactivity/manager/PopupManager.java", 687);
