@@ -2153,8 +2153,7 @@ public class ClassTree implements DexTreePort {
                 if (map != null) {
                     for (String key : map.keySet()) {
                         if (parent.equals(map.get(key))) {
-                            int index = key.endsWith("/") ? key.lastIndexOf("/", key.length() - 2) : key.lastIndexOf("/");
-                            str.add(index != -1 ? key.substring(index + 1) : key);
+                            str.add(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.getSimpleNameFromPath(key));
                         }
                     }
                     break;
