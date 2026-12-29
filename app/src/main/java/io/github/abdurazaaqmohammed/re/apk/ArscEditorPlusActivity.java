@@ -105,6 +105,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.re.ArscLabelFormatRules;
 
 public class ArscEditorPlusActivity extends BaseActivity {
 
@@ -450,23 +451,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         };
     }
 
-    private static boolean isTextSearchType(String type, String[] searchTypes) {
-        if (type == null || searchTypes == null || searchTypes.length < 3) return false;
-        return searchTypes[0].equalsIgnoreCase(type)
-                || searchTypes[2].equals(type)
-                || "string".equalsIgnoreCase(type);
-    }
-
-    private static int findSearchTypePos(String[] searchTypes, String target) {
-        if (target == null) return 0;
-        for (int i = 0; i < searchTypes.length; i++) {
-            if (searchTypes[i].equals(target)) return i;
-        }
-        if ("xml".equalsIgnoreCase(target)) return 0;
-        if ("string".equalsIgnoreCase(target)) return 2;
-        return 0;
-    }
-
     private void updateSearchInfo() {
         if (searchInfo == null) return;
         int n = searchAdapter == null ? 0 : searchAdapter.getItemCount();
@@ -512,10 +496,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
         final String[] SEARCH_TYPES = buildSearchTypes();
-        int typePos = findSearchTypePos(SEARCH_TYPES, lastSearchType);
+        int typePos = ArscLabelFormatRules.defaultInstance.findSearchTypePos(SEARCH_TYPES, lastSearchType);
         final int[] selectedPos = {typePos};
         java.util.function.Consumer<String> applyTypeVisibility = selected -> {
-            boolean textType = isTextSearchType(selected, SEARCH_TYPES);
+            boolean textType = ArscLabelFormatRules.defaultInstance.isTextSearchType(selected, SEARCH_TYPES);
             cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
             cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
         };
@@ -547,7 +531,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             boolean matchCase = cbMatchCase.isChecked();
             boolean regex = cbRegex.isChecked();
-            if (regex && !q.isEmpty() && isTextSearchType(picked, SEARCH_TYPES)) {
+            if (regex && !q.isEmpty() && ArscLabelFormatRules.defaultInstance.isTextSearchType(picked, SEARCH_TYPES)) {
                 try {
                     if (matchCase) Pattern.compile(q);
                     else Pattern.compile(q, Pattern.CASE_INSENSITIVE);

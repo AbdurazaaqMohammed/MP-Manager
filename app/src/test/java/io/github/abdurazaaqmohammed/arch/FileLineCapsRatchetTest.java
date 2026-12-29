@@ -66,7 +66,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/BookmarksController.java", 1432);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/FileOpener.java", 3634);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuController.java", 654);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4154);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4151);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarController.java", 1929);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/network/s3/S3RemoteClient.java", 622);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java", 970);
@@ -103,7 +103,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscCompareEngine.java", 1011);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscData.java", 1933);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java", 1062);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java", 2292);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java", 2276);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/JiaguUnpackEngine.java", 680);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ResGuardObfuscator.java", 720);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/SignWrapper.java", 791);
@@ -177,7 +177,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/settings/MainSettingsActivity.java", 949);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileIconLoader.java", 2271);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java", 2503);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FilePropertiesDialog.java", 1543);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FilePropertiesDialog.java", 1542);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainActivity.java", 6596);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainArchiveDialogsHelper.java", 679);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java", 2193);

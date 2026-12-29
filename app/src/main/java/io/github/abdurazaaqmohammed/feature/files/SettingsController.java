@@ -121,6 +121,7 @@ import io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules;
 import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
 import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
 import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
+import io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules;
 
 public class SettingsController {
 
@@ -3217,15 +3218,11 @@ public class SettingsController {
         String labelShell = activity.getString(R.string.installer_source_shell);
         String labelCustom = activity.getString(R.string.installer_source_custom);
         Runnable refreshCustomPkg = () -> installerCustomPkgLayout.setVisibility(
-                InstallerConfig.MODE_CUSTOM.equals(InstallerConfig.getMode(activity))
+                AccessVisibilityRules.defaultInstance.isCustomPackageFieldVisible(InstallerConfig.getMode(activity))
                         ? View.VISIBLE : View.GONE);
         refreshCustomPkg.run();
         String currentSource = InstallerConfig.getMode(activity);
-        int sourceIndex = InstallerConfig.MODE_PLAY.equals(currentSource) ? 2
-                : InstallerConfig.MODE_SHELL.equals(currentSource) ? 3
-                : InstallerConfig.MODE_CUSTOM.equals(currentSource) ? 4
-                : InstallerConfig.MODE_INITIATOR.equals(currentSource) ? 1
-                : 0;
+        int sourceIndex = AccessVisibilityRules.defaultInstance.installerSourceIndex(currentSource);
         // Pure-choice select: the value line shows the current mode, and the
         // row click lists the five source options in a single-choice dialog.
         wireSingleSelect(installerSourceRow,
@@ -3267,7 +3264,7 @@ public class SettingsController {
         });
 
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops",
-                !settings.contains("root_file_ops")));
+                AccessVisibilityRules.defaultInstance.isRootFileOpsDefaultOn(settings.contains("root_file_ops"))));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.putBoolean("root_file_ops", checked));
 
         shizukuFileOpsToggle.setChecked(settings.getBoolean("shizuku_file_ops", false));
@@ -3335,13 +3332,13 @@ public class SettingsController {
             Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
             suppressChannelListeners[0] = true;
             if (rootAvail != null) {
-                rootChannelToggle.setEnabled(rootAvail || rootOn);
+                rootChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(rootAvail, rootOn));
             }
             if (dhizukuAvail != null) {
-                dhizukuChannelToggle.setEnabled(dhizukuAvail || dhizukuOn);
+                dhizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(dhizukuAvail, dhizukuOn));
             }
             if (shizukuRunning != null) {
-                shizukuChannelToggle.setEnabled(shizukuRunning || shizukuOn);
+                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning, shizukuOn));
             }
             suppressChannelListeners[0] = false;
 
@@ -3357,7 +3354,7 @@ public class SettingsController {
 
             // Feature groups + shared install options light up only when the
             // channel is ready; grant buttons appear when online-but-unauthorized.
-            groupInstall.setVisibility(rootReady || shizukuReady ? View.VISIBLE : View.GONE);
+            groupInstall.setVisibility(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(rootReady, shizukuReady) ? View.VISIBLE : View.GONE);
             silentInstallToggle.setEnabled(rootReady);
             rootFileOpsToggle.setEnabled(rootReady);
             rootExtractorToggle.setEnabled(rootReady);

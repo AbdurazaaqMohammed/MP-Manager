@@ -94,6 +94,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
+import io.github.abdurazaaqmohammed.domain.main.PropertiesFormatRules;
 
 public class FilePropertiesDialog {
     /** Folder-size cache through the domain port. */
@@ -974,13 +975,11 @@ public class FilePropertiesDialog {
     }
 
     private static String formatExifDate(long millis) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
-        return sdf.format(new Date(millis));
+        return PropertiesFormatRules.defaultInstance.formatExifDate(millis);
     }
 
     private static String formatFullTimestamp(long millis) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        return sdf.format(new Date(millis));
+        return PropertiesFormatRules.defaultInstance.formatFullTimestamp(millis);
     }
 
     private static String resolveAccessiblePath(String path) {

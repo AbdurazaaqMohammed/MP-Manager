@@ -22,19 +22,16 @@ import org.junit.Test;
  */
 public class UnwiredRulesRatchetTest {
 
-    private static final int MAX_UNWIRED_RULES = 30;
+    private static final int MAX_UNWIRED_RULES = 24;
 
     private static final Set<String> FROZEN_UNWIRED_RULES = new LinkedHashSet<>(List.of(
-            "io.github.abdurazaaqmohammed.domain.apk.ExtractSizeRules",
             "io.github.abdurazaaqmohammed.domain.compare.DiffStatsRules",
             "io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorPreferenceRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules",
-            "io.github.abdurazaaqmohammed.domain.editor.FileMenuRules",
             "io.github.abdurazaaqmohammed.domain.editor.FindReplaceRules",
             "io.github.abdurazaaqmohammed.domain.editor.SyntaxChoiceRules",
-            "io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules",
             "io.github.abdurazaaqmohammed.domain.editor.dex.OptionsMenuStateRules",
             "io.github.abdurazaaqmohammed.domain.editor.dex.SmaliImportRules",
             "io.github.abdurazaaqmohammed.domain.editor.hex.HexFormatRules",
@@ -48,9 +45,6 @@ public class UnwiredRulesRatchetTest {
             "io.github.abdurazaaqmohammed.domain.main.BackExitRules",
             "io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules",
             "io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules",
-            "io.github.abdurazaaqmohammed.domain.main.PropertiesFormatRules",
-            "io.github.abdurazaaqmohammed.domain.re.ArscLabelFormatRules",
-            "io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules",
             "io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules",
             "io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules",
             "io.github.abdurazaaqmohammed.domain.settings.OtherPageRules",

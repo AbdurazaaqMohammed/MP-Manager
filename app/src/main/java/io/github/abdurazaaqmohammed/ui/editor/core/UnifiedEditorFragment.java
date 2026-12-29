@@ -146,6 +146,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
+import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -1762,7 +1763,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void searchFor(String query, boolean useRegex, boolean matchCase) {
-        if (editor == null || query == null || query.isEmpty()) return;
+        if (editor == null || !FileMenuRules.defaultInstance.hasText(query)) return;
         try {
             searchPanel.setVisibility(View.VISIBLE);
             if (searchInput != null) searchInput.setText(query);
@@ -2421,7 +2422,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     .setIcon(R.drawable.wrap_text_24px)
                     .setCheckable(true)
                     .setChecked(editor.isWordwrap());
-            if (type != TYPE_JAVA) {
+            if (FileMenuRules.defaultInstance.showsReadOnlyToggle(type, TYPE_JAVA)) {
                 menu.add(0, FILE_MENU_READ_ONLY, 0,
                         largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
                         .setIcon(R.drawable.edit_off_24px)
@@ -2525,8 +2526,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         Context ctx = getContext();
         if (ctx == null || editor == null) return;
         final String text = editor.getText().toString();
-        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName
-                : (!TextUtils.isEmpty(title) ? title : "Markdown");
+        final String displayTitle = FileMenuRules.defaultInstance.resolveViewTitle(fileName, title);
         String origPath = null;
         String baseDir = null;
         Activity host = getActivity();

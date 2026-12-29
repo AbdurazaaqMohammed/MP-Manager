@@ -82,6 +82,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import io.github.abdurazaaqmohammed.domain.apk.ExtractSizeRules;
 
 public class APKExtractorActivity extends BaseActivity {
     private final AppRecyclerViewAdapter[] appAdapter = new AppRecyclerViewAdapter[2];
@@ -1461,7 +1462,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .setHideable(true);
         signPm.setProgress(0, 100);
         signPm.show();
-        int totalSignTargets = Math.max(1, signTargets.size());
+        int totalSignTargets = ExtractSizeRules.defaultInstance.clampMin(signTargets.size());
         Future<?> signFuture = AppExecutors.io().submit(() -> {
             Exception firstSignError = null;
             int signDone = 0;
@@ -1469,8 +1470,8 @@ public class APKExtractorActivity extends BaseActivity {
                 for (File toSignFile : signTargets) {
                     if (signPm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                     signPm.setText(getString(R.string.signing, toSignFile.getName()));
-                    int startPct = (signDone * 100) / totalSignTargets;
-                    int endPct = ((signDone + 1) * 100) / totalSignTargets;
+                    int startPct = ExtractSizeRules.defaultInstance.percentProgress(signDone, totalSignTargets);
+                    int endPct = ExtractSizeRules.defaultInstance.percentProgress(signDone + 1, totalSignTargets);
                     try {
                         ServiceLocator.get().apkExtractInstallAnalysis().signApkFiles(
                                 Collections.singletonList(toSignFile), config,
@@ -1926,7 +1927,6 @@ public class APKExtractorActivity extends BaseActivity {
         e.apply();
         super.onPause();
     }
-
     private AppRecyclerViewAdapter getCurrentAdapter() {
         return appAdapter[system ? 1 : 0];
     }

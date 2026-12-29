@@ -203,6 +203,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexClassRenamer;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexMenuActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules;
 /**
  * DexEditorActivity: The main entry point for the DEX editor.
  * Re-sequenced and refactored for better clarity and utility.
@@ -2812,7 +2813,6 @@ public class DexEditorActivity extends BaseActivity {
         closeTabWithPrompt(index);
     }
 
-
     @SuppressLint("NotifyDataSetChanged")
     private void removeTab(int index) {
         EditorTab removedTab = tabs.get(index);
@@ -3890,12 +3890,12 @@ public class DexEditorActivity extends BaseActivity {
                 }
                 int index = 0;
                 for (String path : inputPaths) {
-                    if (pd.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    if (BatchExportRules.defaultInstance.isCancelRequested(pd.isCancelling(), Thread.currentThread().isInterrupted())) {
                         aggregate.complete(new DexSaveResult(SaveResult.Status.CANCELLED, null, 0L, -1L, "", -1L));
                         return;
                     }
                     final int step = ++index;
-                    pd.setText("Compiling " + step + "/" + inputPaths.size());
+                    pd.setText(BatchExportRules.defaultInstance.imageStepText(step, inputPaths.size()));
                     File originalFile = new File(path);
                     File outputRoot = originalFile.getParentFile();
                     String fileName = originalFile.getName();
@@ -4117,7 +4117,7 @@ public class DexEditorActivity extends BaseActivity {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
                         MpFeedback.show(DexEditorActivity.this, finalDone, null));
             } catch (Exception e) {
-                boolean cancelled = pm.isCancelling() || TransferCancelledException.isCancellation(e);
+                boolean cancelled = BatchExportRules.defaultInstance.isCancelFailure(pm.isCancelling(), TransferCancelledException.isCancellation(e));
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     if (cancelled) {
                         MpFeedback.show(DexEditorActivity.this, getString(R.string.cancelled), null);
