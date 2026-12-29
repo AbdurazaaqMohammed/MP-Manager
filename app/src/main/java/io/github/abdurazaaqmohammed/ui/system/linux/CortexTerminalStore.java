@@ -120,6 +120,12 @@ final class CortexTerminalStore {
 
     private final Handler main = AppExecutors.mainHandler();
 
+    /**
+     * Counts the shells this store has opened. A listener carries the number it was opened with,
+     * so the end of an old shell cannot close the new one that replaced it.
+     */
+    private int generation;
+
     /** The application context, held so the shell can be opened with no screen attached. */
     @Nullable
     private Context context;
@@ -221,13 +227,14 @@ final class CortexTerminalStore {
         }
         terminal.opening = true;
         notifyActive();
+        final int mine = ++generation;
         // Starting a program in the rootfs touches the file system: never on the main thread.
         writes.execute(() -> {
             CortexPtySession opened = null;
             String failure = null;
             try {
                 opened = CortexPtySession.open(
-                        source, terminal.rows, terminal.cols, 0, 0, listenerFor());
+                        source, terminal.rows, terminal.cols, 0, 0, listenerFor(mine));
             } catch (Throwable error) {
                 // Not only IOException: a missing library fails as an Error, and an uncaught one
                 // left the terminal opening forever.
@@ -335,6 +342,43 @@ final class CortexTerminalStore {
         notifyOutput();
     }
 
+
+    /**
+     * Ends the shell and starts a new one. What the old shell wrote belongs to the shell that
+     * wrote it, so a new session starts with an empty transcript instead of appending to it.
+     */
+    void restart() {
+        final CortexTerminalSession active = terminal;
+        active.queuedInput.setLength(0);
+        active.pending.setLength(0);
+        active.awaitingReply = false;
+        active.watchdogToken++;
+        clear();
+        final CortexPtySession live = active.pty;
+        if (live == null) {
+            open();
+            notifyActive();
+            return;
+        }
+        terminal.opening = true;
+        notifyActive();
+        writes.execute(() -> {
+            try {
+                live.close();
+            } catch (Throwable ignored) {
+                // A shell that has already ended needs no closing.
+            }
+            main.post(() -> {
+                active.pty = null;
+                active.opening = false;
+                active.exitCode = CortexTerminalSession.NO_EXIT;
+                // Reported output of the old shell is filtered by the generation above, so the
+                // new transcript starts empty.
+                open();
+                notifyActive();
+            });
+        });
+    }
     /** Adds text from outside the output stream, such as the first-run hint. */
     void appendText(String text) {
         append(text);
@@ -507,19 +551,28 @@ final class CortexTerminalStore {
     }
 
     /** Reports what the shell writes, and its end, on the main thread. */
-    private CortexPtySession.Listener listenerFor() {
+    private CortexPtySession.Listener listenerFor(final int mine) {
         return new CortexPtySession.Listener() {
             @Override
             public void onOutput(String text) {
-                if (text == null || text.isEmpty()) {
+                if (text == null || text.isEmpty() || mine != generation) {
                     return;
                 }
-                main.post(() -> append(text));
+                main.post(() -> {
+                    if (mine != generation) {
+                        return;
+                    }
+                    append(text);
+                });
             }
 
             @Override
             public void onExit(final int code) {
                 main.post(() -> {
+                    if (mine != generation) {
+                        // A shell that a new session already replaced says nothing.
+                        return;
+                    }
                     terminal.pty = null;
                     terminal.exitCode = code;
                     Context source = context;

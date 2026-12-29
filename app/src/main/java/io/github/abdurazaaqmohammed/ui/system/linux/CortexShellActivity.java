@@ -15,7 +15,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.PopupWindow;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -24,7 +26,6 @@ import androidx.core.widget.NestedScrollView;
 import com.google.android.material.button.MaterialButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -89,141 +90,85 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
     private static final String KEY_ESCAPE = "\033";
-    private static final String KEY_EOF = "\004";
 
     private final CortexTerminalStore store = CortexTerminalStore.get();
-
-    private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
-
-    private final CortexRootfsManager.Listener installListener = status ->
-            AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> applyStatus(status));
 
     private TextView statusView;
     private TextView outputView;
     private EditText commandView;
     private NestedScrollView outputScroll;
-    private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
-    private TextView fontSmallerButton;
-    private TextView fontLargerButton;
     private MaterialButton keyTabButton;
     private MaterialButton keyEscapeButton;
-    private MaterialButton keyEofButton;
+    private View menuAnchor;
 
-    /** The text size the terminal is drawn at; both the output and what is typed use it. */
+    /** The menu behind the title row, or null when it is closed. */
+    @Nullable private PopupWindow menuPopup;
+
+    /** The size the menu shows and the two steps of it; null while the menu is closed. */
+    @Nullable private TextView menuFontValue;
+    @Nullable private TextView menuFontSmaller;
+    @Nullable private TextView menuFontLarger;
+
     private int fontSizeSp = DEFAULT_FONT_SP;
 
-    /** True while this screen is the one showing the terminals; false from onStop to onStart. */
     private boolean attached;
 
-    /**
-     * What the output view already shows. A frame that only grew at its end is appended, so only
-     * what is new gets laid out; anything else still replaces the view wholesale.
-     */
     private String shownOutput;
 
-    /** True once this screen has put the frame up, so a screen coming back takes the whole tail. */
     private boolean showsFrame;
-
-    /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
-    @Nullable
-    private String installError;
-
-    /** How long a quiet shell still counts as writing for the dot in the title row. */
-    private static final long RUNNING_MS = 1000L;
-    private static final String STATE_KEYS_EXPANDED = "cortex_terminal_keys_expanded";
-    private static final int COLOR_RUNNING = 0xFF34A853;
-    private static final int COLOR_IDLE = 0xFF9E9E9E;
-    private static final int COLOR_HANDLE = 0xFF9E9E9E;
-    /** How far a press on the handle travels before it counts as a pull. */
-    private static final int SWIPE_SLOP_DP = 6;
-
-    /** The row of keys that waits above the keys a line is driven with, and the handle for it. */
-    private View keysMore;
-    private View keysHandle;
-    private View keysHandleBar;
-    private View stateDot;
-    private boolean keysExpanded;
-    private boolean running;
-    private final Runnable stopRunning = () -> {
-        running = false;
-        paintStateDot();
-    };
 
 
     @Override
+    @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // A terminal is a shell: without the environment there is no shell to drive, so the
+        // screen steps aside instead of offering to install one it cannot run yet.
+        if (!CortexRuntime.isRootfsInstalled(this)) {
+            Toast.makeText(this, R.string.cortex_term_need_install, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_cortex_shell);
         statusView = findViewById(R.id.cortex_status);
         outputView = findViewById(R.id.cortex_output);
         tuneOutputLayout();
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
-        installButton = findViewById(R.id.cortex_install);
         sendButton = findViewById(R.id.cortex_send);
         interruptButton = findViewById(R.id.cortex_interrupt);
-        fontSmallerButton = findViewById(R.id.cortex_font_smaller);
-        fontLargerButton = findViewById(R.id.cortex_font_larger);
-
+        keyTabButton = findViewById(R.id.cortex_key_tab);
+        keyEscapeButton = findViewById(R.id.cortex_key_escape);
+        menuAnchor = findViewById(R.id.cortex_menu_more);
+        // The keys above the input drive the line; the arrows below walk it.
         findViewById(R.id.cortex_back).setOnClickListener(view -> finish());
-        bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
-        bindRepeatingKey(findViewById(R.id.cortex_key_right), () -> moveCursor(1));
-        fontSmallerButton.setOnClickListener(view -> changeFontSize(-1));
-        fontLargerButton.setOnClickListener(view -> changeFontSize(1));
-        installButton.setOnClickListener(view -> startInstall());
+        menuAnchor.setOnClickListener(view -> showTopMenu());
         sendButton.setOnClickListener(view -> submitCommand());
         interruptButton.setOnClickListener(view -> interruptShell());
+        keyTabButton.setOnClickListener(view -> sendKey(KEY_TAB));
+        keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
         findViewById(R.id.cortex_clear).setOnClickListener(view -> clearTranscript());
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
-        findViewById(R.id.cortex_term_home).setOnClickListener(view -> moveCaretToEdge(false));
-        findViewById(R.id.cortex_term_end).setOnClickListener(view -> moveCaretToEdge(true));
-        findViewById(R.id.cortex_term_page_up).setOnClickListener(view -> pageOutput(-1));
-        findViewById(R.id.cortex_term_page_down).setOnClickListener(view -> pageOutput(1));
+        bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
+        bindRepeatingKey(findViewById(R.id.cortex_key_right), () -> moveCursor(1));
         bindRepeatingKey(findViewById(R.id.cortex_history_up), () -> recallHistory(-1));
         bindRepeatingKey(findViewById(R.id.cortex_history_down), () -> recallHistory(1));
-        keyTabButton = findViewById(R.id.cortex_key_tab);
-        keyTabButton.setOnClickListener(view -> sendKey(KEY_TAB));
-        keyEscapeButton = findViewById(R.id.cortex_key_escape);
-        keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
-        keyEofButton = findViewById(R.id.cortex_key_eof);
-        keyEofButton.setOnClickListener(view -> sendKey(KEY_EOF));
-        // The shell is told the size it was given, and that size only exists after a layout.
-        outputScroll.addOnLayoutChangeListener(
-                (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                        applyTerminalSize());
-
         attached = true;
         store.attach(this, this);
         loadFontSize();
         applyFontSize();
-
         CortexTerminalSession terminal = store.terminal();
-        if (!terminal.hasContent()) {
-            // Nothing is on screen, so this is a fresh process: the bundle holds what the last
-            // one left behind, and without it the screen starts on an empty terminal.
-            if (savedInstanceState != null) {
-                restoreTranscript(savedInstanceState);
-            }
-            if (!terminal.hasContent() && !CortexRuntime.isRootfsInstalled(this)) {
-                store.appendText(getString(R.string.cortex_first_run_hint) + "\n\n");
-            }
+        if (!terminal.hasContent() && savedInstanceState != null) {
+            restoreTranscript(savedInstanceState);
         }
-
         renderActive();
         applyDraft();
         refreshStatus();
-        bindKeysPanel();
-        if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_KEYS_EXPANDED, false)) {
-            setKeysExpanded(true);
-        }
-        if (rootfsManager.isRunning()) {
-            // The install outlives this screen, so a recreated UI picks the progress back up.
-            rootfsManager.install(this, installListener);
-        }
         startSession();
     }
+
 
     @Override
     protected void onStart() {
@@ -246,7 +191,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // Nothing is drawn from here on: the sessions keep their shells and keep collecting what
         // the shell writes, so coming back shows the whole of it instead of a stale tail.
         attached = false;
-        markTerminalIdle();
         saveDraft();
         store.detach(this);
         super.onStop();
@@ -260,7 +204,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // shows and the line that was typed but not sent are what it comes back to.
         state.putString(STATE_TEXT, store.dumpTranscript(RESTORED_CHARS));
         state.putString(STATE_DRAFT, store.terminal().draft);
-        state.putBoolean(STATE_KEYS_EXPANDED, keysExpanded);
     }
 
     /**
@@ -290,19 +233,23 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (commandView != null) {
             commandView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
         }
-        // These are plain text in the title row, so a size that cannot go any further is shown
-        // by fading the key that would do nothing rather than by an outlined disabled button.
-        if (fontSmallerButton != null) {
-            boolean usable = fontSizeSp > MIN_FONT_SP;
-            fontSmallerButton.setEnabled(usable);
-            fontSmallerButton.setAlpha(usable ? 1f : 0.35f);
+        if (menuFontValue != null) {
+            menuFontValue.setText(fontSizeSp + "sp");
         }
-        if (fontLargerButton != null) {
-            boolean usable = fontSizeSp < MAX_FONT_SP;
-            fontLargerButton.setEnabled(usable);
-            fontLargerButton.setAlpha(usable ? 1f : 0.35f);
-        }
+        // A size that cannot go any further is shown by fading the step that would do nothing,
+        // so the menu says the same thing the title row used to.
+        applyFontStep(menuFontSmaller, fontSizeSp > MIN_FONT_SP);
+        applyFontStep(menuFontLarger, fontSizeSp < MAX_FONT_SP);
     }
+
+    private void applyFontStep(@Nullable TextView step, boolean usable) {
+        if (step == null) {
+            return;
+        }
+        step.setEnabled(usable);
+        step.setAlpha(usable ? 1f : 0.35f);
+    }
+
 
     /** Steps the text size, remembering the choice and telling the shell its new size. */
     private void changeFontSize(int delta) {
@@ -343,146 +290,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         int caret = Math.max(0, Math.min(length, start + delta));
         commandView.setSelection(caret);
-    }
-
-    /**
-     * Sends the caret to one end of what is being typed. The cursor keys step a character at a
-     * time and repeat while held, but a long line is still quicker to fix from either end.
-     */
-    private void moveCaretToEdge(boolean toEnd) {
-        if (commandView == null) {
-            return;
-        }
-        // A caret only shows in a field with focus, and the press went to the key.
-        commandView.requestFocus();
-        commandView.setSelection(toEnd ? commandView.length() : 0);
-    }
-
-    /**
-     * Turns the output back or forward by about a screen. The output follows the shell only while
-     * the newest line is in sight, so turning back is also how following is paused: the next line
-     * the shell writes will not pull the view down again while it is read further up.
-     */
-    private void pageOutput(int direction) {
-        if (outputScroll == null) {
-            return;
-        }
-        int line = outputView == null ? 0 : outputView.getLineHeight();
-        // Two lines of overlap, so the line that was at the edge is still there to read on.
-        int page = Math.max(line * 2, outputScroll.getHeight() - line * 2);
-        outputScroll.smoothScrollBy(0, direction * page);
-    }
-
-    /** Wires the second row of keys, the handle that opens it and the dot in the title row. */
-    private void bindKeysPanel() {
-        keysMore = findViewById(R.id.cortex_keyboard_more);
-        keysHandle = findViewById(R.id.cortex_keys_handle);
-        stateDot = findViewById(R.id.cortex_state_dot);
-        keysHandleBar = findViewById(R.id.cortex_keys_handle_bar);
-        paintRoundBar(keysHandleBar, COLOR_HANDLE);
-        paintStateDot();
-        keysHandle.setOnClickListener(view -> setKeysExpanded(!keysExpanded));
-        // The pull is watched here rather than by a fling: a slow pull is the same gesture to the
-        // hand as a quick one, and the click above still runs when there was no pull at all.
-        keysHandle.setOnTouchListener(new View.OnTouchListener() {
-            private float downX;
-            private float downY;
-            private boolean pulled;
-
-            @Override
-            public boolean onTouch(View view, MotionEvent event) {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = event.getX();
-                        downY = event.getY();
-                        pulled = false;
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        float dy = event.getY() - downY;
-                        float dx = event.getX() - downX;
-                        if (!pulled && Math.abs(dy) >= dp(SWIPE_SLOP_DP)
-                                && Math.abs(dy) > Math.abs(dx)) {
-                            pulled = true;
-                            setKeysExpanded(dy < 0);
-                        }
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        if (!pulled) {
-                            view.performClick();
-                        }
-                        return true;
-                    default:
-                        return true;
-                }
-            }
-        });
-    }
-
-    /** Opens or closes the second row of keys: it slides up out of the handle above the keys. */
-    private void setKeysExpanded(boolean expanded) {
-        if (keysMore == null) {
-            return;
-        }
-        keysExpanded = expanded;
-        keysMore.animate().cancel();
-        if (keysHandleBar != null) {
-            // A dimmer bar says the second row is already out, so the pull that closes it is found.
-            keysHandleBar.setAlpha(expanded ? 0.45f : 1f);
-        }
-        if (expanded) {
-            keysMore.setVisibility(View.VISIBLE);
-            keysMore.setAlpha(0f);
-            keysMore.setTranslationY(dp(8));
-            keysMore.animate().alpha(1f).translationY(0f).setDuration(120).start();
-        } else {
-            keysMore.setVisibility(View.GONE);
-            keysMore.setAlpha(1f);
-            keysMore.setTranslationY(0f);
-        }
-        // The output gave up a row of keys or took it back: keep the last line in sight if it was.
-        if (isAtBottom()) {
-            scrollToBottom();
-        }
-    }
-
-    /** Marks the shell as writing: the dot stays green until the shell has been quiet a second. */
-    private void markTerminalRunning() {
-        Handler main = AppExecutors.mainHandler();
-        main.removeCallbacks(stopRunning);
-        if (!running) {
-            running = true;
-            paintStateDot();
-        }
-        main.postDelayed(stopRunning, RUNNING_MS);
-    }
-
-    /** Takes the dot back to idle, for when nothing is drawn any more. */
-    private void markTerminalIdle() {
-        AppExecutors.mainHandler().removeCallbacks(stopRunning);
-        if (running) {
-            running = false;
-            paintStateDot();
-        }
-    }
-
-    private void paintStateDot() {
-        if (stateDot == null) {
-            return;
-        }
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(running ? COLOR_RUNNING : COLOR_IDLE);
-        stateDot.setBackground(dot);
-    }
-
-    private void paintRoundBar(View bar, int color) {
-        if (bar == null) {
-            return;
-        }
-        GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(2));
-        shape.setColor(color);
-        bar.setBackground(shape);
     }
 
     private int dp(int value) {
@@ -535,7 +342,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // The terminals outlive this screen: leaving for the main app must not end a running
         // command, and coming back must find the same shell and the same transcript.
         store.detach(this);
-        rootfsManager.clearListener(installListener);
         super.onDestroy();
     }
 
@@ -554,7 +360,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (!attached) {
             return;
         }
-        markTerminalRunning();
         boolean follow = isAtBottom();
         renderActive();
         if (follow) {
@@ -832,51 +637,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView.setSelection(line.length());
     }
 
-    private void startInstall() {
-        boolean installed = CortexRuntime.isRootfsInstalled(this);
-        boolean configured = CortexRuntime.isAptConfigured(this);
-        if (rootfsManager.isRunning() || (installed && configured)) {
-            return;
-        }
-        installError = null;
-        statusView.setText(R.string.cortex_installing);
-        installButton.setEnabled(false);
-        rootfsManager.install(this, installListener);
-    }
-
-    private void applyStatus(CortexRootfsManager.Status status) {
-        switch (status.phase) {
-            case DOWNLOADING:
-                statusView.setText(status.percent() >= 0
-                        ? getString(R.string.cortex_downloading_percent, status.percent())
-                        : getString(R.string.cortex_downloading));
-                return;
-            case VERIFYING:
-                statusView.setText(R.string.cortex_verifying);
-                return;
-            case UNPACKING:
-                statusView.setText(getString(R.string.cortex_unpacking, status.progress));
-                return;
-            case CONFIGURING:
-                statusView.setText(R.string.cortex_configuring);
-                return;
-            case READY:
-                installError = null;
-                MpFeedback.show(this, getString(R.string.cortex_install_done), null);
-                refreshStatus();
-                startSession();
-                return;
-            case FAILED:
-            default:
-                // refreshStatus() runs first here on purpose: the failure text is written last,
-                // otherwise the generic "install the rootfs first" hint would replace it and the
-                // user would never see why the install failed.
-                installError = status.detail == null ? "" : status.detail;
-                refreshStatus();
-                return;
-        }
-    }
-
     private void clearTranscript() {
         CortexTerminalSession active = store.terminal();
         if (active == null) {
@@ -961,12 +721,133 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         store.resize(size[0], size[1], size[2], size[3]);
     }
 
+    /**
+     * The menu behind the dots: what is set once and then left alone. A new session, the bottom of
+     * the output, an empty input line and the text size, in that order.
+     */
+    private void showTopMenu() {
+        if (menuAnchor == null) {
+            return;
+        }
+        if (menuPopup != null && menuPopup.isShowing()) {
+            menuPopup.dismiss();
+            return;
+        }
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(0, dp(6), 0, dp(6));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0xFFFFFFFF);
+        shape.setCornerRadius(dp(14));
+        shape.setStroke(dp(1), 0xFFC7D0DA);
+        panel.setBackground(shape);
+        panel.setElevation(dp(6));
+        panel.addView(menuItem(getString(R.string.cortex_term_menu_new), this::newSession));
+        panel.addView(menuItem(getString(R.string.cortex_term_menu_bottom), this::scrollToBottom));
+        panel.addView(menuItem(getString(R.string.cortex_term_menu_clear_input), this::clearCommandInput));
+        panel.addView(menuFontRow());
+
+        int width = dp(210);
+        PopupWindow popup = new PopupWindow(panel, width, LinearLayout.LayoutParams.WRAP_CONTENT, true);
+        // A transparent background is what lets a tap outside the panel close it.
+        GradientDrawable scrim = new GradientDrawable();
+        scrim.setColor(0x00000000);
+        popup.setBackgroundDrawable(scrim);
+        popup.setOutsideTouchable(true);
+        popup.setOnDismissListener(() -> {
+            menuPopup = null;
+            menuFontValue = null;
+            menuFontSmaller = null;
+            menuFontLarger = null;
+        });
+        menuPopup = popup;
+        applyFontSize();
+        popup.showAsDropDown(menuAnchor, menuAnchor.getWidth() - width, dp(2));
+        refreshStatus();
+    }
+
+    private void dismissTopMenu() {
+        if (menuPopup != null && menuPopup.isShowing()) {
+            menuPopup.dismiss();
+        }
+    }
+
+    private TextView menuItem(String label, Runnable action) {
+        TextView item = new TextView(this);
+        item.setText(label);
+        item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        item.setTextColor(0xFF1F2933);
+        item.setPadding(dp(16), dp(13), dp(16), dp(13));
+        item.setOnClickListener(view -> {
+            dismissTopMenu();
+            action.run();
+        });
+        return item;
+    }
+
+    private LinearLayout menuFontRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(4), dp(8), dp(4));
+
+        TextView label = new TextView(this);
+        label.setText(R.string.subtitle_size);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        label.setTextColor(0xFF1F2933);
+        label.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(label);
+
+        menuFontSmaller = fontStep(getString(R.string.shell_font_smaller), -1);
+        row.addView(menuFontSmaller);
+        menuFontValue = new TextView(this);
+        menuFontValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        menuFontValue.setTextColor(0xFF1F2933);
+        menuFontValue.setGravity(android.view.Gravity.CENTER);
+        menuFontValue.setMinWidth(dp(44));
+        row.addView(menuFontValue);
+        menuFontLarger = fontStep(getString(R.string.shell_font_larger), 1);
+        row.addView(menuFontLarger);
+        return row;
+    }
+
+    private TextView fontStep(String label, int delta) {
+        TextView step = new TextView(this);
+        step.setText(label);
+        step.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        step.setTextColor(0xFF2F6FEB);
+        step.setGravity(android.view.Gravity.CENTER);
+        step.setPadding(dp(12), dp(10), dp(12), dp(10));
+        step.setOnClickListener(view -> changeFontSize(delta));
+        return step;
+    }
+
+    /** Ends the shell and starts a new one: the transcript of the old one goes with it. */
+    private void newSession() {
+        if (commandView != null) {
+            commandView.setText("");
+        }
+        shownOutput = null;
+        showsFrame = false;
+        store.restart();
+        refreshStatus();
+        scrollToBottom();
+    }
+
+    /** Empties the line that is being typed, leaving the shell and the history alone. */
+    private void clearCommandInput() {
+        if (commandView == null) {
+            return;
+        }
+        commandView.setText("");
+        store.terminal().draft = "";
+        commandView.requestFocus();
+    }
+
     private void refreshStatus() {
         boolean installed = CortexRuntime.isRootfsInstalled(this);
-        boolean configured = CortexRuntime.isAptConfigured(this);
         boolean supported = CortexRuntime.isSupported();
         boolean shipped = CortexRuntime.isRuntimeShipped(this);
-        boolean installing = rootfsManager.isRunning();
         CortexTerminalSession active = store.terminal();
         boolean opening = active != null && active.opening;
         boolean live = active != null && active.pty != null;
@@ -976,16 +857,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             message = getString(R.string.cortex_unsupported);
         } else if (!shipped) {
             message = getString(R.string.cortex_runtime_missing);
-        } else if (installing) {
-            message = getString(R.string.cortex_installing);
         } else if (!installed) {
-            message = installError != null
-                    ? getString(R.string.cortex_install_failed, installError)
-                    : getString(R.string.cortex_rootfs_missing);
-        } else if (!configured) {
-            message = installError != null
-                    ? getString(R.string.cortex_install_failed, installError)
-                    : getString(R.string.cortex_rootfs_incomplete);
+            message = getString(R.string.cortex_term_need_install);
         } else if (opening) {
             message = getString(R.string.cortex_term_opening);
         } else if (!live) {
@@ -995,28 +868,29 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             // own output on a phone screen.
             message = null;
         }
-        if (message == null) {
-            statusView.setText(getString(R.string.cortex_shell_ready,
-                    CortexRuntime.rootfsDir(this).getAbsolutePath()));
-        } else {
-            statusView.setText(message);
+        if (statusView != null) {
+            statusView.setText(message == null ? "" : message);
+            statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
         }
-        statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
 
-        // Installing is a one-off: once the rootfs is there the button has nothing left to do and
-        // would only take the place of the title.
-        installButton.setVisibility(installed && configured ? View.GONE : View.VISIBLE);
-        installButton.setEnabled(supported && shipped && !installing);
-        sendButton.setEnabled(installed && !opening);
-        interruptButton.setEnabled(live);
-        commandView.setEnabled(installed && !opening);
-        // These three keys have nothing to act on without a shell, and pressing one would only
+        boolean ready = installed && supported && shipped && !opening;
+        if (sendButton != null) {
+            sendButton.setEnabled(ready);
+        }
+        if (commandView != null) {
+            commandView.setEnabled(ready);
+        }
+        if (interruptButton != null) {
+            interruptButton.setEnabled(live);
+        }
+        // These two keys have nothing to act on without a shell, and pressing one would only
         // reopen it: they say the same thing the interrupt button says.
         boolean keysEnabled = live && installed;
         if (keyTabButton != null) {
             keyTabButton.setEnabled(keysEnabled);
             keyEscapeButton.setEnabled(keysEnabled);
-            keyEofButton.setEnabled(keysEnabled);
         }
     }
+
+
 }
