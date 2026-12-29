@@ -17,9 +17,6 @@ import android.view.inspector.WindowInspector;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResult;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.Fragment;
 
@@ -38,20 +35,18 @@ import org.junit.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
 /**
- * Device coverage for save-all driven by action_compile (SaveAndExitClickListener).
- * Asserts only public activity state, FragmentManager state, the committed dex
- * file on disk, dialog view trees, and ActivityResultRegistry results.
- * Compiled only; device execution belongs to lane V1.
+ * Tests save-all through action_compile (SaveAndExitClickListener).
+ * Checks activity state, FragmentManager state, committed DEX bytes, dialog views, and the tracked EditorTasks result.
  */
 public class DexEditorSaveAllDeviceTest {
 
@@ -154,38 +149,48 @@ public class DexEditorSaveAllDeviceTest {
     }
 
     @Test public void saveAllReturnsResult757OnSuccess() throws Exception {
-        while (io.github.abdurazaaqmohammed.util.misc.EditorTasks.getAndClearPendingResult() != null) {
-            // Drain leftover results from earlier launches.
-        }
         final DexEditorActivity editor = support.activity;
-        // Attach a real EditorTasks result-link key to this activity's launch Intent.
-        final Intent wrapped = io.github.abdurazaaqmohammed.util.misc.EditorTasks.prepare(
-                editor, new Intent(editor.getIntent()), "unregistered-probe-owner", 757);
-        support.onMain(() -> {
+        final EditorTasks.Result tracked = support.onMain(() -> {
+            Intent wrapped = EditorTasks.prepare(
+                    editor, new Intent(editor.getIntent()), "unregistered-probe-owner", 757);
             editor.getIntent().putExtras(wrapped);
-            return null;
+            Field resultKeyField = EditorTasks.class.getDeclaredField("RESULT");
+            resultKeyField.setAccessible(true);
+            String resultKey = (String) resultKeyField.get(null);
+            Field resultsField = EditorTasks.class.getDeclaredField("results");
+            resultsField.setAccessible(true);
+            Map<?, ?> results = (Map<?, ?>) resultsField.get(null);
+            assertNotNull("EditorTasks tracked results present", results);
+            synchronized (results) {
+                EditorTasks.Result result = (EditorTasks.Result) results.get(
+                        wrapped.getStringExtra(resultKey));
+                assertNotNull("EditorTasks tracks this editor result", result);
+                return result;
+            }
         });
 
         UnifiedEditorFragment fragment = support.openFooClass();
+        byte[] before = readBytes(support.dexFile);
         insertInstruction(fragment, RESULT_MARKER);
         support.pollUntil(this::fooBusinessDirty, "Business document dirty before compile");
 
         triggerCompileMenu();
 
-        final io.github.abdurazaaqmohammed.util.misc.EditorTasks.Result[] got =
-                new io.github.abdurazaaqmohammed.util.misc.EditorTasks.Result[1];
-        support.pollUntil(() -> {
-            if (got[0] == null) {
-                got[0] = io.github.abdurazaaqmohammed.util.misc.EditorTasks.getAndClearPendingResult(757);
-            }
-            return got[0] != null;
-        }, "EditorTasks pending result 757 delivered");
-        assertEquals("Save-all returns result code 757", 757, got[0].code);
-        Intent data = got[0].data;
-        assertNotNull("Result intent present", data);
-        assertNotNull("Result data uri present", data.getData());
-        assertEquals("Result uri points to committed dex",
-                support.dexFile.getPath(), data.getData().getPath());
+        // MainActivity can drain the pending queue before this test observes it.
+        // Read the retained result only on the main thread.
+        support.pollUntil(() -> tracked.code == 757 && tracked.data != null
+                        && (editor.isFinishing() || editor.isDestroyed()),
+                "EditorTasks result 757 set and editor finished");
+        support.onMain(() -> {
+            assertEquals("Save-all returns result code 757", 757, tracked.code);
+            Intent data = tracked.data;
+            assertNotNull("Result intent present", data);
+            assertNotNull("Result data uri present", data.getData());
+            assertEquals("Result uri points to committed dex",
+                    support.dexFile.getPath(), data.getData().getPath());
+            return null;
+        });
+        assertCommittedImageContains(RESULT_MARKER, before);
         assertTrue("Committed image contains result edit", dexHasConstString(RESULT_MARKER));
         assertTrue("Editor finished after save-all success",
                 Boolean.TRUE.equals(support.onMain(() -> editor.isFinishing() || editor.isDestroyed())));
