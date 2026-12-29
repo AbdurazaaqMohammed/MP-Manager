@@ -269,18 +269,15 @@ public class RootManager {
     }
 
     public static boolean isChmodModeValid(String mode) {
-        if (mode == null || mode.isEmpty()) return false;
-        return mode.matches("^[0-7]{3,4}$");
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.isChmodModeValid(mode);
     }
 
     public static boolean isChownOwnerValid(String owner) {
-        if (owner == null || owner.isEmpty()) return false;
-        return owner.matches("^[a-zA-Z0-9_]+(:[a-zA-Z0-9_]+)?$");
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.isChownOwnerValid(owner);
     }
 
     public static boolean isRebootModeValid(String mode) {
-        if (mode == null || mode.isEmpty()) return true;
-        return mode.equals("recovery") || mode.equals("bootloader") || mode.equals("-p");
+        return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
 
     
