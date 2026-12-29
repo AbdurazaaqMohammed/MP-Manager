@@ -244,11 +244,7 @@ final class PersistentRootShell {
     }
 
     private static int parseExitCode(String suffix) {
-        try {
-            return Integer.parseInt(suffix.trim());
-        } catch (Exception e) {
-            return -1;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules.defaultInstance.parseExitCode(suffix);
     }
 
     private static String safeErrText(StringBuilder errBuf) {
