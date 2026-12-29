@@ -135,6 +135,12 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** True while this screen is the one showing the terminals; false from onStop to onStart. */
     private boolean attached;
 
+    /**
+     * What the output view already shows. A frame that only grew at its end is appended, so only
+     * what is new gets laid out; anything else still replaces the view wholesale.
+     */
+    private String shownOutput;
+
     /** Whether the command field owns the pane instead of one row above the keys. */
     private boolean inputExpanded;
 
@@ -706,10 +712,23 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView.setSelection(draft.length());
     }
 
-    /** Puts the tail of the shown terminal's scrollback on screen. */
+    /**
+     * Puts the tail of the shown terminal's scrollback on screen.
+     *
+     * <p>While output runs the frame keeps growing at its end, so the view takes what is new
+     * instead of the whole tail: laying out three hundred lines again is what makes a flooding
+     * shell stutter. The text the view ends up with is the frame either way.
+     */
     private void renderActive() {
         CortexTerminalSession active = store.active();
-        outputView.setText(active == null ? "" : store.render(active, VIEW_LINES));
+        String text = active == null ? "" : store.render(active, VIEW_LINES);
+        if (shownOutput != null && text.length() > shownOutput.length()
+                && text.startsWith(shownOutput)) {
+            outputView.append(text.substring(shownOutput.length()));
+        } else if (!text.equals(shownOutput)) {
+            outputView.setText(text);
+        }
+        shownOutput = text;
     }
 
     /** Sends the typed line to the shown terminal, opening its shell first if it has ended. */

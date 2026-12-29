@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -81,6 +82,13 @@ final class CortexTerminalStore {
      * ever, and nothing a terminal can show is that long.
      */
     private static final int MAX_CELL_CHARS = 4000;
+
+    /**
+     * Lines a frame may take past what the screen holds before its start moves again. Laying a
+     * frame out is the expensive part of showing output, and a frame that only ever grows at its
+     * end can be appended to the view instead, so the few extra lines are worth carrying.
+     */
+    private static final int VIEW_SLACK = 60;
 
     private static final CortexTerminalStore INSTANCE = new CortexTerminalStore();
 
@@ -391,6 +399,7 @@ final class CortexTerminalStore {
         target.pending.setLength(0);
         target.lines.clear();
         target.currentLine.setLength(0);
+        target.viewFrom = 0;
         target.cursor = 0;
         notifyActive();
     }
@@ -417,12 +426,24 @@ final class CortexTerminalStore {
         return next == history.size() ? "" : history.get(next);
     }
 
-    /** The tail of a terminal's scrollback, for the text view that shows the end of it. */
+    /**
+     * The tail of a terminal's scrollback, for the text view that shows the end of it.
+     *
+     * <p>A frame keeps the start it had while it grows, and only moves that start once it is
+     * {@link #VIEW_SLACK} lines past what the screen holds: the text is the same tail either way,
+     * but a frame that only grew can be appended to the view instead of laid out again.
+     */
     String render(CortexTerminalSession target, int viewLines) {
-        int skip = Math.max(0, target.lines.size() - viewLines);
+        int total = target.lines.size();
+        if (total - target.viewFrom > viewLines + VIEW_SLACK) {
+            target.viewFrom = Math.max(0, total - viewLines);
+        }
+        if (target.viewFrom > total) {
+            target.viewFrom = 0;
+        }
         StringBuilder view = new StringBuilder();
         Iterator<String> iterator = target.lines.iterator();
-        for (int i = 0; i < skip && iterator.hasNext(); i++) {
+        for (int i = 0; i < target.viewFrom && iterator.hasNext(); i++) {
             iterator.next();
         }
         while (iterator.hasNext()) {
@@ -434,19 +455,28 @@ final class CortexTerminalStore {
 
     /** The whole transcript of a terminal, shortened to what a bundle may hold. */
     String dumpTranscript(CortexTerminalSession target, int maxChars) {
-        StringBuilder all = new StringBuilder();
-        for (String line : target.lines) {
-            all.append(line).append('\n');
+        ArrayDeque<String> tail = new ArrayDeque<>();
+        int length = target.currentLine.length();
+        Iterator<String> iterator = target.lines.descendingIterator();
+        while (length < maxChars && iterator.hasNext()) {
+            String line = iterator.next();
+            tail.addFirst(line);
+            length += line.length() + 1;
         }
-        all.append(target.currentLine);
-        int overflow = all.length() - maxChars;
-        return overflow > 0 ? all.substring(overflow) : all.toString();
+        StringBuilder kept = new StringBuilder(length + 1);
+        for (String line : tail) {
+            kept.append(line).append('\n');
+        }
+        kept.append(target.currentLine);
+        int overflow = kept.length() - maxChars;
+        return overflow > 0 ? kept.substring(overflow) : kept.toString();
     }
 
     /** Puts a transcript back into a terminal, for the screen recreated in a new process. */
     void restoreTranscript(CortexTerminalSession target, String saved) {
         target.lines.clear();
         target.currentLine.setLength(0);
+        target.viewFrom = 0;
         int start = 0;
         while (true) {
             int end = saved.indexOf('\n', start);

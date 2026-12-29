@@ -45,6 +45,9 @@ final class CortexTerminalSession {
     /** Where the next character lands inside {@link #currentLine}; a carriage return sets it to 0. */
     int cursor;
 
+    /** First line of the scrollback the screen is showing, kept so a frame can only grow. */
+    int viewFrom;
+
     /**
      * Where the history buttons of this tab sit inside the store's history: the size of that
      * history means the line still being typed. Every tab browses on its own, because every tab
