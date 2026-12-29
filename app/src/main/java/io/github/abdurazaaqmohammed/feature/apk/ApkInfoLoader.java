@@ -15,7 +15,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoCacheStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoSnapshot;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSignatureDetails;
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

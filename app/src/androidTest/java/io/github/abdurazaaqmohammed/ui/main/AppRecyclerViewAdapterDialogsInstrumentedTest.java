@@ -38,8 +38,8 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -107,14 +107,14 @@ public class AppRecyclerViewAdapterDialogsInstrumentedTest {
     }
 
     @Test public void versionsPopupShowsAndCloses() throws Exception {
-        AppInfo probe = new AppInfo(probeApk.getAbsolutePath(), "ProbeApp", null,
-                "com.probe.app", true, false, "", "", 1, "1.0");
+        PackageDetails probe = new PackageDetails(probeApk.getAbsolutePath(), "ProbeApp",
+                "com.probe.app", true, false, "1.0", 1L);
         AppRecyclerViewAdapter adapter = new AppRecyclerViewAdapter(host, new ArrayList<>());
         Map<String, List<ExtractedApksIndex.Entry>> index = new HashMap<>();
         index.put(ExtractedApksIndex.normalizeKey("ProbeApp"),
                 new ArrayList<>(Collections.singletonList(new ExtractedApksIndex.Entry(probeApk, "1.0"))));
         instrumentation.runOnMainSync(() -> adapter.setExtractedIndex(index));
-        Method show = AppRecyclerViewAdapter.class.getDeclaredMethod("showVersionsPopup", AppInfo.class);
+        Method show = AppRecyclerViewAdapter.class.getDeclaredMethod("showVersionsPopup", PackageDetails.class);
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {

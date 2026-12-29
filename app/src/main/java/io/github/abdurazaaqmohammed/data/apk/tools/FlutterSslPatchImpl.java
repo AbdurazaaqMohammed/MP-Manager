@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.data.apk.tools;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterSslPatcher;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterSslPatcher;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterSslPatch;
 import io.github.abdurazaaqmohammed.domain.apk.tools.FlutterSslPatchResult;
 
@@ -31,8 +31,8 @@ public final class FlutterSslPatchImpl implements FlutterSslPatch {
     public int patchApk(File inputApk, File outputApk,
                         io.github.abdurazaaqmohammed.util.io.TransferControl control,
                         io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress progress) throws Exception {
-        io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterSslPatcher.Bridge bridge =
-                new io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterSslPatcher.Bridge() {
+        io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterSslPatcher.Bridge bridge =
+                new io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterSslPatcher.Bridge() {
                     @Override public void checkpoint() {
                         if (control != null) control.checkpoint();
                     }

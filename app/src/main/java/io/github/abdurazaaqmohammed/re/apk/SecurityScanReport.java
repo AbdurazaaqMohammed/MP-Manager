@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -130,7 +130,7 @@ public final class SecurityScanReport {
             reasons.add(new Reason(ReasonCode.UNVERIFIED_SIGNATURE));
         }
 
-        if (signerRelation == ApkInstallAnalysis.SIGNER_DIFFERENT) {
+        if (signerRelation == ApkSignerRelation.SIGNER_DIFFERENT) {
             score += PENALTY_DIFFERENT_SIGNER;
             reasons.add(new Reason(ReasonCode.DIFFERENT_SIGNER));
             signerComponent = true;
@@ -175,7 +175,7 @@ public final class SecurityScanReport {
         // packer/permission points alone (see class javadoc).
         if (level == Level.HIGH
                 && signatureStatus == ApkSignatureInfo.STATUS_VERIFIED
-                && signerRelation == ApkInstallAnalysis.SIGNER_SAME) {
+                && signerRelation == ApkSignerRelation.SIGNER_SAME) {
             level = Level.MEDIUM;
         }
         return new SecurityScanReport(level, score, reasons);

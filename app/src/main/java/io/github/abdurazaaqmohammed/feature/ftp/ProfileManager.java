@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.ftp;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
@@ -9,21 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
 public class ProfileManager {
     private static final String PREFS_NAME = "FtpProfiles";
     private static final String PROFILES_KEY = "profiles";
     private final String DEFAULT_SERVER_PROFILE;
     private final String DEFAULT_CLIENT_PROFILE;
-    private final SharedPreferences prefs;
+    private final UiStorePort.Store prefs;
     private List<FtpProfile> profiles;
     private final Gson gson;
     private final Context context;
 
     public ProfileManager(Context context) {
         this.context = context.getApplicationContext();
-        prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        prefs = uiStore().open(PREFS_NAME);
         DEFAULT_SERVER_PROFILE = context.getString(R.string.default_server);
         DEFAULT_CLIENT_PROFILE = context.getString(R.string.default_client);
         gson = new Gson();
@@ -79,7 +79,7 @@ public class ProfileManager {
             profiles.set(index, profile);
             saveProfiles();
             if (!old.isServerProfile() && !profile.isServerProfile())
-                SidebarPins.replace(context, SidebarPins.FTP_PREFIX + old.getName(), SidebarPins.FTP_PREFIX + profile.getName());
+                sidebarPins().replace(SidebarPinsPort.FTP_PREFIX + old.getName(), SidebarPinsPort.FTP_PREFIX + profile.getName());
         }
     }
 
@@ -87,7 +87,7 @@ public class ProfileManager {
         if (profiles.size() > 1) { // Don't allow deleting the last profile
             FtpProfile old = profiles.remove(index);
             saveProfiles();
-            if (!old.isServerProfile()) SidebarPins.remove(context, SidebarPins.FTP_PREFIX + old.getName());
+            if (!old.isServerProfile()) sidebarPins().remove(SidebarPinsPort.FTP_PREFIX + old.getName());
         }
     }
 
@@ -100,5 +100,13 @@ public class ProfileManager {
             return profiles.get(index);
         }
         return null;
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
+
+    private static UiStorePort uiStore() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore();
     }
 }

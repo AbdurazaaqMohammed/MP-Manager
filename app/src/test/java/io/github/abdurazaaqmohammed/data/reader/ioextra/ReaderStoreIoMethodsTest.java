@@ -12,7 +12,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 
-import io.github.abdurazaaqmohammed.data.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
 import io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository;
 
 public class ReaderStoreIoMethodsTest {

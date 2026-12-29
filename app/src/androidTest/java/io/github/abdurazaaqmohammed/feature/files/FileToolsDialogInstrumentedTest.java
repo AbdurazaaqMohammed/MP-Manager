@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.FileEncryptionDialog;
+import io.github.abdurazaaqmohammed.ui.files.FileToolsDialog;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

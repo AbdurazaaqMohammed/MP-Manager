@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -264,7 +265,7 @@ public class HtmlViewerActivity extends BaseActivity {
     }
 
     private void showSecurityWarningThenLoad() {
-        applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.html_warning_title)
                 .setMessage(R.string.html_warning_message)
                 .setCancelable(false)
@@ -275,25 +276,7 @@ public class HtmlViewerActivity extends BaseActivity {
                 })));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
     private void handleBack() {
         if (webView != null && webView.canGoBack()) webView.goBack();
@@ -435,29 +418,7 @@ public class HtmlViewerActivity extends BaseActivity {
                 // AppCompat replaces custom-view LayoutParams during attachment.
                 // Bound measurement instead (55% cap, 48dp minimum viewport,
                 // button-panel aware), as in HardeningDialog.
-                NestedScrollView sv = new NestedScrollView(dialogContext) {
-                    @Override
-                    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                        int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                        int maxHeight = cap55;
-                        if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                            int available = MeasureSpec.getSize(heightMeasureSpec);
-                            View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                            if (buttons != null && buttons.getVisibility() != View.GONE) {
-                                available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                            }
-                            maxHeight = Math.min(maxHeight, Math.max(0, available));
-                        }
-                        int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                                Math.max(1, cap55));
-                        maxHeight = Math.max(maxHeight, minViewport);
-                        super.onMeasure(widthMeasureSpec,
-                                MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-                    }
-                };
-                sv.setFillViewport(false);
-                sv.addView(tv, new NestedScrollView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                NestedScrollView sv = KeyboardUtil.boundedScroll(dialogContext, tv);
                 int backgroundInset = Extensions.dp2px(dialogContext, 24);
                 builder.setBackgroundInsetTop(backgroundInset)
                         .setBackgroundInsetBottom(backgroundInset)

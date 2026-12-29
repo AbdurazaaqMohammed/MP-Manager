@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;

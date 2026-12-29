@@ -2,11 +2,11 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
-import io.github.abdurazaaqmohammed.feature.apk.APKExtractorActivity;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -121,7 +121,7 @@ public final class AppDetailsDialog {
         return dialog;
     }
 
-    public static void show(APKExtractorActivity act, AppInfo ai, AppRecyclerViewAdapter adapter) {
+    public static void show(APKExtractorActivity act, PackageDetails ai, AppRecyclerViewAdapter adapter) {
         AlertDialog[] dialogRef = new AlertDialog[1];
         MaterialAlertDialogBuilder builder = BaseDialog.builder(act);
         Context dialogContext = builder.getContext();
@@ -142,7 +142,7 @@ public final class AppDetailsDialog {
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int iconSize = UiButtons.dp(dialogContext, 52);
         icon.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
-        if (ai.icon != null) icon.setImageDrawable(ai.icon);
+        Drawable cachedIcon = ai.packageName != null ? act.iconCache.getMemory(ai.packageName, (int) ai.getVersionCode()) : null; if (cachedIcon != null) icon.setImageDrawable(cachedIcon);
         header.addView(icon);
 
         LinearLayout titles = new LinearLayout(dialogContext);
@@ -180,14 +180,13 @@ public final class AppDetailsDialog {
         root.addView(header);
 
         // Asynchronously load icon if missing
-        if (ai.icon == null && ai.packageName != null) {
+        if (ai.packageName != null) {
             AppExecutors.io().execute(() -> {
                 try {
                     Bitmap bm = ServiceLocator.get().apkExtractOperations()
-                            .getCachedOrLoadIcon(ai.packageName, ai.getVersionCode());
+                            .getCachedOrLoadIcon(ai.packageName, (int) ai.getVersionCode());
                     if (bm != null) {
                         Drawable d = new BitmapDrawable(act.getResources(), bm);
-                        ai.icon = d;
                         act.handler.post(() -> {
                             try {
                                 icon.setImageDrawable(d);
@@ -244,7 +243,7 @@ public final class AppDetailsDialog {
         pkgView.setOnLongClickListener(copy);
     }
 
-    private static void ensureDetailsLoaded(APKExtractorActivity act, AppInfo ai, Set<String> hidden) {
+    private static void ensureDetailsLoaded(APKExtractorActivity act, PackageDetails ai, Set<String> hidden) {
         if (ai == null || ai.packageName == null) return;
         boolean needSize = !hidden.contains("detail:apk_size") && ai.totalSize <= 0 && ai.filePath != null;
 
@@ -274,7 +273,7 @@ public final class AppDetailsDialog {
         }
     }
 
-    private static void renderNormalMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, AppInfo ai, AppRecyclerViewAdapter adapter, AlertDialog dialog) {
+    private static void renderNormalMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, PackageDetails ai, AppRecyclerViewAdapter adapter, AlertDialog dialog) {
         List<String> order = detailsQuery().getDetailOrder();
         Set<String> hidden = detailsQuery().getHiddenDetailKeys();
 
@@ -311,7 +310,7 @@ public final class AppDetailsDialog {
         }
     }
 
-    private static void renderDetailRow(APKExtractorActivity act, Context dialogContext, LinearLayout container, String id, AppInfo ai, AlertDialog dialog) {
+    private static void renderDetailRow(APKExtractorActivity act, Context dialogContext, LinearLayout container, String id, PackageDetails ai, AlertDialog dialog) {
         View.OnLongClickListener copy = v -> {
             TextView targetTv = null;
             if (v instanceof TextView tv) targetTv = tv;
@@ -381,15 +380,15 @@ public final class AppDetailsDialog {
                 break;
             }
             case "detail:first_install": {
-                if (ai.firstInstalled != null && !ai.firstInstalled.isEmpty()) {
-                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.first_install_date), ai.firstInstalled, null, false);
+                if (!APKExtractorActivity.formatDate(ai.firstInstall, act.dateFormat).isEmpty()) {
+                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.first_install_date), APKExtractorActivity.formatDate(ai.firstInstall, act.dateFormat), null, false);
                     v.setOnLongClickListener(copy);
                 }
                 break;
             }
             case "detail:last_updated": {
-                if (ai.lastUpdated != null && !ai.lastUpdated.isEmpty()) {
-                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.last_updated_date), ai.lastUpdated, null, false);
+                if (!APKExtractorActivity.formatDate(ai.lastUpdate, act.dateFormat).isEmpty()) {
+                    TextView v = addRow(act, dialogContext, container, act.getString(R.string.last_updated_date), APKExtractorActivity.formatDate(ai.lastUpdate, act.dateFormat), null, false);
                     v.setOnLongClickListener(copy);
                 }
                 break;
@@ -459,7 +458,7 @@ public final class AppDetailsDialog {
         }
     }
 
-    private static void renderActionRow(APKExtractorActivity act, Context dialogContext, LinearLayout container, String id, AppInfo ai, AppRecyclerViewAdapter adapter, AlertDialog dialog) {
+    private static void renderActionRow(APKExtractorActivity act, Context dialogContext, LinearLayout container, String id, PackageDetails ai, AppRecyclerViewAdapter adapter, AlertDialog dialog) {
         Integer actionId = getActionId(id);
         if (actionId == null) return;
 
@@ -503,7 +502,7 @@ public final class AppDetailsDialog {
     }
 
     // --- Edit Mode (Organize & Toggle Visibility) ---
-    private static void renderEditMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, AppInfo ai, Runnable refreshCallback) {
+    private static void renderEditMode(APKExtractorActivity act, Context dialogContext, LinearLayout container, PackageDetails ai, Runnable refreshCallback) {
         List<String> order = detailsQuery().getDetailOrder();
         Set<String> hidden = detailsQuery().getHiddenDetailKeys();
 

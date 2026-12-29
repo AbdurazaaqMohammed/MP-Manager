@@ -13,7 +13,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
@@ -75,11 +76,10 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.PermissionsEditorHelper;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
+import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.RenameUtil;
@@ -92,8 +92,14 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
+import io.github.abdurazaaqmohammed.domain.main.PropertiesFormatRules;
 
 public class FilePropertiesDialog {
+    /** Folder-size cache through the domain port. */
+    private static DirSizeStore store() {
+        return ServiceLocator.get().dirSizeStore();
+    }
 
     private final MainActivity context;
     private final DialogUtil dialogUtil;
@@ -174,7 +180,7 @@ public class FilePropertiesDialog {
                     if (p < 0 || p >= values.length) continue;
                     Object o = values[p];
                     if (o instanceof File f) {
-                        Long cached = DirSizeCache.peek(f);
+                        Long cached = store().peek(f);
                         size += (cached != null) ? cached : f.length();
                     } else if (o instanceof ZipEntryInfo) {
                         size += ((ZipEntryInfo) o).getSize();
@@ -185,11 +191,11 @@ public class FilePropertiesDialog {
             if (isInZip) {
                 size = entry.getSize();
             } else if (file != null) {
-                Long cached = DirSizeCache.peek(file);
+                Long cached = store().peek(file);
                 size = (cached != null) ? cached : (file.isDirectory() ? -1 : file.length());
             }
         }
-        String initialSizeText = size >= 0 ? FileSize.getHumanReadableFileSize(size) : (context.getString(R.string.calculating) + "…");
+        String initialSizeText = size >= 0 ? PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(size) : (context.getString(R.string.calculating) + "…");
         TextView sizeValue = addPropertyRow(propRows, context.getString(R.string.size), initialSizeText);
         boolean showCounts = (isFolder && !multi) || (multi && !isInZip);
         TextView fileCount = showCounts ? addPropertyRow(propRows,
@@ -226,7 +232,7 @@ public class FilePropertiesDialog {
             final TextView[] modifiedHolder = new TextView[1];
             long displayMtime = file != null ? file.lastModified() : selectedFilesList.get(0).lastModified();
             final TextView modifiedView = addPropertyRow(propRows, context.getString(R.string.modified),
-                    UiPrefs.formatDate(context, displayMtime),
+                    uiPrefs().formatDate(displayMtime),
                     R.drawable.edit_24px,
                     v -> showEditLastModifiedDialog(selectedFilesList, modifiedHolder[0]));
             if (displayMtime > 0) modifiedView.setTag(formatFullTimestamp(displayMtime));
@@ -250,7 +256,7 @@ public class FilePropertiesDialog {
                     long finalM = m;
                     context.handler.post(() -> {
                         try {
-                            modifiedView.setText(UiPrefs.formatDate(context, finalM));
+                            modifiedView.setText(uiPrefs().formatDate(finalM));
                             modifiedView.setTag(formatFullTimestamp(finalM));
                         } catch (Exception ignored) {
                         }
@@ -285,7 +291,7 @@ public class FilePropertiesDialog {
                             if (!TextUtils.isEmpty(dtOriginal)) {
                                 long millis = parseExifDate(dtOriginal);
                                 if (millis > 0) {
-                                    dtDisplay = UiPrefs.formatDate(context, millis);
+                                    dtDisplay = uiPrefs().formatDate(millis);
                                     fullDt = formatFullTimestamp(millis);
                                 } else {
                                     dtDisplay = dtOriginal;
@@ -330,13 +336,13 @@ public class FilePropertiesDialog {
                         }
                         DirectoryStats result = total;
                         if (!multi && file != null && result.complete()) {
-                            DirSizeCache.record(file, result.bytes());
-                            DirSizeCache.scheduleSave();
+                            store().record(file, result.bytes());
+                            store().scheduleSave();
                         }
                         context.handler.post(() -> {
                             if (statsControl.isCancelled()) return;
                             String partial = result.complete() ? "" : context.getString(R.string.property_partial);
-                            sizeValue.setText(FileSize.getHumanReadableFileSize(result.bytes()) + partial);
+                            sizeValue.setText(PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(result.bytes()) + partial);
                             fileCount.setText(NumberFormat.getIntegerInstance().format(result.files()) + partial);
                             folderCount.setText(NumberFormat.getIntegerInstance().format(result.folders()) + partial);
                         });
@@ -365,7 +371,7 @@ public class FilePropertiesDialog {
                     final long finalBytes = bytes, finalFiles = files;
                     context.handler.post(() -> {
                         if (statsControl.isCancelled()) return;
-                        sizeValue.setText(FileSize.getHumanReadableFileSize(finalBytes));
+                        sizeValue.setText(PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(finalBytes));
                         fileCount.setText(NumberFormat.getIntegerInstance().format(finalFiles));
                         folderCount.setText(NumberFormat.getIntegerInstance().format(folders.size()));
                     });
@@ -375,7 +381,7 @@ public class FilePropertiesDialog {
             long modTime = entry.getLastModified();
             if (modTime > 0) {
                 addPropertyRow(propRows, context.getString(R.string.modified),
-                        UiPrefs.formatDate(context, modTime));
+                        uiPrefs().formatDate(modTime));
             }
         }
 
@@ -801,7 +807,7 @@ public class FilePropertiesDialog {
             int finalFailed = failedCount;
             context.handler.post(() -> {
                 if (finalSuccess > 0) {
-                    modifiedView.setText(UiPrefs.formatDate(context, newTime));
+                    modifiedView.setText(uiPrefs().formatDate(newTime));
                     String msg = finalFailed > 0
                             ? context.getString(R.string.mtime_updated) + " (" + finalSuccess + "/" + (finalSuccess + finalFailed) + ")"
                             : context.getString(R.string.mtime_updated);
@@ -941,7 +947,7 @@ public class FilePropertiesDialog {
             context.handler.post(() -> {
                 if (finalCount > 0) {
                     if (dateTakenView != null) {
-                        dateTakenView.setText(millis > 0 ? UiPrefs.formatDate(context, millis) : "—");
+                        dateTakenView.setText(millis > 0 ? uiPrefs().formatDate(millis) : "—");
                         if (millis > 0) dateTakenView.setTag(formatFullTimestamp(millis));
                         else dateTakenView.setTag(null);
                     }
@@ -968,23 +974,15 @@ public class FilePropertiesDialog {
     }
 
     private static String formatExifDate(long millis) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US);
-        return sdf.format(new Date(millis));
+        return PropertiesFormatRules.defaultInstance.formatExifDate(millis);
     }
 
     private static String formatFullTimestamp(long millis) {
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
-        return sdf.format(new Date(millis));
+        return PropertiesFormatRules.defaultInstance.formatFullTimestamp(millis);
     }
 
     private static String resolveAccessiblePath(String path) {
-        if (path == null) return null;
-        if (path.startsWith("/data/media/0/")) {
-            return "/storage/emulated/0/" + path.substring("/data/media/0/".length());
-        } else if (path.startsWith("/data/media/")) {
-            return "/storage/emulated/" + path.substring("/data/media/".length());
-        }
-        return path;
+        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     private static void scanMediaFile(MainActivity context, String path) {
@@ -1535,5 +1533,9 @@ public class FilePropertiesDialog {
         ScrollView sv = new ScrollView(context);
         sv.addView(content);
         return sv;
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

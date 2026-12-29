@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector;
+import io.github.abdurazaaqmohammed.re.api.DocumentsProviderInjector;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;

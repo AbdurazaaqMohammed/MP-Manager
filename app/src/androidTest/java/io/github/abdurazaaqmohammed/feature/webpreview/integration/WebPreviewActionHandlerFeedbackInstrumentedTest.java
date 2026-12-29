@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.integration;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 
 import static org.junit.Assert.assertTrue;
 

@@ -26,8 +26,8 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * Ephemeral, process-local capture/result handoff. Nothing is serialized to disk
  * or saved state. Engine initialization/inference/close share one worker.
  */
-final class OcrSession {
-    interface Listener { void changed(); }
+public final class OcrSession {
+    public interface Listener { void changed(); }
     private static final Handler MAIN = AppExecutors.mainHandler();
     private static final Set<Listener> LISTENERS = new CopyOnWriteArraySet<>();
     // Serializes engine access: AppExecutors.io() can overlap recognize and closeEngine tasks.
@@ -43,14 +43,14 @@ final class OcrSession {
     private static final Runnable IDLE_RELEASE = OcrSession::releaseEngine;
 
     private OcrSession() {}
-    static Bitmap image() { return image; }
-    static OcrResult result() { return result; }
-    static boolean busy() { return busy; }
-    static String error() { return error; }
-    static void observe(Listener listener) { LISTENERS.add(listener); listener.changed(); }
-    static void removeObserver(Listener listener) { LISTENERS.remove(listener); }
+    public static Bitmap image() { return image; }
+    public static OcrResult result() { return result; }
+    public static boolean busy() { return busy; }
+    public static String error() { return error; }
+    public static void observe(Listener listener) { LISTENERS.add(listener); listener.changed(); }
+    public static void removeObserver(Listener listener) { LISTENERS.remove(listener); }
 
-    static void setImage(Bitmap bitmap) {
+    public static void setImage(Bitmap bitmap) {
         GENERATION.incrementAndGet();
         image = bitmap;
         result = null;
@@ -59,20 +59,20 @@ final class OcrSession {
         notifyListeners();
     }
 
-    static void cancelRecognition() {
+    public static void cancelRecognition() {
         GENERATION.incrementAndGet();
         busy = false;
         notifyListeners();
     }
 
-    static void clear() {
+    public static void clear() {
         keepEngineWarm();
         clearImage();
         releaseEngine();
     }
 
     /** Drop sensitive capture data but keep the initialized engine for fast repeat captures. */
-    static void clearImage() {
+    public static void clearImage() {
         GENERATION.incrementAndGet();
         image = null;
         result = null;
@@ -81,16 +81,16 @@ final class OcrSession {
         notifyListeners();
     }
 
-    static void releaseEngine() { AppExecutors.io().execute(OcrSession::closeEngine); }
+    public static void releaseEngine() { AppExecutors.io().execute(OcrSession::closeEngine); }
 
-    static void scheduleIdleRelease() {
+    public static void scheduleIdleRelease() {
         MAIN.removeCallbacks(IDLE_RELEASE);
         MAIN.postDelayed(IDLE_RELEASE, 60_000);
     }
 
-    static void keepEngineWarm() { MAIN.removeCallbacks(IDLE_RELEASE); }
+    public static void keepEngineWarm() { MAIN.removeCallbacks(IDLE_RELEASE); }
 
-    static void recognize(Context context, Rect requestedRegion) {
+    public static void recognize(Context context, Rect requestedRegion) {
         if (image == null || busy) return;
         keepEngineWarm();
         Context app = context.getApplicationContext();

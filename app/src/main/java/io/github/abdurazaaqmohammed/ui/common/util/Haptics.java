@@ -1,11 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import androidx.preference.PreferenceManager;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 /** Semantic view haptics respect both the app toggle and the device's touch-feedback setting. */
 public final class Haptics {
@@ -23,8 +22,8 @@ public final class Haptics {
     private Haptics() {}
 
     public static boolean enabled(Context context, Event event) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getBoolean(ENABLED, true) && prefs.getBoolean(event.key, event.defaultEnabled);
+        return ServiceLocator.get().hapticsPrefs().hapticsEnabled()
+                && ServiceLocator.get().hapticsPrefs().eventEnabled(event.key, event.defaultEnabled);
     }
 
     public static void perform(View view, Event event) {

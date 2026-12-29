@@ -1,11 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.net.Uri;
 import android.text.TextUtils;
-
-import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -16,16 +13,18 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BookmarkStore;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.Category;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ShortcutTarget;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
-import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
+import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
@@ -34,7 +33,6 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
@@ -47,7 +45,7 @@ import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 public final class BottomBarShortcutCatalog {
 
     public record ActionItem(
-            Category category,
+            BottomBarShortcutCategory category,
             String payload,
             String encodedValue,
             String title,
@@ -61,6 +59,14 @@ public final class BottomBarShortcutCatalog {
     private static volatile int sCachedPackageEpoch = -1;
 
     private BottomBarShortcutCatalog() {}
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
+
+    private static BottomBarShortcutsPort shortcutsPort() {
+        return ServiceLocator.get().bottomBarShortcuts();
+    }
 
     public static void invalidateCache() {
         synchronized (ACTIONS_CACHE_LOCK) {
@@ -94,142 +100,79 @@ public final class BottomBarShortcutCatalog {
         return collectAllActions(context);
     }
 
-    public static ShortcutTarget getTarget(Context context, ButtonId button) {
-        if (context == null || button == null) return BottomBarShortcuts.DEFAULT_TARGET;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return BottomBarShortcuts.decode(prefs.getString(button.prefKey, null));
+    public static BottomBarShortcutTarget getTarget(Context context, BottomBarButtonId button) {
+        if (context == null) return BottomBarShortcutRules.DEFAULT_TARGET;
+        return shortcutsPort().getTarget(button);
     }
 
-    public static ShortcutTarget getTarget(Context context, BottomBarItems.Item item) {
-        if (context == null || item == null) return BottomBarShortcuts.DEFAULT_TARGET;
-        String key = BottomBarShortcuts.prefKeyForNormalItem(item);
-        if (key == null) return BottomBarShortcuts.DEFAULT_TARGET;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return BottomBarShortcuts.decode(prefs.getString(key, null));
+    public static BottomBarShortcutTarget getTarget(Context context, BottomBarItem item) {
+        if (context == null) return BottomBarShortcutRules.DEFAULT_TARGET;
+        return shortcutsPort().getTarget(item);
     }
 
-    public static boolean hasCustom(Context context, ButtonId button) {
+    public static boolean hasCustom(Context context, BottomBarButtonId button) {
         return getTarget(context, button).isCustom();
     }
 
-    public static boolean hasCustom(Context context, BottomBarItems.Item item) {
+    public static boolean hasCustom(Context context, BottomBarItem item) {
         return getTarget(context, item).isCustom();
     }
 
     public static boolean hasAnyCustom(Context context) {
         if (context == null) return false;
-        for (ButtonId id : ButtonId.values()) {
-            if (hasCustom(context, id)) return true;
-        }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        for (String key : prefs.getAll().keySet()) {
-            if (key != null && key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)) {
-                if (BottomBarShortcuts.decode(prefs.getString(key, null)).isCustom()) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return shortcutsPort().hasAnyCustom();
     }
 
-    public static void setTarget(Context context, ButtonId button, Category category, String payload) {
-        if (context == null || button == null) return;
-        writeNormalTargetKey(context, button.prefKey, category, payload);
+    public static void setTarget(Context context, BottomBarButtonId button, BottomBarShortcutCategory category, String payload) {
+        if (context == null) return;
+        shortcutsPort().setTarget(button, category, payload);
     }
 
-    public static void setTarget(Context context, BottomBarItems.Item item, Category category, String payload) {
-        if (context == null || item == null) return;
-        writeNormalTargetKey(context, BottomBarShortcuts.prefKeyForNormalItem(item), category, payload);
+    public static void setTarget(Context context, BottomBarItem item, BottomBarShortcutCategory category, String payload) {
+        if (context == null) return;
+        shortcutsPort().setTarget(item, category, payload);
     }
 
-    private static void writeNormalTargetKey(Context context, String key, Category category, String payload) {
-        if (context == null || key == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        String encoded = BottomBarShortcuts.encode(category, payload);
-        if (encoded == null) {
-            prefs.edit().remove(key).apply();
-        } else {
-            prefs.edit().putString(key, encoded).apply();
-        }
+    public static void clearTarget(Context context, BottomBarButtonId button) {
+        if (context == null) return;
+        shortcutsPort().clearTarget(button);
     }
 
-    public static void clearTarget(Context context, ButtonId button) {
-        if (context == null || button == null) return;
-        PreferenceManager.getDefaultSharedPreferences(context).edit().remove(button.prefKey).apply();
-    }
-
-    public static void clearTarget(Context context, BottomBarItems.Item item) {
-        if (context == null || item == null) return;
-        String key = BottomBarShortcuts.prefKeyForNormalItem(item);
-        if (key != null) {
-            PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
-        }
+    public static void clearTarget(Context context, BottomBarItem item) {
+        if (context == null) return;
+        shortcutsPort().clearTarget(item);
     }
 
     public static void resetAll(Context context) {
         if (context == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        SharedPreferences.Editor editor = prefs.edit();
-        for (ButtonId id : ButtonId.values()) {
-            editor.remove(id.prefKey);
-        }
-        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
-            if (key != null && key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)) {
-                editor.remove(key);
-            }
-        }
-        editor.apply();
+        shortcutsPort().resetAll();
     }
 
-    public static BottomBarItems.Item getSelectionTarget(Context context, BottomBarItems.Item slotItem) {
-        if (context == null || slotItem == null) return null;
-        String key = BottomBarShortcuts.prefKeyForSelectionItem(slotItem);
-        if (key == null) return null;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return BottomBarShortcuts.decodeSelectionTarget(prefs.getString(key, null));
+    public static BottomBarItem getSelectionTarget(Context context, BottomBarItem slotItem) {
+        if (context == null) return null;
+        return shortcutsPort().getSelectionTarget(slotItem);
     }
 
-    public static void setSelectionTarget(Context context, BottomBarItems.Item slotItem, BottomBarItems.Item target) {
-        if (context == null || slotItem == null) return;
-        String key = BottomBarShortcuts.prefKeyForSelectionItem(slotItem);
-        if (key == null) return;
-        String encoded = BottomBarShortcuts.encodeSelectionTarget(target);
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
-        if (encoded == null) editor.remove(key);
-        else editor.putString(key, encoded);
-        editor.apply();
+    public static void setSelectionTarget(Context context, BottomBarItem slotItem, BottomBarItem target) {
+        if (context == null) return;
+        shortcutsPort().setSelectionTarget(slotItem, target);
     }
 
-    public static void clearSelectionTarget(Context context, BottomBarItems.Item slotItem) {
+    public static void clearSelectionTarget(Context context, BottomBarItem slotItem) {
         setSelectionTarget(context, slotItem, null);
     }
 
     public static boolean hasAnyCustomSelection(Context context) {
         if (context == null) return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        for (String key : prefs.getAll().keySet()) {
-            if (key != null && key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
-                if (BottomBarShortcuts.decodeSelectionTarget(prefs.getString(key, null)) != null) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return shortcutsPort().hasAnyCustomSelection();
     }
 
     public static void resetAllSelection(Context context) {
         if (context == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        SharedPreferences.Editor editor = prefs.edit();
-        for (String key : new ArrayList<>(prefs.getAll().keySet())) {
-            if (key != null && key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
-                editor.remove(key);
-            }
-        }
-        editor.apply();
+        shortcutsPort().resetAllSelection();
     }
 
-    public static int buttonLabelRes(ButtonId button) {
+    public static int buttonLabelRes(BottomBarButtonId button) {
         return switch (button) {
             case BACK -> R.string.back;
             case FORWARD -> R.string.forward;
@@ -239,7 +182,7 @@ public final class BottomBarShortcutCatalog {
         };
     }
 
-    public static int buttonIconRes(ButtonId button) {
+    public static int buttonIconRes(BottomBarButtonId button) {
         return switch (button) {
             case BACK -> R.drawable.chevron_left_24px;
             case FORWARD -> R.drawable.chevron_right_24px;
@@ -249,7 +192,7 @@ public final class BottomBarShortcutCatalog {
         };
     }
 
-    public static String categoryLabel(Context context, Category category) {
+    public static String categoryLabel(Context context, BottomBarShortcutCategory category) {
         if (category == null) return context.getString(R.string.shortcut_default_short);
         return switch (category) {
             case RIGHT_MENU -> context.getString(R.string.shortcut_cat_right);
@@ -258,11 +201,11 @@ public final class BottomBarShortcutCatalog {
         };
     }
 
-    public static String describeTarget(Context context, ShortcutTarget target) {
+    public static String describeTarget(Context context, BottomBarShortcutTarget target) {
         return describeTarget(context, target, null);
     }
 
-    public static String describeTarget(Context context, ShortcutTarget target, List<ActionItem> prebuiltActions) {
+    public static String describeTarget(Context context, BottomBarShortcutTarget target, List<ActionItem> prebuiltActions) {
         if (target == null || !target.isCustom()) {
             return context.getString(R.string.shortcut_default);
         }
@@ -277,36 +220,36 @@ public final class BottomBarShortcutCatalog {
     }
 
     /** Fast non-blocking description using cached/local target info without scanning storage or PM. */
-    public static String describeTargetFast(Context context, ShortcutTarget target) {
+    public static String describeTargetFast(Context context, BottomBarShortcutTarget target) {
         if (target == null || !target.isCustom()) {
             return context.getString(R.string.shortcut_default);
         }
         return categoryLabel(context, target.category()) + " · " + fallbackLabel(context, target);
     }
 
-    public static String fallbackLabel(Context context, Category category, String payload) {
+    public static String fallbackLabel(Context context, BottomBarShortcutCategory category, String payload) {
         if (context == null || payload == null) return "";
-        if (category == Category.LEFT_MENU) {
-            if (BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+        if (category == BottomBarShortcutCategory.LEFT_MENU) {
+            if (BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD.equals(payload)) {
                 return context.getString(R.string.shortcut_expand_left_menu);
             }
-            String path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
-            if (path == null) path = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_STORAGE_PREFIX);
+            String path = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX);
+            if (path == null) path = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX);
             if (path != null) {
                 File f = SafFs.wrap(new File(path));
                 String name = f.getName();
                 return TextUtils.isEmpty(name) ? SafFile.displayPathOf(f) : name;
             }
-            String pin = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_PIN_PREFIX);
+            String pin = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX);
             if (pin != null) return pin;
-            String tool = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_TOOL_PREFIX);
+            String tool = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
             if (tool != null) {
                 if ("tools".equals(tool)) return context.getString(R.string.sidebar_tools);
                 ToolRegistry.ToolItem ti = ToolRegistry.findById(context, tool);
                 return ti != null ? ti.title() : tool;
             }
-        } else if (category == Category.RIGHT_MENU) {
-            if (BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
+        } else if (category == BottomBarShortcutCategory.RIGHT_MENU) {
+            if (BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
                 return context.getString(R.string.shortcut_expand_right_menu);
             }
             return RightMenuOrder.labelFor(context, payload);
@@ -314,30 +257,30 @@ public final class BottomBarShortcutCatalog {
         return payload;
     }
 
-    public static int fallbackIcon(Context context, Category category, String payload) {
+    public static int fallbackIcon(Context context, BottomBarShortcutCategory category, String payload) {
         if (payload == null) return R.drawable.baseline_info_24;
-        if (category == Category.RIGHT_MENU) {
-            if (BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
+        if (category == BottomBarShortcutCategory.RIGHT_MENU) {
+            if (BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD.equals(payload)) {
                 return R.drawable.keyboard_double_arrow_left_24px;
             }
             return RightMenuOrder.iconFor(payload);
         }
-        if (category == Category.LEFT_MENU) {
-            if (BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+        if (category == BottomBarShortcutCategory.LEFT_MENU) {
+            if (BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD.equals(payload)) {
                 return R.drawable.keyboard_double_arrow_right_24px;
             }
-            String tool = BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_TOOL_PREFIX);
+            String tool = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
             if (tool != null) {
                 ToolRegistry.ToolItem ti = context != null ? ToolRegistry.findById(context, tool) : null;
                 return ti != null && ti.iconRes() != 0 ? ti.iconRes() : R.drawable.tools_24px;
             }
-            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_STORAGE_PREFIX) != null) {
+            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX) != null) {
                 return R.drawable.ic_disk_drive_24px;
             }
-            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX) != null) {
+            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX) != null) {
                 return R.drawable.baseline_bookmark_24;
             }
-            if (BottomBarShortcuts.stripLeftPrefix(payload, BottomBarShortcuts.LEFT_PIN_PREFIX) != null) {
+            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX) != null) {
                 return R.drawable.keep_24px;
             }
             return R.drawable.tools_24px;
@@ -345,7 +288,7 @@ public final class BottomBarShortcutCatalog {
         return R.drawable.baseline_info_24;
     }
 
-    private static String fallbackLabel(Context context, ShortcutTarget target) {
+    private static String fallbackLabel(Context context, BottomBarShortcutTarget target) {
         return fallbackLabel(context, target.category(), target.payload());
     }
 
@@ -369,18 +312,18 @@ public final class BottomBarShortcutCatalog {
     }
 
     private static void collectRightMenuActions(Context context, List<ActionItem> out) {
-        String cat = categoryLabel(context, Category.RIGHT_MENU);
+        String cat = categoryLabel(context, BottomBarShortcutCategory.RIGHT_MENU);
         out.add(new ActionItem(
-                Category.RIGHT_MENU,
-                BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD,
-                BottomBarShortcuts.encode(Category.RIGHT_MENU, BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD),
+                BottomBarShortcutCategory.RIGHT_MENU,
+                BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD,
+                BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD),
                 context.getString(R.string.shortcut_expand_right_menu),
                 cat,
                 R.drawable.keyboard_double_arrow_left_24px));
         for (String id : RightMenuOrder.DEFAULT_ORDER) {
             String title = RightMenuOrder.labelFor(context, id);
-            String encoded = BottomBarShortcuts.encode(Category.RIGHT_MENU, id);
-            out.add(new ActionItem(Category.RIGHT_MENU, id, encoded, title, cat, RightMenuOrder.iconFor(id)));
+            String encoded = BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, id);
+            out.add(new ActionItem(BottomBarShortcutCategory.RIGHT_MENU, id, encoded, title, cat, RightMenuOrder.iconFor(id)));
         }
     }
 
@@ -392,17 +335,17 @@ public final class BottomBarShortcutCatalog {
         String subPlugin = context.getString(R.string.shortcut_sub_plugin);
 
         // 0. Expand left menu first inside Left Menu options
-        addLeftAction(out, BottomBarShortcuts.LEFT_EXPAND_PAYLOAD,
+        addLeftAction(out, BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD,
                 context.getString(R.string.shortcut_expand_left_menu),
-                categoryLabel(context, Category.LEFT_MENU),
+                categoryLabel(context, BottomBarShortcutCategory.LEFT_MENU),
                 R.drawable.keyboard_double_arrow_right_24px);
 
         // 1. Tools Hub + all visible built-in tools. Cached visibility only:
         // building this catalog must never exec su to probe for root.
-        addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + "tools",
+        addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + "tools",
                 context.getString(R.string.sidebar_tools), subTool, R.drawable.tools_24px);
         for (ToolRegistry.ToolItem tool : ToolRegistry.visibleToolsCached(context)) {
-            addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + tool.id(),
+            addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + tool.id(),
                     tool.title(), subTool + " · " + tool.category(), tool.iconRes());
         }
 
@@ -413,7 +356,7 @@ public final class BottomBarShortcutCatalog {
                 if (pack == null || pack.tools == null) continue;
                 for (ToolPlugin tool : pack.tools) {
                     if (tool == null || tool.id() == null || ToolRegistry.findById(context, tool.id()) != null) continue;
-                    String toolId = SidebarAdapter.PACK_TOOL_PREFIX + pack.packId + "." + tool.id();
+                    String toolId = SidebarToolSelection.PACK_TOOL_PREFIX + pack.packId + "." + tool.id();
                     if (!seenTools.add(toolId)) continue;
                     String label = tool.title(context);
                     if (TextUtils.isEmpty(label)) label = tool.id();
@@ -423,7 +366,7 @@ public final class BottomBarShortcutCatalog {
                     } catch (Exception e) {
                         icon = R.drawable.tools_24px;
                     }
-                    addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + toolId, label, subPlugin, icon);
+                    addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + toolId, label, subPlugin, icon);
                 }
             }
         } catch (Exception ignored) {}
@@ -441,7 +384,7 @@ public final class BottomBarShortcutCatalog {
                 } catch (Exception e) {
                     icon = R.drawable.tools_24px;
                 }
-                addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + toolId, label, subPlugin, icon);
+                addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + toolId, label, subPlugin, icon);
             }
         } catch (Exception ignored) {}
 
@@ -450,7 +393,7 @@ public final class BottomBarShortcutCatalog {
                 if (ext == null || ext.id() == null || !seenTools.add(ext.id())) continue;
                 String label = TextUtils.isEmpty(ext.title()) ? ext.id() : ext.title();
                 int icon = ExtensionIcons.resId(context, ext.iconName(), R.drawable.tools_24px);
-                addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + ext.id(), label, subPlugin, icon);
+                addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + ext.id(), label, subPlugin, icon);
             }
         } catch (Exception ignored) {}
 
@@ -458,7 +401,7 @@ public final class BottomBarShortcutCatalog {
             for (ExternalActions.Entry ext : ExternalActions.sidebarEntries(context)) {
                 if (ext == null || ext.id == null || !seenTools.add(ext.id)) continue;
                 String label = TextUtils.isEmpty(ext.title) ? ext.id : ext.title;
-                addLeftAction(out, BottomBarShortcuts.LEFT_TOOL_PREFIX + ext.id, label, subPlugin, R.drawable.tools_24px);
+                addLeftAction(out, BottomBarShortcutRules.LEFT_TOOL_PREFIX + ext.id, label, subPlugin, R.drawable.tools_24px);
             }
         } catch (Exception ignored) {}
 
@@ -470,7 +413,7 @@ public final class BottomBarShortcutCatalog {
                 for (StorageUtil.StorageInfo info : storages) {
                     if (info == null || TextUtils.isEmpty(info.path) || !seenStorage.add(info.path)) continue;
                     String title = TextUtils.isEmpty(info.name) ? info.path : info.name;
-                    addLeftAction(out, BottomBarShortcuts.LEFT_STORAGE_PREFIX + info.path,
+                    addLeftAction(out, BottomBarShortcutRules.LEFT_STORAGE_PREFIX + info.path,
                             title, subStorage + " · " + info.path, R.drawable.ic_disk_drive_24px);
                 }
             }
@@ -478,7 +421,7 @@ public final class BottomBarShortcutCatalog {
 
         // 4. Bookmarks & bookmark groups
         try {
-            BookmarkStore store = new BookmarkStore(context);
+            BookmarkPrefsPort store = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
             Map<String, String> labels = store.loadLabels();
             Set<String> seenBookmarks = new HashSet<>();
             addBookmarkItems(out, subBookmark, store.loadBookmarks(), labels, seenBookmarks);
@@ -497,12 +440,12 @@ public final class BottomBarShortcutCatalog {
                 }
             } catch (Exception ignored) {}
 
-            for (String pin : SidebarPins.get(context)) {
+            for (String pin : sidebarPins().pins()) {
                 if (TextUtils.isEmpty(pin)) continue;
                 String label = pin;
                 int icon = R.drawable.keep_24px;
-                if (pin.startsWith(SidebarPins.SAF_PREFIX)) {
-                    String uri = pin.substring(SidebarPins.SAF_PREFIX.length());
+                if (pin.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+                    String uri = pin.substring(SidebarPinsPort.SAF_PREFIX.length());
                     try {
                         String parsed = DocumentsBrowserActivity.treeDisplayName(context, Uri.parse(uri));
                         label = TextUtils.isEmpty(parsed) ? uri : parsed;
@@ -510,8 +453,8 @@ public final class BottomBarShortcutCatalog {
                         label = uri;
                     }
                     icon = R.drawable.folder_24px;
-                } else if (pin.startsWith(SidebarPins.FTP_PREFIX)) {
-                    label = pin.substring(SidebarPins.FTP_PREFIX.length());
+                } else if (pin.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+                    label = pin.substring(SidebarPinsPort.FTP_PREFIX.length());
                     icon = R.drawable.cloud_upload_24px;
                 } else {
                     NetworkProfile profile = networkProfiles.get(pin);
@@ -520,7 +463,7 @@ public final class BottomBarShortcutCatalog {
                     }
                     icon = R.drawable.cloud_download_24px;
                 }
-                addLeftAction(out, BottomBarShortcuts.LEFT_PIN_PREFIX + pin, label, subPin, icon);
+                addLeftAction(out, BottomBarShortcutRules.LEFT_PIN_PREFIX + pin, label, subPin, icon);
             }
         } catch (Exception ignored) {}
     }
@@ -536,15 +479,15 @@ public final class BottomBarShortcutCatalog {
             String name = !TextUtils.isEmpty(customLabel) ? customLabel
                     : (TextUtils.isEmpty(f.getName()) ? displayPath : f.getName());
             int icon = f.isDirectory() ? R.drawable.folder_24px : R.drawable.baseline_bookmark_24;
-            addLeftAction(out, BottomBarShortcuts.LEFT_BOOKMARK_PREFIX + f.getPath(),
+            addLeftAction(out, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX + f.getPath(),
                     name, subLabel + " · " + displayPath, icon);
         }
     }
 
     private static void addLeftAction(List<ActionItem> out, String payload, String title,
                                       String subtitle, int iconRes) {
-        String encoded = BottomBarShortcuts.encode(Category.LEFT_MENU, payload);
-        out.add(new ActionItem(Category.LEFT_MENU, payload, encoded, title, subtitle,
+        String encoded = BottomBarShortcutRules.encode(BottomBarShortcutCategory.LEFT_MENU, payload);
+        out.add(new ActionItem(BottomBarShortcutCategory.LEFT_MENU, payload, encoded, title, subtitle,
                 iconRes != 0 ? iconRes : R.drawable.tools_24px));
     }
 }

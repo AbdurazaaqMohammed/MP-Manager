@@ -1,0 +1,320 @@
+package io.github.abdurazaaqmohammed.ui.boot;
+import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
+
+import io.github.abdurazaaqmohammed.util.io.ProgressManager;
+import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
+import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
+
+import androidx.appcompat.app.AlertDialog;
+
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Future;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.HashPrefixRules;
+
+/**
+ * Manages Boot Image virtual archives in cache.
+ * Unpacks to cache folder, watches for edits, and provides repack back to original file.
+ */
+public class BootInspectManager {
+
+    private static final Map<String, Session> activeSessions = new ConcurrentHashMap<>();
+
+    private static void feedback(MainActivity activity, CharSequence message) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+    }
+
+    private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        feedback(activity, activity.getString(resId));
+    }
+
+    public static class Session {
+        public final File originalImg;
+        public final File inspectDir;
+        public final File ramdiskDir;
+        public long lastModifiedSnapshot;
+        public final Map<String, Long> fileSnapshots = new HashMap<>();
+
+        public Session(File originalImg, File inspectDir, File ramdiskDir) {
+            this.originalImg = originalImg;
+            this.inspectDir = inspectDir;
+            this.ramdiskDir = ramdiskDir;
+            this.lastModifiedSnapshot = originalImg.lastModified();
+            takeSnapshot();
+        }
+
+        public void takeSnapshot() {
+            fileSnapshots.clear();
+            File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
+            snapshotDirectory(target);
+        }
+
+        private void snapshotDirectory(File dir) {
+            if (dir == null || !dir.exists()) return;
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            for (File f : files) {
+                String name = f.getName();
+                if (name.startsWith("temp_repack.") || name.equals("header_info.json") || name.equals("ramdisk_tree.json")) {
+                    continue;
+                }
+                fileSnapshots.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
+                if (f.isDirectory()) {
+                    snapshotDirectory(f);
+                }
+            }
+        }
+
+        public boolean isDirty() {
+            Map<String, Long> current = new HashMap<>();
+            File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
+            collectCurrent(target, current);
+            return !fileSnapshots.equals(current);
+        }
+
+        private void collectCurrent(File dir, Map<String, Long> current) {
+            if (dir == null || !dir.exists()) return;
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            for (File f : files) {
+                // Ignore temporary or tree metadata generated during pack/repack
+                String name = f.getName();
+                if (name.startsWith("temp_repack.") || name.equals("header_info.json") || name.equals("ramdisk_tree.json")) {
+                    continue;
+                }
+                current.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
+                if (f.isDirectory()) {
+                    collectCurrent(f, current);
+                }
+            }
+        }
+    }
+
+    public static boolean isBootInspectFolder(File folder) {
+        if (folder == null) return false;
+        File check = folder;
+        while (check != null) {
+            if (activeSessions.containsKey(check.getAbsolutePath())) return true;
+            check = check.getParentFile();
+        }
+        return false;
+    }
+
+    public static Session getSessionForFolder(File folder) {
+        if (folder == null) return null;
+        File check = folder;
+        while (check != null) {
+            Session s = activeSessions.get(check.getAbsolutePath());
+            if (s != null) return s;
+            check = check.getParentFile();
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the parent directory for navigation. If the folder is the root of an unpacked
+     * boot image inspection (inspectDir or ramdiskDir if inspectDir was directly opened),
+     * returns the folder containing the original .img file instead of going up into cache.
+     */
+    public static File getParentOrImageOrigin(File folder) {
+        if (folder == null) return null;
+        Session session = getSessionForFolder(folder);
+        if (session != null) {
+            // If we are at the top-level inspect dir, or ramdisk dir when ramdisk is top-level
+            if (folder.equals(session.inspectDir) || folder.equals(session.ramdiskDir)) {
+                return session.originalImg.getParentFile();
+            }
+        }
+        return folder.getParentFile();
+    }
+
+    public static void openBootImage(MainActivity context, File imageFile, boolean pane1) {
+        if (imageFile == null || !imageFile.exists()) return;
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.extracting))
+                .setFile(imageFile.getName());
+        pm.setText(context.getString(R.string.extracting));
+        pm.show();
+
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File cacheDir = null;
+            try {
+                String hash = hashPath(imageFile.getAbsolutePath());
+                cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
+                cleanDirectory(cacheDir);
+                cacheDir.mkdirs();
+                // Unpack
+                BootImageEngine.unpack(imageFile, cacheDir, null);
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
+                    cleanDirectory(cacheDir);
+                    return;
+                }
+
+                File ramdiskDir = new File(cacheDir, "ramdisk");
+                File openTarget = ramdiskDir.exists() ? ramdiskDir : cacheDir;
+
+                Session session = new Session(imageFile, cacheDir, ramdiskDir);
+                activeSessions.put(cacheDir.getAbsolutePath(), session);
+                activeSessions.put(openTarget.getAbsolutePath(), session);
+
+                AppExecutors.mainHandler().post(() -> {
+                    if (!pm.isCancelling()) context.loadFolderInPane(openTarget, pane1, true);
+                });
+            } catch (Exception e) {
+                if (cacheDir != null && (pm.isCancelling() || Thread.currentThread().isInterrupted()
+                        || TransferCancelledException.isCancellation(e))) {
+                    cleanDirectory(cacheDir);
+                    return;
+                }
+                if (pm.isCancelling() || Thread.currentThread().isInterrupted()
+                        || TransferCancelledException.isCancellation(e)) {
+                    return;
+                }
+                AppExecutors.mainHandler().post(() ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    public static void checkAndRepackIfNeeded(MainActivity context, File folder, boolean pane1) {
+        Session session = getSessionForFolder(folder);
+        if (session == null || !session.originalImg.exists()) return;
+
+        // Dirty checking: if no files were added, deleted or modified, skip repack entirely
+        if (!session.isDirty()) {
+            return;
+        }
+
+        // Changes were made — ask the user before overwriting the boot image
+        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                .setTitle("Save Changes to Boot Image?")
+                .setMessage("Modifications were detected in the ramdisk. Do you want to repack and update '" + session.originalImg.getName() + "'?")
+                .setPositiveButton(R.string.yes, (d, which) -> {
+                    executeRepack(context, session);
+                })
+                .setNegativeButton(R.string.cancel, (d, which) -> {
+                    // Discard changes snapshot so subsequent navigation doesn't prompt again unless modified
+                    session.takeSnapshot();
+                }));
+        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        AppFont.applyTo(dialog.findViewById(android.R.id.message));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+    }
+
+    private static void executeRepack(MainActivity context, Session session) {
+        ProgressManager pm = new ProgressManager(context, false)
+                .setCancellable(true)
+                .setHideable(true)
+                .setProgress(0, 100)
+                .setOperation(context.getString(R.string.compressing))
+                .setFile(session.originalImg.getName());
+        pm.setText(context.getString(R.string.compressing));
+        pm.show();
+
+        Future<?> future = AppExecutors.io().submit(() -> {
+            File tempOut = new File(context.getCacheDir(), "repack_" + System.currentTimeMillis() + ".img");
+            try {
+                pm.control().checkpoint();
+                BootImageEngine.repack(session.inspectDir, tempOut, new BootImageEngine.EngineCallback() {
+                    @Override
+                    public void onProgress(String status, int percent) {
+                        pm.control().checkpoint();
+                        pm.setText(status);
+                        pm.setProgress(percent, 100);
+                    }
+
+                    @Override
+                    public void onLog(String log) {
+                        pm.control().checkpoint();
+                    }
+                });
+                pm.control().checkpoint();
+                if (tempOut.exists() && tempOut.length() > 0) {
+                    // Create .bak backup file if not already present by renaming original file to keep last modified time
+                    File bakFile = new File(session.originalImg.getParentFile(), session.originalImg.getName() + ".bak");
+                    if (!bakFile.exists() && session.originalImg.exists()) {
+                        long origMtime = session.originalImg.lastModified();
+                        boolean renamed = session.originalImg.renameTo(bakFile);
+                        if (!renamed) {
+                            // Fallback copy if rename across mount points fails
+                            try (FileInputStream fis = new FileInputStream(session.originalImg);
+                                 FileOutputStream fos = new FileOutputStream(bakFile)) {
+                                byte[] buf = new byte[65536];
+                                int r;
+                                while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
+                            }
+                            bakFile.setLastModified(origMtime);
+                        }
+                    }
+
+                    // Move or copy repacked temp image to original image path
+                    boolean moved = tempOut.renameTo(session.originalImg);
+                    if (!moved) {
+                        try (FileInputStream fis = new FileInputStream(tempOut);
+                             FileOutputStream fos = new FileOutputStream(session.originalImg)) {
+                            byte[] buf = new byte[65536];
+                            int r;
+                            while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
+                        }
+                        //noinspection ResultOfMethodCallIgnored
+                        tempOut.delete();
+                    }
+                    session.takeSnapshot();
+                    AppExecutors.mainHandler().post(() -> {
+                        feedback(context, R.string.boot_repacked_successfully);
+                        context.refreshAllPanes();
+                    });
+                }
+            } catch (Exception e) {
+                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
+                    AppExecutors.mainHandler().post(() ->
+                            feedback(context, R.string.cancelled));
+                    return;
+                }
+                AppExecutors.mainHandler().post(() ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                if (tempOut.exists()) //noinspection ResultOfMethodCallIgnored
+                    tempOut.delete();
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
+    }
+
+    private static String hashPath(String path) {
+        return HashPrefixRules.defaultInstance.hashPath(path);
+    }
+    private static void cleanDirectory(File dir) {
+        if (dir == null || !dir.exists()) return;
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File f : files) {
+                if (f.isDirectory()) cleanDirectory(f);
+                f.delete();
+            }
+        }
+        dir.delete();
+    }
+}

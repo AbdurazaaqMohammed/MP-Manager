@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
@@ -20,13 +19,11 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.re.compare.CompareDexActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.re.ui.NativeReActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
@@ -47,7 +44,10 @@ public final class DefaultReGateway implements ReGateway {
         File orig = originalFile != null ? originalFile : file;
         File stagedArchive = archive != null ? archive
                 : DexTools.archiveForStagedFile(orig.getPath());
-        return NativeReActivity.intent(context, file, orig, stagedArchive, entry);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) return host.nativeReIntentForFile(file, orig, stagedArchive, entry);
+        return null;
     }
 
     @Override
@@ -106,7 +106,10 @@ public final class DefaultReGateway implements ReGateway {
     @Nullable
     public Intent compareDexIntent(Context context, File file) {
         if (file == null) return null;
-        return CompareDexActivity.intentForDiffFile(context, file);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) return host.dexCompareIntentForFile(file);
+        return null;
     }
 
     @Override
@@ -156,7 +159,9 @@ public final class DefaultReGateway implements ReGateway {
 
     @Override
     public void showFlutterToolsDialog(android.app.Activity activity, File libFile, String fileName) {
-        FlutterToolsDialog.showForLibrary(activity, libFile, fileName);
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host != null) host.showFlutterToolsDialog(activity, libFile, fileName);
     }
 
     @Override

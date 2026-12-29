@@ -77,5 +77,8 @@ jobs:
             "$bin" "$tmpdir"
           done
 
+      - name: Enforce Java line-count ratchet
+        run: ./gradlew :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.FileLineCapsRatchetTest' --no-build-cache --console=plain
+
       - name: Run Unit Tests
         run: ./gradlew test

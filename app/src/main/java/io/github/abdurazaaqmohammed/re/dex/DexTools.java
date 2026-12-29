@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.re.dex;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
@@ -14,17 +15,16 @@ import io.github.abdurazaaqmohammed.re.apk.DexMergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.DexRepairEngine;
 import io.github.abdurazaaqmohammed.re.apk.DexStringDecryptor;
 import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -158,18 +158,10 @@ public class DexTools {
 
     private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {
         String[] options = {context.context().getString(R.string.arsc_editor_plus), context.context().getString(R.string.arsc_editor), context.context().getString(R.string.translation_mode), context.context().getString(R.string.querier_title)};
         String[] modes = {
@@ -1093,12 +1085,12 @@ public class DexTools {
                             preExtractAllDex(context.context(), zipFile, false);
                         context.uiHandler().post(() -> showDexOptionsDialog(tempFile, zipFile, fullPath, name));
                     } else if (name.endsWith(".xml")) {
-                        if (ApkDrawableRenderer.isDrawableXmlEntry(zipFile, fullPath)) {
+                        if (context.isDrawableXmlEntry(zipFile, fullPath)) {
                             // res/drawable* / res/mipmap* / res/color* XMLs are
                             // pictures, not documents: show the rendered preview and
                             // keep the AXML editor one button away.
-                            context.uiHandler().post(() -> DrawablePreviewDialog.show(
-                                    (android.app.Activity) context.context(), zipFile, fullPath,
+                            context.uiHandler().post(() -> context.showDrawablePreviewDialog(
+                                    zipFile, fullPath,
                                     () -> openXmlInEditor(tempFile, zipFile, fullPath)));
                         } else {
                             openXmlInEditor(tempFile, zipFile, fullPath);
@@ -1115,9 +1107,9 @@ public class DexTools {
                         // archive entries instead of falling through to open-with.
                         context.uiHandler().post(() -> new ChecksumDialogs((android.app.Activity) context.context(), dialogUtil)
                                 .showZipChecksumVerifyDialog(zipFile, fullPath));
-                    } else if (io.github.abdurazaaqmohammed.feature.files.FileOpener.isCompareDiffName(name)) {
+                    } else if (io.github.abdurazaaqmohammed.domain.files.OpenTargetRules.isCompareDiffName(name)) {
                         context.uiHandler().post(() -> context.context().startActivity(
-                                io.github.abdurazaaqmohammed.re.compare.CompareDexActivity.intentForDiffFile(context.context(), tempFile)));
+                                context.dexCompareIntentForFile(tempFile)));
                     } else {
                         openWith.open(tempFile, name, zipFile, fullPath);
                     }
@@ -1602,26 +1594,11 @@ public class DexTools {
     }
 
     private static boolean isExplicitBaseApkName(String lowerSimpleName) {
-        return "base.apk".equals(lowerSimpleName)
-                || "base-master.apk".equals(lowerSimpleName)
-                || "base_master.apk".equals(lowerSimpleName)
-                || "master.apk".equals(lowerSimpleName)
-                || "main.apk".equals(lowerSimpleName)
-                || "standalone.apk".equals(lowerSimpleName);
+        return DexToolsRules.defaultInstance.isExplicitBaseApkName(lowerSimpleName);
     }
 
     private static boolean isExplicitSplitApkName(String lowerSimpleName) {
-        return lowerSimpleName.startsWith("split_")
-                || lowerSimpleName.startsWith("split.")
-                || lowerSimpleName.startsWith("split-")
-                || lowerSimpleName.startsWith("config.")
-                || lowerSimpleName.startsWith("config_")
-                || lowerSimpleName.startsWith("config-")
-                || lowerSimpleName.startsWith("base-")
-                || lowerSimpleName.startsWith("base_")
-                || lowerSimpleName.contains(".config.")
-                || lowerSimpleName.contains("-config.")
-                || lowerSimpleName.contains("_config.");
+        return DexToolsRules.defaultInstance.isExplicitSplitApkName(lowerSimpleName);
     }
 
     private static boolean bundleContainsExplicitBaseApk(File outerArchive) {

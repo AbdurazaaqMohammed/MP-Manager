@@ -56,16 +56,17 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 /**
  * AppDetailsDialog over a real APKExtractorActivity host with a synthetic
- * AppInfo for the regression package itself: header, detail rows, action
+ * PackageDetails for the regression package itself: header, detail rows, action
  * rows, and the edit-mode organize toggle. No app action (extract/share/
  * launch/uninstall) is invoked; toggling visibility is persisted and then
  * restored with the preferences snapshot.
@@ -172,7 +173,7 @@ public class AppDetailsDialogsInstrumentedTest {
             for (boolean customFont : new boolean[]{false, true}) {
                 configureAppearance(theme, customFont);
                 launch();
-                AppInfo info = syntheticAppInfo();
+                PackageDetails info = syntheticAppInfo();
                 instrumentation.runOnMainSync(() -> AppDetailsDialog.show(host, info, null));
                 View dialog = requireDialog();
                 assertNormalMode(dialog, theme, customFont, defaultStyles);
@@ -272,11 +273,17 @@ public class AppDetailsDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue("Edit toggle handled", editBtn.performClick()));
         await("Edit mode info did not appear", () ->
                 findTextView(dialog, context.getString(R.string.edit_app_details)) != null);
-        ImageButton hideBtn = firstVisibleHideButton(dialog);
-        assertNotNull("First hide button present in edit mode", hideBtn);
-        instrumentation.runOnMainSync(() -> assertTrue("Hide toggle handled", hideBtn.performClick()));
+        View firstRow = firstEditRow(dialog, firstId);
+        assertNotNull("First edit row present in edit mode", firstRow);
+        instrumentation.runOnMainSync(() -> assertTrue("Row hide toggle handled", firstRow.performClick()));
         await("Item did not become hidden", () ->
                 AppDetailsConfig.getHiddenKeys(host).contains(firstId));
+        await("First edit row shows restore state", () -> {
+            View row = findEditRow(dialog, firstId);
+            return row != null && row.getContentDescription() != null
+                    && row.getContentDescription().toString()
+                            .startsWith(context.getString(R.string.restore_sidebar_item) + ":");
+        });
 
         ImageButton doneBtn = findByContentDescription(dialog, context.getString(R.string.edit_app_details));
         assertNotNull("Done button present in edit mode", doneBtn);
@@ -286,25 +293,30 @@ public class AppDetailsDialogsInstrumentedTest {
                         && findTextView(dialog, context.getString(R.string.edit_app_details)) == null);
     }
 
-    private ImageButton firstVisibleHideButton(View dialog) throws Exception {
-        AtomicReference<ImageButton> found = new AtomicReference<>();
-        await("No visible hide button in edit mode", () -> {
-            for (ImageButton button : all(dialog, ImageButton.class)) {
-                if (button.getId() == R.id.optionHideButton
-                        && button.getVisibility() == View.VISIBLE && button.isShown()) {
-                    found.set(button);
-                    return true;
-                }
-            }
-            return false;
+    private View firstEditRow(View dialog, String firstId) throws Exception {
+        AtomicReference<View> found = new AtomicReference<>();
+        await("First edit row did not appear in edit mode", () -> {
+            View row = findEditRow(dialog, firstId);
+            if (row == null || !row.isShown() || row.getContentDescription() == null) return false;
+            if (!row.getContentDescription().toString().startsWith(context.getString(R.string.hide) + ":")) return false;
+            found.set(row);
+            return true;
         });
         return found.get();
     }
 
-    private AppInfo syntheticAppInfo() throws Exception {
-        AppInfo info = new AppInfo(apkFile.getAbsolutePath(), "Example App", null,
-                context.getPackageName(), true, false, "Jan 1, 2024", "Jan 2, 2024", 200, "2.0");
-        info.appInfo = context.getPackageManager().getApplicationInfo(context.getPackageName(), 0);
+    private View findEditRow(View dialog, String id) {
+        for (View candidate : all(dialog, View.class)) {
+            if (id.equals(candidate.getTag()) && candidate.hasOnClickListeners()) return candidate;
+        }
+        return null;
+    }
+
+    private PackageDetails syntheticAppInfo() throws Exception {
+        PackageDetails info = new PackageDetails(apkFile.getAbsolutePath(), "Example App",
+                context.getPackageName(), true, false, "2.0", 200L);
+        info.firstInstall = 1704067200000L;
+        info.lastUpdate = 1704153600000L;
         return info;
     }
 

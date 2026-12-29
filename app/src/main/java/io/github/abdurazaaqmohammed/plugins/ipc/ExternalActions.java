@@ -8,6 +8,7 @@ import android.webkit.MimeTypeMap;
 
 import androidx.core.content.FileProvider;
 
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost.ExternalPlugin;
 
 import java.io.File;
@@ -188,7 +189,7 @@ public final class ExternalActions {
     }
 
     public static void migrateSetting(Context context, Entry entry,
-                                      android.content.SharedPreferences settings) {
+                                      UiStorePort.Store settings) {
         String legacyKey = declaredSettingKey(entry);
         String key = settingKey(entry);
         if (!legacyKey.startsWith("plugin.") || settings.contains(key)
@@ -200,7 +201,7 @@ public final class ExternalActions {
         }
         if (owners != 1) return;
         Object value = settings.getAll().get(legacyKey);
-        android.content.SharedPreferences.Editor editor = settings.edit();
+        UiStorePort.Store.Editor editor = settings.edit();
         if (value instanceof Boolean) editor.putBoolean(key, (Boolean) value);
         else if (value instanceof String) editor.putString(key, (String) value);
         else return;

@@ -34,7 +34,6 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.fragment;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Spannable;
@@ -110,6 +109,7 @@ import com.android.tools.smali.dexlib2.dexbacked.*;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -129,6 +129,7 @@ import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
 
 // Author : @developer-krushna
 // Got some LOGICS from AI but thought , idea other resources copied from mt manager interface
@@ -146,12 +147,12 @@ public class SearchFragment extends Fragment {
     private LinearLayout layoutSearchInfo;
     private View btnSearchInResults, btnReplaceInResults, btnClearResults;
     private TextView tvSearchInfo;
-    private List<TreeNode> searchResults = new ArrayList<>();
-    private TreeAdapter adapter;
-    private String currentQuery;
+    List<TreeNode> searchResults = new ArrayList<>();
+    TreeAdapter adapter;
+    String currentQuery;
 
-    private String lastSearchQuery = "", lastSearchPath = "/", lastReplaceWith = "", lastSearchType = "Smali";
-    private boolean lastSearchSubfolders = true, lastMatchCase = false, lastIsRegex = false, lastExactlyMatch = false, lastIsHex = false, lastUseExcludeList = false;
+    String lastSearchQuery = "", lastSearchPath = "/", lastReplaceWith = "", lastSearchType = "Smali";
+    boolean lastSearchSubfolders = true, lastMatchCase = false, lastIsRegex = false, lastExactlyMatch = false, lastIsHex = false, lastUseExcludeList = false;
 
     private void feedback(CharSequence message) {
         Activity activity = getActivity();
@@ -159,14 +160,14 @@ public class SearchFragment extends Fragment {
         MpFeedback.show(activity, message, null);
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         Activity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         feedback(activity.getString(resId));
     }
 
     /** Shows the field error and the shared regex error dialog. */
-    private void showInvalidRegexError(EditText field, PatternSyntaxException e) {
+    void showInvalidRegexError(EditText field, PatternSyntaxException e) {
         Activity activity = getActivity();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         String message = e.getIndex() >= 0
@@ -335,24 +336,14 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setNeutralButton(android.R.string.cancel, null));
-            applyChrome(warningDialog);
+            DialogUtil.applyAppFont(warningDialog);
         } else {
             onProceed.run();
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
-    private void updateUIState() {
+    void updateUIState() {
         boolean hasResults = !searchResults.isEmpty();
         boolean hasQuery = currentQuery != null;
         int visibility = hasResults ? View.VISIBLE : View.GONE;
@@ -423,7 +414,7 @@ public class SearchFragment extends Fragment {
         }
     }
 
-    private void collectClassFullNames(List<TreeNode> nodes, List<String> out) {
+    void collectClassFullNames(List<TreeNode> nodes, List<String> out) {
         for (TreeNode node : nodes) {
             if (!node.isDirectory() && !node.isSnippet()) out.add(node.getFullName());
             collectClassFullNames(node.getChildren(), out);
@@ -454,8 +445,8 @@ public class SearchFragment extends Fragment {
         return count;
     }
 
-    private void showExcludeListDialog() {
-        SharedPreferences prefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
+    void showExcludeListDialog() {
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
         String savedExcludes = prefs.getString("exclude_list", "");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
@@ -483,7 +474,7 @@ public class SearchFragment extends Fragment {
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> prefs.edit().putString("exclude_list", etExcludes.getText().toString()).apply());
         builder.setNegativeButton(android.R.string.cancel, null);
         AlertDialog excludeDialog = DialogUtil.showHorizontal(builder);
-        applyChrome(excludeDialog);
+        DialogUtil.applyAppFont(excludeDialog);
     }
 
     /**
@@ -495,280 +486,12 @@ public class SearchFragment extends Fragment {
     }
 
     private void showSearchDialog(boolean searchInResults, String initialPath) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
-        Context dialogContext = builder.getContext();
-        View dialogView = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_search_dex, null);
-        AutoCompleteTextView etFind = dialogView.findViewById(R.id.et_find);
-        ImageView historyBtn = dialogView.findViewById(R.id.btn_history_dropdown);
-        EditText etPath = dialogView.findViewById(R.id.et_path);
-        ViewGroup spinnerContainer = dialogView.findViewById(R.id.spinner_search_type_container);
-        CheckBox cbSearchSubfolders = dialogView.findViewById(R.id.cb_search_subfolders);
-        CheckBox cbMatchCase = dialogView.findViewById(R.id.cb_match_case);
-        CheckBox cbRegex = dialogView.findViewById(R.id.cb_regex);
-        CheckBox cbExactlyMatch = dialogView.findViewById(R.id.cb_exactly_match);
-        CheckBox cbHex = dialogView.findViewById(R.id.cb_hex);
-        CheckBox cbUseExcludeList = dialogView.findViewById(R.id.cb_use_exclude_list);
-        TextView tvExcludeList = dialogView.findViewById(R.id.tv_exclude_list);
-
-        SharedPreferences prefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
-        // Options persist across sessions (search_prefs), not just this fragment.
-        lastUseExcludeList = prefs.getBoolean("use_exclude_list", false);
-        lastIsRegex = prefs.getBoolean("is_regex", false);
-        lastMatchCase = prefs.getBoolean("match_case", lastMatchCase);
-        lastExactlyMatch = prefs.getBoolean("exactly_match", lastExactlyMatch);
-        lastIsHex = prefs.getBoolean("is_hex", lastIsHex);
-        lastSearchSubfolders = prefs.getBoolean("search_subfolders", lastSearchSubfolders);
-        String savedType = prefs.getString("search_type", null);
-        if (savedType != null) lastSearchType = savedType;
-        String savedPath = prefs.getString("search_path", null);
-        if (savedPath != null && !savedPath.isEmpty()) lastSearchPath = savedPath;
-
-        if (lastSearchQuery == null || lastSearchQuery.isEmpty())
-            lastSearchQuery = ServiceLocator.get().searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
-        etFind.setText(lastSearchQuery);
-        if (searchInResults) {
-            etPath.setText("");
-            etPath.setHint("<Current search results>");
-            etPath.setEnabled(false);
-            tvExcludeList.setEnabled(false);
-            cbUseExcludeList.setEnabled(false);
-            cbSearchSubfolders.setVisibility(View.GONE);
-        } else {
-            etPath.setText(initialPath != null ? initialPath : lastSearchPath);
-            etPath.setEnabled(true);
-            tvExcludeList.setEnabled(true);
-            cbUseExcludeList.setEnabled(true);
-            cbSearchSubfolders.setVisibility(View.VISIBLE);
-            cbSearchSubfolders.setChecked(lastSearchSubfolders);
-        }
-
-        cbMatchCase.setChecked(lastMatchCase);
-        cbRegex.setChecked(lastIsRegex);
-        cbExactlyMatch.setChecked(lastExactlyMatch);
-        cbHex.setChecked(lastIsHex);
-        cbUseExcludeList.setChecked(lastUseExcludeList);
-
-        tvExcludeList.setOnClickListener(v -> showExcludeListDialog());
-
-        String[] searchTypes = {"Smali", "Class name", "Field name", "Method name", "String", "Integer"};
-        int typePos = 0;
-        for (int i = 0; i < searchTypes.length; i++) {
-            if (searchTypes[i].equals(lastSearchType)) {
-                typePos = i;
-                break;
-            }
-        }
-        final int[] selectedPos = {typePos};
-        java.util.function.Consumer<String> applyTypeVisibility = selected -> {
-            if (!searchInResults) cbSearchSubfolders.setVisibility(View.VISIBLE);
-            cbMatchCase.setVisibility(View.VISIBLE);
-            cbRegex.setVisibility(View.VISIBLE);
-            cbExactlyMatch.setVisibility(View.VISIBLE);
-            cbHex.setVisibility(View.GONE);
-
-            if (selected.equals("Smali")) {
-                cbExactlyMatch.setVisibility(View.GONE);
-            } else if (selected.equals("Integer")) {
-                cbMatchCase.setVisibility(View.GONE);
-                cbRegex.setVisibility(View.GONE);
-                cbExactlyMatch.setVisibility(View.GONE);
-                cbHex.setVisibility(View.VISIBLE);
-            }
-        };
-        TextInputLayout typeBox = MpFields.exposedSelect(dialogContext, null, searchTypes,
-                typePos, pos -> {
-                    selectedPos[0] = pos;
-                    applyTypeVisibility.accept(searchTypes[pos]);
-                });
-        spinnerContainer.addView(typeBox);
-        applyTypeVisibility.accept(searchTypes[typePos]);
-
-        int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
-        AlertDialog dialog = builder
-                .setBackgroundInsetTop(insetV)
-                .setBackgroundInsetBottom(insetV)
-                .setTitle(android.R.string.search_go)
-                .setView(dialogView)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
-                requireContext(), etFind, etFind, SearchHistoryStore.KEY_DEX, getActivity(), dialog));
-
-        KeyboardUtil.focusOnShow(dialog, etFind,
-                lastSearchQuery != null && !lastSearchQuery.isEmpty());
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String rawQuery = etFind.getText().toString(), type = searchTypes[selectedPos[0]], path = searchInResults ? "" : etPath.getText().toString();
-            boolean keepWhitespace = type.equals("Smali") || type.equals("String");
-            String query = keepWhitespace ? rawQuery : rawQuery.trim();
-            boolean isHex = cbHex.isChecked(), useExcludeList = cbUseExcludeList.isChecked();
-            if (type.equals("Integer")) {
-                try {
-                    String q = query;
-                    if (isHex) { if (q.startsWith("0x")) q = q.substring(2); Long.parseLong(q, 16); }
-                    else { if (q.startsWith("0x")) throw new NumberFormatException(); Long.parseLong(q); }
-                } catch (Exception e) {
-                    feedback(R.string.dex_search_value_format_error);
-                    return; }
-            }
-            lastMatchCase = cbMatchCase.isChecked(); lastIsRegex = cbRegex.isChecked(); lastIsHex = isHex;
-            // "Exactly match" is hidden for Smali (a whole class is never equal to
-            // the query), but hiding a checkbox does not uncheck it. It used to
-            // stay checked from an earlier "Class name" search and made every
-            // Smali search return nothing.
-            lastExactlyMatch = cbExactlyMatch.isChecked();
-            boolean exactlyMatchForType = lastExactlyMatch && !type.equals("Smali");
-            if (lastIsRegex && !type.equals("Integer")) {
-                try {
-                    RegexGuard.compile(query, lastMatchCase);
-                } catch (PatternSyntaxException e) {
-                    showInvalidRegexError(etFind, e);
-                    return; }
-                if (RegexGuard.mayBacktrackCatastrophically(query))
-                    feedback(R.string.dex_search_pattern_slow); }
-            lastSearchQuery = query; lastSearchType = type;
-            prefs.edit().putBoolean("is_regex", lastIsRegex)
-                    .putBoolean("match_case", lastMatchCase)
-                    .putBoolean("exactly_match", lastExactlyMatch)
-                    .putBoolean("is_hex", lastIsHex)
-                    .putBoolean("search_subfolders", lastSearchSubfolders)
-                    .putString("search_type", lastSearchType)
-                    .putString("search_path", lastSearchPath)
-                    .apply();
-            List<String> scopeClasses = null;
-            if (searchInResults) { scopeClasses = new ArrayList<>(); collectClassFullNames(searchResults, scopeClasses); }
-            boolean effectiveSearchSubfolders = !searchInResults
-                    ? cbSearchSubfolders.isChecked() : lastSearchSubfolders;
-            SearchTask task;
-            try {
-                task = new SearchTask(SearchFragment.this, query, path, type,
-                        effectiveSearchSubfolders, lastMatchCase, lastIsRegex,
-                        exactlyMatchForType, isHex, scopeClasses, useExcludeList);
-            } catch (PatternSyntaxException e) {
-                showInvalidRegexError(etFind, e);
-                return;
-            }
-            if (!query.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
-            if (!searchInResults) { lastSearchPath = path; lastSearchSubfolders = effectiveSearchSubfolders; lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
-            searchResults.clear(); currentQuery = null; adapter.refreshVisibleNodes(); updateUIState();
-            task.start();
-            dialog.dismiss();
-        });
+        SearchFragmentDialogHelper.showSearchDialog(this, searchInResults, initialPath);
     }
 
     @SuppressLint("SetTextI18n")
     private void showReplaceDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
-        Context dialogContext = builder.getContext();
-        View dialogView = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_search_dex, null);
-        AutoCompleteTextView etFind = dialogView.findViewById(R.id.et_find);
-        ImageView historyBtn = dialogView.findViewById(R.id.btn_history_dropdown);
-        EditText etReplaceWith = dialogView.findViewById(R.id.et_path);
-        ViewGroup spinnerContainer = dialogView.findViewById(R.id.spinner_search_type_container);
-        CheckBox cbSearchSubfolders = dialogView.findViewById(R.id.cb_search_subfolders);
-        CheckBox cbMatchCase = dialogView.findViewById(R.id.cb_match_case);
-        CheckBox cbRegex = dialogView.findViewById(R.id.cb_regex);
-        CheckBox cbExactlyMatch = dialogView.findViewById(R.id.cb_exactly_match);
-        CheckBox cbHex = dialogView.findViewById(R.id.cb_hex);
-        TextView pathTitleText = dialogView.findViewById(R.id.pathTitle);
-        View layoutExcludeList = dialogView.findViewById(R.id.layout_exclude_list);
-
-        pathTitleText.setText("Replace with");
-        layoutExcludeList.setVisibility(View.GONE);
-        cbSearchSubfolders.setVisibility(View.GONE);
-        cbHex.setVisibility(View.GONE);
-
-        // Same persisted options as the search dialog, so a fresh session
-        // does not silently reset match case / regex / exactly-match.
-        SharedPreferences replacePrefs = requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE);
-        lastIsRegex = replacePrefs.getBoolean("is_regex", lastIsRegex);
-        lastMatchCase = replacePrefs.getBoolean("match_case", lastMatchCase);
-        lastExactlyMatch = replacePrefs.getBoolean("exactly_match", lastExactlyMatch);
-
-        etFind.setText(lastSearchQuery);
-        etReplaceWith.setText(lastReplaceWith);
-        cbMatchCase.setChecked(lastMatchCase);
-        cbRegex.setChecked(lastIsRegex);
-        cbExactlyMatch.setChecked(lastExactlyMatch);
-
-        String[] replaceTypes = {"Smali", "String"};
-        int replacePos = "String".equals(lastSearchType) ? 1 : 0;
-        final int[] selectedPos = {replacePos};
-        java.util.function.Consumer<String> applyTypeVisibility = selected -> {
-            cbExactlyMatch.setVisibility(selected.equals("String") ? View.VISIBLE : View.GONE);
-            cbRegex.setVisibility(selected.equals("Smali") || selected.equals("String") ? View.VISIBLE : View.GONE);
-        };
-        TextInputLayout typeBox = MpFields.exposedSelect(dialogContext, null, replaceTypes,
-                replacePos, pos -> {
-                    selectedPos[0] = pos;
-                    applyTypeVisibility.accept(replaceTypes[pos]);
-                });
-        spinnerContainer.addView(typeBox);
-        applyTypeVisibility.accept(replaceTypes[replacePos]);
-
-        // Setting up the replace dialog with options like regex and match case
-        int insetV = Math.round(8f * requireContext().getResources().getDisplayMetrics().density);
-        AlertDialog replaceDialog = builder
-                .setBackgroundInsetTop(insetV)
-                .setBackgroundInsetBottom(insetV)
-                .setTitle(R.string.replace)
-                .setView(dialogView)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        historyBtn.setOnClickListener(v -> SearchHistoryDropdown.showForInput(
-                requireContext(), etFind, etFind, SearchHistoryStore.KEY_DEX, getActivity(), replaceDialog));
-        KeyboardUtil.focusOnShow(replaceDialog, etFind,
-                lastSearchQuery != null && !lastSearchQuery.isEmpty());
-        replaceDialog.show();
-        DialogUtil.keepButtonsHorizontal(replaceDialog);
-
-        // Set after show() so an unusable pattern keeps the dialog open instead
-        // of dismissing it and losing the typed query.
-        replaceDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String find = etFind.getText().toString(), replace = etReplaceWith.getText().toString(), type = replaceTypes[selectedPos[0]];
-            if (find.isEmpty()) {
-                feedback(R.string.dex_search_find_empty);
-                return;
-            }
-            boolean regexMode = cbRegex.isChecked(), matchCaseMode = cbMatchCase.isChecked();
-            if (regexMode) {
-                try {
-                    RegexGuard.compile(find, matchCaseMode);
-                } catch (PatternSyntaxException e) {
-                    showInvalidRegexError(etFind, e);
-                    return; }
-                if (RegexGuard.mayBacktrackCatastrophically(find))
-                    feedback(R.string.dex_search_pattern_slow);
-            }
-            lastSearchQuery = find; lastReplaceWith = replace; lastMatchCase = matchCaseMode; lastIsRegex = regexMode; lastExactlyMatch = cbExactlyMatch.isChecked();
-            replacePrefs.edit()
-                    .putBoolean("is_regex", lastIsRegex)
-                    .putBoolean("match_case", lastMatchCase)
-                    .putBoolean("exactly_match", lastExactlyMatch)
-                    .apply();
-            // Same rule as the search dialog: "Exactly match" is hidden for Smali
-            // and must not leak into the task.
-            boolean exactlyMatchForType = lastExactlyMatch && !type.equals("Smali");
-            List<String> scopeClasses = new ArrayList<>();
-            collectClassFullNames(searchResults, scopeClasses);
-            // Construct the task before you dismiss the dialog.
-            // Keep the dialog open when pattern construction fails.
-            ReplaceTask task;
-            try {
-                task = new ReplaceTask(SearchFragment.this, find, replace, type,
-                        lastMatchCase, lastIsRegex, exactlyMatchForType, scopeClasses);
-            } catch (PatternSyntaxException e) {
-                showInvalidRegexError(etFind, e);
-                return;
-            }
-            if (!find.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
-            replaceDialog.dismiss();
-            task.start();
-        });
+        SearchFragmentDialogHelper.showReplaceDialog(this);
     }
 
 
@@ -1399,46 +1122,13 @@ public class SearchFragment extends Fragment {
             } else {
                 List<TreeNode> snapshot = new ArrayList<>(results);
                 Collections.sort(snapshot, Comparator.comparing(TreeNode::getFullName));
-                tree = buildTreeStructure(snapshot);
+                tree = buildSearchTreeStructure(snapshot);
                 Collections.sort(tree, (n1, n2) -> {
                     if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
                     return n1.getName().compareTo(n2.getName());
                 });
             }
             mainHandler.post(() -> onPostExecute(tree));
-        }
-
-        private List<TreeNode> buildTreeStructure(List<TreeNode> classNodes) {
-            Map<String, TreeNode> packageMap = new HashMap<>();
-            List<TreeNode> roots = new ArrayList<>();
-            for (TreeNode classNode : classNodes) {
-                String fullName = classNode.getFullName();
-                String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
-                if (pkgName.isEmpty()) {
-                    roots.add(classNode);
-                } else {
-                    TreeNode pkgNode = packageMap.get(pkgName);
-                    if (pkgNode == null) {
-                        pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
-                        pkgNode.setExpanded(true);
-                        packageMap.put(pkgName, pkgNode);
-                        roots.add(pkgNode);
-                    }
-                    pkgNode.addChild(classNode);
-                }
-            }
-            for (TreeNode root : roots) sortChildrenRecursive(root);
-            return roots;
-        }
-
-        private void sortChildrenRecursive(TreeNode node) {
-            if (node.isDirectory()) {
-                Collections.sort(node.getChildren(), (n1, n2) -> {
-                    if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
-                    return n1.getName().compareTo(n2.getName());
-                });
-                for (TreeNode child : node.getChildren()) sortChildrenRecursive(child);
-            }
         }
 
         private void onPostExecute(final List<TreeNode> tree) {
@@ -1466,7 +1156,7 @@ public class SearchFragment extends Fragment {
             }
         }
     }
-    private static class ReplaceTask {
+    static class ReplaceTask {
         private DexEditorActivity editorActivity;
         private final WeakReference<SearchFragment> fragmentRef;
         private final String findQuery;
@@ -1865,7 +1555,7 @@ public class SearchFragment extends Fragment {
                     }
                 });
             }
-            applyChrome(DialogUtil.showHorizontal(builder));
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
         }
     }
 
@@ -1876,7 +1566,7 @@ public class SearchFragment extends Fragment {
      * 2. Object Reuse: Uses ThreadLocal for BaksmaliOptions and String buffers.
      * 3. Efficient Matching: Case-insensitive search without new string allocations.
      */
-    private static class SearchTask {
+    static class SearchTask {
         private DexEditorActivity editorActivity;
         private static final Object POOL_MATCH_CACHE_LOCK = new Object();
         /** Lazily materialised pool text: only built when the cheap fingerprint says "maybe". */
@@ -1932,9 +1622,9 @@ public class SearchFragment extends Fragment {
                 try {
                     String q = query.trim();
                     if (isHex) {
-                        if (q.startsWith("0x")) q = q.substring(2);
+                        q = SearchQueryParseRules.defaultInstance.stripHexPrefix(query);
                         targetValue = Long.parseLong(q, 16);
-                        hq = "0x" + q.toLowerCase();
+                        hq = SearchQueryParseRules.defaultInstance.normalizeHexHighlight(q);
                     } else {
                         targetValue = Long.parseLong(q);
                         hq = "0x" + (targetValue >= Integer.MIN_VALUE && targetValue <= Integer.MAX_VALUE ? Integer.toHexString((int) targetValue) : Long.toHexString(targetValue)).toLowerCase();
@@ -1948,7 +1638,7 @@ public class SearchFragment extends Fragment {
 
             SearchFragment frag = fragmentRef.get();
             if (frag != null && useExcludeList && (this.path.equals("/") || this.path.isEmpty())) {
-                String savedExcludes = frag.requireContext().getSharedPreferences("search_prefs", Context.MODE_PRIVATE).getString("exclude_list", "");
+                String savedExcludes = ServiceLocator.get().uiStore().open("search_prefs").getString("exclude_list", "");
                 if (!savedExcludes.isEmpty()) {
                     for (String s : savedExcludes.split("\n")) {
                         String t = s.trim();
@@ -2439,7 +2129,7 @@ public class SearchFragment extends Fragment {
                 
                 snapshot.sort(Comparator.comparing(TreeNode::getFullName));
 
-                tree = buildTreeStructure(snapshot);
+                tree = buildSearchTreeStructure(snapshot);
                 tree.sort((n1, n2) -> {
                     if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
                     return n1.getName().compareTo(n2.getName());
@@ -3090,7 +2780,7 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setCancelable(false));
-            SearchFragment.applyChrome(largeSearchDialog);
+            DialogUtil.applyAppFont(largeSearchDialog);
         }
 
         private void onPostExecute(final List<TreeNode> tree) {
@@ -3115,42 +2805,38 @@ public class SearchFragment extends Fragment {
             }
         }
 
-        /**
-         * Rebuilds the search result list into a tree-like package structure
-         * to make it easier for users to navigate results.
-         */
-        private List<TreeNode> buildTreeStructure(List<TreeNode> classNodes) {
-            Map<String, TreeNode> packageMap = new HashMap<>();
-            List<TreeNode> roots = new ArrayList<>();
-            for (TreeNode classNode : classNodes) {
-                String fullName = classNode.getFullName();
-                String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
-                if (pkgName.isEmpty()) {
-                    roots.add(classNode);
-                } else {
-                    TreeNode pkgNode = packageMap.get(pkgName);
-                    if (pkgNode == null) {
-                        pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
-                        pkgNode.setExpanded(true);
-                        packageMap.put(pkgName, pkgNode);
-                        roots.add(pkgNode);
-                    }
-                    pkgNode.addChild(classNode);
-                }
-            }
-            for (TreeNode root : roots) sortChildrenRecursive(root);
-            return roots;
-        }
+    }
 
-        
-        private void sortChildrenRecursive(TreeNode node) {
-            if (node.isDirectory()) {
-                Collections.sort(node.getChildren(), (n1, n2) -> {
-                    if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
-                    return n1.getName().compareTo(n2.getName());
-                });
-                for (TreeNode child : node.getChildren()) sortChildrenRecursive(child);
+    static List<TreeNode> buildSearchTreeStructure(List<TreeNode> classNodes) {
+        Map<String, TreeNode> packageMap = new HashMap<>();
+        List<TreeNode> roots = new ArrayList<>();
+        for (TreeNode classNode : classNodes) {
+            String fullName = classNode.getFullName();
+            String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
+            if (pkgName.isEmpty()) {
+                roots.add(classNode);
+            } else {
+                TreeNode pkgNode = packageMap.get(pkgName);
+                if (pkgNode == null) {
+                    pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
+                    pkgNode.setExpanded(true);
+                    packageMap.put(pkgName, pkgNode);
+                    roots.add(pkgNode);
+                }
+                pkgNode.addChild(classNode);
             }
+        }
+        for (TreeNode root : roots) sortSearchTreeChildren(root);
+        return roots;
+    }
+
+    static void sortSearchTreeChildren(TreeNode node) {
+        if (node.isDirectory()) {
+            Collections.sort(node.getChildren(), (n1, n2) -> {
+                if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
+                return n1.getName().compareTo(n2.getName());
+            });
+            for (TreeNode child : node.getChildren()) sortSearchTreeChildren(child);
         }
     }
 }

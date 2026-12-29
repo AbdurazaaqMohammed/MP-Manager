@@ -201,7 +201,7 @@ public final class EditorTasks {
                 || isLauncherAliasClassName(cls)
                 || (CORE_EDITOR_PKG + ".PickFileActivity").equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.SharedEntryActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.feature.system.ToolShortcutActivity".equals(cls)
+                || "io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity".equals(cls)
                 || "io.github.ratul.topactivity.ui.ClipboardActivity".equals(cls);
     }
 
@@ -213,20 +213,20 @@ public final class EditorTasks {
                 || "io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.apk.ArscTextActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.translation.ArscTranslationActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.compare.CompareDexActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.compare.CompareAxmlActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.compare.CompareHexActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.compare.CompareTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.compare.CompareAxmlActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.compare.CompareHexActivity".equals(name)
+                || "io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity".equals(name)
                 || (HTML_EDITOR_PKG + ".HtmlViewerActivity").equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.feature.system.LogcatActivity".equals(cls)
+                || "io.github.abdurazaaqmohammed.ui.system.LogcatActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.ResponsiveInspectorActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity".equals(cls);
+                || "io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity".equals(cls);
     }
 
     public static boolean isEditor(Activity activity) {

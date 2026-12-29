@@ -24,7 +24,6 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -50,6 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.ByteUnitFormatRules;
 
 /**
  * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it
@@ -808,13 +808,7 @@ public class LanTransferActivity extends BaseActivity {
     private static String text(TextInputEditText input) {
         return input == null || input.getText() == null ? "" : input.getText().toString();
     }
-
     private static String formatBytes(long bytes) {
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024f);
-        if (bytes < 1024L * 1024 * 1024) {
-            return String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f));
-        }
-        return String.format(Locale.US, "%.1f GB", bytes / (1024f * 1024f * 1024f));
+        return ByteUnitFormatRules.defaultInstance.formatBytes(bytes);
     }
 }

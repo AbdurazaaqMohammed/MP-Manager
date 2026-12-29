@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 
 /**
  * Pure-Java key sequence, font-zoom, exit-code formatting, and Termux / {@code /data/local/tmp}
- * command helpers for {@link CommandShellActivity}.
+ * command helpers for {@link io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity}.
  */
 public final class TerminalKeyMapper {
 

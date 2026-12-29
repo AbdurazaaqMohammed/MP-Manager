@@ -3,8 +3,6 @@ package io.github.abdurazaaqmohammed.util.io;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
-
-
 import io.github.abdurazaaqmohammed.util.io.FileChannelCopy;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SharedStorageCompat;
@@ -41,7 +39,6 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 
 public class FileUtils {
-
     /**
      * Called from the copying thread as work advances, so a progress dialog can
      * show the current item, its endpoints and a live byte rate.
@@ -189,8 +186,6 @@ public class FileUtils {
             ".ics", ".vcf", ".sha256", ".md5sum", ".srec", ".wat", ".ovpn", ".wireguard"
     };
     public static final String[] HTML_EXTS = {".html", ".htm", ".xhtml"};
-
-
     public static boolean matchExt(String ext, String[] extensions) {
         if (ext == null) return false;
         String lower = ext.toLowerCase(Locale.ROOT);
@@ -216,15 +211,17 @@ public class FileUtils {
         return false;
     }
 
-    public static boolean isElfFile(File file) {
-        if (file == null || !file.exists() || !file.isFile() || file.length() < 4) return false;
+    public static boolean hasElfMagic(File file) {
+        if (file == null || !file.isFile()) return false;
         try (FileInputStream fis = new FileInputStream(file)) {
             byte[] header = new byte[4];
-            if (fis.read(header) == 4) {
-                return header[0] == 0x7F && header[1] == 'E' && header[2] == 'L' && header[3] == 'F';
-            }
-        } catch (Exception ignored) {}
-        return isElf(file.getName());
+            return fis.read(header) == 4 && header[0] == 0x7F && header[1] == 'E' && header[2] == 'L' && header[3] == 'F';
+        } catch (Exception ignored) { return false; }
+    }
+
+    public static boolean isElfFile(File file) {
+        if (file == null || !file.exists() || !file.isFile() || file.length() < 4) return false;
+        return hasElfMagic(file) || isElf(file.getName());
     }
 
     private static boolean containsSubarray(byte[] data, int dataLen, byte[] sub) {

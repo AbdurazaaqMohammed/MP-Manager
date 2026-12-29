@@ -2,17 +2,10 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
-
-
-
-
-
-
 import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Environment;
 import android.os.Handler;
@@ -37,7 +30,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.NestedScrollView;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -106,7 +98,7 @@ public class FilePickerDialog {
     private final Properties props;
     private final Handler mainHandler = AppExecutors.mainHandler();
     private final AtomicInteger loadGeneration = new AtomicInteger(0);
-    private SharedPreferences settings;
+    private AppSettingsPrefsPort settings;
     private OnFileSelectedListener listener;
     private String title;
     private AlertDialog dialog;
@@ -146,7 +138,7 @@ public class FilePickerDialog {
     }
 
     public void show() {
-        settings = PreferenceManager.getDefaultSharedPreferences(context);
+        settings = ServiceLocator.get().appSettingsPrefs();
         iconLoader = new PickerIconLoader(context);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
@@ -208,7 +200,7 @@ public class FilePickerDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                     .setPositiveButton(android.R.string.ok, null));
-            applyChrome(ad);
+            FilePickerDialogCapHelper.applyChrome(ad);
             ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v1 -> {
                 File inputPath = new File(input.getText().toString());
                 if (isAccessibleDirectory(inputPath)) {
@@ -265,7 +257,7 @@ public class FilePickerDialog {
         } catch (Exception ignored) { }
         sortButton.setOnLongClickListener(v -> { refresh(); return true; });
         dialog.show();
-        applyChrome(dialog);
+        FilePickerDialogCapHelper.applyChrome(dialog);
     }
 
     private void vFocusHelper(View decor) {
@@ -321,7 +313,7 @@ public class FilePickerDialog {
         currentDir = dir;
         pathView.setText(dir.getAbsolutePath());
         if (props.restoreLastPath) {
-            settings.edit().putString(prefLastPath(), dir.getAbsolutePath()).apply();
+            settings.putString(prefLastPath(), dir.getAbsolutePath());
         }
         if (!dirChanged && loadedRawFiles != null) {
             bindRawFiles(loadedRawFiles);
@@ -464,16 +456,14 @@ public class FilePickerDialog {
         content.addView(directionToggle);
         AlertDialog sortDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.sort_by)
-                .setView(boundedScroll(dialogContext, content))
+                .setView(KeyboardUtil.boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    settings.edit()
-                            .putInt(PREF_SORT, group.getCheckedRadioButtonId())
-                            .putBoolean(PREF_REVERSE, directionToggle.isDescending())
-                            .apply();
+                    settings.putInt(PREF_SORT, group.getCheckedRadioButtonId());
+                    settings.putBoolean(PREF_REVERSE, directionToggle.isDescending());
                     reloadCurrent();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(sortDialog);
+        FilePickerDialogCapHelper.applyChrome(sortDialog);
     }
 
     private void reloadCurrent() {
@@ -562,17 +552,6 @@ public class FilePickerDialog {
         dialog.dismiss();
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
     private static void applyAppFontToTexts(View root) {
         if (root instanceof TextView text) AppFont.applyTo(text);
         if (root instanceof ViewGroup group) {
@@ -586,45 +565,7 @@ public class FilePickerDialog {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by the title/actions.
-     */
-    private static NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(cap55, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
     private class PickerAdapter extends RecyclerView.Adapter<PickerAdapter.ViewHolder> {
 

@@ -3,8 +3,6 @@ package io.github.abdurazaaqmohammed.data.prefs;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Environment;
-import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 import androidx.preference.PreferenceManager;
 
@@ -34,11 +32,6 @@ public final class UiPrefs {
     public static final String FOLDER_ANIM_FADE = "fade";
     public static final String FOLDER_ANIM_SLIDE_FADE = "slide_fade";
     public static final String FOLDER_ANIM_DEFAULT = FOLDER_ANIM_FADE;
-
-    /** Stateless decelerate curve reused across folder transitions to avoid
-     * allocating a new interpolator on every directory change. */
-    private static final DecelerateInterpolator FOLDER_TRANSITION_INTERPOLATOR =
-            new DecelerateInterpolator();
 
     /** Duplicate-conflict naming styles; see FileUtils.ConflictStyle. */
     public static final String CONFLICT_NAMING_KEY = "conflict_naming_style";
@@ -289,41 +282,6 @@ public final class UiPrefs {
             }
         } catch (Exception e) {
             return FOLDER_ANIM_DEFAULT;
-        }
-    }
-
-    public static void playFolderTransition(View pane) {
-        if (pane == null) return;
-        String mode = folderAnim(pane.getContext());
-        if (FOLDER_ANIM_OFF.equals(mode)) return;
-        try {
-            pane.animate().cancel();
-            float density = pane.getResources().getDisplayMetrics().density;
-            long dur = 170;
-            DecelerateInterpolator interp = FOLDER_TRANSITION_INTERPOLATOR;
-            if (FOLDER_ANIM_FADE.equals(mode)) {
-                pane.setAlpha(0.35f);
-                pane.setTranslationX(0f);
-                pane.setTranslationY(0f);
-                pane.animate().alpha(1f).setDuration(dur).setInterpolator(interp).start();
-            } else if (FOLDER_ANIM_SLIDE_UP.equals(mode)) {
-                pane.setAlpha(0.4f);
-                pane.setTranslationX(0f);
-                pane.setTranslationY(22f * density);
-                pane.animate().alpha(1f).translationY(0f).setDuration(dur).setInterpolator(interp).start();
-            } else {
-                pane.setAlpha(FOLDER_ANIM_SLIDE.equals(mode) ? 0.55f : 0f);
-                pane.setTranslationX(26f * density);
-                pane.setTranslationY(0f);
-                pane.animate().alpha(1f).translationX(0f).setDuration(dur).setInterpolator(interp).start();
-            }
-        } catch (Exception ignored) {
-            try {
-                pane.setAlpha(1f);
-                pane.setTranslationX(0f);
-                pane.setTranslationY(0f);
-            } catch (Exception ignored2) {
-            }
         }
     }
 

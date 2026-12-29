@@ -5,6 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -58,6 +60,6 @@ public class DatabaseRuntimeLibsTest {
 
     @Test
     public void hexIsLowercase() {
-        assertEquals("00ff0a", DatabaseRuntimeLibs.hex(new byte[]{0, (byte) 0xFF, 0x0A}));
+        assertEquals("00ff0a", HashUtil.toHex(new byte[]{0, (byte) 0xFF, 0x0A}));
     }
 }

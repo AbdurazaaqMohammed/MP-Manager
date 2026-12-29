@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliIndentFormatter;
+import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
 
 /**
  * Fast, streaming formatter and minifier for code documents (JSON, XML,
@@ -47,7 +48,7 @@ public final class CodeFormatter {
 
     private static boolean isSmali(String fileName, String scope) {
         if (fileName != null && fileName.toLowerCase(Locale.ROOT).endsWith(".smali")) return true;
-        return scope != null && scope.contains("smali");
+        return EditorUiStateRules.defaultInstance.hasSmaliScope(scope);
     }
 
     /**
@@ -403,7 +404,6 @@ public final class CodeFormatter {
         }
         return sb.toString();
     }
-
     private static void appendIndent(StringBuilder sb, String indent, int depth) {
         for (int d = 0; d < depth; d++) {
             sb.append(indent);

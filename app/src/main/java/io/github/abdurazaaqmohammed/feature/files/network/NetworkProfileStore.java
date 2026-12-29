@@ -1,14 +1,15 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,11 +26,11 @@ import javax.crypto.spec.GCMParameterSpec;
 public final class NetworkProfileStore {
     private static final String ALIAS = "mp_network_profiles_v1";
     private static final Object LOCK = new Object();
-    private final SharedPreferences preferences;
+    private final UiStorePort.Store preferences;
     private final Context context;
     public NetworkProfileStore(Context context) {
         this.context = context.getApplicationContext();
-        preferences = context.getSharedPreferences("network_profiles", Context.MODE_PRIVATE);
+        preferences = ServiceLocator.get().uiStore().open("network_profiles");
     }
 
     private SecretKey key() throws Exception {
@@ -88,7 +89,7 @@ public final class NetworkProfileStore {
             profiles.add(profile);
             save(profiles);
             if (profile.previousName != null)
-                SidebarPins.replace(context, profile.protocol + ":" + profile.previousName, profile.pinId());
+                sidebarPins().replace(profile.protocol + ":" + profile.previousName, profile.pinId());
         }
     }
 
@@ -116,7 +117,11 @@ public final class NetworkProfileStore {
             List<NetworkProfile> profiles = loadLocked();
             profiles.removeIf(p -> p.protocol.equals(profile.protocol) && p.name.equals(profile.name));
             save(profiles);
-            SidebarPins.remove(context, profile.pinId());
+            sidebarPins().remove(profile.pinId());
         }
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 }

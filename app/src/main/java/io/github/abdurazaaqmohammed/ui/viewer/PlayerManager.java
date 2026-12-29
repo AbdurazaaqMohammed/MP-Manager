@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -17,8 +16,6 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.view.Surface;
 
-import androidx.preference.PreferenceManager;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -28,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
@@ -37,6 +34,8 @@ import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerStateSnapshot;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -812,10 +811,12 @@ public class PlayerManager implements PlayerSessionPort {
             } catch (Exception ignored) {}
         }
         try {
-            ListPrefs lp = new ListPrefs(appContext);
+            ListPrefsPort lp = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
             String dirPath = dir.getAbsolutePath();
             File[] arr = out.toArray(new File[0]);
-            FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath));
+            FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath),
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
             out = new ArrayList<>(Arrays.asList(arr));
         } catch (Exception ignored) {
             try {
@@ -1373,13 +1374,15 @@ public class PlayerManager implements PlayerSessionPort {
         MediaItem item = getCurrentItem();
         if (item != null && state == PlayState.PAUSED) {
             int pos = getCurrentPosition();
-            PreferenceManager.getDefaultSharedPreferences(appContext)
+            ServiceLocator.get().uiStore()
+                    .open(appContext.getPackageName() + "_preferences")
                     .edit().putInt("resume_pos_" + item.path, pos).apply();
         }
     }
 
     private void loadSettings() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(appContext);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                .open(appContext.getPackageName() + "_preferences");
         try { repeatMode = RepeatMode.values()[prefs.getInt("player_repeat", 0)]; } catch (Exception e) { repeatMode = RepeatMode.OFF; }
         shuffle = prefs.getBoolean("player_shuffle", false);
         keepScreenOn = prefs.getBoolean("player_keep_screen_on", true);
@@ -1392,7 +1395,8 @@ public class PlayerManager implements PlayerSessionPort {
     }
 
     private void saveSettings() {
-        PreferenceManager.getDefaultSharedPreferences(appContext)
+        ServiceLocator.get().uiStore()
+                .open(appContext.getPackageName() + "_preferences")
                 .edit()
                 .putInt("player_repeat", repeatMode.ordinal())
                 .putBoolean("player_shuffle", shuffle)

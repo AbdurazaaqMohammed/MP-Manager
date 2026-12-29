@@ -4,7 +4,8 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 import android.content.Context;
 import android.text.TextUtils;
@@ -260,12 +261,16 @@ public final class CopyConflictDialog {
 
     private static String formatDate(Context context, long millis) {
         if (millis <= 0) return "";
-        String date = UiPrefs.formatDate(context, millis);
+        String date = uiPrefs().formatDate(millis);
         return TextUtils.isEmpty(date) ? "" : date;
     }
 
     /** True when a choice applies to every remaining conflict without asking. */
     public static boolean isBulkAction(int action) {
         return action == ACTION_REPLACE || action == ACTION_SKIP || action == ACTION_KEEP_BOTH;
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

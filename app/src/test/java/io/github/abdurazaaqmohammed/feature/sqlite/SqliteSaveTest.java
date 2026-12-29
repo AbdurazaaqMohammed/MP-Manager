@@ -14,6 +14,8 @@ import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+
 public class SqliteSaveTest {
 
     @Rule
@@ -62,7 +64,7 @@ public class SqliteSaveTest {
 
     @Test
     public void hexUsesLowerCase() {
-        assertEquals("00ff10", SqliteSave.hex(new byte[]{0x00, (byte) 0xFF, 0x10}));
+        assertEquals("00ff10", HashUtil.toHex(new byte[]{0x00, (byte) 0xFF, 0x10}));
     }
 
     @Test

@@ -21,7 +21,6 @@ import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerStatus;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /** Configuration panel for the user-started SFTP server. */
@@ -120,7 +119,7 @@ public final class SftpServerActivity extends BaseActivity {
         final SftpServerSettings settings = new SftpServerSettings(
                 sftpPort.parsePortOrDefault(portText), username, password, rootPath);
         if (sftpPort.needsSharedRootConfirmation(settings.rootPath())) {
-            applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -148,16 +147,6 @@ public final class SftpServerActivity extends BaseActivity {
         target.requestFocus();
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void startServer(SftpServerSettings settings) {
         ValidationResult started = sftpPort.start(settings);

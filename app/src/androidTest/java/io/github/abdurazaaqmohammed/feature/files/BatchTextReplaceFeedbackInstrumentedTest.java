@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog;
 
 import static org.junit.Assert.assertTrue;
 

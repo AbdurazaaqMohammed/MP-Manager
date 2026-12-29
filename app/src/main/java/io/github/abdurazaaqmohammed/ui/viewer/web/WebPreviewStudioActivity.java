@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -62,6 +62,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
 /**
  * Dedicated Web Preview Studio landing activity inside MP Manager's Tools ecosystem.
  * Houses the Add Web Project import workflow, 4 independent Studio tool entries,
@@ -89,7 +90,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                 if (uri == null) return;
                 AppExecutors.io().execute(() -> {
                     WebProject project = webPreviewPort.importFromSafTree(uri.toString());
-                    runOnUiThread(() -> handleImportedProject(toFeatureProject(project)));
+                    runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(project)));
                 });
             });
 
@@ -100,7 +101,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                 AppExecutors.io().execute(() -> {
                     File staged = webPreviewPort.resolveOrCopyUriToCache(uri.toString(), "index.html");
                     WebProject project = staged != null ? webPreviewPort.importFromLocalTarget(staged) : null;
-                    runOnUiThread(() -> handleImportedProject(toFeatureProject(project)));
+                    runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(project)));
                 });
             });
 
@@ -134,16 +135,16 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         findViewById(R.id.card_tool_live_reload).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD,
-                        toFeatureProject(resolveLaunchProject())));
+                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
         findViewById(R.id.card_tool_responsive).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR,
-                        toFeatureProject(resolveLaunchProject())));
+                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
         findViewById(R.id.card_tool_js_console).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE,
-                        toFeatureProject(resolveLaunchProject())));
+                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
         findViewById(R.id.card_tool_project_preview).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW,
-                        toFeatureProject(resolveLaunchProject())));
+                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
         AnimatedBadgeViewHelper.bindGlobeOnlyIcon(
                 findViewById(R.id.icon_tool_project_preview),
                 28,
@@ -289,7 +290,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
             AppExecutors.io().execute(() -> {
                 WebProject p = webPreviewPort.importFromLocalTarget(f);
-                runOnUiThread(() -> handleImportedProject(toFeatureProject(p)));
+                runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(p)));
             });
         });
         picker.show();
@@ -325,7 +326,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             File dir = new File(files[0]);
             AppExecutors.io().execute(() -> {
                 WebProject p = webPreviewPort.importFromLocalTarget(dir);
-                runOnUiThread(() -> handleImportedProject(toFeatureProject(p)));
+                runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(p)));
             });
         });
         picker.show();
@@ -389,11 +390,11 @@ public class WebPreviewStudioActivity extends BaseActivity {
         if (entries.size() > 1) {
             WebPreviewUiHelper.showEntryPointChooser(this, entries, sub.report.selectedEntry, chosen -> {
                 WebProject p = webPreviewPort.buildFromArchiveSubProject(zipFile, sub, chosen);
-                handleImportedProject(toFeatureProject(p));
+                handleImportedProject(WebPreviewModelMapper.toFeatureProject(p));
             });
         } else {
             WebProject p = webPreviewPort.buildFromArchiveSubProject(zipFile, sub, sub.report.selectedEntry);
-            handleImportedProject(toFeatureProject(p));
+            handleImportedProject(WebPreviewModelMapper.toFeatureProject(p));
         }
     }
 
@@ -427,7 +428,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             feedback(R.string.wp_unsupported_project_error);
             return;
         }
-        webPreviewPort.addOrUpdateProject(toDomainProject(project));
+        webPreviewPort.addOrUpdateProject(WebPreviewModelMapper.toDomainProject(project));
         refreshLibraryLists();
         feedback(getString(R.string.wp_added_to_library, project.displayName));
         WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
@@ -446,10 +447,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
             menu.add(0, 9, 8, R.string.wp_action_remove);
         }, item -> {
             switch (item.getItemId()) {
-                case 1 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, toFeatureProject(project));
-                case 2 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, toFeatureProject(project));
-                case 3 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, toFeatureProject(project));
-                case 4 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, toFeatureProject(project));
+                case 1 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(project));
+                case 2 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, WebPreviewModelMapper.toFeatureProject(project));
+                case 3 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, WebPreviewModelMapper.toFeatureProject(project));
+                case 4 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, WebPreviewModelMapper.toFeatureProject(project));
                 case 5 -> WebPreviewUiHelper.showEntryPointChooser(this, project.availableEntries, project.safeEntryPath(), entry -> {
                     webPreviewPort.setProjectEntryPoint(project.id, entry);
                     project.entryPointRelativePath = entry;
@@ -459,10 +460,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
                     ProjectStructureReport report = webPreviewPort.rescanProject(project);
                     runOnUiThread(() -> {
                         refreshLibraryLists();
-                        WebPreviewUiHelper.showProjectStructureDialog(this, toFeatureReport(report), entry -> {
+                        WebPreviewUiHelper.showProjectStructureDialog(this, WebPreviewModelMapper.toFeatureReport(report), entry -> {
                             webPreviewPort.setProjectEntryPoint(project.id, entry);
                             project.entryPointRelativePath = entry;
-                            WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, toFeatureProject(project));
+                            WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(project));
                         });
                     });
                 });
@@ -471,10 +472,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
                     runOnUiThread(() -> {
                         refreshLibraryLists();
                         feedback(getString(R.string.wp_rescan_done,
-                                WebPreviewUiHelper.statusLabel(this, toFeatureStatus(report.status))));
+                                WebPreviewUiHelper.statusLabel(this, WebPreviewModelMapper.toFeatureStatus(report.status))));
                     });
                 });
-                case 8 -> WebPreviewUiHelper.showRenameDialog(this, toFeatureProject(project), this::refreshLibraryLists);
+                case 8 -> WebPreviewUiHelper.showRenameDialog(this, WebPreviewModelMapper.toFeatureProject(project), this::refreshLibraryLists);
                 case 9 -> {
                     webPreviewPort.removeProject(project.id);
                     refreshLibraryLists();
@@ -524,7 +525,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             h.label.setText(p.displayName + " · " + p.safeEntryPath());
             h.itemView.setOnClickListener(v ->
                     WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
-                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, toFeatureProject(p)));
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(p)));
         }
 
         @Override
@@ -577,12 +578,12 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
 
             h.title.setText(p.displayName);
-            String typeStr = WebPreviewUiHelper.typeLabel(WebPreviewStudioActivity.this, toFeatureType(p.type));
+            String typeStr = WebPreviewUiHelper.typeLabel(WebPreviewStudioActivity.this, WebPreviewModelMapper.toFeatureType(p.type));
             String entryStr = getString(R.string.wp_entry_point, p.safeEntryPath());
             h.meta.setText(typeStr + "  ·  " + entryStr);
 
-            h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, toFeatureStatus(p.detectionStatus)));
-            h.status.setTextColor(statusTextColor(h.itemView.getContext(), toFeatureStatus(p.detectionStatus)));
+            h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, WebPreviewModelMapper.toFeatureStatus(p.detectionStatus)));
+            h.status.setTextColor(statusTextColor(h.itemView.getContext(), WebPreviewModelMapper.toFeatureStatus(p.detectionStatus)));
 
             h.path.setText(p.originalPath != null ? p.originalPath : "");
             String imported = getString(R.string.wp_imported_at, WebPreviewUiHelper.formatDateTime(p.importTimestamp));
@@ -593,7 +594,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
             h.itemView.setOnClickListener(v ->
                     WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
-                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, toFeatureProject(p)));
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(p)));
             h.itemView.setOnLongClickListener(v -> {
                 showProjectActionsMenu(h.moreBtn, p);
                 return true;
@@ -626,89 +627,8 @@ public class WebPreviewStudioActivity extends BaseActivity {
         }
     }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject toFeatureProject(
-            WebProject src) {
-        if (src == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject dst =
-                new io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = toFeatureType(src.type);
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = toFeatureStatus(src.detectionStatus);
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport toFeatureReport(
-            ProjectStructureReport src) {
-        if (src == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport dst =
-                new io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport();
-        dst.status = toFeatureStatus(src.status);
-        dst.type = toFeatureType(src.type);
-        dst.rootPath = src.rootPath;
-        dst.displayTitle = src.displayTitle;
-        dst.entryPoints = new ArrayList<>();
-        if (src.entryPoints != null) {
-            for (io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint ep : src.entryPoints) {
-                if (ep != null) {
-                    dst.entryPoints.add(new io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint(
-                            ep.relativePath, ep.displayName, ep.priorityScore, ep.isIndex));
-                }
-            }
-        }
-        dst.selectedEntry = src.selectedEntry;
-        dst.htmlCount = src.htmlCount;
-        dst.cssCount = src.cssCount;
-        dst.jsCount = src.jsCount;
-        dst.imageCount = src.imageCount;
-        dst.fontCount = src.fontCount;
-        dst.otherAssetCount = src.otherAssetCount;
-        dst.missingDependencies = src.missingDependencies == null
-                ? new ArrayList<>() : new ArrayList<>(src.missingDependencies);
-        dst.allFiles = src.allFiles == null ? new ArrayList<>() : new ArrayList<>(src.allFiles);
-        return dst;
-    }
 
-    private static WebProject toDomainProject(
-            io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject src) {
-        if (src == null) return null;
-        WebProject dst = new WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null : WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null
-                ? null : io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType toFeatureType(
-            WebProjectType type) {
-        return type == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(type.name());
-    }
 
-    private static DetectionStatus toFeatureStatus(
-            io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus status) {
-        return status == null ? null : DetectionStatus.valueOf(status.name());
-    }
 }

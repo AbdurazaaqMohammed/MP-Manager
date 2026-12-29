@@ -1,13 +1,15 @@
 package io.github.abdurazaaqmohammed.feature.files;
-
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
+import io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.CacheCleanupRules;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
-import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SettingAction;
 import io.github.abdurazaaqmohammed.plugins.ext.SettingToggle;
@@ -38,12 +40,12 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -59,9 +61,7 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
-
 import android.app.Activity;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -82,7 +82,6 @@ import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
-import android.widget.Filter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -91,20 +90,16 @@ import android.widget.SeekBar;
 import android.widget.Space;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResult;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -122,6 +117,15 @@ import java.util.function.Consumer;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import rikka.shizuku.Shizuku;
+import io.github.abdurazaaqmohammed.domain.settings.LocaleTagRules;
+import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
+import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
+import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
+import io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules;
+import io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules;
+import io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules;
+import io.github.abdurazaaqmohammed.domain.settings.OtherPageRules;
+import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 
 public class SettingsController {
 
@@ -194,14 +198,8 @@ public class SettingsController {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
 
-    private void showInstalledThemes(View button, TextView valueView,
-                                     MaterialButtonToggleGroup builtIns) {
+    private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
         Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -209,12 +207,11 @@ public class SettingsController {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 button.setEnabled(true);
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                var dialog = BaseDialog.builder(activity)
-                        .setTitle(R.string.installed_themes)
+                var dialog = BaseDialog.builder(activity) .setTitle(R.string.installed_themes)
                         .setNegativeButton(android.R.string.cancel, null);
                 if (entries.isEmpty()) {
                     dialog.setMessage(R.string.installed_themes_empty);
-                    applyChrome(DialogUtil.showHorizontal(dialog));
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(dialog));
                     return;
                 }
                 ThemePacks.Snapshot active = ThemePacks.active(activity);
@@ -258,7 +255,7 @@ public class SettingsController {
                         });
                     });
                 }));
-                applyChrome(themesDialog);
+                DialogUtil.applyAppFont(themesDialog);
             });
         });
     }
@@ -321,14 +318,13 @@ public class SettingsController {
                         activity, this::refreshTheme);
         View accentRow = accentHolder.root;
         if (accentRow != null) {
-            accentRow.setEnabled(!pureBlack);
-            accentRow.setClickable(!pureBlack);
+            accentRow.setEnabled(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
+            accentRow.setClickable(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
             accentRow.setAlpha(pureBlack ? 0.5f : 1.0f);
             accentRow.setOnClickListener(pureBlack ? null : accentClick);
         }
         if (accentValue != null) {
-            Runnable refreshAccent = () -> accentValue.setText(
-                    ThemeRegistry.currentAccentLabel(activity));
+            Runnable refreshAccent = () -> accentValue.setText( ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
             if (accentRow != null && !pureBlack) {
                 accentRow.setOnLongClickListener(v -> {
@@ -364,7 +360,7 @@ public class SettingsController {
                 io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.showAppBadge(activity));
         shortcutAppBadgeToggle.setOnCheckedChangeListener((v, checked) -> {
             io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.setShowAppBadge(activity, checked);
-            io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
+            io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
         });
 
         // Appearance composites and rows, in display order. The setup
@@ -372,12 +368,10 @@ public class SettingsController {
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileSizeCard));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.iconStyleCard));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileLinesCard));
-        newSelectRow(appearanceSection, R.id.fontSelect, R.string.app_font,
-                R.drawable.ic_font_aa_24px);
+        newSelectRow(appearanceSection, R.id.fontSelect, R.string.app_font, R.drawable.ic_font_aa_24px);
         newSelectRow(appearanceSection, R.id.dateFormatSelect, R.string.date_format,
                 R.drawable.ic_calendar_today_24);
-        newSelectRow(appearanceSection, R.id.languageSelect, R.string.language,
-                R.drawable.language_24px);
+        newSelectRow(appearanceSection, R.id.languageSelect, R.string.language, R.drawable.language_24px);
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.languagePackImportHint));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.removeLanguagePackBtn));
         newSelectRow(appearanceSection, R.id.paneHighlightSelect, R.string.pane_highlight_style,
@@ -390,8 +384,7 @@ public class SettingsController {
         MpFields.SettingsRow tightFontRow = newRow(appearanceSection,
                 R.id.smallerFontTightButtonsRow, R.string.smaller_font_tight_buttons,
                 R.drawable.ic_size_select);
-        mpInfoBody(tightFontRow, R.id.smallerFontTightButtonsInfo,
-                R.string.smaller_font_tight_buttons_summary);
+        mpInfoBody(tightFontRow, R.id.smallerFontTightButtonsInfo, R.string.smaller_font_tight_buttons_summary);
         mpSwitch(tightFontRow, R.id.smallerFontTightButtonsSwitch,
                 R.string.smaller_font_tight_buttons);
 
@@ -406,7 +399,7 @@ public class SettingsController {
                 ThemeEditorDialog.show(
                         activity, externalSettingLauncher, themeEditorLauncherIcons(), () -> {
                             ThemePacks.Snapshot selectedPack = ThemePacks.active(activity);
-                            themeButtons.setSelectionRequired(selectedPack == null);
+                            themeButtons.setSelectionRequired(OtherPageRules.defaultInstance.isSelectionRequired(selectedPack != null));
                             if (selectedPack != null) themeButtons.clearChecked();
                             updateInstalledThemeButton(installedValue, selectedPack);
                             refreshTheme();
@@ -414,7 +407,7 @@ public class SettingsController {
         View appIcon = settingsDialog.findViewById(R.id.appIconButton);
         if (appIcon != null) appIcon.setOnClickListener(v ->
                 io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog.show(activity));
-        themeButtons.setSelectionRequired(activePack == null);
+        themeButtons.setSelectionRequired(OtherPageRules.defaultInstance.isSelectionRequired(activePack != null));
         if (activePack != null) {
             themeButtons.clearChecked();
         } else if (BuiltInThemes.LIGHT_ID.equals(currentThemeId)) {
@@ -537,16 +530,14 @@ public class SettingsController {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = BaseDialog.builder(activity)
-                    .setTitle(row.title.getText())
-                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                    row.title.getText(), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.onChanged(which);
                         row.valueView.setText(options[which]);
                         d.dismiss();
-                    })
-                    .show();
-            applyChrome(dialog);
+                    });
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -556,34 +547,13 @@ public class SettingsController {
      * dropdown had.
      */
     private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int padH = UiButtons.dimen(dialogContext, R.dimen.mp_space_lg);
-        int padT = UiButtons.dimen(dialogContext, R.dimen.mp_space_sm);
-        container.setPaddingRelative(padH, padT, padH, 0);
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
-                activity.getString(R.string.date_format), "yyyy-MM-dd HH:mm", false);
-        TextInputEditText input = (TextInputEditText) field.getEditText();
-        if (input != null) {
-            input.setSingleLine(true);
-            input.setText(appPrefs().datePattern());
-        }
-        container.addView(field, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.date_format)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, (d, which) -> {
-                    String value = input != null && input.getText() != null
-                            ? input.getText().toString() : "";
+        AlertDialog dialog = SettingsPrefDialogHelper.buildDatePatternDialog(
+                activity, appPrefs().datePattern(), value -> {
                     saveDateFormat(value);
                     dateRow.valueView.setText(appPrefs().datePattern());
                     onSaved.run();
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+                });
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
@@ -730,9 +700,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesMenuSelect,
                 R.string.minimized_processes_menu_side, R.drawable.horizontal_align_right_24px,
-                menuSides, "left".equals(appPrefs().minimizedProcessesMenuSide()) ? 1 : 0,
+                menuSides, BehaviorPageRules.defaultInstance.menuSideToIndex(appPrefs().minimizedProcessesMenuSide()),
                 pos -> {
-                    appPrefs().setMinimizedProcessesMenuSide(pos == 1 ? "left" : "right");
+                    appPrefs().setMinimizedProcessesMenuSide(BehaviorPageRules.defaultInstance.menuSideFromIndex(pos));
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -742,9 +712,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesDisplaySelect,
                 R.string.minimized_processes_display_mode, R.drawable.tab_inactive_24px,
-                displayModes, appPrefs().minimizedProcessesIndividual() ? 1 : 0,
+                displayModes, BehaviorPageRules.defaultInstance.displayModeToIndex(appPrefs().minimizedProcessesIndividual()),
                 pos -> {
-                    appPrefs().setMinimizedProcessesIndividual(pos == 1);
+                    appPrefs().setMinimizedProcessesIndividual(BehaviorPageRules.defaultInstance.displayModeFromIndex(pos));
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -756,17 +726,10 @@ public class SettingsController {
         String infoMode = InstallerConfig.getInstallInfoMode(activity);
         wireSelectRow(root, content, R.id.installInfoSelect, R.string.install_info_mode,
                 R.drawable.apk_document_24px, installInfoOptions,
-                InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode) ? 1
-                        : InstallerConfig.INFO_MODE_NEVER.equals(infoMode) ? 2 : 0,
+                BehaviorPageRules.defaultInstance.installInfoModeToIndex(infoMode),
                 pos -> {
-                    if (pos == 1) {
-                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_ALWAYS);
-                    } else if (pos == 2) {
-                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_NEVER);
-                    } else {
-                        InstallerConfig.setInstallInfoMode(activity,
-                                InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
-                    }
+                    InstallerConfig.setInstallInfoMode(activity,
+                            BehaviorPageRules.defaultInstance.installInfoModeFromIndex(pos));
                 });
 
         // Search history limit: stacked row hosts the declared text field.
@@ -898,16 +861,14 @@ public class SettingsController {
         int[] current = {selectedIndex >= 0 && selectedIndex < options.length ? selectedIndex : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = BaseDialog.builder(activity)
-                    .setTitle(titleRes)
-                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                    activity.getString(titleRes), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.accept(which);
                         row.valueView.setText(options[which]);
                         d.dismiss();
-                    })
-                    .show();
-            applyChrome(dialog);
+                    });
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -1109,7 +1070,7 @@ public class SettingsController {
         };
 
         refresh[0] = () -> {
-            var items = BottomBarButtonCatalog.load(activity, scope);
+            var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
                 final var item = items.get(i);
@@ -1126,8 +1087,8 @@ public class SettingsController {
                 title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
                 summary.setText(BottomBarButtonCatalog.summaryForItem(activity, scope, item));
 
-                setRowControlActive(up, index > 0);
-                setRowControlActive(down, index < items.size() - 1);
+                setRowControlActive(up, BarCardRules.defaultInstance.canMoveUp(index));
+                setRowControlActive(down, BarCardRules.defaultInstance.canMoveDown(index, items.size()));
                 setRowControlActive(remove, items.size() > 1);
 
                 row.setOnClickListener(v -> {
@@ -1143,7 +1104,7 @@ public class SettingsController {
                             picked -> {
                                 var updated = new ArrayList<>(items);
                                 updated.set(index, picked);
-                                BottomBarButtonCatalog.save(activity, scope, updated);
+                                ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                                 applyChange.run();
                             },
                             applyChange
@@ -1162,7 +1123,7 @@ public class SettingsController {
                     }
                     var updated = new ArrayList<>(items);
                     updated.remove(index);
-                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
                 container.addView(row);
@@ -1172,15 +1133,15 @@ public class SettingsController {
             }
             if (resetButton != null) {
                 boolean hasCustomShortcuts = scope == BarScope.NORMAL
-                        ? BottomBarShortcutCatalog.hasAnyCustom(activity)
-                        : BottomBarShortcutCatalog.hasAnyCustomSelection(activity);
-                resetButton.setEnabled(!BottomBarButtonCatalog.isDefault(scope, items) || hasCustomShortcuts);
+                        ? ServiceLocator.get().bottomBarShortcuts().hasAnyCustom()
+                        : ServiceLocator.get().bottomBarShortcuts().hasAnyCustomSelection();
+                resetButton.setEnabled(!ServiceLocator.get().bottomBarItems().isDefault(scope == BarScope.SELECTION, items) || hasCustomShortcuts);
             }
         };
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                var items = BottomBarButtonCatalog.load(activity, scope);
+                var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
                 if (items.size() >= appPrefs().bottomBarMaxButtons()) {
                     MpFeedback.show(activity, activity.getString(R.string.bottom_bar_max_reached), null);
                     return;
@@ -1190,7 +1151,7 @@ public class SettingsController {
                 BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
                     var updated = new ArrayList<>(items);
                     updated.add(picked);
-                    BottomBarButtonCatalog.save(activity, scope, updated);
+                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
             });
@@ -1202,11 +1163,11 @@ public class SettingsController {
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
-                            BottomBarButtonCatalog.reset(activity, scope);
+                            ServiceLocator.get().bottomBarItems().reset(scope == BarScope.SELECTION);
                             applyChange.run();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(resetDialog);
+                DialogUtil.applyAppFont(resetDialog);
             });
         }
 
@@ -1254,7 +1215,7 @@ public class SettingsController {
         Object moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
-        BottomBarButtonCatalog.save(activity, scope, updated);
+        ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
         if (applyChange != null) applyChange.run();
     }
 
@@ -1410,99 +1371,13 @@ public class SettingsController {
     }
 
     private View buildPackHeaderView(PackRow row, int padV) {
-        LinearLayout wrap = new LinearLayout(activity);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        int topPad = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 10);
-        wrap.setPadding(0, topPad, 0, padV);
-
-        View divider = new View(activity);
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 1)));
-        divLp.bottomMargin = io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 8);
-        divider.setLayoutParams(divLp);
-        android.util.TypedValue tv = new android.util.TypedValue();
-        int dividerColor = activity.getTheme().resolveAttribute(
-                com.google.android.material.R.attr.colorOutlineVariant, tv, true) ? tv.data : 0x33888888;
-        divider.setBackgroundColor(dividerColor);
-        wrap.addView(divider);
-
-        TextView title = new TextView(activity);
-        title.setText(row.name);
-        title.setTextAppearance(R.style.TextAppearance_MPManager_TitleSmall);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        AppFont.applyTo(title);
-        int headerPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
-        title.setPaddingRelative(headerPadH, 0, headerPadH, 0);
-        wrap.addView(title);
-        return wrap;
+        return SettingsPrefDialogHelper.buildPackHeaderView(activity, row.name, padV);
     }
 
     private View buildPackRowView(PackRow row, int padV) {
-        LinearLayout wrap = new LinearLayout(activity);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(0, padV, 0, padV);
-
-        LinearLayout top = new LinearLayout(activity);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        int padH = UiButtons.dimen(activity, R.dimen.mp_space_md);
-        int rowPadV = UiButtons.dimen(activity, R.dimen.mp_space_xs);
-        top.setPaddingRelative(padH, rowPadV, padH, rowPadV);
-
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        textCol.setLayoutParams(textLp);
-
-        TextView name = new TextView(activity);
-        name.setText(row.name);
-        name.setTextAppearance(R.style.TextAppearance_MPManager_BodyLarge);
-        name.setTextColor(MaterialColors.getColor(name,
-                com.google.android.material.R.attr.colorOnSurface, 0));
-        AppFont.applyTo(name);
-        textCol.addView(name);
-
-        TextView status = new TextView(activity);
-        String statusText;
-        if (row.installed) {
-            statusText = activity.getString(R.string.packs_installed_size,
-                    android.text.format.Formatter.formatShortFileSize(activity, row.size));
-        } else if (row.downloadSize > 0L) {
-            statusText = activity.getString(R.string.packs_not_installed_size,
-                    android.text.format.Formatter.formatShortFileSize(activity, row.downloadSize));
-        } else {
-            statusText = activity.getString(R.string.packs_not_installed);
-        }
-        if (row.description != null && !row.description.isEmpty()) {
-            statusText = statusText + " - " + row.description;
-        }
-        status.setText(statusText);
-        status.setTextAppearance(R.style.TextAppearance_MPManager_BodySmall);
-        status.setTextColor(MaterialColors.getColor(status,
-                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-        AppFont.applyTo(status);
-        textCol.addView(status);
-
-        top.addView(textCol);
-
-        com.google.android.material.button.MaterialButton actionBtn = UiButtons.create(activity,
-                row.installed ? R.string.packs_delete : R.string.packs_download,
-                row.installed ? UiButtons.Variant.OUTLINED : UiButtons.Variant.TONAL);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        btnLp.setMarginStart(io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 8));
-        actionBtn.setLayoutParams(btnLp);
-        actionBtn.setOnClickListener(v -> {
-            if (row.installed) {
-                row.deleteAction.run();
-            } else {
-                row.downloadAction.run();
-            }
-        });
-        top.addView(actionBtn);
-
-        wrap.addView(top);
-        return wrap;
+        return SettingsPrefDialogHelper.buildPackRowView(activity, row.name, row.description,
+                row.installed, row.size, row.downloadSize, padV,
+                row.downloadAction, row.deleteAction);
     }
 
     private static final class PackRow {
@@ -1546,17 +1421,7 @@ public class SettingsController {
     }
 
     private void confirmDeletePack(String name, long size, Runnable onConfirm) {
-        String sizeText = android.text.format.Formatter.formatShortFileSize(activity, Math.max(0L, size));
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                .setTitle(R.string.packs_delete)
-                .setMessage(activity.getString(R.string.packs_delete_confirm, name, sizeText))
-                .setPositiveButton(R.string.packs_delete, (d, w) -> AppExecutors.io().execute(onConfirm))
-                .setNegativeButton(android.R.string.cancel, null));
-        // Keep fonts consistent with the rest of the app.
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+        SettingsPrefDialogHelper.confirmDeletePack(activity, name, size, onConfirm);
     }
 
     private void showPackDeleted(String name, boolean ok, Runnable refresh) {
@@ -1645,7 +1510,7 @@ public class SettingsController {
                 external = ExternalActions.settingEntries(appCtx);
                 for (ExternalActions.Entry e : external) {
                     if (e != null) ExternalActions.migrateSetting(appCtx, e,
-                                PreferenceManager.getDefaultSharedPreferences(activity));
+                                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"));
                 }
             } catch (Exception ignored) {
             }
@@ -1878,9 +1743,8 @@ public class SettingsController {
             int[] currentIndex = {selected >= 0 ? selected : 0};
             languageRow.valueView.setText(langLabels[currentIndex[0]]);
             languageRow.root.setOnClickListener(v -> {
-                AlertDialog dialog = BaseDialog.builder(activity)
-                        .setTitle(languageRow.title.getText())
-                        .setSingleChoiceItems(options, currentIndex[0], (d, which) -> {
+                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                        languageRow.title.getText(), options, currentIndex[0], (d, which) -> {
                             if (which == langLabels.length) {
                                 pickLanguagePack(root);
                             } else {
@@ -1889,9 +1753,8 @@ public class SettingsController {
                                 handleLanguageTagChoice(langTags[which]);
                             }
                             d.dismiss();
-                        })
-                        .show();
-                applyChrome(dialog);
+                        });
+                DialogUtil.applyAppFont(dialog);
             });
         }
         updateImportedPackControls(root);
@@ -1993,7 +1856,7 @@ public class SettingsController {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void downloadLanguagePackAndApply(String targetTag, String packTag) {
@@ -2058,24 +1921,7 @@ public class SettingsController {
     }
 
     private static int matchLocaleTagIndex(String[] langTags, String current) {
-        if (current == null || current.trim().isEmpty()) return 0;
-        String first = current.split(",", -1)[0].trim().replace('_', '-');
-        if (first.isEmpty()) return 0;
-        String lower = first.toLowerCase(java.util.Locale.US);
-        if (lower.startsWith("zh-hans") || "zh-cn".equals(lower) || "zh-sg".equals(lower)) {
-            first = "zh-CN";
-        } else if ("in".equals(lower) || lower.startsWith("in-")) {
-            first = "id";
-        }
-        for (int i = 1; i < langTags.length; i++) {
-            if (langTags[i].equalsIgnoreCase(first)) return i;
-        }
-        String primary = first.split("-", -1)[0];
-        if ("in".equalsIgnoreCase(primary)) primary = "id";
-        for (int i = 1; i < langTags.length; i++) {
-            if (langTags[i].equalsIgnoreCase(primary)) return i;
-        }
-        return 0;
+        return LocaleTagRules.defaultInstance.matchLocaleTagIndex(langTags, current);
     }
 
     /**
@@ -2090,32 +1936,7 @@ public class SettingsController {
     }
 
     private ArrayAdapter<String> dropdownAdapter(List<String> items) {
-        List<String> all = new ArrayList<>(items);
-        return new ArrayAdapter<>(activity,
-                R.layout.dropdownitem, new ArrayList<>(all)) {
-            @Override
-            public Filter getFilter() {
-                return new Filter() {
-                    @Override
-                    protected FilterResults performFiltering(CharSequence constraint) {
-                        FilterResults r = new FilterResults();
-                        r.values = new ArrayList<>(all);
-                        r.count = all.size();
-                        return r;
-                    }
-
-                    @Override
-                    @SuppressWarnings("unchecked")
-                    protected void publishResults(CharSequence constraint, FilterResults results) {
-                        clear();
-                        if (results != null && results.values instanceof List) {
-                            for (Object o : (List<?>) results.values) add((String) o);
-                        }
-                        notifyDataSetChanged();
-                    }
-                };
-            }
-        };
+        return SettingsPrefDialogHelper.dropdownAdapter(activity, items);
     }
 
     private android.graphics.drawable.Drawable previewSampleDrawable(String sample) {
@@ -2230,7 +2051,7 @@ public class SettingsController {
                 sizeSeek.post(() -> {
                     int trackW = sizeSeek.getWidth() - sizeSeek.getPaddingStart() - sizeSeek.getPaddingEnd();
                     if (trackW > 0) {
-                        float frac = defaultSizeProgress / (float) Math.max(1, sizeSeek.getMax());
+                        float frac = defaultSizeProgress / (float) BackupIntervalRules.defaultInstance.positiveGuard(sizeSeek.getMax());
                         float x = sizeSeek.getPaddingStart() + trackW * frac - sizeTick.getWidth() / 2f;
                         boolean isRtl = sizeSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                         sizeTick.setTranslationX(isRtl ? -x : x);
@@ -2241,7 +2062,7 @@ public class SettingsController {
                 linesSeek.post(() -> {
                     int trackW = linesSeek.getWidth() - linesSeek.getPaddingStart() - linesSeek.getPaddingEnd();
                     if (trackW > 0) {
-                        float frac = defaultLinesProgress / (float) Math.max(1, linesSeek.getMax());
+                        float frac = defaultLinesProgress / (float) BackupIntervalRules.defaultInstance.positiveGuard(linesSeek.getMax());
                         float x = linesSeek.getPaddingStart() + trackW * frac - linesTick.getWidth() / 2f;
                         boolean isRtl = linesSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                         linesTick.setTranslationX(isRtl ? -x : x);
@@ -2251,14 +2072,14 @@ public class SettingsController {
         };
 
         int scale = appPrefs().fileListScale();
-        sizeSeek.setProgress(scale - 60);
+        sizeSeek.setProgress(AppearancePrefRules.defaultInstance.sizeProgressFromStoredValue(scale));
         int lines = appPrefs().filenameMaxLines();
-        linesSeek.setProgress(lines - 1);
+        linesSeek.setProgress(AppearancePrefRules.defaultInstance.linesProgressFromStoredValue(lines));
         positionTicks.run();
 
         Runnable updatePreview = () -> {
-            int sc = 60 + sizeSeek.getProgress();
-            int ln = 1 + linesSeek.getProgress();
+            int sc = AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(sizeSeek.getProgress());
+            int ln = AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(linesSeek.getProgress());
             sizeLabel.setText(activity.getString(R.string.file_list_size, sc));
             linesLabel.setText(activity.getString(R.string.filename_max_lines, ln));
             pvName.setTextSize(appPrefs().nameTextSize(sc));
@@ -2286,9 +2107,7 @@ public class SettingsController {
                 lp.height = px;
                 pvIcon.setLayoutParams(lp);
             }
-            int samplePx = Math.max(
-                    io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 20),
-                    Math.min(px, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 40)));
+            int samplePx = BackupIntervalRules.defaultInstance.clampInRange(px, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 20), io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 40));
             for (ImageView iv : sampleIcons) {
                 ViewGroup.LayoutParams ivLp = iv.getLayoutParams();
                 if (ivLp != null && (ivLp.width != samplePx || ivLp.height != samplePx)) {
@@ -2298,14 +2117,14 @@ public class SettingsController {
                 }
             }
             if (sizeBadge != null) {
-                boolean isDefault = sizeSeek.getProgress() == defaultSizeProgress;
+                boolean isDefault = AppearancePrefRules.defaultInstance.isDefaultSizeProgress(sizeSeek.getProgress());
                 sizeBadge.setText(isDefault ? R.string.def : R.string.reset);
                 sizeBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
                 sizeBadge.setClickable(!isDefault);
                 sizeBadge.setAlpha(isDefault ? 0.9f : 1.0f);
             }
             if (linesBadge != null) {
-                boolean isDefault = linesSeek.getProgress() == defaultLinesProgress;
+                boolean isDefault = AppearancePrefRules.defaultInstance.isDefaultLinesProgress(linesSeek.getProgress());
                 linesBadge.setText(isDefault ? R.string.def : R.string.reset);
                 linesBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
                 linesBadge.setClickable(!isDefault);
@@ -2318,10 +2137,10 @@ public class SettingsController {
 
         if (sizeBadge != null) {
             sizeBadge.setOnClickListener(v -> {
-                if (sizeSeek.getProgress() == defaultSizeProgress) return;
+                if (AppearancePrefRules.defaultInstance.isDefaultSizeProgress(sizeSeek.getProgress())) return;
                 sizeSeek.setProgress(defaultSizeProgress);
                 lastSizeProgress[0] = defaultSizeProgress;
-                settings.setFileListScale(60 + defaultSizeProgress);
+                settings.setFileListScale(AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(defaultSizeProgress));
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2329,10 +2148,10 @@ public class SettingsController {
         }
         if (linesBadge != null) {
             linesBadge.setOnClickListener(v -> {
-                if (linesSeek.getProgress() == defaultLinesProgress) return;
+                if (AppearancePrefRules.defaultInstance.isDefaultLinesProgress(linesSeek.getProgress())) return;
                 linesSeek.setProgress(defaultLinesProgress);
                 lastLinesProgress[0] = defaultLinesProgress;
-                settings.setFilenameMaxLines(1 + defaultLinesProgress);
+                settings.setFilenameMaxLines(AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(defaultLinesProgress));
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2361,7 +2180,7 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.setFileListScale(60 + s.getProgress());
+                settings.setFileListScale(AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(s.getProgress()));
                 refreshFileLists();
             }
         });
@@ -2387,7 +2206,7 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.setFilenameMaxLines(1 + s.getProgress());
+                settings.setFilenameMaxLines(AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(s.getProgress()));
                 refreshFileLists();
             }
         });
@@ -2402,34 +2221,21 @@ public class SettingsController {
                     activity.getString(R.string.folder_anim_fade),
                     activity.getString(R.string.folder_anim_slide_fade)};
             String currentAnim = appPrefs().folderAnim();
-            int selected = 0;
-            for (int i = 0; i < animValues.length; i++) {
-                if (animValues[i].equals(currentAnim)) {
-                    selected = i;
-                    break;
-                }
-            }
+            int selected = AppearancePrefRules.defaultInstance.folderAnimValueToIndex(currentAnim);
             wireGeneralSelect(folderAnimRow, animLabels, selected, which ->
                     settings.setFolderAnim(animValues[which]));
         }
 
         if (dateRow != null) {
-            String[] presets = DATE_PRESETS;
+            String[] presets = SettingsOptionsRules.defaultInstance.datePatterns();
             dateRow.valueView.setText(appPrefs().datePattern());
             CharSequence[] options = Arrays.copyOf(presets, presets.length + 1);
             options[presets.length] = activity.getString(R.string.custom);
             dateRow.root.setOnClickListener(v -> {
                 String currentPattern = appPrefs().datePattern();
-                int checked = presets.length;
-                for (int i = 0; i < presets.length; i++) {
-                    if (presets[i].equals(currentPattern)) {
-                        checked = i;
-                        break;
-                    }
-                }
-                AlertDialog dialog = BaseDialog.builder(activity)
-                        .setTitle(dateRow.title.getText())
-                        .setSingleChoiceItems(options, checked, (d, which) -> {
+                int checked = SettingsOptionsRules.defaultInstance.indexOfValue(presets, currentPattern, presets.length);
+                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                        dateRow.title.getText(), options, checked, (d, which) -> {
                             if (which == presets.length) {
                                 showDatePatternDialog(dateRow, updatePreview);
                             } else {
@@ -2438,9 +2244,8 @@ public class SettingsController {
                                 updatePreview.run();
                             }
                             d.dismiss();
-                        })
-                        .show();
-                applyChrome(dialog);
+                        });
+                DialogUtil.applyAppFont(dialog);
             });
         }
         updatePreview.run();
@@ -2511,9 +2316,8 @@ public class SettingsController {
                 options[labels.size()] = activity.getString(R.string.font_pick);
                 String currentFont = settings.appFont();
                 int checked = values.indexOf(currentFont);
-                AlertDialog dialog = BaseDialog.builder(activity)
-                        .setTitle(fontRow.title.getText())
-                        .setSingleChoiceItems(options, checked >= 0 ? checked : 0, (d, which) -> {
+                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                        fontRow.title.getText(), options, OtherPageRules.defaultInstance.fontIndexOrFirst(checked), (d, which) -> {
                             if (which == labels.size()) {
                                 pickCustomFont(settings);
                             } else if (which >= 0 && which < values.size()) {
@@ -2522,9 +2326,8 @@ public class SettingsController {
                                 activity.recreate();
                             }
                             d.dismiss();
-                        })
-                        .show();
-                applyChrome(dialog);
+                        });
+                DialogUtil.applyAppFont(dialog);
             });
         }
 
@@ -2851,16 +2654,14 @@ public class SettingsController {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = BaseDialog.builder(activity)
-                    .setTitle(row.title.getText())
-                    .setSingleChoiceItems(options, current[0], (d, which) -> {
+            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                    row.title.getText(), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.onChanged(which);
                         row.valueView.setText(options[which]);
                         d.dismiss();
-                    })
-                    .show();
-            applyChrome(dialog);
+                    });
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -2981,9 +2782,9 @@ public class SettingsController {
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
         startup1.setOnItemClickListener((p, v, pos, id) ->
-                settings.setStartupMode(true, pos == 1 ? "last" : "home"));
+                settings.setStartupMode(true, FontFolderSettingsRules.defaultInstance.startupModeFromIndex(pos)));
         startup2.setOnItemClickListener((p, v, pos, id) ->
-                settings.setStartupMode(false, pos == 1 ? "last" : "home"));
+                settings.setStartupMode(false, FontFolderSettingsRules.defaultInstance.startupModeFromIndex(pos)));
 
         startupSelect1.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_1", chosen -> {
@@ -3405,15 +3206,11 @@ public class SettingsController {
         String labelShell = activity.getString(R.string.installer_source_shell);
         String labelCustom = activity.getString(R.string.installer_source_custom);
         Runnable refreshCustomPkg = () -> installerCustomPkgLayout.setVisibility(
-                InstallerConfig.MODE_CUSTOM.equals(InstallerConfig.getMode(activity))
+                AccessVisibilityRules.defaultInstance.isCustomPackageFieldVisible(InstallerConfig.getMode(activity))
                         ? View.VISIBLE : View.GONE);
         refreshCustomPkg.run();
         String currentSource = InstallerConfig.getMode(activity);
-        int sourceIndex = InstallerConfig.MODE_PLAY.equals(currentSource) ? 2
-                : InstallerConfig.MODE_SHELL.equals(currentSource) ? 3
-                : InstallerConfig.MODE_CUSTOM.equals(currentSource) ? 4
-                : InstallerConfig.MODE_INITIATOR.equals(currentSource) ? 1
-                : 0;
+        int sourceIndex = AccessVisibilityRules.defaultInstance.installerSourceIndex(currentSource);
         // Pure-choice select: the value line shows the current mode, and the
         // row click lists the five source options in a single-choice dialog.
         wireSingleSelect(installerSourceRow,
@@ -3455,7 +3252,7 @@ public class SettingsController {
         });
 
         rootFileOpsToggle.setChecked(settings.getBoolean("root_file_ops",
-                !settings.contains("root_file_ops")));
+                AccessVisibilityRules.defaultInstance.isRootFileOpsDefaultOn(settings.contains("root_file_ops"))));
         rootFileOpsToggle.setOnCheckedChangeListener((v, checked) -> settings.putBoolean("root_file_ops", checked));
 
         shizukuFileOpsToggle.setChecked(settings.getBoolean("shizuku_file_ops", false));
@@ -3523,13 +3320,13 @@ public class SettingsController {
             Boolean dhizukuAvail = PrivilegeManager.Dhizuku.peekAvailable();
             suppressChannelListeners[0] = true;
             if (rootAvail != null) {
-                rootChannelToggle.setEnabled(rootAvail || rootOn);
+                rootChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(rootAvail, rootOn));
             }
             if (dhizukuAvail != null) {
-                dhizukuChannelToggle.setEnabled(dhizukuAvail || dhizukuOn);
+                dhizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(dhizukuAvail, dhizukuOn));
             }
             if (shizukuRunning != null) {
-                shizukuChannelToggle.setEnabled(shizukuRunning || shizukuOn);
+                shizukuChannelToggle.setEnabled(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(shizukuRunning, shizukuOn));
             }
             suppressChannelListeners[0] = false;
 
@@ -3545,7 +3342,7 @@ public class SettingsController {
 
             // Feature groups + shared install options light up only when the
             // channel is ready; grant buttons appear when online-but-unauthorized.
-            groupInstall.setVisibility(rootReady || shizukuReady ? View.VISIBLE : View.GONE);
+            groupInstall.setVisibility(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(rootReady, shizukuReady) ? View.VISIBLE : View.GONE);
             silentInstallToggle.setEnabled(rootReady);
             rootFileOpsToggle.setEnabled(rootReady);
             rootExtractorToggle.setEnabled(rootReady);
@@ -3961,9 +3758,8 @@ public class SettingsController {
 
         String[] options = {activity.getString(R.string.reboot), activity.getString(R.string.reboot_recovery), activity.getString(R.string.reboot_bootloader), activity.getString(R.string.power_off)};
 
-        AlertDialog rebootDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                .setTitle(R.string.reboot_options)
-                .setItems(options, (dialog, which) -> {
+        AlertDialog rebootDialog = SettingsPrefDialogHelper.buildItemsDialog(activity,
+                R.string.reboot_options, options, (dialog, which) -> {
                     String message;
                     switch (which) {
                         case 0: message = activity.getString(R.string.reboot_the_device_now); break;
@@ -3994,16 +3790,13 @@ public class SettingsController {
                         DeadManWarningDialog.confirmReport(activity, report,
                                 activity.getString(R.string.confirm), doReboot, null);
                     } else {
-                        AlertDialog confirmDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                                .setTitle(options[which])
-                                .setMessage(message)
-                                .setPositiveButton(activity.getString(R.string.confirm), (d2, w2) -> doReboot.run())
-                                .setNegativeButton(android.R.string.cancel, null));
-                        applyChrome(confirmDialog);
+                        AlertDialog confirmDialog = SettingsPrefDialogHelper.buildConfirmDialog(
+                                activity, options[which], message,
+                                activity.getString(R.string.confirm), doReboot);
+                        DialogUtil.applyAppFont(confirmDialog);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(rebootDialog);
+                });
+        DialogUtil.applyAppFont(rebootDialog);
     }
 
     private void performCloudBackupNow(View button) {
@@ -4017,17 +3810,15 @@ public class SettingsController {
                 activity.getString(R.string.cloud_backup_upload_remote),
                 activity.getString(R.string.cloud_backup_restore_remote)
         };
-        AlertDialog chooser = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                .setTitle(R.string.cloud_backup_now)
-                .setItems(options, (d, which) -> {
+        AlertDialog chooser = SettingsPrefDialogHelper.buildItemsDialog(activity,
+                R.string.cloud_backup_now, options, (d, which) -> {
                     if (which == 0) {
                         performBmgrCloudBackupNow(button);
                     } else {
                         showRemoteCloudProfilePicker(profiles, which == 1);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(chooser);
+                });
+        DialogUtil.applyAppFont(chooser);
     }
 
     private void showRemoteCloudProfilePicker(List<NetworkProfile> profiles, boolean upload) {
@@ -4036,9 +3827,9 @@ public class SettingsController {
             NetworkProfile p = profiles.get(i);
             names[i] = p.name + " (" + p.protocol + ")";
         }
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                .setTitle(upload ? R.string.cloud_backup_upload_title : R.string.cloud_backup_restore_title)
-                .setItems(names, (d, idx) -> {
+        AlertDialog picker = SettingsPrefDialogHelper.buildItemsDialog(activity,
+                upload ? R.string.cloud_backup_upload_title : R.string.cloud_backup_restore_title,
+                names, (d, idx) -> {
                     NetworkProfile chosen = profiles.get(idx);
                     if (upload) {
                         startRemoteCloudBackup(chosen, true);
@@ -4046,17 +3837,15 @@ public class SettingsController {
                         // Restore replaces every preference. A profile tap
                         // must never do that without explicit confirmation,
                         // unlike the deliberate local file pick below.
-                        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
-                                .setTitle(R.string.cloud_backup_restore_title)
-                                .setMessage(R.string.cloud_backup_restore_confirm)
-                                .setPositiveButton(android.R.string.ok,
-                                        (dd, w) -> startRemoteCloudBackup(chosen, false))
-                                .setNegativeButton(android.R.string.cancel, null));
-                        applyChrome(confirm);
+                        AlertDialog confirm = SettingsPrefDialogHelper.buildConfirmDialog(activity,
+                                activity.getString(R.string.cloud_backup_restore_title),
+                                activity.getString(R.string.cloud_backup_restore_confirm),
+                                activity.getString(android.R.string.ok),
+                                () -> startRemoteCloudBackup(chosen, false));
+                        DialogUtil.applyAppFont(confirm);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+                });
+        DialogUtil.applyAppFont(picker);
     }
 
     private void startRemoteCloudBackup(NetworkProfile chosen, boolean upload) {
@@ -4280,7 +4069,7 @@ public class SettingsController {
                             .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
                             .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))
                             .setNegativeButton(android.R.string.cancel, null));
-                    applyChrome(cacheDialog);
+                    DialogUtil.applyAppFont(cacheDialog);
                 });
             });
         });
@@ -4313,55 +4102,18 @@ public class SettingsController {
     }
 
     /**
-     * Preserves high-value caches that are lightweight but expensive to regenerate:
-     * - apk_icon_cache / extractor_icons / apk_icon_tmp: App thumbnails & icons (prevents laggy reloads)
-     * - oat_primary / code_cache: Pre-compiled runtime JIT/AOT code
-     * - text_editor_session_*.json: Unsaved text editor drafts & sessions
-     * - xposed-user-key.jks: User signing keystores
+     * Delegates to {@link CacheCleanupRules#isProtectedCacheItem(File)}.
+     * The protection list lives in the domain layer.
      */
     private static boolean isProtectedCacheItem(File file) {
-        if (file == null) return false;
-        String name = file.getName();
-        if ("apk_icon_cache".equals(name) || "extractor_icons".equals(name) || "apk_icon_tmp".equals(name)) return true;
-        if ("oat_primary".equals(name) || "code_cache".equals(name)) return true;
-        String lower = name.toLowerCase(Locale.ROOT);
-        if (name.startsWith("text_editor_session_") && lower.endsWith(".json")) return true;
-        if (lower.endsWith(".jks") || lower.endsWith(".bks") || lower.endsWith(".keystore")) return true;
-        return false;
+        return CacheCleanupRules.isProtectedCacheItem(file);
     }
-
     private static long getCleanableDirectorySize(File dir) {
-        if (dir == null || !dir.exists()) return 0L;
-        long bytes = 0L;
-        File[] children = dir.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (isProtectedCacheItem(child)) continue;
-                if (child.isDirectory()) bytes += getCleanableDirectorySize(child);
-                else bytes += child.length();
-            }
-        }
-        return bytes;
+        return CacheCleanupRules.getCleanableDirectorySize(dir);
     }
-
     private static void deleteCleanableDirContents(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] children = dir.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (isProtectedCacheItem(child)) continue;
-                if (child.isDirectory()) {
-                    deleteCleanableDirContents(child);
-                    //noinspection ResultOfMethodCallIgnored
-                    child.delete();
-                } else {
-                    //noinspection ResultOfMethodCallIgnored
-                    child.delete();
-                }
-            }
-        }
+        CacheCleanupRules.deleteCleanableDirContents(dir);
     }
-
     private void performClearCache(TextView cacheDesc) {
         AppExecutors.io().execute(() -> {
             long before = calculateTotalCacheBytes();
@@ -4372,7 +4124,7 @@ public class SettingsController {
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
-            long freed = Math.max(0L, before - after);
+            long freed = BackupIntervalRules.defaultInstance.clampFreedBytes(before, after);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 MpFeedback.show(activity, activity.getString(R.string.clear_cache_success, freedStr), null);

@@ -156,6 +156,7 @@ public class ClassTreeDexImageRepositoryTest {
         try {
             Future<DexSaveResult> first = pool.submit(
                     () -> repository.commitImage(snapshot(1L, 1L)).get());
+            assertTrue(gen1Entered.await(5, TimeUnit.SECONDS));
             Future<DexSaveResult> second = pool.submit(() -> {
                 DexSaveResult r = repository.commitImage(snapshot(2L, 2L)).get();
                 otherCommitReturned.countDown();
@@ -164,7 +165,6 @@ public class ClassTreeDexImageRepositoryTest {
 
             // The other commit runs while generation 1 is still blocked
             // inside its compiler: serialization holds it off.
-            assertTrue(gen1Entered.await(5, TimeUnit.SECONDS));
             assertFalse(otherCommitReturned.await(300, TimeUnit.MILLISECONDS));
             releaseGen1.countDown();
 
@@ -175,6 +175,7 @@ public class ClassTreeDexImageRepositoryTest {
             assertArrayEquals("bytes-2".getBytes(),
                     Files.readAllBytes(workspace.resolve("classes.dex")));
         } finally {
+            releaseGen1.countDown();
             pool.shutdownNow();
         }
     }

@@ -7,8 +7,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutRules;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -49,7 +54,7 @@ public class BottomBarOverflowAndSelectionTest {
 
     @Test
     public void selectionBarItems_defaultsAndAllowsDeletingExit() {
-        List<Item> defaults = SelectionBarItems.defaults();
+        List<BottomBarItem> defaults = SelectionBarItems.defaults();
         assertEquals(5, defaults.size());
         assertEquals("sel:select_all", defaults.get(0).rawValue());
         assertEquals("sel:invert", defaults.get(1).rawValue());
@@ -58,26 +63,26 @@ public class BottomBarOverflowAndSelectionTest {
         assertEquals("sel:help", defaults.get(4).rawValue());
         assertTrue(SelectionBarItems.isDefault(defaults));
 
-        List<Item> withoutExit = SelectionBarItems.parse("sel:select_all|sel:invert|file:copy");
+        List<BottomBarItem> withoutExit = SelectionBarItems.parse("sel:select_all|sel:invert|file:copy");
         assertEquals(3, withoutExit.size());
-        assertEquals(new Item(Kind.SEL, "select_all"), withoutExit.get(0));
-        assertEquals(new Item(Kind.SEL, "invert"), withoutExit.get(1));
-        assertEquals(new Item(Kind.FILE, "copy"), withoutExit.get(2));
+        assertEquals(new BottomBarItem(BottomBarKind.SEL, "select_all"), withoutExit.get(0));
+        assertEquals(new BottomBarItem(BottomBarKind.SEL, "invert"), withoutExit.get(1));
+        assertEquals(new BottomBarItem(BottomBarKind.FILE, "copy"), withoutExit.get(2));
         assertFalse(SelectionBarItems.isDefault(withoutExit));
 
-        List<Item> singleItem = SelectionBarItems.parse("file:delete");
+        List<BottomBarItem> singleItem = SelectionBarItems.parse("file:delete");
         assertEquals(1, singleItem.size());
-        assertEquals(new Item(Kind.FILE, "delete"), singleItem.get(0));
+        assertEquals(new BottomBarItem(BottomBarKind.FILE, "delete"), singleItem.get(0));
     }
 
     @Test
     public void selectionBarItems_allowsUpToTenValidAndRejectsNormalKinds() {
-        List<Item> tenItems = new ArrayList<>();
-        for (String id : BottomBarItems.SELECTION_ACTION_IDS) {
-            tenItems.add(new Item(Kind.SEL, id));
+        List<BottomBarItem> tenItems = new ArrayList<>();
+        for (String id : BottomBarItemRules.SELECTION_ACTION_IDS) {
+            tenItems.add(new BottomBarItem(BottomBarKind.SEL, id));
         }
         for (int i = 0; i < 5; i++) {
-            tenItems.add(new Item(Kind.FILE, BottomBarItems.FILE_ACTION_IDS.get(i)));
+            tenItems.add(new BottomBarItem(BottomBarKind.FILE, BottomBarItemRules.FILE_ACTION_IDS.get(i)));
         }
         String raw = SelectionBarItems.serialize(tenItems);
         assertEquals(tenItems, SelectionBarItems.parse(raw));
@@ -91,13 +96,13 @@ public class BottomBarOverflowAndSelectionTest {
         assertEquals(SelectionBarItems.defaults(), SelectionBarItems.parse("file:unknown|sel:invert"));
         assertEquals(SelectionBarItems.defaults(), SelectionBarItems.parse("sel:invert|sel:invert"));
 
-        List<Item> mixedDirty = Arrays.asList(
+        List<BottomBarItem> mixedDirty = Arrays.asList(
                 null,
-                new Item(Kind.NAV, "back"),
-                new Item(Kind.RIGHT, "filter"),
-                new Item(Kind.FILE, "copy"),
-                new Item(Kind.FILE, "copy"),
-                new Item(Kind.SEL, "select_all")
+                new BottomBarItem(BottomBarKind.NAV, "back"),
+                new BottomBarItem(BottomBarKind.RIGHT, "filter"),
+                new BottomBarItem(BottomBarKind.FILE, "copy"),
+                new BottomBarItem(BottomBarKind.FILE, "copy"),
+                new BottomBarItem(BottomBarKind.SEL, "select_all")
         );
         assertEquals("file:copy|sel:select_all", SelectionBarItems.serialize(mixedDirty));
         assertEquals(SelectionBarItems.serialize(SelectionBarItems.defaults()),
@@ -106,67 +111,67 @@ public class BottomBarOverflowAndSelectionTest {
 
     @Test
     public void barKindFiltering_andLegacyResetPrompt() {
-        assertTrue(BottomBarItems.isAllowedInNormalBar(Kind.NAV));
-        assertTrue(BottomBarItems.isAllowedInNormalBar(Kind.RIGHT));
-        assertTrue(BottomBarItems.isAllowedInNormalBar(Kind.LEFT));
-        assertFalse(BottomBarItems.isAllowedInNormalBar(Kind.FILE));
-        assertFalse(BottomBarItems.isAllowedInNormalBar(Kind.SEL));
+        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.NAV));
+        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.RIGHT));
+        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.LEFT));
+        assertFalse(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.FILE));
+        assertFalse(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.SEL));
 
-        assertTrue(BottomBarItems.isAllowedInSelectionBar(Kind.SEL));
-        assertTrue(BottomBarItems.isAllowedInSelectionBar(Kind.FILE));
-        assertFalse(BottomBarItems.isAllowedInSelectionBar(Kind.NAV));
-        assertFalse(BottomBarItems.isAllowedInSelectionBar(Kind.RIGHT));
-        assertFalse(BottomBarItems.isAllowedInSelectionBar(Kind.LEFT));
+        assertTrue(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.SEL));
+        assertTrue(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.FILE));
+        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.NAV));
+        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.RIGHT));
+        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.LEFT));
 
-        assertTrue(BottomBarItems.isKnownSelectionAction("same_type"));
-        assertFalse(BottomBarItems.isKnownSelectionAction("copy"));
-        assertFalse(BottomBarItems.isKnownSelectionAction(null));
+        assertTrue(BottomBarItemRules.isKnownSelectionAction("same_type"));
+        assertFalse(BottomBarItemRules.isKnownSelectionAction("copy"));
+        assertFalse(BottomBarItemRules.isKnownSelectionAction(null));
 
-        assertFalse(BottomBarItems.needsLegacyResetPrompt(false, false, false));
-        assertFalse(BottomBarItems.needsLegacyResetPrompt(true, true, true));
-        assertTrue(BottomBarItems.needsLegacyResetPrompt(false, true, false));
-        assertTrue(BottomBarItems.needsLegacyResetPrompt(false, false, true));
+        assertFalse(BottomBarItemRules.needsLegacyResetPrompt(false, false, false));
+        assertFalse(BottomBarItemRules.needsLegacyResetPrompt(true, true, true));
+        assertTrue(BottomBarItemRules.needsLegacyResetPrompt(false, true, false));
+        assertTrue(BottomBarItemRules.needsLegacyResetPrompt(false, false, true));
     }
 
     @Test
     public void shortcuts_prefKeysAndSelectionTargetEncoding() {
         assertEquals(
-                BottomBarShortcuts.ButtonId.BACK.prefKey,
-                BottomBarShortcuts.prefKeyForNormalItem(new Item(Kind.NAV, "back"))
+                BottomBarButtonId.BACK.prefKey,
+                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.NAV, "back"))
         );
         assertEquals(
-                BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX + "right:filter",
-                BottomBarShortcuts.prefKeyForNormalItem(new Item(Kind.RIGHT, "filter"))
+                BottomBarShortcutRules.DYNAMIC_NORMAL_PREFIX + "right:filter",
+                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.RIGHT, "filter"))
         );
         assertEquals(
-                BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX + "left:tool:editor",
-                BottomBarShortcuts.prefKeyForNormalItem(new Item(Kind.LEFT, "tool:editor"))
+                BottomBarShortcutRules.DYNAMIC_NORMAL_PREFIX + "left:tool:editor",
+                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.LEFT, "tool:editor"))
         );
-        assertNull(BottomBarShortcuts.prefKeyForNormalItem(null));
+        assertNull(BottomBarShortcutRules.prefKeyForNormalItem(null));
 
         assertEquals(
-                BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX + "sel:select_all",
-                BottomBarShortcuts.prefKeyForSelectionItem(new Item(Kind.SEL, "select_all"))
+                BottomBarShortcutRules.SELECTION_SHORTCUT_PREFIX + "sel:select_all",
+                BottomBarShortcutRules.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.SEL, "select_all"))
         );
         assertEquals(
-                BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX + "file:copy",
-                BottomBarShortcuts.prefKeyForSelectionItem(new Item(Kind.FILE, "copy"))
+                BottomBarShortcutRules.SELECTION_SHORTCUT_PREFIX + "file:copy",
+                BottomBarShortcutRules.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.FILE, "copy"))
         );
-        assertNull(BottomBarShortcuts.prefKeyForSelectionItem(null));
+        assertNull(BottomBarShortcutRules.prefKeyForSelectionItem(null));
 
-        Item copyTarget = new Item(Kind.FILE, "copy");
-        String encoded = BottomBarShortcuts.encodeSelectionTarget(copyTarget);
+        BottomBarItem copyTarget = new BottomBarItem(BottomBarKind.FILE, "copy");
+        String encoded = BottomBarShortcutRules.encodeSelectionTarget(copyTarget);
         assertEquals("file:copy", encoded);
-        assertEquals(copyTarget, BottomBarShortcuts.decodeSelectionTarget(encoded));
+        assertEquals(copyTarget, BottomBarShortcutRules.decodeSelectionTarget(encoded));
 
-        Item selTarget = new Item(Kind.SEL, "invert");
-        assertEquals(selTarget, BottomBarShortcuts.decodeSelectionTarget(" sel:invert "));
+        BottomBarItem selTarget = new BottomBarItem(BottomBarKind.SEL, "invert");
+        assertEquals(selTarget, BottomBarShortcutRules.decodeSelectionTarget(" sel:invert "));
 
-        assertNull(BottomBarShortcuts.encodeSelectionTarget(new Item(Kind.NAV, "back")));
-        assertNull(BottomBarShortcuts.encodeSelectionTarget(new Item(Kind.RIGHT, "filter")));
-        assertNull(BottomBarShortcuts.decodeSelectionTarget("nav:back"));
-        assertNull(BottomBarShortcuts.decodeSelectionTarget("right:filter"));
-        assertNull(BottomBarShortcuts.decodeSelectionTarget(""));
-        assertNull(BottomBarShortcuts.decodeSelectionTarget(null));
+        assertNull(BottomBarShortcutRules.encodeSelectionTarget(new BottomBarItem(BottomBarKind.NAV, "back")));
+        assertNull(BottomBarShortcutRules.encodeSelectionTarget(new BottomBarItem(BottomBarKind.RIGHT, "filter")));
+        assertNull(BottomBarShortcutRules.decodeSelectionTarget("nav:back"));
+        assertNull(BottomBarShortcutRules.decodeSelectionTarget("right:filter"));
+        assertNull(BottomBarShortcutRules.decodeSelectionTarget(""));
+        assertNull(BottomBarShortcutRules.decodeSelectionTarget(null));
     }
 }

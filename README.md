@@ -1,10 +1,9 @@
 # <img src="./app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="48"> MP Manager
 
-A free dual pane, Material Design file manager for Android with focus on APKs and the goal to be an open source alternative to MT Manager
+MP Manager is a free Material Design file manager for Android. It offers an open source alternative to MT Manager.
 
-<p align="center">
-  <img src="./images/Ss1.png" width="200" alt="MP Manager screenshot"> <img src="./images/Ss2.png" width="200" alt="MP Manager screenshot">
-</p>
+![MP Manager screenshot](./images/Ss1.png)
+![MP Manager screenshot](./images/Ss2.png)
 
 [![GitHub Release](https://img.shields.io/github/v/release/AbdurazaaqMohammed/MP-Manager?style=for-the-badge&logo=github&label=Download&color=purple)](https://github.com/AbdurazaaqMohammed/MP-Manager/releases)
 
@@ -12,7 +11,7 @@ A free dual pane, Material Design file manager for Android with focus on APKs an
 
 [![Donate](https://img.shields.io/badge/Donate-0079C1?style=for-the-badge&logo=paypal)](https://paypal.me/AbdurazaaqMohammed)
 
-MP Manager can browse and manage local, root and network storage in two panes and supports a variety of APK functions; signing, decompiling, DEX, resource editing, patching and dumping. Full documentation with screenshots is available on the [website](https://abdurazaaqmohammed.github.io/mpmanager.html).
+MP Manager browses and manages local, root, and network storage in two panes. It also supports APK signing, decompilation, editing, patching, and dumping. Full documentation with screenshots is available on the [website](https://abdurazaaqmohammed.github.io/mpmanager.html).
 
 ## Features
 
@@ -32,21 +31,29 @@ Grab the latest APK from [Releases](https://github.com/AbdurazaaqMohammed/MP-Man
 
 ## Contributing
 
-Pull requests are welcome. To extend MP Manager, start with the [third-party plugin guide](docs/THIRD_PARTY_PLUGINS.md) and the [standalone plugin template](samples/plugin-template/). Plugins can be built in their own repositories using the small [plugin SDK](plugin-sdk/); no host signing key or in-process code loading is required.
+Pull requests are welcome. Read these standards before you change application code:
+
+- [Three-layer architecture standard](docs/THREE_LAYER_ARCHITECTURE.md)
+- [UI standard](docs/UI_STANDARD.md)
+- [Public API catalog](docs/PUBLIC_APIS.md)
+- [Developer interface usage guide](docs/DEVELOPER_INTERFACE_GUIDE.md)
+- [Current project structure and memory](docs/PROJECT_MEMORY.md)
+
+To extend MP Manager with plugins, use the [third-party plugin guide](docs/THIRD_PARTY_PLUGINS.md) and the [standalone plugin template](samples/plugin-template/). Build plugins in their own repositories with the [plugin SDK](plugin-sdk/). Plugins do not need a host signing key or in-process code loading.
 
 ## Translations
 
-The app supports English and 16 translated languages: Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, Thai, Turkish, Vietnamese, German, French, Hindi, Italian, Japanese, Korean and Portuguese. The APK ships English resources only. The app downloads the selected language pack on demand. New translations are welcome via pull request. See [Downloadable Language Packs](docs/LANGUAGE_PACKS.md) for the pack format and build steps.
+The app supports English and 16 translated languages. The APK ships English resources only, and the app downloads other languages on demand. Translated languages include Russian, Simplified Chinese, Spanish, Indonesian, Arabic, Persian, and Thai. More translations cover Turkish, Vietnamese, German, French, Hindi, Italian, Japanese, Korean, and Portuguese. New translations are welcome via pull request. See [Downloadable Language Packs](docs/LANGUAGE_PACKS.md) for the pack format and build steps.
 
 ## Why is AI used to develop MP Manager?
 
-I had the idea for MP Manager almost 10 years ago and I planned and developed it for years with little progress. I did not even post it on GitHub for a long time because the app barely worked at all. With AI, I was able to advance the app massively in a short time.
+I started MP Manager almost ten years ago and planned it for years with little progress. The app barely worked at first, so I delayed posting it on GitHub. AI development helped me advance MP Manager much faster.
 
-While some people use arguments like "AI only helps unskilled people" as insults, I believe MP Manager is an example of how AI can be used by regular people to create working alternatives to paid/closed source software. Big corporations love AI because they can save huge money from it, but they **want you and me** to hate AI because it allows regular people to not only save money, but create our own alternatives catered to our needs.
+Some people claim AI only helps unskilled developers. I believe AI helps regular people build alternatives to paid software. Companies profit from AI, yet some campaigns encourage users to reject it. I want you and me to build tools that serve our own needs.
 
-So far I didn't spend any money on AI in development of MP Manager. You can use AI to directly contribute to the development of MP Manager yourself.
-Some free AI services have referral program that can give me more free usage, you can help me by sign up for these programs with my referral code/link:
-  * [WorkBuddy](https://workbuddy.ai/invite?code=KGGFX6GZ) gives free monthly credits and limited free promotions with models like DeepSeek 4.1 Flash, GLM5.3 Flash, MiniMax M3.1 Flash and more available.
+So far I have not spent money on AI for MP Manager. You can use AI to contribute to MP Manager yourself.
+Some free AI services provide referral credits for my usage. Use these referral links if you want to support them:
+  * [WorkBuddy](https://workbuddy.ai/invite?code=KGGFX6GZ) offers monthly credits and promotions for DeepSeek, GLM, MiniMax, and other models.
     * You have to download the program and send at least one message (no charge) for me to get credits.
   * [ZCode](https://zcode.z.ai/invite/CW3JK87H) offers GLM 5.3/Flash with regular free promotions like 500 million free tokens on weekends.
     * You have to download the program and complete onboarding (no charge) for me to get credits.

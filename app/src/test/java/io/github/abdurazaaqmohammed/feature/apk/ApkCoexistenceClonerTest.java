@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
+import io.github.abdurazaaqmohammed.domain.apk.ApkCoexistenceCloner;
 
 import com.reandroid.apk.ApkModule;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;

@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.data.apk.tools;
 
-import io.github.abdurazaaqmohammed.feature.apk.flutter.DartStringsExtractor;
+import io.github.abdurazaaqmohammed.domain.apk.flutter.DartStringsExtractor;
 import io.github.abdurazaaqmohammed.domain.apk.tools.DartStringEntry;
 import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
 import io.github.abdurazaaqmohammed.domain.apk.tools.DartStringsTool;

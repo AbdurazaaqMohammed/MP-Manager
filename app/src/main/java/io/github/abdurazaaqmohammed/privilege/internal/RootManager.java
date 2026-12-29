@@ -46,9 +46,10 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.tools.shell.RootPathRules;
+import io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules;
 
 public class RootManager {
 
@@ -269,18 +270,15 @@ public class RootManager {
     }
 
     public static boolean isChmodModeValid(String mode) {
-        if (mode == null || mode.isEmpty()) return false;
-        return mode.matches("^[0-7]{3,4}$");
+        return RootShellRules.defaultInstance.isChmodModeValid(mode);
     }
 
     public static boolean isChownOwnerValid(String owner) {
-        if (owner == null || owner.isEmpty()) return false;
-        return owner.matches("^[a-zA-Z0-9_]+(:[a-zA-Z0-9_]+)?$");
+        return RootShellRules.defaultInstance.isChownOwnerValid(owner);
     }
 
     public static boolean isRebootModeValid(String mode) {
-        if (mode == null || mode.isEmpty()) return true;
-        return mode.equals("recovery") || mode.equals("bootloader") || mode.equals("-p");
+        return RootShellRules.defaultInstance.isRebootModeValid(mode);
     }
 
     
@@ -686,14 +684,7 @@ public class RootManager {
         return -1;
     }
 
-    static String emulatedAlias(String path) {
-        if (path == null) return null;
-        if (path.equals("/storage/emulated")) return "/data/media";
-        if (path.startsWith("/storage/emulated/")) {
-            return "/data/media/" + path.substring("/storage/emulated/".length());
-        }
-        return path;
-    }
+    static String emulatedAlias(String path) { return RootPathRules.defaultInstance.emulatedAlias(path); }
 
     public String getPermissions(String path) {
         RootEntry nativeStat = NativeRootManager.stat(context, path);
@@ -1586,12 +1577,7 @@ public class RootManager {
     }
 
     private static String parseSessionId(String output) {
-        if (output == null) return null;
-        int bracketStart = output.lastIndexOf('[');
-        int bracketEnd = output.lastIndexOf(']');
-        if (bracketStart < 0 || bracketEnd <= bracketStart) return null;
-        String id = output.substring(bracketStart + 1, bracketEnd).trim();
-        return id.matches("\\d+") ? id : null;
+        return RootShellRules.defaultInstance.parseSessionId(output);
     }
 
     public void installSplitSilent(List<String> apkPaths) throws IOException {
@@ -1694,20 +1680,7 @@ public class RootManager {
     }
 
     private static String findUidInDump(String dump) {
-        // Avoid regex escapes: scan for userId=/appId= digit runs manually.
-        for (String key : new String[]{"userId=", "appId="}) {
-            int from = 0;
-            while (true) {
-                int idx = dump.indexOf(key, from);
-                if (idx < 0) break;
-                int s = idx + key.length();
-                int e = s;
-                while (e < dump.length() && Character.isDigit(dump.charAt(e))) e++;
-                if (e > s) return dump.substring(s, e);
-                from = s;
-            }
-        }
-        return null;
+        return RootShellRules.defaultInstance.findUidInDump(dump);
     }
 
     public List<String> getAppDataDirs(String packageName) {
@@ -1831,7 +1804,6 @@ public class RootManager {
         }
     }
 
-
     public static final long MAX_STAGE_BYTES = 1024L * 1024L * 1024L; // 1 GB for large APKs/archives
 
     public record RootEntry(String path, boolean exists, boolean isDirectory, boolean isFile,
@@ -1921,15 +1893,10 @@ public class RootManager {
             "^/(?:storage/emulated/\\d+|sdcard|data/media/\\d+)/Android/(?:data|obb)/?$");
 
     private static boolean isStaticSystemDir(String dir) {
-        if (dir == null) return false;
-        return dir.startsWith("/system") || dir.startsWith("/vendor")
-                || dir.startsWith("/apex") || dir.startsWith("/product")
-                || dir.startsWith("/odm") || dir.startsWith("/system_ext");
+        return RootShellRules.defaultInstance.isStaticSystemDir(dir);
     }
 
-    private static boolean isPackageRootDir(String dir) {
-        return dir != null && PACKAGE_ROOT_DIR.matcher(dir).matches();
-    }
+    private static boolean isPackageRootDir(String dir) { return RootPathRules.defaultInstance.isPackageRootDir(dir); }
 
     private synchronized File[] cachedList(String dirPath) {
         if (dirPath == null) return null;
@@ -1998,18 +1965,9 @@ public class RootManager {
         return trimTrailingSlash(emulatedAlias(p));
     }
 
-    private static String trimTrailingSlash(String path) {
-        String p = path;
-        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
-        return p;
-    }
+    private static String trimTrailingSlash(String path) { return RootShellRules.defaultInstance.trimTrailingSlash(path); }
 
-    private static String parentOfPath(String norm) {
-        if (norm == null || norm.isEmpty() || "/".equals(norm)) return null;
-        int last = norm.lastIndexOf('/');
-        if (last <= 0) return "/";
-        return norm.substring(0, last);
-    }
+    private static String parentOfPath(String norm) { return RootShellRules.defaultInstance.parentOfPath(norm); }
 
     public synchronized void invalidateListCache() {
         try {
@@ -2166,11 +2124,7 @@ public class RootManager {
     }
 
     private static boolean isAppDataDir(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty()) return false;
-        String n = dirPath.endsWith("/") && dirPath.length() > 1
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        if (n.equals("/data/data")) return true;
-        return n.matches("^/data/user(_de)?/\\d+$");
+        return RootShellRules.defaultInstance.isAppDataDir(dirPath);
     }
 
     private static File[] unionRootFiles(File[] a, File[] b) {
@@ -2496,8 +2450,6 @@ public class RootManager {
             if (process != null) process.destroy();
         }
     }
-
-    
     public String getMountInfo() throws IOException {
         ShellResult result = execute("mount");
         return result.isSuccess() ? result.output() : "";

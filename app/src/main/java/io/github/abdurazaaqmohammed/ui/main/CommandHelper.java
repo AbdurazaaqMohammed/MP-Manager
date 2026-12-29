@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -14,7 +13,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -27,6 +25,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -99,7 +99,7 @@ public class CommandHelper {
     }
 
     private void buildAndShowCommandDialog(List<Profile> profiles, ArrayList<String> filePaths, boolean sameProfile, ProfileManager chPm) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         boolean autoCopy = prefs.getBoolean("auto_copy", false);
         int lastProfileIdx = safeProfileIndex(prefs.getInt("last_profile_idx", 0), profiles.size());
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
@@ -126,7 +126,7 @@ public class CommandHelper {
         };
         MpFields.ValueListener<Integer> onSelected = index -> {
             updateCommands.run();
-            prefs.edit().putInt("last_profile_idx", index).apply();
+            prefs.putInt("last_profile_idx", index);
         };
         if (sharedSelection != null) {
             root.addView(createProfileSelect(dialogContext, mutableProfiles, sharedSelection, onSelected));
@@ -238,8 +238,8 @@ public class CommandHelper {
             updateCommands.run();
             if (copyAllBtn != null) copyAllBtn.setEnabled(!mutableProfiles.isEmpty());
             if (termuxAllBtn != null) termuxAllBtn.setEnabled(!mutableProfiles.isEmpty());
-            prefs.edit().putInt("last_profile_idx", Math.max(0,
-                    safeProfileIndex(prefs.getInt("last_profile_idx", 0), mutableProfiles.size()))).apply();
+            prefs.putInt("last_profile_idx", Math.max(0,
+                    safeProfileIndex(prefs.getInt("last_profile_idx", 0), mutableProfiles.size())));
         };
 
         manageBtn.setOnClickListener(v -> {
@@ -257,7 +257,7 @@ public class CommandHelper {
         }
         updateCommands.run();
         // Spinner previously persisted this through its initial selection callback.
-        prefs.edit().putInt("last_profile_idx", Math.max(0, lastProfileIdx)).apply();
+        prefs.putInt("last_profile_idx", Math.max(0, lastProfileIdx));
         if (autoCopy && !holders.isEmpty()) {
             CopyUtil.copyToClipboard(context, holders.get(0).cmdText.getText());
         }

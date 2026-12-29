@@ -1,0 +1,400 @@
+# PR #362 follow-up fixes
+
+Status: open repair backlog.
+Date: 2026-12-29.
+Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
+
+This document records work that remains after the PR review.
+The user approved merging with the documented device verification limits.
+Merge approval does not establish complete application acceptance.
+Use separate changes for production repairs and unrelated test maintenance.
+
+## 1. Evidence and limits
+
+| Item | Observed result |
+| --- | --- |
+| Full device source | `9c5826e82cd96c212ddf45525e122252fcad3e5a` |
+| Comparison baseline | `12d6cba34922a21e0187abdb6523c381d3abf27e` |
+| Device | `emulator-5556`, Android 17, API 37, 16 KiB memory pages |
+| Installed package | `io.github.abdurazaaqmohammed.MPManager.editorregression` |
+| Full device run | 1,159 methods: 1,014 passed, 134 failed, 11 assumption skips |
+| Failing classes | 77 |
+| Baseline replay | 134 selected methods across 77 classes |
+| Initial baseline outcomes | 116 failures, 14 passes, four comparisons inconclusive after a process crash |
+| Candidate focused replay | 19 methods: 16 passed, two failed, one crashed |
+| Latest code check | [CI run 52610485925](https://github.com/AbdurazaaqMohammed/MP-Manager/actions/runs/52610485925) passed at `e74abca6f` |
+
+The baseline replay used separate instrumentation processes for each selected class.
+The full candidate run used one instrumentation invocation.
+The replay retained package data between installations.
+These conditions do not establish identical process, network, preference, or installed-library state.
+
+Both revisions failed 116 selected methods during the initial baseline comparison.
+Stack comparison found 73 identical pairs and 35 pairs with incidental differences only.
+Six Capstone pairs identify the same immediate missing-JNI cause through different execution paths.
+The icon-cache pair fails different assertions.
+The DjVu timeout pair does not establish the same underlying cause.
+Do not label all failures pre-existing from matching outcomes alone.
+
+All 14 baseline-passing differences passed during candidate replay.
+Five cases required the test repairs in section 2.
+Nine passed without changes during individual replay.
+Those nine passes do not resolve shared-process ordering failures.
+
+Individual native writeback retries passed two methods on both revisions.
+Both revisions also failed the SAF launch case before save validation.
+Both revisions crashed during the hex writeback case's foreground-service startup.
+Neither failure establishes successful writeback coverage.
+
+Read the [full review evidence](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362#issuecomment-8198879416).
+Read the [LAN check evidence](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362#issuecomment-8199401994).
+
+Local evidence directory: `C:/Users/zaqas/AppData/Local/Temp/opencode/pr362-review/`.
+The local directory is not a portable evidence archive.
+Preserve relevant logs and XML reports with each follow-up change.
+
+| Local artifact | Contents |
+| --- | --- |
+| `full-device-current/instrumentation.log` | Original complete candidate output |
+| `full-device-current/completed.json` | Exact method names, statuses, and stacks |
+| `full-device-current/completed.xml` | Parsed JUnit report |
+| `full-device-current/apks/` | Candidate APKs and package metadata |
+| `baseline-artifacts/` | Baseline APKs, source identity, and hashes |
+| `baseline-comparison-final.json` | Exact selector mapping and initial comparison |
+| `baseline-replay/` | Baseline class reports |
+| `baseline-native-individual/` | Individual native writeback retries |
+| `candidate-replay/` | Candidate retries after test repairs |
+
+## 2. Repairs already complete
+
+Do not reopen these repairs without new failing evidence.
+
+| Commit | Repair | Verification |
+| --- | --- | --- |
+| `8b03f992e` | Preserve three legacy shortcut components through manifest aliases | Three manifest tests and three installed-component tests passed |
+| `9844a5c98` | Correct Windows fixtures and a concurrent-save test race | The full JVM run passed 4,155 tests, with 12 skips |
+| `9c5826e82` | Observe the DEX Save All result without consuming the shared queue | Four device tests passed twice |
+| `d14a64c5f` | Update ApkInfo and UpdateUtil test contracts; copy Jiagu fixture entries through the central directory | All five affected device cases passed |
+| `e74abca6f` | Check listener closure without assuming immediate port rebinding | Each flavor passed 68 focused JVM checks; CI passed |
+
+The complete device suite has not passed after these repairs.
+Do not subtract repaired cases from the original count and present the result as an executed run.
+The latest LAN repair changes JVM test code only.
+
+## 3. Repair order
+
+Priority defines the recommended investigation order, not a confirmed defect severity.
+Assign one bounded concern to each follow-up change.
+Use the inventory in section 4 to retain coverage of every original failing class.
+
+### F01. Foreground-service lifecycle and native writeback
+
+Priority: first.
+Classification: observed crash on both revisions; writeback acceptance remains incomplete.
+
+Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/BackgroundOperationService.java:27–53`.
+Inspect `app/src/main/java/io/github/abdurazaaqmohammed/util/io/ProgressManager.java:1702–1715`.
+The service crash reports `ForegroundServiceDidNotStartInTimeException`.
+The service starts and stops through independent progress paths.
+Source comparison does not establish the precise race.
+
+- Record service creation, promotion, stop requests, and operation lifetime.
+- Reproduce rapid completion and activity recreation without suppressing the crash.
+- Control native-library consent and installation before testing writeback.
+- Record the resolved activity intent and foreground dialog when SAF launch fails.
+- Verify original bytes, dirty state, archive results, and error delivery after each save.
+- Close this item only after the four writeback cases reach their intended save assertions.
+
+### F02. Native binaries and runtime prerequisites
+
+Priority: first.
+Classification: observed runtime incompatibilities and missing prerequisites; not a blanket PR regression claim.
+
+Six AAPT2 tests report 4096-byte alignment on the 16384-byte device.
+The DjVu document probe reports the same alignment incompatibility.
+Capstone loading reports missing expected JNI methods.
+OCR capture fails while staging pinned models.
+Plugin tests require the sample packages that the emulator did not contain.
+
+- Verify native binaries on 4 KiB and 16 KiB devices.
+- Check ABI, ELF alignment, JNI exports, and matching Java bindings before publishing runtime packs.
+- Keep integrity checks and download consent intact.
+- Install documented sample packages and pinned models before prerequisite-dependent tests.
+- Distinguish unavailable prerequisites from product failures in reports.
+- Verify offline feedback and successful online provisioning separately.
+- Require real decoding, rendering, or capture after each successful load.
+
+### F03. Test contracts after earlier interface migrations
+
+Priority: second.
+Classification: source-supported stale tests; baseline replay reproduced these failures.
+
+Several tests still reflect obsolete signatures or cast domain values to engine implementations.
+Do not restore obsolete production wrappers to satisfy those tests.
+
+| Concern | Existing contract to use |
+| --- | --- |
+| Frida, LogInjection, PrivacyAudit reflection | Reflect `ReHost`, not `MainActivity` or `Activity` |
+| Installed themes | Match `showInstalledThemes(View, TextView, MaterialButtonToggleGroup)` |
+| ELF comparison | Use domain `ElfDiff` and `ElfFieldChange` |
+| LAN receiver ownership | Use `LanReceiverSession`, not `LanTransferServer` |
+| LAN shutdown control | Inject through the active `LanTransferPort`, not the unused receiver factory |
+| Storage auto-clear progress | Test the existing `ProgressManager` contract, not a removed activity factory |
+| Build options | Bind current field controls instead of casting them to `RadioGroup` |
+| OCR sidebar membership | Add the hub-only tool explicitly before checking sidebar membership |
+
+- Preserve real validation, cancellation, and persistence assertions.
+- Keep LAN upload sockets and the controlled publication latch in shutdown tests.
+- Verify responsiveness, restart gating, port release, and stable published bytes.
+- Test each repaired class before running related classes together.
+- Verify OCR sidebar membership, hub entries, and shortcut destinations through their current public contracts.
+- Add the hub-only OCR tool explicitly before asserting sidebar membership.
+- Check legacy network-tool identifier normalization without changing stored shortcut contracts.
+
+### F04. Progress and feedback observation
+
+Priority: second.
+Classification: confirmed observer defects in some tests; other dialog failures require investigation.
+
+H2 and Realm collectors query `alertTitle`, but `ProgressManager` uses `R.id.dialogTitle`.
+A fast operation can finish before the posted progress dialog appears.
+The unchanged tests therefore cannot require a visible progress sample during every save.
+Existing `ProgressManagerDialogInstrumentedTest` controls dialog lifetime directly.
+
+- Keep Saved-dialog, persisted-byte, discard, and dirty-state assertions in database workflows.
+- Verify progress controls through a deterministic component test with controlled lifetime.
+- Query Android views on the main thread.
+- Diagnose signing, translation, decompile, Frida, and feedback failures before changing their assertions.
+- Do not add sleeps or weaken outcome assertions to hide failures.
+
+### F05. Theme, font, accessibility, and dialog geometry
+
+Priority: second.
+Classification: mixed stale expectations and unresolved UI failures.
+
+MergeUtil and AppOps tests expect fixed colors where production already uses theme roles.
+Other failures concern pack precedence, field text, fonts, targets, traversal, and dialog dismissal.
+Matching baseline failures do not decide whether the product or the assertion needs repair.
+
+- Compare each assertion with `UI_STANDARD.md` before choosing a change.
+- Preserve semantic colors only where the standard permits them.
+- Check light, dark, black, theme packs, large fonts, RTL, narrow windows, and keyboard visibility.
+- Verify actual 48dp targets and keyboard activation.
+- Test theme changes without losing editor state or undo history.
+- Check chooser scrolling with accessibility scroll-completion events and named missing labels.
+- Keep the existing KeyboardUtil footer fix unless new evidence establishes a regression.
+
+### F06. Test isolation and shared-process ordering
+
+Priority: second.
+Classification: individual passes do not resolve failures from the full shared-process run.
+
+The metadata fixture uses cache that MainActivity destruction can delete.
+The recorded failure does not identify the deleting caller conclusively.
+The icon test resets a legacy preference but can retain the newer icon-style preference.
+The test also expects drawable identity even though cache hits clone view drawables.
+
+- Save and restore every preference key that a test changes.
+- Isolate fixtures from application cache cleanup.
+- Wait for activity destruction, pending callbacks, and operation cleanup before starting the next class.
+- Check raw cache-entry and bitmap reuse separately from view-drawable identity.
+- Repeat failing classes alone, together, and in the original order.
+- Preserve complete logs when a class passes alone but fails in a batch.
+
+### F07. Editor history, dirty state, and compilation fixtures
+
+Priority: second.
+Classification: baseline failures with stale fixture assumptions or unresolved timing.
+
+Undo replacement tests fail inside an unattached raw CodeEditor.
+The status-strip test checks a dirty mirror before proving initialization has completed.
+One DEX assertion expects raw persistence for an edit that remains in an open tab.
+Another fixture fails dirty-tab saving before reaching the intended image-compilation error.
+
+- Use the real editor binding and authoritative business history where appropriate.
+- Keep dirty-state and exact undo-content assertions.
+- Separate dirty-tab assembly failures from image-compilation failures.
+- Verify no unintended writes after failed validation.
+- Preserve Fix navigation, recreation, and independent document identity checks.
+
+### F08. Symbol drawer behavior and fixtures
+
+Priority: second.
+Classification: existing production callback defect and existing test-contract mismatches.
+
+The settings callback passes `false` to `openSymbolDrawerScreen` where the test expects the settings route.
+Both reviewed revisions contain that callback.
+Migration adds missing Custom and Symbols groups, conflicting with tests that expect only one group.
+Some tests search Bar cells without selecting Bar after migration.
+The read-only fixture checks widget history although production disables that history.
+
+- Correct the settings callback and verify the actual destination extra.
+- Test migration with the documented default groups.
+- Select the intended group before checking its cells.
+- Drive read-only undo checks through the business-history callback.
+- Preserve existing user groups, settings, and one-time migration behavior.
+
+### F09. File navigation, gestures, selection, and deletion
+
+Priority: second.
+Classification: mixed baseline failures and stale safety or interaction expectations.
+
+Pane tests expect deferred selection although both revisions select an interior touch immediately.
+The idle divider remains visible and noninteractive in both revisions.
+Image fixtures use sensitive private paths that require a second delete confirmation.
+The tests click only the first confirmation before expecting recycle movement.
+
+- Confirm the intended gesture contract before changing pane assertions or production behavior.
+- Preserve drawer interception, cancellation, selection, and resize behavior.
+- Exercise every required delete confirmation without bypassing safety gates.
+- Verify cancel preserves files and confirmed recycle preserves recoverable bytes.
+- Investigate file-picker targets, Open With defaults, menu navigation, and bookmark gestures individually.
+- Distinguish offscreen rows, stale dialogs, and incomplete layout from missing controls.
+
+### F10. Reader selection and document availability
+
+Priority: second.
+Classification: reader acceptance remains incomplete beyond native loading.
+
+Selection quoting captures a different range from the test's expected word boundary.
+DjVu opening times out in both revisions, but stack snapshots do not establish the same underlying cause.
+
+- Verify selection handles, quoted text, and highlight restoration with a fixed document fixture.
+- Record the consent dialog, installed pack, loading state, and reader error before timeout.
+- Require a rendered first page after native prerequisites succeed.
+- Keep network failures separate from rendering or selection defects.
+
+## 4. Complete original failing-class inventory
+
+Every class below uses the prefix `io.github.abdurazaaqmohammed.` unless the row supplies another prefix.
+Counts describe the original full run, not remaining failures after repairs.
+Closed rows identify the five repaired cases.
+Use `full-device-current/completed.json` for exact method names and stacks.
+
+| Class suffix | Failed methods | Follow-up |
+| --- | ---: | --- |
+| `feature.apk.Aapt2OptimizerIntegrationTest` | 6 | F02 |
+| `feature.apk.ApkInfoFeedbackInstrumentedTest` | 2 | Closed: `d14a64c5f` |
+| `feature.apk.ApkMetadataTimingTest` | 1 | F06 |
+| `feature.apk.FrameworkExtractorDeviceTest` | 1 | F02, F06 |
+| `feature.apk.MergeUtilDialogsInstrumentedTest` | 1 | F05 |
+| `feature.database.h2.H2SqlConsoleInstrumentedTest` | 1 | F04 |
+| `feature.database.realm.RealmAddPromptsInstrumentedTest` | 1 | F04 |
+| `feature.files.BookmarksDrawerGestureInstrumentedTest` | 1 | F09 |
+| `feature.files.DrawerTargetsInstrumentedTest` | 1 | F05, F09 |
+| `feature.files.FileSearchFeedbackInstrumentedTest` | 1 | F04 |
+| `feature.files.OpenWithDialogInstrumentedTest` | 1 | F09 |
+| `feature.files.OpenWithDrawerGestureInstrumentedTest` | 1 | F09 |
+| `feature.files.OpenWithSmallWidthInstrumentedTest` | 1 | F05, F09 |
+| `feature.files.PrivilegeChannelsInstrumentedTest` | 1 | F06 |
+| `feature.files.SettingsControllerDialogInstrumentedTest` | 1 | F03 |
+| `feature.lan.LanTransferActivityInstrumentedTest` | 5 | F03 |
+| `feature.lan.LanTransferShutdownInstrumentedTest` | 3 | F03 |
+| `feature.reader.MupdfPackDeviceTest` | 1 | F02, F06 |
+| `feature.system.SetEditDialogsInstrumentedTest` | 2 | F05 |
+| `feature.system.SetEditPageInstrumentedTest` | 1 | F05 |
+| `feature.system.StorageManagerPageInstrumentedTest` | 1 | F03 |
+| `feature.system.appops.AppOpsLayoutF6InstrumentedTest` | 1 | F05 |
+| `feature.system.ocr.ScreenOcrCaptureTest` | 1 | F02 |
+| `feature.system.ocr.ScreenOcrRegressionTest` | 1 | F03 |
+| `feature.translation.TranslationAutoTranslateDialogInstrumentedTest` | 1 | F04 |
+| `plugins.ipc.PluginEventsInstrumentedTest` | 1 | F02 |
+| `plugins.ipc.PluginHooksInstrumentedTest` | 6 | F02 |
+| `plugins.ipc.PluginThemeEditorInstrumentedTest` | 1 | F02, F05 |
+| `re.NativeReLibrariesDeviceTest` | 1 | F02 |
+| `re.apk.JiaguUnpackDialogInstrumentedTest` | 2 | Closed: `d14a64c5f` |
+| `re.apk.SignWrapperDialogsInstrumentedTest` | 1 | F04 |
+| `re.apk.SignWrapperFeedbackInstrumentedTest` | 1 | F04 |
+| `re.apk.frida.FridaGadgetDialogsInstrumentedTest` | 2 | F03, F04 |
+| `re.apk.frida.FridaGadgetFeedbackInstrumentedTest` | 1 | F03 |
+| `re.apk.loginjection.LogInjectionDialogInstrumentedTest` | 4 | F03 |
+| `re.apk.privacy.PrivacyAuditDialogInstrumentedTest` | 2 | F03 |
+| `re.apk.privacy.PrivacyAuditFeedbackInstrumentedTest` | 2 | F03 |
+| `re.disasm.CapstoneBridgeInstrumentedTest` | 6 | F02 |
+| `ui.common.components.ComponentGalleryAccessibilityInstrumentedTest` | 2 | F05 |
+| `ui.common.components.ComponentGalleryLegacyInstrumentedTest` | 1 | F05 |
+| `ui.common.components.ComponentGalleryMatrixInstrumentedTest` | 2 | F05 |
+| `ui.common.components.ThemeDialogsInstrumentedTest` | 1 | F05 |
+| `ui.common.theme.ThemeEditorDialogInstrumentedTest` | 1 | F05, F06 |
+| `ui.common.theme.ThemeEditorManagerInstrumentedTest` | 1 | F05 |
+| `ui.dex.DexBrowserDialogsInstrumentedTest` | 1 | F04 |
+| `ui.editor.EditorStatusStripInstrumentedTest` | 1 | F07 |
+| `ui.editor.FilePickerDialogInstrumentedTest` | 1 | F05, F09 |
+| `ui.editor.UndoPreservingReplaceInstrumentedTest` | 3 | F07 |
+| `ui.editor.dex.activity.DexJumpDialogInstrumentedTest` | 2 | F07 |
+| `ui.editor.dex.activity.GraphFragmentPopupInstrumentedTest` | 1 | F07 |
+| `ui.editor.dex.fragment.SearchFragmentFeedbackInstrumentedTest` | 3 | F06 |
+| `ui.editor.symbols.SymbolDrawerIntegrationTest` | 6 | F08 |
+| `ui.files.MergeDialogThemeInstrumentedTest` | 1 | F04 |
+| `ui.main.BuildOptionsDialogInstrumentedTest` | 1 | F03 |
+| `ui.main.CopyConflictDialogThemeInstrumentedTest` | 1 | F05 |
+| `ui.main.FileIconThemeCorrectnessTest` | 1 | F06 |
+| `ui.main.PaneListingRegressionTest` | 4 | F09 |
+| `ui.main.SignatureKeyFeedbackInstrumentedTest` | 1 | F04 |
+| `ui.main.SigningMultiAliasInstrumentedTest` | 2 | F04, F05 |
+| `ui.reader.book.UnifiedDjvuInstrumentedTest` | 1 | F02, F10 |
+| `ui.reader.book.UnifiedSelectionQuoteInstrumentedTest` | 1 | F10 |
+| `ui.system.appops.AppOpsActivityRecreationInstrumentedTest` | 1 | F05 |
+| `ui.system.appops.AppOpsDetailDialogsInstrumentedTest` | 2 | F05 |
+| `ui.viewer.DjvuDocumentProbeTest` | 1 | F02 |
+| `ui.viewer.elf.CfgViewRedrawInstrumentedTest` | 1 | F05 |
+| `ui.viewer.elf.ElfCompareThreadInstrumentedTest` | 1 | F03 |
+| `ui.viewer.elf.NativeReChromeInstrumentedTest` | 2 | F02, F05 |
+| `ui.viewer.elf.NativeReWritebackInstrumentedTest` | 4 | F01 |
+| `ui.viewer.image.ImageViewerComicModeInstrumentedTest` | 1 | F05 |
+| `ui.viewer.image.ImageViewerDialogsInstrumentedTest` | 3 | F09 |
+| `util.io.MultiRenameDialogThemeInstrumentedTest` | 1 | F05 |
+| `util.misc.ErrorUtilDialogsInstrumentedTest` | 1 | F04 |
+| `util.misc.UpdateUtilDialogsInstrumentedTest` | 1 | Closed: `d14a64c5f` |
+| `utils.DocumentsRootsRegressionTest` | 1 | F09 |
+| `utils.EditorRegressionTest` | 4 | F06, F07 |
+| `utils.NavigationRegressionTest` | 2 | F06, F09 |
+| `io.github.ratul.topactivity.ui.ActivityInfoLayoutInstrumentedTest` | 1 | F05 |
+
+## 5. Reproduction and completion rules
+
+Read [UI_STANDARD.md](UI_STANDARD.md) and [THREE_LAYER_ARCHITECTURE.md](THREE_LAYER_ARCHITECTURE.md) before implementing a repair.
+Search [PUBLIC_APIS.md](PUBLIC_APIS.md) before adding a cross-domain capability.
+Do not change the archived UI plan.
+
+WARNING: Verify the isolated package before installing an APK.
+WARNING: Do not replace production application data for testing.
+
+Build the Lite app and test APKs:
+
+```powershell
+.\gradlew.bat :app:assembleLiteDebug :app:assembleLiteDebugAndroidTest -PeditorRegressionBuild --console=plain
+```
+
+Run the affected class through the documented Gradle task:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5556'
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild "-Pandroid.testInstrumentationRunnerArguments.class=<fully.qualified.TestClass>" --console=plain
+```
+
+The completed review used this direct instrumentation command for the full run:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s emulator-5556 shell am instrument -w -r -e timeout_msec 120000 io.github.abdurazaaqmohammed.MPManager.editorregression.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+The full-run wrapper returned exit status 1 after detecting test failures.
+The adb command itself returned exit status 0 despite those failures.
+Inspect test statuses and run completion instead of trusting adb exit status alone.
+Use `-e class <fully.qualified.Class>#<method>` for a focused direct replay.
+
+Complete each repair with these steps:
+
+1. Record the source commit, APK identity, prerequisites, and device configuration.
+2. Establish the failure before changing its assertion or implementation.
+3. Preserve preference keys, file formats, callbacks, safety gates, and history ownership.
+4. Run the smallest affected JVM and device checks.
+5. Record exact commands, exit statuses, counts, and material limits.
+6. Run architecture and design checks for implementation changes.
+7. Repeat related classes together when shared state affects the result.
+8. Update this backlog with the repair commit and executed evidence.
+9. Run the full suite after the grouped repairs settle.
+10. Keep failed, skipped, unavailable, and crashed outcomes separate.
+
+Do not mark complete application acceptance until the intended device matrix passes with its prerequisites.

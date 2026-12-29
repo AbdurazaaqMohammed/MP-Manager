@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.editor.hex.HexFormatRules;
 
 
 public class HexEditorActivity extends BaseActivity {
@@ -164,7 +165,7 @@ public class HexEditorActivity extends BaseActivity {
 
     // Offsets are long: system images (.iso/.img) pass 2 GB, where int math
     // silently wraps and the editor would corrupt the wrong bytes.
-    private long cursorPos;
+    long cursorPos;
     private boolean nibbleHigh = true;
     private HexRowAdapter adapter;
     private TextView statusText;
@@ -530,7 +531,7 @@ public class HexEditorActivity extends BaseActivity {
         }
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
@@ -539,13 +540,8 @@ public class HexEditorActivity extends BaseActivity {
         feedback(getString(resId));
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    static void applyDialogChrome(AlertDialog dialog) {
+        DialogUtil.applyAppFont(dialog);
     }
 
     private interface TypeSelectedListener {
@@ -884,7 +880,7 @@ public class HexEditorActivity extends BaseActivity {
         setCursor(e.pos(), true);
     }
 
-    private void setCursor(long pos, boolean scroll) {
+    void setCursor(long pos, boolean scroll) {
         long old = cursorPos;
         cursorPos = Math.max(0, Math.min(pos, Math.max(0, size - 1)));
         nibbleHigh = true;
@@ -913,7 +909,7 @@ public class HexEditorActivity extends BaseActivity {
         return selStart >= 0 && offset >= selStart && offset <= selEnd;
     }
 
-    private void setSelectionRange(long start, long end) {
+    void setSelectionRange(long start, long end) {
         start = Math.max(0, Math.min(start, size - 1));
         end = Math.max(0, Math.min(end, size - 1));
         if (start > end) {
@@ -1265,98 +1261,14 @@ public class HexEditorActivity extends BaseActivity {
      * each field interpreted in hex or decimal.
      */
     private void showSelectRangeDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dc = builder.getContext();
-        LinearLayout container = new LinearLayout(dc);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        container.setPadding(pad, pad, pad, 0);
-
-        final EditText etStart = new EditText(dc);
-        etStart.setHint(getString(R.string.hex_start_offset));
-        AppFont.applyTo(etStart);
-        final EditText etLength = new EditText(dc);
-        etLength.setHint(getString(R.string.hex_length));
-        AppFont.applyTo(etLength);
-
-        final CheckBox cbStartLen = new CheckBox(dc);
-        cbStartLen.setText(R.string.hex_use_start_plus_length);
-        cbStartLen.setChecked(true);
-        final CheckBox cbHex = new CheckBox(dc);
-        cbHex.setText(R.string.hex_hexadecimal);
-        cbHex.setChecked(true);
-
-        container.addView(UiFields.wrap(dc, etStart, null, 0));
-        container.addView(UiFields.wrap(dc, etLength, null, 0));
-        container.addView(cbStartLen);
-        container.addView(cbHex);
-
-        final boolean[] reformatting = {false};
-        etStart.setText(formatOffset(cursorPos, true));
-        etLength.setText("1");
-
-        // Reformat both fields when the number base changes so a half-typed
-        // address survives the toggle.
-        cbHex.setOnCheckedChangeListener((b, hex) -> {
-            if (reformatting[0]) return;
-            try {
-                long start = parseOffset(etStart.getText().toString(), !hex);
-                long len = parseOffset(etLength.getText().toString(), !hex);
-                reformatting[0] = true;
-                etStart.setText(formatOffset(start, hex));
-                etLength.setText(formatOffset(len, hex));
-                reformatting[0] = false;
-            } catch (Exception ignored) {
-            }
-        });
-
-        // Switching between length and end converts the value so the visible
-        // range stays the same (start=100, len=8 becomes end=107).
-        cbStartLen.setOnCheckedChangeListener((b, useLength) -> {
-            if (reformatting[0]) return;
-            try {
-                boolean hex = cbHex.isChecked();
-                long start = parseOffset(etStart.getText().toString(), hex);
-                long value = parseOffset(etLength.getText().toString(), hex);
-                long converted = useLength ? value - start + 1 : start + value - 1;
-                if (converted < 0) converted = 0;
-                reformatting[0] = true;
-                etLength.setText(formatOffset(converted, hex));
-                etLength.setHint(getString(useLength ? R.string.hex_length : R.string.hex_end_offset));
-                reformatting[0] = false;
-            } catch (Exception ignored) {
-            }
-        });
-
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(R.string.hex_select_range))
-                .setView(container)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    try {
-                        boolean hex = cbHex.isChecked();
-                        long start = parseOffset(etStart.getText().toString(), hex);
-                        long end = cbStartLen.isChecked()
-                                ? start + parseOffset(etLength.getText().toString(), hex) - 1
-                                : parseOffset(etLength.getText().toString(), hex);
-                        if (start < 0 || end < start) {
-                            feedback(getString(R.string.hex_invalid_range));
-                            return;
-                        }
-                        setSelectionRange(start, end);
-                        setCursor(start, true);
-                    } catch (Exception e) {
-                        feedback(getString(R.string.hex_invalid_range));
-                    }
-                }));
-        applyDialogChrome(dialog);
+        HexEditorStatusDialogHelper.showSelectRangeDialog(this);
     }
 
-    private static String formatOffset(long value, boolean hex) {
-        return hex ? String.format(Locale.US, "%X", value) : String.valueOf(value);
+    static String formatOffset(long value, boolean hex) {
+        return hex ? HexFormatRules.defaultInstance.formatOffsetHex(value) : String.valueOf(value);
     }
 
-    private static long parseOffset(String text, boolean hex) throws NumberFormatException {
+    static long parseOffset(String text, boolean hex) throws NumberFormatException {
         String t = text == null ? "" : text.trim();
         if (t.isEmpty()) throw new NumberFormatException("empty");
         return hex ? Long.parseLong(t, 16) : Long.parseLong(t);
@@ -1402,7 +1314,7 @@ public class HexEditorActivity extends BaseActivity {
         }
     }
 
-    private int dp(int v) {
+    int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
@@ -1698,7 +1610,6 @@ public class HexEditorActivity extends BaseActivity {
             out[i] = (byte) Integer.parseInt(upperHex.substring(i * 2, i * 2 + 2), 16);
         return out;
     }
-
 
     private void saveChanges() {
         saveChanges(false);
@@ -2174,7 +2085,7 @@ public class HexEditorActivity extends BaseActivity {
             int[] values = new int[8];
             for (int i = 0; i < 8; i++) values[i] = readByte(rowStart + i);
 
-            holder.offsetCell.setText(String.format(Locale.US, "%04X", rowStart));
+            holder.offsetCell.setText(HexFormatRules.defaultInstance.formatRowOffsetHex(rowStart));
 
             long selCol = cursorPos - rowStart;
             for (int i = 0; i < 8; i++) {

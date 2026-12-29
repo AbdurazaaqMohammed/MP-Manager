@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -11,6 +9,9 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 
 public final class RightMenuOrder {
 
@@ -76,11 +77,22 @@ public final class RightMenuOrder {
 
     private RightMenuOrder() {}
 
+    private static AppSettingsPrefsPort appSettingsPrefs() {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name for string-set keys. The name
+     * matches the default settings file, so reads and writes stay byte-identical.
+     */
+    private static UiStorePort.Store defaultStore(Context context) {
+        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+    }
+
     public static List<String> load(Context context) {
         List<String> order = new ArrayList<>();
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String saved = prefs.getString("right_menu_order", "");
+            String saved = appSettingsPrefs().getString("right_menu_order", "");
             if (saved != null && !saved.isEmpty()) {
                 for (String id : saved.split(",")) {
                     id = id.trim();
@@ -102,14 +114,12 @@ public final class RightMenuOrder {
             if (i > 0) sb.append(',');
             sb.append(order.get(i));
         }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString("right_menu_order", sb.toString()).apply();
+        appSettingsPrefs().putString("right_menu_order", sb.toString());
     }
 
     public static Set<String> getHiddenIds(Context context) {
         try {
-            Set<String> set = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getStringSet("right_menu_hidden_ids", null);
+            Set<String> set = defaultStore(context).getStringSet("right_menu_hidden_ids", null);
             if (set != null) return new HashSet<>(set);
         } catch (Exception ignored) {}
         return new HashSet<>();
@@ -117,7 +127,7 @@ public final class RightMenuOrder {
 
     public static void setHiddenIds(Context context, Set<String> hiddenIds) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            defaultStore(context).edit()
                     .putStringSet("right_menu_hidden_ids", hiddenIds == null ? new HashSet<>() : new HashSet<>(hiddenIds))
                     .apply();
         } catch (Exception ignored) {}
@@ -173,8 +183,7 @@ public final class RightMenuOrder {
     public static List<String> loadSectionOrder(Context context) {
         List<String> order = new ArrayList<>();
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String saved = prefs.getString("right_menu_section_order", "");
+            String saved = appSettingsPrefs().getString("right_menu_section_order", "");
             if (saved != null && !saved.isEmpty()) {
                 for (String section : saved.split(",")) {
                     section = section.trim();
@@ -204,14 +213,12 @@ public final class RightMenuOrder {
             if (i > 0) sb.append(',');
             sb.append(order.get(i));
         }
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putString("right_menu_section_order", sb.toString()).apply();
+        appSettingsPrefs().putString("right_menu_section_order", sb.toString());
     }
 
     public static Set<String> getCollapsedSections(Context context) {
         try {
-            Set<String> set = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getStringSet("right_menu_collapsed_sections", null);
+            Set<String> set = defaultStore(context).getStringSet("right_menu_collapsed_sections", null);
             if (set != null) return new HashSet<>(set);
         } catch (Exception ignored) {}
         return new HashSet<>();
@@ -219,7 +226,7 @@ public final class RightMenuOrder {
 
     public static void setCollapsedSections(Context context, Set<String> collapsed) {
         try {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
+            defaultStore(context).edit()
                     .putStringSet("right_menu_collapsed_sections", collapsed == null ? new HashSet<>() : new HashSet<>(collapsed))
                     .apply();
         } catch (Exception ignored) {}

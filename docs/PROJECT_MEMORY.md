@@ -3,13 +3,92 @@
 Persistent recovery reference for every active ticket. Update this file at the end
 of every work session and after every shipped stage.
 
-Last updated: 2026-12-26. Decoupling batch 1 shipped in the work tree.
-UI-centralization batch 1 (W1) started 2026-12-26.
-All CI-equivalent checks green.
+Last updated: 2026-12-29.
+Branch: `fix/layer-compliance`.
+Production code baseline: `fbffab214` (not pushed to upstream).
+CI workflow gate commit: `75ee16e4f` (adds the explicit CI line-count gate).
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
-Fork remote: `fork`
 
-## 1. Master task list
+Use [THREE_LAYER_ARCHITECTURE.md](THREE_LAYER_ARCHITECTURE.md) for dependency and layer rules.
+Use [UI_STANDARD.md](UI_STANDARD.md) for mandatory UI rules.
+Use [INTERFACE_STYLE.md](INTERFACE_STYLE.md) for port naming and signature rules.
+Use [PUBLIC_APIS.md](PUBLIC_APIS.md) for the public seam catalog.
+Use [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md) for interface examples and new-feature separation standards.
+Sections A1–A9 preserve historical snapshots and their original counts.
+
+## Current project structure and status — 2026-12-29
+
+### Package ownership
+
+The normative layer rules come from `docs/THREE_LAYER_ARCHITECTURE.md`.
+This table describes the current source layout and remaining migration boundaries.
+
+| Package | Current responsibility | Boundary note |
+| --- | --- | --- |
+| `app/src/main/java/io/github/abdurazaaqmohammed/ui/` | Screens, fragments, adapters, and UI bindings | New and changed screens follow UI_STANDARD. Legacy screens under `feature/` migrate separately. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/domain/` | Business models, pure rules, use cases, and port interfaces | Domain classes do not use Android UI or data implementations. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/data/` | Repository implementations, storage adapters, and persistence mappers | Data implementations implement domain ports and convert storage models. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/app/` | Composition root and object wiring | Use `ServiceLocator` and `App` to wire interfaces. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/feature/` | Business engines, feature models, and legacy screens | `feature/` and `re/` own remaining legacy UI edges tracked by `ArchRulesTest` ratchets. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/re/` | Reverse-engineering engines, DTOs, and legacy screens | Public headless seams belong in `re/api/`; screens belong in `ui/`. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/util/` | Shared file, hash, text, and concurrency utilities | Extend existing helpers instead of creating parallel implementations. |
+| `app/src/main/java/io/github/abdurazaaqmohammed/privilege/` | Privileged operations and shell backends | Run privileged commands through `PrivilegeManager`. |
+| `plugin-sdk/`, `sdk/`, `apkkit/` | Plugin contracts, SDK APIs, and APK signing utilities | Keep host internals out of public SDK contracts. |
+
+### Architecture cleanup committed in this branch
+
+- Nine production cleanup commits after `3e3fc51fd` cover structural cleanup through `fbffab214`.
+- Replaced repeated SHA-256, hex, ELF, and dialog font helpers with shared entry points.
+- Moved signature trust and recycle-bin list rules into domain packages.
+- Centralized WebPreview model conversion behind `WebPreviewModelMapper` in `feature/webpreview/model/`.
+- Unified standard bounded dialog scroll blocks through `KeyboardUtil.boundedScroll`.
+- Preserved feedback wrappers that own lifecycle guards or context fallbacks.
+- Removed three zero-reference compatibility and adapter classes.
+- Lowered 58 frozen line caps and graduated `JavaScriptConsoleActivity` below 600 lines.
+- Kept 211 frozen entries for files above 600 lines. No cap value increased.
+
+### Public seams added in this cleanup
+
+Use these entry points instead of new private copies. Details live in [PUBLIC_APIS.md](PUBLIC_APIS.md).
+
+| Seam | Production consumers |
+| --- | --- |
+| `ApkSignatureRules.defaultInstance` | `ApkInstallAnalysis` and `ApkInstallAnalysisBridge` |
+| `RecycleBinFilterRules.defaultInstance` | `RecycleBinDialog` and `RecycleBinActivity` |
+| `WebPreviewModelMapper` | `WebPreviewDataMapper` and web preview screens |
+| `HashUtil.newSha256` and `HashUtil.toHex` | Native, Rive, database, SQLCipher, and OCR downloaders |
+| `FileUtils.hasElfMagic` | Native RE, Rive, database, and SQLCipher runtime checks |
+| `DialogUtil.applyAppFont` | Shared dialog title, message, and button font application |
+| `KeyboardUtil.boundedScroll` | Shared bounded dialog scroll containers |
+
+### Completed verification evidence
+
+| Check or command | Executed result |
+| --- | --- |
+| `./gradlew :app:cleanTestFullDebugUnitTest :app:testFullDebugUnitTest --no-build-cache --console=plain` | Exit 0. 4152 tests, 0 failures, 0 errors, 11 skipped. |
+| `./gradlew :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest'` | Exit 0. 6 tests, 0 failures. |
+| `ArchRulesTest` inside the full unit run | 36 tests, 0 failures. |
+| `FileLineCapsRatchetTest` and `UnwiredRulesRatchetTest` inside the full unit run | 2 and 3 tests, 0 failures. |
+| `python3 tools/check-ui-system.py` | Exit 0. 0 violations across 197 layouts and 1775 Java files. |
+| GitHub PR CI run `52488428962` at `75ee16e4f` | Success in 6m 12s. Explicit line-count ratchet step and full `./gradlew test` passed. |
+| Chrome representative instrumentation on `emulator-5560` | Exit 0. 5 tests, 0 failures. |
+| `RecycleBinFilterBindingInstrumentedTest` | Exit 0. 2 tests, 0 failures. |
+| Five WebPreview instrumentation classes | Exit 0. 20 tests, 0 failures. |
+| `HardeningDialogInstrumentedTest` run standalone | Exit 0. 3 tests, 0 failures. |
+| `ApkInstallCompleteDialogInstrumentedTest` | Exit 0. 2 tests, 0 failures. |
+| Unfiltered `connectedLiteDebugAndroidTest` run | Exit 1. XML: 1158 tests, 135 failures, 0 errors, 11 skipped. 81 classes had failures. |
+| `KeyboardUtilBoundedScrollInstrumentedTest` two cases | Both cases passed inside a mixed batch. The batch itself had a separate Hardening launch-idle timeout. |
+
+### Baseline-proven instrumentation failures and scope limits
+
+- `FilePickerDialogInstrumentedTest.pickerChromeAndFileSelect` failed on both the candidate and detached baseline `98b660a42`.
+- Four `LogcatDialogsInstrumentedTest` methods failed during launch readiness on both the candidate and the detached baseline.
+- The two-class baseline batch reported 7 tests and 5 failures in JUnit XML. Its Gradle log reported `BUILD FAILED`.
+- The unfiltered instrumentation run finished and failed with 135 failures across 81 classes.
+- Only the FilePicker and Logcat groups above have detached-baseline proof here. Do not call all 135 failures pre-existing.
+- Run device checks only against the isolated `.editorregression` package. Do not overwrite production app data.
+
+## A1. Historical feature task list
 
 | # | Task | Status | Branch / PR |
 |---|---|---|---|
@@ -23,7 +102,7 @@ Fork remote: `fork`
 Rules: T1–T5 must not be deleted, overwritten, cancelled or lost. T6 has priority.
 Never touch the files/PRs of T1–T3 while working T6.
 
-## 2. Completed work
+## A2. Historical ticket results
 
 - T1 (PR #164, commit `d2532f23`): hex diff shipped with device verification on
   API 35. `HexDiffEngineTest` 11/11 pass; `:app:assembleFullDebug` green. See
@@ -59,13 +138,13 @@ Never touch the files/PRs of T1–T3 while working T6.
   Optional polish only: list-based ELF tab, no landscape pane layout, no per-tab
   filter chips.
 
-## 3. Pending work
+## A3. Historical ticket backlog
 
 - T4: resume per-feature after T6 stages land; priorities stay on the feature
   branches.
 - T6: remaining work is enhancement-only unless device testing finds a regression.
 
-## 4. Architecture audit (facts verified in source)
+## A4. Historical architecture audit (2026-12-09 baseline)
 
 - Java 17, Gradle, single `:app` module, `com.android.application`; `compileSdk
   37`, `targetSdk 37`, `minSdk 23`, `multiDexEnabled true`.
@@ -97,7 +176,7 @@ Never touch the files/PRs of T1–T3 while working T6.
 - JVM baseline before T6: 891 tests, 876 pass, 9 skipped, 6 Windows-host-only
   failures. Emulator `emulator-5554` (API 35 x86_64), runs as root, app debuggable.
 
-## 5. T6 scope and phase plan
+## A5. Historical T6 scope and phase plan
 
 Goal: a native, offline, in-app Android reverse engineering environment. No WebView,
 no external browser, no desktop-GUI copying. Never execute imported `.so` files;
@@ -123,7 +202,7 @@ Capstone plus the Java analyzer proves insufficient. No viable native Android
 decompiler engine. Analysis caps (32 MB executable, 2M instructions, 50k
 functions) are surfaced in the Overview. Only direct calls/jumps become xrefs.
 
-## 6. Workflows
+## A6. Historical T6 workflows
 
 ```powershell
 .\gradlew.bat :app:testFullDebugUnitTest --tests "io.github.abdurazaaqmohammed.<pkg>.<Class>Test"
@@ -137,7 +216,7 @@ git push fork <branch>
 `ANDROID_HOME=C:\Users\WALTON\AppData\Local\Android\Sdk`. Never commit the
 untracked items listed in §4.
 
-## 8. Decoupling batch 1 — shipped 2026-12-26 (uncommitted in work tree)
+## A8. Historical decoupling snapshot (2026-12-26)
 
 Scope: package-level decoupling only. No Gradle modules, no build variants,
 no behavior changes.
@@ -165,7 +244,7 @@ no behavior changes.
 - Known drift fix: `TextActionWindowThemeTest` source path updated after the
   UIHelper move. Plan docs now point at `nativelib`, not `native/`.
 
-## 9. UI-centralization batch — started 2026-12-26
+## A9. Historical UI-centralization snapshot (2026-12-26)
 
 Scope: architecture rules and gate only. No screens moved. No code changed.
 
@@ -186,10 +265,13 @@ Scope: architecture rules and gate only. No screens moved. No code changed.
   run log in this lane's shell history. Verify with the arch test filter,
   `compileFullDebugJavaWithJavac` and the compliance scan.
 
-## 10. Resume checklist
+## Current resume checklist
 
-1. Read this file top to bottom.
-2. `git status --short` + `git log --oneline -5` on the current branch.
-3. Check the current stage in §2 and continue from the first unchecked item.
-4. Build + test after every stage; update this memory file.
-5. Resume T4/T5 only after T6 reaches a stable checkpoint.
+1. Read `AGENTS.md`, `docs/THREE_LAYER_ARCHITECTURE.md`, and `docs/UI_STANDARD.md`.
+2. Run `git status --short` and `git log --oneline -10` on the current branch.
+3. Treat sections A1–A9 as historical references rather than current task state.
+4. Read remaining dependency edges from `ArchRulesTest` ratchet lists.
+5. Read line-count budgets from `FileLineCapsRatchetTest` before splitting files.
+6. Run architecture tests and UI checks after each reconciled slice.
+7. Update this snapshot and `PUBLIC_APIS.md` when structure or public seams change.
+8. Keep commits local unless the user explicitly asks for a push.

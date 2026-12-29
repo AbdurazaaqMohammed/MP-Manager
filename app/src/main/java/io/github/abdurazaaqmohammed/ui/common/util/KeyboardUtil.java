@@ -116,12 +116,10 @@ public final class KeyboardUtil {
         }
         if (View.MeasureSpec.getMode(heightMeasureSpec) != View.MeasureSpec.UNSPECIFIED) {
             int available = View.MeasureSpec.getSize(heightMeasureSpec);
-            if (windowHeight <= 0) {
-                View buttons = scroll.getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                if (buttons != null && buttons.getVisibility() != View.GONE) {
-                    // AlertDialogLayout initially reserves only the footer minimum.
-                    available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                }
+            // AlertDialogLayout initially reserves only the footer minimum; apply overflow to the spec bound.
+            View buttons = scroll.getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
+            if (buttons != null && buttons.getVisibility() != View.GONE) {
+                available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
             }
             maxHeight = Math.min(maxHeight, Math.max(0, available));
         }

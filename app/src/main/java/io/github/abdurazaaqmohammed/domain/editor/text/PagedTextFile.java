@@ -22,6 +22,7 @@ import java.util.Properties;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 
+import io.github.abdurazaaqmohammed.domain.editor.text.PagedTextFileRules;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
@@ -587,19 +588,11 @@ public final class PagedTextFile implements PagedDocument {
     }
 
     private static int parseInt(String value, int fallback) {
-        try {
-            return Integer.parseInt(value);
-        } catch (Exception e) {
-            return fallback;
-        }
+        return PagedTextFileRules.defaultInstance.parseInt(value, fallback);
     }
 
     private static long parseLong(String value, long fallback) {
-        try {
-            return Long.parseLong(value);
-        } catch (Exception e) {
-            return fallback;
-        }
+        return PagedTextFileRules.defaultInstance.parseLong(value, fallback);
     }
 
     /** Recursive delete that tolerates missing entries. */

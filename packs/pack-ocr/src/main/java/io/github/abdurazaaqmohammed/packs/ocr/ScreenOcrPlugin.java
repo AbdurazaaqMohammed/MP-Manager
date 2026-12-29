@@ -31,7 +31,7 @@ public final class ScreenOcrPlugin implements OcrToolPlugin {
         Button button = new Button(context);
         button.setText(title(context));
         button.setOnClickListener(v -> context.startActivity(new Intent().setClassName(context,
-                "io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrActivity")));
+                "io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity")));
         return button;
     }
     @Override public OcrEngine createEngine(File detectionModel, File recognitionModel) throws Exception {

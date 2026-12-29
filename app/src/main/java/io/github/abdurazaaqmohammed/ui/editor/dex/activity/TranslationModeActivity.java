@@ -1,36 +1,23 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
-import android.content.Context;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.InputType;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import androidx.core.content.res.ResourcesCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.ViewModel;
@@ -38,15 +25,10 @@ import androidx.lifecycle.ViewModel;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.smali2.Smali;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.MaterialAutoCompleteTextView;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -58,17 +40,15 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.api.ApkXmlTranslationDoc;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -79,7 +59,6 @@ import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
 import io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts;
 import io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter;
 import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -90,13 +69,11 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.dex.DexEditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
 import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress;
@@ -106,6 +83,8 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.domain.editor.TranslationMatchRules;
+import io.github.abdurazaaqmohammed.domain.editor.TranslationModeMergeRules;
 
 /**
  * Standalone MT-Manager-style DEX and JSON translation mode: a two-column
@@ -129,11 +108,11 @@ public class TranslationModeActivity extends BaseActivity {
 
     private static final String FILTER_HISTORY_KEY = "translation_filter_history";
     private static final String PREF_LAST_FILTER = "translation_last_filter";
-    private static final String PREF_AT_PROVIDER = "at_provider";
-    private static final String PREF_AT_KEY = "at_key";
-    private static final String PREF_AT_ENDPOINT = "at_endpoint";
-    private static final String PREF_AT_MODEL = "at_model";
-    private static final String PREF_AT_DICTIONARY = "at_dictionary";
+    static final String PREF_AT_PROVIDER = "at_provider";
+    static final String PREF_AT_KEY = "at_key";
+    static final String PREF_AT_ENDPOINT = "at_endpoint";
+    static final String PREF_AT_MODEL = "at_model";
+    static final String PREF_AT_DICTIONARY = "at_dictionary";
     private static final String PREF_SKIP_FORMAT_CHECK_PROMPT = "translation_skip_format_check_prompt";
     private static final String PREF_FILTER_NON_TRANSLATABLE = "translation_filter_non_translatable";
     private static final int REQUEST_AUTO_TRANSLATE = 4242;
@@ -179,26 +158,26 @@ public class TranslationModeActivity extends BaseActivity {
     private MaterialToolbar toolbar;
 
     private boolean isJsonMode() {
-        return jsonTempPath != null && !jsonTempPath.isEmpty();
+        return TranslationMatchRules.defaultInstance.isJsonMode(jsonTempPath);
     }
 
     private boolean isXmlMode() {
-        return isJsonMode() && jsonTempPath.toLowerCase(Locale.ROOT).endsWith(".xml");
+        return isJsonMode() && TranslationModeMergeRules.defaultInstance.isXmlPath(jsonTempPath);
     }
 
     private boolean isApkXmlMode() {
-        return apkXmlFilePath != null && !apkXmlFilePath.isEmpty();
+        return TranslationModeMergeRules.defaultInstance.isApkXmlPath(apkXmlFilePath);
     }
 
     private boolean isArscMode() {
-        return arscFilePath != null && !arscFilePath.isEmpty();
+        return TranslationMatchRules.defaultInstance.isArscMode(arscFilePath);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_translation_mode);
-        filterNonTranslatable = getSharedPreferences("translation_prefs", 0)
+        filterNonTranslatable = ServiceLocator.get().uiStore().open("translation_prefs")
                 .getBoolean(PREF_FILTER_NON_TRANSLATABLE, true);
 
         Intent launch = getIntent();
@@ -565,7 +544,7 @@ public class TranslationModeActivity extends BaseActivity {
                     showBottomBarLongPressDialog();
                 })
                 .setPositiveButton(R.string.close, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         applyFontToListRows(dialog);
     }
 
@@ -587,7 +566,7 @@ public class TranslationModeActivity extends BaseActivity {
                     showBottomBarLongPressDialog();
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog()));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         applyFontToListRows(dialog);
     }
 
@@ -960,7 +939,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void toggleNoiseFilter() {
         filterNonTranslatable = !filterNonTranslatable;
-        getSharedPreferences("translation_prefs", 0).edit()
+        ServiceLocator.get().uiStore().open("translation_prefs").edit()
                 .putBoolean(PREF_FILTER_NON_TRANSLATABLE, filterNonTranslatable)
                 .apply();
         rebuildFilteredOriginals();
@@ -1051,125 +1030,13 @@ public class TranslationModeActivity extends BaseActivity {
     private void showEditDialog(int index) {
         if (index < 0 || index >= originals.size()) return;
         final String original = originals.get(index);
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        final TextView originalView = new TextView(dialogContext);
-        originalView.setText(original);
-        originalView.setTextIsSelectable(true);
-        originalView.setTextColor(onSurfaceColor());
-        AppFont.applyTo(originalView);
-
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-        container.addView(originalView);
-
-        TextInputLayout translationBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_hint), null, true);
-        final EditText translationInput = translationBox.getEditText();
-        translationInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        translationInput.setHorizontallyScrolling(false);
-        translationInput.setMinLines(3);
-        translationInput.setMaxLines(6);
-        translationInput.setVerticalScrollBarEnabled(true);
-        translationInput.setScrollBarStyle(View.SCROLLBARS_INSIDE_INSET);
-        AppFont.applyTo(translationInput);
-        translationInput.setOnTouchListener((v, event) -> {
-            if (v.getParent() != null) {
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    v.getParent().requestDisallowInterceptTouchEvent(false);
-                } else if (v.canScrollVertically(-1) || v.canScrollVertically(1)) {
-                    v.getParent().requestDisallowInterceptTouchEvent(true);
-                }
-            }
-            return false;
-        });
-        translationInput.setText(adapter.getPendingValue(original));
-        translationInput.setSelection(translationInput.getText().length());
-        LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        translationParams.topMargin = Extensions.dp2px(dialogContext, 8);
-        container.addView(translationBox, translationParams);
-
-        LinearLayout translationActions = new LinearLayout(dialogContext);
-        translationActions.setOrientation(LinearLayout.HORIZONTAL);
-        int actionGap = Extensions.dp2px(dialogContext, 8);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        actionParams.setMarginEnd(actionGap);
-        MaterialButton apiTranslateButton = UiButtons.create(dialogContext, "API",
-                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
-        AppFont.applyTo(apiTranslateButton);
-        translationActions.addView(apiTranslateButton, actionParams);
-
-        MaterialButton appTranslateButton = UiButtons.create(dialogContext, R.string.app,
-                R.drawable.ic_translate_mt, UiButtons.Variant.PRIMARY);
-        AppFont.applyTo(appTranslateButton);
-        LinearLayout.LayoutParams appActionParams = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        translationActions.addView(appTranslateButton, appActionParams);
-        container.addView(translationActions);
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(container, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        final AlertDialog dialog = builder
-                .setTitle(getString(R.string.translation_string_n, index + 1))
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            adapter.setTranslation(original, translationInput.getText().toString());
-            dirty = true;
-            dialog.dismiss();
-        });
-        apiTranslateButton.setOnClickListener(v ->
-                translateSingle(original, translationInput, apiTranslateButton));
-        appTranslateButton.setOnClickListener(v -> launchTranslationApp(original));
-        showKeyboard(translationInput);
+        TranslationModeActivityMergeHelper.showEditDialog(this, index, original,
+                adapter.getPendingValue(original), onSurfaceColor(),
+                value -> {
+                    adapter.setTranslation(original, value);
+                    dirty = true;
+                },
+                this::translateSingle, this::launchTranslationApp);
     }
 
     /** Opens the Android text-processing chooser so an installed translation app can handle this string. */
@@ -1198,8 +1065,8 @@ public class TranslationModeActivity extends BaseActivity {
         button.setText(R.string.translating);
         AppExecutors.io().execute(() -> {
             try {
-                SharedPreferences prefs =
-                        getSharedPreferences("translation_prefs", 0);
+                UiStorePort.Store prefs =
+                        ServiceLocator.get().uiStore().open("translation_prefs");
                 int provider = prefs.getInt(PREF_AT_PROVIDER,
                         AutoTranslateClient.DEFAULT_PROVIDER);
                 if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1213,7 +1080,7 @@ public class TranslationModeActivity extends BaseActivity {
                         button.setText(origLabel);
                         if (dict.isEmpty()) {
                             toast(R.string.translation_no_dictionaries_saved);
-                        } else if (match != null && !match.isEmpty()) {
+                        } else if (TranslationMatchRules.defaultInstance.hasMatch(match)) {
                             target.setText(match);
                             target.setSelection(target.getText().length());
                         } else {
@@ -1247,256 +1114,28 @@ public class TranslationModeActivity extends BaseActivity {
         });
     }
 
-    private TextInputLayout wrap(EditText editText, String hint) {
-        return UiFields.wrap(this, editText, hint, 0);
-    }
-
-    private void showKeyboard(EditText editText) {
-        editText.requestFocus();
-        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT);
-    }
-
     // ------------------------------------------------------------------
     // auto translation (bottom bar): API-based, all strings or the
     // multi-select selection; service options with API key and warnings
     // ------------------------------------------------------------------
 
     private boolean ensureServiceConfigured() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (prefs.contains(PREF_AT_PROVIDER)) return true;
         showServiceOptionsDialog(null);
         return false;
     }
 
-    private String[] providerDisplayNames() {
-        String[] names = new String[AutoTranslateClient.PROVIDER_COUNT];
-        for (int i = 0; i < AutoTranslateClient.PROVIDER_NAMES.length; i++) {
-            names[i] = i == AutoTranslateClient.PROVIDER_DICTIONARY
-                    ? getString(R.string.translation_provider_dictionary)
-                    : AutoTranslateClient.PROVIDER_NAMES[i];
-        }
-        return names;
-    }
-
-    private static int resolveProviderIndex(String[] displayNames, String value) {
-        int idx = indexIn(displayNames, value);
-        return idx >= 0 ? idx : indexIn(AutoTranslateClient.PROVIDER_NAMES, value);
-    }
-
     /** Service options: provider, endpoint, API key, model, saved dictionary, target info,
      *  and privacy warning. Passing a runnable runs it after the config is saved. */
     private void showServiceOptionsDialog(Runnable onConfigured) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
-        String[] displayNames = providerDisplayNames();
-        int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
-        if (provider < 0 || provider >= displayNames.length) {
-            provider = AutoTranslateClient.DEFAULT_PROVIDER;
-        }
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        TextInputLayout providerLayout = MpFields.exposedSelect(dialogContext,
-                getString(R.string.translation_provider), displayNames, provider, null);
-        final EditText providerEdit = providerLayout.getEditText();
-        LinearLayout.LayoutParams providerParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        providerParams.topMargin = Extensions.dp2px(dialogContext, 0);
-        root.addView(providerLayout, providerParams);
-
-        List<File> allDicts = SavedDictionaryHelper.listAllDictionaries(dictionaryDir());
-        List<String> dictLabels = new ArrayList<>(allDicts.size() + 1);
-        List<String> dictValues = new ArrayList<>(allDicts.size() + 1);
-        dictLabels.add(getString(R.string.translation_dict_all));
-        dictValues.add(SavedDictionaryHelper.ALL_DICTIONARIES);
-        for (File f : allDicts) {
-            dictLabels.add(f.getName());
-            dictValues.add(f.getName());
-        }
-        String savedDict = prefs.getString(PREF_AT_DICTIONARY, SavedDictionaryHelper.ALL_DICTIONARIES);
-        int dictSel = dictValues.indexOf(savedDict);
-        if (dictSel < 0) dictSel = 0;
-
-        TextInputLayout dictionaryLayout = MpFields.exposedSelect(dialogContext,
-                getString(R.string.translation_dictionary_source),
-                dictLabels.toArray(new String[0]), dictSel, null);
-        final EditText dictionaryView = dictionaryLayout.getEditText();
-        LinearLayout.LayoutParams dictionaryParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dictionaryParams.topMargin = Extensions.dp2px(dialogContext, 8);
-        root.addView(dictionaryLayout, dictionaryParams);
-
-        TextInputLayout endpointLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_endpoint), null, false);
-        final EditText endpointInput = endpointLayout.getEditText();
-        endpointInput.setText(prefs.getString(PREF_AT_ENDPOINT,
-                AutoTranslateClient.defaultEndpoint(provider)));
-        endpointInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        LinearLayout.LayoutParams endpointParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        endpointParams.topMargin = Extensions.dp2px(dialogContext, 8);
-        root.addView(endpointLayout, endpointParams);
-
-        TextInputLayout keyLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_api_key), null, false);
-        final EditText keyInput = keyLayout.getEditText();
-        keyInput.setText(prefs.getString(PREF_AT_KEY, ""));
-        keyInput.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        AppFont.applyTo(keyInput);
-        LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        keyParams.topMargin = Extensions.dp2px(dialogContext, 8);
-        root.addView(keyLayout, keyParams);
-
-        TextInputLayout modelLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_model), null, false);
-        final EditText modelInput = modelLayout.getEditText();
-        modelInput.setText(prefs.getString(PREF_AT_MODEL, "gpt-4o-mini"));
-        modelInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        LinearLayout.LayoutParams modelParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        modelParams.topMargin = Extensions.dp2px(dialogContext, 8);
-        root.addView(modelLayout, modelParams);
-
-        TextView warning = smallLabel(dialogContext);
-        warning.setText(R.string.translation_warning);
-        warning.setTextColor(MaterialColors.getColor(dialogContext,
-                com.google.android.material.R.attr.colorError, 0xFFB3261E));
-        warning.setPadding(0, Extensions.dp2px(dialogContext, 8), 0, 0);
-        root.addView(warning);
-
-        TextView targetInfo = smallLabel(dialogContext);
-        targetInfo.setText(getString(R.string.translation_target_info, language));
-        targetInfo.setPadding(0, Extensions.dp2px(dialogContext, 4), 0, 0);
-        root.addView(targetInfo);
-
-        Runnable syncProviderUi = () -> {
-            int p = resolveProviderIndex(displayNames, providerEdit.getText().toString());
-            if (p < 0) return;
-            boolean isDict = p == AutoTranslateClient.PROVIDER_DICTIONARY;
-            dictionaryLayout.setVisibility(isDict ? View.VISIBLE : View.GONE);
-            endpointLayout.setVisibility(isDict ? View.GONE : View.VISIBLE);
-            boolean needsKey = !isDict && p != AutoTranslateClient.PROVIDER_GOOGLE_WEB;
-            keyLayout.setVisibility(needsKey ? View.VISIBLE : View.GONE);
-            warning.setVisibility(isDict ? View.GONE : View.VISIBLE);
-            targetInfo.setVisibility(isDict ? View.GONE : View.VISIBLE);
-            boolean showModel = !isDict && (p == AutoTranslateClient.PROVIDER_OPENAI
-                    || p == AutoTranslateClient.PROVIDER_YANDEX
-                    || p == AutoTranslateClient.PROVIDER_BAIDU
-                    || p == AutoTranslateClient.PROVIDER_PLUGIN);
-            modelLayout.setVisibility(showModel ? View.VISIBLE : View.GONE);
-            if (!isDict && endpointLayout.getEditText() != null
-                    && endpointLayout.getEditText().getText().length() == 0) {
-                endpointLayout.getEditText().setText(AutoTranslateClient.defaultEndpoint(p));
-            }
-        };
-        providerEdit.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int a, int b, int c) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                syncProviderUi.run();
-            }
-        });
-        syncProviderUi.run();
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        final AlertDialog dialog = builder
-                .setTitle(R.string.translation_service_options)
-                .setView(scroll)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    int p = resolveProviderIndex(displayNames, providerEdit.getText().toString());
-                    if (p < 0) p = AutoTranslateClient.DEFAULT_PROVIDER;
-                    int chosenDictIdx = dictLabels.indexOf(dictionaryView.getText().toString());
-                    String chosenDict = chosenDictIdx >= 0
-                            ? dictValues.get(chosenDictIdx)
-                            : SavedDictionaryHelper.ALL_DICTIONARIES;
-                    prefs.edit()
-                            .putInt(PREF_AT_PROVIDER, p)
-                            .putString(PREF_AT_ENDPOINT, String.valueOf(endpointInput.getText()).trim())
-                            .putString(PREF_AT_KEY, String.valueOf(keyInput.getText()).trim())
-                            .putString(PREF_AT_MODEL, String.valueOf(modelInput.getText()).trim())
-                            .putString(PREF_AT_DICTIONARY, chosenDict)
-                            .apply();
-                    MpFeedback.show(this, getString(R.string.translation_service_saved), null);
-                    if (onConfigured != null) onConfigured.run();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
-    }
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
-    }
-
-    private static int indexIn(String[] array, String value) {
-        for (int i = 0; i < array.length; i++) {
-            if (array[i].equalsIgnoreCase(value)) return i;
-        }
-        return -1;
+        TranslationModeActivityMergeHelperService.showServiceOptionsDialog(this,
+                ServiceLocator.get().uiStore().open("translation_prefs"),
+                dictionaryDir(), language, onConfigured);
     }
 
     private String endpointFor(int provider) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         String saved = prefs.getString(PREF_AT_ENDPOINT, "");
         return saved.isEmpty() ? AutoTranslateClient.defaultEndpoint(provider) : saved;
     }
@@ -1527,7 +1166,7 @@ public class TranslationModeActivity extends BaseActivity {
         String scope = adapter.isSelectionMode() && !adapter.getSelected().isEmpty()
                 ? getString(R.string.translation_scope_selection)
                 : getString(R.string.translation_scope_all);
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
         String confirmMsg;
         if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1549,11 +1188,11 @@ public class TranslationModeActivity extends BaseActivity {
                 .setNeutralButton(R.string.translation_service_options, (d, w) ->
                         showServiceOptionsDialog(() -> startAutoTranslate(targets)))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     private void startAutoTranslate(List<String> targets) {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         final int provider = prefs.getInt(PREF_AT_PROVIDER,
                 AutoTranslateClient.DEFAULT_PROVIDER);
         final String endpoint = endpointFor(provider);
@@ -1712,12 +1351,8 @@ public class TranslationModeActivity extends BaseActivity {
     private void saveTranslations(boolean exitIfEmpty) {
         boolean keepIdentical = isArscMode()
                 && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
-        Map<String, String> changes = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
-            if (keepIdentical || !entry.getValue().equals(entry.getKey())) {
-                changes.put(entry.getKey(), entry.getValue());
-            }
-        }
+        Map<String, String> changes = TranslationModeMergeRules.defaultInstance
+                .collectSaveChanges(adapter.getModifiedStrings(), keepIdentical);
         if (changes.isEmpty()) {
             if (exitIfEmpty) {
                 dirty = false;
@@ -1727,7 +1362,7 @@ public class TranslationModeActivity extends BaseActivity {
             }
             return;
         }
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (!prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) {
             TranslationPlaceholderChecker.CheckReport report =
                     TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
@@ -1742,7 +1377,7 @@ public class TranslationModeActivity extends BaseActivity {
                         })
                         .setNegativeButton(R.string.translation_save_anyway,
                                 (d, w) -> performSaveTranslations(changes)));
-                applyChrome(warning);
+                DialogUtil.applyAppFont(warning);
                 return;
             }
         }
@@ -1850,7 +1485,7 @@ public class TranslationModeActivity extends BaseActivity {
                                         .setCancelable(false)
                                         .setPositiveButton(android.R.string.ok,
                                                 (d, w) -> returnResultAndFinish()));
-                        applyChrome(errorDialog);
+                        DialogUtil.applyAppFont(errorDialog);
                     } else {
                         returnResultAndFinish();
                     }
@@ -1881,10 +1516,7 @@ public class TranslationModeActivity extends BaseActivity {
         }
         File src = new File(apkXmlFilePath);
         String name = src.getName();
-        int dot = name.lastIndexOf('.');
-        String outName = dot > 0
-                ? name.substring(0, dot) + "_xml_translated" + name.substring(dot)
-                : name + "_xml_translated.apk";
+        String outName = TranslationModeMergeRules.defaultInstance.apkXmlOutputName(name);
         File outFile = new File(src.getParentFile(), outName);
 
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
@@ -1896,7 +1528,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setNeutralButton(R.string.apk_xml_translation_save_unsigned,
                         (d, w) -> runApkXmlSave(changes, outFile, null))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void runApkXmlSave(Map<String, String> changes, File outFile,
@@ -2156,21 +1788,9 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void saveDictionary() {
-        Map<String, String> nonEmpty = new LinkedHashMap<>();
-        for (Map.Entry<String, String> entry : adapter.getBaselineTranslations().entrySet()) {
-            if (entry.getKey() != null && entry.getValue() != null && !entry.getValue().isEmpty()) {
-                nonEmpty.put(entry.getKey(), entry.getValue());
-            }
-        }
-        for (Map.Entry<String, String> entry : adapter.getModifiedStrings().entrySet()) {
-            if (entry.getKey() != null && entry.getValue() != null) {
-                if (entry.getValue().isEmpty()) {
-                    nonEmpty.remove(entry.getKey());
-                } else {
-                    nonEmpty.put(entry.getKey(), entry.getValue());
-                }
-            }
-        }
+        Map<String, String> nonEmpty = TranslationModeMergeRules.defaultInstance
+                .mergeNonEmptyTranslations(adapter.getBaselineTranslations(),
+                        adapter.getModifiedStrings());
         if (nonEmpty.isEmpty()) {
             toast(R.string.translation_nothing_to_save);
             return;
@@ -2233,197 +1853,16 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void showFilterDialog() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
-        String lastSpecJson = prefs.getString(PREF_LAST_FILTER, null);
+        TranslationModeActivityMergeHelper.showFilterDialog(this, adapter,
+                ServiceLocator.get().uiStore().open("translation_prefs"),
+                FILTER_HISTORY_KEY, PREF_LAST_FILTER,
+                this::showInvalidRegexError, this::pushFilterHistoryIfText);
+    }
 
-        StringAdapter.FilterSpec activeSpec = adapter.getCurrentSpec();
-        StringAdapter.FilterSpec last = (activeSpec != null && activeSpec.active) ? activeSpec : null;
-        if (last == null && lastSpecJson != null) {
-            try {
-                JSONObject json = new JSONObject(lastSpecJson);
-                last = new StringAdapter.FilterSpec();
-                last.query = json.optString("q", "");
-                last.status = json.optInt("status", 0);
-                last.exclude = json.optBoolean("exclude", false);
-                last.matchCase = json.optBoolean("mc", false);
-                last.regex = json.optBoolean("re", false);
-                last.exact = json.optBoolean("ex", false);
-            } catch (Exception ignored) {
-            }
+    private void pushFilterHistoryIfText(String query) {
+        if (TranslationMatchRules.defaultInstance.hasText(query)) {
+            ServiceLocator.get().searchHistoryStore().push(FILTER_HISTORY_KEY, query);
         }
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        // Query with unified search-history dropdown, auto-filled with the last query.
-        TextInputLayout queryLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_filter_query), null, false);
-        final EditText queryView = queryLayout.getEditText();
-        queryView.setInputType(InputType.TYPE_CLASS_TEXT);
-        MpFields.allowLongText(queryLayout);
-        queryView.setText(last != null ? last.query : "");
-        root.addView(queryLayout, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Scope dropdown: all / translated / untranslated.
-        final String[] scopes = {getString(R.string.translation_scope_all),
-                getString(R.string.translation_scope_translated),
-                getString(R.string.translation_scope_untranslated)};
-        int scopeIndex = last != null ? Math.max(0, Math.min(scopes.length - 1, last.status)) : 0;
-        TextInputLayout scopeLayout = MpFields.exposedSelect(dialogContext,
-                getString(R.string.translation_filter_scope), scopes, scopeIndex,
-                position -> { /* no side effects needed; status derived from text at Apply as before */ });
-        final EditText scopeEdit = scopeLayout.getEditText();
-        LinearLayout.LayoutParams scopeLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        scopeLp.topMargin = Extensions.dp2px(dialogContext, 8);
-        root.addView(scopeLayout, scopeLp);
-
-        // Option checkboxes.
-        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
-        optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox excludeBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.translation_exclude),
-                last != null && last.exclude, null);
-        excludeBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow1.addView(excludeBox);
-        final MaterialCheckBox caseBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.match_case),
-                last != null && last.matchCase, null);
-        caseBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow1.addView(caseBox);
-        root.addView(optionsRow1);
-
-        LinearLayout optionsRow2 = new LinearLayout(dialogContext);
-        optionsRow2.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.translation_regex),
-                last != null && last.regex, null);
-        regexBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow2.addView(regexBox);
-        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.translation_exactly),
-                last != null && last.exact, null);
-        exactBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow2.addView(exactBox);
-        root.addView(optionsRow2);
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.filter_strings)
-                .setView(scroll)
-                .setPositiveButton(R.string.apply, null)
-                .setNegativeButton(R.string.clear, (d, w) -> {
-                    adapter.applyFilter(new StringAdapter.FilterSpec());
-                    prefs.edit().remove(PREF_LAST_FILTER).apply();
-                })
-                .create();
-        SearchHistoryDropdown.attach(queryLayout, queryView, FILTER_HISTORY_KEY, this, dialog);
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String rawQuery = String.valueOf(queryView.getText());
-            if (regexBox.isChecked() && !rawQuery.isEmpty()) {
-                try {
-                    Pattern.compile(rawQuery,
-                            caseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                } catch (PatternSyntaxException e) {
-                    showInvalidRegexError(queryLayout, e);
-                    return;
-                }
-            }
-            StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
-            spec.query = rawQuery;
-            String scope = String.valueOf(scopeEdit.getText());
-            spec.status = scope.equals(scopes[1]) ? 1 : scope.equals(scopes[2]) ? 2 : 0;
-            spec.exclude = excludeBox.isChecked();
-            spec.matchCase = caseBox.isChecked();
-            spec.regex = regexBox.isChecked();
-            spec.exact = exactBox.isChecked();
-            spec.active = !spec.query.isEmpty() || spec.status != 0;
-            try {
-                adapter.applyFilter(spec);
-            } catch (PatternSyntaxException e) {
-                showInvalidRegexError(queryLayout, e);
-                return;
-            }
-            if (!spec.query.trim().isEmpty()) {
-                ServiceLocator.get().searchHistoryStore().push(FILTER_HISTORY_KEY, spec.query);
-            }
-            // persist the whole spec for next-time autofill
-            try {
-                JSONObject json = new JSONObject();
-                json.put("q", spec.query);
-                json.put("status", spec.status);
-                json.put("exclude", spec.exclude);
-                json.put("mc", spec.matchCase);
-                json.put("re", spec.regex);
-                json.put("ex", spec.exact);
-                prefs.edit().putString(PREF_LAST_FILTER, json.toString()).apply();
-            } catch (Exception ignored) {
-            }
-            dialog.dismiss();
-        });
-        showKeyboard(queryView);
-    }
-
-    private TextInputLayout dropdownLayout(MaterialAutoCompleteTextView view, String hint) {
-        TextInputLayout layout = UiFields.dropdownBox(this, hint);
-        UiFields.ensureInputPadding(view);
-        layout.addView(view, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return layout;
-    }
-
-    private TextInputLayout filledLayout(EditText view, String hint) {
-        return UiFields.wrap(this, view, hint, 0);
     }
 
     // ------------------------------------------------------------------
@@ -2431,127 +1870,8 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private void showReplaceDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        container.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.find), null, false);
-        final EditText findInput = findLayout.getEditText();
-        findInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        MpFields.allowLongText(findLayout);
-        container.addView(findLayout, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
-                getString(R.string.replace_with), null, false);
-        final EditText replaceInput = replaceLayout.getEditText();
-        replaceInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        MpFields.allowLongText(replaceLayout);
-        LinearLayout.LayoutParams repLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        repLp.topMargin = Extensions.dp2px(dialogContext, 8);
-        container.addView(replaceLayout, repLp);
-
-        LinearLayout optionsRow1 = new LinearLayout(dialogContext);
-        optionsRow1.setOrientation(LinearLayout.HORIZONTAL);
-        final MaterialCheckBox matchCaseBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.match_case), false, null);
-        matchCaseBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow1.addView(matchCaseBox);
-        final MaterialCheckBox regexBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.translation_regex), false, null);
-        regexBox.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        optionsRow1.addView(regexBox);
-        container.addView(optionsRow1);
-
-        final MaterialCheckBox exactBox = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.translation_exactly), false, null);
-        container.addView(exactBox);
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(container, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.replace_in_all_strings)
-                .setView(scroll)
-                .setPositiveButton(R.string.replace, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String find = String.valueOf(findInput.getText());
-            String replace = String.valueOf(replaceInput.getText());
-            if (find.isEmpty()) {
-                MpFields.setError(findLayout, getString(R.string.dex_search_find_empty));
-                toast(R.string.dex_search_find_empty);
-                return;
-            }
-            Pattern compiledPattern = null;
-            if (regexBox.isChecked()) {
-                try {
-                    compiledPattern = Pattern.compile(find,
-                            matchCaseBox.isChecked() ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                } catch (PatternSyntaxException e) {
-                    showInvalidRegexError(findLayout, e);
-                    return;
-                }
-            }
-            int count = applyReplaceAll(find, replace,
-                    matchCaseBox.isChecked(), regexBox.isChecked(), exactBox.isChecked(),
-                    compiledPattern);
-            if (count < 0) return;
-            dialog.dismiss();
-            if (count == 0) {
-                toast(R.string.translation_nothing_matched);
-            } else {
-                dirty = true;
-                toast(getString(R.string.translation_replaced, count));
-            }
-        });
+        TranslationModeActivityMergeHelperService.showReplaceDialog(this,
+                this::applyReplaceAll, this::toast, () -> dirty = true, this::showInvalidRegexError);
     }
 
     /** Applies find/replace over every string's current translation (or the
@@ -2565,25 +1885,8 @@ public class TranslationModeActivity extends BaseActivity {
             for (String original : originals) {
                 if (skipUntranslatedArsc && !adapter.hasTranslation(original)) continue;
                 String current = adapter.getPendingValue(original);
-                String updated;
-                if (exact) {
-                    boolean eq = matchCase ? current.equals(find)
-                            : current.equalsIgnoreCase(find);
-                    updated = eq ? replace : current;
-                } else if (regex) {
-                    Matcher m = pattern.matcher(current);
-                    try {
-                        updated = m.replaceAll(replace);
-                    } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
-                        updated = m.replaceAll(Matcher.quoteReplacement(replace));
-                    }
-                } else {
-                    updated = matchCase
-                            ? current.replace(find, replace)
-                            : Pattern.compile(Pattern.quote(find),
-                                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
-                                    .matcher(current).replaceAll(Matcher.quoteReplacement(replace));
-                }
+                String updated = TranslationModeMergeRules.defaultInstance.replaceInText(
+                        current, find, replace, matchCase, regex, exact, pattern);
                 if (!updated.equals(current)) {
                     adapter.setTranslation(original, updated);
                     changed++;
@@ -2622,7 +1925,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void maybePromptFormatCheckAfterAutoTranslate() {
-        SharedPreferences prefs = getSharedPreferences("translation_prefs", 0);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
         if (prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) return;
         TranslationPlaceholderChecker.CheckReport report =
                 TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());
@@ -2634,7 +1937,7 @@ public class TranslationModeActivity extends BaseActivity {
                         prefs.edit().putBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, true).apply())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> showCheckDialog()));
-        applyChrome(prompt);
+        DialogUtil.applyAppFont(prompt);
     }
 
     private void showCheckDialog() {
@@ -2697,76 +2000,12 @@ public class TranslationModeActivity extends BaseActivity {
             }
         }
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showLanguageDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_language_hint), null, false);
-        EditText input = inputBox.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setText(language);
-        root.addView(inputBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.translation_language)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    String val = input.getText() == null ? "" : input.getText().toString().trim();
-                    language = val.isEmpty() ? "en" : val;
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
+        TranslationModeActivityMergeHelperNav.showLanguageDialog(this, language,
+                val -> language = TranslationModeMergeRules.defaultInstance.orDefaultLanguage(val));
     }
 
     private void showJumpDialog() {
@@ -2775,107 +2014,12 @@ public class TranslationModeActivity extends BaseActivity {
             toast(R.string.translation_nothing_matched);
             return;
         }
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.translation_jump_hint, visibleCount), null, false);
-        EditText input = inputBox.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        root.addView(inputBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // AppCompat replaces custom-view LayoutParams during attachment. Bound
-        // measurement instead, respecting the space left by the title/actions.
-        NestedScrollView scroll = new NestedScrollView(dialogContext) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        // AlertDialogLayout reserves only the footer minimum
-                        // before measuring us. Leave room for its full height,
-                        // including the shared action bar's stacked fallback.
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                // Never let panel/inset accounting collapse the viewport to
-                // nothing: keep a 48dp minimum, still within the 55% cap.
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(root, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.translation_jump)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String val = input.getText() == null ? "" : input.getText().toString().trim();
-            int n;
-            try {
-                n = Integer.parseInt(val);
-            } catch (NumberFormatException e) {
-                Extensions.showMessage(dialog, getString(R.string.translation_jump_out_of_range, visibleCount));
-                return;
-            }
-            if (n < 1 || n > visibleCount) {
-                Extensions.showMessage(dialog, getString(R.string.translation_jump_out_of_range, visibleCount));
-                return;
-            }
-            dialog.dismiss();
-            String item = adapter.getDisplayedStringAt(n - 1);
-            int rowPos = adapter.displayedIndexOf(item);
-            if (rowPos >= 0) list.scrollToPosition(rowPos);
-            if (!adapter.isSelectionMode() && item != null) {
-                showEditDialog(indexOf(item));
-            }
-        });
+        TranslationModeActivityMergeHelperNav.showJumpDialog(this, adapter, visibleCount,
+                pos -> list.scrollToPosition(pos), item -> showEditDialog(indexOf(item)));
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 
     private void confirmExit() {
         if (adapter.isSelectionMode()) {
@@ -2892,7 +2036,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setPositiveButton(R.string.save, (d, w) -> saveTranslations(true))
                 .setNegativeButton(R.string.discard, (d, w) -> finish())
                 .setNeutralButton(android.R.string.cancel, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     // Page feedback routes through MpFeedback (no bottom bar in this

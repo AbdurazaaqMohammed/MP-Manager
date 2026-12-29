@@ -41,6 +41,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity;
 
 /**
  * FileCryptoActivity dialog cluster migration (Wave A): all six raw
@@ -394,7 +395,7 @@ public class FileCryptoDialogsInstrumentedTest {
 
     private static io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding makeFinding(
             String name, String path, String type, String status, long size) throws Exception {
-        Class<?> cls = Class.forName("io.github.abdurazaaqmohammed.feature.crypto.FileCryptoActivity$SavedFinding");
+        Class<?> cls = Class.forName("io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity$SavedFinding");
         java.lang.reflect.Constructor<?> c = cls.getDeclaredConstructor(android.os.Bundle.class);
         c.setAccessible(true);
         android.os.Bundle b = new android.os.Bundle();

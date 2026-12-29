@@ -1,13 +1,12 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -25,12 +24,10 @@ import io.github.abdurazaaqmohammed.util.misc.RunUtil;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import android.annotation.SuppressLint;
-import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Color;
-import androidx.preference.PreferenceManager;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -46,8 +43,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
-
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -80,13 +75,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-
+import io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules;
+import io.github.abdurazaaqmohammed.domain.apk.XmlBlockIndentRules;
 
 public class ApkManifestEditor {
 
-    private final MainActivity context;
-    private final DialogUtil dialogUtil;
-    private final UIHelper uiHelper;
+    final MainActivity context;
+    DialogUtil dialogUtil;
+    UIHelper uiHelper;
     final Resources rss;
     private String cachedResKey;
     private List<ResEntry> cachedResTable;
@@ -118,13 +114,12 @@ public class ApkManifestEditor {
      * as {@code <uses-sdk android:minSdkVersion="21" ... />} into a single
      * entry whose value is empty).
      */
-    private static boolean isInlinedElement(XMLEntry e) {
-        String tag = e.getTag();
-        return !"=\"".equals(e.getMiddleTag()) && tag != null && tag.contains("=\"");
+    static boolean isInlinedElement(XMLEntry e) {
+        return XmlBlockIndentRules.defaultInstance.isInlinedElement(e.getTag(), e.getMiddleTag());
     }
 
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
-    private static String inlineAttrValue(String line, String name) {
+    static String inlineAttrValue(String line, String name) {
         return ServiceLocator.get().manifestRules().inlineAttrValue(line, name);
     }
 
@@ -138,7 +133,7 @@ public class ApkManifestEditor {
     }
 
     /** Rewrites {@code name="..."} inside an inlined element line. */
-    private static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
+    static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
         if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
     }
 
@@ -162,10 +157,7 @@ public class ApkManifestEditor {
     }
 
     private static boolean isSingleLineTag(XMLEntry e) {
-        String raw = e.getTag();
-        if (raw == null || "=\"".equals(e.getMiddleTag())) return false;
-        String t = raw.trim();
-        return isInlinedElement(e) || t.endsWith("/>") || (t.startsWith("<application ") && t.endsWith(">"));
+        return XmlBlockIndentRules.defaultInstance.isSingleLineTag(e.getTag(), e.getMiddleTag());
     }
 
     private static String readApplicationAttr(List<XMLEntry> entries, String attrName) {
@@ -198,9 +190,8 @@ public class ApkManifestEditor {
             if (!"=\"".equals(e.getMiddleTag())) break;
             lastAttrIdx = i;
             String rawTag = e.getTag();
-            int trimStart = 0;
-            while (trimStart < rawTag.length() && Character.isWhitespace(rawTag.charAt(trimStart))) trimStart++;
-            if (trimStart > 0) attrIndent = rawTag.substring(0, trimStart);
+            String prefix = XmlBlockIndentRules.defaultInstance.indentPrefixOf(rawTag);
+            if (!prefix.isEmpty()) attrIndent = prefix;
             if (attrName.equals(rawTag.trim())) {
                 e.setValue(newValue);
                 return true;
@@ -317,7 +308,8 @@ public class ApkManifestEditor {
             List<String> levels = new ArrayList<>();
             for (CompressionLevel cl
                     : CompressionLevel.values()) levels.add(cl.name());
-            SharedPreferences defSettings = PreferenceManager.getDefaultSharedPreferences(context);
+            UiStorePort.Store defSettings =
+                    ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
             compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY,
                     CompressionLevel.NORMAL.name()), false);
             compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
@@ -497,7 +489,8 @@ public class ApkManifestEditor {
         String finalMinSdkVersion = minSdkVersion;
         String finalInstallLoc = installLoc;
         final boolean[] sign = new boolean[1];
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         MaterialCheckBox autosign = quickEditDialog.findViewById(R.id.autosign);
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -707,7 +700,8 @@ public class ApkManifestEditor {
         fpd.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
             String selectedIconPath = files[0];
-            boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+            boolean doSign = ServiceLocator.get().uiStore()
+                    .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
             SignWrapper[] wrapper = new SignWrapper[1];
             Runnable runIcon = () -> {
                 ProgressManager pm = new ProgressManager(context, false)
@@ -863,7 +857,7 @@ public class ApkManifestEditor {
     }
 
     private static String toBitmapPath(String xmlPath) {
-        return xmlPath.substring(0, xmlPath.length() - 4) + ".png";
+        return ManifestAttrRules.defaultInstance.toBitmapPath(xmlPath);
     }
 
     /**
@@ -1085,7 +1079,7 @@ public class ApkManifestEditor {
     }
 
     private static boolean isIconImageExt(String ext) {
-        return "png".equals(ext) || "webp".equals(ext) || "jpg".equals(ext) || "jpeg".equals(ext);
+        return ManifestAttrRules.defaultInstance.isIconImageExt(ext);
     }
 
     /** Buckets one icon path; a ".xml" entry must be re-pointed, not overwritten with image bytes. */
@@ -1261,7 +1255,8 @@ public class ApkManifestEditor {
                 .setView(listView)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
-                    boolean doSign = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("autosign", true);
+                    boolean doSign = ServiceLocator.get().uiStore()
+                    .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable saveTask = () -> {
                         ProgressManager pm = new ProgressManager(context, false)
@@ -1318,7 +1313,7 @@ public class ApkManifestEditor {
         dialogUtil.styleAlertDialog(d);
     }
 
-    private boolean isDisabledEntry(XMLEntry entry) {
+    boolean isDisabledEntry(XMLEntry entry) {
         if ("=\"".equals(entry.getMiddleTag())) {
             return ServiceLocator.get().manifestRules().isDisabledName(entry.getValue());
         }
@@ -1350,43 +1345,10 @@ public class ApkManifestEditor {
 
     @SuppressLint("SetTextI18n")
     private void showEntryEditDialog(File apkFile,
-                                     List<XMLEntry> entries,
-                                     XMLEntry entry,
-                                     Runnable onEdited) {
-
-        boolean inline = isInlinedElement(entry);
-        // Inlined lines are edited as raw text: their value slot is empty.
-        String current = inline ? entry.getTag() : entry.getValue();
-        String rawValue = current != null ? current.replace(DISABLED_PREFIX, "") : "";
-        boolean wasDisabled = isDisabledEntry(entry);
-
-        EditText input = new EditText(context);
-        input.setText(rawValue);
-        uiHelper.styleEditText(input);
-
-        AlertDialog d = dialogUtil.getDialogBuilder()
-                .setTitle(rss.getString(R.string.me_edit_prefix, entry.getMiddleTag().trim()))
-                .setView(UiFields.wrap(context, input, null, 16))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dlg, w) -> {
-                    String newVal = input.getText().toString();
-                    if (inline) {
-                        entry.setTag(newVal);
-                        // A stripped disabled marker only had somewhere to live
-                        // when the line carries the name it applies to.
-                        if (wasDisabled && newVal.contains("android:name=\"")) {
-                            String name = inlineAttrValue(newVal, "android:name");
-                            if (name != null && !name.isEmpty() && !name.startsWith(DISABLED_PREFIX)) {
-                                setInlineAttr(entry, "android:name", DISABLED_PREFIX + name);
-                            }
-                        }
-                    } else {
-                        entry.setValue(wasDisabled && !newVal.startsWith(DISABLED_PREFIX) ? DISABLED_PREFIX + newVal : newVal);
-                    }
-                    if (onEdited != null) onEdited.run();
-                })
-                .create();
-        dialogUtil.styleAlertDialog(d);
+                                      List<XMLEntry> entries,
+                                      XMLEntry entry,
+                                      Runnable onEdited) {
+        new ApkManifestDialogHelper(this).showEntryEditDialog(apkFile, entries, entry, onEdited);
     }
 
     private List<XMLEntry> decodeManifest(File apkFile) {
@@ -1725,7 +1687,8 @@ public class ApkManifestEditor {
             }
             if (pm.isCancelling()) return;
             context.handler.post(() -> {
-                SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = {settings.getBoolean("autosign", true)};
 
                 View permDialog = LayoutInflater.from(context).inflate(R.layout.dialog_permissions, null, false);
@@ -1869,7 +1832,8 @@ public class ApkManifestEditor {
                     boxes[i].setChecked(current[i]);
                     root.addView(boxes[i]);
                 }
-                SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store settings =
+                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = new boolean[1];
                 CheckBox autosign = new CheckBox(context);
                 autosign.setText(rss.getString(R.string.auto_sign));
@@ -1986,11 +1950,7 @@ public class ApkManifestEditor {
     }
 
     private String appendDisabled(String middleTag) {
-        int eqIdx = middleTag.lastIndexOf('=');
-        if (eqIdx > 0) {
-            return middleTag.substring(0, eqIdx) + "_disabled" + middleTag.substring(eqIdx);
-        }
-        return middleTag.trim().isEmpty() ? middleTag : middleTag + "_disabled";
+        return ManifestAttrRules.defaultInstance.appendDisabled(middleTag);
     }
 
     private void replaceZipEntry(File apkFile, String entryPath, byte[] newBytes)
@@ -2001,7 +1961,6 @@ public class ApkManifestEditor {
             sourceZip.addStream(is, zp);
         }
     }
-
     private void replaceZipEntry(File apkFile, String entryPath, InputStream is)
             throws IOException {
         ZipParameters zp = MergeUtil.newPreferredZipParameters(context);

@@ -22,7 +22,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.InputStream;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,18 +33,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
- * UpdateUtil dialog migration (Wave A): the remaining raw
- * `MaterialAlertDialogBuilder` site (new-version changelog dialog)
- * now builds via `BaseDialog.builder` with builder-context body
- * construction, create + keepButtonsHorizontal, and shared app-font
- * chrome. Driven leg on the real MainActivity host: the reflective
- * chrome helper completes on a shown dialog built the migrated way
- * (title/buttons present, helper null-safe), then the dialog is
- * dismissed. The real update dialog needs a GitHub releases response
- * with a newer version and is not driven here.
+ * Checks the shared dialog font helper on a real MainActivity host.
+ * UpdateUtil uses the same helper for its update dialog.
+ * This test does not request a newer release from GitHub.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class UpdateUtilDialogsInstrumentedTest {
@@ -105,14 +99,7 @@ public class UpdateUtilDialogsInstrumentedTest {
                     .create();
             dialog.show();
             shown.set(dialog.isShowing());
-            try {
-                Method chrome = UpdateUtil.class.getDeclaredMethod(
-                        "applyDialogChrome", AlertDialog.class);
-                chrome.setAccessible(true);
-                chrome.invoke(null, dialog);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
+            DialogUtil.applyAppFont(dialog);
             assertNotNull("Positive button present",
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE));
             dialog.dismiss();

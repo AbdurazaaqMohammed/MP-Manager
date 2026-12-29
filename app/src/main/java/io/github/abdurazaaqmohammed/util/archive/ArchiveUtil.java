@@ -122,23 +122,16 @@ public class ArchiveUtil {
         if (!destDir.exists()) destDir.mkdirs();
         ArchiveBrowseUtil.ArchiveType type = ArchiveBrowseUtil.detectArchiveType(archive);
         switch (type) {
-            case ZIP:
-                extractZip(archive, destDir, preserveTime, password, listener);
+            case ZIP: extractZip(archive, destDir, preserveTime, password, listener);
                 return;
-            case SEVEN_Z:
-                extract7z(archive, destDir, preserveTime, password, listener);
+            case SEVEN_Z: extract7z(archive, destDir, preserveTime, password, listener);
                 return;
-            case RAR:
-                extractRar(archive, destDir, preserveTime, password, listener);
+            case RAR: extractRar(archive, destDir, preserveTime, password, listener);
                 return;
-            case TAR:
-                extractTar(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE), archive,
+            case TAR: extractTar(new BufferedInputStream(new FileInputStream(archive), BUFFER_SIZE), archive,
                         destDir, preserveTime, listener);
                 return;
-            case GZIP:
-            case BZIP2:
-            case XZ:
-            case ZSTD:
+            case GZIP: case BZIP2: case XZ: case ZSTD:
             case LZ4:
                 if (ArchiveBrowseUtil.isTarPayload(archive, type)) {
                     extractTar(ArchiveBrowseUtil.openTar(archive, type), archive, destDir, preserveTime, listener);

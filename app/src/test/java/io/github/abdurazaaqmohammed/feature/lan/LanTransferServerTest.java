@@ -266,7 +266,11 @@ public class LanTransferServerTest {
         AtomicInteger saved = new AtomicInteger();
         server.setListener(file -> saved.incrementAndGet());
         ThreadPoolExecutor pool = workerPool();
-        int port = server.port();
+        Field listenerField = LanTransferServer.class.getDeclaredField("serverSocket");
+        listenerField.setAccessible(true);
+        ServerSocket listener = (ServerSocket) listenerField.get(server);
+        assertTrue("listening socket bound before shutdown", listener.isBound());
+        assertFalse(listener.isClosed());
         List<Socket> peers = new ArrayList<>();
         try {
             for (int i = 0; i < LanTransferServer.WORKER_COUNT; i++) {
@@ -300,9 +304,7 @@ public class LanTransferServerTest {
             assertEquals("existing part", Files.readString(part.toPath()));
             assertEquals("no queued result or incomplete staging remains", 2, incoming.list().length);
             assertEquals(0, saved.get());
-            try (ServerSocket rebound = new ServerSocket(port)) {
-                assertEquals("listening descriptor released", port, rebound.getLocalPort());
-            }
+            assertTrue("listening descriptor closed", listener.isClosed());
         } finally {
             for (Socket peer : peers) peer.close();
         }

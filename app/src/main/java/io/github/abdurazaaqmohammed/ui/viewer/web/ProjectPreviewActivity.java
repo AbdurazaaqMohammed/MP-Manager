@@ -44,8 +44,9 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
 /**
  * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
  * Project File Explorer drawer, HTML entry switcher, structure inspection, and relative path navigation.
@@ -119,19 +120,19 @@ public class ProjectPreviewActivity extends BaseActivity {
                     return true;
                 }
                 case MENU_SWITCH_PROJECT -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(toDomainProject(p)));
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(WebPreviewModelMapper.toDomainProject(p)));
                     return true;
                 }
                 case MENU_LIVE_RELOAD -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, WebPreviewModelMapper.toFeatureProject(currentProject));
                     return true;
                 }
                 case MENU_RESPONSIVE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, WebPreviewModelMapper.toFeatureProject(currentProject));
                     return true;
                 }
                 case MENU_CONSOLE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, WebPreviewModelMapper.toFeatureProject(currentProject));
                     return true;
                 }
             }
@@ -204,7 +205,7 @@ public class ProjectPreviewActivity extends BaseActivity {
             if (currentProject == null) return;
             AppExecutors.io().execute(() -> {
                 ProjectStructureReport report = webPreviewPort.rescanProject(currentProject);
-                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, toFeatureReport(report), entry -> {
+                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, WebPreviewModelMapper.toFeatureReport(report), entry -> {
                     webPreviewPort.setProjectEntryPoint(currentProject.id, entry);
                     currentProject.entryPointRelativePath = entry;
                     engine.loadEntry(entry);
@@ -288,7 +289,7 @@ public class ProjectPreviewActivity extends BaseActivity {
                 List<String> files = webPreviewPort.listProjectFiles(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(toFeatureProject(project), root);
+                    engine.bindProject(WebPreviewModelMapper.toFeatureProject(project), root);
                     engine.loadEntry(project.safeEntryPath());
                     currentPageLabel.setText(getString(R.string.wp_pp_current_page, project.safeEntryPath()));
                     explorerAdapter.submit(files);
@@ -317,83 +318,8 @@ public class ProjectPreviewActivity extends BaseActivity {
         feedback(getString(messageRes));
     }
 
-    private static WebProject toDomainProject(io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject src) {
-        if (src == null) return null;
-        WebProject dst = new WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null
-                : io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null ? null
-                : io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject toFeatureProject(WebProject src) {
-        if (src == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject dst =
-                new io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport toFeatureReport(
-            ProjectStructureReport src) {
-        if (src == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport dst =
-                new io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport();
-        dst.status = src.status == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.status.name());
-        dst.type = src.type == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
-        dst.rootPath = src.rootPath;
-        dst.displayTitle = src.displayTitle;
-        dst.entryPoints = new ArrayList<>();
-        if (src.entryPoints != null) {
-            for (io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint ep : src.entryPoints) {
-                if (ep != null) {
-                    dst.entryPoints.add(new io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint(
-                            ep.relativePath, ep.displayName, ep.priorityScore, ep.isIndex));
-                }
-            }
-        }
-        dst.selectedEntry = src.selectedEntry;
-        dst.htmlCount = src.htmlCount;
-        dst.cssCount = src.cssCount;
-        dst.jsCount = src.jsCount;
-        dst.imageCount = src.imageCount;
-        dst.fontCount = src.fontCount;
-        dst.otherAssetCount = src.otherAssetCount;
-        dst.missingDependencies = src.missingDependencies == null
-                ? new ArrayList<>() : new ArrayList<>(src.missingDependencies);
-        dst.allFiles = src.allFiles == null ? new ArrayList<>() : new ArrayList<>(src.allFiles);
-        return dst;
-    }
 
     private void toggleEruda() {
         if (currentProject == null) {

@@ -39,7 +39,7 @@ public class MpioServeProtocolTest {
         assertEquals(4, files.length);
 
         RootFile sys = (RootFile) files[0];
-        assertEquals("/system", sys.getAbsolutePath());
+        assertEquals(new File("/system").getAbsolutePath(), sys.getAbsolutePath());
         assertTrue(sys.isDirectory());
         assertFalse(sys.isFile());
         assertFalse(sys.isLink());

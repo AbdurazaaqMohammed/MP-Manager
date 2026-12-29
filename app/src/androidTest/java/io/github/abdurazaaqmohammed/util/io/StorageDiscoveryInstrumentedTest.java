@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
+import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 
 public class StorageDiscoveryInstrumentedTest {

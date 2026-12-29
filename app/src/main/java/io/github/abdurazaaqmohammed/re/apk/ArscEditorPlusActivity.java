@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
 
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.apk.ArscQuerier;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscTreeAdapter;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -105,6 +105,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.re.ArscLabelFormatRules;
 
 public class ArscEditorPlusActivity extends BaseActivity {
 
@@ -450,23 +451,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         };
     }
 
-    private static boolean isTextSearchType(String type, String[] searchTypes) {
-        if (type == null || searchTypes == null || searchTypes.length < 3) return false;
-        return searchTypes[0].equalsIgnoreCase(type)
-                || searchTypes[2].equals(type)
-                || "string".equalsIgnoreCase(type);
-    }
-
-    private static int findSearchTypePos(String[] searchTypes, String target) {
-        if (target == null) return 0;
-        for (int i = 0; i < searchTypes.length; i++) {
-            if (searchTypes[i].equals(target)) return i;
-        }
-        if ("xml".equalsIgnoreCase(target)) return 0;
-        if ("string".equalsIgnoreCase(target)) return 2;
-        return 0;
-    }
-
     private void updateSearchInfo() {
         if (searchInfo == null) return;
         int n = searchAdapter == null ? 0 : searchAdapter.getItemCount();
@@ -512,10 +496,10 @@ public class ArscEditorPlusActivity extends BaseActivity {
         cbMatchCase.setChecked(lastMatchCase);
         cbRegex.setChecked(lastIsRegex);
         final String[] SEARCH_TYPES = buildSearchTypes();
-        int typePos = findSearchTypePos(SEARCH_TYPES, lastSearchType);
+        int typePos = ArscLabelFormatRules.defaultInstance.findSearchTypePos(SEARCH_TYPES, lastSearchType);
         final int[] selectedPos = {typePos};
         java.util.function.Consumer<String> applyTypeVisibility = selected -> {
-            boolean textType = isTextSearchType(selected, SEARCH_TYPES);
+            boolean textType = ArscLabelFormatRules.defaultInstance.isTextSearchType(selected, SEARCH_TYPES);
             cbMatchCase.setVisibility(textType ? View.VISIBLE : View.GONE);
             cbRegex.setVisibility(textType ? View.VISIBLE : View.GONE);
         };
@@ -547,7 +531,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             boolean matchCase = cbMatchCase.isChecked();
             boolean regex = cbRegex.isChecked();
-            if (regex && !q.isEmpty() && isTextSearchType(picked, SEARCH_TYPES)) {
+            if (regex && !q.isEmpty() && ArscLabelFormatRules.defaultInstance.isTextSearchType(picked, SEARCH_TYPES)) {
                 try {
                     if (matchCase) Pattern.compile(q);
                     else Pattern.compile(q, Pattern.CASE_INSENSITIVE);
@@ -699,16 +683,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     @SuppressLint("SetTextI18n")
     private void showStringsFilterDialog() {
@@ -751,7 +725,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         SearchHistoryDropdown.attach(box, input, "arsc_strings_filter_history", this, dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String q = input.getText() == null ? "" : input.getText().toString();
             if (cbRegex.isChecked() && !q.isEmpty()) {
@@ -829,7 +803,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         SearchHistoryDropdown.attach(findBox, findInput, "arsc_strings_filter_history", this, dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = findInput.getText() == null ? "" : findInput.getText().toString();
             String repl = replInput.getText() == null ? "" : replInput.getText().toString();
@@ -938,7 +912,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(stringsAdapter.pendingValue(re));
         input.setSingleLine(false);
         String name = re.getName();
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(name)
                 .setView(UiFields.wrap(dialogContext, input, "Value", 16))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1178,7 +1152,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveNow(this::finishWithApkResult))
@@ -1301,7 +1275,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         preview.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(re.getType() + "/" + re.getName())
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1373,7 +1347,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             root.addView(box);
             input = field;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.edit_X, re.getName()))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1446,7 +1420,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     }
                 }));
         KeyboardUtil.resizeForIme(translateDialog);
-        applyDialogChrome(translateDialog);
+        DialogUtil.applyAppFont(translateDialog);
     }
 
     private void showFolderMenu(ArscDataPort.Node node, View anchor) {
@@ -1557,7 +1531,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(prefix);
         input.setSelection(prefix.length());
         input.setSingleLine(true);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.add_to_x, type))
                 .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1585,7 +1559,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private void confirmDeleteType(String pkgName, String type) {
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.deletex, type))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1785,7 +1759,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
         if (batchRemove) {
             final List<ResourceEntry> entries = all;
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.delete_x_entries, entries.size()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string .delete, (d, w) -> {
@@ -1842,7 +1816,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         EditText input = new EditText(dialogContext);
         input.setText("arsc_export");
         input.setSingleLine(true);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.export_name)
                 .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
                 .setNegativeButton(android.R.string.cancel, null)

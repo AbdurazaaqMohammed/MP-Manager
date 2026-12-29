@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
+import io.github.abdurazaaqmohammed.domain.files.SafeNumberParseRules;
 
 /**
  * Shared single-shell listing helpers used by fallback root and Shizuku paths
@@ -224,12 +225,7 @@ final class LsListingSupport {
         }
         return new RootFile(cleanParent, name, true, isDir, isFile, size, mtime, mode, isLink);
     }
-
     private static long parseLongSafe(String value, long fallback) {
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return SafeNumberParseRules.defaultInstance.parseLongSafe(value, fallback);
     }
 }

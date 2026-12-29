@@ -20,11 +20,11 @@ import androidx.annotation.Nullable;
 
 import com.github.difflib.text.DiffRow;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.compare.DiffCanvasMath;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 /**
@@ -57,56 +57,7 @@ public class DualDiffCanvasView extends View {
      * long NUL runs so binary headers remain readable next to diffs.
      */
     public static String sanitizeDisplayText(String raw) {
-        if (raw == null || raw.isEmpty()) return "";
-        int len = Math.min(raw.length(), MAX_RENDERED_CHARS_PER_LINE);
-        boolean needsChange = raw.length() > MAX_RENDERED_CHARS_PER_LINE;
-        if (!needsChange) {
-            for (int i = 0; i < len; i++) {
-                char c = raw.charAt(i);
-                if (c < 0x20 || c == 0x7F) {
-                    needsChange = true;
-                    break;
-                }
-            }
-        }
-        if (!needsChange) return raw;
-
-        StringBuilder sb = new StringBuilder(Math.min(len, 512));
-        int i = 0;
-        while (i < len) {
-            char c = raw.charAt(i);
-            if (c == '\0') {
-                int j = i + 1;
-                while (j < len && raw.charAt(j) == '\0') j++;
-                int count = j - i;
-                if (count >= 16) {
-                    sb.append("[00×").append(count).append(']');
-                } else {
-                    for (int k = 0; k < count; k++) sb.append('\uFFFD');
-                }
-                i = j;
-                continue;
-            }
-            if (c == '\t') {
-                sb.append("  ");
-            } else if (c < 0x20 || c == 0x7F) {
-                sb.append('\uFFFD');
-            } else {
-                sb.append(c);
-            }
-            i++;
-        }
-        return sb.toString();
-    }
-
-    private static final class InlineSpans {
-        final int[] leftRanges;
-        final int[] rightRanges;
-
-        InlineSpans(int[] leftRanges, int[] rightRanges) {
-            this.leftRanges = leftRanges;
-            this.rightRanges = rightRanges;
-        }
+        return DiffCanvasMath.sanitizeDisplayText(raw, MAX_RENDERED_CHARS_PER_LINE);
     }
 
     private List<PaneLine> leftLines = Collections.emptyList();
@@ -123,7 +74,9 @@ public class DualDiffCanvasView extends View {
     private int[] hunkRightStartRow = new int[0];
     private int[] hunkRightEndRow = new int[0];
 
-    private final LruCache<Long, InlineSpans> inlineDiffCache = new LruCache<>(256);
+    private final LruCache<Long, DiffCanvasMath.InlineRanges> inlineDiffCache = new LruCache<>(256);
+    private final DualDiffCanvasViewCapHelper.InlineRangesProvider inlineRangesProvider =
+            (lineIdx, isLeft) -> getInlineRangesForLine(lineIdx, isLeft);
 
     /** Precomputed bucket colors for O(1) minimap drawing on huge files. */
     private final int[] minimapBuckets = new int[MINIMAP_BUCKETS];
@@ -340,7 +293,7 @@ public class DualDiffCanvasView extends View {
         int visualRow = (int) Math.floor((paneScrollY + e.getY()) / rowHeight);
         if (visualRow < 0 || visualRow >= totalRows) return;
 
-        int lineIndex = findLineForVisualRow(startRows, visualRow);
+        int lineIndex = DiffCanvasMath.findLineForVisualRow(startRows, visualRow);
         if (lineIndex < 0 || lineIndex >= lines.size()) return;
         PaneLine line = lines.get(lineIndex);
         int hunkIndex = findHunkForLineIndex(leftPane, lineIndex);
@@ -418,69 +371,15 @@ public class DualDiffCanvasView extends View {
         lineNumPaint.setTypeface(Typeface.MONOSPACE);
         updateFontMetrics();
 
-        if (isDarkTheme) {
-            bgPaint.setColor(0xFF1A1B1E);
-            gutterBgPaint.setColor(0xFF121316);
-            equalBlockPaint.setColor(0xFF26282E);
-            equalBorderPaint.setColor(0xFF33363E);
-
-            changeBlockPaint.setColor(0xFF26486B);
-            changeBorderPaint.setColor(0xFF3F74AA);
-            inlineDiffPaint.setColor(0xFF3E78B5);
-            deleteBlockPaint.setColor(0xFF59252A);
-            deleteBorderPaint.setColor(0xFFA8424B);
-            insertBlockPaint.setColor(0xFF204D36);
-            insertBorderPaint.setColor(0xFF388E60);
-
-            activeBorderPaint.setColor(0xFFFFCA28);
-            activeAccentPaint.setColor(0xFFFFB300);
-
-            minimapBgPaint.setColor(0xFF141518);
-            minimapThumbPaint.setColor(0x44FFFFFF);
-            colorChangeMarker = 0xFF4C8ED9;
-            colorDeleteMarker = 0xFFE5534B;
-            colorInsertMarker = 0xFF3FB950;
-
-            searchHighlightPaint.setColor(0x66FFC107);
-            textPaint.setColor(0xFFDCDFE4);
-            lineNumPaint.setColor(0xFF8C929C);
-            dividerPaint.setColor(0xFF2F3238);
-        } else {
-            bgPaint.setColor(0xFFFAFAFA);
-            gutterBgPaint.setColor(0xFFE3E5E8);
-            equalBlockPaint.setColor(0xFFF0F1F3);
-            equalBorderPaint.setColor(0xFFD6D9DF);
-
-            changeBlockPaint.setColor(0xFFD6E6F5);
-            changeBorderPaint.setColor(0xFF6BA3D6);
-            inlineDiffPaint.setColor(0xFF9AC4EC);
-            deleteBlockPaint.setColor(0xFFFADAD8);
-            deleteBorderPaint.setColor(0xFFD96B68);
-            insertBlockPaint.setColor(0xFFD4F2DC);
-            insertBorderPaint.setColor(0xFF4CA868);
-
-            activeBorderPaint.setColor(0xFFE65100);
-            activeAccentPaint.setColor(0xFFFF8F00);
-
-            minimapBgPaint.setColor(0xFFE9EBEE);
-            minimapThumbPaint.setColor(0x33000000);
-            colorChangeMarker = 0xFF2176D2;
-            colorDeleteMarker = 0xFFD32F2F;
-            colorInsertMarker = 0xFF2E7D32;
-
-            searchHighlightPaint.setColor(0x88FFEB3B);
-            textPaint.setColor(0xFF1F2328);
-            lineNumPaint.setColor(0xFF656D76);
-            dividerPaint.setColor(0xFFD0D7DE);
-        }
-
-        for (Paint p : new Paint[]{equalBorderPaint, changeBorderPaint, deleteBorderPaint, insertBorderPaint}) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.25f);
-        }
-        activeBorderPaint.setStyle(Paint.Style.STROKE);
-        activeBorderPaint.setStrokeWidth(3f);
-        dividerPaint.setStrokeWidth(1f);
+        int[] markers = DualDiffCanvasViewCapHelper.applyThemePaints(isDarkTheme,
+                bgPaint, gutterBgPaint, equalBlockPaint, equalBorderPaint,
+                changeBlockPaint, changeBorderPaint, inlineDiffPaint,
+                deleteBlockPaint, deleteBorderPaint, insertBlockPaint, insertBorderPaint,
+                activeBorderPaint, activeAccentPaint, minimapBgPaint, minimapThumbPaint,
+                searchHighlightPaint, textPaint, lineNumPaint, dividerPaint);
+        colorChangeMarker = markers[0];
+        colorDeleteMarker = markers[1];
+        colorInsertMarker = markers[2];
     }
 
     public void setWordWrap(boolean wordWrap) {
@@ -539,7 +438,7 @@ public class DualDiffCanvasView extends View {
         if (leftLines.isEmpty() && rightLines.isEmpty()) return;
         int leftIdx = findLineIndexByNumber(leftLines, targetLineNumber);
         int leftRow = leftIdx < leftLineStartRow.length ? leftLineStartRow[leftIdx] : 0;
-        int hunkIdx = findHunkForLeftRow(leftRow);
+        int hunkIdx = DiffCanvasMath.findHunkForLeftRow(hunkLeftStartRow, hunkLeftEndRow, hunks.size(), leftRow);
         if (hunkIdx >= 0 && hunkIdx < hunks.size()) {
             int lStart = hunkLeftStartRow[hunkIdx];
             int lLen = Math.max(1, hunkLeftEndRow[hunkIdx] - lStart);
@@ -806,134 +705,47 @@ public class DualDiffCanvasView extends View {
         canvas.drawRect(leftPaneEnd, 0, rightPaneStart, h, gutterBgPaint);
 
         // 2. Visible hunk backgrounds & Bezier connectors
-        float gx1 = leftPaneEnd + numColWidth;
-        float gx2 = rightPaneStart - numColWidth;
-        float midX = (gx1 + gx2) * 0.5f;
-
-        int firstVisibleHunk = Math.max(0, findHunkForTrackRow(Math.max(0f, trackRow - 4)) - 2);
-        int lastVisibleHunk = Math.min(hunks.size() - 1, findHunkForTrackRow(trackRow + h / rowHeight + 4) + 2);
-
-        for (int i = firstVisibleHunk; i <= lastVisibleHunk; i++) {
-            TextDiffEngine.DiffHunk hunk = hunks.get(i);
-            float ly1 = hunkLeftStartRow[i] * rowHeight - leftScrollY;
-            float ly2 = hunkLeftEndRow[i] * rowHeight - leftScrollY;
-            float ry1 = hunkRightStartRow[i] * rowHeight - rightScrollY;
-            float ry2 = hunkRightEndRow[i] * rowHeight - rightScrollY;
-
-            if (Math.max(ly2, ry2) < -rowHeight || Math.min(ly1, ry1) > h + rowHeight) continue;
-
-            boolean isDiff = hunk.tag != DiffRow.Tag.EQUAL;
-            boolean isActive = isDiff && i == highlightedHunkIndex;
-            Paint fillPaint = fillPaintFor(hunk.tag);
-            Paint borderPaint = isActive ? activeBorderPaint : borderPaintFor(hunk.tag);
-
-            if (isDiff) {
-                if (ly2 > ly1) {
-                    canvas.drawRect(0, ly1, leftPaneEnd + numColWidth, ly2, fillPaint);
-                } else {
-                    canvas.drawLine(0, ly1, leftPaneEnd + numColWidth, ly1, borderPaint);
-                }
-                if (ry2 > ry1) {
-                    canvas.drawRect(rightPaneStart - numColWidth, ry1, contentRight, ry2, fillPaint);
-                } else {
-                    canvas.drawLine(rightPaneStart - numColWidth, ry1, contentRight, ry1, borderPaint);
-                }
-            }
-
-            // Draw cubic Bezier ribbon across the center bridge for both diffs and equal blocks
-            // so matching blocks clearly connect across the dark gutter just like MT Manager.
-            bezierPath.reset();
-            bezierPath.moveTo(gx1, ly1);
-            bezierPath.cubicTo(midX, ly1, midX, ry1, gx2, ry1);
-            bezierPath.lineTo(gx2, ry2);
-            bezierPath.cubicTo(midX, ry2, midX, ly2, gx1, ly2);
-            bezierPath.close();
-            canvas.drawPath(bezierPath, fillPaint);
-
-            // Top & bottom ribbon borders
-            bezierPath.reset();
-            bezierPath.moveTo(gx1, ly1);
-            bezierPath.cubicTo(midX, ly1, midX, ry1, gx2, ry1);
-            canvas.drawPath(bezierPath, borderPaint);
-
-            bezierPath.reset();
-            bezierPath.moveTo(gx1, ly2);
-            bezierPath.cubicTo(midX, ly2, midX, ry2, gx2, ry2);
-            canvas.drawPath(bezierPath, borderPaint);
-
-            if (isActive) {
-                if (ly2 > ly1) {
-                    canvas.drawLine(0, ly1, leftPaneEnd + numColWidth, ly1, activeBorderPaint);
-                    canvas.drawLine(0, ly2, leftPaneEnd + numColWidth, ly2, activeBorderPaint);
-                    canvas.drawRect(0, ly1, activeAccentBarWidth, ly2, activeAccentPaint);
-                    canvas.drawRect(leftPaneEnd - activeAccentBarWidth, ly1, leftPaneEnd, ly2, activeAccentPaint);
-                }
-                if (ry2 > ry1) {
-                    canvas.drawLine(rightPaneStart - numColWidth, ry1, contentRight, ry1, activeBorderPaint);
-                    canvas.drawLine(rightPaneStart - numColWidth, ry2, contentRight, ry2, activeBorderPaint);
-                    canvas.drawRect(rightPaneStart, ry1, rightPaneStart + activeAccentBarWidth, ry2, activeAccentPaint);
-                    canvas.drawRect(contentRight - activeAccentBarWidth, ry1, contentRight, ry2, activeAccentPaint);
-                }
-            }
-        }
+        DualDiffCanvasViewCapHelper.drawHunkRibbons(canvas, hunks, hunkScrollStartRow,
+                hunkLeftStartRow, hunkLeftEndRow, hunkRightStartRow, hunkRightEndRow,
+                rowHeight, leftScrollY, rightScrollY, trackRow, h, leftPaneEnd, rightPaneStart,
+                contentRight, numColWidth, activeAccentBarWidth, highlightedHunkIndex, bezierPath,
+                equalBlockPaint, equalBorderPaint, changeBlockPaint, changeBorderPaint,
+                deleteBlockPaint, deleteBorderPaint, insertBlockPaint, insertBorderPaint,
+                activeBorderPaint, activeAccentPaint);
 
         // 3. Left pane text & line numbers
         canvas.save();
         canvas.clipRect(0, 0, leftPaneEnd, h);
-        drawPaneLines(canvas, leftLines, leftLineStartRow, leftScrollY, leftScrollX, panePaddingH, paneWidth, h, true);
+        DualDiffCanvasViewCapHelper.drawPaneLines(canvas, leftLines, leftLineStartRow,
+                leftScrollY, leftScrollX, panePaddingH, paneWidth, h, true, rowHeight,
+                textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
+                MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
         canvas.restore();
-        drawPaneNumbers(canvas, leftLines, leftLineStartRow, leftScrollY,
-                leftPaneEnd + numColWidth - panePaddingH, h, true);
+        DualDiffCanvasViewCapHelper.drawPaneNumbers(canvas, leftLines, leftLineStartRow,
+                leftScrollY, leftPaneEnd + numColWidth - panePaddingH, h, true,
+                rowHeight, numBaselineOffset, lineNumPaint);
 
         // 4. Right pane text & line numbers
         canvas.save();
         canvas.clipRect(rightPaneStart, 0, contentRight, h);
-        drawPaneLines(canvas, rightLines, rightLineStartRow, rightScrollY, rightScrollX, rightPaneStart + panePaddingH, paneWidth, h, false);
+        DualDiffCanvasViewCapHelper.drawPaneLines(canvas, rightLines, rightLineStartRow,
+                rightScrollY, rightScrollX, rightPaneStart + panePaddingH, paneWidth, h, false,
+                rowHeight, textBaselineOffset, charsPerLine, wordWrap, panePaddingH,
+                MAX_RENDERED_CHARS_PER_LINE, searchQuery, searchMatchCase, textPaint,
+                inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
         canvas.restore();
-        drawPaneNumbers(canvas, rightLines, rightLineStartRow, rightScrollY,
-                rightPaneStart - numColWidth + panePaddingH, h, false);
+        DualDiffCanvasViewCapHelper.drawPaneNumbers(canvas, rightLines, rightLineStartRow,
+                rightScrollY, rightPaneStart - numColWidth + panePaddingH, h, false,
+                rowHeight, numBaselineOffset, lineNumPaint);
 
         // Dividers flanking center gutter
         canvas.drawLine(leftPaneEnd, 0, leftPaneEnd, h, dividerPaint);
         canvas.drawLine(rightPaneStart, 0, rightPaneStart, h, dividerPaint);
 
         // 5. Diff Overview Minimap on the right edge
-        drawMinimap(canvas, contentRight, w, h);
-    }
-
-    private void drawMinimap(Canvas canvas, float left, int right, int viewHeight) {
-        canvas.drawRect(left, 0, right, viewHeight, minimapBgPaint);
-        float bucketH = Math.max(2f, (float) viewHeight / MINIMAP_BUCKETS);
-        for (int b = 0; b < MINIMAP_BUCKETS; b++) {
-            int color = minimapBuckets[b];
-            if (color != 0) {
-                minimapMarkerPaint.setColor(color);
-                float y = (float) b * viewHeight / MINIMAP_BUCKETS;
-                canvas.drawRect(left + 1f, y, right - 1f, y + bucketH, minimapMarkerPaint);
-            }
-        }
-        float totalH = Math.max(viewHeight, totalTrackRows * rowHeight);
-        float thumbTop = (scrollY / totalH) * viewHeight;
-        float thumbHeight = Math.max(14f, (viewHeight / totalH) * viewHeight);
-        canvas.drawRect(left, thumbTop, right, Math.min(viewHeight, thumbTop + thumbHeight), minimapThumbPaint);
-    }
-
-    private Paint fillPaintFor(DiffRow.Tag tag) {
-        return switch (tag) {
-            case DELETE -> deleteBlockPaint;
-            case INSERT -> insertBlockPaint;
-            case CHANGE -> changeBlockPaint;
-            default -> equalBlockPaint;
-        };
-    }
-
-    private Paint borderPaintFor(DiffRow.Tag tag) {
-        return switch (tag) {
-            case DELETE -> deleteBorderPaint;
-            case INSERT -> insertBorderPaint;
-            case CHANGE -> changeBorderPaint;
-            default -> equalBorderPaint;
-        };
+        DualDiffCanvasViewCapHelper.drawMinimap(canvas, contentRight, w, h, minimapBuckets,
+                minimapBgPaint, minimapMarkerPaint, minimapThumbPaint, totalTrackRows, rowHeight, scrollY);
     }
 
     private int colorForMarker(DiffRow.Tag tag) {
@@ -942,84 +754,6 @@ public class DualDiffCanvasView extends View {
             case INSERT -> colorInsertMarker;
             default -> colorChangeMarker;
         };
-    }
-
-    private void drawPaneLines(Canvas canvas, List<PaneLine> lines, int[] startRows,
-                               float paneScrollY, float paneScrollX, float textX,
-                               float paneWidth, int viewHeight, boolean isLeft) {
-        if (lines.isEmpty()) return;
-        int totalRows = startRows[lines.size()];
-        int firstRow = Math.max(0, (int) Math.floor(paneScrollY / rowHeight));
-        int lastRow = Math.min(totalRows - 1, (int) Math.ceil((paneScrollY + viewHeight) / rowHeight));
-        if (firstRow > lastRow) return;
-
-        int lineIdx = findLineForVisualRow(startRows, firstRow);
-        String queryLower = searchQuery.isEmpty() ? "" : (searchMatchCase ? searchQuery : searchQuery.toLowerCase());
-        float charW = Math.max(1f, textPaint.measureText("M"));
-
-        int visColStart = wordWrap ? 0 : Math.max(0, (int) Math.floor((paneScrollX - panePaddingH) / charW) - 2);
-        int visColEnd = wordWrap ? 0 : Math.max(visColStart + 1, (int) Math.ceil((paneScrollX + paneWidth) / charW) + 2);
-
-        int cachedLineIdx = -1;
-        int[] cachedRanges = null;
-
-        for (int row = firstRow; row <= lastRow; row++) {
-            while (lineIdx + 1 < lines.size() && startRows[lineIdx + 1] <= row) {
-                lineIdx++;
-            }
-            if (lineIdx != cachedLineIdx) {
-                cachedLineIdx = lineIdx;
-                cachedRanges = getInlineRangesForLine(lineIdx, isLeft);
-            }
-
-            PaneLine line = lines.get(lineIdx);
-            int maxLen = Math.min(line.text.length(), MAX_RENDERED_CHARS_PER_LINE);
-            int sliceStart;
-            int sliceEnd;
-            float drawX;
-            if (wordWrap) {
-                int rowInLine = row - startRows[lineIdx];
-                sliceStart = rowInLine * charsPerLine;
-                if (sliceStart >= maxLen) continue;
-                sliceEnd = Math.min(maxLen, sliceStart + charsPerLine);
-                drawX = textX;
-            } else {
-                sliceStart = Math.min(maxLen, visColStart);
-                if (sliceStart >= maxLen) continue;
-                sliceEnd = Math.min(maxLen, visColEnd);
-                drawX = textX - paneScrollX + sliceStart * charW;
-            }
-
-            float y = row * rowHeight - paneScrollY;
-
-            if (cachedRanges != null) {
-                for (int r = 0; r < cachedRanges.length; r += 2) {
-                    int rStart = cachedRanges[r];
-                    int rEnd = cachedRanges[r + 1];
-                    if (rEnd <= sliceStart) continue;
-                    if (rStart >= sliceEnd) break;
-                    int drawStart = Math.max(sliceStart, rStart) - sliceStart;
-                    int drawEnd = Math.min(sliceEnd, rEnd) - sliceStart;
-                    if (drawEnd > drawStart) {
-                        canvas.drawRect(drawX + drawStart * charW, y,
-                                drawX + drawEnd * charW, y + rowHeight, inlineDiffPaint);
-                    }
-                }
-            }
-
-            if (!queryLower.isEmpty()) {
-                String slice = line.text.substring(sliceStart, sliceEnd);
-                String hay = searchMatchCase ? slice : slice.toLowerCase();
-                int idx = hay.indexOf(queryLower);
-                while (idx >= 0) {
-                    float hx1 = drawX + idx * charW;
-                    float hx2 = hx1 + queryLower.length() * charW;
-                    canvas.drawRect(hx1, y, hx2, y + rowHeight, searchHighlightPaint);
-                    idx = hay.indexOf(queryLower, idx + queryLower.length());
-                }
-            }
-            canvas.drawText(line.text, sliceStart, sliceEnd, drawX, y + textBaselineOffset, textPaint);
-        }
     }
 
     @Nullable
@@ -1038,175 +772,26 @@ public class DualDiffCanvasView extends View {
             rightIdx = lineIdx;
         }
         long key = (((long) leftIdx) << 32) | (rightIdx & 0xFFFFFFFFL);
-        InlineSpans spans = inlineDiffCache.get(key);
+        DiffCanvasMath.InlineRanges spans = inlineDiffCache.get(key);
         if (spans == null) {
-            spans = computeInlineSpans(leftLines.get(leftIdx).text, rightLines.get(rightIdx).text);
+            spans = DiffCanvasMath.computeInlineRanges(leftLines.get(leftIdx).text,
+                    rightLines.get(rightIdx).text, MAX_RENDERED_CHARS_PER_LINE, MAX_INLINE_DP_LEN);
             inlineDiffCache.put(key, spans);
         }
         return isLeft ? spans.leftRanges : spans.rightRanges;
     }
 
-    private static InlineSpans computeInlineSpans(String left, String right) {
-        int len1 = Math.min(left.length(), MAX_RENDERED_CHARS_PER_LINE);
-        int len2 = Math.min(right.length(), MAX_RENDERED_CHARS_PER_LINE);
-
-        int prefix = 0;
-        int minLen = Math.min(len1, len2);
-        while (prefix < minLen && left.charAt(prefix) == right.charAt(prefix)) {
-            prefix++;
-        }
-
-        int suffix = 0;
-        int maxSuffix = minLen - prefix;
-        while (suffix < maxSuffix && left.charAt(len1 - 1 - suffix) == right.charAt(len2 - 1 - suffix)) {
-            suffix++;
-        }
-
-        int mid1 = len1 - prefix - suffix;
-        int mid2 = len2 - prefix - suffix;
-        if (mid1 <= 0 && mid2 <= 0) {
-            return new InlineSpans(new int[0], new int[0]);
-        }
-        if (mid1 == 0) {
-            return new InlineSpans(new int[0], new int[]{prefix, len2 - suffix});
-        }
-        if (mid2 == 0) {
-            return new InlineSpans(new int[]{prefix, len1 - suffix}, new int[0]);
-        }
-        if (mid1 > MAX_INLINE_DP_LEN || mid2 > MAX_INLINE_DP_LEN) {
-            return new InlineSpans(new int[]{prefix, len1 - suffix}, new int[]{prefix, len2 - suffix});
-        }
-
-        // Exact char-level LCS inside the small differing middle region.
-        short[][] dp = new short[mid1 + 1][mid2 + 1];
-        for (int i = mid1 - 1; i >= 0; i--) {
-            char c1 = left.charAt(prefix + i);
-            for (int j = mid2 - 1; j >= 0; j--) {
-                if (c1 == right.charAt(prefix + j)) {
-                    dp[i][j] = (short) (dp[i + 1][j + 1] + 1);
-                } else {
-                    dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
-                }
-            }
-        }
-
-        boolean[] matchedLeft = new boolean[mid1];
-        boolean[] matchedRight = new boolean[mid2];
-        int i = 0, j = 0;
-        while (i < mid1 && j < mid2) {
-            if (left.charAt(prefix + i) == right.charAt(prefix + j)) {
-                matchedLeft[i] = true;
-                matchedRight[j] = true;
-                i++;
-                j++;
-            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-                i++;
-            } else {
-                j++;
-            }
-        }
-
-        return new InlineSpans(
-                collectUnmatchedRanges(matchedLeft, prefix),
-                collectUnmatchedRanges(matchedRight, prefix)
-        );
-    }
-
-    private static int[] collectUnmatchedRanges(boolean[] matched, int offset) {
-        List<Integer> ranges = new ArrayList<>();
-        int i = 0;
-        int n = matched.length;
-        while (i < n) {
-            if (matched[i]) {
-                i++;
-                continue;
-            }
-            int start = offset + i;
-            while (i < n && !matched[i]) i++;
-            int end = offset + i;
-            ranges.add(start);
-            ranges.add(end);
-        }
-        int[] out = new int[ranges.size()];
-        for (int k = 0; k < ranges.size(); k++) out[k] = ranges.get(k);
-        return out;
-    }
-
-    private void drawPaneNumbers(Canvas canvas, List<PaneLine> lines, int[] startRows,
-                                 float paneScrollY, float anchorX, int viewHeight, boolean rightAlign) {
-        if (lines.isEmpty()) return;
-        int totalRows = startRows[lines.size()];
-        int firstRow = Math.max(0, (int) Math.floor(paneScrollY / rowHeight));
-        int lastRow = Math.min(totalRows - 1, (int) Math.ceil((paneScrollY + viewHeight) / rowHeight));
-        if (firstRow > lastRow) return;
-
-        lineNumPaint.setTextAlign(rightAlign ? Paint.Align.RIGHT : Paint.Align.LEFT);
-        int lineIdx = findLineForVisualRow(startRows, firstRow);
-        while (lineIdx < lines.size()) {
-            int row = startRows[lineIdx];
-            if (row > lastRow) break;
-            if (row >= firstRow) {
-                float y = row * rowHeight - paneScrollY;
-                canvas.drawText(String.valueOf(lines.get(lineIdx).lineNumber),
-                        anchorX, y + numBaselineOffset, lineNumPaint);
-            }
-            lineIdx++;
-        }
-    }
-
     private int findHunkForTrackRow(float trackRow) {
-        int hCount = hunks.size();
-        if (hCount == 0) return 0;
-        int target = (int) Math.floor(trackRow);
-        int lo = 0, hi = hCount - 1;
-        while (lo <= hi) {
-            int mid = (lo + hi) >>> 1;
-            if (hunkScrollStartRow[mid + 1] <= target) lo = mid + 1;
-            else if (hunkScrollStartRow[mid] > target) hi = mid - 1;
-            else return mid;
-        }
-        return Math.max(0, Math.min(hCount - 1, lo));
-    }
-
-    private int findHunkForLeftRow(int leftRow) {
-        int hCount = hunks.size();
-        if (hCount == 0) return 0;
-        int lo = 0, hi = hCount - 1;
-        while (lo <= hi) {
-            int mid = (lo + hi) >>> 1;
-            if (hunkLeftEndRow[mid] <= leftRow) lo = mid + 1;
-            else if (hunkLeftStartRow[mid] > leftRow) hi = mid - 1;
-            else return mid;
-        }
-        return Math.max(0, Math.min(hCount - 1, lo));
-    }
-
-    private static int findLineForVisualRow(int[] startRows, int row) {
-        int idx = Arrays.binarySearch(startRows, row);
-        if (idx >= 0) {
-            while (idx + 1 < startRows.length - 1 && startRows[idx + 1] == row) idx++;
-            return Math.min(idx, startRows.length - 2);
-        }
-        return Math.max(0, Math.min(startRows.length - 2, -idx - 2));
+        return DiffCanvasMath.findHunkForTrackRow(hunkScrollStartRow, hunks.size(), trackRow);
     }
 
     private float mapLeftScrollY(int hunkIdx, float trackRow) {
-        if (hunkIdx < 0 || hunkIdx >= hunks.size()) return 0f;
-        int tStart = hunkScrollStartRow[hunkIdx];
-        int tSpan = Math.max(1, hunkScrollStartRow[hunkIdx + 1] - tStart);
-        float frac = Math.max(0f, Math.min(1f, (trackRow - tStart) / (float) tSpan));
-        int lStart = hunkLeftStartRow[hunkIdx];
-        int lSpan = hunkLeftEndRow[hunkIdx] - lStart;
-        return (lStart + frac * lSpan) * rowHeight;
+        return DiffCanvasMath.mapPaneScrollY(hunkIdx, trackRow, hunks.size(), hunkScrollStartRow,
+                hunkLeftStartRow, hunkLeftEndRow, rowHeight);
     }
 
     private float mapRightScrollY(int hunkIdx, float trackRow) {
-        if (hunkIdx < 0 || hunkIdx >= hunks.size()) return 0f;
-        int tStart = hunkScrollStartRow[hunkIdx];
-        int tSpan = Math.max(1, hunkScrollStartRow[hunkIdx + 1] - tStart);
-        float frac = Math.max(0f, Math.min(1f, (trackRow - tStart) / (float) tSpan));
-        int rStart = hunkRightStartRow[hunkIdx];
-        int rSpan = hunkRightEndRow[hunkIdx] - rStart;
-        return (rStart + frac * rSpan) * rowHeight;
+        return DiffCanvasMath.mapPaneScrollY(hunkIdx, trackRow, hunks.size(), hunkScrollStartRow,
+                hunkRightStartRow, hunkRightEndRow, rowHeight);
     }
 }

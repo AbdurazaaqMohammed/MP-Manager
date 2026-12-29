@@ -39,9 +39,9 @@ import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 /**
  * Shared Material 3 card adapter for Recycle Bin entries in both the full-screen page and floating dialog.
  */
-final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryAdapter.Holder> {
+public final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryAdapter.Holder> {
 
-    interface Callback {
+    public interface Callback {
         void onEntryClick(RecycleBin.Entry entry, String key);
 
         void onEntryLongClick(RecycleBin.Entry entry, String key);
@@ -55,7 +55,7 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
     private final int unselectedCardBgAttr;
     private final Callback callback;
 
-    RecycleBinEntryAdapter(
+    public RecycleBinEntryAdapter(
             Context context,
             List<RecycleBin.Entry> entries,
             Set<String> selectedPaths,
@@ -70,8 +70,8 @@ final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBinEntryA
         this.callback = callback;
     }
 
-    static String entryKey(RecycleBin.Entry entry) {
-        return entry.file != null ? entry.file.getAbsolutePath() : entry.displayName();
+    public static String entryKey(RecycleBin.Entry entry) {
+        return entry.key();
     }
 
     @NonNull

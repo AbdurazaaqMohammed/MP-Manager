@@ -7,6 +7,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -31,7 +32,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.Bitmap;
@@ -61,10 +61,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-
-
 import androidx.core.text.HtmlCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -83,11 +80,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-
+import io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules;
+import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
 
 /**
  * Toast/dialog overlay injection UI extracted from ApkToolsHandler.
@@ -130,7 +127,6 @@ public class ApkOverlayTools {
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
     private static OverlayInjectorUtil.AdvWidget styleClipboard;
-
 
     private static void pasteStyle(OverlayInjectorUtil.AdvWidget dst,
                                    OverlayInjectorUtil.AdvWidget src) {
@@ -1283,9 +1279,7 @@ public class ApkOverlayTools {
         refreshStyleLabels(f);
     }
 
-    private static String shortHex(int color) {
-        return String.format("#%06X", color & 0xFFFFFF);
-    }
+    private static String shortHex(int color) { return OverlayPathRules.defaultInstance.shortHex(color); }
 
     private void refreshStyleLabels(OverlayForm f) {
         f.bg1Btn.setText(context.getString(R.string.bg_format, shortHex(f.bgC1)));
@@ -1305,18 +1299,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseHexColor(String text, int def) {
-        try {
-            String hex = text == null ? "" : text.trim();
-            if (hex.isEmpty()) return 0;
-            if (!hex.startsWith("#")) hex = "#" + hex;
-            if (!hex.matches("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) return def;
-            return (int) Long.parseLong(hex.substring(1), 16)
-                    | (hex.length() == 7 ? 0xFF000000 : 0);
-        } catch (Exception e) {
-            return def;
-        }
-    }
+    private static int parseHexColor(String text, int def) { return OverlayErrorRules.defaultInstance.parseHexColor(text, def); }
 
     private static float parseFloatSafe(String text, float def) {
         try {
@@ -1326,13 +1309,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseIntSafe(String text, int def) {
-        try {
-            return Integer.parseInt(text.trim());
-        } catch (Exception e) {
-            return def;
-        }
-    }
+    private static int parseIntSafe(String text, int def) { return OverlayErrorRules.defaultInstance.parseIntSafe(text, def); }
 
     private void updateStylePreview(OverlayForm f) {
         try {
@@ -1474,19 +1451,7 @@ public class ApkOverlayTools {
         return new int[]{Math.max(0, nl), Math.max(0, nt)};
     }
 
-    private static String fontLabel(String family) {
-        if (family == null || family.isEmpty()) return "Font: Default";
-        return switch (family) {
-            case "serif" -> "Font: Serif";
-            case "monospace" -> "Font: Mono";
-            case "sans-serif" -> "Font: Sans";
-            case "sans-serif-light" -> "Font: Light";
-            case "sans-serif-medium" -> "Font: Medium";
-            case "sans-serif-black" -> "Font: Black";
-            case "sans-serif-condensed" -> "Font: Condensed";
-            default -> "Font: Default";
-        };
-    }
+    private static String fontLabel(String family) { return OverlayPathRules.defaultInstance.fontLabel(family); }
 
     private static final String[] FONT_LABELS = {"Default", "Sans", "Serif", "Mono", "Light", "Medium", "Black", "Condensed"};
     private static final String[] FONT_VALUES = {"", "sans-serif", "serif", "monospace", "sans-serif-light",
@@ -1618,12 +1583,7 @@ public class ApkOverlayTools {
         });
     }
 
-    private static String baseName(String path) {
-        if (path == null) return "";
-        int i = path.lastIndexOf('/');
-        String n = i >= 0 ? path.substring(i + 1) : path;
-        return n.length() > 24 ? "…" + n.substring(n.length() - 23) : n;
-    }
+    private static String baseName(String path) { return OverlayPathRules.defaultInstance.baseName(path); }
 
     private static Typeface loadTypeface(String font, String fontPath) {
         try {
@@ -1731,7 +1691,7 @@ public class ApkOverlayTools {
     }
 
     private void showToastMessageDialog(File file, List<String> selectedActivities) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         overlayImageBase64 = null;
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_overlay_editor, null);
@@ -3091,15 +3051,8 @@ public class ApkOverlayTools {
         });
     }
 
-
     private static int clampOffset(String text) {
-        try {
-            int v = Integer.parseInt(text.trim());
-            if (v > 9999) return 9999;
-            return Math.max(v, -9999);
-        } catch (Exception e) {
-            return 0;
-        }
+        return ExitCodeTextRules.defaultInstance.clampOffset(text);
     }
 
     private void runAddToast(File file, List<String> selectedActivities, String message, boolean sign) {
@@ -3163,7 +3116,7 @@ public class ApkOverlayTools {
     }
 
     public void showRemoveAllToastsDialog(File file) {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         LinearLayout layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -3280,7 +3233,6 @@ public class ApkOverlayTools {
                 s.btnCornerRadiusDp, s.btnBorderWidthDp, s.btnBorderColor, s.btnPaddingDp,
                 s.btnAnim, s.btnAnimColors, s.btnAnimSpeedMs, s.btnAnimRainbow, s.leftDp, s.topDp);
     }
-
     private static OverlayInjectorUtil.AdvWidget toAdvWidget(OverlayWidgetSpec s) {
         if (s == null) return null;
         OverlayInjectorUtil.AdvWidget o = new OverlayInjectorUtil.AdvWidget();
@@ -3308,7 +3260,6 @@ public class ApkOverlayTools {
         o.topDp = s.topDp();
         return o;
     }
-
     private static OverlayDialogSpec toDialogSpec(OverlayInjectorUtil.DialogOptions s) {
         if (s == null) return null;
         List<OverlayWidgetSpec> widgets = null;
@@ -3325,7 +3276,6 @@ public class ApkOverlayTools {
                 s.msgColor, s.btnColor, s.advanced, s.dlgFont, s.dlgFontPath, widgets,
                 s.countdown, s.countdownSeconds, s.hookMethod, s.protectCode);
     }
-
     private static OverlayInjectorUtil.DialogOptions toDialogOptions(OverlayDialogSpec s) {
         if (s == null) return null;
         OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();

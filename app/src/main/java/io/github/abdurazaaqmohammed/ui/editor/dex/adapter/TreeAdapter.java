@@ -77,7 +77,6 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -787,7 +786,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
                     if (listener != null) listener.onNodeDeleted(node);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(deletedDialog);
+        DialogUtil.applyAppFont(deletedDialog);
     }
 
     /**
@@ -1030,19 +1029,9 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
         });
         builder.setNegativeButton(android.R.string.cancel, null);
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void removeItem(TreeNode node, int position) {
         deletedStateCache.remove(node.getFullName());

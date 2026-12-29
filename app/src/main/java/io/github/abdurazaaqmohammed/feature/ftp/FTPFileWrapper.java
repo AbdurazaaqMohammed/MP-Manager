@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.ftp;
 
+import io.github.abdurazaaqmohammed.domain.files.RemoteEntry;
+
 import androidx.annotation.NonNull;
 
 import com.lilincpp.github.libezftp.EZFtpFile;
@@ -8,7 +10,7 @@ import com.lilincpp.github.libezftp.IEZFtpClient;
 import java.io.File;
 import java.net.URI;
 
-public class FTPFileWrapper extends File {
+public class FTPFileWrapper extends File implements RemoteEntry {
 
     private final EZFtpFile ftpFile;
     private final String currentPath;
@@ -37,6 +39,7 @@ public class FTPFileWrapper extends File {
 
     public String connectionAddress() { return address; }
     public String remoteParent() { return currentPath; }
+    @Override
     public String displayPath() {
         try { return address + new URI(null, null, remotePath(), null).toASCIIString(); }
         catch (Exception ignored) { return address + remotePath(); }

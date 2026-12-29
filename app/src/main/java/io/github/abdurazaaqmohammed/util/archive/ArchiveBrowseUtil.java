@@ -104,8 +104,7 @@ public final class ArchiveBrowseUtil {
             return ArchiveType.NONE;
         }
         byte[] magic = head;
-        if (n >= 4 && magic[0] == 'P' && magic[1] == 'K'
-                && (magic[2] == 3 || magic[2] == 5 || magic[2] == 7)
+        if (n >= 4 && magic[0] == 'P' && magic[1] == 'K' && (magic[2] == 3 || magic[2] == 5 || magic[2] == 7)
                 && (magic[3] == 4 || magic[3] == 6 || magic[3] == 8)) return ArchiveType.ZIP;
         if (n >= 6 && magic[0] == 0x37 && magic[1] == 0x7A && magic[2] == (byte) 0xBC
                 && magic[3] == (byte) 0xAF && magic[4] == 0x27 && magic[5] == 0x1C)
@@ -296,8 +295,7 @@ public final class ArchiveBrowseUtil {
             net.lingala.zip4j.model.FileHeader best = null;
             for (net.lingala.zip4j.model.FileHeader fh : ZipCompat.listHeaders(archive)) {
                 if (fh.isDirectory() || !fh.isEncrypted()) continue;
-                if (best == null
-                        || (fh.getUncompressedSize() > 0 && best.getUncompressedSize() <= 0)
+                if (best == null || (fh.getUncompressedSize() > 0 && best.getUncompressedSize() <= 0)
                         || (fh.getUncompressedSize() > 0 && fh.getUncompressedSize() < best.getUncompressedSize())) {
                     best = fh;
                 }
@@ -371,8 +369,7 @@ public final class ArchiveBrowseUtil {
                     if (fh.isEncrypted()) encrypted = true;
                     boolean dir = fh.isDirectory();
                     out.add(new RawEntry(normalizeDir(dir, fh.getFileName()), dir,
-                            Math.max(0, fh.getUncompressedSize()),
-                            Math.max(0, fh.getLastModifiedTime())));
+                            Math.max(0, fh.getUncompressedSize()), Math.max(0, fh.getLastModifiedTime())));
                 }
                 return new ListingResult(out, encrypted);
             }
@@ -467,8 +464,7 @@ public final class ArchiveBrowseUtil {
     public static boolean isPayloadFileName(String name) {
         if (name == null || name.isEmpty()) return false;
         String lower = name.toLowerCase(Locale.ROOT);
-        return "payload.bin".equals(lower)
-                || lower.endsWith(".payload")
+        return "payload.bin".equals(lower) || lower.endsWith(".payload")
                 || (lower.endsWith(".bin") && lower.contains("payload"));
     }
 
@@ -1003,8 +999,7 @@ public final class ArchiveBrowseUtil {
                     raw.close();
                     throw new IOException("Encrypted backups (" + encryptionStr + ") are not supported");
                 }
-                boolean isCompressed = compressionStr != null &&
-                        !"0".equals(compressionStr.trim()) &&
+                boolean isCompressed = compressionStr != null && !"0".equals(compressionStr.trim()) &&
                         !"none".equalsIgnoreCase(compressionStr.trim());
                 return isCompressed ? new InflaterInputStream(raw) : raw;
             } catch (IOException e) {
@@ -1076,8 +1071,7 @@ public final class ArchiveBrowseUtil {
             return new ListingResult(out, encrypted);
         } catch (RarException e) {
             if (ArchiveUtil.isPasswordError(e)) {
-                throw new ArchiveUtil.ArchivePasswordException(
-                        password != null && password.length > 0,
+                throw new ArchiveUtil.ArchivePasswordException( password != null && password.length > 0,
                         "Failed to read RAR archive: " + archive.getName(), e);
             }
             throw new IOException("Failed to read RAR archive: " + archive.getName(), e);
@@ -1137,8 +1131,7 @@ public final class ArchiveBrowseUtil {
             return matchedAny;
         } catch (RarException e) {
             if (isRarPasswordException(encryptedSeen, e)) {
-                throw new ArchiveUtil.ArchivePasswordException(
-                        password != null && password.length > 0,
+                throw new ArchiveUtil.ArchivePasswordException( password != null && password.length > 0,
                         "Failed to read RAR archive: " + archive.getName(), e);
             }
             throw new IOException("Failed to read RAR archive: " + archive.getName(), e);

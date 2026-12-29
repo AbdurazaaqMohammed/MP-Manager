@@ -18,16 +18,17 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 /**
- * Android framework APKs extracted under {@link UiPrefs#frameworkDir(Context)}.
+ * Android framework APKs extracted under {@link UiPrefsPort#frameworkDir()}.
  *
  * <p>The 14 framework APKs used to be bundled under {@code res/raw} and copied
  * out on startup. They now ship as one pinned release asset
@@ -98,10 +99,8 @@ public final class FrameworkExtractor {
     public static boolean isFrameworkAvailable(Context context, int apiLevel) {
         if (context == null) return false;
         try {
-            Context app = context.getApplicationContext();
-            if (app == null) app = context;
             int clamped = FrameworkFiles.clampApiLevel(apiLevel);
-            File out = new File(UiPrefs.frameworkDir(app), FrameworkFiles.entryNameForApi(clamped));
+            File out = new File(uiPrefs().frameworkDir(), FrameworkFiles.entryNameForApi(clamped));
             return out.isFile() && out.length() > 0;
         } catch (Exception ignored) {
             return false;
@@ -121,9 +120,7 @@ public final class FrameworkExtractor {
                     "Framework resources are not downloaded and cannot be downloaded "
                             + "without an application context.");
         }
-        Context app = context.getApplicationContext();
-        if (app == null) app = context;
-        File frameworks = UiPrefs.frameworkDir(app);
+        File frameworks = uiPrefs().frameworkDir();
         if (!frameworks.exists() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new IOException("Cannot create frameworks directory: " + frameworks);
         }
@@ -155,7 +152,7 @@ public final class FrameworkExtractor {
         }
         Context app = context.getApplicationContext();
         if (app == null) app = context;
-        File frameworks = UiPrefs.frameworkDir(app);
+        File frameworks = uiPrefs().frameworkDir();
         if (!frameworks.isDirectory() && !frameworks.mkdirs() && !frameworks.isDirectory()) {
             throw new UnavailableException("Cannot create the frameworks directory.");
         }
@@ -223,7 +220,7 @@ public final class FrameworkExtractor {
                 throw new IOException("Framework download has an unexpected size");
             }
             if (progress != null) progress.update(0, FrameworkFiles.ZIP_SIZE);
-            MessageDigest digest = newSha256();
+            MessageDigest digest = HashUtil.newSha256();
             long bytes = 0;
             try (InputStream in = new BufferedInputStream(connection.getInputStream());
                  FileOutputStream out = new FileOutputStream(partial)) {
@@ -244,7 +241,7 @@ public final class FrameworkExtractor {
             if (bytes != FrameworkFiles.ZIP_SIZE) {
                 throw new IOException("Framework download was incomplete");
             }
-            if (!FrameworkFiles.ZIP_SHA256.equals(hex(digest.digest()))) {
+            if (!FrameworkFiles.ZIP_SHA256.equals(HashUtil.toHex(digest.digest()))) {
                 deleteQuietly(partial);
                 throw new UnavailableException("The downloaded framework package "
                         + "failed its integrity check and was discarded.");
@@ -274,7 +271,7 @@ public final class FrameworkExtractor {
                     File dest = new File(destDir, name);
                     File staging = new File(destDir, name + ".part");
                     stagingFiles.add(staging);
-                    MessageDigest digest = newSha256();
+                    MessageDigest digest = HashUtil.newSha256();
                     long bytes = 0;
                     try (FileOutputStream out = new FileOutputStream(staging)) {
                         int read;
@@ -286,7 +283,7 @@ public final class FrameworkExtractor {
                         }
                         out.getFD().sync();
                     }
-                    if (bytes == 0 || !expectedSha.equals(hex(digest.digest()))) {
+                    if (bytes == 0 || !expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                         deleteQuietly(staging);
                         throw new UnavailableException("The downloaded framework "
                                 + name + " failed its integrity check and was discarded.");
@@ -350,32 +347,22 @@ public final class FrameworkExtractor {
     }
 
     static String sha256(File file) throws IOException {
-        MessageDigest digest = newSha256();
+        MessageDigest digest = HashUtil.newSha256();
         try (InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[64 * 1024];
             int read;
             while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
-        return hex(digest.digest());
-    }
-
-    private static MessageDigest newSha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
-    }
-
-    static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        return result.toString();
+        return HashUtil.toHex(digest.digest());
     }
 
     private static void deleteQuietly(File file) {
         if (file != null && file.exists() && !file.delete()) {
             file.deleteOnExit();
         }
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

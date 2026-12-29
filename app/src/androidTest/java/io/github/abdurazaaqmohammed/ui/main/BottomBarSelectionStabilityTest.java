@@ -41,8 +41,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.SelectionBarItems;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
 
 /**
  * Regression coverage for primary bottom-bar stability through multi-select.
@@ -85,7 +85,7 @@ public class BottomBarSelectionStabilityTest {
     @Before public void prepare() throws Exception {
         application = (Application) instrumentation.getTargetContext().getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(application);
-        originalBar = preferences.getString(BottomBarItems.PREF_KEY, null);
+        originalBar = preferences.getString(BottomBarItemsPort.PREF_KEY, null);
         originalSelectionBar = preferences.getString(SelectionBarItems.PREF_KEY, null);
 
         String[] keys = {"working_mode", "su_command", "startup_request_root", "root_file_ops",
@@ -120,8 +120,8 @@ public class BottomBarSelectionStabilityTest {
                 else if (value instanceof Boolean) restore.putBoolean(entry.getKey(), (Boolean) value);
                 else if (value instanceof String) restore.putString(entry.getKey(), (String) value);
             }
-            if (originalBar == null) restore.remove(BottomBarItems.PREF_KEY);
-            else restore.putString(BottomBarItems.PREF_KEY, originalBar);
+            if (originalBar == null) restore.remove(BottomBarItemsPort.PREF_KEY);
+            else restore.putString(BottomBarItemsPort.PREF_KEY, originalBar);
             if (originalSelectionBar == null) restore.remove(SelectionBarItems.PREF_KEY);
             else restore.putString(SelectionBarItems.PREF_KEY, originalSelectionBar);
             restore.commit();
@@ -172,7 +172,7 @@ public class BottomBarSelectionStabilityTest {
      */
     private void launchWith(String barConfig, String selectionConfig) throws Exception {
         SharedPreferences.Editor editor = preferences.edit()
-                .putString(BottomBarItems.PREF_KEY, barConfig);
+                .putString(BottomBarItemsPort.PREF_KEY, barConfig);
         if (selectionConfig == null) editor.remove(SelectionBarItems.PREF_KEY);
         else editor.putString(SelectionBarItems.PREF_KEY, selectionConfig);
         editor.commit();

@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Pure-Java engine for MT-Manager-style class and package renaming in Smali / DEX trees.
@@ -111,11 +112,7 @@ public final class DexClassRenamer {
     }
 
     private static boolean isDescriptorNameChar(char c) {
-        if (Character.isWhitespace(c) || c < 0x20 || c == 0x7f) return false;
-        return switch (c) {
-            case ';', '[', '(', ')', ':', '"', '\'', '\\', '#', '{', '}', ',', '<', '>' -> false;
-            default -> true;
-        };
+        return DexClassRenameRules.defaultInstance.isDescriptorNameChar(c);
     }
 
     public static ValidationResult validate(String oldSlash, String rawNewInput, boolean isPackage, Set<String> allClassNames) {
@@ -589,27 +586,11 @@ public final class DexClassRenamer {
     }
 
     private static int findClosingQuote(String line, int openQuotePos) {
-        boolean escaped = false;
-        for (int i = openQuotePos + 1; i < line.length(); i++) {
-            char c = line.charAt(i);
-            if (escaped) {
-                escaped = false;
-            } else if (c == '\\') {
-                escaped = true;
-            } else if (c == '"') {
-                return i;
-            }
-        }
-        return -1;
+        return DexClassRenameRules.defaultInstance.findClosingQuote(line, openQuotePos);
     }
 
     private static boolean canStartDescriptor(String line, int pos) {
-        if (pos == 0) return true;
-        char prev = line.charAt(pos - 1);
-        return switch (prev) {
-            case ' ', '\t', '[', ':', ',', '=', '{', ')', ';', '@' -> true;
-            default -> false;
-        };
+        return DexClassRenameRules.defaultInstance.canStartDescriptor(line, pos);
     }
 
     private static boolean isPrimitiveDescriptor(char c) {
@@ -701,26 +682,11 @@ public final class DexClassRenamer {
     }
 
     private static boolean canStartSignatureType(String s, int pos) {
-        if (pos == 0) return true;
-        char prev = s.charAt(pos - 1);
-        return switch (prev) {
-            case ';', '[', '(', ')', '<', '>', ':', '+', '-', '*', ',', '^' -> true;
-            default -> false;
-        };
+        return DexClassRenameRules.defaultInstance.canStartSignatureType(s, pos);
     }
 
     private static int scanTypeVarEnd(String s, int tPos) {
-        int len = s.length();
-        for (int i = tPos + 1; i < len; i++) {
-            char c = s.charAt(i);
-            if (c == ';') {
-                return i > tPos + 1 ? i : -1;
-            }
-            if (c == ':' || c == '/' || c == '<' || c == '>' || c == '(' || c == ')') {
-                return -1;
-            }
-        }
-        return -1;
+        return DexClassRenameRules.defaultInstance.scanTypeVarEnd(s, tPos);
     }
 
     private static int scanSignatureTypeEnd(String s, int lPos) {
@@ -751,7 +717,6 @@ public final class DexClassRenamer {
     private static boolean endDirective(String text, String kind) {
         return tokenAt(text, 0, ".end") && tokenAt(text, skipWhitespace(text, 4), kind);
     }
-
     private static boolean subannotationValue(String text) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);

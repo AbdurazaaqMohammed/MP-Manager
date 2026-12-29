@@ -9,26 +9,30 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 import io.github.abdurazaaqmohammed.data.prefs.ListPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
-import io.github.abdurazaaqmohammed.data.prefs.SelectionBarItems;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
 
 /** Preference adapter delegating typed settings to the existing preference helpers. */
 public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     private final Context appContext;
     private final SharedPreferences prefs;
+    private final ListPrefs listPrefs;
 
     public AppSettingsPrefsAdapter(Context context) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
         this.prefs = PreferenceManager.getDefaultSharedPreferences(this.appContext);
+        this.listPrefs = new ListPrefs(this.appContext);
     }
 
     @Override
@@ -592,11 +596,11 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public List<String> bottomBarButtons(boolean selectionBar) {
-        List<BottomBarItems.Item> parsed = selectionBar
+        List<BottomBarItem> parsed = selectionBar
                 ? SelectionBarItems.parse(prefs.getString(SelectionBarItems.PREF_KEY, null))
-                : BottomBarItems.parse(prefs.getString(BottomBarItems.PREF_KEY, null));
+                : BottomBarItemRules.parse(prefs.getString(BottomBarItemsPort.PREF_KEY, null));
         List<String> out = new ArrayList<>(parsed.size());
-        for (BottomBarItems.Item item : parsed) {
+        for (BottomBarItem item : parsed) {
             if (item != null) out.add(item.rawValue());
         }
         return out;
@@ -604,35 +608,12 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public void setBottomBarButtons(boolean selectionBar, List<String> rawItems) {
-        List<BottomBarItems.Item> items = new ArrayList<>();
-        if (rawItems != null) {
-            for (String raw : rawItems) {
-                BottomBarItems.Item item = BottomBarItems.parseItem(raw);
-                if (item == null) continue;
-                if (selectionBar && !BottomBarItems.isAllowedInSelectionBar(item.kind())) continue;
-                items.add(item);
-            }
-        }
-        SharedPreferences.Editor editor = prefs.edit();
-        if (selectionBar) {
-            if (SelectionBarItems.isDefault(items)) {
-                editor.remove(SelectionBarItems.PREF_KEY);
-            } else {
-                editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
-            }
-        } else {
-            if (BottomBarItems.isDefault(items)) {
-                editor.remove(BottomBarItems.PREF_KEY);
-            } else {
-                editor.putString(BottomBarItems.PREF_KEY, BottomBarItems.serialize(items));
-            }
-        }
-        editor.apply();
+        AppSettingsPrefsAdapterCapHelper.setBottomBarButtons(prefs, selectionBar, rawItems);
     }
 
     @Override
     public int bottomBarMaxButtons() {
-        return BottomBarItems.MAX_BUTTONS;
+        return BottomBarItemRules.MAX_BUTTONS;
     }
 
     @Override
@@ -675,26 +656,26 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public int folderSortBy(String folderPath) {
-        return new ListPrefs(appContext).sortBy(folderPath);
+        return listPrefs.sortBy(folderPath);
     }
 
     @Override
     public boolean folderSortReverse(String folderPath) {
-        return new ListPrefs(appContext).sortReverse(folderPath);
+        return listPrefs.sortReverse(folderPath);
     }
 
     @Override
     public void saveFolderSort(String folderPath, int sortBy, boolean reverse) {
-        new ListPrefs(appContext).saveSort(folderPath, sortBy, reverse);
+        listPrefs.saveSort(folderPath, sortBy, reverse);
     }
 
     @Override
     public boolean showSystemHidden() {
-        return new ListPrefs(appContext).showSystemHidden();
+        return listPrefs.showSystemHidden();
     }
 
     @Override
     public boolean showManualHidden() {
-        return new ListPrefs(appContext).showManualHidden();
+        return listPrefs.showManualHidden();
     }
 }

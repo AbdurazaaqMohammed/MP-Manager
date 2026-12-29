@@ -21,7 +21,7 @@ import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
-import io.github.abdurazaaqmohammed.data.reader.pack.TextCacheRepositoryImpl;
+import io.github.abdurazaaqmohammed.feature.reader.pack.TextCacheRepositoryImpl;
 import io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository;
 
 /**

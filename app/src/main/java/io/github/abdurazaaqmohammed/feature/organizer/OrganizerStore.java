@@ -1,10 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.organizer;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -17,13 +19,12 @@ public final class OrganizerStore {
     private static final String KEY_RULES = "rules_v1";
     private static final String KEY_BACKUP = "rules_v1_backup";
 
-    private final SharedPreferences prefs;
+    private final UiStorePort.Store prefs;
     private final Gson gson = new Gson();
     private static final Type LIST_TYPE = new TypeToken<List<OrganizerRule>>() {}.getType();
 
     public OrganizerStore(Context context) {
-        prefs = context.getApplicationContext()
-                .getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        prefs = ServiceLocator.get().uiStore().open(PREF);
     }
 
     public List<OrganizerRule> load() {

@@ -18,7 +18,6 @@ import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -45,16 +44,6 @@ final class ArscConfigUi {
         feedback(activity, activity.getString(resId));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /** Shows Copy / Delete / Rename actions anchored on a config row. */
     static void showSimpleConfigMenu(Activity activity, ArscDataPort data, TypeBlock tb,
@@ -91,7 +80,7 @@ final class ArscConfigUi {
     static void confirmDeleteConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.deletex, label))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -137,7 +126,7 @@ final class ArscConfigUi {
         KeyboardUtil.focusOnShow(dialog, input, false);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString();
             ArscConfigOpResult res = runOperation(data, tb, raw, isCopy, false);
@@ -155,7 +144,7 @@ final class ArscConfigUi {
     private static void confirmMergeCollision(Activity activity, ArscDataPort data, TypeBlock tb,
                                               String rawTarget, String targetLabel,
                                               boolean isCopy, Runnable onMutated) {
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(targetLabel)
                 .setMessage(activity.getString(R.string.arsc_config_exists_merge, targetLabel))
                 .setNegativeButton(android.R.string.cancel, null)

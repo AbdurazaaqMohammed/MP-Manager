@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.payload;
+import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadEntry;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
@@ -63,7 +64,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;

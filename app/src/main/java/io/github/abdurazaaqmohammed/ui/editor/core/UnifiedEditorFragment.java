@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
@@ -13,7 +14,7 @@ import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.JsonEditorModePolicy;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.abdurazaaqmohammed.feature.editor.XmlEditorModePolicy;
-import io.github.abdurazaaqmohammed.re.apk.ArscTextActivity;
+import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -38,7 +39,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -60,7 +60,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -120,6 +119,7 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.text.LineSeparator;
 import io.github.rosemoe.sora.widget.CodeEditor;
+import io.github.rosemoe.sora.widget.DirectAccessProps;
 import io.github.rosemoe.sora.widget.EditorSearcher;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
@@ -129,6 +129,7 @@ import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
 import io.github.rosemoe.sora.widget.schemes.SchemeNotepadXX;
 import io.github.rosemoe.sora.widget.schemes.SchemeVS2019;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliCursorUtils;
@@ -144,6 +145,13 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
+import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
+import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorMergeDecisionRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -172,6 +180,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private CodeEditor editor;
     private TextActionWindow currentActionWindow;
+    private String lastMenuOrderSnapshot;
     private final ActivityResultLauncher<Intent> externalEditorLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 try {
@@ -219,8 +228,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 });
             });
     @Nullable
-    private Runnable pendingSyntaxImportRefresh;
-    private final ActivityResultLauncher<Intent> syntaxImportLauncher =
+    Runnable pendingSyntaxImportRefresh;
+    final ActivityResultLauncher<Intent> syntaxImportLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result == null || result.getResultCode() != Activity.RESULT_OK
                         || result.getData() == null || result.getData().getData() == null) {
@@ -302,8 +311,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private boolean isClosing = false, isReload = false, isInitializing = true, contentApplied = false;
     private EditorPositionManager positionManager;
-    private SharedPreferences editorPrefs, sharedPreferences;
-    private SharedPreferences.Editor preferencesEditor;
+    private UiStorePort.Store editorPrefs, sharedPreferences;
+    private UiStorePort.Store.Editor preferencesEditor;
     private PackageManager packageManager;
     private String savedFont = "normal";
     private SmaliCursorUtils.MethodInfo currentMethodInfo;
@@ -471,11 +480,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     public void onResume() {
         super.onResume();
         loadBottomBarFunctions();
-        // Catch theme/pack changes that happened while backgrounded: refresh
-        // in place before anything else so the editor never paints stale
-        // colors. Only rebuilds schemes; never touches text/selection/scroll.
         maybeApplyThemeInPlace();
         applyPreferences();
+        reloadActionWindowIfMenuOrderChanged();
         Activity activity = getActivity();
         if (pendingJsonTranslationFile != null) {
             String completed = COMPLETED_JSON_TRANSLATIONS.remove(
@@ -561,8 +568,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
-        editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
-        sharedPreferences = requireContext().getSharedPreferences("SelectedTranslationPackageName", 0);
+        editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        sharedPreferences = ServiceLocator.get().uiStore().open("SelectedTranslationPackageName");
         preferencesEditor = sharedPreferences.edit();
         packageManager = requireContext().getPackageManager();
 
@@ -1019,6 +1026,21 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return true;
     }
 
+    /**
+     * Rebuilds the floating text-action menu when the customize screen changed
+     * its persisted order. Reads the snapshot saved by the last build; a
+     * changed value means the user edited the menu, so loadEditorSettings
+     * constructs a fresh TextActionWindow from the new JSON.
+     */
+    private void reloadActionWindowIfMenuOrderChanged() {
+        if (editorPrefs == null || editor == null) return;
+        String current = editorPrefs.getString("menu_order", null);
+        if (java.util.Objects.equals(current, lastMenuOrderSnapshot)) return;
+        lastMenuOrderSnapshot = current;
+        if (currentActionWindow == null) return;
+        loadEditorSettings(false);
+    }
+
     public void loadEditorSettings(boolean loadTypeface) {
         editor.setTextSize(SettingsFragment.getFontSize(requireContext()));
         editor.setLineNumberEnabled(resolveShowLineNumbers(editorPrefs));
@@ -1036,6 +1058,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         actionWindow.setExternalRunner(this::launchExternalEditor);
         editor.replaceComponent(EditorTextActionWindow.class, actionWindow);
         currentActionWindow = actionWindow;
+        lastMenuOrderSnapshot = editorPrefs != null
+                ? editorPrefs.getString("menu_order", null) : null;
         try {
             Activity act = getActivity();
             if (act instanceof ArscTextActivity arscActivity) {
@@ -1095,7 +1119,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.VISIBLE);
             if (linearHeader != null) linearHeader.setVisibility(View.VISIBLE);
             editor.setEditable(true);
-        } else if (type == TYPE_JAVA) {
+        } else if (EditorUiStateRules.defaultInstance.isJavaEditor(type)) {
             editor.setEditorLanguage(new ColorPreviewLanguageWrapper(new JavaLanguage(), editor));
             //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.GONE);
             if (linearHeader != null) linearHeader.setVisibility(View.GONE);
@@ -1111,7 +1135,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies the non-TextMate color scheme chosen in editor settings. */
     private void applySchemePreference() {
         if (editor == null) return;
-        SharedPreferences prefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
         String colorScheme = prefs.getString("pref_theme", "drac");
         EditorColorScheme ecs = switch (colorScheme) {
             case "drac" -> new SchemeDarcula();
@@ -1279,7 +1303,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void applyPreferences() {
-        SharedPreferences editorPrefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
         if (!isSmali && syntaxPolicy.requestedScope() == null) {
             applySchemePreference();
         } else if (editor != null && editor.getColorScheme() != null) {
@@ -1309,12 +1333,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         // Apply unified editor preferences (line spacing, indent guides, current line highlight,
         // pinned line numbers, blank symbols, invisible chars, auto-indent/brackets);
         // handle word wrap once via applyWordWrapPreference() so large buffers never churn layouts.
-        boolean currentPrefWrap = EditorHelper.isWordWrapEnabled(editorPrefs);
+        boolean currentPrefWrap = resolveWordWrapEnabled(editorPrefs);
         if (lastObservedPrefWordWrap != null && lastObservedPrefWordWrap != currentPrefWrap) {
             sessionWordWrapOverride = null;
         }
         lastObservedPrefWordWrap = currentPrefWrap;
-        EditorHelper.applyCommonEditorPreferences(editor, editorPrefs, false);
+        applyCommonEditorPreferences(editor, editorPrefs);
         applyWordWrapPreference();
         // updateEditorUI() applies auto syntax and then preferences; the scheme
         // can be replaced again by theme/pack code, so re-register ARSC colors last.
@@ -1334,9 +1358,87 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     /** Use the current editor preference throughout initialization; retain the legacy fallback. */
-    public static boolean resolveShowLineNumbers(SharedPreferences editorPrefs) {
+    public static boolean resolveShowLineNumbers(UiStorePort.Store editorPrefs) {
         return editorPrefs.getBoolean("pref_show_line_numbers",
                 editorPrefs.getBoolean("show_line_numbers", true));
+    }
+
+    /** Reads the unified word-wrap toggle with legacy key fallback. */
+    private static boolean resolveWordWrapEnabled(UiStorePort.Store editorPrefs) {
+        return editorPrefs != null
+                && editorPrefs.getBoolean("wrap_text", editorPrefs.getBoolean("pref_word_wrap", false));
+    }
+
+    // NOTE: Mirrors EditorHelper.applyCommonEditorPreferences(editor, prefs, false) on the
+    // UiStorePort.Store API. Keys, defaults, and apply semantics are byte-identical to the
+    // EditorHelper version. Word wrap is NOT applied here; applyWordWrapPreference() owns it.
+    // Upgrade path: collapse this method when EditorHelper gains a Store overload.
+    private static void applyCommonEditorPreferences(CodeEditor editor, UiStorePort.Store prefs) {
+        if (editor == null || prefs == null) return;
+
+        // 1. Line spacing
+        float lineSpacingMult = 1.1f;
+        try {
+            lineSpacingMult = Float.parseFloat(prefs.getString("pref_line_spacing", "1.1"));
+        } catch (Exception ignored) {}
+        editor.setLineSpacing(2.0f, lineSpacingMult);
+
+        // 2. Indent guides
+        boolean showIndent = prefs.getBoolean("pref_show_indent_guides", true);
+        editor.setBlockLineEnabled(showIndent);
+        editor.setBlockLineWidth(1.0f);
+
+        // 3. Highlight current line
+        boolean highlightLine = prefs.getBoolean("pref_highlight_current_line", true);
+        editor.setHighlightCurrentLine(highlightLine);
+
+        // 4. Pin line numbers
+        boolean pinLineNum = prefs.getBoolean("pref_pin_line_numbers", false);
+        editor.setPinLineNumber(pinLineNum);
+
+        // 5. Word wrap two-way key sync (wrap applied separately by applyWordWrapPreference())
+        boolean wordWrap = resolveWordWrapEnabled(prefs);
+        if (prefs.getBoolean("wrap_text", false) != prefs.getBoolean("pref_word_wrap", false)) {
+            prefs.edit().putBoolean("wrap_text", wordWrap).putBoolean("pref_word_wrap", wordWrap).apply();
+        }
+
+        // 6. Blank symbols (whitespace) & Hide single space
+        boolean showBlank = prefs.getBoolean("pref_show_blank_symbols", false);
+        boolean hideSingleSpace = prefs.getBoolean("pref_hide_single_space", true);
+        int flags = 0;
+        if (showBlank) {
+            if (hideSingleSpace) {
+                // Show leading/trailing whitespace & line separators, but hide solitary inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            } else {
+                // Show all whitespace including inner spaces
+                flags = CodeEditor.FLAG_DRAW_WHITESPACE_LEADING | CodeEditor.FLAG_DRAW_WHITESPACE_INNER | CodeEditor.FLAG_DRAW_WHITESPACE_TRAILING | CodeEditor.FLAG_DRAW_LINE_SEPARATOR;
+            }
+        }
+        editor.setNonPrintablePaintingFlags(flags);
+
+        // 7. Direct Access Props: Auto-indent, auto-pairing brackets, tab width, delete spaces,
+        // sticky scroll, overscroll, bold delimiters, and enter-completion
+        DirectAccessProps props = editor.getProps();
+        if (props != null) {
+            props.autoIndent = prefs.getBoolean("pref_auto_indent", true);
+            props.symbolPairAutoCompletion = prefs.getBoolean("pref_auto_pair_brackets", true);
+            props.highlightMatchingDelimiters = true;
+            props.boldMatchingDelimiters = true;
+            props.overScrollEnabled = true;
+            props.stickyScroll = prefs.getBoolean("pref_sticky_scroll", true);
+            props.stickyScrollMaxLines = 3;
+            props.selectCompletionItemOnEnterForSoftKbd = prefs.getBoolean("pref_completion_on_enter", true);
+            int tabSize = 4;
+            try {
+                tabSize = Integer.parseInt(prefs.getString("pref_tab_size", "4"));
+            } catch (Exception ignored) {}
+            props.deleteMultiSpaces = prefs.getBoolean("pref_use_spaces", true) ? tabSize : 1;
+        }
+
+        // 8. Invisible characters (Anti-Obfuscation)
+        boolean showInvisible = prefs.getBoolean("pref_show_invisible_characters", false);
+        EditorHelper.updateInvisibleCharacters(editor, showInvisible);
     }
 
     public CodeEditor getEditor() { return editor; }
@@ -1557,7 +1659,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (largeFileMode && docLen > AUTO_WORD_WRAP_MAX_CHARS) {
             return false;
         }
-        return EditorHelper.isWordWrapEnabled(editorPrefs);
+        return resolveWordWrapEnabled(editorPrefs);
     }
 
     private void applyWordWrapPreference() {
@@ -1666,7 +1768,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void searchFor(String query, boolean useRegex, boolean matchCase) {
-        if (editor == null || query == null || query.isEmpty()) return;
+        if (editor == null || !FileMenuRules.defaultInstance.hasText(query)) return;
         try {
             searchPanel.setVisibility(View.VISIBLE);
             if (searchInput != null) searchInput.setText(query);
@@ -1730,8 +1832,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (!isAdded() || getContext() == null || getActivity() == null) return;
         InvalidRegexDialog.show(getActivity(), e);
     }
-
-
     /**
      * Jumps to the next/previous match, (re)starting the search when the query
      * or one of the options changed since the last run - otherwise the arrows
@@ -1937,7 +2037,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     break;
                 case LEGACY_ACTION_FIND_REPLACE:
                     // Buttons created before the options feature behaved as regex + match case
-                    performFindAndReplace(text, secondText, options == null ? "rc" : options);
+                    UnifiedEditorFragmentMergeHelper.performFindAndReplace(
+                            this, editor, text, secondText, options == null ? "rc" : options,
+                            this::showInvalidRegexError);
                     break;
                 case LEGACY_ACTION_REPLACE_LINE_CLIPBOARD: {
                     Cursor cursor = editor.getCursor();
@@ -1955,84 +2057,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         } catch (Exception e) {
             new ErrorUtil(getActivity()).showError(e);
             return false;
-        }
-    }
-
-    private void performFindAndReplace(String findText, String replaceWith, String options) {
-        if (TextUtils.isEmpty(findText)) return;
-        Cursor cursor = editor.getCursor();
-        Content content = editor.getText();
-        boolean regex = options != null && options.indexOf('r') >= 0;
-        boolean matchCase = options != null && options.indexOf('c') >= 0;
-        boolean replaceAll = options != null && options.indexOf('a') >= 0;
-
-        String allText = content.toString();
-        try {
-            String pattern = regex ? findText : Pattern.quote(findText);
-            int flags = Pattern.MULTILINE | (matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-            Matcher m = Pattern.compile(pattern, flags).matcher(allText);
-            String replacementSource = replaceWith == null ? "" : replaceWith;
-
-            if (replaceAll) {
-                StringBuffer sb = new StringBuffer();
-                int count = 0;
-                while (m.find()) {
-                    m.appendReplacement(sb, regex ? replacementSource : Matcher.quoteReplacement(replacementSource));
-                    count++;
-                }
-                if (count == 0) {
-                    MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
-                    return;
-                }
-                m.appendTail(sb);
-                int lastLine = content.getLineCount() - 1;
-                content.beginBatchEdit();
-                content.replace(0, 0, lastLine, content.getColumnCount(lastLine), sb.toString());
-                content.endBatchEdit();
-                // jumpToLine moves the caret to (line, 0); always re-apply the
-                // exact caret AFTER it or the position is silently lost.
-                editor.jumpToLine(0);
-                editor.setSelection(0, 0);
-                MpFeedback.show(requireActivity(), getString(R.string.symbol_replaced_matches, count), null);
-                return;
-            }
-
-            // Replace next: the caret is left at the END of the previous replacement, and the
-            // next search starts from there, so a replacement that still matches the pattern
-            // (e.g. const/4 v0 -> const/4 v0, 0x1#) is never re-matched on the same spot.
-            int from = Math.min(cursor.getRight(), allText.length());
-            boolean found = m.find(from);
-            if (!found && from > 0) found = m.find(0); // wrap around to the start once
-            if (!found) {
-                MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
-                return;
-            }
-            String replacement;
-            if (regex) {
-                StringBuffer sb = new StringBuffer();
-                m.appendReplacement(sb, replacementSource);
-                replacement = sb.substring(m.start()); // strip the untouched prefix
-            } else {
-                replacement = replacementSource;
-            }
-            CharPosition start = content.getIndexer().getCharPosition(m.start());
-            CharPosition end = content.getIndexer().getCharPosition(m.end());
-            content.beginBatchEdit();
-            content.replace(start.line, start.column, end.line, end.column, replacement);
-            content.endBatchEdit();
-            // Caret after the replacement + scroll there, so repeated taps walk forward.
-            // Select the replacement exactly like EditorSearcher.gotoNext() selects a
-            // match (position 6 = caret at the region end): identical snap/scroll
-            // animation to the regular search arrows, and cursor.getRight() — the
-            // anchor of the next search below — lands at the END of the replacement
-            // so the next press continues after it instead of re-replacing this one.
-            CharPosition newEnd = content.getIndexer().getCharPosition(
-                    m.start() + replacement.length());
-            editor.setSelectionRegion(start.line, start.column, newEnd.line, newEnd.column, 6);
-        } catch (PatternSyntaxException e) {
-            showInvalidRegexError(e);
-        } catch (Exception e) {
-            new ErrorUtil(getActivity()).showError(e);
         }
     }
 
@@ -2068,7 +2092,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void executeEditAction(int which) {
         if (editor == null) return;
-        if (which != 0 && which != EDIT_ACTION_CUSTOMIZE && !editor.isEditable()) return;
+        if (!EditActionRules.defaultInstance.canRunEditAction(editor.isEditable(), which, EDIT_ACTION_CUSTOMIZE)) return;
         Cursor cursor = editor.getCursor();
         int line = cursor.getLeftLine();
         int rightLine = cursor.getRightLine();
@@ -2201,13 +2225,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int tabSize = 4;
         if (!compress && ctx != null) {
             try {
-                tabSize = Integer.parseInt(ctx.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE)
+                tabSize = Integer.parseInt(ServiceLocator.get().uiStore().open("editor_prefs")
                         .getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
         }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < tabSize; i++) sb.append(' ');
-        final String indent = sb.toString();
+        final String indent = DocumentTransformRules.DEFAULT_INSTANCE.buildIndent(tabSize);
 
         AppExecutors.io().execute(() -> {
             try {
@@ -2217,7 +2239,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 AppExecutors.runOnUiIfAlive(act, () -> {
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (editor == null || !isAdded()) return;
-                    if (result != null && !result.equals(code)) {
+                    if (DocumentTransformRules.DEFAULT_INSTANCE.hasChanges(code, result)) {
                         Content content = editor.getText();
                         content.beginBatchEdit();
                         try {
@@ -2251,13 +2273,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int rightLine = cursor.getRightLine();
         String commentPrefix = isSmali ? "#" : "//";
         String targetName = (fileName != null ? fileName : title);
-        if (targetName != null) {
-            String lower = targetName.toLowerCase(Locale.ROOT);
-            if (lower.endsWith(".py") || lower.endsWith(".sh") || lower.endsWith(".smali")
-                    || lower.endsWith(".properties") || lower.endsWith(".prop") || lower.endsWith(".conf")
-                    || lower.endsWith(".ini") || lower.endsWith(".yaml") || lower.endsWith(".yml")) {
-                commentPrefix = "#";
-            }
+        if (targetName != null
+                && EditorModeRules.defaultInstance
+                        .usesHashComment(targetName)) {
+            commentPrefix = "#";
         }
         content.beginBatchEdit();
         try {
@@ -2330,7 +2349,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     .setIcon(R.drawable.wrap_text_24px)
                     .setCheckable(true)
                     .setChecked(editor.isWordwrap());
-            if (type != TYPE_JAVA) {
+            if (FileMenuRules.defaultInstance.showsReadOnlyToggle(type, TYPE_JAVA)) {
                 menu.add(0, FILE_MENU_READ_ONLY, 0,
                         largeFileMode && !editor.isEditable() ? R.string.editor_enable_editing : R.string.read_only)
                         .setIcon(R.drawable.edit_off_24px)
@@ -2371,7 +2390,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     sessionWordWrapOverride = ww;
                     lastObservedPrefWordWrap = ww;
                     editor.setWordwrap(ww, antiWordBreak, true);
-                    SharedPreferences prefs = requireContext().getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+                    UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
                     prefs.edit()
                             .putBoolean("wrap_text", ww)
                             .putBoolean("pref_word_wrap", ww)
@@ -2434,8 +2453,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         Context ctx = getContext();
         if (ctx == null || editor == null) return;
         final String text = editor.getText().toString();
-        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName
-                : (!TextUtils.isEmpty(title) ? title : "Markdown");
+        final String displayTitle = FileMenuRules.defaultInstance.resolveViewTitle(fileName, title);
         String origPath = null;
         String baseDir = null;
         Activity host = getActivity();
@@ -2511,17 +2529,15 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private void openJsonTranslationMode() {
         Context ctx = getContext();
         if (ctx == null || editor == null) return;
-        final boolean xmlMode = !isJsonEditorMode() && isXmlEditorMode();
-        final String ext = xmlMode ? ".xml" : ".json";
-        final String prefix = xmlMode ? "xml_translation_" : "json_translation_";
+        final EditorMergeDecisionRules rules = EditorMergeDecisionRules.defaultInstance;
+        final boolean xmlMode = rules.isXmlTranslationMode(isJsonEditorMode(), isXmlEditorMode());
         final String text = editor.getText().toString();
-        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName
-                : (!TextUtils.isEmpty(title) ? title : (xmlMode ? "xml" : "json"));
+        final String displayTitle = rules.translationDisplayTitle(xmlMode, fileName, title);
         final Context appCtx = ctx.getApplicationContext();
         AppExecutors.io().execute(() -> {
             try {
                 java.io.File staged = new java.io.File(appCtx.getCacheDir(),
-                        prefix + System.currentTimeMillis() + ext);
+                        rules.translationStagingFileName(xmlMode, System.currentTimeMillis()));
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(staged)) {
                     fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
@@ -2529,12 +2545,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                     AppExecutors.runOnUiIfAlive(act, () -> {
                         pendingJsonTranslationFile = staged;
-                        Intent intent = new Intent(act,
-                                io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.class);
-                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_FILE,
-                                staged.getAbsolutePath());
-                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_TITLE,
-                                displayTitle);
+                        Intent intent = new Intent(act, TranslationModeActivity.class);
+                        intent.putExtra(TranslationModeActivity.EXTRA_JSON_FILE, staged.getAbsolutePath());
+                        intent.putExtra(TranslationModeActivity.EXTRA_JSON_TITLE, displayTitle);
                         jsonTranslationLauncher.launch(intent);
                     });
                 } else {
@@ -2612,7 +2625,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
     }
 
-    private static final class SyntaxEntry {
+    static final class SyntaxEntry {
         final String label;
         @Nullable final String scope;
         final boolean custom;
@@ -2624,7 +2637,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private static final class SyntaxRowHolder {
+    static final class SyntaxRowHolder {
         final RadioButton radio;
         final ImageButton btnExport;
         final ImageButton btnDelete;
@@ -2637,167 +2650,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showSyntaxDialog() {
-        Context ctx = requireContext();
-        List<SyntaxEntry> entries = buildVisibleSyntaxEntries(ctx);
-        String activeScope = currentEffectiveScope(ctx);
-        final int[] selectedIndex = { indexOfSyntaxScope(entries, activeScope) };
-        final AlertDialog[] hostDialog = new AlertDialog[1];
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(ctx);
-        Context dialogContext = builder.getContext();
-
-        ArrayAdapter<SyntaxEntry> adapter = new ArrayAdapter<SyntaxEntry>(dialogContext, 0, entries) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                Context itemCtx = parent.getContext();
-                LinearLayout row;
-                SyntaxRowHolder holder;
-                if (convertView instanceof LinearLayout && convertView.getTag() instanceof SyntaxRowHolder) {
-                    row = (LinearLayout) convertView;
-                    holder = (SyntaxRowHolder) convertView.getTag();
-                } else {
-                    row = new LinearLayout(itemCtx);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setPaddingRelative(dpToPx(itemCtx, 16), dpToPx(itemCtx, 4),
-                            dpToPx(itemCtx, 8), dpToPx(itemCtx, 4));
-                    row.setMinimumHeight(dpToPx(itemCtx, 48));
-                    int rowBg = resolveThemeResource(itemCtx, android.R.attr.selectableItemBackground);
-                    if (rowBg != 0) row.setBackgroundResource(rowBg);
-
-                    RadioButton radio = new RadioButton(itemCtx);
-                    radio.setLayoutParams(new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                    radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                    AppFont.applyTo(radio);
-                    radio.setTextColor(resolveThemeColor(itemCtx, android.R.attr.textColorPrimary, 0xFF000000));
-                    radio.setClickable(false);
-                    radio.setFocusable(false);
-                    radio.setFocusableInTouchMode(false);
-                    radio.setBackground(null);
-
-                    int iconColor = resolveThemeColor(itemCtx, android.R.attr.textColorSecondary, 0xFF757575);
-                    int borderlessBg = resolveThemeResource(
-                            itemCtx, android.R.attr.selectableItemBackgroundBorderless);
-                    ImageButton btnExport = createSyntaxActionButton(
-                            itemCtx, R.drawable.save_24px, R.string.syntax_export, iconColor, borderlessBg);
-                    ImageButton btnDelete = createSyntaxActionButton(
-                            itemCtx, R.drawable.baseline_delete_24, R.string.syntax_delete, iconColor, borderlessBg);
-
-                    row.addView(radio);
-                    row.addView(btnExport);
-                    row.addView(btnDelete);
-                    holder = new SyntaxRowHolder(radio, btnExport, btnDelete);
-                    row.setTag(holder);
-                }
-
-                SyntaxEntry entry = getItem(position);
-                if (entry == null) return row;
-
-                holder.radio.setText(entry.label);
-                holder.radio.setChecked(position == selectedIndex[0]);
-                int actionVisibility = entry.scope != null ? View.VISIBLE : View.GONE;
-                holder.btnExport.setVisibility(actionVisibility);
-                holder.btnDelete.setVisibility(actionVisibility);
-
-                row.setOnClickListener(v -> {
-                    selectedIndex[0] = position;
-                    if (hostDialog[0] != null) hostDialog[0].dismiss();
-                    applySyntax(entry.scope);
-                    if (getActivity() != null) {
-                        MpFeedback.show(requireActivity(),
-                                getString(R.string.syntax_set_to, entry.label), null);
-                    }
-                });
-                holder.btnExport.setOnClickListener(v -> showExportFormatDialog(entry));
-                holder.btnDelete.setOnClickListener(v ->
-                        confirmDeleteSyntax(entry, entries, selectedIndex, this));
-                return row;
-            }
-        };
-
-        LinearLayout headerRow = new LinearLayout(dialogContext);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.setPaddingRelative(dpToPx(dialogContext, 24), dpToPx(dialogContext, 18),
-                dpToPx(dialogContext, 16), dpToPx(dialogContext, 8));
-
-        TextView titleView = new TextView(dialogContext);
-        titleView.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        titleView.setText(R.string.choose_syntax);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        titleView.setTypeface(android.graphics.Typeface.create(
-                "sans-serif-medium", android.graphics.Typeface.NORMAL));
-        AppFont.applyTo(titleView);
-        titleView.setTextColor(resolveThemeColor(dialogContext, android.R.attr.textColorPrimary, 0xFF000000));
-        headerRow.addView(titleView);
-
-        int accentColor = resolveThemeColor(dialogContext, androidx.appcompat.R.attr.colorPrimary,
-                resolveThemeColor(dialogContext, android.R.attr.colorAccent, 0xFF1976D2));
-        LinearLayout importBtn = new LinearLayout(dialogContext);
-        importBtn.setOrientation(LinearLayout.HORIZONTAL);
-        importBtn.setGravity(Gravity.CENTER_VERTICAL);
-        importBtn.setClickable(true);
-        importBtn.setFocusable(true);
-        importBtn.setMinimumHeight(dpToPx(dialogContext, 48));
-        importBtn.setContentDescription(getString(R.string.syntax_import));
-        importBtn.setPaddingRelative(dpToPx(dialogContext, 10), dpToPx(dialogContext, 6),
-                dpToPx(dialogContext, 12), dpToPx(dialogContext, 6));
-        int itemBg = resolveThemeResource(dialogContext, android.R.attr.selectableItemBackground);
-        if (itemBg != 0) importBtn.setBackgroundResource(itemBg);
-
-        ImageView importIcon = new ImageView(dialogContext);
-        int iconSize = dpToPx(dialogContext, 18);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd(dpToPx(dialogContext, 4));
-        importIcon.setLayoutParams(iconLp);
-        importIcon.setImageResource(R.drawable.add_24px);
-        importIcon.setColorFilter(accentColor);
-        importBtn.addView(importIcon);
-
-        TextView importLabel = new TextView(dialogContext);
-        importLabel.setText(R.string.imports);
-        importLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        importLabel.setTypeface(android.graphics.Typeface.create(
-                "sans-serif-medium", android.graphics.Typeface.NORMAL));
-        AppFont.applyTo(importLabel);
-        importLabel.setTextColor(accentColor);
-        importBtn.addView(importLabel);
-
-        importBtn.setOnClickListener(v -> {
-            pendingSyntaxImportRefresh = () -> {
-                Context aliveCtx = getContext();
-                if (aliveCtx == null) return;
-                entries.clear();
-                entries.addAll(buildVisibleSyntaxEntries(aliveCtx));
-                selectedIndex[0] = indexOfSyntaxScope(entries, currentEffectiveScope(aliveCtx));
-                adapter.notifyDataSetChanged();
-            };
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.setType("*/*");
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            try {
-                syntaxImportLauncher.launch(intent);
-            } catch (Exception e) {
-                Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
-                if (getActivity() != null) {
-                    String reason = Exceptions.briefMessage(e);
-                    MpFeedback.show(requireActivity(),
-                            getString(R.string.syntax_import_failed, reason), null);
-                }
-            }
-        });
-        headerRow.addView(importBtn);
-
-        hostDialog[0] = DialogUtil.showHorizontal(builder.setCustomTitle(headerRow)
-                .setAdapter(adapter, null)
-                .setNegativeButton(R.string.close, null)
-                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null));
-        applyMessageDialogChrome(hostDialog[0]);
+        UnifiedEditorDialogHelper.showSyntaxDialog(this);
     }
 
-    private ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
+    ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
             int contentDescRes, int iconColor, int borderlessBgRes) {
         int size = dpToPx(context, 48);
         int pad = dpToPx(context, 12);
@@ -2813,7 +2669,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return button;
     }
 
-    private void showExportFormatDialog(@NonNull SyntaxEntry entry) {
+    void showExportFormatDialog(@NonNull SyntaxEntry entry) {
         if (entry.scope == null) return;
         String[] formats = {
                 getString(R.string.syntax_export_format_json),
@@ -2824,7 +2680,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
                 .setNegativeButton(R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        applyFontToListRows(dialog);
+        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 
     private void launchSyntaxExport(@NonNull SyntaxEntry entry, boolean asMtsx) {
@@ -2848,7 +2704,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
+    void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
             @NonNull int[] selectedIndex, @NonNull ArrayAdapter<SyntaxEntry> adapter) {
         if (entry.scope == null) return;
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
@@ -2889,7 +2745,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     @NonNull
-    private static List<SyntaxEntry> buildVisibleSyntaxEntries(@NonNull Context context) {
+    static List<SyntaxEntry> buildVisibleSyntaxEntries(@NonNull Context context) {
         List<SyntaxEntry> entries = new ArrayList<>();
         entries.add(new SyntaxEntry(SYNTAX_LABELS[0], SYNTAX_SCOPES[0], false));
         for (int i = 1; i < SYNTAX_LABELS.length; i++) {
@@ -2905,14 +2761,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     @Nullable
-    private String currentEffectiveScope(@NonNull Context context) {
+    String currentEffectiveScope(@NonNull Context context) {
         if (syntaxPolicy.currentGeneration() == 0 && isSmali) {
             return CustomSyntaxManager.isBuiltInHidden(context, "Smali") ? null : "source.smali";
         }
         return syntaxPolicy.requestedScope();
     }
 
-    private static int indexOfSyntaxScope(@NonNull List<SyntaxEntry> entries, @Nullable String scope) {
+    static int indexOfSyntaxScope(@NonNull List<SyntaxEntry> entries, @Nullable String scope) {
         if (scope == null) return 0;
         for (int i = 0; i < entries.size(); i++) {
             if (scope.equals(entries.get(i).scope)) return i;
@@ -2947,16 +2803,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return deletedScope.equals(fallback) ? null : fallback;
     }
 
-    private static int dpToPx(@NonNull Context context, int dp) {
+    static int dpToPx(@NonNull Context context, int dp) {
         return Math.round(dp * context.getResources().getDisplayMetrics().density);
     }
 
-    private static int resolveThemeResource(@NonNull Context context, int attr) {
+    static int resolveThemeResource(@NonNull Context context, int attr) {
         TypedValue tv = new TypedValue();
         return context.getTheme().resolveAttribute(attr, tv, true) ? tv.resourceId : 0;
     }
 
-    private static int resolveThemeColor(@NonNull Context context, int attr, int fallback) {
+    static int resolveThemeColor(@NonNull Context context, int attr, int fallback) {
         TypedValue tv = new TypedValue();
         if (context.getTheme().resolveAttribute(attr, tv, true)) {
             if (tv.resourceId != 0) {
@@ -2994,9 +2850,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // mode. Bounded by length so a huge single-line document cannot
             // stall analysis; XML keeps the stricter long-line exclusion.
             int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-            boolean jsonOk = "source.json".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS;
-            boolean xmlOk = !hasUltraLongLine && "text.xml".equals(autoScope);
-            if (jsonOk || xmlOk) {
+            if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(autoScope, docLength, hasUltraLongLine)) {
                 applySyntax(autoScope);
             } else {
                 applySyntax(null);
@@ -3039,84 +2893,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private static String detectScope(String name) {
-        if (name == null) return null;
-        String n = name.trim().toLowerCase(Locale.ROOT);
-        int slash = Math.max(n.lastIndexOf('/'), n.lastIndexOf('\\'));
-        if (slash >= 0) n = n.substring(slash + 1);
-        while (n.endsWith(")") && n.contains("(")) {
-            int open = n.lastIndexOf('(');
-            n = n.substring(0, open).trim();
-        }
-        int q = n.indexOf('?');
-        if (q >= 0) n = n.substring(0, q);
-        int dot = n.lastIndexOf('.');
-        if (dot < 0 || dot == n.length() - 1) return null;
-        switch (n.substring(dot + 1)) {
-            case "xml":
-            case "axml":
-            case "apk_manifest": return "text.xml";
-            case "java":
-            case "class":
-            case "kt":
-            case "kts":
-            case "groovy":
-            case "scala": return "source.java";
-            case "smali": return "source.smali";
-            case "c":
-            case "h": return "source.c";
-            case "cpp":
-            case "cc":
-            case "cxx":
-            case "hpp":
-            case "hxx":
-            case "hh": return "source.cpp";
-            case "py":
-            case "pyw": return "source.python";
-            case "lua": return "source.lua";
-            case "js":
-            case "mjs":
-            case "cjs":
-            case "jsx":
-            case "ts":
-            case "tsx": return "source.js";
-            case "html":
-            case "htm":
-            case "xhtml":
-            case "vue":
-            case "svelte": return "text.html.basic";
-            case "css":
-            case "scss":
-            case "sass":
-            case "less": return "source.css";
-            case "md":
-            case "markdown":
-            case "mdown":
-            case "mkd":
-            case "mkdn":
-            case "mdwn": return "text.html.markdown";
-            case "json":
-            case "har":
-            case "geojson": return "source.json";
-            case "rs": return "source.rust";
-            case "sh":
-            case "bash":
-            case "zsh": return "source.shell";
-            case "prop":
-            case "properties":
-            case "ini":
-            case "conf":
-            case "cfg":
-            case "env":
-            case "toml":
-            case "service":
-            case "fstab":
-            case "kl":
-            case "kcm":
-            case "idc":
-            case "te":
-            case "rc": return "source.prop";
-            default: return null;
-        }
+        return EditorModeRules.defaultInstance
+                .detectScope(name);
     }
 
     /** Applies a TextMate scope (null = plain text), loading the grammar lazily off-thread. */
@@ -3325,45 +3103,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showCharsetDialog(boolean reload) {
-        if (!(getActivity() instanceof TextEditorActivity)) return;
-        TextEditorActivity activity = (TextEditorActivity) getActivity();
-        io.github.abdurazaaqmohammed.util.misc.TextFileEncoding current = activity.getTextFileEncoding();
-        if (current == null) return;
-        List<io.github.abdurazaaqmohammed.util.misc.TextFileEncoding> encodings =
-                io.github.abdurazaaqmohammed.util.misc.TextFileEncoding.choices();
-        if (!encodings.contains(current)) encodings.add(0, current);
-        String[] labels = new String[encodings.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
-        final MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
-                    d.dismiss();
-                    activity.changeTextFileEncoding(encodings.get(which), reload);
-                })
-                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
-                        BaseDialog.builder(builder.getContext())
-                                .setMessage(R.string.editor_encoding_detection_hint)
-                                .setPositiveButton(android.R.string.ok, null)))
-                .setNegativeButton(android.R.string.cancel, null));
-        applyFontToListRows(dialog);
-    }
-
-    private void applyFontToListRows(AlertDialog dialog) {
-        ListView list = dialog.getListView();
-        if (list == null) return;
-        list.post(() -> applyAppFontToTextViews(list));
-    }
-
-    private static void applyAppFontToTextViews(View view) {
-        if (view instanceof TextView textView) {
-            AppFont.applyTo(textView);
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyAppFontToTextViews(group.getChildAt(i));
-            }
-        }
+        UnifiedEditorFragmentMergeHelper.showCharsetDialog(requireContext(), getActivity(), reload);
     }
 
     private void showLinebreakDialog() {
@@ -3391,7 +3131,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         applyMessageDialogChrome(dialog);
     }
 
-    private static void applyMessageDialogChrome(AlertDialog dialog) {
+    static void applyMessageDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
@@ -3821,7 +3561,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        applyFontToListRows(dialog);
+        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 
     public static void clearCache() {
@@ -3985,5 +3725,4 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             this.lineNumber = lineNumber; this.startColumn = startColumn; this.endColumn = endColumn;
         }
     }
-
 }

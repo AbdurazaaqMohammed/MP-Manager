@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.files.RestrictedAnchorRules;
 
 /** Best-effort symlink resolution for this warning layer, including a new entry's existing parent. */
 public final class SafetyPathResolver {
@@ -71,17 +72,7 @@ public final class SafetyPathResolver {
         }
         return null;
     }
-
     private static boolean isExpectedRestrictedAnchor(String resolvedAncestor, boolean isExternalRestricted) {
-        if (isExternalRestricted) {
-            return resolvedAncestor.startsWith("/storage/")
-                    || resolvedAncestor.startsWith("/sdcard/")
-                    || resolvedAncestor.startsWith("/mnt/");
-        }
-        return resolvedAncestor.equals("/data")
-                || resolvedAncestor.equals("/data/data")
-                || resolvedAncestor.startsWith("/data/data/")
-                || resolvedAncestor.equals("/data/user")
-                || resolvedAncestor.startsWith("/data/user/");
+        return RestrictedAnchorRules.defaultInstance.isExpectedRestrictedAnchor(resolvedAncestor, isExternalRestricted);
     }
 }

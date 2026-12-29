@@ -1,8 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -38,7 +40,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 
 
-import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -49,7 +50,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.reandroid.apkeditor.Util;
@@ -91,9 +91,9 @@ public class FileOperationsHelper {
     public static final int UPDATE_MODE_UPDATE_AND_REPLACE = 1;
     public static final int UPDATE_MODE_SKIP_ALL = 2;
 
-    private final MainActivity context;
+    final MainActivity context;
     private final DialogUtil dialogUtil;
-    private final MainFilesArrayAdapter adapter;
+    final MainFilesArrayAdapter adapter;
     private final io.github.abdurazaaqmohammed.re.api.DexToolsFacade dex;
     /** Folder path -> entry names, so planning checks cost one listing per folder. */
     private final Map<String, String[]> dirListingCache = new HashMap<>();
@@ -127,7 +127,7 @@ public class FileOperationsHelper {
         });
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (context == null || context.isFinishing() || context.isDestroyed()) return;
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
@@ -511,7 +511,7 @@ public class FileOperationsHelper {
 
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
         runWithProgress(context.rss.getString(R.string.moving_f, summarizeItems(items)), items, R.string.op_moving, () -> {
-            if (!deferStage && zipFile != null && UiPrefs.genBackup(context)) {
+            if (!deferStage && zipFile != null && uiPrefs().genBackup()) {
                 FileUtils.backupOnce(zipFile);
             }
             if (!copyFromZip(items)) return;
@@ -1595,10 +1595,14 @@ public class FileOperationsHelper {
 
     /** Reads the files-settings naming style for duplicate operations. */
     private FileUtils.ConflictStyle conflictStyle() {
-        String saved = UiPrefs.conflictNamingStyle(context);
-        if (UiPrefs.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
-        if (UiPrefs.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
+        String saved = uiPrefs().conflictNamingStyle();
+        if (UiPrefsPort.CONFLICT_NAMING_PAREN.equals(saved)) return FileUtils.ConflictStyle.PAREN;
+        if (UiPrefsPort.CONFLICT_NAMING_TIMESTAMP.equals(saved)) return FileUtils.ConflictStyle.TIMESTAMP;
         return FileUtils.ConflictStyle.UNDERSCORE;
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {
@@ -1609,7 +1613,7 @@ public class FileOperationsHelper {
                               boolean destinationPane1, boolean createOnly) throws IOException {
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
         final boolean isApk = !deferStage && zipFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        final AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] proceed = {false};
         final CompressionLevel[] compressionLevel = new CompressionLevel[1];
@@ -1642,7 +1646,7 @@ public class FileOperationsHelper {
                     : compressionLevels.indexOf(CompressionLevel.NO_COMPRESSION.name())};
             compressLevelInput.setOnItemClickListener((parent2, view1, position2, id1) -> {
                 pickedLevel[0] = position2;
-                settings.edit().putString("compressLevel", compressionLevels.get(position2)).apply();
+                settings.putString("compressLevel", compressionLevels.get(position2));
             });
 
             AutoCompleteTextView updateModeInput = ll.findViewById(R.id.update_mode);
@@ -1658,7 +1662,7 @@ public class FileOperationsHelper {
             if (isApk) {
                 CheckBox autosignCb = ll.findViewById(R.id.autosign);
                 autosignCb.setChecked(autosign[0] = settings.getBoolean("autosign", true));
-                autosignCb.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", autosign[0] = isChecked).apply());
+                autosignCb.setOnCheckedChangeListener((buttonView, isChecked) -> settings.putBoolean("autosign", autosign[0] = isChecked));
                 ll.findViewById(R.id.sign_settings).setOnClickListener(context.uiHelper.showSignSettingsDialog());
             } else signRow.setVisibility(View.GONE);
 
@@ -1728,7 +1732,7 @@ public class FileOperationsHelper {
                     }
                 };
                 if (createOnly) {
-                    ArchiveEntryCreation.commit(zipFile, UiPrefs.genBackup(context), transferControl(),
+                    ArchiveEntryCreation.commit(zipFile, uiPrefs().genBackup(), transferControl(),
                             FileUtils::backupCopy, edit);
                 } else edit.run(zipFile);
                 ArchiveBrowseUtil.invalidateCache(zipFile);
@@ -2007,7 +2011,7 @@ public class FileOperationsHelper {
                 : currentPath.replace('\\', '/').replaceAll("/+$", "") + "/";
 
         File bak = new File(zipFile.getParent(), zipFile.getName() + ".bak");
-        if (!createOnly && UiPrefs.genBackup(context) && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
+        if (!createOnly && uiPrefs().genBackup() && !bak.exists()) FileUtils.backupCopy(zipFile, bak);
         File tempFileDir = null;
         // Lets the dialog pause and stop the work while the archive is written.
         ZipTransferControl zipControl = null;
@@ -2393,70 +2397,7 @@ public class FileOperationsHelper {
     }
 
     public void deleteZipEntry(TransferControl control, ZipEntryInfo... entryToDelete) throws IOException {
-        if (entryToDelete == null || entryToDelete.length == 0) return;
-        File f = entryToDelete[0].getZipFile();
-        if (!ArchiveBrowseUtil.isZipLike(f))
-            throw new IOException("Entries can only be deleted inside zip archives");
-        if (ArchiveStagingStore.shouldStage(context, f)) {
-            MainActivity.ArchiveParent outer = context.archiveParentOf(f.getAbsolutePath());
-            ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
-                    context.getCacheDir(),
-                    f,
-                    outer != null && outer.outerZip() != null ? outer.outerZip().getAbsolutePath() : null,
-                    outer != null ? outer.entryPath() : null);
-            for (ZipEntryInfo info : entryToDelete) {
-                if (control != null) control.checkpoint();
-                if (info == null || info.getFullPath() == null) continue;
-                session.stageDelete(info.getFullPath(), info.isDirectory());
-            }
-            final int pending = session.pendingCount();
-            context.handler.post(() -> {
-                context.refreshPanesViewingArchive(f);
-                if (pending > 0) {
-                    feedback(context.getString(R.string.archive_staged_notice, pending));
-                }
-            });
-            return;
-        }
-        // Selected entries carry names from the per-entry decoder; zip4j
-        // decodes with one archive-wide charset and may spell the same entry
-        // differently (mixed-charset archives). Matching through the
-        // local-header offset ties the two views together without trusting
-        // either spelling.
-        List<String> toDelete = new ArrayList<>();
-        try (ZipFile zf = ZipCompat.openZip(f, ArchiveBrowseUtil.getCachedPassword(f))) {
-            ZipTransferControl zipControl = control != null ? ZipTransferControl.attach(zf, control) : null;
-            try {
-                if (control != null) control.checkpoint();
-                Map<String, String> zip4jNamesByKey = new HashMap<>();
-                for (FileHeader fh : zf.getFileHeaders()) {
-                    if (control != null) control.checkpoint();
-                    zip4jNamesByKey.put(ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader()),
-                            fh.getFileName());
-                }
-                for (FileHeader fh : ZipCompat.listHeaders(f)) {
-                    if (control != null) control.checkpoint();
-                    String name = fh.getFileName().replace('\\', '/');
-                    for (ZipEntryInfo info : entryToDelete) {
-                        String target = info.getFullPath();
-                        if (target == null) continue;
-                        if (info.isDirectory() && !target.endsWith("/")) target += "/";
-                        if (name.equals(target) || (info.isDirectory() && name.startsWith(target))) {
-                            String key = ZipCompat.offsetKey(fh.getDiskNumberStart(), fh.getOffsetLocalHeader());
-                            String zip4jName = zip4jNamesByKey.get(key);
-                            toDelete.add(zip4jName != null ? zip4jName : name);
-                            break;
-                        }
-                    }
-                }
-                if (control != null) control.checkpoint();
-                if (toDelete.isEmpty()) return;
-                zf.removeFiles(toDelete);
-            } finally {
-                if (zipControl != null) zipControl.detach();
-            }
-        }
-        context.loadZipFolderInPane(f, adapter.currentZipPath, adapter.pane1, false);
+        FileOperationDialogHelper.deleteZipEntry(this, control, entryToDelete);
     }
 
     /**
@@ -2511,153 +2452,11 @@ public class FileOperationsHelper {
     }
 
     public void extractArchive(File archive) {
-        // Extract into the opposite pane, like copy/move. Fall back to the
-        // archive's own folder when the opposite pane has no usable folder:
-        // not loaded yet, browsing an archive (the pane folder is the archive
-        // file itself), or a remote/FTP pane this writer cannot reach.
-        File sourceParent = archive.getParentFile();
-        File otherFolder = context.paneFolder(!adapter.pane1);
-        boolean useOther = otherFolder != null
-                && !(otherFolder instanceof RemoteFile)
-                && !(otherFolder instanceof FTPFileWrapper)
-                && !otherFolder.isFile();
-        File parent = useOther ? otherFolder : sourceParent;
-        boolean destPane1 = useOther ? !adapter.pane1 : adapter.pane1;
-        String baseName = archive.getName();
-        String folderName = baseName;
-        // ".tar.zst" and friends are in ArchiveBrowseUtil's strip list, so
-        // zstd archives get a proper folder name too; lastIndexOf covers the rest.
-        String stripped = ArchiveBrowseUtil.stripCompressorExtension(baseName);
-        int dot = baseName.lastIndexOf('.');
-        if (!stripped.equals(baseName)) folderName = stripped;
-        else if (dot > 0) folderName = baseName.substring(0, dot);
-        else folderName = baseName;
-        // "Extract here" inside a provider location: the writers below need a
-        // real folder, so the archive is extracted into a temp dir and the
-        // results are streamed into the provider afterwards.
-        final boolean destIsSaf = SafFs.isSaf(parent);
-        final SafFile safDest = destIsSaf ? (SafFile) parent : null;
-        File realDestParent = destIsSaf ? new File(context.getCacheDir(), "saf_extract") : parent;
-        if (destIsSaf) {
-            //noinspection ResultOfMethodCallIgnored
-            realDestParent.mkdirs();
-        }
-        File destDir = FileUtils.getUnusedFile(new File(realDestParent, folderName));
-        AppExecutors.io().execute(() -> {
-            char[] password = null;
-            File staged = null;
-            ProgressManager pm = null;
-            try {
-                // Stage root/SAF archives once so both password probing and
-                // extraction share the same readable copy without leaking duplicates.
-                File readable = archive;
-                if (PrivilegeManager.Staging.needsStaging(context, archive)) {
-                    staged = PrivilegeManager.Staging.stageForRead(
-                            context, archive.getAbsolutePath());
-                    readable = staged;
-                }
-                // Ask for a password BEFORE showing any progress UI, so
-                // cancelling the prompt means nothing was ever started.
-                boolean encrypted = ArchiveUtil.needsPassword(readable);
-                if (encrypted) {
-                    char[] cached = ArchiveBrowseUtil.getCachedPassword(archive);
-                    if (cached != null && cached.length > 0) {
-                        password = cached;
-                    } else {
-                        password = ArchivePasswordPrompt.prompt(context, false);
-                        if (password == null) return;
-                    }
-                }
-                if (!destDir.isDirectory() && !destDir.mkdirs() && !destIsSaf
-                        && PrivilegeManager.Files.needsElevated(context, destDir.getAbsolutePath())) {
-                    PrivilegeManager.Files.mkdir(context, destDir.getAbsolutePath(), true);
-                }
-                pm = new ProgressManager(context, false);
-                pm.bindThread(Thread.currentThread());
-                pm.showCount(true);
-                pm.setControllable(true);
-                int totalEntries = archiveEntryCount(readable);
-                long totalBytes = archiveUncompressedSize(readable);
-                pm.setOperation(R.string.op_extracting);
-                pm.setDualProgress(true);
-                pm.setShowItemCounterInTitle(true);
-                pm.setIncrementItemsOnFile(true);
-                pm.setDisplayBasePath(destDir);
-                pm.setFile(archive);
-                pm.setPaths(archive, destDir);
-                pm.setProgress(0, totalEntries);
-                pm.setBytes(0L, totalBytes);
-                pm.setText(context.rss.getString(R.string.extracting_to_folder, destDir.getName()));
-                pm.show();
-                FileUtils.TransferListener listener = pm.listener();
-                boolean keepTime = PreferenceManager.getDefaultSharedPreferences(context).getBoolean("preserve_mtime", true);
-                while (true) {
-                    try {
-                        ArchiveUtil.extract(readable, destDir, keepTime, password, listener);
-                        if (password != null && password.length > 0) {
-                            ArchiveBrowseUtil.putCachedPassword(archive, password);
-                        }
-                        break;
-                    } catch (Exception e) {
-                        // Missing or wrong password: prompt and retry until it
-                        // succeeds or the user cancels. On a retry the previous
-                        // password was wrong - say so.
-                        if (!ArchiveUtil.isPasswordError(e)) throw e;
-                        password = ArchivePasswordPrompt.prompt(context, password != null);
-                        if (password == null) {
-                            FileUtils.deleteTree(destDir, null);
-                            return;
-                        }
-                        // A retry restarts the byte and entry counters from zero.
-                        pm.setProgress(0, totalEntries);
-                        pm.setBytes(0L, totalBytes);
-                    }
-                }
-                if (destIsSaf) {
-                    File[] kids = destDir.listFiles();
-                    if (kids != null) {
-                        for (File kid : kids) SafFs.copyFromRecursive(kid, safDest, listener);
-                    }
-                    FileUtils.deleteTree(destDir, null);
-                }
-                pm.setProgress(totalEntries, totalEntries);
-                pm.setBytes(totalBytes, totalBytes);
-                pm.onFinished();
-                pm.dismiss();
-                if (destIsSaf) {
-                    context.handler.post(() -> context.loadFolderInPane(safDest, destPane1, false));
-                } else {
-                    context.handler.post(() -> context.highlightAndFocusItem(destPane1, destDir.getName()));
-                }
-            } catch (Exception e) {
-                if (pm != null) {
-                    pm.onFinished();
-                    pm.dismiss();
-                }
-                // A cancelled extraction leaves a half-written tree behind, so
-                // it is removed: the user asked to stop, not to keep a mess.
-                FileUtils.deleteTree(destDir, null);
-                if (TransferCancelledException.isCancellation(e)) {
-                    // The partial folder is gone; refresh so it leaves the list.
-                    context.handler.post(context::reloadCurrentFolder);
-                } else {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
-                }
-            } finally {
-                if (pm != null) {
-                    pm.onFinished();
-                    pm.dismiss();
-                }
-                if (staged != null) {
-                    //noinspection ResultOfMethodCallIgnored
-                    staged.delete();
-                }
-            }
-        });
+        FileOperationDialogHelper.extractArchive(this, archive);
     }
 
     /** Entry count for the extraction progress bar; 1 when the archive cannot be read cheaply. */
-    private static int archiveEntryCount(File archive) {
+    static int archiveEntryCount(File archive) {
         String lower = archive.getName().toLowerCase(Locale.ROOT);
         try {
             if (lower.endsWith(".zip")) {
@@ -2680,7 +2479,7 @@ public class FileOperationsHelper {
      * table is not readable cheaply (7z/rar/tar), which still gives a usable
      * denominator and a sensible "left" figure.
      */
-    private static long archiveUncompressedSize(File archive) {
+    static long archiveUncompressedSize(File archive) {
         String lower = archive.getName().toLowerCase(Locale.ROOT);
         try {
             if (lower.endsWith(".zip")) {

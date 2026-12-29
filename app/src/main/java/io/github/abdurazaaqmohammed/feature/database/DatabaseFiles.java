@@ -21,6 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 /**
  * File and directory plumbing shared by every database editor.
@@ -636,7 +637,7 @@ public final class DatabaseFiles {
             }
             digest.update((byte) 0);
         }
-        return hex(digest.digest());
+        return HashUtil.toHex(digest.digest());
     }
 
     public static long sizeOf(File dir) {
@@ -692,14 +693,6 @@ public final class DatabaseFiles {
         } catch (NoSuchAlgorithmException e) {
             throw new IOException("SHA-256 is unavailable on this device", e);
         }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder out = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) {
-            out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
-        }
-        return out.toString();
     }
 
     // ------------------------------------------------------------------ misc

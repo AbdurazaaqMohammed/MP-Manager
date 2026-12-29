@@ -1,24 +1,31 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
+import io.github.abdurazaaqmohammed.ui.files.OpenWithOrder;
+import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.files.OpenTargetRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
-import io.github.abdurazaaqmohammed.feature.payload.PayloadDialog;
+import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
-import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
-import io.github.abdurazaaqmohammed.feature.system.shell.CommandShellActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
@@ -75,15 +82,12 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
 
-
-
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -109,7 +113,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import java.nio.charset.StandardCharsets;
 import androidx.core.content.FileProvider;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -161,6 +164,10 @@ import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
+import io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules;
+import io.github.abdurazaaqmohammed.domain.files.ZipShareRules;
+import io.github.abdurazaaqmohammed.domain.files.OpenTargetNameRules;
+import io.github.abdurazaaqmohammed.domain.files.FileClickRules;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:
@@ -194,16 +201,6 @@ public class FileOpener {
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
         feedback(context.getString(resId));
@@ -272,8 +269,8 @@ public class FileOpener {
             return;
         }
         String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
-        if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && PayloadParser.isPayload(file)) {
-            io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, file, pane1);
+        if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerCheck) && PayloadParser.isPayload(file)) {
+            io.github.abdurazaaqmohammed.ui.payload.PayloadDialog.showForPayload(context, file, pane1);
             return;
         }
         if (isClassFileName(fileName)) {
@@ -423,7 +420,7 @@ public class FileOpener {
                     int pos = holder.getBindingAdapterPosition();
                     if (pos < 0 || pos >= actionIds.size()) return true;
                     String key = builtinDefaultKey(fileName);
-                    SharedPreferences longPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+                    AppSettingsPrefsPort longPrefs = ServiceLocator.get().appSettingsPrefs();
                     String current = longPrefs.getString(key, null);
                     String id = actionIds.get(pos);
                     boolean isDef = id.equals(current);
@@ -431,8 +428,8 @@ public class FileOpener {
                             menu -> menu.add(context.getString(
                                     isDef ? R.string.clear_default : R.string.set_as_default)),
                             menuItem -> {
-                                if (isDef) longPrefs.edit().remove(key).apply();
-                                else longPrefs.edit().putString(key, id).apply();
+                                if (isDef) longPrefs.remove(key);
+                                else longPrefs.putString(key, id);
                                 notifyDataSetChanged();
                                 return true;
                             });
@@ -448,7 +445,7 @@ public class FileOpener {
                     holder.icon.getDrawable().mutate();
                     ColorUtil.changeImageColor(holder.icon.getDrawable(), onSurfaceColor);
                 }
-                String defId = PreferenceManager.getDefaultSharedPreferences(context)
+                String defId = ServiceLocator.get().appSettingsPrefs()
                         .getString(builtinDefaultKey(fileName), null);
                 String label = actionNames.get(position);
                 if (defId != null && defId.equals(actionIds.get(position))) label += " ✓";
@@ -532,15 +529,14 @@ public class FileOpener {
             reportedView.setText(context.getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
-        SharedPreferences openWithPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort openWithPrefs = ServiceLocator.get().appSettingsPrefs();
         boolean initialUseActual = openWithPrefs.contains(PREF_OPEN_WITH_USE_ACTUAL_MIME)
                 ? openWithPrefs.getBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, false)
                 : MimeUtil.shouldAutoDetectMime(initialReported, fileName);
         com.google.android.material.materialswitch.MaterialSwitch useActualSwitch =
                 MpFields.switchControl(dialogContext,
                         dialogContext.getString(R.string.use_actual_mime), initialUseActual,
-                        isChecked -> openWithPrefs.edit()
-                                .putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked).apply());
+                        isChecked -> openWithPrefs.putBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, isChecked));
         mimeHeader.addView(useActualSwitch);
         content.addView(mimeHeader);
         content.addView(gridView);
@@ -594,9 +590,7 @@ public class FileOpener {
     private static final String BUILTIN_DEX_COMPARE = OpenWithOrder.BUILTIN_DEX_COMPARE;
 
     public static boolean isCompareDiffName(String fileName) {
-        if (fileName == null) return false;
-        String lower = fileName.toLowerCase(Locale.ROOT);
-        return lower.endsWith(".mtcr") || lower.endsWith(".dexdiff");
+        return OpenTargetRules.isCompareDiffName(fileName);
     }
 
     private static boolean isCompareDiffContent(File file) {
@@ -618,11 +612,7 @@ public class FileOpener {
     }
 
     private static String builtinDefaultKey(String fileName) {
-        String ext = FilenameUtils.getExtension(fileName);
-        if (ext == null) ext = "";
-        ext = ext.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-        if (ext.isEmpty()) ext = "noext";
-        return "openwith_builtin_" + ext;
+        return OpenTargetRules.builtinDefaultKey(fileName);
     }
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile, String zipEntryPath) {
@@ -911,10 +901,10 @@ public class FileOpener {
     private boolean tryRunBuiltinDefault(File file, String fileName, File zipFile, String zipEntryPath) {
         if (file == null || fileName == null) return false;
         String key = builtinDefaultKey(fileName);
-        String def = PreferenceManager.getDefaultSharedPreferences(context).getString(key, null);
+        String def = ServiceLocator.get().appSettingsPrefs().getString(key, null);
         if (def == null) return false;
         if (isCompareDiffName(fileName) && BUILTIN_ARCHIVE.equals(def)) {
-            PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+            ServiceLocator.get().appSettingsPrefs().remove(key);
             return false;
         }
         switch (def) {
@@ -943,7 +933,7 @@ public class FileOpener {
                 confirmThenRun(def, file, fileName, zipFile, zipEntryPath);
                 return true;
             default:
-                PreferenceManager.getDefaultSharedPreferences(context).edit().remove(key).apply();
+                ServiceLocator.get().appSettingsPrefs().remove(key);
                 return false;
         }
     }
@@ -967,12 +957,12 @@ public class FileOpener {
      */
     private boolean tryLaunchDefaultApp(Uri uri, String mime) {
         if (mime == null || uri == null) return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         String def = prefs.getString(defaultAppKey(mime), null);
         if (def == null) return false;
         ComponentName cn = ComponentName.unflattenFromString(def);
         if (cn == null) {
-            prefs.edit().remove(defaultAppKey(mime)).apply();
+            prefs.remove(defaultAppKey(mime));
             return false;
         }
         try {
@@ -984,7 +974,7 @@ public class FileOpener {
             context.startActivity(launch);
             return true;
         } catch (ActivityNotFoundException e) {
-            prefs.edit().remove(defaultAppKey(mime)).apply();
+            prefs.remove(defaultAppKey(mime));
             return false;
         } catch (Exception e) {
             // SecurityException and friends: the default may still be valid in
@@ -1085,7 +1075,8 @@ public class FileOpener {
      * sniffed type, or the unknown-type catch-all).
      */
     private boolean hasSavedExternalDefault(File file, String fileName) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                .open(context.getPackageName() + "_preferences");
         boolean anyDefault = false;
         for (String key : prefs.getAll().keySet()) {
             if (key.startsWith("openwith_default_")) {
@@ -1191,7 +1182,8 @@ public class FileOpener {
             new ErrorUtil(context).showError(e);
             return;
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                .open(context.getPackageName() + "_preferences");
         PackageManager pm = context.getPackageManager();
         List<ResolveInfo> apps = new ArrayList<>();
 
@@ -1515,8 +1507,7 @@ public class FileOpener {
     /** True for extensions the dedicated office preview opens (xlsx/pptx and compound zip names). */
     private static boolean isOfficePreviewName(String fileName) {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
-        return name.endsWith(".xlsx") || name.endsWith(".pptx")
-                || name.endsWith(".xlsx.zip") || name.endsWith(".pptx.zip");
+        return OpenTargetNameRules.defaultInstance.isOfficePreviewName(name);
     }
 
     /** Opens the dedicated office preview, staging the file first when needed. */
@@ -1580,8 +1571,6 @@ public class FileOpener {
                 () -> openTextEditorRootAware(file),
                 () -> showOpenWithDialog(file, fileName));
     }
-
-
     /** ELF {@code e_machine} half-word of {@code file}, or -1 when not a parseable ELF. */
     public static int elfMachineOf(File file) {
         try (RandomAccessFile raf = new RandomAccessFile(file, "r");
@@ -1672,7 +1661,7 @@ public class FileOpener {
         AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
-                    if (which >= 0 && which < optionActions.size()) {
+                    if (PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
                         optionActions.get(which).run();
                     }
                 })
@@ -1824,8 +1813,7 @@ public class FileOpener {
 
     /** True for JVM class-file names, including entries inside a jar. */
     private static boolean isClassFileName(String fileName) {
-        return fileName != null
-                && fileName.toLowerCase(Locale.ROOT).endsWith(".class");
+        return OpenTargetNameRules.defaultInstance.isClassFileName(fileName);
     }
 
     /**
@@ -1848,7 +1836,7 @@ public class FileOpener {
             return;
         }
         withReadableCopy(file, readable -> {
-            Intent intent = io.github.abdurazaaqmohammed.re.bytecode.ClassFileViewerActivity
+            Intent intent = io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassFileViewerActivity
                     .intent(context, readable, fileName, zipFile, zipEntryPath);
             if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
                 context.startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
@@ -1956,14 +1944,14 @@ public class FileOpener {
                         raf.seek(0x38);
                         byte[] m = new byte[4];
                         raf.readFully(m);
-                        if (m[0] == 'A' && m[1] == 'R' && m[2] == 'M' && m[3] == 0x64) {
+                        if (PreviewOptionsRules.defaultInstance.isArm64Magic(m[0], m[1], m[2], m[3])) {
                             arch = "ARM64 (AArch64 Linux Kernel Image)";
                         }
                     }
                     if (len > 40 && arch.startsWith("Unknown")) {
                         raf.seek(0x24);
                         int zMagic = Integer.reverseBytes(raf.readInt());
-                        if (zMagic == 0x016f2818) {
+                        if (PreviewOptionsRules.defaultInstance.isZImageMagic(zMagic)) {
                             arch = "ARM 32-bit (zImage Linux Kernel)";
                         }
                     }
@@ -2012,7 +2000,7 @@ public class FileOpener {
                 }
 
                 sb.append("Architecture: ").append(arch).append("\n\n");
-                if (banner != null && !banner.isEmpty()) {
+                if (PreviewOptionsRules.defaultInstance.hasBanner(banner)) {
                     sb.append("Kernel Version Banner:\n").append(banner).append("\n");
                 } else {
                     sb.append("Kernel Version Banner: (Embedded banner not found; kernel may be compressed or stripped)\n");
@@ -2031,7 +2019,7 @@ public class FileOpener {
                 body.setPadding(pad, pad / 2, pad, pad);
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                applyDialogChrome(DialogUtil.showHorizontal(builder
+                DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                         .setTitle(context.getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
@@ -2187,7 +2175,7 @@ public class FileOpener {
     }
 
     private void importSignature(File file, String fileName) {
-        File keysDir = UiPrefs.keysDir(context);
+        File keysDir = uiPrefs().keysDir();
         AppExecutors.io().execute(() -> {
             try {
                 if (!keysDir.isDirectory() && !keysDir.mkdirs() && !keysDir.isDirectory()) {
@@ -2200,7 +2188,8 @@ public class FileOpener {
                     int n;
                     while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                 }
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+                UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                        .open(context.getPackageName() + "_preferences");
                 Set<String> paths = new HashSet<>(prefs.getStringSet("signature_key_paths", new HashSet<>()));
                 paths.add(dest.getAbsolutePath());
                 prefs.edit().putStringSet("signature_key_paths", paths).putString("keyPath", dest.getAbsolutePath()).apply();
@@ -2255,7 +2244,7 @@ public class FileOpener {
     private void completeBackupClick(File file, boolean nativeBackup, String fileName) {
         if (nativeBackup) {
             openArchiveOrDefault(file, fileName);
-        } else if (UiPrefs.showRestoreDialog(context)) {
+        } else if (uiPrefs().showRestoreDialog()) {
             EntryDialogs.showBackupRestoreDialog(context, dialogUtil, pane1, file);
         } else {
             String originalName = BackupOpenPolicy.originalName(fileName);
@@ -2273,7 +2262,7 @@ public class FileOpener {
 
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
-        String lowerName = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        String lowerName = FileClickRules.defaultInstance.normalizeName(fileName);
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
         if (isOfficePreviewName(fileName)) {
             // First-party office preview: straight to the dedicated activity,
@@ -2310,7 +2299,7 @@ public class FileOpener {
             } else {
                 openWithDefaultOrDialog(file, fileName);
             }
-        } else if (("payload.bin".equals(lowerName) || lowerName.endsWith(".bin") || lowerName.endsWith(".payload")) && PayloadParser.isPayload(file)) {
+        } else if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerName) && PayloadParser.isPayload(file)) {
             openArchiveOrDefault(file, fileName);
         } else if(HashUtil.isChecksumFile(fileName)) {
             // Entry names resolve next to the manifest: when the manifest was
@@ -2372,7 +2361,7 @@ public class FileOpener {
                 // Extension says archive: honor the user's default app first,
                 // then the bytes-check, then the archive viewer.
                 openArchiveOrDefault(file, fileName);
-            } else if (lowerName.endsWith(".apks") || lowerName.endsWith(".xapk") || lowerName.endsWith(".aspk") || lowerName.endsWith(".apkm")) {
+            } else if (FileClickRules.defaultInstance.isSplitPackageSuffix(lowerName)) {
                 withReadableCopy(file, readable -> showSplitApkMenu(readable, fileName));
             } else if (lowerName.endsWith(".dex")) {
                 if (fileOps != null) fileOps.showDexOptionsDialog(file, null, null, fileName);
@@ -2425,7 +2414,7 @@ public class FileOpener {
 
         String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
 
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
@@ -2664,7 +2653,7 @@ public class FileOpener {
         // Charset applied so the prefix matches the browsed entry names.
         try (ZipFile srcZip = ZipCompat.openZip(entry.getZipFile())) {
             String prefix = entry.getFullPath();
-            if (!prefix.endsWith("/")) prefix += "/";
+            prefix = ZipShareRules.defaultInstance.withTrailingSlash(prefix);
             long total = 0;
             for (FileHeader fh : srcZip.getFileHeaders()) {
                 if (fh.getFileName().startsWith(prefix) && !fh.isDirectory()) {
@@ -2688,7 +2677,7 @@ public class FileOpener {
                         .setMessage(context.getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                         .setNegativeButton(android.R.string.cancel, null));
-                applyDialogChrome(d);
+                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -2702,7 +2691,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
@@ -2771,7 +2760,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, folder.getName() + ".zip");
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.folderZipName(folder.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 File sourceToCompress = folder;
@@ -2863,7 +2852,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, (baseName != null && !baseName.isEmpty() ? baseName : "archive") + ".zip");
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(files, pm)));
 
@@ -2935,9 +2924,7 @@ public class FileOpener {
 
     public void shareMixedFilesAndFolders(List<File> folders, List<File> plainFiles) {
         if (folders == null || folders.isEmpty()) return;
-        String name = folders.size() == 1
-                ? folders.get(0).getName()
-                : folders.get(0).getName() + "_and_more";
+        String name = ZipShareRules.defaultInstance.mixedShareBaseName(folders.get(0).getName(), folders.size() == 1);
         List<File> all = new ArrayList<>(folders.size() + (plainFiles != null ? plainFiles.size() : 0));
         all.addAll(folders);
         if (plainFiles != null) all.addAll(plainFiles);
@@ -2965,7 +2952,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, (baseName != null && !baseName.isEmpty() ? baseName : "archive") + ".zip");
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(folders, pm)));
 
@@ -3066,7 +3053,7 @@ public class FileOpener {
                         .setMessage(context.getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
                         .setNegativeButton(android.R.string.cancel, null));
-                applyDialogChrome(d);
+                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -3080,7 +3067,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
@@ -3109,7 +3096,7 @@ public class FileOpener {
                 pm.control().checkpoint();
                 File cacheDir = new File(context.getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
-                zipFile = new File(cacheDir, entry.getName().replaceAll("[^a-zA-Z0-9._-]", "_") + ".zip");
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.sanitizedEntryZipName(entry.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 stageExtractDir = new File(context.getCacheDir(), "stage_zip_share_" + System.currentTimeMillis());
@@ -3117,7 +3104,7 @@ public class FileOpener {
                 extractTarget.mkdirs();
 
                 String prefix = entry.getFullPath();
-                if (!prefix.endsWith("/")) prefix += "/";
+                prefix = ZipShareRules.defaultInstance.withTrailingSlash(prefix);
                 ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(entry.getZipFile());
                 if (stagedSession != null && !stagedSession.isEmpty()) {
                     List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
@@ -3630,5 +3617,8 @@ public class FileOpener {
                     if (apkFile != null) context.startActivityForResult(arscIntent, ReContract.REQUEST_CODE_MODIFIED_FILE);
                     else context.startActivity(arscIntent);
                 }).create());
+    }
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 }

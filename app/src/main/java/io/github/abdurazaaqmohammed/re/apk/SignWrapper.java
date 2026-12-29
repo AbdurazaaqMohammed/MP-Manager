@@ -19,7 +19,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.annotation.NonNull;
@@ -51,9 +50,6 @@ import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.Executor;
-
-import android.content.SharedPreferences;
-import android.os.Build;
 
 public class SignWrapper {
 
@@ -229,16 +225,6 @@ public class SignWrapper {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void requestPassword(AppCompatActivity activity, File keyFile, boolean v1, boolean v2, boolean v3, boolean v4, String signedBy, boolean zipalign, String keyAlias, SignKeyCallback callback, Runnable onAbandoned) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
@@ -268,7 +254,7 @@ public class SignWrapper {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
                 .setOnCancelListener(d -> abandonOnce.run()));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         // Keep-open OK: a wrong entry must let the user correct it here. The
         // stock listener dismissed the dialog and abandoned the whole
         // operation, so one typo (or a paste artifact) restarted everything.
@@ -349,7 +335,7 @@ public class SignWrapper {
         File pkSource = resolvePrivateKeyFile(keyFile);
         if (pkSource == null || !pkSource.isFile()) return false;
         try {
-            return Pk8KeyLoader.isEncrypted(readKeyBytesCapped(pkSource));
+            return Pk8KeyLoader.isEncrypted(SignWrapperCapHelper.readKeyBytesCapped(pkSource));
         } catch (Exception ignored) {
             return false;
         }
@@ -361,7 +347,7 @@ public class SignWrapper {
             File pkSource = resolvePrivateKeyFile(keyFile);
             if (pkSource == null || !pkSource.isFile()) return false;
             try {
-                Pk8KeyLoader.loadPrivateKey(readKeyBytesCapped(pkSource), password.toCharArray());
+                Pk8KeyLoader.loadPrivateKey(SignWrapperCapHelper.readKeyBytesCapped(pkSource), password.toCharArray());
                 return true;
             } catch (Exception ignored) {
                 return false;
@@ -662,7 +648,7 @@ public class SignWrapper {
         File pem = findPemFile(keyFile);
         if (pem != null) {
             try {
-                if (Pk8KeyLoader.hasPrivateKey(readKeyBytesCapped(pem))) {
+                if (Pk8KeyLoader.hasPrivateKey(SignWrapperCapHelper.readKeyBytesCapped(pem))) {
                     return pem;
                 }
             } catch (Exception ignored) {
@@ -779,23 +765,6 @@ public class SignWrapper {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-            return out.toByteArray();
-        }
-    }
-
-    private static byte[] readKeyBytesCapped(File file) throws IOException {
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int total = 0;
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                total += read;
-                if (total > Pk8KeyLoader.MAX_KEY_FILE_BYTES) {
-                    throw new IOException("Key file exceeds maximum supported size: " + file.getName());
-                }
                 out.write(buffer, 0, read);
             }
             return out.toByteArray();

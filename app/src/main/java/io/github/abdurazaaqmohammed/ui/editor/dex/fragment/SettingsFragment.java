@@ -48,7 +48,6 @@ import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
-import androidx.preference.PreferenceManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -61,6 +60,9 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 import okhttp3.Call;
 import okhttp3.Callback;
@@ -327,7 +329,7 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 		String v = getPrefs(context).getString(KEY_GEMINI_API, "");
 		if (!TextUtils.isEmpty(v)) return v;
 		try {
-			String d = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_GEMINI_API, "");
+			String d = ServiceLocator.get().appSettingsPrefs().getString(KEY_GEMINI_API, "");
 			if (!TextUtils.isEmpty(d)) return d;
 		} catch (Exception ignored) {
 		}
@@ -338,7 +340,7 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 		String v = getPrefs(context).getString(KEY_GEMINI_MODEL, "");
 		if (TextUtils.isEmpty(v)) {
 			try {
-				v = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_GEMINI_MODEL, "");
+				v = ServiceLocator.get().appSettingsPrefs().getString(KEY_GEMINI_MODEL, "");
 			} catch (Exception ignored) {
 			}
 		}
@@ -346,7 +348,7 @@ implements SharedPreferences.OnSharedPreferenceChangeListener {
 		return v;
 	}
 	
-	private static SharedPreferences getPrefs(Context context) {
-		return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+	private static UiStorePort.Store getPrefs(Context context) {
+		return ServiceLocator.get().uiStore().open(PREFS_NAME);
 	}
 }
