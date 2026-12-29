@@ -214,7 +214,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, (dialog, which) ->
                         saveValue(entry, input.getText().toString())));
         KeyboardUtil.resizeForIme(activeDialog);
-        applyChrome(activeDialog);
+        DialogUtil.applyAppFont(activeDialog);
     }
 
     private void saveValue(JasmTools.AnnotationEntry entry, String text) {
@@ -274,13 +274,6 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         return 0;
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);

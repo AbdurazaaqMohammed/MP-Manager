@@ -152,7 +152,7 @@ public class Aapt2OptimizeDialog {
                                     dialog.dismiss();
                                     ensureBinaryThenStart(activity, input, options, sign.isChecked());
                                 }));
-                        applyChrome(mismatch);
+                        DialogUtil.applyAppFont(mismatch);
                         return;
                     }
                     dialog.dismiss();
@@ -160,7 +160,7 @@ public class Aapt2OptimizeDialog {
                 });
         });
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void setupFields(MainActivity activity, View view,
@@ -268,7 +268,7 @@ public class Aapt2OptimizeDialog {
             });
         });
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static boolean allSelected(Aapt2MultiSelectAdapter adapter) {
@@ -357,7 +357,7 @@ public class Aapt2OptimizeDialog {
                 .setNeutralButton(R.string.aapt2_profile_add, (d, w) ->
                         showEditProfile(activity, manager, view, profileAdapter, -1, specs))
                 .setPositiveButton(android.R.string.ok, null));
-        applyChrome(managerDialog);
+        DialogUtil.applyAppFont(managerDialog);
     }
 
     private static void showEditProfile(MainActivity activity, ApkOptProfileStore manager,
@@ -401,13 +401,13 @@ public class Aapt2OptimizeDialog {
                             manager.delete(index);
                             refreshProfiles(activity, manager, view, profileAdapter, 0, specs);
                         }));
-                applyChrome(deleteDialog);
+                DialogUtil.applyAppFont(deleteDialog);
             });
         }
         AlertDialog editDialog = builder.show();
         KeyboardUtil.resizeForIme(editDialog);
         DialogUtil.keepButtonsHorizontal(editDialog);
-        applyChrome(editDialog);
+        DialogUtil.applyAppFont(editDialog);
     }
 
     private static void refreshProfiles(MainActivity activity, ApkOptProfileStore manager,
@@ -447,7 +447,7 @@ public class Aapt2OptimizeDialog {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) ->
                         downloadAndStart(activity, input, options, shouldSign)));
-        applyChrome(installDialog);
+        DialogUtil.applyAppFont(installDialog);
     }
 
     private static void requestSignAndStart(MainActivity activity, File input,
@@ -494,7 +494,7 @@ public class Aapt2OptimizeDialog {
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(failed);
+                    DialogUtil.applyAppFont(failed);
                 });
             }
         });
@@ -505,16 +505,6 @@ public class Aapt2OptimizeDialog {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /** The selection, never the field text: the latter can hold a placeholder. */
     private static String selected(View view, int id) {

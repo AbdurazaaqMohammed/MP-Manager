@@ -198,11 +198,6 @@ public class SettingsController {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
 
     private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
@@ -216,7 +211,7 @@ public class SettingsController {
                         .setNegativeButton(android.R.string.cancel, null);
                 if (entries.isEmpty()) {
                     dialog.setMessage(R.string.installed_themes_empty);
-                    applyChrome(DialogUtil.showHorizontal(dialog));
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(dialog));
                     return;
                 }
                 ThemePacks.Snapshot active = ThemePacks.active(activity);
@@ -260,7 +255,7 @@ public class SettingsController {
                         });
                     });
                 }));
-                applyChrome(themesDialog);
+                DialogUtil.applyAppFont(themesDialog);
             });
         });
     }
@@ -542,7 +537,7 @@ public class SettingsController {
                         row.valueView.setText(options[which]);
                         d.dismiss();
                     });
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -558,7 +553,7 @@ public class SettingsController {
                     dateRow.valueView.setText(appPrefs().datePattern());
                     onSaved.run();
                 });
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
@@ -873,7 +868,7 @@ public class SettingsController {
                         row.valueView.setText(options[which]);
                         d.dismiss();
                     });
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -1172,7 +1167,7 @@ public class SettingsController {
                             applyChange.run();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(resetDialog);
+                DialogUtil.applyAppFont(resetDialog);
             });
         }
 
@@ -1759,7 +1754,7 @@ public class SettingsController {
                             }
                             d.dismiss();
                         });
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
             });
         }
         updateImportedPackControls(root);
@@ -1861,7 +1856,7 @@ public class SettingsController {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void downloadLanguagePackAndApply(String targetTag, String packTag) {
@@ -2250,7 +2245,7 @@ public class SettingsController {
                             }
                             d.dismiss();
                         });
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
             });
         }
         updatePreview.run();
@@ -2332,7 +2327,7 @@ public class SettingsController {
                             }
                             d.dismiss();
                         });
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
             });
         }
 
@@ -2666,7 +2661,7 @@ public class SettingsController {
                         row.valueView.setText(options[which]);
                         d.dismiss();
                     });
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
         });
     }
 
@@ -3798,10 +3793,10 @@ public class SettingsController {
                         AlertDialog confirmDialog = SettingsPrefDialogHelper.buildConfirmDialog(
                                 activity, options[which], message,
                                 activity.getString(R.string.confirm), doReboot);
-                        applyChrome(confirmDialog);
+                        DialogUtil.applyAppFont(confirmDialog);
                     }
                 });
-        applyChrome(rebootDialog);
+        DialogUtil.applyAppFont(rebootDialog);
     }
 
     private void performCloudBackupNow(View button) {
@@ -3823,7 +3818,7 @@ public class SettingsController {
                         showRemoteCloudProfilePicker(profiles, which == 1);
                     }
                 });
-        applyChrome(chooser);
+        DialogUtil.applyAppFont(chooser);
     }
 
     private void showRemoteCloudProfilePicker(List<NetworkProfile> profiles, boolean upload) {
@@ -3847,10 +3842,10 @@ public class SettingsController {
                                 activity.getString(R.string.cloud_backup_restore_confirm),
                                 activity.getString(android.R.string.ok),
                                 () -> startRemoteCloudBackup(chosen, false));
-                        applyChrome(confirm);
+                        DialogUtil.applyAppFont(confirm);
                     }
                 });
-        applyChrome(picker);
+        DialogUtil.applyAppFont(picker);
     }
 
     private void startRemoteCloudBackup(NetworkProfile chosen, boolean upload) {
@@ -4074,7 +4069,7 @@ public class SettingsController {
                             .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
                             .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))
                             .setNegativeButton(android.R.string.cancel, null));
-                    applyChrome(cacheDialog);
+                    DialogUtil.applyAppFont(cacheDialog);
                 });
             });
         });

@@ -33,7 +33,6 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog.ActionItem;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -45,16 +44,6 @@ public final class BottomBarShortcutPickerDialog {
 
     private BottomBarShortcutPickerDialog() {}
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public static void show(Activity activity, BottomBarButtonId button, Runnable onChanged) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -158,7 +147,7 @@ public final class BottomBarShortcutPickerDialog {
         dialogRef[0] = dialog;
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void rebuildRows(Activity activity,

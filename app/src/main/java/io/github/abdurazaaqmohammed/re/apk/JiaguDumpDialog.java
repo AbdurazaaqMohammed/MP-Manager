@@ -226,18 +226,10 @@ public final class JiaguDumpDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /** Dialog listing installed apps (label + package); tapping fills the package field. */
     private static void showAppPicker(AppCompatActivity activity, List<String> packages,

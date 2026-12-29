@@ -35,6 +35,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 public class UIHelper {
 
     /** Opens the signing-key settings dialog. The shell wires this once so
@@ -84,7 +85,7 @@ public class UIHelper {
                 .setMessage(message);
         if(!TextUtils.isEmpty(url)) builder.setPositiveButton(context.getString(R.string.github), (dialog, which) -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         builder.setNegativeButton(context.getString(R.string.close), null);
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     public void showAboutDialog() {
@@ -192,7 +193,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         AlertDialog aboutDialog = DialogUtil.showHorizontal(builder
                 .setPositiveButton(R.string.close, null)
                 .setView(boundedScroll(dialogContext, aboutView)));
-        applyChrome(aboutDialog);
+        DialogUtil.applyAppFont(aboutDialog);
 
         // Shortcut back into Settings (About is reached from the sidebar
         // header or from inside Settings itself).
@@ -207,17 +208,6 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         this.context = context;
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // Factory2 (they inflate through the dialog context), so apply the app
-    // font explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void applyBodyChrome(View root, Context context) {
         if (root instanceof TextView text) AppFont.applyTo(text);

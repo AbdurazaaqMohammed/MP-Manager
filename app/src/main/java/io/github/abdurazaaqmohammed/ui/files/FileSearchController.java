@@ -262,7 +262,7 @@ public class FileSearchController {
                             selected);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+        DialogUtil.applyAppFont(picker);
     }
 
     /** Selected rows of the current pane, or an empty list when nothing is selected. */
@@ -640,7 +640,7 @@ public class FileSearchController {
                     onPick.accept(modes[which]);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+        DialogUtil.applyAppFont(picker);
     }
 
     private String formatSizeSummary(SizePreset preset, long minB, long maxB, boolean maxExcl) {
@@ -681,7 +681,7 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+        DialogUtil.applyAppFont(picker);
     }
 
     private void showCustomSizeDialog(long initialMin, long initialMax, SizeSelectionCallback onPick) {
@@ -769,7 +769,7 @@ public class FileSearchController {
         });
         customDialog.show();
         DialogUtil.keepButtonsHorizontal(customDialog);
-        applyChrome(customDialog);
+        DialogUtil.applyAppFont(customDialog);
     }
 
     private LinearLayout buildSizeBoundRow(Context ctx, TextInputLayout valueField, TextInputLayout unitField) {
@@ -849,7 +849,7 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(picker);
+        DialogUtil.applyAppFont(picker);
     }
 
     private void showCustomTimeDialog(long initialMin, long initialMax, TimeSelectionCallback onPick) {
@@ -904,7 +904,7 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(customDialog);
+        DialogUtil.applyAppFont(customDialog);
     }
 
     private void addTimeBoundRow(Context ctx, LinearLayout parent, int labelRes, String initialText,
@@ -1168,7 +1168,7 @@ public class FileSearchController {
         AlertDialog progressDialog = builder.create();
         progressDialog.show();
         DialogUtil.keepButtonsHorizontal(progressDialog);
-        applyChrome(progressDialog);
+        DialogUtil.applyAppFont(progressDialog);
 
         List<String> matchedNames = new ArrayList<>();
         long[] lastUiUpdate = {0};
@@ -1688,7 +1688,7 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(actionDialog);
+        DialogUtil.applyAppFont(actionDialog);
     }
 
     private void copyTextToClipboard(String text) {
@@ -1802,7 +1802,7 @@ public class FileSearchController {
                 .create();
         DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             refinedBase.clear();
@@ -1942,13 +1942,6 @@ public class FileSearchController {
         return label;
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void applyRefinement(List<File> matched, Map<File, String> newSnippets,
             List<File> filteredResults, List<File> refinedBase,
@@ -2015,7 +2008,7 @@ public class FileSearchController {
         AlertDialog progressDialog = builder.create();
         progressDialog.show();
         DialogUtil.keepButtonsHorizontal(progressDialog);
-        applyChrome(progressDialog);
+        DialogUtil.applyAppFont(progressDialog);
 
         List<String> matchedNames = new ArrayList<>();
         long[] lastUiUpdate = {0};
@@ -2622,7 +2615,7 @@ public class FileSearchController {
         KeyboardUtil.focusOnShow(xmlDialog, queryInput, false);
         xmlDialog.show();
         DialogUtil.keepButtonsHorizontal(xmlDialog);
-        applyChrome(xmlDialog);
+        DialogUtil.applyAppFont(xmlDialog);
         xmlDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             box.setError(null);
             String q = queryInput.getText() == null ? "" : queryInput.getText().toString().trim();

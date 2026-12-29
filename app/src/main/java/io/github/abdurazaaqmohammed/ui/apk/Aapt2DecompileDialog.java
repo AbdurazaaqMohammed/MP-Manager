@@ -16,7 +16,6 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDecompileResult;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -51,7 +50,7 @@ public final class Aapt2DecompileDialog {
                         binary.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, onReady)));
-        applyChrome(installDialog);
+        DialogUtil.applyAppFont(installDialog);
     }
 
     private static void downloadAndStart(MainActivity activity, Runnable onReady) {
@@ -83,7 +82,7 @@ public final class Aapt2DecompileDialog {
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(failed);
+                    DialogUtil.applyAppFont(failed);
                 });
             } finally {
                 progress.onFinished();
@@ -131,12 +130,4 @@ public final class Aapt2DecompileDialog {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

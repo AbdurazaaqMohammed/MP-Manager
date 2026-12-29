@@ -17,7 +17,6 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareOptions;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /**
@@ -42,16 +41,6 @@ public class CompareDexOptionsDialog {
         this.right = new ArrayList<>(files2);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public void show() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
@@ -90,7 +79,7 @@ public class CompareDexOptionsDialog {
             refresh.run();
         });
 
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.compare_dex)
                 .setView(view)
                 .setPositiveButton(R.string.compare_dex, (dialog, which) -> {

@@ -8,7 +8,6 @@ import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
@@ -92,16 +91,6 @@ public class ApkResultHandler {
         feedback(activity.getString(resId));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(DialogInterface.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(DialogInterface.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(DialogInterface.BUTTON_NEUTRAL));
-    }
 
     public void handleModifiedFileResult(Uri uri) {
         handleModifiedFileResult(uri, null, null);
@@ -194,7 +183,7 @@ public class ApkResultHandler {
                     }
                     autosign.setOnCheckedChangeListener((buttonView, isChecked) -> ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
                     signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-                    applyDialogChrome(DialogUtil.showHorizontal(builder
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                         .setTitle(activity.getString(R.string.file_modified))
                         .setView(ll)
                         .setPositiveButton(activity.getString(R.string.yes), (dialog, which) -> {
@@ -454,7 +443,7 @@ public class ApkResultHandler {
             return;
         }
         if (session.isExternallyModified()) {
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.warning)
                     .setMessage(activity.getString(R.string.archive_externally_modified, zipFile.getName()))
                     .setPositiveButton(android.R.string.ok, (d, w) -> promptSigningAndCommit(session, pane1, onCommitted))
@@ -488,7 +477,7 @@ public class ApkResultHandler {
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
         signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.save_archive_changes)
                 .setView(ll)
                 .setPositiveButton(R.string.archive_exit_save, (dialog, which) -> {
@@ -639,7 +628,7 @@ public class ApkResultHandler {
         if (!parent.outerZip().isFile() || !innerZip.isFile()) return;
         String innerName = innerZip.getName();
         String outerName = parent.outerZip().getName();
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.add_to_outer_title))
                 .setMessage(activity.getString(R.string.add_to_outer_msg, innerName, outerName))
                 .setPositiveButton(activity.getString(R.string.yes), (d, w) -> {

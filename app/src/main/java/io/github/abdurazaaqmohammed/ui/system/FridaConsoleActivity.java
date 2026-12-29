@@ -280,16 +280,6 @@ public class FridaConsoleActivity extends BaseActivity {
         MpFeedback.show(this, message, null);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void updateSummary() {
         moduleSummary.setText(getString(R.string.frida_modules_summary,
@@ -485,7 +475,7 @@ public class FridaConsoleActivity extends BaseActivity {
                         resort.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(sortDialog);
+            DialogUtil.applyAppFont(sortDialog);
         });
 
         AlertDialog dialog = builder
@@ -499,7 +489,7 @@ public class FridaConsoleActivity extends BaseActivity {
         });
         dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static final class IconHolder {

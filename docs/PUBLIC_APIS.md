@@ -79,7 +79,8 @@ Do not re-implement an entry in another place.
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
-| Stream and file copy | `FileUtils` | `app/src/main/java/io/github/abdurazaaqmohammed/util/io/FileUtils.java` | Copy streams and files | A new copy loop | `FileUtils` |
+| Stream, file, and ELF helpers | `FileUtils` | `app/src/main/java/io/github/abdurazaaqmohammed/util/io/FileUtils.java` | Copy streams and check strict ELF magic | A new copy loop or ELF magic reader | `FileUtils` |
+| Hashing and hex | `HashUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/util/hash/HashUtil.java` | Hash streams and format lowercase hex | A second SHA-256 factory or hex loop | `HashUtil` |
 | Threading | `AppExecutors` | `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/AppExecutors.java` | Background pools and main dispatch | Ad-hoc threads and handlers | `AppExecutors` |
 | Credential storage | `CredentialVault` | `app/src/main/java/io/github/abdurazaaqmohammed/util/security/CredentialVault.java` | Store archive and network secrets | A second credential store | `CredentialVault` |
 
@@ -97,6 +98,8 @@ Compose pages from these standard components.
 | Popup menus | `PopupMenus` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/PopupMenus.java` | Show every popup menu | Raw `PopupMenu` construction | `PopupMenus` |
 | Feedback | `MpFeedback` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpFeedback.java` | Snackbar and Toast feedback in activity code | `Toast.makeText` in activity code | `MpFeedback` |
 | App font | `AppFont` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/AppFont.java` | Apply the font to programmatic text | A second font applier | `AppFont` |
+| Dialog font and layout | `DialogUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/DialogUtil.java` | Apply fonts to dialog chrome | A private applyChrome wrapper | `DialogUtil.applyAppFont` |
+| Dialog scroll bounds | `KeyboardUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/KeyboardUtil.java` | Bound dialog content above the keyboard | A private boundedScroll wrapper | `KeyboardUtil.boundedScroll` |
 | Theme colors | `ThemeRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java` | Resolve colors from the applied theme | A new palette policy | `ThemeRegistry` |
 | Page scaffolds | `SettingsPageScaffold`, `FormPageScaffold`, `ListPageScaffold` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/` | Bind the page structure for each page type | A second scaffold family | The scaffold classes |
 | Confirming switch | `ConfirmingSwitch` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/ConfirmingSwitch.java` | Switch with a confirmation dialog | Hand-rolled revert logic | `ConfirmingSwitch` |

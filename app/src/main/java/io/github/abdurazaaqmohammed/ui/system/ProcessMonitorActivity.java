@@ -48,7 +48,6 @@ import io.github.abdurazaaqmohammed.domain.tools.process.ProcessSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -371,7 +370,7 @@ public class ProcessMonitorActivity extends BaseActivity {
                             feedback(getString(R.string.process_app_info_unavailable));
                         }
                     }));
-            applyChrome(unprivilegedDialog);
+            DialogUtil.applyAppFont(unprivilegedDialog);
             return;
         }
         androidx.appcompat.app.AlertDialog confirmDialog =
@@ -380,7 +379,7 @@ public class ProcessMonitorActivity extends BaseActivity {
                 .setMessage(getString(R.string.process_force_stop_confirm, entry.packageName, entry.pid))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.process_force_stop_btn, (d, w) -> executeForceStop(entry)));
-        applyChrome(confirmDialog);
+        DialogUtil.applyAppFont(confirmDialog);
     }
 
     private void feedback(CharSequence message) {
@@ -388,16 +387,6 @@ public class ProcessMonitorActivity extends BaseActivity {
         MpFeedback.show(this, message, null);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void executeForceStop(@NonNull ProcessEntry entry) {
         AppExecutors.io().execute(() -> {

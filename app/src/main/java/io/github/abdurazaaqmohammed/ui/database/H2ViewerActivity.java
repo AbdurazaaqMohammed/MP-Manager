@@ -376,7 +376,7 @@ public class H2ViewerActivity extends BaseActivity {
                             .setTitle(R.string.database_h2_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
-                    applyDialogChrome(dialog);
+                    DialogUtil.applyAppFont(dialog);
                 });
             }
         });
@@ -595,7 +595,7 @@ public class H2ViewerActivity extends BaseActivity {
                     updateTableButton();
                     loadPage();
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void updateTableButton() {
@@ -671,7 +671,7 @@ public class H2ViewerActivity extends BaseActivity {
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void insertRow(Map<String, Object> values) {
@@ -729,7 +729,7 @@ public class H2ViewerActivity extends BaseActivity {
                     if (which == 0) showRowForm(rowIndex, page.rows.get(rowIndex));
                     else deleteRow(rowIndex);
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void deleteRow(int rowIndex) {
@@ -760,7 +760,7 @@ public class H2ViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showSqlDialog() {
@@ -783,7 +783,7 @@ public class H2ViewerActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.database_run, (d, w) ->
                         runSql(text(input))));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void runSql(String sql) {
@@ -868,7 +868,7 @@ public class H2ViewerActivity extends BaseActivity {
                 .setTitle(R.string.database_query_result)
                 .setView(body)
                 .setPositiveButton(android.R.string.ok, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void reloadTables() {
@@ -984,14 +984,14 @@ public class H2ViewerActivity extends BaseActivity {
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
-                    applyDialogChrome(savedDialog);
+                    DialogUtil.applyAppFont(savedDialog);
                 } else {
                     AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_h2_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyDialogChrome(failedDialog);
+                    DialogUtil.applyAppFont(failedDialog);
                 }
             });
         });
@@ -1013,7 +1013,7 @@ public class H2ViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void closeAndFinish() {
@@ -1066,17 +1066,9 @@ public class H2ViewerActivity extends BaseActivity {
                 .setTitle(R.string.database_h2_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static String text(EditText input) {
         return input.getText() == null ? "" : input.getText().toString();

@@ -441,9 +441,6 @@ public class ImageViewerActivity extends BaseActivity {
                 });
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        ImageViewerActivityMergeHelper.applyChrome(dialog);
-    }
 
     private void applyComicOptions() {
         int page = comicMode ? getCurrentPage() : -1;
@@ -636,7 +633,7 @@ public class ImageViewerActivity extends BaseActivity {
                 .setMessage(getString(R.string.confirm_delete_f, sb))
                 .setPositiveButton(R.string.yes, (d, w) -> stageAction.run())
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void loadZipSiblingPathsAsync(File zipFile, String entryPath, String startPath) {
@@ -1105,7 +1102,7 @@ public class ImageViewerActivity extends BaseActivity {
                 .setTitle(R.string.image_properties)
                 .setMessage(sb)
                 .setPositiveButton(android.R.string.ok, null));
-        applyChrome(propertiesDialog);
+        DialogUtil.applyAppFont(propertiesDialog);
     }
 
     private void onImagesDeleted(List<File> deleted) {

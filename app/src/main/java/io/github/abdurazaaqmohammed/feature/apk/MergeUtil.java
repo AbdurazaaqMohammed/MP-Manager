@@ -81,16 +81,6 @@ public class MergeUtil {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -227,7 +217,7 @@ public class MergeUtil {
             io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(file);
             context.handler.post(() -> {
                 if (prot.isProtected) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.protected_app_warning_title)
                             .setMessage(context.getString(R.string.antisplit_protected_warning_msg, prot.getSummary()))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
@@ -417,7 +407,7 @@ public class MergeUtil {
             else for (CheckBox cb : boxes) cb.setChecked(true);
         });
 
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle("AntiSplit")
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)

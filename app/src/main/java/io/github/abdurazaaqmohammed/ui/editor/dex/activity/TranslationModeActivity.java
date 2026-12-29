@@ -544,7 +544,7 @@ public class TranslationModeActivity extends BaseActivity {
                     showBottomBarLongPressDialog();
                 })
                 .setPositiveButton(R.string.close, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         applyFontToListRows(dialog);
     }
 
@@ -566,7 +566,7 @@ public class TranslationModeActivity extends BaseActivity {
                     showBottomBarLongPressDialog();
                 })
                 .setNegativeButton(android.R.string.cancel, (d, w) -> showBottomBarLongPressDialog()));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         applyFontToListRows(dialog);
     }
 
@@ -1188,7 +1188,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setNeutralButton(R.string.translation_service_options, (d, w) ->
                         showServiceOptionsDialog(() -> startAutoTranslate(targets)))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     private void startAutoTranslate(List<String> targets) {
@@ -1377,7 +1377,7 @@ public class TranslationModeActivity extends BaseActivity {
                         })
                         .setNegativeButton(R.string.translation_save_anyway,
                                 (d, w) -> performSaveTranslations(changes)));
-                applyChrome(warning);
+                DialogUtil.applyAppFont(warning);
                 return;
             }
         }
@@ -1485,7 +1485,7 @@ public class TranslationModeActivity extends BaseActivity {
                                         .setCancelable(false)
                                         .setPositiveButton(android.R.string.ok,
                                                 (d, w) -> returnResultAndFinish()));
-                        applyChrome(errorDialog);
+                        DialogUtil.applyAppFont(errorDialog);
                     } else {
                         returnResultAndFinish();
                     }
@@ -1528,7 +1528,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setNeutralButton(R.string.apk_xml_translation_save_unsigned,
                         (d, w) -> runApkXmlSave(changes, outFile, null))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void runApkXmlSave(Map<String, String> changes, File outFile,
@@ -1937,7 +1937,7 @@ public class TranslationModeActivity extends BaseActivity {
                         prefs.edit().putBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, true).apply())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> showCheckDialog()));
-        applyChrome(prompt);
+        DialogUtil.applyAppFont(prompt);
     }
 
     private void showCheckDialog() {
@@ -2000,7 +2000,7 @@ public class TranslationModeActivity extends BaseActivity {
             }
         }
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showLanguageDialog() {
@@ -2018,9 +2018,6 @@ public class TranslationModeActivity extends BaseActivity {
                 pos -> list.scrollToPosition(pos), item -> showEditDialog(indexOf(item)));
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        TranslationModeActivityMergeHelper.applyChrome(dialog);
-    }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
 
@@ -2039,7 +2036,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setPositiveButton(R.string.save, (d, w) -> saveTranslations(true))
                 .setNegativeButton(R.string.discard, (d, w) -> finish())
                 .setNeutralButton(android.R.string.cancel, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     // Page feedback routes through MpFeedback (no bottom bar in this

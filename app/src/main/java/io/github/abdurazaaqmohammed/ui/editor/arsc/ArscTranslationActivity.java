@@ -50,7 +50,6 @@ import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -353,16 +352,6 @@ public class ArscTranslationActivity extends BaseActivity {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void showGenerateDictionaryDialog() {
         if (data == null || configs.isEmpty()) {
@@ -385,7 +374,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 .create();
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             boolean toJson = ArscTranslationEngine.FORMAT_MTD.equals(format[0]);
@@ -430,7 +419,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     a.displayLabel + " -> " + b.displayLabel,
                     b.displayLabel + " -> " + a.displayLabel
             };
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_direction)
                     .setItems(directions, (d, which) -> {
                         ConfigEntry src = which == 0 ? a : b;
@@ -449,7 +438,7 @@ public class ArscTranslationActivity extends BaseActivity {
         if (selected.size() > 2 && !hasDefault) {
             String[] choices = new String[selected.size()];
             for (int i = 0; i < selected.size(); i++) choices[i] = selected.get(i).displayLabel;
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_pick_source)
                     .setItems(choices, (d, which) ->
                             performGenerateDictionary(selected, selected.get(which).qualifiers, format))
@@ -514,7 +503,7 @@ public class ArscTranslationActivity extends BaseActivity {
         }
         if (pkgs.size() > 1) {
             String[] pkgList = pkgs.toArray(new String[0]);
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_add_language)
                     .setItems(pkgList, (d, which) -> promptAddLanguageForPackage(pkgList[which]))
                     .setNegativeButton(android.R.string.cancel, null)));
@@ -537,7 +526,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 .create();
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString().trim();
             if (raw.isEmpty()) {
@@ -606,7 +595,7 @@ public class ArscTranslationActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveArsc(this::finishWithApkResult))

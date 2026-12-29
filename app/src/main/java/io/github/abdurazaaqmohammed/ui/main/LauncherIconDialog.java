@@ -117,7 +117,7 @@ public final class LauncherIconDialog {
                 .setTitle(R.string.app_icon_title)
                 .setView(boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(iconDialog);
+        DialogUtil.applyAppFont(iconDialog);
     }
 
     private static void checkOnly(RadioButton[] radios, int checked) {
@@ -168,16 +168,6 @@ public final class LauncherIconDialog {
                 activity.getResources().getDisplayMetrics()));
     }
 
-    // Inflated dialog title/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /**
      * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat

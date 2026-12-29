@@ -145,7 +145,7 @@ public final class BatchTextReplaceDialog {
         DialogUtil.keepButtonsHorizontal(dialog);
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             findBox.setError(null);
@@ -225,7 +225,7 @@ public final class BatchTextReplaceDialog {
                                                 regex, matchCase, subfolders, isPane1);
                                     })
                                     .setNegativeButton(android.R.string.cancel, null));
-                    applyChrome(confirmation);
+                    DialogUtil.applyAppFont(confirmation);
                 });
             });
             pm.bindFuture(future);
@@ -366,13 +366,6 @@ public final class BatchTextReplaceDialog {
         return label;
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);

@@ -746,16 +746,6 @@ public class FileCryptoActivity extends BaseActivity {
         return null;
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void pickInstalledApp() {
         final List<ApplicationInfo> usable = new ArrayList<>();
@@ -794,7 +784,7 @@ public class FileCryptoActivity extends BaseActivity {
         });
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
 
         final android.content.Context appCtx = getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -972,7 +962,7 @@ public class FileCryptoActivity extends BaseActivity {
                     } else {
                         statusText.setText(r.needsKey() ? R.string.crypto_decode_requires_key
                                 : R.string.crypto_decode_no_valid);
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                                 .setTitle(R.string.crypto_decode_result_title)
                                 .setMessage(getString(R.string.crypto_decode_failed_note, r.message()))
                                 .setPositiveButton(android.R.string.ok, null)));
@@ -1048,7 +1038,7 @@ public class FileCryptoActivity extends BaseActivity {
                         fOk, fFail, fKey, outDir.getAbsolutePath()));
                 StringBuilder sb = new StringBuilder();
                 for (String line : lines) sb.append(line).append('\n');
-                applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_batch_results_title)
                         .setMessage(sb.length() == 0 ? getString(R.string.crypto_no_results) : sb.toString())
                         .setPositiveButton(android.R.string.ok, null)));
@@ -1116,7 +1106,7 @@ public class FileCryptoActivity extends BaseActivity {
                 .create();
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void saveLastResult() {
@@ -1175,7 +1165,7 @@ public class FileCryptoActivity extends BaseActivity {
                 progress.setVisibility(View.GONE);
                 String successMsg = getString(R.string.crypto_extract_success, extracted, outDir.getAbsolutePath());
                 statusText.setText(err.isEmpty() ? successMsg : getString(R.string.crypto_extract_failed, err));
-                applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_extract_title)
                         .setMessage(err.isEmpty() ? successMsg : err)
                         .setPositiveButton(android.R.string.ok, null)));
@@ -1215,7 +1205,7 @@ public class FileCryptoActivity extends BaseActivity {
                 .create();
         reportDialog.show();
         DialogUtil.keepButtonsHorizontal(reportDialog);
-        applyDialogChrome(reportDialog);
+        DialogUtil.applyAppFont(reportDialog);
     }
 
     private void copyReport() {

@@ -345,7 +345,7 @@ public final class PrivacyAuditDialog {
 
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         if (dialog != null) {
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             if (hasAnyExcisable) {
                 // Override via setOnShowListener: showHorizontal already showed the dialog, so
                 // also install now; on any re-show the listener reinstalls. The overridden
@@ -672,13 +672,6 @@ public final class PrivacyAuditDialog {
         return 0;
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static View createDivider(Context context) {
         View v = new View(context);

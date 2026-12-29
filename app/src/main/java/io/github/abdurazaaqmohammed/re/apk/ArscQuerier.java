@@ -169,16 +169,6 @@ public final class ArscQuerier {
         floatButton = null;
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public static void showDialog(ArscEditorPlusActivity activity) {
         if (activity.data == null) return;
@@ -255,7 +245,7 @@ public final class ArscQuerier {
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void showSettings(ArscEditorPlusActivity activity) {
@@ -293,7 +283,7 @@ public final class ArscQuerier {
         root.addView(help);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(root);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(activity.getString(R.string.querier_title))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)

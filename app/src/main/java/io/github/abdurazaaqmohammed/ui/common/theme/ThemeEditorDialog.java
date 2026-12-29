@@ -168,7 +168,7 @@ public final class ThemeEditorDialog {
                 AlertDialog dialog = builder.create();
                 dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
                 dialog.show();
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
                 sManagerDialog = new java.lang.ref.WeakReference<>(dialog);
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
                         showNewThemeMenu(activity, launcher, iconChoices, onApplied, dialog));
@@ -211,7 +211,7 @@ public final class ThemeEditorDialog {
                             }
                         })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(menu);
+        DialogUtil.applyAppFont(menu);
     }
 
     private static void showThemeActions(AppCompatActivity activity,
@@ -254,7 +254,7 @@ public final class ThemeEditorDialog {
                             }
                         })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(actions);
+        DialogUtil.applyAppFont(actions);
     }
 
     private static void confirmDelete(AppCompatActivity activity,
@@ -278,7 +278,7 @@ public final class ThemeEditorDialog {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     private static void applyTheme(AppCompatActivity activity,
@@ -476,7 +476,7 @@ public final class ThemeEditorDialog {
             KeyboardUtil.resizeForIme(dialog);
             dialog.setOnCancelListener(d -> LocalThemes.discard(draft));
             dialog.show();
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             DialogUtil.keepButtonsHorizontal(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v ->
                     save(false));
@@ -874,7 +874,7 @@ public final class ThemeEditorDialog {
                     .setView(list)
                     .setPositiveButton(R.string.theme_editor_done,
                             (d, w) -> updateFileTypeSummary()));
-            applyChrome(sub);
+            DialogUtil.applyAppFont(sub);
         }
 
         /** Rows for {@link ThemePackContracts#ICON_KINDS} in the subdialog. */
@@ -1210,7 +1210,7 @@ public final class ThemeEditorDialog {
                             d.dismiss();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(scopeDialog);
+                DialogUtil.applyAppFont(scopeDialog);
             });
             row.addView(choose);
             return row;
@@ -1251,7 +1251,7 @@ public final class ThemeEditorDialog {
                             draft.launcherId = picked[0] == 0 ? null
                                     : choices.get(picked[0] - 1).id)
                     .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(launcherDialog);
+            DialogUtil.applyAppFont(launcherDialog);
         }
     }
 
@@ -1906,14 +1906,4 @@ public final class ThemeEditorDialog {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

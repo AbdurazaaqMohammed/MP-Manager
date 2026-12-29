@@ -106,18 +106,10 @@ public final class PayloadDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void displayDialog(MainActivity context, File payloadFile,
                                       PayloadParser.PayloadInfo info, boolean pane1) {

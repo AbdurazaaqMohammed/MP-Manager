@@ -22,7 +22,6 @@ import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
@@ -110,7 +109,7 @@ public class ToolsHubActivity extends BaseActivity {
                         .setTitle(R.string.plugin_info)
                         .setMessage(R.string.plugin_infos)
                         .setPositiveButton(android.R.string.ok, null));
-                applyChrome(infoDialog);
+                DialogUtil.applyAppFont(infoDialog);
                 return true;
             }
             ThemeDialogs.showThemeChooser(ToolsHubActivity.this);
@@ -312,7 +311,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
                 builder.setView(controls);
             }
-            applyChrome(DialogUtil.showHorizontal(builder));
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
         } catch (Exception ignored) {
         }
     }
@@ -339,7 +338,7 @@ public class ToolsHubActivity extends BaseActivity {
                         rebuildPacks();
                     }
                 }));
-        applyChrome(consentDialog);
+        DialogUtil.applyAppFont(consentDialog);
     }
 
     private String shortDigest(String hex) {
@@ -571,16 +570,6 @@ public class ToolsHubActivity extends BaseActivity {
         });
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private List<Object> rows;

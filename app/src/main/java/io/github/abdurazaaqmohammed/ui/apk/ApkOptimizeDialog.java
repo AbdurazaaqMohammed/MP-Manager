@@ -212,14 +212,14 @@ public final class ApkOptimizeDialog {
                                 .setPositiveButton(R.string.opt, (d2, w2) -> startOpt.run())
                                 .setNegativeButton(android.R.string.cancel, null);
                         AlertDialog confirm = DialogUtil.showHorizontal(confirmBuilder);
-                        applyDialogChrome(confirm);
+                        DialogUtil.applyAppFont(confirm);
                     } else {
                         startOpt.run();
                     }
                 });
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         KeyboardUtil.resizeForIme(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void showFilesToDeleteDialog(MainActivity context, DialogUtil dialogUtil,
@@ -276,7 +276,7 @@ public final class ApkOptimizeDialog {
                         updateListHeight(listView, filesFiDel.size(), dialogContext);
                     });
             AlertDialog resetDialog = DialogUtil.showHorizontal(resetBuilder);
-            applyDialogChrome(resetDialog);
+            DialogUtil.applyAppFont(resetDialog);
         });
         container.addView(resetBtn);
 
@@ -298,7 +298,7 @@ public final class ApkOptimizeDialog {
                 .setView(container);
         AlertDialog listDialog = DialogUtil.showHorizontal(builder);
         if (listDialog != null) {
-            applyDialogChrome(listDialog);
+            DialogUtil.applyAppFont(listDialog);
             // showHorizontal already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps Add open-ended
             // (the neutral button must not dismiss the list dialog).
@@ -345,7 +345,7 @@ public final class ApkOptimizeDialog {
                 .setPositiveButton(android.R.string.ok, null);
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         KeyboardUtil.resizeForIme(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         if (dialog != null && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 field.setError(null);
@@ -410,17 +410,6 @@ public final class ApkOptimizeDialog {
         }
     }
 
-    // The inflated alert title/message/buttons bypass the activity inflater
-    // Factory2 (they inflate through the dialog context), so apply the app
-    // font explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);

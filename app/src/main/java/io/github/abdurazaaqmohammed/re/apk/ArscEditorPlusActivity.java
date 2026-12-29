@@ -683,16 +683,6 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     @SuppressLint("SetTextI18n")
     private void showStringsFilterDialog() {
@@ -735,7 +725,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         SearchHistoryDropdown.attach(box, input, "arsc_strings_filter_history", this, dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String q = input.getText() == null ? "" : input.getText().toString();
             if (cbRegex.isChecked() && !q.isEmpty()) {
@@ -813,7 +803,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         SearchHistoryDropdown.attach(findBox, findInput, "arsc_strings_filter_history", this, dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = findInput.getText() == null ? "" : findInput.getText().toString();
             String repl = replInput.getText() == null ? "" : replInput.getText().toString();
@@ -922,7 +912,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(stringsAdapter.pendingValue(re));
         input.setSingleLine(false);
         String name = re.getName();
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(name)
                 .setView(UiFields.wrap(dialogContext, input, "Value", 16))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1162,7 +1152,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveNow(this::finishWithApkResult))
@@ -1285,7 +1275,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         preview.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(re.getType() + "/" + re.getName())
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1357,7 +1347,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             root.addView(box);
             input = field;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.edit_X, re.getName()))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1430,7 +1420,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     }
                 }));
         KeyboardUtil.resizeForIme(translateDialog);
-        applyDialogChrome(translateDialog);
+        DialogUtil.applyAppFont(translateDialog);
     }
 
     private void showFolderMenu(ArscDataPort.Node node, View anchor) {
@@ -1541,7 +1531,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(prefix);
         input.setSelection(prefix.length());
         input.setSingleLine(true);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(getString(R.string.add_to_x, type))
                 .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1569,7 +1559,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private void confirmDeleteType(String pkgName, String type) {
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(getString(R.string.deletex, type))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1769,7 +1759,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
         if (batchRemove) {
             final List<ResourceEntry> entries = all;
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(getString(R.string.delete_x_entries, entries.size()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string .delete, (d, w) -> {
@@ -1826,7 +1816,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         EditText input = new EditText(dialogContext);
         input.setText("arsc_export");
         input.setSingleLine(true);
-        applyDialogChrome(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                 .setTitle(R.string.export_name)
                 .setView(UiFields.wrap(dialogContext, input, getString(R.string.name), 16))
                 .setNegativeButton(android.R.string.cancel, null)

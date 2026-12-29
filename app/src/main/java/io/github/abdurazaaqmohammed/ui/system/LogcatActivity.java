@@ -808,7 +808,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         refreshEmpty();
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(clearDialog);
+            DialogUtil.applyAppFont(clearDialog);
         } else {
             clearLogs();
         }
@@ -870,7 +870,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                                 refreshEmpty();
                             })
                             .setNegativeButton(android.R.string.cancel, null));
-                    applyChrome(deleteDialog);
+                    DialogUtil.applyAppFont(deleteDialog);
                     break;
             }
             return true;
@@ -1043,7 +1043,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 })
                 .setNegativeButton(R.string.logcat_crash_save, (d, w) -> saveCrash(crash))
                 .setNeutralButton(android.R.string.cancel, null));
-        applyChrome(detailDialog);
+        DialogUtil.applyAppFont(detailDialog);
     }
 
     private void createHomeShortcut() {
@@ -1102,7 +1102,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showSettingsDialog() {
@@ -1135,7 +1135,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void ensureNotificationsVisible() {
@@ -1244,16 +1244,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         MpFeedback.show(this, message, controlsBar);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private final class LogcatAdapter extends RecyclerView.Adapter<LogcatAdapter.Holder> {
 

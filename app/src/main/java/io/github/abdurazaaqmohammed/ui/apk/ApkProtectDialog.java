@@ -34,7 +34,6 @@ import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -182,7 +181,7 @@ public final class ApkProtectDialog {
         KeyboardUtil.resizeForIme(dialog);
         dialogUtil.styleAlertDialog(dialog);
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static boolean validateDptOutput(MainActivity context, ApkOptProtectPort protectPort,
@@ -377,12 +376,4 @@ public final class ApkProtectDialog {
         pm.bindFuture(future);
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

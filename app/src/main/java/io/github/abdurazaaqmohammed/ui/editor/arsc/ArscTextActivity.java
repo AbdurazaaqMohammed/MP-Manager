@@ -314,7 +314,7 @@ public class ArscTextActivity extends BaseActivity {
             public void onReloadRequested() {
                 if (applyingText) return;
                 if (bufferDirty) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(ArscTextActivity.this)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(ArscTextActivity.this)
                             .setTitle(R.string.unsaved_changes)
                             .setMessage(R.string.hex_discard_unsaved)
                             .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
@@ -550,16 +550,6 @@ public class ArscTextActivity extends BaseActivity {
         finish();
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void confirmExit() {
         if (applyingText) return;
@@ -567,7 +557,7 @@ public class ArscTextActivity extends BaseActivity {
             finishWithResult();
             return;
         }
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> applyText(this::finishWithResult))
@@ -585,7 +575,7 @@ public class ArscTextActivity extends BaseActivity {
         if (bufferDirty) {
             final TypeBlock target = tb;
             final String hl = highlightName;
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.save_before_exit)
                     .setPositiveButton(R.string.save, (d, w) -> applyText(() -> openBlockNow(target, hl)))

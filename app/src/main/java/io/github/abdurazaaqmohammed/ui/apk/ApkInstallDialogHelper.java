@@ -498,7 +498,7 @@ public class ApkInstallDialogHelper {
             .setNegativeButton(android.R.string.ok, null);
         AppExecutors.runOnUiIfAlive(activity, () -> {
             androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(b);
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             if (hasWarning) {
                 TextView msgView = dialog.findViewById(android.R.id.message);
                 if (msgView != null) {
@@ -534,16 +534,6 @@ public class ApkInstallDialogHelper {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /** Bounded-scroll precedent: builder-context body capped at 55% of screen height. */
     private ScrollView boundedScroll(Context ctx, View body) {

@@ -41,7 +41,6 @@ import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -272,7 +271,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                         .setMessage(getString(R.string.app_ops_disable_confirm, packageName))
                         .setPositiveButton(android.R.string.ok, (d, w) -> runEnableDisable(false))
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(disableDialog);
+                DialogUtil.applyAppFont(disableDialog);
                 return;
             }
             runEnableDisable(true);
@@ -296,7 +295,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(clearDialog);
+            DialogUtil.applyAppFont(clearDialog);
         });
 
         btnUninstall.setOnClickListener(v -> {
@@ -317,7 +316,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(uninstallDialog);
+            DialogUtil.applyAppFont(uninstallDialog);
         });
     }
 
@@ -366,16 +365,6 @@ public class AppOpsDetailActivity extends BaseActivity {
         MpFeedback.show(this, message, null);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void toastFailure(CommandOutcome outcome) {
         String detail = TextUtils.isEmpty(outcome.error) ? getString(R.string.app_ops_unknown) : outcome.error;
@@ -642,7 +631,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(kernelDialog);
+        DialogUtil.applyAppFont(kernelDialog);
     }
 
     private View createAppOpRow(AppOpsEntryInfo op) {
@@ -747,7 +736,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(modeDialog);
+        DialogUtil.applyAppFont(modeDialog);
     }
 
     private void showStandbyBucketPicker() {
@@ -784,7 +773,7 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(standbyDialog);
+        DialogUtil.applyAppFont(standbyDialog);
     }
 
     private void populateInfoSection() {

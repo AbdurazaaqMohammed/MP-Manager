@@ -45,7 +45,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -197,7 +196,7 @@ public final class LiveCodingWorkspace {
                     })
                     .setNegativeButton(R.string.wp_lc_discard, (d, w) -> activity.finish())
                     .setNeutralButton(android.R.string.cancel, null));
-            applyChrome(unsavedDialog);
+            DialogUtil.applyAppFont(unsavedDialog);
             return true;
         }
         return false;
@@ -367,7 +366,7 @@ public final class LiveCodingWorkspace {
                                 closeTabNow(relPath);
                             })
                             .setNeutralButton(android.R.string.cancel, null));
-                    applyChrome(tabDialog);
+                    DialogUtil.applyAppFont(tabDialog);
                 } else {
                     closeTabNow(relPath);
                 }
@@ -761,7 +760,7 @@ public final class LiveCodingWorkspace {
                     })
                     .setNegativeButton(R.string.wp_lc_discard, (d, w) -> proceedAction.run())
                     .setNeutralButton(android.R.string.cancel, null));
-            applyChrome(guardDialog);
+            DialogUtil.applyAppFont(guardDialog);
         } else {
             proceedAction.run();
         }
@@ -798,7 +797,7 @@ public final class LiveCodingWorkspace {
                             .setTitle(R.string.wp_lc_project_info)
                             .setMessage(info)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(infoDialog);
+                    DialogUtil.applyAppFont(infoDialog);
                 }
             });
         });
@@ -809,19 +808,9 @@ public final class LiveCodingWorkspace {
                 .setTitle(R.string.wp_lc_workspace_help)
                 .setMessage(R.string.wp_lc_workspace_help_msg)
                 .setPositiveButton(android.R.string.ok, null));
-        applyChrome(helpDialog);
+        DialogUtil.applyAppFont(helpDialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     // This layout has no bottom bar, so feedback is unanchored. A null
     // message (exception without one) shows nothing, matching the former

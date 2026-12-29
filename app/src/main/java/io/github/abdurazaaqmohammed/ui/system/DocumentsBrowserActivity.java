@@ -290,7 +290,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
                     loadLocations();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static SidebarPinsPort sidebarPins() {
@@ -307,16 +307,6 @@ public class DocumentsBrowserActivity extends BaseActivity {
         finish();
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static final class Row {
         Uri treeUri;
@@ -385,7 +375,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
                                     }
                                 })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(actions);
+                DialogUtil.applyAppFont(actions);
                 return true;
             });
         }

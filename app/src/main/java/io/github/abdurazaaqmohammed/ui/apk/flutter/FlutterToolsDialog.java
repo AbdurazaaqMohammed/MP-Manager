@@ -65,7 +65,7 @@ public final class FlutterToolsDialog {
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         KeyboardUtil.resizeForIme(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
@@ -78,14 +78,6 @@ public final class FlutterToolsDialog {
         feedback(activity, activity.getString(resId));
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public static void showForApk(Activity context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;

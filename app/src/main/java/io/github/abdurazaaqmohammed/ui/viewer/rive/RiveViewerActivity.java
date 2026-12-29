@@ -232,7 +232,7 @@ public class RiveViewerActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, (d, which) ->
                         showFailure(getString(R.string.rive_not_downloaded)))
                 .setPositiveButton(R.string.download, (d, which) -> downloadRiveRuntime()));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         dialog.setOnCancelListener(d ->
                 showFailure(getString(R.string.rive_not_downloaded)));
     }
@@ -348,7 +348,7 @@ public class RiveViewerActivity extends BaseActivity {
             AlertDialog dialog = DialogUtil.showHorizontal(
                     builder.setTitle(R.string.rive_license).setView(scroll)
                             .setPositiveButton(android.R.string.ok, null));
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             // The consent dialog was dismissed by the neutral click; return to
             // it (this viewer has no fallback content behind the license).
             dialog.setOnDismissListener(dismissed -> {
@@ -371,13 +371,6 @@ public class RiveViewerActivity extends BaseActivity {
         return 0;
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void attach(RiveLoadResult result) {
         loading = false;

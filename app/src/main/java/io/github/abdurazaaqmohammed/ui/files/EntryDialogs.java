@@ -120,20 +120,6 @@ public class EntryDialogs {
         this.state = state;
     }
 
-    // Static so both instance and static entry points share the routing;
-    // the two details-overload sites and the recycle-bin undo action below
-    // deliberately stay on Extensions (MpFeedback has no details/action
-    // variants, and those dialogs stay open or need the action visible).
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void feedback(android.app.Activity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
@@ -605,7 +591,7 @@ public class EntryDialogs {
                     }
                 }
                 if (inKeyDir) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.warning_dangerous_directory)
                             .setMessage(R.string.warn_delete_s)
                             .setPositiveButton(R.string.delete, (d, w) -> proceedWithAuth.run())

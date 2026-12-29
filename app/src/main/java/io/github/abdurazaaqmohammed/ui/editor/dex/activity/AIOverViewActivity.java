@@ -170,7 +170,7 @@ public class AIOverViewActivity extends BaseActivity {
                     ServiceLocator.get().uiStore().open("editor_prefs").edit().putBoolean("ai_disclaimer_accepted", true).apply();
                     runAiRequest();
                 }));
-        applyChrome(disclaimerDialog);
+        DialogUtil.applyAppFont(disclaimerDialog);
     }
 
     private void showPromptEditorDialog() {
@@ -203,19 +203,9 @@ public class AIOverViewActivity extends BaseActivity {
                     startAnalysis(customPrompt);
                 })
                 .setNegativeButton(android.R.string.cancel, (dialogInterface, i) -> finish()));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     @SuppressLint("SetTextI18n")
     private void startAnalysis(String prompt) {

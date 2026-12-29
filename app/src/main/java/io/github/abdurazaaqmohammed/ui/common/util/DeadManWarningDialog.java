@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 /**
  * Material 3 confirmation gate for DFROOT / "Dead Man" protected operations. Displays flagged
  * risks and enforces a mandatory 5-second countdown before enabling the confirm action button.
@@ -213,7 +214,7 @@ public final class DeadManWarningDialog {
                 confirmation.bindDialog(dialog, () -> { });
                 dialog.show();
                 DialogUtil.keepButtonsHorizontal(dialog);
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
             });
             return true;
         }
@@ -440,21 +441,9 @@ public final class DeadManWarningDialog {
         }));
 
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    // The countdown positive button keeps this typeface across its tick
-    // label updates (setText does not reset it).
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
     private static int minimumHeight(View view) {

@@ -22,7 +22,6 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.HashPrefixRules;
@@ -214,7 +213,7 @@ public final class SystemImageMountManager {
                     if (opener != null) opener.openWithDefaultOrDialog(file, fileName);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(options);
+        DialogUtil.applyAppFont(options);
     }
 
     private static void feedback(MainActivity activity, CharSequence message) {
@@ -222,16 +221,6 @@ public final class SystemImageMountManager {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /**
      * Checks if user is exiting a mounted image folder and asks if they want to unmount it.

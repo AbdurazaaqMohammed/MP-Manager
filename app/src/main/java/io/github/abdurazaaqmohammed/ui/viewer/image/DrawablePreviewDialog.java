@@ -129,16 +129,6 @@ public final class DrawablePreviewDialog {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    // Inflated dialog title/buttons bypass the activity inflater's app-font
-    // factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static final class StateChip {
         final String label;
@@ -257,7 +247,7 @@ public final class DrawablePreviewDialog {
             dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
             dialog.setOnDismissListener(d -> closeSession());
             dialog.show();
-            applyChrome(dialog);
+            DialogUtil.applyAppFont(dialog);
             info.setText(fileName);
             load();
         }
@@ -498,7 +488,7 @@ public final class DrawablePreviewDialog {
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(fileName, xml));
                         MpFeedback.show(activity, activity.getString(R.string.copied), null);
                     }));
-            applyChrome(xmlDialog);
+            DialogUtil.applyAppFont(xmlDialog);
         }
 
         private void sharePng() {

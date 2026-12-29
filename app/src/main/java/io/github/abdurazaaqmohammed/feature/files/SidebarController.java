@@ -1673,16 +1673,6 @@ public class SidebarController {
         });
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void showRecycleBinItemActions(RecycleBin.Entry entry, AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
         String modStr = recycleDateFormat.format(new Date(entry.lastModified));
@@ -1723,7 +1713,7 @@ public class SidebarController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(itemDialog);
+        DialogUtil.applyAppFont(itemDialog);
     }
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {

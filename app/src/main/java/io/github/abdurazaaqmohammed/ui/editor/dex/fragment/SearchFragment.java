@@ -336,22 +336,12 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setNeutralButton(android.R.string.cancel, null));
-            applyChrome(warningDialog);
+            DialogUtil.applyAppFont(warningDialog);
         } else {
             onProceed.run();
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     void updateUIState() {
         boolean hasResults = !searchResults.isEmpty();
@@ -484,7 +474,7 @@ public class SearchFragment extends Fragment {
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> prefs.edit().putString("exclude_list", etExcludes.getText().toString()).apply());
         builder.setNegativeButton(android.R.string.cancel, null);
         AlertDialog excludeDialog = DialogUtil.showHorizontal(builder);
-        applyChrome(excludeDialog);
+        DialogUtil.applyAppFont(excludeDialog);
     }
 
     /**
@@ -1565,7 +1555,7 @@ public class SearchFragment extends Fragment {
                     }
                 });
             }
-            applyChrome(DialogUtil.showHorizontal(builder));
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
         }
     }
 
@@ -2790,7 +2780,7 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setCancelable(false));
-            SearchFragment.applyChrome(largeSearchDialog);
+            DialogUtil.applyAppFont(largeSearchDialog);
         }
 
         private void onPostExecute(final List<TreeNode> tree) {

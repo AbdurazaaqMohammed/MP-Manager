@@ -36,7 +36,6 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
@@ -184,7 +183,7 @@ public class DexBrowserActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(info.type)
                             .setMessage(R.string.dex_browser_detail_error)
                             .setPositiveButton(R.string.close, null)));
@@ -223,7 +222,7 @@ public class DexBrowserActivity extends BaseActivity {
                         .create();
                 detailDialog.show();
                 DialogUtil.keepButtonsHorizontal(detailDialog);
-                applyDialogChrome(detailDialog);
+                DialogUtil.applyAppFont(detailDialog);
             });
         });
     }
@@ -242,7 +241,7 @@ public class DexBrowserActivity extends BaseActivity {
                 .create();
         engineDialog.show();
         DialogUtil.keepButtonsHorizontal(engineDialog);
-        applyDialogChrome(engineDialog);
+        DialogUtil.applyAppFont(engineDialog);
     }
 
     private void runDecompileClassToJava(String classType, String dexEntryName,
@@ -301,19 +300,9 @@ public class DexBrowserActivity extends BaseActivity {
                 .create();
         viewerDialog.show();
         DialogUtil.keepButtonsHorizontal(viewerDialog);
-        applyDialogChrome(viewerDialog);
+        DialogUtil.applyAppFont(viewerDialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     // This programmatic layout has no bottom bar, so feedback is unanchored.
     private void feedback(CharSequence message) {

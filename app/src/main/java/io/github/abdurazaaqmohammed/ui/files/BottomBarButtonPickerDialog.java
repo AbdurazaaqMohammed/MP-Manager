@@ -41,7 +41,6 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.ButtonAction;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -74,16 +73,6 @@ public final class BottomBarButtonPickerDialog {
         showInternal(activity, scope, currentItem, unavailableShortPress, onReplaced, onLongPressChanged);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void showInternal(Activity activity, BarScope scope, @Nullable BottomBarItem currentItem,
                                      Set<String> unavailableShortPress,
@@ -285,7 +274,7 @@ public final class BottomBarButtonPickerDialog {
         dialogRef[0] = dialog;
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void setVisible(View v, boolean visible) {

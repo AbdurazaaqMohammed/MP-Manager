@@ -571,7 +571,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                     editor.apply();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(navDialog);
+        DialogUtil.applyAppFont(navDialog);
     }
 
     private void addNavSectionHeader(LinearLayout root, String title) {
@@ -627,16 +627,6 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         return (int) (dp * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /**
      * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
@@ -824,7 +814,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                         if (a != null) a.searchMethodUsages(sClass, mName, proto, false);
                     })
                     .setNeutralButton(android.R.string.cancel, null));
-            applyChrome(overrideDialog);
+            DialogUtil.applyAppFont(overrideDialog);
         } else {
             dismiss();
             activity.searchMethodUsages(slashClass, mName, proto, false);

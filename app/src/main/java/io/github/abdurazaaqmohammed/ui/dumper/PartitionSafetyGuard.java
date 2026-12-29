@@ -476,21 +476,9 @@ public final class PartitionSafetyGuard {
             DialogUtil.keepButtonsHorizontal(dialog);
         }));
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    // The countdown positive button keeps this typeface across its tick
-    // label updates (setText does not reset it).
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
     private static int minimumHeight(View view) {

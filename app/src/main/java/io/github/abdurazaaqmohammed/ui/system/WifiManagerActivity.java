@@ -146,16 +146,6 @@ public class WifiManagerActivity extends BaseActivity {
         MpFeedback.show(this, message, null);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private TextView sectionTitle(LinearLayout box, String text) {
         TextView t = new TextView(this);
@@ -353,7 +343,7 @@ public class WifiManagerActivity extends BaseActivity {
                         handler.post(() -> feedback(ok ? getString(R.string.wifi_granted) : getString(R.string.wifi_grant_failed)));
                     }))
                     .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(grantDialog);
+            DialogUtil.applyAppFont(grantDialog);
         } catch (Exception ignored) {
         }
     }
@@ -388,7 +378,7 @@ public class WifiManagerActivity extends BaseActivity {
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         KeyboardUtil.resizeForIme(profileDialog);
-        applyChrome(profileDialog);
+        DialogUtil.applyAppFont(profileDialog);
     }
 
     private void showTileHelp() {
@@ -413,7 +403,7 @@ public class WifiManagerActivity extends BaseActivity {
         androidx.appcompat.app.AlertDialog tileDialog = DialogUtil.showHorizontal(
                 BaseDialog.builder(this).setTitle(getString(R.string.wifi_tile_title))
                         .setMessage(msg).setPositiveButton(android.R.string.ok, null));
-        applyChrome(tileDialog);
+        DialogUtil.applyAppFont(tileDialog);
     }
 
     private static class PassHolder {
@@ -660,7 +650,7 @@ public class WifiManagerActivity extends BaseActivity {
                         }
                     }))
                     .setNegativeButton(android.R.string.cancel, null));
-            applyChrome(qrDialog);
+            DialogUtil.applyAppFont(qrDialog);
         } catch (Exception ex) {
             feedback(getString(R.string.wifi_qr_failed));
         }

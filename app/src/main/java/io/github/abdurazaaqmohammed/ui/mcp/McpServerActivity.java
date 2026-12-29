@@ -278,7 +278,7 @@ public class McpServerActivity extends BaseActivity {
                     renderRules();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        applyDialogChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private void showAddRuleDialog() {
@@ -315,29 +315,19 @@ public class McpServerActivity extends BaseActivity {
                                 renderRules();
                             });
                     AlertDialog modeDialog = DialogUtil.showHorizontal(modeBuilder);
-                    applyDialogChrome(modeDialog);
+                    DialogUtil.applyAppFont(modeDialog);
                     if (modeDialog.getListView() != null) {
                         applyListChrome(modeDialog.getListView());
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        applyDialogChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static void applyListChrome(View root) {
         if (root instanceof TextView text) AppFont.applyTo(text);

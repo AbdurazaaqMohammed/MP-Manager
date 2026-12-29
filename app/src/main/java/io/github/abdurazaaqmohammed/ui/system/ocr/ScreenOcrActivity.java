@@ -235,7 +235,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             } else {
                 MaterialButton install = button(runtime, R.string.ocr_download_runtime, false);
                 install.setEnabled(!PackPrompts.isDownloading(pack.id));
-                install.setOnClickListener(v -> applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                install.setOnClickListener(v -> DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                         .setTitle(R.string.ocr_runtime_title).setMessage(R.string.ocr_runtime_description)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.ocr_download_runtime,
@@ -274,7 +274,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         downloadButton = button(models, R.string.ocr_download_model, true);
         downloadButton.setOnClickListener(v -> {
             if (ocrModels.downloadState().running()) ocrModels.cancelDownload();
-            else applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_download_model)
+            else DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_download_model)
                     .setMessage(getString(R.string.ocr_download_confirm, getString(language.label())))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.ocr_download_model,
@@ -317,7 +317,7 @@ public final class ScreenOcrActivity extends BaseActivity {
     private void startCapture() {
         if (askingOverlay || projectionRequested || !ocrModels.isModelReady(language.id())) return;
         if (!Settings.canDrawOverlays(this)) {
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
                     .setMessage(R.string.ocr_overlay_explanation).setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
                         askingOverlay = true;
@@ -337,7 +337,7 @@ public final class ScreenOcrActivity extends BaseActivity {
 
     private void requestProjection() {
         if (projectionRequested || !Settings.canDrawOverlays(this) || isFinishing()) return;
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_projection_title)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_projection_title)
                 .setMessage(R.string.ocr_projection_explanation).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
                     MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -567,20 +567,10 @@ public final class ScreenOcrActivity extends BaseActivity {
         smartActions.addView(chip);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void removeModel() {
         if (OcrSession.busy() || ocrModels.downloadState().running() || ScreenOcrService.isRunning()) return;
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_remove_model)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.ocr_remove_model)
                 .setMessage(R.string.ocr_remove_model_confirm).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.tools_hub_remove, (dialog, which) -> {
                     OcrSession.clear();
@@ -608,7 +598,7 @@ public final class ScreenOcrActivity extends BaseActivity {
         body.setPadding(pad, pad / 2, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(body);
-        applyDialogChrome(DialogUtil.showHorizontal(builder.setTitle(R.string.ocr_licenses)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder.setTitle(R.string.ocr_licenses)
                 .setView(scroll).setPositiveButton(android.R.string.ok, null)));
     }
 

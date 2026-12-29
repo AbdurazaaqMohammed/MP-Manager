@@ -530,7 +530,7 @@ public class RecycleBinActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmDeleteSelected() {
@@ -546,7 +546,7 @@ public class RecycleBinActivity extends BaseActivity {
                     reloadEntries();
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showItemActions(RecycleBin.Entry entry) {
@@ -644,7 +644,7 @@ public class RecycleBinActivity extends BaseActivity {
 
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
         holder[0] = dialog;
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private static void restoreSingleAsync(Activity host, RecycleBinItem item, Runnable onRestored) {
@@ -796,7 +796,4 @@ public class RecycleBinActivity extends BaseActivity {
         }
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
 }

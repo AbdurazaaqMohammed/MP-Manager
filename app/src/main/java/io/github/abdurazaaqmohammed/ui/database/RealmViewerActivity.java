@@ -349,7 +349,7 @@ public class RealmViewerActivity extends BaseActivity {
                             .setTitle(R.string.database_realm_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
-                    applyDialogChrome(dialog);
+                    DialogUtil.applyAppFont(dialog);
                 });
             }
         });
@@ -556,7 +556,7 @@ public class RealmViewerActivity extends BaseActivity {
                     updateClassButton();
                     loadPage();
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void updateClassButton() {
@@ -639,7 +639,7 @@ public class RealmViewerActivity extends BaseActivity {
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private Map<String, Object> collectValues(ClassInfo info, List<Field> fields,
@@ -768,7 +768,7 @@ public class RealmViewerActivity extends BaseActivity {
                     if (which == 0) showRowForm(rowIndex);
                     else deleteRow(rowIndex);
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void deleteRow(int rowIndex) {
@@ -799,7 +799,7 @@ public class RealmViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     // ---------------------------------------------------------------- schema
@@ -887,7 +887,7 @@ public class RealmViewerActivity extends BaseActivity {
                 .setTitle(R.string.database_schema_action)
                 .setView(body)
                 .setPositiveButton(android.R.string.ok, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showClassActions(ClassInfo info) {
@@ -901,7 +901,7 @@ public class RealmViewerActivity extends BaseActivity {
                     else if (which == 1) confirmClearClass(info);
                     else confirmDeleteClass(info);
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void promptAddClass() {
@@ -919,7 +919,7 @@ public class RealmViewerActivity extends BaseActivity {
                 .setPositiveButton(R.string.save, (d, w) -> runSchemaTask(
                         () -> editor.createClass(text(input)),
                         () -> getString(R.string.database_add_class))));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void promptAddField(ClassInfo info) {
@@ -962,7 +962,7 @@ public class RealmViewerActivity extends BaseActivity {
                                     primary.isChecked(), required.isChecked()),
                             () -> getString(R.string.database_add_field));
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmClearClass(ClassInfo info) {
@@ -973,7 +973,7 @@ public class RealmViewerActivity extends BaseActivity {
                         () -> editor.clearClass(info.name),
                         () -> getString(R.string.database_clear_class)))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmDeleteClass(ClassInfo info) {
@@ -984,7 +984,7 @@ public class RealmViewerActivity extends BaseActivity {
                         () -> editor.deleteClass(info.name),
                         () -> getString(R.string.database_delete_class)))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     /** Runs a schema mutation off the main thread, then refreshes the sheet. */
@@ -1111,14 +1111,14 @@ public class RealmViewerActivity extends BaseActivity {
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
-                    applyDialogChrome(savedDialog);
+                    DialogUtil.applyAppFont(savedDialog);
                 } else {
                     AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_realm_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyDialogChrome(failedDialog);
+                    DialogUtil.applyAppFont(failedDialog);
                 }
             });
         });
@@ -1140,7 +1140,7 @@ public class RealmViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void closeAndFinish() {
@@ -1199,17 +1199,9 @@ public class RealmViewerActivity extends BaseActivity {
                 .setTitle(R.string.database_realm_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static String text(EditText input) {
         return input.getText() == null ? "" : input.getText().toString();

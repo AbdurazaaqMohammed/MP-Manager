@@ -53,7 +53,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -4568,19 +4567,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setMessage(message)
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(shizukuDialog);
+        DialogUtil.applyAppFont(shizukuDialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void bindBottomLongPress(View view, BottomBarButtonId buttonId) {
         if (view == null) return;
@@ -6258,7 +6247,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             .setTitle(R.string.recycle_bin)
                             .setMessage(R.string.recycle_bin_empty)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(emptyDialog);
+                    DialogUtil.applyAppFont(emptyDialog);
                     return;
                 }
                 CharSequence[] labels = new CharSequence[entries.size()];
@@ -6285,10 +6274,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                                 findViewById(R.id.bottomBar));
                                     })
                                     .setNegativeButton(android.R.string.cancel, null));
-                            applyChrome(emptyConfirm);
+                            DialogUtil.applyAppFont(emptyConfirm);
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(binDialog);
+                DialogUtil.applyAppFont(binDialog);
             });
         });
     }
@@ -6330,7 +6319,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(itemDialog);
+        DialogUtil.applyAppFont(itemDialog);
     }
 
     public void showFindInFilesDialog() {

@@ -3,7 +3,6 @@ import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 
 import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
@@ -759,7 +758,7 @@ public class BookmarksController {
                     }
                 });
             });
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private void confirmDeleteGroup(String group) {
@@ -769,7 +768,7 @@ public class BookmarksController {
                 .setMessage(activity.getString(R.string.confirm_delete_group, group))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (d, w) -> deleteBookmarkGroup(group));
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private void deleteBookmarkGroup(String group) {
@@ -819,16 +818,6 @@ public class BookmarksController {
                 activity.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void showAdjustHeightDialog() {
         AppSettingsPrefsPort settings = appSettings();
@@ -1081,7 +1070,7 @@ public class BookmarksController {
                                 activity.findViewById(R.id.bottomBar));
                     }
                 });
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private boolean clearNavigationHistory() {
@@ -1129,7 +1118,7 @@ public class BookmarksController {
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         // Keep the dialog open on invalid input.
         // The field error then stays visible to the user.
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -1218,7 +1207,7 @@ public class BookmarksController {
                                 activity.findViewById(R.id.bottomBar));
                     }
                 });
-        applyChrome(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
     }
 
     private void batchCopyOrMove(boolean copy) {

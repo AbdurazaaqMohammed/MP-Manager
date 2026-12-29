@@ -1291,16 +1291,6 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
-    }
 
     void showExamplesDialog() {
         List<CommandEntry> examples = ShellCommandsDb.getPopularExamples();
@@ -1331,7 +1321,7 @@ public class CommandShellActivity extends BaseActivity {
 
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showListDialog(String title, int iconRes, List<String> items, DialogItemCallback callback) {
@@ -1370,7 +1360,7 @@ public class CommandShellActivity extends BaseActivity {
         rv.setAdapter(adapter);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private interface DialogItemCallback {
@@ -1464,7 +1454,7 @@ public class CommandShellActivity extends BaseActivity {
     private void onFileClicked(File file) {
         String name = file.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".sh") || name.endsWith(".bash") || !file.getName().contains(".")) {
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
                     .setTitle(R.string.run_script)
                     .setMessage(getString(R.string.run_script_confirm, file.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)

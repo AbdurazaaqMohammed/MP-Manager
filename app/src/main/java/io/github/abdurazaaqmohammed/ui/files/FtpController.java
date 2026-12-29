@@ -44,7 +44,6 @@ import com.lilincpp.github.libezftp.callback.OnEZFtpCallBack;
 import com.lilincpp.github.libezftp.EZFtpServer.Builder;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -162,7 +161,7 @@ public class FtpController {
                 .setPositiveButton(serverNotStarted ? start : stop, null)
                 .show();
         KeyboardUtil.resizeForIme(ad);
-        applyChrome(ad);
+        DialogUtil.applyAppFont(ad);
 
         TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
 
@@ -312,7 +311,7 @@ public class FtpController {
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
-            applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -325,16 +324,6 @@ public class FtpController {
         startSftp(config, toggleButton);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void startSftp(SftpServerConfig config, TextView toggleButton) {
         ContextCompat.startForegroundService(activity, SftpServerService.startIntent(activity, config));

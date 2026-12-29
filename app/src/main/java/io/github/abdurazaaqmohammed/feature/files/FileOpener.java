@@ -201,16 +201,6 @@ public class FileOpener {
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
         feedback(context.getString(resId));
@@ -2029,7 +2019,7 @@ public class FileOpener {
                 body.setPadding(pad, pad / 2, pad, pad);
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                applyDialogChrome(DialogUtil.showHorizontal(builder
+                DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
                         .setTitle(context.getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
@@ -2424,7 +2414,7 @@ public class FileOpener {
 
         String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
 
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
@@ -2687,7 +2677,7 @@ public class FileOpener {
                         .setMessage(context.getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                         .setNegativeButton(android.R.string.cancel, null));
-                applyDialogChrome(d);
+                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -2701,7 +2691,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
@@ -3063,7 +3053,7 @@ public class FileOpener {
                         .setMessage(context.getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
                         .setNegativeButton(android.R.string.cancel, null));
-                applyDialogChrome(d);
+                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -3077,7 +3067,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
