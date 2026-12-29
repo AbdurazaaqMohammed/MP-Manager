@@ -1188,6 +1188,9 @@ public class ArchRulesTest {
     private static final Pattern STATIC_RULE_CALL = Pattern.compile(
             "\\b[A-Z][A-Za-z0-9_]*Rules\\s*\\.\\s*(?!defaultInstance\\b)[A-Za-z_]\\w*\\s*\\(");
 
+    private static final Pattern DOMAIN_RULE_FQCN_CALL = Pattern.compile(
+            "\\bio\\.github\\.abdurazaaqmohammed\\.domain\\.[A-Za-z0-9_.]*Rules\\.defaultInstance\\b");
+
     private static final Pattern FQCN_NEW_IMPL = Pattern.compile(
             "\\bnew\\s+(?:[A-Za-z_$]\\w*\\.)*[A-Z]\\w*Impl\\s*\\(");
 
@@ -1335,6 +1338,14 @@ public class ArchRulesTest {
                 + String.join("\n  ", hits), hits.isEmpty());
     }
 
+    /** AGENTS.md section 8.5: use imports instead of inline domain rule FQCNs. */
+    @Test
+    public void domainRulesUseImportsInsteadOfInlineFqcn() throws IOException {
+        List<String> hits = scanLinePattern(SRC, DOMAIN_RULE_FQCN_CALL);
+        assertTrue("Domain rule singleton calls must use imports, not inline FQCN:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
     /**
      * Three-layer gate G3: the composition root returns interfaces to callers,
      * never concrete *Impl types. Internal 'new XxxImpl()' bodies are fine.
@@ -1423,8 +1434,8 @@ public class ArchRulesTest {
         hits.addAll(scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/re"), FEATURE_RE_UI_RX));
         int files = countDistinctFiles(hits);
-        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 72 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 72);
+        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 40 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 40);
     }
 
     /**
