@@ -110,9 +110,9 @@ import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter.RowMenuState;
  * Builds the long-press row menu model for {@link MainFilesArrayAdapter}.
  * Extracted to keep the adapter within its line-count budget.
  */
-final class MainFilesHeaderDialogHelper {
+final class MainFilesRowMenuHelper {
 
-    private MainFilesHeaderDialogHelper() {
+    private MainFilesRowMenuHelper() {
     }
 
     static RowMenuState buildRowMenuState(final MainFilesArrayAdapter host, int finalPosition,

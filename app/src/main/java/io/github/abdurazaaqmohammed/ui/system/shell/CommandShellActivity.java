@@ -685,7 +685,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
-        CommandShellBookmarkHelper.launchCommandAfterGuard(this, cmd, nativeCmd, executionCwd);
+        CommandShellLaunchHelper.launchCommandAfterGuard(this, cmd, nativeCmd, executionCwd);
     }
 
     int executeRootProcess(String cmd) throws Exception {
@@ -1267,7 +1267,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void showModeDialog() {
-        CommandShellBookmarkHelper.showModeDialog(this);
+        CommandShellLaunchHelper.showModeDialog(this);
     }
 
     int dp(int value) {

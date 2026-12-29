@@ -23,9 +23,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
  * Same-package extraction target for CommandShellActivity bodies.
  * Methods keep the original bodies; members arrive through the host.
  */
-final class CommandShellBookmarkHelper {
+final class CommandShellLaunchHelper {
 
-    private CommandShellBookmarkHelper() {
+    private CommandShellLaunchHelper() {
     }
 
     static void launchCommandAfterGuard(final CommandShellActivity host, String cmd, String nativeCmd, String executionCwd) {

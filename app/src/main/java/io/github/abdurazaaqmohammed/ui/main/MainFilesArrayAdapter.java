@@ -1093,7 +1093,7 @@ final View.OnClickListener originalClickListener;
     private RowMenuState buildRowMenuState(int finalPosition, File file, ZipEntryInfo entry,
                                            String fileName, Object item,
                                            MenuSelectionSnapshot snapshot) {
-        return MainFilesHeaderDialogHelper.buildRowMenuState(this, finalPosition, file, entry,
+        return MainFilesRowMenuHelper.buildRowMenuState(this, finalPosition, file, entry,
                 fileName, item, snapshot);
     }
 
