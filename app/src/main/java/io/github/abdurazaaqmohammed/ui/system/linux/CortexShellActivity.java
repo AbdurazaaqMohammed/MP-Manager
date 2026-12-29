@@ -81,6 +81,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int TAB_HEIGHT_DP = 30;
     private static final int TAB_TEXT_SP = 12;
     private static final int TAB_CLOSE_DP = 18;
+    private static final int TAB_CLOSE_END_DP = 10;
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
@@ -356,6 +357,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             return;
         }
         rebuildTabs();
+        updateTabStates();
         renderActive();
         refreshStatus();
         applyTerminalSize();
@@ -391,9 +393,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         List<CortexTerminalSession> sessions = store.sessions();
         CortexTerminalSession active = store.active();
-        String signature = tabsSignature(sessions, active);
+        String signature = tabsSignature(sessions);
         if (signature.equals(tabsSignature)) {
-            // Same terminals with the same one shown: the chips on screen are still right, and
+            // The same terminals are open: the chips on screen still name the right tabs, and
             // tearing them down would lose the press feedback of the tab that was just tapped.
             return;
         }
@@ -411,7 +413,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             chip.setText(String.valueOf(i + 1));
             chip.setCheckable(true);
             chip.setChecked(session == active);
-            chip.setCloseIconVisible(true);
             chip.setCloseIconContentDescription(
                     getString(R.string.cortex_term_close_tab, i + 1));
             // The tab row shares its line with the back and install buttons, so a chip is kept
@@ -421,9 +422,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
             chip.setCloseIconSize(dp(TAB_CLOSE_DP));
             chip.setChipStartPadding(dp(8));
-            // Room is kept between the close icon and the tab's edge, so a finger landing on the
-            // edge of the tab changes tabs instead of killing the shell behind it.
-            chip.setChipEndPadding(dp(10));
+            // Only the tab being watched carries the icon, and the room for it is kept either
+            // way: a finger on the row switches tabs instead of killing a shell, and switching
+            // does not shift the row sideways under that finger.
+            applyTabState(chip, session == active);
             chip.setEnsureMinTouchTargetSize(false);
             chip.setOnClickListener(view -> selectSession(session));
             chip.setOnCloseIconClickListener(view -> closeSession(session));
@@ -461,14 +463,49 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
     }
 
-    /** The terminals and the shown one, as one value the tab bar can be compared against. */
-    private static String tabsSignature(List<CortexTerminalSession> sessions,
-            CortexTerminalSession active) {
+    /**
+     * Marks a chip as the tab being watched, or as one to switch to. The room the close icon
+     * takes is reserved whether or not it is drawn, so the row keeps its width as tabs change.
+     */
+    private void applyTabState(Chip chip, boolean shown) {
+        chip.setCloseIconVisible(shown);
+        chip.setChipEndPadding(dp(shown ? TAB_CLOSE_END_DP : TAB_CLOSE_END_DP + TAB_CLOSE_DP));
+    }
+
+    /** Points the close icon at the tab that is shown, without rebuilding the row. */
+    private void updateTabStates() {
+        if (tabsView == null) {
+            return;
+        }
+        List<CortexTerminalSession> sessions = store.sessions();
+        CortexTerminalSession active = store.active();
+        int tabs = Math.min(sessions.size(), tabsView.getChildCount());
+        Chip shownChip = null;
+        for (int i = 0; i < tabs; i++) {
+            View child = tabsView.getChildAt(i);
+            if (!(child instanceof Chip)) {
+                continue;
+            }
+            Chip chip = (Chip) child;
+            boolean shown = sessions.get(i) == active;
+            applyTabState(chip, shown);
+            if (shown) {
+                shownChip = chip;
+            }
+        }
+        // The group holds one tab at a time: clearing the others first would make it put the
+        // previous tab back, so the shown one is checked last and the group clears the rest.
+        if (shownChip != null && !shownChip.isChecked()) {
+            shownChip.setChecked(true);
+        }
+    }
+
+    /** The terminals that are open, as one value the tab bar can be compared against. */
+    private static String tabsSignature(List<CortexTerminalSession> sessions) {
         StringBuilder builder = new StringBuilder();
         for (CortexTerminalSession session : sessions) {
             builder.append(session.id).append(',');
         }
-        builder.append('|').append(active == null ? -1 : active.id);
         return builder.toString();
     }
 
@@ -488,6 +525,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         applyDraft();
         renderActive();
         rebuildTabs();
+        updateTabStates();
         refreshStatus();
         applyTerminalSize();
         if (target.pty == null && !target.opening) {
@@ -516,27 +554,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         startActiveSession();
     }
 
-    /** Ends one terminal; the screen goes away with the last of them. */
+    /**
+     * Ends one terminal; the screen goes away with the last of them. Only the tab being watched
+     * draws a close icon, so reaching this already means the user was looking at that tab, and
+     * the press is not asked about again.
+     */
     private void closeSession(CortexTerminalSession target) {
-        // A tab is closed by a small icon next to the one that switches tabs, so the press is
-        // asked about first: killing a shell by accident costs the command it was running, while
-        // answering the question costs one tap.
-        int position = store.sessions().indexOf(target) + 1;
-        new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.cortex_term_close_tab_confirm, position))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok,
-                        (dialog, which) -> performCloseSession(target))
-                .show();
-    }
-
-    /** Kills the tab's shell once the user has said it may go. */
-    private void performCloseSession(CortexTerminalSession target) {
         if (!store.sessions().contains(target)) {
-            // The tab was closed by other means while the question was on screen.
+            // The tab is already gone: closing it again would end whatever took its place.
             return;
         }
-        // Closing a tab that is not the shown one must not lose the line typed in the shown one.
+        // What was typed is kept before the store lets a terminal go.
         saveDraft();
         boolean remaining = store.closeSession(target);
         if (!remaining) {
