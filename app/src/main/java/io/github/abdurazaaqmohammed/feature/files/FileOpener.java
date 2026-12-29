@@ -167,6 +167,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipShareRules;
 import io.github.abdurazaaqmohammed.domain.files.OpenTargetNameRules;
+import io.github.abdurazaaqmohammed.domain.files.FileClickRules;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:
@@ -2271,7 +2272,7 @@ public class FileOpener {
 
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
-        String lowerName = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
+        String lowerName = FileClickRules.defaultInstance.normalizeName(fileName);
         String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
         if (isOfficePreviewName(fileName)) {
             // First-party office preview: straight to the dedicated activity,
@@ -2370,7 +2371,7 @@ public class FileOpener {
                 // Extension says archive: honor the user's default app first,
                 // then the bytes-check, then the archive viewer.
                 openArchiveOrDefault(file, fileName);
-            } else if (lowerName.endsWith(".apks") || lowerName.endsWith(".xapk") || lowerName.endsWith(".aspk") || lowerName.endsWith(".apkm")) {
+            } else if (FileClickRules.defaultInstance.isSplitPackageSuffix(lowerName)) {
                 withReadableCopy(file, readable -> showSplitApkMenu(readable, fileName));
             } else if (lowerName.endsWith(".dex")) {
                 if (fileOps != null) fileOps.showDexOptionsDialog(file, null, null, fileName);
@@ -3627,7 +3628,6 @@ public class FileOpener {
                     else context.startActivity(arscIntent);
                 }).create());
     }
-
     private static UiPrefsPort uiPrefs() {
         return ServiceLocator.get().uiPrefs();
     }

@@ -122,6 +122,8 @@ import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
 import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
 import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
 import io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules;
+import io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules;
+import io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules;
 
 public class SettingsController {
 
@@ -2058,7 +2060,7 @@ public class SettingsController {
                 sizeSeek.post(() -> {
                     int trackW = sizeSeek.getWidth() - sizeSeek.getPaddingStart() - sizeSeek.getPaddingEnd();
                     if (trackW > 0) {
-                        float frac = defaultSizeProgress / (float) Math.max(1, sizeSeek.getMax());
+                        float frac = defaultSizeProgress / (float) BackupIntervalRules.defaultInstance.positiveGuard(sizeSeek.getMax());
                         float x = sizeSeek.getPaddingStart() + trackW * frac - sizeTick.getWidth() / 2f;
                         boolean isRtl = sizeSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                         sizeTick.setTranslationX(isRtl ? -x : x);
@@ -2069,7 +2071,7 @@ public class SettingsController {
                 linesSeek.post(() -> {
                     int trackW = linesSeek.getWidth() - linesSeek.getPaddingStart() - linesSeek.getPaddingEnd();
                     if (trackW > 0) {
-                        float frac = defaultLinesProgress / (float) Math.max(1, linesSeek.getMax());
+                        float frac = defaultLinesProgress / (float) BackupIntervalRules.defaultInstance.positiveGuard(linesSeek.getMax());
                         float x = linesSeek.getPaddingStart() + trackW * frac - linesTick.getWidth() / 2f;
                         boolean isRtl = linesSeek.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                         linesTick.setTranslationX(isRtl ? -x : x);
@@ -2111,9 +2113,7 @@ public class SettingsController {
                 lp.height = px;
                 pvIcon.setLayoutParams(lp);
             }
-            int samplePx = Math.max(
-                    io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 20),
-                    Math.min(px, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 40)));
+            int samplePx = BackupIntervalRules.defaultInstance.clampInRange(px, io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 20), io.github.abdurazaaqmohammed.ui.common.util.UiButtons.dp(activity, 40));
             for (ImageView iv : sampleIcons) {
                 ViewGroup.LayoutParams ivLp = iv.getLayoutParams();
                 if (ivLp != null && (ivLp.width != samplePx || ivLp.height != samplePx)) {
@@ -2794,9 +2794,9 @@ public class SettingsController {
         refreshStartupOptions(startup1, 1);
         refreshStartupOptions(startup2, 2);
         startup1.setOnItemClickListener((p, v, pos, id) ->
-                settings.setStartupMode(true, pos == 1 ? "last" : "home"));
+                settings.setStartupMode(true, FontFolderSettingsRules.defaultInstance.startupModeFromIndex(pos)));
         startup2.setOnItemClickListener((p, v, pos, id) ->
-                settings.setStartupMode(false, pos == 1 ? "last" : "home"));
+                settings.setStartupMode(false, FontFolderSettingsRules.defaultInstance.startupModeFromIndex(pos)));
 
         startupSelect1.actionButton.setOnClickListener(v ->
                 pickDirInto(null, "settings_home_1", chosen -> {
@@ -4137,7 +4137,7 @@ public class SettingsController {
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
-            long freed = Math.max(0L, before - after);
+            long freed = BackupIntervalRules.defaultInstance.clampFreedBytes(before, after);
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 MpFeedback.show(activity, activity.getString(R.string.clear_cache_success, freedStr), null);

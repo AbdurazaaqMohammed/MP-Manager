@@ -80,7 +80,6 @@ import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
-import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.RenameUtil;
@@ -196,7 +195,7 @@ public class FilePropertiesDialog {
                 size = (cached != null) ? cached : (file.isDirectory() ? -1 : file.length());
             }
         }
-        String initialSizeText = size >= 0 ? FileSize.getHumanReadableFileSize(size) : (context.getString(R.string.calculating) + "…");
+        String initialSizeText = size >= 0 ? PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(size) : (context.getString(R.string.calculating) + "…");
         TextView sizeValue = addPropertyRow(propRows, context.getString(R.string.size), initialSizeText);
         boolean showCounts = (isFolder && !multi) || (multi && !isInZip);
         TextView fileCount = showCounts ? addPropertyRow(propRows,
@@ -343,7 +342,7 @@ public class FilePropertiesDialog {
                         context.handler.post(() -> {
                             if (statsControl.isCancelled()) return;
                             String partial = result.complete() ? "" : context.getString(R.string.property_partial);
-                            sizeValue.setText(FileSize.getHumanReadableFileSize(result.bytes()) + partial);
+                            sizeValue.setText(PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(result.bytes()) + partial);
                             fileCount.setText(NumberFormat.getIntegerInstance().format(result.files()) + partial);
                             folderCount.setText(NumberFormat.getIntegerInstance().format(result.folders()) + partial);
                         });
@@ -372,7 +371,7 @@ public class FilePropertiesDialog {
                     final long finalBytes = bytes, finalFiles = files;
                     context.handler.post(() -> {
                         if (statsControl.isCancelled()) return;
-                        sizeValue.setText(FileSize.getHumanReadableFileSize(finalBytes));
+                        sizeValue.setText(PropertiesFormatRules.defaultInstance.getHumanReadableFileSize(finalBytes));
                         fileCount.setText(NumberFormat.getIntegerInstance().format(finalFiles));
                         folderCount.setText(NumberFormat.getIntegerInstance().format(folders.size()));
                     });

@@ -22,11 +22,10 @@ import org.junit.Test;
  */
 public class UnwiredRulesRatchetTest {
 
-    private static final int MAX_UNWIRED_RULES = 24;
+    private static final int MAX_UNWIRED_RULES = 19;
 
     private static final Set<String> FROZEN_UNWIRED_RULES = new LinkedHashSet<>(List.of(
             "io.github.abdurazaaqmohammed.domain.compare.DiffStatsRules",
-            "io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorPreferenceRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules",
             "io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules",
@@ -37,16 +36,12 @@ public class UnwiredRulesRatchetTest {
             "io.github.abdurazaaqmohammed.domain.editor.hex.HexFormatRules",
             "io.github.abdurazaaqmohammed.domain.files.BookmarkLabelRules",
             "io.github.abdurazaaqmohammed.domain.files.BuiltinToolRules",
-            "io.github.abdurazaaqmohammed.domain.files.FileClickRules",
             "io.github.abdurazaaqmohammed.domain.files.MenuOrderRules",
             "io.github.abdurazaaqmohammed.domain.files.OperationConfirmRules",
             "io.github.abdurazaaqmohammed.domain.files.SelectionSetRules",
             "io.github.abdurazaaqmohammed.domain.image.ImageMathRules",
             "io.github.abdurazaaqmohammed.domain.main.BackExitRules",
             "io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules",
-            "io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules",
-            "io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules",
-            "io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules",
             "io.github.abdurazaaqmohammed.domain.settings.OtherPageRules",
             "io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules"
     ));

@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules;
 
 /**
  * Pure file-listing sort logic extracted from MainActivity.
@@ -115,7 +116,7 @@ public final class FileSorting {
                 dirs[i] = f.isDirectory();
             } catch (Exception ignored) {
             }
-            if (needExts) exts[i] = getExt(names[i]);
+            if (needExts) exts[i] = FolderListFilterRules.defaultInstance.extensionOf(names[i]);
             if (!dirs[i] || needTimes) {
                 try {
                     times[i] = f.lastModified();
@@ -167,24 +168,24 @@ public final class FileSorting {
             int result;
             switch (sortBy) {
                 case SORT_SIZE:
-                    result = Long.compare(sizes[ia], sizes[ib]);
+                    result = FolderListFilterRules.defaultInstance.compareSize(sizes[ia], sizes[ib]);
                     if (result == 0) result = compareNaturalIgnoreCase(names[ia], names[ib]);
                     break;
                 case SORT_DATE:
-                    result = Long.compare(times[ia], times[ib]);
+                    result = FolderListFilterRules.defaultInstance.compareDate(times[ia], times[ib]);
                     if (result == 0) result = compareNaturalIgnoreCase(names[ia], names[ib]);
                     break;
                 case SORT_TYPE:
-                    result = exts[ia].compareToIgnoreCase(exts[ib]);
+                    result = FolderListFilterRules.defaultInstance.compareType(exts[ia], exts[ib]);
                     if (result == 0) result = compareNaturalIgnoreCase(names[ia], names[ib]);
                     break;
                 default:
                     result = compareNaturalIgnoreCase(names[ia], names[ib]);
                     break;
             }
-            if (dirs[ia] && !dirs[ib]) return -1;
-            if (!dirs[ia] && dirs[ib]) return 1;
-            return reverse ? -result : result;
+            int dirOrder = FolderListFilterRules.defaultInstance.compareDirFirst(dirs[ia], dirs[ib]);
+            if (dirOrder != 0) return dirOrder;
+            return FolderListFilterRules.defaultInstance.applyReverse(result, reverse);
         });
         File[] sorted = new File[n];
         for (int i = 0; i < n; i++) sorted[i] = files[order[i]];
@@ -383,7 +384,6 @@ public final class FileSorting {
             return Integer.MAX_VALUE;
         }
     }
-
     private static int compareZipEntries(ZipEntryInfo e1, ZipEntryInfo e2, int sortBy) {
         switch (sortBy) {
             case SORT_SIZE:

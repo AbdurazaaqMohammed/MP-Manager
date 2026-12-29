@@ -53,6 +53,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules;
 
 /**
  * Listing sort/filter/hidden-files behaviour extracted from MainActivity.
@@ -165,7 +166,7 @@ public class SortFilterController {
             if (entries == null) return;
             List<ZipEntryInfo> filtered = new ArrayList<>();
             for (ZipEntryInfo e : entries) {
-                if (e.getName().toLowerCase().contains(filter) || e.getName().equals("..")) {
+                if (FolderListFilterRules.defaultInstance.matchesNameFilter(e.getName(), filter)) {
                     filtered.add(e);
                 }
             }
@@ -182,7 +183,7 @@ public class SortFilterController {
             if (files == null || folder == null) return;
             List<File> filtered = new ArrayList<>();
             for (File f : files) {
-                if (f.getName().toLowerCase().contains(filter) || f.getName().equals("..")) {
+                if (FolderListFilterRules.defaultInstance.matchesNameFilter(f.getName(), filter)) {
                     filtered.add(f);
                 }
             }
@@ -209,7 +210,7 @@ public class SortFilterController {
     public boolean isNotHidden(File f) {
         if (f == null) return false;
         String name = f.getName();
-        return (prefs.showSystemHidden() || name == null || !name.startsWith("."))
+        return FolderListFilterRules.defaultInstance.isSystemHiddenVisible(prefs.showSystemHidden(), name)
                 && (prefs.showManualHidden() || !prefs.manuallyHidden().contains(f.getPath()));
     }
 
@@ -222,18 +223,15 @@ public class SortFilterController {
         List<File> out = new ArrayList<>(raw.length);
         for (File f : raw) {
             if (f == null) continue;
-            if (!showSys) {
-                String name = f.getName();
-                if (name != null && name.startsWith(".")) continue;
-            }
-            if (!showMan && manualHidden.contains(f.getPath())) continue;
+            if (FolderListFilterRules.defaultInstance.shouldDropFromListing(
+                    showSys, f.getName(), showMan, manualHidden.contains(f.getPath()))) continue;
             out.add(f);
         }
         return out.toArray(new File[0]);
     }
 
     public boolean isNotHidden(ZipEntryInfo e) {
-        return (prefs.showSystemHidden() || !e.getName().startsWith("."))
+        return FolderListFilterRules.defaultInstance.isSystemHiddenVisible(prefs.showSystemHidden(), e.getName())
                 && (prefs.showManualHidden() || !prefs.manuallyHidden().contains(e.getFullPath()));
     }
 

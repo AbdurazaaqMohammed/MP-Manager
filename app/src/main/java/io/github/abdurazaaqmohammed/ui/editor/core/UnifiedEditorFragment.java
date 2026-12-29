@@ -147,6 +147,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
 import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -2300,9 +2301,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         .getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
         }
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < tabSize; i++) sb.append(' ');
-        final String indent = sb.toString();
+        final String indent = DocumentTransformRules.DEFAULT_INSTANCE.buildIndent(tabSize);
 
         AppExecutors.io().execute(() -> {
             try {
@@ -2312,7 +2311,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 AppExecutors.runOnUiIfAlive(act, () -> {
                     if (loadingProgress != null) loadingProgress.setVisibility(View.GONE);
                     if (editor == null || !isAdded()) return;
-                    if (result != null && !result.equals(code)) {
+                    if (DocumentTransformRules.DEFAULT_INSTANCE.hasChanges(code, result)) {
                         Content content = editor.getText();
                         content.beginBatchEdit();
                         try {
