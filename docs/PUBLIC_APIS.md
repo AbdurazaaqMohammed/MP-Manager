@@ -38,11 +38,11 @@ Do not re-implement an entry in another place.
 | Protocol descriptor | `NetworkProtocol` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocol.java` | Describe one protocol to the connection editor | Per-protocol editor forms | `NetworkProtocol` implementations |
 | Protocol registry | `NetworkProtocolRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocolRegistry.java` | List and register protocols | A second protocol list | `NetworkProtocolRegistry.register` |
 
-## Reading — feature.reader
+## Reading — domain.reader.core
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
-| Document reading | `ReaderEngine` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/reader/ReaderEngine.java` | TOC and search over one open document | A second reader abstraction | `ReaderEngine` implementations |
+| Document reading | `ReaderEngine` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/reader/core/ReaderEngine.java` | TOC and search over one open document | A second reader abstraction | `ReaderEngine` implementations |
 
 ## Databases — feature.sqlite, feature.database
 
