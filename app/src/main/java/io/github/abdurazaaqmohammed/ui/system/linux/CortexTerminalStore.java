@@ -73,6 +73,12 @@ final class CortexTerminalStore {
     /** Where a tab stops, in characters, which is the width the terminal itself uses. */
     private static final int TAB_WIDTH = 8;
 
+    /**
+     * Longest single line held: a binary file read without a newline must not grow in memory for
+     * ever, and nothing a terminal can show is that long.
+     */
+    private static final int MAX_CELL_CHARS = 4000;
+
     private static final CortexTerminalStore INSTANCE = new CortexTerminalStore();
 
     static CortexTerminalStore get() {
@@ -227,8 +233,10 @@ final class CortexTerminalStore {
         if (!sessions.contains(target)) {
             // Closed while it was opening: the read has to run once for the terminal to release.
             if (opened != null) {
-                opened.start();
-                opened.close();
+                writes.execute(() -> {
+                    opened.start();
+                    opened.close();
+                });
             }
             notifyActive();
             return;

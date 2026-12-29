@@ -51,7 +51,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int VIEW_LINES = 300;
 
     /** What a recreated screen puts back; a bundle is not a place for a huge scrollback. */
-    private static final int MAX_SAVED_CHARS = 100_000;
+    private static final int MAX_SAVED_CHARS = 20_000;
 
     /** Bounds of the reported size: a wild value would only confuse the programs in the shell. */
     private static final int MIN_ROWS = 4;
@@ -89,6 +89,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
     private String installError;
+
+    /** What the tab bar was last built for: rebuilding it for nothing makes the chips flicker. */
+    private String tabsSignature;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -250,9 +253,16 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (tabsView == null) {
             return;
         }
-        tabsView.removeAllViews();
         List<CortexTerminalSession> sessions = store.sessions();
         CortexTerminalSession active = store.active();
+        String signature = tabsSignature(sessions, active);
+        if (signature.equals(tabsSignature)) {
+            // Same terminals with the same one shown: the chips on screen are still right, and
+            // tearing them down would lose the press feedback of the tab that was just tapped.
+            return;
+        }
+        tabsSignature = signature;
+        tabsView.removeAllViews();
         for (final CortexTerminalSession session : sessions) {
             Chip chip = new Chip(this);
             chip.setId(View.generateViewId());
@@ -275,6 +285,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         add.setAlpha(full ? 0.4f : 1f);
         add.setOnClickListener(view -> openNewSession());
         tabsView.addView(add);
+    }
+
+    /** The terminals and the shown one, as one value the tab bar can be compared against. */
+    private static String tabsSignature(List<CortexTerminalSession> sessions,
+            CortexTerminalSession active) {
+        StringBuilder builder = new StringBuilder();
+        for (CortexTerminalSession session : sessions) {
+            builder.append(session.id).append(',');
+        }
+        builder.append('|').append(active == null ? -1 : active.id);
+        return builder.toString();
     }
 
     /** Shows another terminal: its transcript, its draft and the state of its shell. */
@@ -318,6 +339,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** Ends one terminal; the screen goes away with the last of them. */
     private void closeSession(CortexTerminalSession target) {
+        // Closing a tab that is not the shown one must not lose the line typed in the shown one.
+        saveDraft();
         boolean remaining = store.closeSession(target);
         if (!remaining) {
             finish();
@@ -362,16 +385,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (active == null) {
             return;
         }
+        if (active.pty == null && !store.available()) {
+            // The line would have nowhere to go, so it stays in the field instead of vanishing.
+            MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
+            return;
+        }
         Editable input = commandView.getText();
         String command = input == null ? "" : input.toString();
         if (input != null) {
             input.clear();
         }
         if (active.pty == null) {
-            if (!store.available()) {
-                MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
-                return;
-            }
             // No shell yet: the line is kept and goes out the moment there is one.
             store.submit(active, command);
             if (active.opening) {
