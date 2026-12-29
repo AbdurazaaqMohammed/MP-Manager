@@ -116,10 +116,15 @@ Exit codes 126 and 127 mean a program that did not start or was not found.
 `CortexShellActivity` (in `ui/system/linux`) shows an interactive shell.
 `CortexPtySession` starts `/bin/sh -i` on a real PTY from `libcortex-pty.so`.
 The shell keeps line editing, job control, and terminal size.
-The activity has an install button, a status line, and a transcript.
-The transcript keeps 4000 lines in memory and shows the last 300 lines.
-The activity has a command field and a row of terminal keys.
-The keys are Ctrl-C, Tab, Esc, Ctrl-D, history up, history down, paste, and clear.
+`CortexTerminalStore` retains one shell for the process.
+The activity attaches in `onStart` and detaches in `onStop`.
+The domain transcript folds output while the activity has no view.
+The activity offers installation when the rootfs is missing.
+The transcript keeps 4000 lines and bounds each line to 4000 characters.
+The view shows approximately 300 recent lines, with 60 additional lines before the next frame shift.
+The activity has a command field and two rows of terminal keys.
+The keys include Ctrl-C, Tab, Esc, caret movement, history, paste, clear, and send.
+The menu offers a new session, transcript clearing, scrolling, and font size changes.
 The activity is reachable from the sidebar and the Tools hub.
 Its tool id is `cortex_shell` (`ToolRegistry` + `ToolLauncher`).
 A launcher shortcut can pass the same id through `ToolShortcutActivity`.
@@ -133,10 +138,11 @@ A launcher shortcut can pass the same id through `ToolShortcutActivity`.
   A `TextView` has no cursor addressing. Line-oriented programs work.
 - The runtime needs API 24 or newer. The app has `minSdk 23`.
   `isSupported()` gates the feature at run time.
-- A rotation keeps the transcript. It does not keep the live shell session.
-  The activity closes the shell in `onDestroy` and opens a new shell on restore.
+- The shell survives rotation and navigation while the process remains alive.
+  A new session closes the previous shell.
+  Process death ends the shell.
 - Everything past the four libraries is Cortex's own app, not this package.
-- The transcript updates at most every 60 ms, or every 180 ms during heavy output.
+- The view receives transcript notifications at intervals of at least 60 milliseconds.
 - Output is decoded as UTF-8 characters, not as fixed byte blocks.
 
 ## Next steps
