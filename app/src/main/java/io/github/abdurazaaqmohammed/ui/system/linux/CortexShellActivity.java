@@ -21,6 +21,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -29,6 +30,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -604,7 +606,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** Offers a pasted block as commands, because running it silently is not a paste. */
     private void confirmPaste(String block) {
-        new AlertDialog.Builder(this)
+        BaseDialog.builder(this)
                 .setMessage(getString(R.string.cortex_term_paste_confirm, countLines(block)))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok,
@@ -816,7 +818,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         TextView item = new TextView(this);
         item.setText(label);
         item.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        item.setTextColor(0xFF1F2933);
+        item.setTextColor(ContextCompat.getColor(this, R.color.cortex_menu_text));
         item.setPadding(dp(16), dp(13), dp(16), dp(13));
         item.setOnClickListener(view -> {
             dismissTopMenu();
@@ -834,7 +836,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         TextView label = new TextView(this);
         label.setText(R.string.subtitle_size);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        label.setTextColor(0xFF1F2933);
+        label.setTextColor(ContextCompat.getColor(this, R.color.cortex_menu_text));
         label.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(label);
 
@@ -842,7 +844,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         row.addView(menuFontSmaller);
         menuFontValue = new TextView(this);
         menuFontValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        menuFontValue.setTextColor(0xFF1F2933);
+        menuFontValue.setTextColor(ContextCompat.getColor(this, R.color.cortex_menu_text));
         menuFontValue.setGravity(android.view.Gravity.CENTER);
         menuFontValue.setMinWidth(dp(44));
         row.addView(menuFontValue);
@@ -855,7 +857,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         TextView step = new TextView(this);
         step.setText(label);
         step.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        step.setTextColor(0xFF2F6FEB);
+        step.setTextColor(ContextCompat.getColor(this, R.color.cortex_menu_accent));
         step.setGravity(android.view.Gravity.CENTER);
         step.setPadding(dp(12), dp(10), dp(12), dp(10));
         step.setOnClickListener(view -> changeFontSize(delta));
@@ -916,7 +918,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         } else {
             message = getString(R.string.cortex_rootfs_missing);
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+        AlertDialog.Builder builder = BaseDialog.builder(this)
                 .setTitle(R.string.cortex_term_need_install)
                 .setMessage(message)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> finish());

@@ -12,4 +12,7 @@
     <color name="cortex_input_border">#C7D0DA</color>
     <color name="cortex_input_text">#11161B</color>
     <color name="cortex_input_hint">#8A94A0</color>
+    <!-- Menu sheet: light popup on the dark pane, same ink as the input sheet -->
+    <color name="cortex_menu_text">#1F2933</color>
+    <color name="cortex_menu_accent">#2F6FEB</color>
 </resources>
