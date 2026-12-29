@@ -19,5 +19,5 @@
     <string name="cortex_term_need_install">Linux is not installed yet</string>
     <string name="cortex_term_menu_new">New session</string>
     <string name="cortex_term_menu_bottom">Scroll to bottom</string>
-    <string name="cortex_term_menu_clear_input">Clear input</string>
+    <string name="cortex_term_menu_clear_screen">Clear screen</string>
 </resources>
