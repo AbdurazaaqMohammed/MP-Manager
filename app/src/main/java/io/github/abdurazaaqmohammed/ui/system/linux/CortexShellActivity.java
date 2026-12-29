@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
 import android.text.Layout;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
@@ -98,6 +99,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private EditText commandView;
     private NestedScrollView outputScroll;
     private MaterialButton sendButton;
+    private MaterialButton clearButton;
     private MaterialButton interruptButton;
     private MaterialButton keyTabButton;
     private MaterialButton keyEscapeButton;
@@ -144,6 +146,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
         sendButton = findViewById(R.id.cortex_send);
+        clearButton = findViewById(R.id.cortex_clear);
         interruptButton = findViewById(R.id.cortex_interrupt);
         keyTabButton = findViewById(R.id.cortex_key_tab);
         keyEscapeButton = findViewById(R.id.cortex_key_escape);
@@ -155,7 +158,23 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         interruptButton.setOnClickListener(view -> interruptShell());
         keyTabButton.setOnClickListener(view -> sendKey(KEY_TAB));
         keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
-        findViewById(R.id.cortex_clear).setOnClickListener(view -> clearTranscript());
+        // The key below the line empties the line; the transcript is cleared from the menu, where a
+        // slip of the thumb cannot throw the output away.
+        clearButton.setOnClickListener(view -> clearCommandInput());
+        commandView.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                refreshClearKey();
+            }
+        });
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
         bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
         bindRepeatingKey(findViewById(R.id.cortex_key_right), () -> moveCursor(1));
@@ -765,7 +784,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         panel.setElevation(dp(6));
         panel.addView(menuItem(getString(R.string.cortex_term_menu_new), this::newSession));
         panel.addView(menuItem(getString(R.string.cortex_term_menu_bottom), this::scrollToBottom));
-        panel.addView(menuItem(getString(R.string.cortex_term_menu_clear_input), this::clearCommandInput));
+        panel.addView(menuItem(getString(R.string.cortex_term_menu_clear_screen), this::clearTranscript));
         panel.addView(menuFontRow());
 
         int width = dp(210);
@@ -863,6 +882,14 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView.setText("");
         store.terminal().draft = "";
         commandView.requestFocus();
+    }
+
+    /** An empty line has nothing to clear, so the key says so instead of doing nothing. */
+    private void refreshClearKey() {
+        if (clearButton == null || commandView == null) {
+            return;
+        }
+        clearButton.setEnabled(commandView.isEnabled() && commandView.length() > 0);
     }
 
     /**
@@ -999,6 +1026,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (commandView != null) {
             commandView.setEnabled(ready);
         }
+        // The line is what the clear key acts on, so it follows what the line holds.
+        refreshClearKey();
         if (interruptButton != null) {
             interruptButton.setEnabled(live);
         }
