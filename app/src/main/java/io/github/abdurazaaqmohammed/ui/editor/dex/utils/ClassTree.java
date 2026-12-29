@@ -120,6 +120,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.RemovedClassState;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
+import io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules;
 
 public class ClassTree implements DexTreePort {
     public HashMap<String, ClassDef> classMap;
@@ -232,7 +233,6 @@ public class ClassTree implements DexTreePort {
             AppExecutors.dedicatedScheduler("dex-autosave");
 
     private final AtomicBoolean autoSaveScheduled = new AtomicBoolean(false);
-
 
     /**
      * Byte-budgeted LRU cache of disassembled classes.
@@ -585,7 +585,7 @@ public class ClassTree implements DexTreePort {
             defs.add(classDef);
             classNames.add(type);
             localTypeToDex.put(type, fileName);
-            String typeName = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
+            String typeName = ClassNameRules.defaultInstance.descriptorToTypeName(type);
             if (deleted == null || !deleted.contains(typeName)) {
                 localClassMap.put(typeName, classDef);
             }
@@ -638,7 +638,7 @@ public class ClassTree implements DexTreePort {
 
         for (ClassDef classDef : classDefList) {
             String type = classDef.getType();
-            type = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
+            type = ClassNameRules.defaultInstance.descriptorToTypeName(type);
             if (!isClassDeleted(type)) {
                 classMap.put(type, classDef);
             }
@@ -648,7 +648,7 @@ public class ClassTree implements DexTreePort {
 
     // checking if the class is beigh deleted usefull in case of searching
     private boolean isClassDeleted(String type) {
-        String fileName = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type));
+        String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(type));
         if (fileName != null) {
             HashSet<String> deleted = deletedClassJson.get(fileName);
             return deleted != null && deleted.contains(type);
@@ -719,7 +719,7 @@ public class ClassTree implements DexTreePort {
                 if (classMap.containsKey(cls) || pendingSmaliMap.containsKey(cls)) continue;
                 if (state.def != null) {
                     classMap.put(cls, state.def);
-                    String rawType = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(cls);
+                    String rawType = ClassNameRules.defaultInstance.typeNameToDescriptor(cls);
                     Integer idx = classDefIndex.get(rawType);
                     if (idx == null || idx < 0 || idx >= classDefList.size()) {
                         synchronized (classDefList) {
@@ -744,7 +744,7 @@ public class ClassTree implements DexTreePort {
                     pendingSmaliMap.put(cls, state.pendingSmali);
                 }
                 pureSmaliCache.remove(cls);
-                String fileName = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
+                String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
                 if (fileName != null) {
                     HashSet<String> deleted = deletedClassJson.get(fileName);
                     if (deleted != null) {
@@ -849,7 +849,7 @@ public class ClassTree implements DexTreePort {
 
     // the remove classes will be recorded during batch and preserve in json
     private void recordRemovedClass(String type) {
-        String fileName = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type));
+        String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(type));
         if (fileName != null) {
             dexGen(fileName).incrementAndGet();
             HashSet<String> deleted = deletedClassJson.get(fileName);
@@ -889,7 +889,7 @@ public class ClassTree implements DexTreePort {
 
             classMap.put(type, classDef);
 
-            String rawType = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type);
+            String rawType = ClassNameRules.defaultInstance.typeNameToDescriptor(type);
             Integer index = classDefIndex.get(rawType);
             if (index != null && index >= 0 && index < classDefList.size()) {
                 classDefList.set(index, classDef);
@@ -961,14 +961,14 @@ public class ClassTree implements DexTreePort {
             }
             for (String cls : assembledDefs.keySet()) {
                 if (!renamedTargets.contains(cls)) {
-                    String dex = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
+                    String dex = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
                     if (dex != null) touchedDexes.add(dex);
                 }
             }
             if (rawPendingSmali != null) {
                 for (String cls : rawPendingSmali.keySet()) {
                     if (!renamedTargets.contains(cls)) {
-                        String dex = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
+                        String dex = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(cls));
                         if (dex != null) touchedDexes.add(dex);
                     }
                 }
@@ -1084,7 +1084,7 @@ public class ClassTree implements DexTreePort {
                 pendingSmaliMap.remove(cls);
                 pureSmaliCache.remove(cls);
                 classMap.put(cls, def);
-                String rawType = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(cls);
+                String rawType = ClassNameRules.defaultInstance.typeNameToDescriptor(cls);
                 Integer idx = classDefIndex.get(rawType);
                 if (idx != null && idx >= 0 && idx < classDefList.size()) {
                     classDefList.set(idx, def);
@@ -1126,7 +1126,7 @@ public class ClassTree implements DexTreePort {
 
     public String getSmaliByType(ClassDef classDef) throws Exception {
         String type = classDef.getType();
-        String typeKey = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.descriptorToTypeName(type);
+        String typeKey = ClassNameRules.defaultInstance.descriptorToTypeName(type);
         String smali;
         
         // Check if we have unsaved smali in memory
@@ -1179,7 +1179,7 @@ public class ClassTree implements DexTreePort {
 
     // record the edited classes
     private void recordEditedClass(String type) {
-        String rawType = io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type);
+        String rawType = ClassNameRules.defaultInstance.typeNameToDescriptor(type);
         String fileName = typeToDexMap.get(rawType);
         if (fileName == null) {
             if (!dexClassMap.isEmpty()) {
@@ -1206,7 +1206,7 @@ public class ClassTree implements DexTreePort {
     }
 
     private void unrecordEditedClass(String type) {
-        String fileName = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type));
+        String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(type));
         if (fileName != null) {
             HashSet<String> edited = editedClassMap.get(fileName);
             if (edited != null) {
@@ -1277,7 +1277,7 @@ public class ClassTree implements DexTreePort {
 
     /** Bumps the generation of the dex owning {@code type} and schedules a background save. */
     private void bumpDexForType(String type) {
-        String fileName = typeToDexMap.get(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.typeNameToDescriptor(type));
+        String fileName = typeToDexMap.get(ClassNameRules.defaultInstance.typeNameToDescriptor(type));
         if (fileName != null) {
             dexGen(fileName).incrementAndGet();
             scheduleAutoSave();
@@ -2153,7 +2153,7 @@ public class ClassTree implements DexTreePort {
                 if (map != null) {
                     for (String key : map.keySet()) {
                         if (parent.equals(map.get(key))) {
-                            str.add(io.github.abdurazaaqmohammed.domain.editor.dex.ClassNameRules.defaultInstance.getSimpleNameFromPath(key));
+                            str.add(ClassNameRules.defaultInstance.getSimpleNameFromPath(key));
                         }
                     }
                     break;

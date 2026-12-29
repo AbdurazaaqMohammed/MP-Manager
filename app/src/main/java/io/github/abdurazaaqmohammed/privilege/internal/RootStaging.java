@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import io.github.abdurazaaqmohammed.domain.perf2.OriginPathRules;
 
 /**
  * Staging layer that makes root-only files usable with regular
@@ -151,7 +152,7 @@ public final class RootStaging {
     }
 
     public static String normalizeOriginPath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.OriginPathRules.defaultInstance.normalizeOriginPath(path);
+        return OriginPathRules.defaultInstance.normalizeOriginPath(path);
     }
 
     public static String pathTag(String srcPath) {
@@ -409,7 +410,6 @@ public final class RootStaging {
             super(staged);
             this.staged = staged;
         }
-
         @Override
         public void close() throws IOException {
             try {

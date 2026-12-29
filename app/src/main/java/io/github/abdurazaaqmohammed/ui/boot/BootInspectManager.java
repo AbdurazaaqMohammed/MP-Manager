@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules;
 
 /**
  * Manages Boot Image virtual archives in cache.
@@ -303,9 +304,8 @@ public class BootInspectManager {
     }
 
     private static String hashPath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules.defaultInstance.hashPath(path);
+        return HashPrefixRules.defaultInstance.hashPath(path);
     }
-
     private static void cleanDirectory(File dir) {
         if (dir == null || !dir.exists()) return;
         File[] files = dir.listFiles();

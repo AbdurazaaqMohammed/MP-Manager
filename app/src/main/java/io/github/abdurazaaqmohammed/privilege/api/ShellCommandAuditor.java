@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.perf.PathNameRules;
 
 /**
  * Pure-Java static analyzer for shell commands and scripts executed in Command Shell or elevated
@@ -308,7 +309,7 @@ public final class ShellCommandAuditor {
     }
 
     private static String baseName(String pathOrCmd) {
-        return io.github.abdurazaaqmohammed.domain.perf.PathNameRules.defaultInstance.baseName(pathOrCmd);
+        return PathNameRules.defaultInstance.baseName(pathOrCmd);
     }
 
     // -------------------------------------------------------------------------
@@ -1386,7 +1387,6 @@ public final class ShellCommandAuditor {
             for (int k = 0; k < s.length(); k++) if (!Character.isDigit(s.charAt(k))) return false;
             return true;
         }
-
         private static boolean isHexOrDigits(String s) {
             if (s.isEmpty()) return false;
             for (int k = 0; k < s.length(); k++) {

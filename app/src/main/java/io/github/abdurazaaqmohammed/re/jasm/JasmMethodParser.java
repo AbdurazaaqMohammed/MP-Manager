@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import io.github.abdurazaaqmohammed.domain.editor.bytecode.JasmMethodRules;
 
 /**
  * Parses the restricted Jasm text format produced by {@link JasmMethodWriter}
@@ -519,7 +520,7 @@ public final class JasmMethodParser {
     }
 
     private static String withoutComment(String line) {
-        return io.github.abdurazaaqmohammed.domain.rules.JasmMethodParserDomainRules.defaultInstance.withoutComment(line);
+        return JasmMethodRules.defaultInstance.withoutComment(line);
     }
 
     private static TryCatchBlockNode parseCatch(String rest, Map<String, LabelNode> labels,
@@ -630,7 +631,7 @@ public final class JasmMethodParser {
     }
 
     private static boolean isLabelName(String name) {
-        return io.github.abdurazaaqmohammed.domain.rules.JasmMethodParserDomainRules.defaultInstance.isLabelName(name);
+        return JasmMethodRules.defaultInstance.isLabelName(name);
     }
 
     private static Map<String, Integer> buildHandleKinds() {
@@ -698,7 +699,6 @@ public final class JasmMethodParser {
         }
         return map;
     }
-
     static String mnemonicOf(int opcode) {
         return NAMES.get(opcode);
     }

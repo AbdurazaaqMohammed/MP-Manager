@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
+import io.github.abdurazaaqmohammed.domain.re.DecompilerEngineRules;
 
 /**
  * Pure-Java static lifter producing structured pseudo-C (native ELF) or
@@ -722,11 +723,11 @@ public final class DecompilerEngine {
     }
 
     private static String loadType(String m, String reg) {
-        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.loadType(m, reg);
+        return DecompilerEngineRules.defaultInstance.loadType(m, reg);
     }
 
     private static String binaryOp(String m) {
-        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.binaryOp(m);
+        return DecompilerEngineRules.defaultInstance.binaryOp(m);
     }
 
     private static boolean isBranch(String m) {
@@ -741,11 +742,11 @@ public final class DecompilerEngine {
     }
 
     private static String mnemonic(String text) {
-        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.mnemonic(text);
+        return DecompilerEngineRules.defaultInstance.mnemonic(text);
     }
 
     private static String operands(String text) {
-        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.operands(text);
+        return DecompilerEngineRules.defaultInstance.operands(text);
     }
 
     private static List<String> splitOperands(String ops) {
@@ -788,7 +789,7 @@ public final class DecompilerEngine {
     }
 
     private static String extractBaseReg(String mem) {
-        return io.github.abdurazaaqmohammed.domain.rules.DecompilerEngineDomainRules.defaultInstance.extractBaseReg(mem);
+        return DecompilerEngineRules.defaultInstance.extractBaseReg(mem);
     }
 
     private static String formatMem(String mem) {
@@ -830,7 +831,6 @@ public final class DecompilerEngine {
     private static String hex(long v) {
         return Long.toHexString(v).toUpperCase(Locale.US);
     }
-
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\n", "\\n").replace("\r", "\\r");

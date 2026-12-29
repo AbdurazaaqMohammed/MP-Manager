@@ -75,6 +75,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules;
 
 public class ApkManifestEditor {
 
@@ -860,7 +861,7 @@ public class ApkManifestEditor {
     }
 
     private static String toBitmapPath(String xmlPath) {
-        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.toBitmapPath(xmlPath);
+        return ManifestAttrRules.defaultInstance.toBitmapPath(xmlPath);
     }
 
     /**
@@ -1082,7 +1083,7 @@ public class ApkManifestEditor {
     }
 
     private static boolean isIconImageExt(String ext) {
-        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.isIconImageExt(ext);
+        return ManifestAttrRules.defaultInstance.isIconImageExt(ext);
     }
 
     /** Buckets one icon path; a ".xml" entry must be re-pointed, not overwritten with image bytes. */
@@ -1953,7 +1954,7 @@ public class ApkManifestEditor {
     }
 
     private String appendDisabled(String middleTag) {
-        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.appendDisabled(middleTag);
+        return ManifestAttrRules.defaultInstance.appendDisabled(middleTag);
     }
 
     private void replaceZipEntry(File apkFile, String entryPath, byte[] newBytes)
@@ -1964,7 +1965,6 @@ public class ApkManifestEditor {
             sourceZip.addStream(is, zp);
         }
     }
-
     private void replaceZipEntry(File apkFile, String entryPath, InputStream is)
             throws IOException {
         ZipParameters zp = MergeUtil.newPreferredZipParameters(context);

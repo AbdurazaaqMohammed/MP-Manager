@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 
-
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -31,6 +30,7 @@ import rikka.shizuku.Shizuku;
 import rikka.shizuku.ShizukuProcessFactory;
 import rikka.shizuku.ShizukuProvider;
 import rikka.shizuku.ShizukuRemoteProcess;
+import io.github.abdurazaaqmohammed.domain.perf.ShellErrorTextRules;
 
 /**
  * Thin wrapper around the Shizuku binder API for running shell commands as the shell (uid 2000).
@@ -454,7 +454,7 @@ public final class ShizukuShell {
      * to be drained into a throwaway buffer.
      */
     private static String describeFailure(int exit, String stderr) {
-        return io.github.abdurazaaqmohammed.domain.perf.ShellErrorTextRules.defaultInstance.describeFailure(exit, stderr);
+        return ShellErrorTextRules.defaultInstance.describeFailure(exit, stderr);
     }
 
     private static Thread drain(InputStream is, StringBuilder sb) {
@@ -586,7 +586,6 @@ public final class ShizukuShell {
         public final String stdout;
         public final String stderr;
         public final int exitCode;
-
         Result(boolean success, String stdout, String stderr, int exitCode) {
             this.success = success;
             this.stdout = stdout;

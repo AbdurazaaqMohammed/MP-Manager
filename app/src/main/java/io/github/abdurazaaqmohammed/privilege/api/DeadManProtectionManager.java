@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.perf.PathNameRules;
 
 /**
  * Coordinates DFROOT / "Dead Man" system protection for critical partition operations, raw block
@@ -268,7 +269,7 @@ public final class DeadManProtectionManager {
     }
 
     private static String absoluteOperand(String rawPath) {
-        return io.github.abdurazaaqmohammed.domain.perf.PathNameRules.defaultInstance.absoluteOperand(rawPath);
+        return PathNameRules.defaultInstance.absoluteOperand(rawPath);
     }
 
     private static int zoneRisk(Zone zone) {
@@ -627,7 +628,6 @@ public final class DeadManProtectionManager {
             return "";
         }
     }
-
     @NonNull
     private static String safeLower(@Nullable String s) {
         return s == null ? "" : s.trim().toLowerCase(Locale.ROOT);

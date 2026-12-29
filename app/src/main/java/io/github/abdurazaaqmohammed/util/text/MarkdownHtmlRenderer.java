@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.editor.text.MarkdownHtmlRules;
 
 /**
  * Pure-Java Markdown-to-HTML renderer for offline preview in WebView.
@@ -643,7 +644,7 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static boolean isBlank(String s) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.isBlank(s);
+        return MarkdownHtmlRules.defaultInstance.isBlank(s);
     }
 
     private static boolean isClosingFence(String line, char ch, int minLen) {
@@ -664,11 +665,11 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static String stripBlockquotePrefix(String line) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.stripBlockquotePrefix(line);
+        return MarkdownHtmlRules.defaultInstance.stripBlockquotePrefix(line);
     }
 
     private static boolean isSetextUnderline(String line) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.isSetextUnderline(line);
+        return MarkdownHtmlRules.defaultInstance.isSetextUnderline(line);
     }
 
     private static boolean looksLikeTableRow(String line) {
@@ -722,7 +723,7 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static int leadingWidth(String ws) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.leadingWidth(ws);
+        return MarkdownHtmlRules.defaultInstance.leadingWidth(ws);
     }
 
     private static int countRun(String s, int start, char ch) {
@@ -746,7 +747,7 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static int findMatchingBracket(String s, int openIdx) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.findMatchingBracket(s, openIdx);
+        return MarkdownHtmlRules.defaultInstance.findMatchingBracket(s, openIdx);
     }
 
     private static int findClosingDelim(String s, int from, String delim, boolean underscore) {
@@ -772,7 +773,7 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static String stripLinkTitle(String raw) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.stripLinkTitle(raw);
+        return MarkdownHtmlRules.defaultInstance.stripLinkTitle(raw);
     }
 
     private static String trimTrailingUrlPunct(String url) {
@@ -825,7 +826,7 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static boolean hasScheme(String lower) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.hasScheme(lower);
+        return MarkdownHtmlRules.defaultInstance.hasScheme(lower);
     }
 
     private static String stripControlChars(String s) {
@@ -866,9 +867,8 @@ public final class MarkdownHtmlRenderer {
     }
 
     private static String escapeHtmlChar(char c) {
-        return io.github.abdurazaaqmohammed.domain.rules.MarkdownHtmlRendererDomainRules.defaultInstance.escapeHtmlChar(c);
+        return MarkdownHtmlRules.defaultInstance.escapeHtmlChar(c);
     }
-
     private static String escapeAttr(String s) {
         if (s == null || s.isEmpty()) return "";
         StringBuilder sb = new StringBuilder(s.length() + 8);

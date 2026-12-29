@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules;
 
 /** Reads mpio's merged stdout/stderr and requires an explicit successful result. */
 final class NativeCopyProcess {
@@ -160,7 +161,7 @@ final class NativeCopyProcess {
     }
 
     private static long counter(String line, String key) {
-        return io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules.defaultInstance.counter(line, key);
+        return CopyCounterRules.defaultInstance.counter(line, key);
     }
 
     private static void append(StringBuilder diagnostics, String line) {
@@ -168,7 +169,6 @@ final class NativeCopyProcess {
         if (diagnostics.length() > 0) diagnostics.append('\n');
         diagnostics.append(line, 0, Math.min(line.length(), 8192 - diagnostics.length()));
     }
-
     private static void signal(ShellProcess.Runner signals, String command) {
         if (signals == null) return;
         try {

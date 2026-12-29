@@ -15,6 +15,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules;
 
 /**
  * Reusable interactive root shell session for fast metadata and listing queries.
@@ -244,9 +245,8 @@ final class PersistentRootShell {
     }
 
     private static int parseExitCode(String suffix) {
-        return io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules.defaultInstance.parseExitCode(suffix);
+        return ExitCodeTextRules.defaultInstance.parseExitCode(suffix);
     }
-
     private static String safeErrText(StringBuilder errBuf) {
         synchronized (errBuf) {
             return errBuf.toString();

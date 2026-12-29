@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Pure-Java engine for MT-Manager-style class and package renaming in Smali / DEX trees.
@@ -111,7 +112,7 @@ public final class DexClassRenamer {
     }
 
     private static boolean isDescriptorNameChar(char c) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.isDescriptorNameChar(c);
+        return DexClassRenameRules.defaultInstance.isDescriptorNameChar(c);
     }
 
     public static ValidationResult validate(String oldSlash, String rawNewInput, boolean isPackage, Set<String> allClassNames) {
@@ -585,11 +586,11 @@ public final class DexClassRenamer {
     }
 
     private static int findClosingQuote(String line, int openQuotePos) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.findClosingQuote(line, openQuotePos);
+        return DexClassRenameRules.defaultInstance.findClosingQuote(line, openQuotePos);
     }
 
     private static boolean canStartDescriptor(String line, int pos) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.canStartDescriptor(line, pos);
+        return DexClassRenameRules.defaultInstance.canStartDescriptor(line, pos);
     }
 
     private static boolean isPrimitiveDescriptor(char c) {
@@ -681,11 +682,11 @@ public final class DexClassRenamer {
     }
 
     private static boolean canStartSignatureType(String s, int pos) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.canStartSignatureType(s, pos);
+        return DexClassRenameRules.defaultInstance.canStartSignatureType(s, pos);
     }
 
     private static int scanTypeVarEnd(String s, int tPos) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.scanTypeVarEnd(s, tPos);
+        return DexClassRenameRules.defaultInstance.scanTypeVarEnd(s, tPos);
     }
 
     private static int scanSignatureTypeEnd(String s, int lPos) {
@@ -716,7 +717,6 @@ public final class DexClassRenamer {
     private static boolean endDirective(String text, String kind) {
         return tokenAt(text, 0, ".end") && tokenAt(text, skipWhitespace(text, 4), kind);
     }
-
     private static boolean subannotationValue(String text) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);

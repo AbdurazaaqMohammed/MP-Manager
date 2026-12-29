@@ -30,6 +30,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
+import io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules;
+import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
 
 /**
  * Minimal service locator (convention only, no DI framework per user choice).
@@ -312,7 +314,7 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules quoteMarkupRules() {
-        return io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules.defaultInstance();
+        return QuoteMarkupRules.defaultInstance();
     }
 
     public io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository readerStoreRepository() {
@@ -329,7 +331,7 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules readerDisplayRules() {
-        return io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules.defaultInstance();
+        return ReaderDisplayRules.defaultInstance();
     }
 
     public io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort readerPack() {
@@ -360,8 +362,6 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory editorSessionFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
     }
-
-
     public io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkResourcePort apkExtractFrameworkResources() {
         return new io.github.abdurazaaqmohammed.data.apk.extract.FrameworkResourceImpl(appContext);
     }

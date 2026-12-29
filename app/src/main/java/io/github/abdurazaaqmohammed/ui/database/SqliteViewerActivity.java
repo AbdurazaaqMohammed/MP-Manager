@@ -82,6 +82,7 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteFormat;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqlCipherLibraries;
+import io.github.abdurazaaqmohammed.domain.database.SqlQueryRules;
 
 /**
  * SQLite viewer and editor.
@@ -2466,7 +2467,7 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private static String safeFileName(String name) {
-        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.safeFileName(name);
+        return SqlQueryRules.defaultInstance.safeFileName(name);
     }
 
     int color(int attr, int fallback) {
@@ -2536,7 +2537,6 @@ public class SqliteViewerActivity extends BaseActivity {
             this.names = names;
         }
     }
-
     @Override
     protected void onDestroy() {
         TransferControl ctrl = activeCipherControl;

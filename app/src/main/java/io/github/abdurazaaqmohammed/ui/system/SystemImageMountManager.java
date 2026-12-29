@@ -25,6 +25,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules;
 
 /**
  * Manages mounting, browsing, and unmounting disk images (EROFS, EXT4, F2FS, ISO, NTFS, FAT)
@@ -273,9 +274,8 @@ public final class SystemImageMountManager {
     }
 
     private static String hashPath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules.defaultInstance.hashPath(path);
+        return HashPrefixRules.defaultInstance.hashPath(path);
     }
-
     private static String sanitizeName(String name) {
         if (name == null) return "img";
         return name.replaceAll("[^a-zA-Z0-9._-]", "_");

@@ -90,6 +90,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.re.InstructionFormatRules;
 
 /**
  * Function detail view. Opens when a function is tapped in the SO editor.
@@ -2092,7 +2093,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     /** Formats ARM64 disassembly to lowercase MT-style syntax with Dart ABI register aliases. */
     private static String formatDartStyleAsm(String raw, boolean dartMode) {
-        return io.github.abdurazaaqmohammed.domain.re.InstructionFormatRules.defaultInstance.formatDartStyleAsm(raw, dartMode);
+        return InstructionFormatRules.defaultInstance.formatDartStyleAsm(raw, dartMode);
     }
 
     private SpannableStringBuilder highlightAsmSyntax(String text) {
@@ -3372,13 +3373,13 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private static String describeInstructionSemantics(String asm) {
-        return io.github.abdurazaaqmohammed.domain.re.InstructionFormatRules.defaultInstance.describeInstructionSemantics(asm);
+        return InstructionFormatRules.defaultInstance.describeInstructionSemantics(asm);
     }
 
     // ---- Helpers ----
 
     private String formatHex(long v) {
-        return io.github.abdurazaaqmohammed.domain.re.InstructionFormatRules.defaultInstance.formatHex(v);
+        return InstructionFormatRules.defaultInstance.formatHex(v);
     }
 
     private int resolveColor(int attr) {
@@ -3390,7 +3391,6 @@ public class FunctionDetailActivity extends BaseActivity {
     private static int withAlpha(int color, int alpha) {
         return (color & 0xFFFFFF) | (alpha << 24);
     }
-
     private int dp(int d) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, d, getResources().getDisplayMetrics()));

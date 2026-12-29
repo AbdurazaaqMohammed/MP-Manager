@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.domain.re.Arm64AssemblerRules;
 
 /**
  * Small pure-Java AArch64 assembler for the Edit instruction dialog.
@@ -662,7 +663,7 @@ public final class Arm64Assembler {
     }
 
     private static boolean isCondBranchMnemonic(String mnemonic) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.isCondBranchMnemonic(mnemonic);
+        return Arm64AssemblerRules.defaultInstance.isCondBranchMnemonic(mnemonic);
     }
 
     private static boolean isImmediateToken(String token) {
@@ -673,7 +674,7 @@ public final class Arm64Assembler {
     }
 
     private static boolean isLoadStoreMnemonic(String mnemonic) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.isLoadStoreMnemonic(mnemonic);
+        return Arm64AssemblerRules.defaultInstance.isLoadStoreMnemonic(mnemonic);
     }
 
     private static byte[] word(int value) {
@@ -698,7 +699,7 @@ public final class Arm64Assembler {
     // ------------------------------------------------------------ text helpers
 
     private static String stripComment(String line) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.stripComment(line);
+        return Arm64AssemblerRules.defaultInstance.stripComment(line);
     }
 
     private static List<String> splitOperands(String text, int lineNo)
@@ -886,7 +887,7 @@ public final class Arm64Assembler {
     }
 
     private static boolean isRawHex(String line) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.isRawHex(line);
+        return Arm64AssemblerRules.defaultInstance.isRawHex(line);
     }
 
     private static byte[] parseRawHex(String line, int lineNo) throws AssemblyException {
@@ -959,7 +960,7 @@ public final class Arm64Assembler {
     // ----------------------------------------------------------- instruction encoders
 
     private static boolean isRegisterToken(String token) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.isRegisterToken(token);
+        return Arm64AssemblerRules.defaultInstance.isRegisterToken(token);
     }
 
     private static boolean isShiftToken(String token) {
@@ -971,7 +972,7 @@ public final class Arm64Assembler {
     }
 
     private static boolean isExtendToken(String token) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.isExtendToken(token);
+        return Arm64AssemblerRules.defaultInstance.isExtendToken(token);
     }
 
     private static int parseShiftAmount(String token, int lineNo) throws AssemblyException {
@@ -1191,7 +1192,7 @@ public final class Arm64Assembler {
     }
 
     private static int logicalRegBase(String mnemonic, boolean w) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.logicalRegBase(mnemonic, w);
+        return Arm64AssemblerRules.defaultInstance.logicalRegBase(mnemonic, w);
     }
 
     private static byte[] assembleLogical(String mnemonic, List<String> ops, int lineNo)
@@ -1313,7 +1314,7 @@ public final class Arm64Assembler {
     }
 
     private static long rotateRightWidth(long value, int amount, int width) {
-        return io.github.abdurazaaqmohammed.domain.rules.Arm64AssemblerDomainRules.defaultInstance.rotateRightWidth(value, amount, width);
+        return Arm64AssemblerRules.defaultInstance.rotateRightWidth(value, amount, width);
     }
 
     private static byte[] assembleShiftAlias(String mnemonic, List<String> ops, int lineNo)
@@ -1800,7 +1801,6 @@ public final class Arm64Assembler {
                         | (mem.base.code() << 5) | rt.code());
             }
         }
-
         String opName;
         String suffix;
         if (mnemonic.startsWith("ldadd")) {

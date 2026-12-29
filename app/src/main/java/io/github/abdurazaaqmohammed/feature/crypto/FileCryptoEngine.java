@@ -38,6 +38,7 @@ import javax.crypto.spec.SecretKeySpec;
 import net.lingala.zip4j.model.FileHeader;
 
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.domain.crypto.FileCryptoRules;
 
 /** Real content analysis for encoded, compressed and encrypted files. */
 public final class FileCryptoEngine {
@@ -987,7 +988,7 @@ public final class FileCryptoEngine {
     }
 
     private static int scoreEnglish(String s) {
-        return io.github.abdurazaaqmohammed.domain.rules.FileCryptoEngineDomainRules.defaultInstance.scoreEnglish(s);
+        return FileCryptoRules.defaultInstance.scoreEnglish(s);
     }
 
     public static String detectType(byte[] data, String name) {
@@ -1036,7 +1037,7 @@ public final class FileCryptoEngine {
     }
 
     private static boolean isKnownBinaryType(String type) {
-        return io.github.abdurazaaqmohammed.domain.rules.FileCryptoEngineDomainRules.defaultInstance.isKnownBinaryType(type);
+        return FileCryptoRules.defaultInstance.isKnownBinaryType(type);
     }
 
     private static boolean isKnownBinary(byte[] data) {
@@ -1194,7 +1195,6 @@ public final class FileCryptoEngine {
         }
         return out.toByteArray();
     }
-
     public static byte[] readFile(File file) throws IOException {
         if (file.length() > MAX_DECRYPT_BYTES) {
             throw new IOException("File is larger than " + formatSize(MAX_DECRYPT_BYTES));

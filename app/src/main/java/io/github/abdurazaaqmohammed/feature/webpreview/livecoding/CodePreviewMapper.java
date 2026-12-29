@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.editor.text.CodePreviewMapperRules;
 
 /**
  * Pure, dependency-free mapper between source code positions (HTML, CSS, inline styles, JS DOM queries)
@@ -413,7 +414,7 @@ public final class CodePreviewMapper {
     }
 
     private static int findTagEnd(String html, int openPos) {
-        return io.github.abdurazaaqmohammed.domain.rules.CodePreviewMapperDomainRules.defaultInstance.findTagEnd(html, openPos);
+        return CodePreviewMapperRules.defaultInstance.findTagEnd(html, openPos);
     }
 
     private static String extractAttr(Pattern p, String attrs) {
@@ -665,7 +666,7 @@ public final class CodePreviewMapper {
     }
 
     private static int skipQuoted(String s, int quoteStart) {
-        return io.github.abdurazaaqmohammed.domain.rules.CodePreviewMapperDomainRules.defaultInstance.skipQuoted(s, quoteStart);
+        return CodePreviewMapperRules.defaultInstance.skipQuoted(s, quoteStart);
     }
 
     // --- JS mapping ---
@@ -712,7 +713,7 @@ public final class CodePreviewMapper {
     }
 
     private static String extractLineAtOffset(String text, int offset) {
-        return io.github.abdurazaaqmohammed.domain.rules.CodePreviewMapperDomainRules.defaultInstance.extractLineAtOffset(text, offset);
+        return CodePreviewMapperRules.defaultInstance.extractLineAtOffset(text, offset);
     }
 
     private static String findEnclosingJsFunctionName(String js, int offset) {
@@ -744,8 +745,7 @@ public final class CodePreviewMapper {
         }
         return Math.min(text.length(), i + Math.max(0, column0Based));
     }
-
     private static int offsetToLine1Based(String text, int offset) {
-        return io.github.abdurazaaqmohammed.domain.rules.CodePreviewMapperDomainRules.defaultInstance.offsetToLine1Based(text, offset);
+        return CodePreviewMapperRules.defaultInstance.offsetToLine1Based(text, offset);
     }
 }

@@ -6,6 +6,7 @@ import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules;
 
 /** Strict parser: a partial/missing scan must never become a cached zero-byte directory. */
 final class NativeScanResult {
@@ -36,8 +37,7 @@ final class NativeScanResult {
         if (files < 0 || folders < 0 || bytes < 0 || hidden < 0 || errors < 0) return null;
         return new DirectoryStats(files, folders, bytes, hidden, errors);
     }
-
     static long counter(String line, String key) {
-        return io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules.defaultInstance.counter(line, key);
+        return CopyCounterRules.defaultInstance.counter(line, key);
     }
 }

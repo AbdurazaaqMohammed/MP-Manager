@@ -223,6 +223,11 @@ import io.github.abdurazaaqmohammed.ui.player.media.MediaPlayerActivity;
 import io.github.abdurazaaqmohammed.ui.player.media.MiniPlayerDialog;
 import io.github.abdurazaaqmohammed.ui.player.media.MusicService;
 import io.github.abdurazaaqmohammed.ui.viewer.image.ImageViewerActivity;
+import io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules;
+import io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules;
+import io.github.abdurazaaqmohammed.domain.main.FolderAnimRules;
+import io.github.abdurazaaqmohammed.domain.main.StartupFolderRules;
+import io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
@@ -1174,9 +1179,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public MultiSelectController getMultiSelectController() {
         return multiSelect;
     }
-
-
-
 
     private void setupSidebar() {
         sidebar.setupSidebar();
@@ -2211,7 +2213,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             boolean savedUsable = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.MODE_LAST
                     .equals(startupMode) && !TextUtils.isEmpty(saved)
                     && (new File(saved).isDirectory() || PrivilegeManager.Files.exists(this, saved));
-            String chosen = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.defaultInstance
+            String chosen = StartupFolderRules.defaultInstance
                     .resolveStartupPath(startupMode, saved, savedUsable,
                             home != null ? home.getAbsolutePath() : null);
             return chosen != null ? new File(chosen) : home;
@@ -2378,14 +2380,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (swipeTriggered[0]) return true;
             float rawDxFromOrigin = event.getRawX() - scrollOriginRaw[0];
             float rawDyFromDown = downRaw[1] - event.getRawY();
-            if (io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.isHorizontalDominant(rawDxFromOrigin, rawDyFromDown)) {
-                int scrollDir = io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.horizontalScrollDirection(rawDxFromOrigin);
+            if (BottomBarGestureRules.defaultInstance.isHorizontalDominant(rawDxFromOrigin, rawDyFromDown)) {
+                int scrollDir = BottomBarGestureRules.defaultInstance.horizontalScrollDirection(rawDxFromOrigin);
                 if (bottomBarCanScrollHorizontally(scrollDir)) {
                     // Anchor edge-swipe measurement at the moment scrolling hits its bound.
                     scrollOriginRaw[0] = event.getRawX();
                     return false;
                 }
-                if (io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.meetsHorizontalThreshold(rawDxFromOrigin, horizontalThreshold)) {
+                if (BottomBarGestureRules.defaultInstance.meetsHorizontalThreshold(rawDxFromOrigin, horizontalThreshold)) {
                     boolean isRtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                     triggerDrawerSwipe.accept(isRtl ? (rawDxFromOrigin > 0) : (rawDxFromOrigin < 0));
                     return true;
@@ -2524,11 +2526,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         touchedPane = pane;
                         paneTouchDownX = ev.getRawX();
                         paneTouchDownY = ev.getRawY();
-                        int edgeGuardPx = io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.edgeGuardPx(getResources().getDisplayMetrics().density);
+                        int edgeGuardPx = TouchDispatchRules.defaultInstance.edgeGuardPx(getResources().getDisplayMetrics().density);
                         int screenWidth = getResources().getDisplayMetrics().widthPixels;
-                        if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isInteriorX(paneTouchDownX, edgeGuardPx, screenWidth)) {
+                        if (TouchDispatchRules.defaultInstance.isInteriorX(paneTouchDownX, edgeGuardPx, screenWidth)) {
                             // Switch immediately on interior touches; leave edge bezel for back/drawer swipes.
-                            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
+                            if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                             onPaneTouched(pane);
                             paneSelectedOnGesture = true;
                         }
@@ -2537,18 +2539,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             }
         } else if (action == MotionEvent.ACTION_MOVE) {
-            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.canCommitOnMove(touchedPane, paneSelectedOnGesture, drawersClosed)) {
+            if (TouchDispatchRules.defaultInstance.canCommitOnMove(touchedPane, paneSelectedOnGesture, drawersClosed)) {
                 int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
                 float dx = Math.abs(ev.getRawX() - paneTouchDownX);
                 float dy = Math.abs(ev.getRawY() - paneTouchDownY);
-                if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isVerticalSwipe(dx, dy, touchSlop)) {
+                if (TouchDispatchRules.defaultInstance.isVerticalSwipe(dx, dy, touchSlop)) {
                     int pane = touchedPane;
-                    if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
+                    if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                     onPaneTouched(pane);
                     paneSelectedOnGesture = true;
                 }
             }
-        } else if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isResetAction(action)) {
+        } else if (TouchDispatchRules.defaultInstance.isResetAction(action)) {
             touchedPane = 0;
             paneSelectedOnGesture = false;
         }
@@ -2569,8 +2571,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             boolean alreadySelected = paneSelectedOnGesture;
             touchedPane = 0;
             paneSelectedOnGesture = false;
-            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.commitsPaneOnUp(pane, alreadySelected)) {
-                if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
+            if (TouchDispatchRules.defaultInstance.commitsPaneOnUp(pane, alreadySelected)) {
+                if (TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                 onPaneTouched(pane);
             }
         }
@@ -3320,7 +3322,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View container = pane1 ? saveArchiveContainerPane1 : saveArchiveContainerPane2;
         TextView badge = pane1 ? saveArchiveBadgePane1 : saveArchiveBadgePane2;
         if (container == null) return;
-        if (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) {
+        if (ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) {
             container.setVisibility(View.GONE);
             return;
         }
@@ -3516,7 +3518,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void persistDirtyPaneState() {
         if (!initialPane1Loaded || !initialPane2Loaded) return;
-        if (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
+        if (ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
         try {
             MainFilesArrayAdapter a1 = paneFilesAdapter(true);
             File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
@@ -4852,7 +4854,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             return;
         }
         String mode = uiPrefs().folderAnim();
-        switch (io.github.abdurazaaqmohammed.domain.main.FolderAnimRules.defaultInstance
+        switch (FolderAnimRules.defaultInstance
                 .decide(refresh, mode)) {
             case CANCEL_AND_PLAY:
                 list.cancelRowFadeIn();
@@ -6081,8 +6083,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
         });
     }
-
-
     @Override
     protected void onDestroy() {
         FirstRunSetupHelper.onHostDestroyed(this);
@@ -6106,7 +6106,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 for (File k : kids) {
                     if (k.getName().equals("root_staging")
                             || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
-                                    && (io.github.abdurazaaqmohammed.domain.main.ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
+                                    && (ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
                         continue;
                     }
                     FileUtil.deleteDirectory(k);

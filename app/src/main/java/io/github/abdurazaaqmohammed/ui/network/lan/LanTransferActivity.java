@@ -49,6 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.perf2.ByteUnitFormatRules;
 
 /**
  * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it
@@ -807,8 +808,7 @@ public class LanTransferActivity extends BaseActivity {
     private static String text(TextInputEditText input) {
         return input == null || input.getText() == null ? "" : input.getText().toString();
     }
-
     private static String formatBytes(long bytes) {
-        return io.github.abdurazaaqmohammed.domain.perf2.ByteUnitFormatRules.defaultInstance.formatBytes(bytes);
+        return ByteUnitFormatRules.defaultInstance.formatBytes(bytes);
     }
 }

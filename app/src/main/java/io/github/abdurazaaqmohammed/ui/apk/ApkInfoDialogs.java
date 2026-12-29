@@ -124,6 +124,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 
 /**
  * APK info + decompile option dialogs extracted from ApkToolsHandler.
@@ -1334,7 +1335,7 @@ public class ApkInfoDialogs {
 
     /** Plugin-supplied result text is clamped before any UI display. */
     public static String boundedPluginMessage(String message) {
-        return io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
+        return ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
     }
 
     @SuppressLint("RequestInstallPackagesPolicy")
@@ -1886,5 +1887,4 @@ public class ApkInfoDialogs {
         } catch (IOException ignored) {
         }
     }
-
 }

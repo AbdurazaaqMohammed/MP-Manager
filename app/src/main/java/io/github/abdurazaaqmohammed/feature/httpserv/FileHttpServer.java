@@ -35,6 +35,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import io.github.abdurazaaqmohammed.domain.network.FileHttpServerRules;
 
 /**
  * Dependency-free HTTP file server rooted at a single folder, read-only by default.
@@ -718,7 +719,7 @@ public final class FileHttpServer implements Closeable {
     }
 
     private static String reason(int status) {
-        return io.github.abdurazaaqmohammed.domain.rules.FileHttpServerDomainRules.defaultInstance.reason(status);
+        return FileHttpServerRules.defaultInstance.reason(status);
     }
 
     static String contentType(String name) {
@@ -760,7 +761,7 @@ public final class FileHttpServer implements Closeable {
     }
 
     private static String formatSize(long bytes) {
-        return io.github.abdurazaaqmohammed.domain.rules.FileHttpServerDomainRules.defaultInstance.formatSize(bytes);
+        return FileHttpServerRules.defaultInstance.formatSize(bytes);
     }
 
     private static String escape(String text) {
@@ -944,7 +945,6 @@ public final class FileHttpServer implements Closeable {
             this.status = status;
         }
     }
-
     private static final String PAGE_STYLE = "<style>"
             + ":root{color-scheme:light dark}"
             + "body{margin:0;background:#101418;color:#e8eef2;font:16px/1.5 system-ui,sans-serif}"

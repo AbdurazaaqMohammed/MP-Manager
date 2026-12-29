@@ -114,6 +114,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.FileGlobRules;
+import io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules;
 
 /**
  * File search + find-in-files dialogs extracted from MainActivity.
@@ -786,7 +788,7 @@ public class FileSearchController {
     }
 
     private static int bestSizeUnitIndex(long bytes) {
-        return io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules.defaultInstance.bestSizeUnitIndex(bytes);
+        return SizeUnitRules.defaultInstance.bestSizeUnitIndex(bytes);
     }
 
     private static String formatForUnit(long bytes, long mult) {
@@ -795,7 +797,7 @@ public class FileSearchController {
     }
 
     private static long parseUnitSize(String text, long mult) {
-        return io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules.defaultInstance.parseUnitSize(text, mult);
+        return SizeUnitRules.defaultInstance.parseUnitSize(text, mult);
     }
 
     private String formatTimeSummary(TimePreset preset, long minMs, long maxMs) {
@@ -2788,7 +2790,7 @@ public class FileSearchController {
                 intent.putExtra("searchMatchCase", matchCase);
 
                 io.github.abdurazaaqmohammed.domain.files.FileGlobRules rules =
-                        io.github.abdurazaaqmohammed.domain.files.FileGlobRules.defaultInstance;
+                        FileGlobRules.defaultInstance;
                 boolean isArchive = readableTarget.isFile() && rules.isArchiveFileName(target.getName())
                         && rules.isDistinctEntryPath(entryPath, target.getName());
 
@@ -2811,7 +2813,6 @@ public class FileSearchController {
                         intent.putExtra("path", tempFile.getAbsolutePath());
                         intent.putExtra("zf", target.getAbsolutePath());
                         intent.putExtra("zipEntryPath", entryPath);
-
                         boolean isAxml = false;
                         try (InputStream is = new FileInputStream(tempFile)) {
                             isAxml = FileUtils.isAxml(is);
@@ -2867,7 +2868,6 @@ public class FileSearchController {
             }
         });
     }
-
     int dp(int value) {
         return (int) (value * activity.getResources().getDisplayMetrics().density + 0.5f);
     }

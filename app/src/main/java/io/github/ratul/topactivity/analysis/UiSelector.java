@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import io.github.abdurazaaqmohammed.domain.main.UiSelectorRules;
 
 /**
  * Pure Java node selector engine for CSS-like and XPath-like queries.
@@ -245,19 +246,19 @@ public final class UiSelector {
     }
 
     private static long parseLong(String value) {
-        return io.github.abdurazaaqmohammed.domain.rules.UiSelectorDomainRules.defaultInstance.parseLong(value);
+        return UiSelectorRules.defaultInstance.parseLong(value);
     }
 
     private static boolean isBooleanAttr(String attr) {
-        return io.github.abdurazaaqmohammed.domain.rules.UiSelectorDomainRules.defaultInstance.isBooleanAttr(attr);
+        return UiSelectorRules.defaultInstance.isBooleanAttr(attr);
     }
 
     private static boolean isNumericAttr(String attr) {
-        return io.github.abdurazaaqmohammed.domain.rules.UiSelectorDomainRules.defaultInstance.isNumericAttr(attr);
+        return UiSelectorRules.defaultInstance.isNumericAttr(attr);
     }
 
     private static String normalizeAttr(String attr) {
-        return io.github.abdurazaaqmohammed.domain.rules.UiSelectorDomainRules.defaultInstance.normalizeAttr(attr);
+        return UiSelectorRules.defaultInstance.normalizeAttr(attr);
     }
 
     private static final class AttrValue {
@@ -1099,7 +1100,6 @@ public final class UiSelector {
         public boolean matches(UiSnapshot snapshot, UiNode node) {
             return matchStep(snapshot, node, steps.size() - 1);
         }
-
         private boolean matchStep(UiSnapshot snapshot, UiNode node, int step) {
             XStep current = steps.get(step);
             if (!current.matchesNode(snapshot, node)) return false;

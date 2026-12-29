@@ -117,6 +117,8 @@ import java.util.function.Consumer;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import rikka.shizuku.Shizuku;
+import io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules;
+import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
 
 public class SettingsController {
 
@@ -1096,8 +1098,8 @@ public class SettingsController {
                 title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
                 summary.setText(BottomBarButtonCatalog.summaryForItem(activity, scope, item));
 
-                setRowControlActive(up, io.github.abdurazaaqmohammed.domain.settings.BarCardRules.defaultInstance.canMoveUp(index));
-                setRowControlActive(down, io.github.abdurazaaqmohammed.domain.settings.BarCardRules.defaultInstance.canMoveDown(index, items.size()));
+                setRowControlActive(up, BarCardRules.defaultInstance.canMoveUp(index));
+                setRowControlActive(down, BarCardRules.defaultInstance.canMoveDown(index, items.size()));
                 setRowControlActive(remove, items.size() > 1);
 
                 row.setOnClickListener(v -> {
@@ -1930,7 +1932,7 @@ public class SettingsController {
     }
 
     private static int matchLocaleTagIndex(String[] langTags, String current) {
-        return io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules.defaultInstance.matchLocaleTagIndex(langTags, current);
+        return LocaleTagRules.defaultInstance.matchLocaleTagIndex(langTags, current);
     }
 
     /**
@@ -4136,11 +4138,9 @@ public class SettingsController {
     private static long getCleanableDirectorySize(File dir) {
         return CacheCleanupRules.getCleanableDirectorySize(dir);
     }
-
     private static void deleteCleanableDirContents(File dir) {
         CacheCleanupRules.deleteCleanableDirContents(dir);
     }
-
     private void performClearCache(TextView cacheDesc) {
         AppExecutors.io().execute(() -> {
             long before = calculateTotalCacheBytes();

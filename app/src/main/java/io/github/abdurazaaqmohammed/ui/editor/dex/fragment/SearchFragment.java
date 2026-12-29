@@ -129,6 +129,7 @@ import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules;
 
 // Author : @developer-krushna
 // Got some LOGICS from AI but thought , idea other resources copied from mt manager interface
@@ -1664,9 +1665,9 @@ public class SearchFragment extends Fragment {
                 try {
                     String q = query.trim();
                     if (isHex) {
-                        q = io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules.defaultInstance.stripHexPrefix(query);
+                        q = SearchQueryParseRules.defaultInstance.stripHexPrefix(query);
                         targetValue = Long.parseLong(q, 16);
-                        hq = io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules.defaultInstance.normalizeHexHighlight(q);
+                        hq = SearchQueryParseRules.defaultInstance.normalizeHexHighlight(q);
                     } else {
                         targetValue = Long.parseLong(q);
                         hq = "0x" + (targetValue >= Integer.MIN_VALUE && targetValue <= Integer.MAX_VALUE ? Integer.toHexString((int) targetValue) : Long.toHexString(targetValue)).toLowerCase();
@@ -2874,7 +2875,6 @@ public class SearchFragment extends Fragment {
             return roots;
         }
 
-        
         private void sortChildrenRecursive(TreeNode node) {
             if (node.isDirectory()) {
                 Collections.sort(node.getChildren(), (n1, n2) -> {

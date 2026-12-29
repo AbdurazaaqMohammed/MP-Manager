@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import io.github.abdurazaaqmohammed.domain.re.ArmFunctionDiscoveryRules;
 
 /**
  * Shared ELF function discovery for the ARM64/ARM32 disassembler and the SO editor.
@@ -811,14 +812,13 @@ public final class ArmFunctionDiscovery {
     }
 
     private static int signExtend(int val, int bits) {
-        return io.github.abdurazaaqmohammed.domain.rules.ArmFunctionDiscoveryDomainRules.defaultInstance.signExtend(val, bits);
+        return ArmFunctionDiscoveryRules.defaultInstance.signExtend(val, bits);
     }
 
     private static boolean isArm64Epilogue(int i) {
-        return io.github.abdurazaaqmohammed.domain.rules.ArmFunctionDiscoveryDomainRules.defaultInstance.isArm64Epilogue(i);
+        return ArmFunctionDiscoveryRules.defaultInstance.isArm64Epilogue(i);
     }
-
     private static boolean isArm64Prologue(int i) {
-        return io.github.abdurazaaqmohammed.domain.rules.ArmFunctionDiscoveryDomainRules.defaultInstance.isArm64Prologue(i);
+        return ArmFunctionDiscoveryRules.defaultInstance.isArm64Prologue(i);
     }
 }

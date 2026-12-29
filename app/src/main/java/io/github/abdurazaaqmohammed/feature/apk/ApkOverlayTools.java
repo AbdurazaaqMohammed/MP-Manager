@@ -82,6 +82,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules;
+import io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules;
 
 /**
  * Toast/dialog overlay injection UI extracted from ApkToolsHandler.
@@ -1276,7 +1279,7 @@ public class ApkOverlayTools {
         refreshStyleLabels(f);
     }
 
-    private static String shortHex(int color) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.shortHex(color); }
+    private static String shortHex(int color) { return OverlayPathRules.defaultInstance.shortHex(color); }
 
     private void refreshStyleLabels(OverlayForm f) {
         f.bg1Btn.setText(context.getString(R.string.bg_format, shortHex(f.bgC1)));
@@ -1296,7 +1299,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseHexColor(String text, int def) { return io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules.defaultInstance.parseHexColor(text, def); }
+    private static int parseHexColor(String text, int def) { return OverlayErrorRules.defaultInstance.parseHexColor(text, def); }
 
     private static float parseFloatSafe(String text, float def) {
         try {
@@ -1306,7 +1309,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private static int parseIntSafe(String text, int def) { return io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules.defaultInstance.parseIntSafe(text, def); }
+    private static int parseIntSafe(String text, int def) { return OverlayErrorRules.defaultInstance.parseIntSafe(text, def); }
 
     private void updateStylePreview(OverlayForm f) {
         try {
@@ -1448,7 +1451,7 @@ public class ApkOverlayTools {
         return new int[]{Math.max(0, nl), Math.max(0, nt)};
     }
 
-    private static String fontLabel(String family) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.fontLabel(family); }
+    private static String fontLabel(String family) { return OverlayPathRules.defaultInstance.fontLabel(family); }
 
     private static final String[] FONT_LABELS = {"Default", "Sans", "Serif", "Mono", "Light", "Medium", "Black", "Condensed"};
     private static final String[] FONT_VALUES = {"", "sans-serif", "serif", "monospace", "sans-serif-light",
@@ -1580,7 +1583,7 @@ public class ApkOverlayTools {
         });
     }
 
-    private static String baseName(String path) { return io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules.defaultInstance.baseName(path); }
+    private static String baseName(String path) { return OverlayPathRules.defaultInstance.baseName(path); }
 
     private static Typeface loadTypeface(String font, String fontPath) {
         try {
@@ -3049,7 +3052,7 @@ public class ApkOverlayTools {
     }
 
     private static int clampOffset(String text) {
-        return io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules.defaultInstance.clampOffset(text);
+        return ExitCodeTextRules.defaultInstance.clampOffset(text);
     }
 
     private void runAddToast(File file, List<String> selectedActivities, String message, boolean sign) {
@@ -3230,7 +3233,6 @@ public class ApkOverlayTools {
                 s.btnCornerRadiusDp, s.btnBorderWidthDp, s.btnBorderColor, s.btnPaddingDp,
                 s.btnAnim, s.btnAnimColors, s.btnAnimSpeedMs, s.btnAnimRainbow, s.leftDp, s.topDp);
     }
-
     private static OverlayInjectorUtil.AdvWidget toAdvWidget(OverlayWidgetSpec s) {
         if (s == null) return null;
         OverlayInjectorUtil.AdvWidget o = new OverlayInjectorUtil.AdvWidget();
@@ -3258,7 +3260,6 @@ public class ApkOverlayTools {
         o.topDp = s.topDp();
         return o;
     }
-
     private static OverlayDialogSpec toDialogSpec(OverlayInjectorUtil.DialogOptions s) {
         if (s == null) return null;
         List<OverlayWidgetSpec> widgets = null;
@@ -3275,7 +3276,6 @@ public class ApkOverlayTools {
                 s.msgColor, s.btnColor, s.advanced, s.dlgFont, s.dlgFontPath, widgets,
                 s.countdown, s.countdownSeconds, s.hookMethod, s.protectCode);
     }
-
     private static OverlayInjectorUtil.DialogOptions toDialogOptions(OverlayDialogSpec s) {
         if (s == null) return null;
         OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();

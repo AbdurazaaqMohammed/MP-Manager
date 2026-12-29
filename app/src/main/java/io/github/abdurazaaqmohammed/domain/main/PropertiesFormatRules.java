@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
 
 /**
  * Pure string/number formatting rules extracted from FilePropertiesDialog.
@@ -75,7 +76,6 @@ public final class PropertiesFormatRules {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         return sdf.format(new Date(millis));
     }
-
     /**
      * Resolve /data/media/ paths to /storage/emulated/ equivalents.
      *
@@ -85,6 +85,6 @@ public final class PropertiesFormatRules {
      * @return normalized path, or {@code null} if input was {@code null}
      */
     public String resolveAccessiblePath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
+        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 }

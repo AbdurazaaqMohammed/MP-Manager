@@ -44,6 +44,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.perf2.SplitPresetRules;
 
 /**
  * Interactive dialogs for splitting archives/files into parts and merging parts back together.
@@ -595,8 +596,7 @@ public final class SplitDialog {
         KeyboardUtil.resizeForIme(mergeDialog);
         return mergeDialog;
     }
-
     private static int findDefaultPreset(long fileLen) {
-        return io.github.abdurazaaqmohammed.domain.perf2.SplitPresetRules.defaultInstance.findDefaultPreset(fileLen);
+        return SplitPresetRules.defaultInstance.findDefaultPreset(fileLen);
     }
 }

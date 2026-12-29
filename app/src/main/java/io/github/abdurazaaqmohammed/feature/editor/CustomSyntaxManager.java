@@ -37,6 +37,8 @@ import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.model.DefaultGrammarDefinition;
+import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Manages user-imported syntax definitions (.tmLanguage.json, .json, and MT Manager .mtsx).
@@ -450,7 +452,7 @@ public final class CustomSyntaxManager {
     }
 
     private static String mapMtsxColorToTextMateScope(String mtsxColor, String slug) {
-        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
+        return CustomSyntaxRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
     }
 
     @Nullable
@@ -515,7 +517,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String normalizeMtsxHex(String rawHex) {
-        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.normalizeMtsxHex(rawHex);
+        return CustomSyntaxRules.defaultInstance.normalizeMtsxHex(rawHex);
     }
 
     private static String stripLineCommentsOutsideStringsAndRegex(String text) {
@@ -623,11 +625,11 @@ public final class CustomSyntaxManager {
     }
 
     private static int findClosingSlash(String s, int start) {
-        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.findClosingSlash(s, start);
+        return CustomSyntaxRules.defaultInstance.findClosingSlash(s, start);
     }
 
     private static int findClosingQuote(String s, int start) {
-        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.findClosingQuote(s, start);
+        return DexClassRenameRules.defaultInstance.findClosingQuote(s, start);
     }
 
     private static List<String> extractQuotedStrings(String s) {
@@ -972,7 +974,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String inferLineCommentPrefix(String match) {
-        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.inferLineCommentPrefix(match);
+        return CustomSyntaxRules.defaultInstance.inferLineCommentPrefix(match);
     }
 
     private static String reverseMapTextMateScopeToMtColor(@Nullable String scope) {
@@ -993,12 +995,10 @@ public final class CustomSyntaxManager {
     private static String escapeJavaString(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
     }
-
     private static String stripExtension(String name) {
         int idx = name.indexOf('.');
         return idx > 0 ? name.substring(0, idx) : name;
     }
-
     private static String sanitizeSlug(String s) {
         String slug = s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
         return slug.isEmpty() ? "custom_syntax" : slug;

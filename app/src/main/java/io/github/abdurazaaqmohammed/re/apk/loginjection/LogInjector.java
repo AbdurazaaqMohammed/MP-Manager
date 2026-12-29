@@ -109,6 +109,8 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+import io.github.abdurazaaqmohammed.domain.apk.LogFilterRules;
+import io.github.abdurazaaqmohammed.domain.apk.LogInjectionRules;
 
 /**
  * Injects entry, exit and field-access logging calls into an APK's DEX files.
@@ -178,7 +180,7 @@ public final class LogInjector {
     }
 
     private static String logLevel(String level) {
-        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.logLevel(level);
+        return LogFilterRules.defaultInstance.logLevel(level);
     }
 
     public static final class Options {
@@ -232,15 +234,15 @@ public final class LogInjector {
     }
 
     public static String normalizeOutputMode(String mode) {
-        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.normalizeOutputMode(mode);
+        return LogFilterRules.defaultInstance.normalizeOutputMode(mode);
     }
 
     public static String normalizeLogPath(String pathTemplate) {
-        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.normalizeLogPath(pathTemplate);
+        return LogFilterRules.defaultInstance.normalizeLogPath(pathTemplate);
     }
 
     static String sanitizePackageName(String pkg) {
-        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.sanitizePackageName(pkg);
+        return LogFilterRules.defaultInstance.sanitizePackageName(pkg);
     }
 
     public static String previewLogPath(String template, String pkg) {
@@ -2252,11 +2254,11 @@ public final class LogInjector {
     }
 
     private static int typeWords(String type) {
-        return io.github.abdurazaaqmohammed.domain.rules.LogInjectorDomainRules.defaultInstance.typeWords(type);
+        return LogInjectionRules.defaultInstance.typeWords(type);
     }
 
     private static String prettyOwner(String type) {
-        return io.github.abdurazaaqmohammed.domain.rules.LogInjectorDomainRules.defaultInstance.prettyOwner(type);
+        return LogInjectionRules.defaultInstance.prettyOwner(type);
     }
 
     private static String prettyType(String desc) {
@@ -2295,7 +2297,7 @@ public final class LogInjector {
     }
 
     private static String primitiveName(char c) {
-        return io.github.abdurazaaqmohammed.domain.rules.LogInjectorDomainRules.defaultInstance.primitiveName(c);
+        return LogInjectionRules.defaultInstance.primitiveName(c);
     }
 
     /** Builds the AutoLog helper once per injection run; the level is baked in. */
@@ -2396,13 +2398,11 @@ public final class LogInjector {
     private static void log(APKLogger logger, String message) {
         if (logger != null) logger.logMessage(message);
     }
-
     private static boolean isCancelled(TransferControl control) {
         // A stale interrupt flag on a pooled thread must not cancel work
         // that has no control token. Only honour the flag with a control.
         return control != null && (control.isCancelled() || Thread.currentThread().isInterrupted());
     }
-
     private static void checkCancelled(TransferControl control) throws TransferCancelledException {
         if (isCancelled(control)) throw new TransferCancelledException();
     }

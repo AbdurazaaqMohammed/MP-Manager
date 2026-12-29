@@ -144,6 +144,8 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.EditFloatingMenusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.views.SmaliInstructionsDialog;
 import io.github.abdurazaaqmohammed.ui.editor.core.TextActionWindow;
+import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -1824,8 +1826,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (!isAdded() || getContext() == null || getActivity() == null) return;
         InvalidRegexDialog.show(getActivity(), e);
     }
-
-
     /**
      * Jumps to the next/previous match, (re)starting the search when the query
      * or one of the options changed since the last run - otherwise the arrows
@@ -2162,7 +2162,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void executeEditAction(int which) {
         if (editor == null) return;
-        if (!io.github.abdurazaaqmohammed.domain.editor.EditActionRules.defaultInstance.canRunEditAction(editor.isEditable(), which, EDIT_ACTION_CUSTOMIZE)) return;
+        if (!EditActionRules.defaultInstance.canRunEditAction(editor.isEditable(), which, EDIT_ACTION_CUSTOMIZE)) return;
         Cursor cursor = editor.getCursor();
         int line = cursor.getLeftLine();
         int rightLine = cursor.getRightLine();
@@ -2346,7 +2346,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         String commentPrefix = isSmali ? "#" : "//";
         String targetName = (fileName != null ? fileName : title);
         if (targetName != null
-                && io.github.abdurazaaqmohammed.domain.editor.EditorModeRules.defaultInstance
+                && EditorModeRules.defaultInstance
                         .usesHashComment(targetName)) {
             commentPrefix = "#";
         }
@@ -2963,7 +2963,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private static String detectScope(String name) {
-        return io.github.abdurazaaqmohammed.domain.editor.EditorModeRules.defaultInstance
+        return EditorModeRules.defaultInstance
                 .detectScope(name);
     }
 

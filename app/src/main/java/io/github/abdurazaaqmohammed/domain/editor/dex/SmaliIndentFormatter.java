@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliIndentRules;
 
 /**
  * Formats Smali disassembly into consistent hierarchical 4-space indentation so
@@ -400,7 +401,7 @@ public final class SmaliIndentFormatter {
     }
 
     private static String extractLabelName(String t) {
-        return io.github.abdurazaaqmohammed.domain.rules.SmaliIndentFormatterDomainRules.defaultInstance.extractLabelName(t);
+        return SmaliIndentRules.defaultInstance.extractLabelName(t);
     }
 
     private static int findMethodEnd(List<String> lines, int startIdx) {
@@ -481,7 +482,7 @@ public final class SmaliIndentFormatter {
     }
 
     private static boolean isEndDirective(String trimmed, String name) {
-        return io.github.abdurazaaqmohammed.domain.rules.SmaliIndentFormatterDomainRules.defaultInstance.isEndDirective(trimmed, name);
+        return SmaliIndentRules.defaultInstance.isEndDirective(trimmed, name);
     }
 
     private static BlockFrame popFrame(Deque<BlockFrame> stack, BlockKind target) {
@@ -506,15 +507,15 @@ public final class SmaliIndentFormatter {
     }
 
     private static int indexOutsideQuotesAndComment(String t, String needle) {
-        return io.github.abdurazaaqmohammed.domain.rules.SmaliIndentFormatterDomainRules.defaultInstance.indexOutsideQuotesAndComment(t, needle);
+        return SmaliIndentRules.defaultInstance.indexOutsideQuotesAndComment(t, needle);
     }
 
     private static int countLeadingClosingBraces(String t) {
-        return io.github.abdurazaaqmohammed.domain.rules.SmaliIndentFormatterDomainRules.defaultInstance.countLeadingClosingBraces(t);
+        return SmaliIndentRules.defaultInstance.countLeadingClosingBraces(t);
     }
 
     private static int countNetOpenBracesOutsideQuotes(String t) {
-        return io.github.abdurazaaqmohammed.domain.rules.SmaliIndentFormatterDomainRules.defaultInstance.countNetOpenBracesOutsideQuotes(t);
+        return SmaliIndentRules.defaultInstance.countNetOpenBracesOutsideQuotes(t);
     }
 
     private static void appendIndentedLine(StringBuilder out, int level, String trimmed) {
@@ -523,7 +524,6 @@ public final class SmaliIndentFormatter {
         }
         out.append(trimmed);
     }
-
     private static List<String> splitLines(String s) {
         List<String> list = new ArrayList<>();
         int start = 0;

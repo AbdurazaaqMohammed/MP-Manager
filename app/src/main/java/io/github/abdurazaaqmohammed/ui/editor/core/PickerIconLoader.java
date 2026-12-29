@@ -33,7 +33,7 @@ import java.util.Set;
 import org.apache.commons.io.FilenameUtils;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-
+import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
 
 public class PickerIconLoader {
 
@@ -203,7 +203,7 @@ public class PickerIconLoader {
     }
 
     private static String resolveAccessiblePath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
+        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     private static Bitmap loadImageThumbnail(String path) {

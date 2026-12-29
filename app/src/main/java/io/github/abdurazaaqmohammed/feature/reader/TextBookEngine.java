@@ -36,6 +36,7 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextBookRules;
 
 /**
  * Reflowable engines built only on ZIP + XML pull parsing + the bundled
@@ -131,7 +132,7 @@ public final class TextBookEngine implements ReaderEngine {
     }
 
     private static String firstLineTitle(String text, int index) {
-        return io.github.abdurazaaqmohammed.domain.rules.TextBookEngineDomainRules.defaultInstance.firstLineTitle(text, index);
+        return TextBookRules.defaultInstance.firstLineTitle(text, index);
     }
 
     // ---- TXT ----
@@ -378,7 +379,7 @@ public final class TextBookEngine implements ReaderEngine {
     }
 
     private static String normalizeCharsetName(String raw) {
-        return io.github.abdurazaaqmohammed.domain.rules.TextBookEngineDomainRules.defaultInstance.normalizeCharsetName(raw);
+        return TextBookRules.defaultInstance.normalizeCharsetName(raw);
     }
 
     static String sanitizeFb2Xml(String xml) {
@@ -435,7 +436,7 @@ public final class TextBookEngine implements ReaderEngine {
 
     /** Returns 1 for a legal XML 1.0 numeric ref, -1 for an illegal control-char ref, 0 if not numeric. */
     private static int classifyNumericEntity(String entity) {
-        return io.github.abdurazaaqmohammed.domain.rules.TextBookEngineDomainRules.defaultInstance.classifyNumericEntity(entity);
+        return TextBookRules.defaultInstance.classifyNumericEntity(entity);
     }
 
     /**
@@ -479,11 +480,11 @@ public final class TextBookEngine implements ReaderEngine {
     }
 
     private static int matchBinaryOpenTagEnd(String xml, int lt, int len) {
-        return io.github.abdurazaaqmohammed.domain.rules.TextBookEngineDomainRules.defaultInstance.matchBinaryOpenTagEnd(xml, lt, len);
+        return TextBookRules.defaultInstance.matchBinaryOpenTagEnd(xml, lt, len);
     }
 
     private static int findBinaryCloseTagEnd(String xml, int from, int len) {
-        return io.github.abdurazaaqmohammed.domain.rules.TextBookEngineDomainRules.defaultInstance.findBinaryCloseTagEnd(xml, from, len);
+        return TextBookRules.defaultInstance.findBinaryCloseTagEnd(xml, from, len);
     }
 
     /** Returns [bookTitle, chapterTitle1, chapterHtml1, chapterTitle2, chapterHtml2, ...]. */
@@ -1364,7 +1365,6 @@ public final class TextBookEngine implements ReaderEngine {
         }
         return out.toByteArray();
     }
-
 
     private static int[] offsetsOf(byte[] data) {
         int recordCount = u16(data, 76);

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.perf.RestrictedAnchorRules;
 
 /** Best-effort symlink resolution for this warning layer, including a new entry's existing parent. */
 public final class SafetyPathResolver {
@@ -71,8 +72,7 @@ public final class SafetyPathResolver {
         }
         return null;
     }
-
     private static boolean isExpectedRestrictedAnchor(String resolvedAncestor, boolean isExternalRestricted) {
-        return io.github.abdurazaaqmohammed.domain.perf.RestrictedAnchorRules.defaultInstance.isExpectedRestrictedAnchor(resolvedAncestor, isExternalRestricted);
+        return RestrictedAnchorRules.defaultInstance.isExpectedRestrictedAnchor(resolvedAncestor, isExternalRestricted);
     }
 }

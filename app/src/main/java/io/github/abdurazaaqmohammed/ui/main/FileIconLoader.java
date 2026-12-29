@@ -77,14 +77,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.ratul.topactivity.App;
+import io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules;
+import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
 
 public class FileIconLoader {
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
     }
-
-
     // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with
     // the shell-spawning stat pool below, whose listings starved icon work before.
     private static final ExecutorService iconLoaderService = Executors.newFixedThreadPool(4);
@@ -426,7 +426,7 @@ public class FileIconLoader {
             fileIconView.setTag(null);
             return;
         }
-        String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.zipThumbCacheKey(zip.getAbsolutePath(), fullPath, zip.lastModified());
+        String key = IconCacheKeyRules.defaultInstance.zipThumbCacheKey(zip.getAbsolutePath(), fullPath, zip.lastModified());
         Drawable cached = zipThumbCache.get(key);
         if (cached != null) {
             fileIconView.setTag(null);
@@ -1377,13 +1377,13 @@ public class FileIconLoader {
 
     private static boolean isDataAppRoot(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
+        String p = IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         return p.equals("/data/app");
     }
 
     private static boolean isInsideDataApp(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
+        String p = IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         return p.startsWith("/data/app/");
     }
 
@@ -1451,9 +1451,9 @@ public class FileIconLoader {
         String tag = file.getAbsolutePath();
 
         // 1. Check split APK candidates (.apks, .xapk, etc.) first
-boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.isSplitArchiveName(name);
+boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(name);
         if (splitCandidate) {
-            String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
+            String key = IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
             Drawable cached = badgeCache.get(key);
             if (cached != null) {
                 badgeView.setImageDrawable(cached);
@@ -1466,7 +1466,7 @@ boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRu
         String cachedPkg = pkgNameCache.get(tag);
         if (cachedPkg != null) {
             if (!cachedPkg.isEmpty()) {
-                String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.pkgBadgeCacheKey(cachedPkg);
+                String key = IconCacheKeyRules.defaultInstance.pkgBadgeCacheKey(cachedPkg);
                 Drawable cached = badgeCache.get(key);
                 if (cached != null) {
                     badgeView.setImageDrawable(cached);
@@ -1494,7 +1494,7 @@ boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRu
                     }
                     if (targetPkg == null || targetPkg.isEmpty()) {
                         if (splitCandidate && file.isFile()) {
-                            String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
+                            String key = IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
                             Drawable icon = badgeCache.get(key);
                             if (icon == null) {
                                 Drawable raw = ApkIconHelper.getApkIcon(context, tag);
@@ -1549,7 +1549,7 @@ boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRu
 
     private static boolean isDataRoot(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
+        String p = IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         if (p.endsWith("/Android/data") || p.endsWith("/Android/obb") || p.endsWith("/Android/media")) return true;
         if (p.equals("/data/data")) return true;
         String leaf = p.substring(p.lastIndexOf('/') + 1);
@@ -2068,7 +2068,7 @@ boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRu
     }
 
     private static String resolveAccessiblePath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
+        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     public static Bitmap loadImageThumbnail(String path) {

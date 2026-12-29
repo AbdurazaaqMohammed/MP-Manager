@@ -11,6 +11,7 @@ import net.lingala.zip4j.model.FileHeader;
 
 import java.io.File;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.apk.VersionCodeRules;
 
 public class ApkInfoUtil {
 
@@ -63,7 +64,7 @@ public class ApkInfoUtil {
     }
 
     public static String getAndroidVersionName(int sdk) {
-        return io.github.abdurazaaqmohammed.domain.apk.VersionCodeRules.defaultInstance.getAndroidVersionDescription(sdk);
+        return VersionCodeRules.defaultInstance.getAndroidVersionDescription(sdk);
     }
 
     public static CharSequence getPermissions(PackageInfo pi) {
@@ -86,7 +87,6 @@ public class ApkInfoUtil {
         } catch (Exception ignored) {}
         return total;
     }
-
     public static int getEntryCount(File apk) {
         try (ZipFile zf = new ZipFile(apk)) {
             List<FileHeader> headers = zf.getFileHeaders();

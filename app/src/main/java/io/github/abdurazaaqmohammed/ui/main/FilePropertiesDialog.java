@@ -93,13 +93,13 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
 
 public class FilePropertiesDialog {
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
     }
-
 
     private final MainActivity context;
     private final DialogUtil dialogUtil;
@@ -984,7 +984,7 @@ public class FilePropertiesDialog {
     }
 
     private static String resolveAccessiblePath(String path) {
-        return io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules.defaultInstance.resolveAccessiblePath(path);
+        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
     }
 
     private static void scanMediaFile(MainActivity context, String path) {

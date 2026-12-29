@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
+import io.github.abdurazaaqmohammed.domain.re.ElfStructureRules;
 
 /**
  * Lazy ELF data provider for the SO editor. It reads cheap counts from the
@@ -524,7 +525,7 @@ public final class ElfStructureReader {
     }
 
     private static String dynamicTagName(long tag) {
-        return io.github.abdurazaaqmohammed.domain.rules.ElfStructureReaderDomainRules.defaultInstance.dynamicTagName(tag);
+        return ElfStructureRules.defaultInstance.dynamicTagName(tag);
     }
 
     // ------------------------------------------------------------------ notes
@@ -613,7 +614,7 @@ public final class ElfStructureReader {
     }
 
     private static String noteTypeName(String owner, int type) {
-        return io.github.abdurazaaqmohammed.domain.rules.ElfStructureReaderDomainRules.defaultInstance.noteTypeName(owner, type);
+        return ElfStructureRules.defaultInstance.noteTypeName(owner, type);
     }
 
     private static String describeNote(String owner, int type, byte[] desc) {
@@ -758,7 +759,7 @@ public final class ElfStructureReader {
     }
 
     private static int encodedSize(int enc) {
-        return io.github.abdurazaaqmohammed.domain.rules.ElfStructureReaderDomainRules.defaultInstance.encodedSize(enc);
+        return ElfStructureRules.defaultInstance.encodedSize(enc);
     }
 
     private static long decodeEncoded(byte[] b, int pos, int enc) {
@@ -915,7 +916,7 @@ public final class ElfStructureReader {
     }
 
     private static String typeName(int t) {
-        return io.github.abdurazaaqmohammed.domain.rules.ElfStructureReaderDomainRules.defaultInstance.typeName(t);
+        return ElfStructureRules.defaultInstance.typeName(t);
     }
 
     private static double fileEntropy(File file) {
@@ -1170,7 +1171,6 @@ public final class ElfStructureReader {
         return (b[off] & 0xFFL) | ((b[off + 1] & 0xFFL) << 8)
                 | ((b[off + 2] & 0xFFL) << 16) | ((b[off + 3] & 0xFFL) << 24);
     }
-
     private static long le64(byte[] b, int off) {
         long v = 0;
         for (int i = 0; i < 8; i++) v |= (b[off + i] & 0xFFL) << (8 * i);

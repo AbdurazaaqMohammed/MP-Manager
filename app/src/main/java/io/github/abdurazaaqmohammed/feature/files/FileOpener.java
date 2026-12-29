@@ -82,8 +82,6 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
 
-
-
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -166,6 +164,8 @@ import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
+import io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules;
+import io.github.abdurazaaqmohammed.domain.files.ZipShareRules;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:
@@ -1580,8 +1580,6 @@ public class FileOpener {
                 () -> openTextEditorRootAware(file),
                 () -> showOpenWithDialog(file, fileName));
     }
-
-
     /** ELF {@code e_machine} half-word of {@code file}, or -1 when not a parseable ELF. */
     public static int elfMachineOf(File file) {
         try (RandomAccessFile raf = new RandomAccessFile(file, "r");
@@ -1672,7 +1670,7 @@ public class FileOpener {
         AlertDialog dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
-                    if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
+                    if (PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
                         optionActions.get(which).run();
                     }
                 })
@@ -1956,14 +1954,14 @@ public class FileOpener {
                         raf.seek(0x38);
                         byte[] m = new byte[4];
                         raf.readFully(m);
-                        if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isArm64Magic(m[0], m[1], m[2], m[3])) {
+                        if (PreviewOptionsRules.defaultInstance.isArm64Magic(m[0], m[1], m[2], m[3])) {
                             arch = "ARM64 (AArch64 Linux Kernel Image)";
                         }
                     }
                     if (len > 40 && arch.startsWith("Unknown")) {
                         raf.seek(0x24);
                         int zMagic = Integer.reverseBytes(raf.readInt());
-                        if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isZImageMagic(zMagic)) {
+                        if (PreviewOptionsRules.defaultInstance.isZImageMagic(zMagic)) {
                             arch = "ARM 32-bit (zImage Linux Kernel)";
                         }
                     }
@@ -2012,7 +2010,7 @@ public class FileOpener {
                 }
 
                 sb.append("Architecture: ").append(arch).append("\n\n");
-                if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.hasBanner(banner)) {
+                if (PreviewOptionsRules.defaultInstance.hasBanner(banner)) {
                     sb.append("Kernel Version Banner:\n").append(banner).append("\n");
                 } else {
                     sb.append("Kernel Version Banner: (Embedded banner not found; kernel may be compressed or stripped)\n");
@@ -2665,7 +2663,7 @@ public class FileOpener {
         // Charset applied so the prefix matches the browsed entry names.
         try (ZipFile srcZip = ZipCompat.openZip(entry.getZipFile())) {
             String prefix = entry.getFullPath();
-            prefix = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.withTrailingSlash(prefix);
+            prefix = ZipShareRules.defaultInstance.withTrailingSlash(prefix);
             long total = 0;
             for (FileHeader fh : srcZip.getFileHeaders()) {
                 if (fh.getFileName().startsWith(prefix) && !fh.isDirectory()) {
@@ -2772,7 +2770,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.folderZipName(folder.getName()));
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.folderZipName(folder.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 File sourceToCompress = folder;
@@ -2864,7 +2862,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(files, pm)));
 
@@ -2936,7 +2934,7 @@ public class FileOpener {
 
     public void shareMixedFilesAndFolders(List<File> folders, List<File> plainFiles) {
         if (folders == null || folders.isEmpty()) return;
-        String name = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.mixedShareBaseName(folders.get(0).getName(), folders.size() == 1);
+        String name = ZipShareRules.defaultInstance.mixedShareBaseName(folders.get(0).getName(), folders.size() == 1);
         List<File> all = new ArrayList<>(folders.size() + (plainFiles != null ? plainFiles.size() : 0));
         all.addAll(folders);
         if (plainFiles != null) all.addAll(plainFiles);
@@ -2964,7 +2962,7 @@ public class FileOpener {
                         if (f.lastModified() < cutoff) FileUtils.deleteTree(f, null);
                     }
                 }
-                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.baseNameOrArchiveZipName(baseName));
                 if (zipFile.exists()) zipFile.delete();
                 pm.setBytes(0, Math.max(1L, measureBytes(folders, pm)));
 
@@ -3108,7 +3106,7 @@ public class FileOpener {
                 pm.control().checkpoint();
                 File cacheDir = new File(context.getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
-                zipFile = new File(cacheDir, io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.sanitizedEntryZipName(entry.getName()));
+                zipFile = new File(cacheDir, ZipShareRules.defaultInstance.sanitizedEntryZipName(entry.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
                 stageExtractDir = new File(context.getCacheDir(), "stage_zip_share_" + System.currentTimeMillis());
@@ -3116,7 +3114,7 @@ public class FileOpener {
                 extractTarget.mkdirs();
 
                 String prefix = entry.getFullPath();
-                prefix = io.github.abdurazaaqmohammed.domain.files.ZipShareRules.defaultInstance.withTrailingSlash(prefix);
+                prefix = ZipShareRules.defaultInstance.withTrailingSlash(prefix);
                 ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(entry.getZipFile());
                 if (stagedSession != null && !stagedSession.isEmpty()) {
                     List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
