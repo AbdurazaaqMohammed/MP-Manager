@@ -2208,7 +2208,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             String startupMode = uiPrefs().startupMode(pane1);
             String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
                     .getString(pane1 ? "last_path_1" : "last_path_2", null);
-            boolean savedUsable = !TextUtils.isEmpty(saved)
+            boolean savedUsable = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.MODE_LAST
+                    .equals(startupMode) && !TextUtils.isEmpty(saved)
                     && (new File(saved).isDirectory() || PrivilegeManager.Files.exists(this, saved));
             String chosen = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.defaultInstance
                     .resolveStartupPath(startupMode, saved, savedUsable,

@@ -8,23 +8,13 @@ package io.github.abdurazaaqmohammed.domain.main;
  * <p>Decision truth table (covers every mode in UiPrefs / UiPrefsPort):
  *
  * <pre>
- *  refresh  mode           result            original lines
- *  -------  -------------  ----------------  --------------
- *  false    "fade"         ROW_FADE_IN       L5298→else→L5308  (fadeRows→startRowFadeIn)
- *  false    "off"          EARLY_RETURN      L5298→else→L5307  (OFF→return)
- *  false    "slide"        CANCEL_AND_PLAY   L5298             (!refresh&& !fade)
- *  false    "slide_up"     CANCEL_AND_PLAY   L5298
- *  false    "slide_fade"   CANCEL_AND_PLAY   L5298
- *  false    null           CANCEL_AND_PLAY   L5298
- *  false    unknown        CANCEL_AND_PLAY   L5298
- *  true     "fade"         ROW_FADE_IN       L5308             (changed→startRowFadeIn)
- *  true     "off"          PLAY_FOLDER       L5298→else→L5311  (OFF pass, FolderTransitionAnimator.play)
- *  true     "slide"        PLAY_FOLDER       L5308→L5311       (changed, FolderTransitionAnimator.play)
- *  true     "slide_up"     PLAY_FOLDER       L5308→L5311
- *  true     "slide_fade"   PLAY_FOLDER       L5308→L5311
- *  true     null           PLAY_FOLDER       L5308→L5311
- *  true     unknown        PLAY_FOLDER       L5308→L5311
- * </pre>
+ *  refresh  mode            result           original branch
+ *  -------  --------------  ---------------  -----------------------------
+ *  false    "fade"          ROW_FADE_IN      fade guard passes, not off
+ *  false    not "fade"      CANCEL_AND_PLAY  cancelRowFadeIn + play
+ *  true     "off"           EARLY_RETURN     reset pane, then return
+ *  true     not "off"       ROW_FADE_IN      reset pane, then startRowFadeIn
+ *  </pre>
  */
 public final class FolderAnimRules {
     /** Shared instance for callers that route through an interface-like handle. */
