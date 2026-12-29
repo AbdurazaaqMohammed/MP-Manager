@@ -36,6 +36,7 @@ Pull requests are welcome. Read these standards before you change application co
 - [Three-layer architecture standard](docs/THREE_LAYER_ARCHITECTURE.md)
 - [UI standard](docs/UI_STANDARD.md)
 - [Public API catalog](docs/PUBLIC_APIS.md)
+- [Developer interface usage guide](docs/DEVELOPER_INTERFACE_GUIDE.md)
 - [Current project structure and memory](docs/PROJECT_MEMORY.md)
 
 To extend MP Manager with plugins, use the [third-party plugin guide](docs/THIRD_PARTY_PLUGINS.md) and the [standalone plugin template](samples/plugin-template/). Build plugins in their own repositories with the [plugin SDK](plugin-sdk/). Plugins do not need a host signing key or in-process code loading.

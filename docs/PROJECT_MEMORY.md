@@ -5,12 +5,15 @@ of every work session and after every shipped stage.
 
 Last updated: 2026-12-29.
 Branch: `fix/layer-compliance`.
-Source baseline: `fbffab214` (nine local commits after `3e3fc51fd`, not pushed).
+Production code baseline: `fbffab214` (not pushed to upstream).
+CI workflow gate commit: `75ee16e4f` (adds the explicit CI line-count gate).
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
 
 Use [THREE_LAYER_ARCHITECTURE.md](THREE_LAYER_ARCHITECTURE.md) for dependency and layer rules.
 Use [UI_STANDARD.md](UI_STANDARD.md) for mandatory UI rules.
+Use [INTERFACE_STYLE.md](INTERFACE_STYLE.md) for port naming and signature rules.
 Use [PUBLIC_APIS.md](PUBLIC_APIS.md) for the public seam catalog.
+Use [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md) for interface examples and new-feature separation standards.
 Sections A1–A9 preserve historical snapshots and their original counts.
 
 ## Current project structure and status — 2026-12-29
@@ -34,7 +37,7 @@ This table describes the current source layout and remaining migration boundarie
 
 ### Architecture cleanup committed in this branch
 
-- Nine commits after `3e3fc51fd` cover structural cleanup through `fbffab214`.
+- Nine production cleanup commits after `3e3fc51fd` cover structural cleanup through `fbffab214`.
 - Replaced repeated SHA-256, hex, ELF, and dialog font helpers with shared entry points.
 - Moved signature trust and recycle-bin list rules into domain packages.
 - Centralized WebPreview model conversion behind `WebPreviewModelMapper` in `feature/webpreview/model/`.
@@ -67,11 +70,13 @@ Use these entry points instead of new private copies. Details live in [PUBLIC_AP
 | `ArchRulesTest` inside the full unit run | 36 tests, 0 failures. |
 | `FileLineCapsRatchetTest` and `UnwiredRulesRatchetTest` inside the full unit run | 2 and 3 tests, 0 failures. |
 | `python3 tools/check-ui-system.py` | Exit 0. 0 violations across 197 layouts and 1775 Java files. |
+| GitHub PR CI run `52488428962` at `75ee16e4f` | Success in 6m 12s. Explicit line-count ratchet step and full `./gradlew test` passed. |
 | Chrome representative instrumentation on `emulator-5560` | Exit 0. 5 tests, 0 failures. |
 | `RecycleBinFilterBindingInstrumentedTest` | Exit 0. 2 tests, 0 failures. |
 | Five WebPreview instrumentation classes | Exit 0. 20 tests, 0 failures. |
 | `HardeningDialogInstrumentedTest` run standalone | Exit 0. 3 tests, 0 failures. |
 | `ApkInstallCompleteDialogInstrumentedTest` | Exit 0. 2 tests, 0 failures. |
+| Unfiltered `connectedLiteDebugAndroidTest` run | Exit 1. XML: 1158 tests, 135 failures, 0 errors, 11 skipped. 81 classes had failures. |
 | `KeyboardUtilBoundedScrollInstrumentedTest` two cases | Both cases passed inside a mixed batch. The batch itself had a separate Hardening launch-idle timeout. |
 
 ### Baseline-proven instrumentation failures and scope limits
@@ -79,7 +84,8 @@ Use these entry points instead of new private copies. Details live in [PUBLIC_AP
 - `FilePickerDialogInstrumentedTest.pickerChromeAndFileSelect` failed on both the candidate and detached baseline `98b660a42`.
 - Four `LogcatDialogsInstrumentedTest` methods failed during launch readiness on both the candidate and the detached baseline.
 - The two-class baseline batch reported 7 tests and 5 failures in JUnit XML. Its Gradle log reported `BUILD FAILED`.
-- This section does not claim completion of the unfiltered 1156-test instrumentation run.
+- The unfiltered instrumentation run finished and failed with 135 failures across 81 classes.
+- Only the FilePicker and Logcat groups above have detached-baseline proof here. Do not call all 135 failures pre-existing.
 - Run device checks only against the isolated `.editorregression` package. Do not overwrite production app data.
 
 ## A1. Historical feature task list

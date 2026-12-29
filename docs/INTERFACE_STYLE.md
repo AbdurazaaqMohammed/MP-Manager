@@ -5,6 +5,7 @@ Status: mandatory standard for interface design across the three layers.
 Read this document with `docs/THREE_LAYER_ARCHITECTURE.md`.
 Apply these rules to every new port, adapter, and callback.
 The rules make existing project conventions checkable.
+For call examples and new-feature separation steps, read [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md).
 
 ## 1. Scope
 

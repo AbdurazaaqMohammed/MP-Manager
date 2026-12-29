@@ -4,6 +4,8 @@ This catalog lists the public capabilities of the app.
 Read it before you add a cross-domain capability or a new UI surface.
 Every entry names the entry point, the path, and the extension location.
 Do not re-implement an entry in another place.
+For call patterns, result handling, and test examples, read [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md).
+For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 
 ## Registration rule
 
