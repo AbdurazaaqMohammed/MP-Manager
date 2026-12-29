@@ -450,17 +450,7 @@ public final class CustomSyntaxManager {
     }
 
     private static String mapMtsxColorToTextMateScope(String mtsxColor, String slug) {
-        String c = mtsxColor.toLowerCase(Locale.ROOT);
-        if (c.contains("comment")) return "comment.line." + slug;
-        if (c.contains("string")) return "string.quoted.double." + slug;
-        if (c.contains("keyword2")) return "keyword.control." + slug;
-        if (c.contains("keyword")) return "keyword.other." + slug;
-        if (c.contains("variable")) return "variable.parameter." + slug;
-        if (c.contains("number")) return "constant.numeric." + slug;
-        if (c.contains("type")) return "entity.name.type." + slug;
-        if (c.contains("operator")) return "keyword.operator." + slug;
-        if (c.contains("label")) return "entity.name.label." + slug;
-        return "entity.name." + c + "." + slug;
+        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
     }
 
     @Nullable
@@ -525,11 +515,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String normalizeMtsxHex(String rawHex) {
-        if (rawHex == null) return null;
-        String upper = rawHex.toUpperCase(Locale.ROOT);
-        if (upper.length() == 6) return "#" + upper;
-        if (upper.length() == 8) return "#" + upper.substring(2) + upper.substring(0, 2);
-        return null;
+        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.normalizeMtsxHex(rawHex);
     }
 
     private static String stripLineCommentsOutsideStringsAndRegex(String text) {
@@ -637,22 +623,11 @@ public final class CustomSyntaxManager {
     }
 
     private static int findClosingSlash(String s, int start) {
-        for (int i = start; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') i++;
-            else if (c == '/') return i;
-            else if (c == '\n') return -1;
-        }
-        return -1;
+        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.findClosingSlash(s, start);
     }
 
     private static int findClosingQuote(String s, int start) {
-        for (int i = start; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') i++;
-            else if (c == '"') return i;
-        }
-        return -1;
+        return io.github.abdurazaaqmohammed.domain.rules.DexClassRenamerDomainRules.defaultInstance.findClosingQuote(s, start);
     }
 
     private static List<String> extractQuotedStrings(String s) {
@@ -997,13 +972,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String inferLineCommentPrefix(String match) {
-        String clean = match.replace("\\s*", "").replace("^[ \\t]*", "").replace("^", "");
-        for (String candidate : new String[]{"//", "#", "--", ";"}) {
-            if (clean.startsWith(candidate) || clean.startsWith(Pattern.quote(candidate))) {
-                return candidate;
-            }
-        }
-        return null;
+        return io.github.abdurazaaqmohammed.domain.rules.CustomSyntaxManagerDomainRules.defaultInstance.inferLineCommentPrefix(match);
     }
 
     private static String reverseMapTextMateScopeToMtColor(@Nullable String scope) {
