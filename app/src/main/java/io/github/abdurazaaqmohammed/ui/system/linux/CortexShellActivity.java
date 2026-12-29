@@ -14,64 +14,44 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.system.linux.AnsiStripper;
-import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import java.io.IOException;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
 
 /**
- * An interactive shell of the Cortex rootfs.
+ * The interactive shells of the Cortex rootfs, one tab each.
  *
  * <p>The rootfs is installed once; afterwards every line typed here goes to a shell that stays
- * alive on a real terminal ({@link CortexPtySession}), so {@code apt}, a prompt, a progress bar
- * and a Ctrl-C all behave as they do on a desktop. The screen is a {@link TextView}: the text is
- * appended as it arrives, escape sequences are removed, and nothing else is involved — no WebView,
- * no JavaScript, no GPU — which is what keeps a long session cheap and hard to break.
+ * alive on a real terminal ({@link io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession}),
+ * so {@code apt}, a prompt, a progress bar and a Ctrl-C all behave as they do on a desktop. The
+ * screen is a {@link TextView}: the text is appended as it arrives, escape sequences are removed,
+ * and nothing else is involved — no WebView, no JavaScript, no GPU — which is what keeps a long
+ * session cheap and hard to break.
+ *
+ * <p>The sessions themselves are held by {@link CortexTerminalStore}, not by this screen: leaving
+ * for the main app destroys the screen but not the shells, so coming back finds the terminals as
+ * they were, including what was typed in them and the lines their history buttons recall. The tab
+ * bar is a {@link ChipGroup}: a chip per terminal, its close icon ends that terminal, and the
+ * {@code +} chip opens another one.
  *
  * <p>A full-screen program ({@code vim}, {@code top}, {@code less}) cannot be shown: a text view
  * has no cursor addressing, so its redraws arrive as text. Everything line oriented works.
  */
-public final class CortexShellActivity extends BaseActivity {
-
-    /** Lines kept in memory; a command that floods output must not exhaust memory. */
-    private static final int MAX_LINES = 4000;
+public final class CortexShellActivity extends BaseActivity implements CortexTerminalStore.Observer {
 
     /** Lines handed to the text view: laying out the whole scrollback is what costs time. */
     private static final int VIEW_LINES = 300;
 
     /** What a recreated screen puts back; a bundle is not a place for a huge scrollback. */
     private static final int MAX_SAVED_CHARS = 100_000;
-
-    /** Output is folded into the TextView at most this often instead of once per read. */
-    private static final long FLUSH_DELAY_MS = 60L;
-
-    /** A shell flooding the screen is folded less often, which caps the layout cost. */
-    private static final long FLUSH_BUSY_MS = 180L;
-
-    /** Pending characters above this mean the shell is flooding. */
-    private static final int BUSY_CHARS = 4000;
-
-    /** How long a submitted line may stay unanswered before the screen says so. */
-    private static final long SILENCE_MS = 1500L;
-
-    /** Where a tab stops, in characters, which is the width the terminal itself uses. */
-    private static final int TAB_WIDTH = 8;
-
-    /** The terminal's size until the output view has been measured. */
-    private static final int DEFAULT_ROWS = 24;
-    private static final int DEFAULT_COLS = 80;
 
     /** Bounds of the reported size: a wild value would only confuse the programs in the shell. */
     private static final int MIN_ROWS = 4;
@@ -80,41 +60,14 @@ public final class CortexShellActivity extends BaseActivity {
     private static final int MAX_COLS = 400;
 
     private static final String STATE_TRANSCRIPT = "cortex_transcript";
+    private static final String STATE_HISTORY = "cortex_history";
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
     private static final String KEY_ESCAPE = "\033";
     private static final String KEY_EOF = "\004";
 
-    private final ExecutorService worker = AppExecutors.io();
-
-    /** Finished lines, oldest first, bounded by {@link #MAX_LINES}. */
-    private final ArrayDeque<String> lines = new ArrayDeque<>();
-
-    /** The line the shell is still writing; a {@code \r} rewrites it in place. */
-    private final StringBuilder currentLine = new StringBuilder();
-    /** Where the next character lands inside {@link #currentLine}; a carriage return sets it to 0. */
-    private int cursor;
-
-    /** Lines typed here, oldest first, recalled by the history buttons. */
-    private final List<String> history = new ArrayList<>();
-
-    /** Where the history buttons sit: {@code history.size()} means the line being typed. */
-    private int historyCursor;
-
-    /** Output that was read but is not on screen yet; touched on the main thread only. */
-    private final StringBuilder pending = new StringBuilder();
-
-
-
-    /** True while the last submitted line has produced no output yet. */
-    private boolean awaitingReply;
-
-    /** Bumped per submitted line, so a stale silence report cannot fire. */
-    private int watchdogToken;
-
-    /** Lines typed while no shell was live yet; they go to the shell as soon as there is one. */
-    private final StringBuilder queuedInput = new StringBuilder();
+    private final CortexTerminalStore store = CortexTerminalStore.get();
 
     private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
 
@@ -125,52 +78,17 @@ public final class CortexShellActivity extends BaseActivity {
     private TextView outputView;
     private EditText commandView;
     private NestedScrollView outputScroll;
+    private ChipGroup tabsView;
     private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
 
-    /** The live shell, or null while it is opening and after it has ended. */
-    private volatile CortexPtySession session;
-
-    private boolean opening;
-    private boolean closing;
-    private boolean flushScheduled;
-
-    private int terminalRows = DEFAULT_ROWS;
-    private int terminalCols = DEFAULT_COLS;
+    /** True while this screen is the one showing the terminals; false from onStop to onStart. */
+    private boolean attached;
 
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
     private String installError;
-
-    private final Runnable flushOutput = () -> {
-        flushScheduled = false;
-        if (isFinishing() || isDestroyed() || pending.length() == 0) {
-            return;
-        }
-        boolean follow = isAtBottom();
-        writePending();
-        renderTranscript();
-        if (follow) {
-            scrollToBottom();
-        }
-    };
-
-    private final CortexPtySession.Listener sessionListener = new CortexPtySession.Listener() {
-        @Override
-        public void onOutput(String text) {
-            append(text);
-        }
-
-        @Override
-        public void onExit(final int code) {
-            AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> {
-                session = null;
-                append("\n[" + getString(R.string.cortex_exit_code, code) + "]\n");
-                refreshStatus();
-            });
-        }
-    };
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -180,6 +98,7 @@ public final class CortexShellActivity extends BaseActivity {
         outputView = findViewById(R.id.cortex_output);
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
+        tabsView = findViewById(R.id.cortex_tabs);
         installButton = findViewById(R.id.cortex_install);
         sendButton = findViewById(R.id.cortex_send);
         interruptButton = findViewById(R.id.cortex_interrupt);
@@ -210,173 +129,292 @@ public final class CortexShellActivity extends BaseActivity {
                 (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
                         applyTerminalSize());
 
-        if (savedInstanceState != null) {
-            String saved = savedInstanceState.getString(STATE_TRANSCRIPT);
-            if (saved != null) {
-                restoreTranscript(saved);
+        attached = true;
+        store.attach(this, this);
+
+        String savedTranscript = savedInstanceState == null
+                ? null
+                : savedInstanceState.getString(STATE_TRANSCRIPT);
+        String savedHistory = savedInstanceState == null
+                ? null
+                : savedInstanceState.getString(STATE_HISTORY);
+        if (store.sessionCount() == 0) {
+            // No session survived, so this is a new process: what the bundle holds is all there is.
+            CortexTerminalSession created = store.newSession();
+            if (created != null) {
+                if (savedTranscript != null) {
+                    store.restoreTranscript(created, savedTranscript);
+                }
+                if (savedHistory != null) {
+                    store.restoreHistory(created, savedHistory);
+                }
+                if (!created.hasContent() && !CortexRuntime.isRootfsInstalled(this)) {
+                    store.appendText(created, getString(R.string.cortex_first_run_hint) + "\n\n");
+                }
             }
         }
-        if (lines.isEmpty() && currentLine.length() == 0
-                && !CortexRuntime.isRootfsInstalled(this)) {
-            append(getString(R.string.cortex_first_run_hint) + "\n\n");
-        }
 
+        rebuildTabs();
+        renderActive();
+        applyDraft();
         refreshStatus();
         if (rootfsManager.isRunning()) {
             // The install outlives this screen, so a recreated UI picks the progress back up.
             rootfsManager.install(this, installListener);
         }
-        startSession();
+        startActiveSession();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        attached = true;
+        store.attach(this, this);
+        // Output that arrived while this screen was away was folded into the line model already,
+        // so one render is all it takes to show it; a screen that was left scrolled up stays put.
+        boolean follow = isAtBottom();
+        applyDraft();
+        renderActive();
+        refreshStatus();
+        if (follow) {
+            scrollToBottom();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        // Nothing is drawn from here on: the sessions keep their shells and keep collecting what
+        // the shell writes, so coming back shows the whole of it instead of a stale tail.
+        attached = false;
+        saveDraft();
+        store.detach(this);
+        super.onStop();
     }
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        state.putString(STATE_TRANSCRIPT, dumpTranscript());
+        saveDraft();
+        CortexTerminalSession active = store.active();
+        if (active != null) {
+            state.putString(STATE_TRANSCRIPT, store.dumpTranscript(active, MAX_SAVED_CHARS));
+            state.putString(STATE_HISTORY, store.dumpHistory(active));
+        }
     }
 
     @Override
     protected void onDestroy() {
-        AppExecutors.mainHandler().removeCallbacks(flushOutput);
-        flushScheduled = false;
-        // The shell belongs to this screen: its process group goes away with it, and the read
-        // thread closes the descriptor once the read it is blocked in ends.
-        closing = true;
+        // The terminals outlive this screen: leaving for the main app must not end a running
+        // command, and coming back must find the same shell and the same transcript.
+        store.detach(this);
         rootfsManager.clearListener(installListener);
-        CortexPtySession current = session;
-        session = null;
-        if (current != null) {
-            current.close();
-        }
         super.onDestroy();
     }
 
-    private void startSession() {
-        if (session != null || opening || closing || !shellAvailable()) {
+    @Override
+    public void onActiveChanged() {
+        if (!attached) {
             return;
         }
-        final int[] size = measureTerminalSize();
-        opening = true;
+        rebuildTabs();
+        renderActive();
         refreshStatus();
-        // Starting a program in the rootfs touches the file system: never on the main thread.
-        worker.execute(() -> {
-            try {
-                final CortexPtySession opened = CortexPtySession.open(
-                        this, size[0], size[1], size[2], size[3], sessionListener);
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    opening = false;
-                    if (closing || isFinishing() || isDestroyed()) {
-                        // The read has to run once for the terminal to be released.
-                        opened.start();
-                        opened.close();
-                        return;
-                    }
-                    session = opened;
-                    // Started once this field points at it: the exit it reports clears the field.
-                    opened.start();
-                    applyTerminalSize();
-                    sendQueued(opened);
-                    refreshStatus();
-                });
-            } catch (final IOException error) {
-                final String message = error.getMessage();
-                AppExecutors.runOnUiIfAlive(this, () -> {
-                    opening = false;
-                    append("\n" + message + "\n");
-                    refreshStatus();
-                });
-            }
-        });
+        applyTerminalSize();
     }
 
-    /** True when a shell can exist at all: the device, the libraries and the rootfs are there. */
-    private boolean shellAvailable() {
-        return CortexRuntime.isSupported()
-                && CortexRuntime.isRuntimeShipped(this)
-                && CortexRuntime.isRootfsInstalled(this);
-    }
-
-    /** Sends what was typed while the shell was still opening, instead of dropping it. */
-    private void sendQueued(CortexPtySession target) {
-        if (queuedInput.length() == 0) {
+    @Override
+    public void onOutputReady() {
+        if (!attached) {
             return;
         }
-        final String lines = queuedInput.toString();
-        queuedInput.setLength(0);
-        worker.execute(() -> target.write(lines));
+        boolean follow = isAtBottom();
+        renderActive();
+        if (follow) {
+            scrollToBottom();
+        }
     }
 
-    /** Sends the typed line to the shell, opening a session first if the last one has ended. */
+    /** Opens the shell of the shown terminal, if it has none yet. */
+    private void startActiveSession() {
+        CortexTerminalSession active = store.active();
+        if (active == null) {
+            return;
+        }
+        // The size is recorded first: the shell is told it as soon as it exists.
+        recordTerminalSize(active);
+        store.open(active);
+    }
+
+    /** One chip per terminal, plus the one that opens another. */
+    private void rebuildTabs() {
+        if (tabsView == null) {
+            return;
+        }
+        tabsView.removeAllViews();
+        List<CortexTerminalSession> sessions = store.sessions();
+        CortexTerminalSession active = store.active();
+        for (final CortexTerminalSession session : sessions) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(String.valueOf(session.id));
+            chip.setCheckable(true);
+            chip.setChecked(session == active);
+            chip.setCloseIconVisible(true);
+            chip.setCloseIconContentDescription(getString(R.string.close));
+            chip.setOnClickListener(view -> selectSession(session));
+            chip.setOnCloseIconClickListener(view -> closeSession(session));
+            tabsView.addView(chip);
+        }
+        final boolean full = sessions.size() >= CortexTerminalStore.MAX_SESSIONS;
+        Chip add = new Chip(this);
+        add.setId(View.generateViewId());
+        add.setText(getString(R.string.cortex_term_new_tab));
+        add.setContentDescription(getString(R.string.cortex_term_new_tab_hint));
+        add.setCheckable(false);
+        add.setEnabled(!full);
+        add.setAlpha(full ? 0.4f : 1f);
+        add.setOnClickListener(view -> openNewSession());
+        tabsView.addView(add);
+    }
+
+    /** Shows another terminal: its transcript, its draft and the state of its shell. */
+    private void selectSession(CortexTerminalSession target) {
+        CortexTerminalSession previous = store.active();
+        if (previous == target) {
+            return;
+        }
+        saveDraft();
+        store.activate(target);
+        applyDraft();
+        renderActive();
+        rebuildTabs();
+        refreshStatus();
+        applyTerminalSize();
+        if (target.pty == null && !target.opening) {
+            startActiveSession();
+        }
+    }
+
+    /** Opens another terminal, unless the tab bar is full. */
+    private void openNewSession() {
+        if (store.sessionCount() >= CortexTerminalStore.MAX_SESSIONS) {
+            MpFeedback.show(this,
+                    getString(R.string.cortex_term_limit, CortexTerminalStore.MAX_SESSIONS), null);
+            return;
+        }
+        saveDraft();
+        CortexTerminalSession created = store.newSession();
+        if (created == null) {
+            MpFeedback.show(this,
+                    getString(R.string.cortex_term_limit, CortexTerminalStore.MAX_SESSIONS), null);
+            return;
+        }
+        applyDraft();
+        renderActive();
+        rebuildTabs();
+        refreshStatus();
+        startActiveSession();
+    }
+
+    /** Ends one terminal; the screen goes away with the last of them. */
+    private void closeSession(CortexTerminalSession target) {
+        boolean remaining = store.closeSession(target);
+        if (!remaining) {
+            finish();
+            return;
+        }
+        applyDraft();
+        renderActive();
+        rebuildTabs();
+        refreshStatus();
+        applyTerminalSize();
+    }
+
+    /** Keeps what was typed in the shown terminal, so switching tabs does not lose it. */
+    private void saveDraft() {
+        CortexTerminalSession active = store.active();
+        Editable text = commandView == null ? null : commandView.getText();
+        if (active != null && text != null) {
+            active.draft = text.toString();
+        }
+    }
+
+    /** Puts back what was typed in the terminal that is now shown. */
+    private void applyDraft() {
+        if (commandView == null) {
+            return;
+        }
+        CortexTerminalSession active = store.active();
+        String draft = active == null ? "" : active.draft;
+        commandView.setText(draft);
+        commandView.setSelection(draft.length());
+    }
+
+    /** Puts the tail of the shown terminal's scrollback on screen. */
+    private void renderActive() {
+        CortexTerminalSession active = store.active();
+        outputView.setText(active == null ? "" : store.render(active, VIEW_LINES));
+    }
+
+    /** Sends the typed line to the shown terminal, opening its shell first if it has ended. */
     private void submitCommand() {
+        CortexTerminalSession active = store.active();
+        if (active == null) {
+            return;
+        }
         Editable input = commandView.getText();
         String command = input == null ? "" : input.toString();
         if (input != null) {
             input.clear();
         }
-        remember(command);
-        CortexPtySession current = session;
-        if (current == null) {
-            if (!shellAvailable()) {
+        if (active.pty == null) {
+            if (!store.available()) {
                 MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
                 return;
             }
             // No shell yet: the line is kept and goes out the moment there is one.
-            queuedInput.append(command).append('\r');
-            if (opening) {
+            store.submit(active, command);
+            if (active.opening) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
             } else {
-                startSession();
+                store.open(active);
             }
             return;
         }
-        // A terminal is sent a carriage return on Enter, the byte a keyboard would send. The
-        // write happens off the main thread: a terminal whose buffer is full blocks until the
-        // shell reads, which is not something the UI thread may do.
-        final String line = command + "\r";
-        awaitingReply = !command.trim().isEmpty();
-        armSilenceReport();
-        worker.execute(() -> {
-            if (!current.write(line)) {
-                reportWriteFailure();
-            }
-        });
+        store.submit(active, command);
     }
 
     private void interruptShell() {
-        final CortexPtySession current = session;
-        if (current != null) {
-            // Typing into a terminal whose buffer is full blocks, so not on the main thread.
-            worker.execute(current::interrupt);
+        CortexTerminalSession active = store.active();
+        if (active != null) {
+            store.interrupt(active);
         }
     }
 
     /**
-     * Sends one key from the bar under the transcript. The shell echoes what it receives, so
-     * nothing is written into the transcript from here; a key pressed while the shell is still
+     * Sends one key from the bar under the transcript. A key pressed while the shell is still
      * opening waits in the same queue as a typed line and goes out in the order it was pressed.
      */
     private void sendKey(String sequence) {
-        final CortexPtySession current = session;
-        if (current == null) {
-            if (!shellAvailable()) {
+        CortexTerminalSession active = store.active();
+        if (active == null) {
+            return;
+        }
+        if (active.pty == null) {
+            if (!store.available()) {
                 MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
                 return;
             }
-            if (opening) {
-                queuedInput.append(sequence);
+            if (active.opening) {
+                store.sendKey(active, sequence);
             } else {
                 // Whatever the key was meant to continue is gone with the shell, so it is dropped
                 // and the terminal is reopened instead of sending a key nobody asked for.
-                startSession();
+                store.open(active);
             }
             return;
         }
-        // A terminal whose buffer is full blocks the write, so not on the main thread.
-        worker.execute(() -> {
-            if (!current.write(sequence)) {
-                reportWriteFailure();
-            }
-        });
+        store.sendKey(active, sequence);
     }
 
     /** Puts the clipboard on the command line, which is how a long path is retyped. */
@@ -401,55 +439,18 @@ public final class CortexShellActivity extends BaseActivity {
         editable.replace(at, at, pasted);
     }
 
-    /** Keeps a typed line so the history buttons can bring it back. */
-    private void remember(String command) {
-        if (command.trim().isEmpty()) {
-            return;
-        }
-        if (history.isEmpty() || !history.get(history.size() - 1).equals(command)) {
-            history.add(command);
-            if (history.size() > 100) {
-                history.remove(0);
-            }
-        }
-        historyCursor = history.size();
-    }
-
-    /** Walks the typed lines: -1 goes back in time, 1 comes forward to the line being typed. */
+    /** Walks the typed lines of the shown terminal with the two arrow buttons. */
     private void recallHistory(int delta) {
-        if (history.isEmpty()) {
+        CortexTerminalSession active = store.active();
+        if (active == null) {
             return;
         }
-        int next = Math.max(0, Math.min(history.size(), historyCursor + delta));
-        if (next == historyCursor) {
+        String line = store.recall(active, delta);
+        if (line == null) {
             return;
         }
-        historyCursor = next;
-        String line = next == history.size() ? "" : history.get(next);
         commandView.setText(line);
         commandView.setSelection(line.length());
-    }
-
-    /**
-     * Reports a line that produced no output at all. Without this a terminal that took the
-     * bytes but never answered looks exactly like one that ignored them.
-     */
-    private void armSilenceReport() {
-        final int token = ++watchdogToken;
-        AppExecutors.mainHandler().postDelayed(() -> {
-            if (token != watchdogToken || !awaitingReply || isFinishing() || isDestroyed()) {
-                return;
-            }
-            awaitingReply = false;
-            append("\n[" + getString(R.string.cortex_term_silent) + "]\n");
-        }, SILENCE_MS);
-    }
-
-    private void reportWriteFailure() {
-        AppExecutors.runOnUiIfAlive(this, () -> {
-            awaitingReply = false;
-            append("\n[" + getString(R.string.cortex_term_write_failed) + "]\n");
-        });
     }
 
     private void startInstall() {
@@ -484,7 +485,7 @@ public final class CortexShellActivity extends BaseActivity {
                 installError = null;
                 MpFeedback.show(this, getString(R.string.cortex_install_done), null);
                 refreshStatus();
-                startSession();
+                startActiveSession();
                 return;
             case FAILED:
             default:
@@ -498,136 +499,23 @@ public final class CortexShellActivity extends BaseActivity {
     }
 
     private void clearTranscript() {
-        AppExecutors.mainHandler().removeCallbacks(flushOutput);
-        flushScheduled = false;
-        pending.setLength(0);
-        lines.clear();
-        currentLine.setLength(0);
-        outputView.setText("");
-            cursor = 0;
-    }
-
-    /**
-     * Turns what the shell wrote into lines. A carriage return only goes back to the start of the
-     * line being written and the following characters overwrite what is under the cursor: the
-     * echo of a command arrives as {@code ls\r\n}, so wiping the line on every carriage return
-     * left the screen with nothing but prompts. A tab stops every {@link #TAB_WIDTH} columns and a
-     * backspace steps back over one character.
-     */
-    private void writePending() {
-        int length = pending.length();
-        for (int i = 0; i < length; i++) {
-            char c = pending.charAt(i);
-            if (c == '\r') {
-                cursor = 0;
-            } else if (c == '\n') {
-                pushLine(currentLine.toString());
-                currentLine.setLength(0);
-                cursor = 0;
-            } else if (c == '\b') {
-                if (cursor > 0) {
-                    currentLine.deleteCharAt(cursor - 1);
-                    cursor--;
-                }
-            } else if (c == AnsiStripper.CLEAR_TO_END) {
-                if (cursor < currentLine.length()) {
-                    currentLine.setLength(cursor);
-                }
-            } else if (c == '\t') {
-                int stop = (cursor / TAB_WIDTH + 1) * TAB_WIDTH;
-                while (cursor < stop) {
-                    writeChar(' ');
-                }
-            } else if (c >= ' ') {
-                writeChar(c);
-            }
+        CortexTerminalSession active = store.active();
+        if (active == null) {
+            return;
         }
-        pending.setLength(0);
-    }
-
-    /** Puts one character at the cursor, over whatever a carriage return left there. */
-    private void writeChar(char c) {
-        if (cursor < currentLine.length()) {
-            currentLine.setCharAt(cursor, c);
-        } else {
-            currentLine.append(c);
-        }
-        cursor++;
-    }
-
-    private void pushLine(String line) {
-        lines.addLast(line);
-        while (lines.size() > MAX_LINES) {
-            lines.removeFirst();
-        }
-    }
-
-    /** Puts the tail of the scrollback on screen; older lines stay in memory only. */
-    private void renderTranscript() {
-        int skip = Math.max(0, lines.size() - VIEW_LINES);
-        StringBuilder view = new StringBuilder();
-        Iterator<String> iterator = lines.iterator();
-        for (int i = 0; i < skip && iterator.hasNext(); i++) {
-            iterator.next();
-        }
-        while (iterator.hasNext()) {
-            view.append(iterator.next()).append('\n');
-        }
-        view.append(currentLine);
-        outputView.setText(view.toString());
-    }
-
-    private String dumpTranscript() {
-        StringBuilder all = new StringBuilder();
-        for (String line : lines) {
-            all.append(line).append('\n');
-        }
-        all.append(currentLine);
-        int overflow = all.length() - MAX_SAVED_CHARS;
-        return overflow > 0 ? all.substring(overflow) : all.toString();
-    }
-
-    /** Rebuilds the scrollback after the screen was recreated, so a rotation keeps the transcript. */
-    private void restoreTranscript(String saved) {
-        lines.clear();
-        currentLine.setLength(0);
-        int start = 0;
-        while (true) {
-            int end = saved.indexOf('\n', start);
-            if (end < 0) {
-                currentLine.append(saved, start, saved.length());
-                break;
-            }
-            pushLine(saved.substring(start, end));
-            start = end + 1;
-        }
-        cursor = currentLine.length();
-        renderTranscript();
+        store.clear(active);
+        renderActive();
     }
 
     private void scrollToBottom() {
+        if (outputScroll == null) {
+            return;
+        }
         outputScroll.post(() -> {
             View child = outputScroll.getChildAt(0);
             if (child != null) {
                 outputScroll.scrollTo(0, child.getHeight());
             }
-        });
-    }
-
-
-    private void append(final String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        AppExecutors.runOnUiIfAlive(this, () -> {
-            awaitingReply = false;
-            pending.append(text);
-            if (flushScheduled) {
-                return;
-            }
-            flushScheduled = true;
-            long delay = pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
-            AppExecutors.mainHandler().postDelayed(flushOutput, delay);
         });
     }
 
@@ -653,17 +541,29 @@ public final class CortexShellActivity extends BaseActivity {
                 - outputScroll.getPaddingTop() - outputScroll.getPaddingBottom();
         float charWidth = outputView.getPaint().measureText("M");
         int lineHeight = outputView.getLineHeight();
+        CortexTerminalSession active = store.active();
+        int knownRows = active == null ? CortexTerminalStore.DEFAULT_ROWS : active.rows;
+        int knownCols = active == null ? CortexTerminalStore.DEFAULT_COLS : active.cols;
         if (width <= 0 || height <= 0 || charWidth <= 0f || lineHeight <= 0) {
-            return new int[]{terminalRows, terminalCols, 0, 0};
+            return new int[]{knownRows, knownCols, 0, 0};
         }
         int cols = Math.max(MIN_COLS, Math.min(MAX_COLS, (int) (width / charWidth)));
         int rows = Math.max(MIN_ROWS, Math.min(MAX_ROWS, height / lineHeight));
         return new int[]{rows, cols, width, height};
     }
 
+    /** Records the measured size for the shown terminal, before it has a shell to tell it to. */
+    private void recordTerminalSize(CortexTerminalSession target) {
+        int[] size = measureTerminalSize();
+        if (size[2] <= 0 || size[3] <= 0) {
+            return;
+        }
+        store.resize(target, size[0], size[1], size[2], size[3]);
+    }
+
     private void applyTerminalSize() {
-        CortexPtySession current = session;
-        if (current == null) {
+        CortexTerminalSession active = store.active();
+        if (active == null || active.pty == null) {
             return;
         }
         int[] size = measureTerminalSize();
@@ -673,15 +573,13 @@ public final class CortexShellActivity extends BaseActivity {
         // The keyboard only takes height away, and resizing the shell for that makes it redraw
         // the prompt in the middle of the transcript. A rotation changes the width, or the
         // height by a lot, and that is worth telling the shell about.
-        boolean columnsChanged = size[1] != terminalCols;
-        boolean heightChangedALot = Math.abs(size[0] - terminalRows) * 10
-                >= Math.max(terminalRows, 1) * 3;
+        boolean columnsChanged = size[1] != active.cols;
+        boolean heightChangedALot = Math.abs(size[0] - active.rows) * 10
+                >= Math.max(active.rows, 1) * 3;
         if (!columnsChanged && !heightChangedALot) {
             return;
         }
-        terminalRows = size[0];
-        terminalCols = size[1];
-        current.resize(size[0], size[1], size[2], size[3]);
+        store.resize(active, size[0], size[1], size[2], size[3]);
     }
 
     private void refreshStatus() {
@@ -690,7 +588,9 @@ public final class CortexShellActivity extends BaseActivity {
         boolean supported = CortexRuntime.isSupported();
         boolean shipped = CortexRuntime.isRuntimeShipped(this);
         boolean installing = rootfsManager.isRunning();
-        boolean live = session != null;
+        CortexTerminalSession active = store.active();
+        boolean opening = active != null && active.opening;
+        boolean live = active != null && active.pty != null;
 
         if (!supported) {
             statusView.setText(R.string.cortex_unsupported);

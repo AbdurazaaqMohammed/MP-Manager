@@ -54,6 +54,26 @@
         android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorPrimary" />
 
+    <!-- One chip per terminal, its own close icon ends it, and the last chip opens another. The
+         row scrolls sideways so that a narrow screen keeps every tab reachable. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp"
+        android:scrollbars="none">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/cortex_tabs"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="6dp"
+            app:selectionRequired="false"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
+
     <androidx.core.widget.NestedScrollView
         android:id="@+id/cortex_output_scroll"
         android:layout_width="match_parent"
