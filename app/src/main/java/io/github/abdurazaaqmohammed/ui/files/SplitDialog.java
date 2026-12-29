@@ -12,7 +12,6 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -598,10 +597,6 @@ public final class SplitDialog {
     }
 
     private static int findDefaultPreset(long fileLen) {
-        if (fileLen <= 50L * 1024 * 1024) return 0; // 10MB
-        if (fileLen <= 200L * 1024 * 1024) return 1; // 25MB
-        if (fileLen <= 500L * 1024 * 1024) return 2; // 50MB
-        if (fileLen <= 2000L * 1024 * 1024) return 3; // 100MB
-        return 4; // 250MB
+        return io.github.abdurazaaqmohammed.domain.perf2.SplitPresetRules.defaultInstance.findDefaultPreset(fileLen);
     }
 }
