@@ -1664,9 +1664,9 @@ public class SearchFragment extends Fragment {
                 try {
                     String q = query.trim();
                     if (isHex) {
-                        if (q.startsWith("0x")) q = q.substring(2);
+                        q = io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules.defaultInstance.stripHexPrefix(query);
                         targetValue = Long.parseLong(q, 16);
-                        hq = "0x" + q.toLowerCase();
+                        hq = io.github.abdurazaaqmohammed.domain.editor.dex.SearchQueryParseRules.defaultInstance.normalizeHexHighlight(q);
                     } else {
                         targetValue = Long.parseLong(q);
                         hq = "0x" + (targetValue >= Integer.MIN_VALUE && targetValue <= Integer.MAX_VALUE ? Integer.toHexString((int) targetValue) : Long.toHexString(targetValue)).toLowerCase();

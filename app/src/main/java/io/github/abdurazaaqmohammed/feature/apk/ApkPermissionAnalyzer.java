@@ -512,7 +512,7 @@ public final class ApkPermissionAnalyzer {
 
     @NonNull
     private static String extractShortName(@NonNull String perm) {
-        if (perm.startsWith("android.hardware.") && perm.length() > "android.hardware.".length()) {
+        if (io.github.abdurazaaqmohammed.domain.apk.PermissionCategoryRules.defaultInstance.isHardwareFeatureName(perm)) {
             return perm.substring("android.hardware.".length()).replace('.', '_');
         }
         int dot = perm.lastIndexOf('.');
