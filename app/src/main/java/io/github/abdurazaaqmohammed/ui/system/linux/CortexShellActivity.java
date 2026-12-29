@@ -2,10 +2,12 @@ package io.github.abdurazaaqmohammed.ui.system.linux;
 
 import android.os.Bundle;
 import android.text.Editable;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -15,6 +17,7 @@ import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -93,9 +96,17 @@ public final class CortexShellActivity extends BaseActivity {
     private TextView outputView;
     private EditText commandView;
     private NestedScrollView outputScroll;
-    private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
+    private MaterialButton clearButton;
+
+    /** The dots the menu hangs from, and the menu itself, which owns nothing but its sheet. */
+    private View menuAnchor;
+    private CortexShellMenuHelper menu;
+
+    /** The window that says the rootfs is missing, while it is on screen. */
+    @Nullable
+    private AlertDialog installPrompt;
 
     /** The live shell, or null while it is opening and after it has ended. */
     private volatile CortexPtySession session;
@@ -124,21 +135,34 @@ public final class CortexShellActivity extends BaseActivity {
         }
     };
 
-    private final CortexPtySession.Listener sessionListener = new CortexPtySession.Listener() {
-        @Override
-        public void onOutput(String text) {
-            append(text);
-        }
+    /** Bumped whenever a session is replaced, so the exit of an ended one changes nothing. */
+    private int sessionGeneration;
 
-        @Override
-        public void onExit(final int code) {
-            AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> {
-                session = null;
-                append("\n[" + getString(R.string.cortex_exit_code, code) + "]\n");
-                refreshStatus();
-            });
-        }
-    };
+    /**
+     * The listener of one session. A session that was replaced by a new one still reports the exit
+     * it was closed with; that report belongs to a shell nobody is looking at any more, and taking
+     * it for the end of the new one would leave the screen waiting on a shell that is running.
+     */
+    private CortexPtySession.Listener sessionListener(final int generation) {
+        return new CortexPtySession.Listener() {
+            @Override
+            public void onOutput(String text) {
+                append(text);
+            }
+
+            @Override
+            public void onExit(final int code) {
+                AppExecutors.runOnUiIfAlive(CortexShellActivity.this, () -> {
+                    if (generation != sessionGeneration) {
+                        return;
+                    }
+                    session = null;
+                    append("\n[" + getString(R.string.cortex_exit_code, code) + "]\n");
+                    refreshStatus();
+                });
+            }
+        };
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -148,11 +172,14 @@ public final class CortexShellActivity extends BaseActivity {
         outputView = findViewById(R.id.cortex_output);
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
-        installButton = findViewById(R.id.cortex_install);
         sendButton = findViewById(R.id.cortex_send);
         interruptButton = findViewById(R.id.cortex_interrupt);
+        clearButton = findViewById(R.id.cortex_clear);
+        menuAnchor = findViewById(R.id.cortex_menu_more);
 
         CortexShellUiHelper.bindActions(this, commandView, outputScroll);
+        menu = new CortexShellMenuHelper(this, commandView, outputView, outputScroll, menuAnchor);
+        menu.applyFontSize();
 
         if (savedInstanceState != null) {
             String saved = savedInstanceState.getString(STATE_TRANSCRIPT);
@@ -172,6 +199,10 @@ public final class CortexShellActivity extends BaseActivity {
             rootfsManager.install(this, installListener);
         }
         startSession();
+        if (!shellAvailable()) {
+            // A terminal without the rootfs has no shell to drive: the screen asks once.
+            showInstallPrompt();
+        }
     }
 
     @Override
@@ -187,6 +218,14 @@ public final class CortexShellActivity extends BaseActivity {
         // The shell belongs to this screen: its process group goes away with it, and the read
         // thread closes the descriptor once the read it is blocked in ends.
         closing = true;
+        if (menu != null) {
+            menu.dismiss();
+        }
+        if (installPrompt != null) {
+            installPrompt.setOnCancelListener(null);
+            installPrompt.dismiss();
+            installPrompt = null;
+        }
         rootfsManager.clearListener(installListener);
         CortexPtySession current = session;
         session = null;
@@ -203,12 +242,13 @@ public final class CortexShellActivity extends BaseActivity {
         final int[] size = CortexShellUiHelper.measureTerminalSize(
                 outputScroll, outputView, terminalRows, terminalCols);
         opening = true;
+        final int generation = ++sessionGeneration;
         refreshStatus();
         // Starting a program in the rootfs touches the file system: never on the main thread.
         worker.execute(() -> {
             try {
                 final CortexPtySession opened = CortexPtySession.open(
-                        this, size[0], size[1], size[2], size[3], sessionListener);
+                        this, size[0], size[1], size[2], size[3], sessionListener(generation));
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     opening = false;
                     if (closing || isFinishing() || isDestroyed()) {
@@ -360,7 +400,6 @@ public final class CortexShellActivity extends BaseActivity {
         }
         installError = null;
         statusView.setText(R.string.cortex_installing);
-        installButton.setEnabled(false);
         rootfsManager.install(this, installListener);
     }
 
@@ -382,6 +421,10 @@ public final class CortexShellActivity extends BaseActivity {
                 return;
             case READY:
                 installError = null;
+                if (installPrompt != null) {
+                    installPrompt.dismiss();
+                    installPrompt = null;
+                }
                 MpFeedback.show(this, getString(R.string.cortex_install_done), null);
                 refreshStatus();
                 startSession();
@@ -393,6 +436,8 @@ public final class CortexShellActivity extends BaseActivity {
                 // user would never see why the install failed.
                 installError = status.detail == null ? "" : status.detail;
                 refreshStatus();
+                // The window comes back for a retry, with the reason on its message.
+                showInstallPrompt();
                 return;
         }
     }
@@ -438,9 +483,77 @@ public final class CortexShellActivity extends BaseActivity {
         current.resize(size[0], size[1], size[2], size[3]);
     }
 
+    /** Opens or closes the dots menu: what is set once lives there, not in the working row. */
+    void toggleMenu() {
+        menu.toggle();
+    }
+
+    /** Ends the shell and starts a new one: the transcript of the old one goes with it. */
+    void newSession() {
+        if (opening) {
+            // A shell that is still opening has not run a line yet: there is nothing to restart.
+            return;
+        }
+        clearTranscript();
+        // The shell being left must not report its exit as the end of the one that replaces it.
+        sessionGeneration++;
+        CortexPtySession current = session;
+        session = null;
+        if (current != null) {
+            // Off the main thread: closing a terminal waits for the read it is blocked in.
+            worker.execute(current::close);
+        }
+        startSession();
+        refreshStatus();
+    }
+
+    /**
+     * The install window. A terminal without the rootfs has no shell to drive, so the screen asks
+     * once: installing stays here, declining leaves the terminal, and there is no third way in.
+     */
+    private void showInstallPrompt() {
+        if (installPrompt != null) {
+            return;
+        }
+        boolean installable = CortexRuntime.isSupported() && CortexRuntime.isRuntimeShipped(this)
+                && !rootfsManager.isRunning();
+        String message;
+        if (!CortexRuntime.isSupported()) {
+            message = getString(R.string.cortex_unsupported);
+        } else if (!CortexRuntime.isRuntimeShipped(this)) {
+            message = getString(R.string.cortex_runtime_missing);
+        } else if (installError != null) {
+            message = getString(R.string.cortex_install_failed, installError);
+        } else if (rootfsManager.isRunning()) {
+            // An install started from an earlier visit is still going: say so instead of asking
+            // for one that would only be refused.
+            message = getString(R.string.cortex_installing);
+        } else {
+            message = getString(R.string.cortex_rootfs_missing);
+        }
+        AlertDialog.Builder builder = BaseDialog.builder(this)
+                .setTitle(R.string.cortex_term_need_install)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> finish());
+        if (installable) {
+            builder.setPositiveButton(R.string.install, (dialog, which) -> startInstall());
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setCanceledOnTouchOutside(false);
+        // Turning the window down is turning the terminal down: it cannot run without the rootfs.
+        dialog.setOnCancelListener(leaving -> finish());
+        dialog.setOnDismissListener(dismissed -> {
+            if (installPrompt == dismissed) {
+                installPrompt = null;
+            }
+        });
+        installPrompt = dialog;
+        dialog.show();
+    }
+
     private void refreshStatus() {
-        CortexShellUiHelper.refreshStatus(this, statusView, installButton, sendButton,
-                interruptButton, commandView, rootfsManager.isRunning(), opening, session != null,
+        CortexShellUiHelper.refreshStatus(this, statusView, sendButton, interruptButton,
+                clearButton, commandView, rootfsManager.isRunning(), opening, session != null,
                 installError);
     }
 }

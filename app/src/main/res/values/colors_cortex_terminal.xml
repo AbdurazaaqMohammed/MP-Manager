@@ -5,4 +5,14 @@
     <color name="cortex_terminal_border">#2B3440</color>
     <color name="cortex_terminal_text">#D7E1EC</color>
     <color name="cortex_terminal_accent">#4EC9B0</color>
+    <!-- The command card is a light sheet on the dark pane: the line being typed is the one place
+         the eye has to find, so it is the one surface that is not dark. Its border is the edge of
+         that sheet, and the text on it is dark for the same reason. -->
+    <color name="cortex_input_surface">#FFFFFF</color>
+    <color name="cortex_input_border">#C7D0DA</color>
+    <color name="cortex_input_text">#11161B</color>
+    <color name="cortex_input_hint">#8A94A0</color>
+    <!-- Menu sheet: light popup on the dark pane, same ink as the input sheet -->
+    <color name="cortex_menu_text">#1F2933</color>
+    <color name="cortex_menu_accent">#2F6FEB</color>
 </resources>
