@@ -290,6 +290,8 @@
             android:paddingEnd="14dp"
             android:paddingBottom="10dp"
             android:scrollbars="vertical"
+            android:textColor="@color/cortex_input_text"
+            android:textColorHint="@color/cortex_input_hint"
             android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
