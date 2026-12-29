@@ -49,7 +49,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/settings/main/AppSettingsPrefsAdapter.java", 681);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/text/PagedTextFile.java", 621);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/files/FileSearch.java", 1276);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java", 651);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java", 623);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java", 3333);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java", 713);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java", 837);
@@ -127,7 +127,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/disasm/NativeAnalyzer.java", 747);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/elf/ElfStructureReader.java", 1179);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/DefaultNativeReFacade.java", 757);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/apktools/extract/ApkInstallAnalysisBridge.java", 699);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/apktools/extract/ApkInstallAnalysisBridge.java", 667);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/jasm/JasmMethodParser.java", 705);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/pseudocode/DecompilerEngine.java", 838);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/translation/ArscTranslationEngine.java", 647);
