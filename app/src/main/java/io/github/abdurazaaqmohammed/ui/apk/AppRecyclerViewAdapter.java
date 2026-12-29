@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -51,11 +51,11 @@ import java.util.Map;
 public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerViewAdapter.ViewHolder> implements Filterable {
 
     public final APKExtractorActivity apkExtractorActivity;
-    public final List<AppInfo> appInfoList;
-    public final List<AppInfo> filteredAppInfoList;
+    public final List<PackageDetails> appInfoList;
+    public final List<PackageDetails> filteredAppInfoList;
     private Map<String, List<ExtractedApksIndex.Entry>> extractedIndex;
 
-    private Comparator<AppInfo> currentComparator;
+    private Comparator<PackageDetails> currentComparator;
     private AppInfoFilter filter;
 
     public void setExtractedIndex(Map<String, List<ExtractedApksIndex.Entry>> index) {
@@ -63,13 +63,13 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         notifyDataSetChanged();
     }
 
-    public AppRecyclerViewAdapter(APKExtractorActivity activity, List<AppInfo> list) {
+    public AppRecyclerViewAdapter(APKExtractorActivity activity, List<PackageDetails> list) {
         this.apkExtractorActivity = activity;
         this.appInfoList = list;
         this.filteredAppInfoList = new ArrayList<>(list);
     }
 
-    public void setComparator(Comparator<AppInfo> comparator) {
+    public void setComparator(Comparator<PackageDetails> comparator) {
         this.currentComparator = comparator;
     }
 
@@ -118,7 +118,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         notifyDataSetChanged();
     }
 
-    public void addItem(AppInfo appInfo) {
+    public void addItem(PackageDetails appInfo) {
         if (!appInfoList.contains(appInfo)) appInfoList.add(appInfo);
         filteredAppInfoList.add(appInfo);
         notifyItemInserted(filteredAppInfoList.size() - 1);
@@ -130,9 +130,9 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         notifyDataSetChanged();
     }
 
-    public void setItems(List<AppInfo> items) {
+    public void setItems(List<PackageDetails> items) {
         selectedItems.clear();
-        List<AppInfo> copy = items == null ? new ArrayList<>() : new ArrayList<>(items);
+        List<PackageDetails> copy = items == null ? new ArrayList<>() : new ArrayList<>(items);
         appInfoList.clear();
         appInfoList.addAll(copy);
         filteredAppInfoList.clear();
@@ -142,7 +142,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        AppInfo appInfo = filteredAppInfoList.get(position);
+        PackageDetails appInfo = filteredAppInfoList.get(position);
 
         MaterialCardView cardView = holder.cardView;
         if (isSelected(position)) {
@@ -183,45 +183,35 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         holder.appIconView.setVisibility(View.VISIBLE);
         holder.splitIconView.setVisibility(appInfo.isSplit ? View.VISIBLE : GONE);
 
-        if (appInfo.icon != null) {
-            holder.appIconView.setImageDrawable(appInfo.icon);
+        Drawable mem = appInfo.packageName != null ? act.iconCache.getMemory(appInfo.packageName, (int) appInfo.getVersionCode()) : null;
+        if (mem != null) {
+            holder.appIconView.setImageDrawable(mem);
         } else {
-            Drawable mem = act.iconCache.getMemory(appInfo.packageName, appInfo.getVersionCode());
-            if (mem != null) {
-                appInfo.icon = mem;
-                holder.appIconView.setImageDrawable(mem);
-            } else {
-                holder.appIconView.setImageDrawable(null);
-                final String expectedPkg = appInfo.packageName;
-                final int expectedVc = appInfo.getVersionCode();
-                holder.appIconView.setTag(expectedPkg);
-                AppExecutors.io().execute(() -> {
-                    Drawable diskOrLoaded = act.iconCache.getDisk(act, expectedPkg, expectedVc);
-                    if (diskOrLoaded == null) {
-                        try {
-                            PackageManager pm = act.getPackageManager();
-                            ApplicationInfo info = appInfo.appInfo;
-                            if (info == null) {
-                                info = pm.getApplicationInfo(expectedPkg, 0);
-                                appInfo.appInfo = info;
-                            }
-                            if (info != null) {
-                                diskOrLoaded = info.loadIcon(pm);
-                                act.iconCache.put(act, expectedPkg, expectedVc, diskOrLoaded);
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                    if (diskOrLoaded != null) {
-                        final Drawable res = diskOrLoaded;
-                        appInfo.icon = res;
-                        act.handler.post(() -> {
-                            if (expectedPkg.equals(holder.appIconView.getTag())) {
-                                holder.appIconView.setImageDrawable(res);
-                            }
-                        });
-                    }
-                });
-            }
+            holder.appIconView.setImageDrawable(null);
+            final String expectedPkg = appInfo.packageName;
+            final int expectedVc = (int) appInfo.getVersionCode();
+            holder.appIconView.setTag(expectedPkg);
+            AppExecutors.io().execute(() -> {
+                Drawable diskOrLoaded = act.iconCache.getDisk(act, expectedPkg, expectedVc);
+                if (diskOrLoaded == null) {
+                    try {
+                        PackageManager pm = act.getPackageManager();
+                        ApplicationInfo info = pm.getApplicationInfo(expectedPkg, 0);
+                        if (info != null) {
+                            diskOrLoaded = info.loadIcon(pm);
+                            act.iconCache.put(act, expectedPkg, expectedVc, diskOrLoaded);
+                        }
+                    } catch (Exception ignored) {}
+                }
+                if (diskOrLoaded != null) {
+                    final Drawable res = diskOrLoaded;
+                    act.handler.post(() -> {
+                        if (expectedPkg.equals(holder.appIconView.getTag())) {
+                            holder.appIconView.setImageDrawable(res);
+                        }
+                    });
+                }
+            });
         }
 
         // Corner status badge indicating extracted state
@@ -291,9 +281,9 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
             if (TextUtils.isEmpty(constraint)) {
                 results.values = new ArrayList<>(appInfoList);
             } else {
-                List<AppInfo> filtered = new ArrayList<>();
+                List<PackageDetails> filtered = new ArrayList<>();
                 String pattern = constraint.toString().toLowerCase().trim();
-                for (AppInfo info : appInfoList) {
+                for (PackageDetails info : appInfoList) {
                     if (info.name.toLowerCase().contains(pattern) || info.packageName.toLowerCase().contains(pattern)) {
                         filtered.add(info);
                     }
@@ -301,11 +291,11 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
                 results.values = filtered;
             }
             if (currentComparator != null) {
-                List<AppInfo> sorted = (List<AppInfo>) results.values;
+                List<PackageDetails> sorted = (List<PackageDetails>) results.values;
                 Collections.sort(sorted, currentComparator);
                 results.values = sorted;
             }
-            results.count = ((List<AppInfo>) results.values).size();
+            results.count = ((List<PackageDetails>) results.values).size();
             return results;
         }
 
@@ -313,7 +303,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         @SuppressWarnings("unchecked")
         protected void publishResults(CharSequence constraint, FilterResults results) {
             filteredAppInfoList.clear();
-            if (results.values != null) filteredAppInfoList.addAll((List<AppInfo>) results.values);
+            if (results.values != null) filteredAppInfoList.addAll((List<PackageDetails>) results.values);
             notifyDataSetChanged();
         }
     }
@@ -348,7 +338,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void showVersionsPopup(AppInfo appInfo) {
+    private void showVersionsPopup(PackageDetails appInfo) {
         if (appInfo == null) return;
         List<ExtractedApksIndex.Entry> entries = ExtractedApksIndex.getEntriesForApp(extractedIndex, appInfo);
         if (entries.isEmpty()) return;

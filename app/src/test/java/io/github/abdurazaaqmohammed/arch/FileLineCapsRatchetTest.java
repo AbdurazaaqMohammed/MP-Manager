@@ -45,7 +45,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("com/luoye/dpt/util/ZipUtils.java", 617);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/app/ServiceLocator.java", 761);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/ApkExtractImpl.java", 816);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/PackageInstallQueryImpl.java", 902);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/PackageInstallQueryImpl.java", 858);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/settings/main/AppSettingsPrefsAdapter.java", 692);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/text/PagedTextFile.java", 621);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/files/FileSearch.java", 1276);
@@ -53,7 +53,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java", 3333);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java", 713);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java", 848);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java", 657);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java", 656);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java", 726);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java", 2946);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/boot/BootImageEngine.java", 606);
@@ -134,7 +134,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/CfgView.java", 1173);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java", 3398);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java", 5663);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1933);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1901);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1890);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java", 969);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java", 1972);

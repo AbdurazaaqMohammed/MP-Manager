@@ -7,7 +7,6 @@ import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackageAdapter;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;
@@ -109,8 +108,8 @@ public class APKExtractorActivity extends BaseActivity {
     public boolean zip = true;
     boolean system = false;
     boolean signApk;
-    private List<AppInfo> userAppInfoList;
-    private List<AppInfo> systemAppInfoList;
+    private List<PackageDetails> userAppInfoList;
+    private List<PackageDetails> systemAppInfoList;
     boolean showLaunchActivities;
     private boolean loadingApps;
     private InstallPackageAdapter packageAdapter;
@@ -135,11 +134,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     public void refreshDateStrings() {
         for (int i = 0; i < 2; i++) {
-            if (appAdapter[i] == null) continue;
-            for (AppInfo ai : appAdapter[i].appInfoList) {
-                ai.firstInstalled = formatDate(ai.firstInstall, dateFormat);
-                ai.lastUpdated = formatDate(ai.lastUpdate, dateFormat);
-            }
+            if (appAdapter[i] != null) appAdapter[i].notifyDataSetChanged();
         }
     }
 
@@ -267,7 +262,7 @@ public class APKExtractorActivity extends BaseActivity {
         getCurrentAdapter().notifyDataSetChanged();
     }
 
-    private Comparator<AppInfo> buildComparator() {
+    private Comparator<PackageDetails> buildComparator() {
         if (sortMode == 0) return CompareUtils::compareAppInfoByName;
         return (p1, p2) -> {
             long field1 = (sortMode == 1) ? p1.lastUpdate : p1.firstInstall;
@@ -283,7 +278,7 @@ public class APKExtractorActivity extends BaseActivity {
             CachedPackageSnapshot sys = query.loadCachedPackages(true, dateFormat);
             boolean painted = false;
             if (user != null && user.sortMode == sortMode && !user.apps.isEmpty()) {
-                List<AppInfo> rows = appInfosFromDetails(user.apps, dateFormat);
+                List<PackageDetails> rows = appInfosFromDetails(user.apps);
                 if (!rows.isEmpty()) {
                     userAppInfoList.clear();
                     userAppInfoList.addAll(rows);
@@ -292,7 +287,7 @@ public class APKExtractorActivity extends BaseActivity {
                 }
             }
             if (sys != null && sys.sortMode == sortMode && !sys.apps.isEmpty()) {
-                List<AppInfo> rows = appInfosFromDetails(sys.apps, dateFormat);
+                List<PackageDetails> rows = appInfosFromDetails(sys.apps);
                 if (!rows.isEmpty()) {
                     systemAppInfoList.clear();
                     systemAppInfoList.addAll(rows);
@@ -310,36 +305,14 @@ public class APKExtractorActivity extends BaseActivity {
         } catch (Exception ignored) {}
     }
 
-    private List<AppInfo> appInfosFromDetails(List<PackageDetails> details, String fmt) {
-        List<AppInfo> out = new ArrayList<>();
+    private List<PackageDetails> appInfosFromDetails(List<PackageDetails> details) {
+        List<PackageDetails> out = new ArrayList<>();
         if (details == null) return out;
         for (PackageDetails d : details) {
             if (d == null || d.packageName == null || d.packageName.isEmpty() || d.name == null) continue;
-            out.add(toAppInfo(d, fmt));
+            out.add(d);
         }
         return out;
-    }
-
-    private static AppInfo toAppInfo(PackageDetails d, String fmt) {
-        String versionName = d.versionName != null ? d.versionName : "";
-        AppInfo ai = new AppInfo(d.filePath, d.name, null, d.packageName, d.enabled, d.isSplit,
-                formatDate(d.firstInstall, fmt), formatDate(d.lastUpdate, fmt),
-                (int) d.versionCode, versionName);
-        ai.firstInstall = d.firstInstall;
-        ai.lastUpdate = d.lastUpdate;
-        ai.targetSdk = d.targetSdk;
-        ai.minSdk = d.minSdk;
-        ai.baseSize = d.baseSize;
-        ai.totalSize = d.totalSize;
-        ai.splitCount = d.splitCount;
-        ai.apkDir = d.apkDir;
-        ai.dataDir = d.dataDir;
-        ai.extDataDir = d.extDataDir;
-        ai.installer = d.installer;
-        ai.installInitiator = d.installInitiator;
-        ai.installOrigin = d.installOrigin;
-        ai.sigType = d.sigType;
-        return ai;
     }
 
     private void loadApps() {
@@ -365,19 +338,17 @@ public class APKExtractorActivity extends BaseActivity {
 
             PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
             final int mode = sortMode;
-            String fmt = dateFormat;
             List<PackageDetails> allDetails =
                     query.loadInstalledPackages(mode, query.getHiddenDetailKeys(), installed);
 
-            List<AppInfo> freshUser = Collections.synchronizedList(new ArrayList<>());
-            List<AppInfo> freshSystem = Collections.synchronizedList(new ArrayList<>());
+            List<PackageDetails> freshUser = Collections.synchronizedList(new ArrayList<>());
+            List<PackageDetails> freshSystem = Collections.synchronizedList(new ArrayList<>());
             List<PackageDetails> userDetails = new ArrayList<>();
             List<PackageDetails> systemDetails = new ArrayList<>();
             for (PackageDetails d : allDetails) {
                 if (d == null || d.packageName == null) continue;
                 ApplicationInfo appInfoMeta = appInfoByPkg.get(d.packageName);
-                AppInfo appInfo = toAppInfo(d, fmt);
-                appInfo.appInfo = appInfoMeta;
+                PackageDetails appInfo = d;
                 boolean isSystem = appInfoMeta != null
                         && (appInfoMeta.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                 if (isSystem) {
@@ -389,7 +360,7 @@ public class APKExtractorActivity extends BaseActivity {
                 }
             }
 
-            Comparator<AppInfo> comparator = buildComparator();
+            Comparator<PackageDetails> comparator = buildComparator();
             Collections.sort(freshUser, comparator);
             Collections.sort(freshSystem, comparator);
 
@@ -604,7 +575,7 @@ public class APKExtractorActivity extends BaseActivity {
             AlertDialog ad = BaseDialog.builder(this)
                     .setSingleChoiceItems(display, sortMode, (dialog, which) -> {
                         sortMode = which;
-                        Comparator<AppInfo> comparator = buildComparator();
+                        Comparator<PackageDetails> comparator = buildComparator();
 
                         Collections.sort(appAdapter[0].appInfoList, comparator);
                         Collections.sort(appAdapter[1].appInfoList, comparator);
@@ -629,15 +600,15 @@ public class APKExtractorActivity extends BaseActivity {
         public final List<Integer> actionIds = new ArrayList<>();
     }
 
-    public void showAppDetails(AppInfo ai, AppRecyclerViewAdapter adapter) {
+    public void showAppDetails(PackageDetails ai, AppRecyclerViewAdapter adapter) {
         AppDetailsDialog.show(this, ai, adapter);
     }
 
-    public AppActions buildAppActions(AppInfo ai) {
+    public AppActions buildAppActions(PackageDetails ai) {
         return ApkExtractOptionDialogHelper.buildAppActions(this, ai);
     }
 
-    public void handleAppAction(int actionId, AppInfo ai, AppRecyclerViewAdapter adapter) {
+    public void handleAppAction(int actionId, PackageDetails ai, AppRecyclerViewAdapter adapter) {
         ApkExtractOptionDialogHelper.handleAppAction(this, actionId, ai, adapter);
     }
 
@@ -683,7 +654,7 @@ public class APKExtractorActivity extends BaseActivity {
         ServiceLocator.get().apkExtractPackageInstallQuery().uninstallElevated(packageName);
     }
 
-    private String batchNames(List<AppInfo> targets) {
+    private String batchNames(List<PackageDetails> targets) {
         StringBuilder sb = new StringBuilder();
         int n = Math.min(targets.size(), 10);
         for (int i = 0; i < n; i++) {
@@ -694,8 +665,8 @@ public class APKExtractorActivity extends BaseActivity {
         return sb.toString();
     }
 
-    private List<AppInfo> batchTargets(AppRecyclerViewAdapter adapter, List<Integer> positions) {
-        List<AppInfo> out = new ArrayList<>(positions.size());
+    private List<PackageDetails> batchTargets(AppRecyclerViewAdapter adapter, List<Integer> positions) {
+        List<PackageDetails> out = new ArrayList<>(positions.size());
         for (int pos : positions) {
             try {
                 out.add(adapter.filteredAppInfoList.get(pos));
@@ -704,7 +675,7 @@ public class APKExtractorActivity extends BaseActivity {
         return out;
     }
 
-    private void confirmBatchUninstall(List<AppInfo> targets) {
+    private void confirmBatchUninstall(List<PackageDetails> targets) {
         if (targets.isEmpty()) return;
         boolean elevated = hasElevatedShell();
         String msg = (elevated ? getString(R.string.uninstall_batch_elevated, targets.size())
@@ -716,7 +687,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .setPositiveButton(R.string.uninstall, (d, w) -> {
                     if (elevated) runElevatedBatch(getString(R.string.uninstall), targets, this::elevatedUninstall);
                     else {
-                        for (AppInfo ai : targets) {
+                        for (PackageDetails ai : targets) {
                             try {
                                 ServiceLocator.get().apkExtractPackageInstallQuery()
                                         .requestUninstall(ai.packageName);
@@ -727,7 +698,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .create());
     }
 
-    private void confirmElevatedBatch(int titleId, int msgId, List<AppInfo> targets, ElevatedOp op) {
+    private void confirmElevatedBatch(int titleId, int msgId, List<PackageDetails> targets, ElevatedOp op) {
         if (targets.isEmpty()) return;
         styleAlertDialog(BaseDialog.builder(this)
                 .setTitle(titleId)
@@ -737,7 +708,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .create());
     }
 
-    private void runElevatedBatch(String progressTitle, List<AppInfo> targets, ElevatedOp op) {
+    private void runElevatedBatch(String progressTitle, List<PackageDetails> targets, ElevatedOp op) {
         int total = targets.size();
         ProgressManager bpm = new ProgressManager(this, false)
                 .setOperation(progressTitle)
@@ -751,7 +722,7 @@ public class APKExtractorActivity extends BaseActivity {
             List<String> failed = new ArrayList<>();
             int done = 0;
             try {
-                for (AppInfo ai : targets) {
+                for (PackageDetails ai : targets) {
                     if (bpm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                     try {
                         bpm.setText(progressTitle + ": " + ai.name);
@@ -854,7 +825,7 @@ public class APKExtractorActivity extends BaseActivity {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             int integer = itemsToProcess.get(i);
-                            AppInfo ai = adapter.filteredAppInfoList.get(integer);
+                            PackageDetails ai = adapter.filteredAppInfoList.get(integer);
                             String packageName = ai.packageName;
                             String nameToSaveFile = saveWithPkgName ? packageName : ai.name;
                             String destName = nameToSaveFile + " v" + ai.versionName + ' ' + thing;
@@ -906,7 +877,7 @@ public class APKExtractorActivity extends BaseActivity {
                     try {
                         for (int j = 0; j < itemsToProcessSize; j++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
-                            AppInfo ai = adapter.filteredAppInfoList.get(itemsToProcess.get(j));
+                            PackageDetails ai = adapter.filteredAppInfoList.get(itemsToProcess.get(j));
                             String destName = (saveWithPkgName ? ai.packageName : ai.name) + " v" + ai.versionName + " classes.zip";
                             File outFile = extract.unusedFile(appFolder, destName);
                             try {
@@ -966,7 +937,7 @@ public class APKExtractorActivity extends BaseActivity {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             int integer = itemsToProcess.get(i);
-                            AppInfo ai = adapter.filteredAppInfoList.get(integer);
+                            PackageDetails ai = adapter.filteredAppInfoList.get(integer);
                             String packageName = ai.packageName;
                             String destName = singleItem ? am : (saveWithPkgName ? packageName : ai.name) + " v" + ai.versionName + ' ' + am;
                             try {
@@ -1016,7 +987,7 @@ public class APKExtractorActivity extends BaseActivity {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             int integer = itemsToProcess.get(i);
-                            AppInfo ai = adapter.filteredAppInfoList.get(integer);
+                            PackageDetails ai = adapter.filteredAppInfoList.get(integer);
                             try {
                                 final String pkgName = ai.packageName;
                                 String name = (saveWithPkgName ? pkgName : ai.name) + " v" + ai.versionName + "_base.apk";
@@ -1064,7 +1035,7 @@ public class APKExtractorActivity extends BaseActivity {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             int integer = itemsToProcess.get(i);
-                            AppInfo ai = adapter.filteredAppInfoList.get(integer);
+                            PackageDetails ai = adapter.filteredAppInfoList.get(integer);
                             try {
                                 File outputDir = extract.unusedFile(appFolder,
                                         (saveWithPkgName ? ai.packageName : ai.name) + " libs");
@@ -1109,7 +1080,7 @@ public class APKExtractorActivity extends BaseActivity {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                             int integer = itemsToProcess.get(i);
-                            AppInfo ai = adapter.filteredAppInfoList.get(integer);
+                            PackageDetails ai = adapter.filteredAppInfoList.get(integer);
                             String name = (saveWithPkgName ? ai.packageName : ai.name) + " v" + ai.versionName + "_icon.png";
                             pm.setText(rss.getString(R.string.extracting, name));
                             try {
@@ -1176,7 +1147,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     public final ExtractorIconCache iconCache = new ExtractorIconCache();
 
-    private void loadAdditionalDetails(List<AppInfo> apps, AppRecyclerViewAdapter adapter) {
+    private void loadAdditionalDetails(List<PackageDetails> apps, AppRecyclerViewAdapter adapter) {
         // Also scan Extracted APKs folder to populate corner status badges
         ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
         try {
@@ -1202,20 +1173,17 @@ public class APKExtractorActivity extends BaseActivity {
         } catch (Exception ignored) {}
 
         for (int i = 0; i < apps.size(); i++) {
-            AppInfo app = apps.get(i);
+            PackageDetails app = apps.get(i);
             try {
-                if (app.icon == null && app.packageName != null) {
-                    Bitmap bm = extract.getCachedOrLoadIcon(app.packageName, app.getVersionCode());
-                    if (bm != null) {
-                        app.icon = new BitmapDrawable(getResources(), bm);
-                    }
+                if (app.packageName != null) {
+                    extract.getCachedOrLoadIcon(app.packageName, (int) app.getVersionCode());
                 }
             } catch (Exception ignored) {}
         }
     }
 
     public void extract(int pos, boolean antisplit, boolean showFinishedDialog) {
-        AppInfo ai = getCurrentAdapter().filteredAppInfoList.get(pos);
+        PackageDetails ai = getCurrentAdapter().filteredAppInfoList.get(pos);
         if (LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && ai.filePath != null) {
             File baseApk = new File(ai.filePath);
             File apkDirectory = baseApk.getParentFile();
@@ -1239,7 +1207,7 @@ public class APKExtractorActivity extends BaseActivity {
      * paths. Both components are sanitized so app labels containing path
      * separators cannot escape the output directory.
      */
-    private String buildExtractFileName(AppInfo ai, boolean antisplit) {
+    private String buildExtractFileName(PackageDetails ai, boolean antisplit) {
         return ServiceLocator.get().apkExtractOperations().buildExtractFileName(
                 ai.name, ai.packageName, ai.versionName, ai.isSplit, antisplit, saveWithPkgName);
     }
@@ -1357,7 +1325,7 @@ public class APKExtractorActivity extends BaseActivity {
         final boolean formatExtractingLabel = singleItem && !antisplit;
         final OperationProgress batchProgress = operationProgress(batch, singleItem, singleItem, formatExtractingLabel);
         for (int i = 0; i < total; i++) {
-            final AppInfo ai = a.filteredAppInfoList.get(itemsToProcess.get(i));
+            final PackageDetails ai = a.filteredAppInfoList.get(itemsToProcess.get(i));
             batch.setText(ai.name);
             batchPool.execute(() -> {
                 // Reserve an unused target path before work starts so cancel
@@ -1498,7 +1466,7 @@ public class APKExtractorActivity extends BaseActivity {
         signPm.bindFuture(signFuture);
     }
 
-    private void performExtract(AppInfo ai, boolean antisplit, boolean showFinishedDialog) {
+    private void performExtract(PackageDetails ai, boolean antisplit, boolean showFinishedDialog) {
         // Resolve the signing key before extraction starts when this run
         // will autosign, instead of prompting after the extract completes.
         boolean willAutosign = LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && signApk
@@ -1510,7 +1478,7 @@ public class APKExtractorActivity extends BaseActivity {
         }
     }
 
-    private void startPerformExtract(AppInfo ai, boolean antisplit, boolean showFinishedDialog, ApkSigningConfig preAuth) {
+    private void startPerformExtract(PackageDetails ai, boolean antisplit, boolean showFinishedDialog, ApkSigningConfig preAuth) {
         String fileNameString = buildExtractFileName(ai, antisplit);
         File output = new File(getAppFolder(this), fileNameString);
 
@@ -1706,7 +1674,7 @@ public class APKExtractorActivity extends BaseActivity {
                     if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
                     int i = itemsToProcess.get(idx);
                     try {
-                        AppInfo ai = getCurrentAdapter().filteredAppInfoList.get(i);
+                        PackageDetails ai = getCurrentAdapter().filteredAppInfoList.get(i);
                         pm.setText(ai.name);
                         boolean split = ai.isSplit;
                         List<File> shareFiles = extract.collectShareFiles(
@@ -1799,7 +1767,7 @@ public class APKExtractorActivity extends BaseActivity {
             final File[] toShare = new File[1];
             boolean split = false;
             try {
-                AppInfo ai = getCurrentAdapter().filteredAppInfoList.get(pos);
+                PackageDetails ai = getCurrentAdapter().filteredAppInfoList.get(pos);
                 split = ai.isSplit;
                 ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
                 List<File> shareFiles = extract.collectShareFiles(new File(ai.filePath), split,

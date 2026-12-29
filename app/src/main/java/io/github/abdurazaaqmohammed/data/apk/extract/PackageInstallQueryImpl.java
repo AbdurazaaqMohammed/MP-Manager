@@ -27,7 +27,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.data.prefs.ExtractorCache;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;
@@ -479,8 +478,8 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
             if (snapshot == null) return null;
             List<PackageDetails> list = new ArrayList<>();
             if (snapshot.apps != null) {
-                for (AppInfo ai : snapshot.apps) {
-                    if (ai != null) list.add(toDetails(ai));
+                for (PackageDetails d : snapshot.apps) {
+                    if (d != null) list.add(d);
                 }
             }
             return new CachedPackageSnapshot(snapshot.sortMode, list);
@@ -492,53 +491,10 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     @Override
     public void saveCachedPackages(boolean system, int sortMode, List<PackageDetails> apps) {
         if (apps == null || appContext == null) return;
-        List<AppInfo> rows = new ArrayList<>(apps.size());
-        for (PackageDetails d : apps) {
-            if (d != null) rows.add(toAppInfo(d));
-        }
         try {
-            ExtractorCache.save(appContext, system, sortMode, rows);
+            ExtractorCache.save(appContext, system, sortMode, apps);
         } catch (Exception ignored) {
         }
-    }
-
-    private static PackageDetails toDetails(AppInfo ai) {
-        PackageDetails d = new PackageDetails(ai.filePath, ai.name, ai.packageName, ai.enabled,
-                ai.isSplit, ai.versionName, ai.getVersionCode());
-        d.firstInstall = ai.firstInstall;
-        d.lastUpdate = ai.lastUpdate;
-        d.targetSdk = ai.targetSdk;
-        d.minSdk = ai.minSdk;
-        d.baseSize = ai.baseSize;
-        d.totalSize = ai.totalSize;
-        d.splitCount = ai.splitCount;
-        d.apkDir = ai.apkDir;
-        d.dataDir = ai.dataDir;
-        d.extDataDir = ai.extDataDir;
-        d.installer = ai.installer;
-        d.installInitiator = ai.installInitiator;
-        d.installOrigin = ai.installOrigin;
-        d.sigType = ai.sigType;
-        return d;
-    }
-
-    private static AppInfo toAppInfo(PackageDetails d) {
-        AppInfo ai = new AppInfo(d.filePath, d.name, null, d.packageName, d.enabled, d.isSplit,
-                "", "", (int) d.versionCode, d.versionName != null ? d.versionName : "");
-        ai.firstInstall = d.firstInstall;
-        ai.lastUpdate = d.lastUpdate;
-        ai.targetSdk = d.targetSdk;
-        ai.minSdk = d.minSdk;
-        ai.baseSize = d.baseSize;
-        ai.totalSize = d.totalSize;
-        ai.splitCount = d.splitCount;
-        ai.apkDir = d.apkDir;
-        ai.dataDir = d.dataDir;
-        ai.extDataDir = d.extDataDir;
-        ai.installer = d.installer;
-        ai.installInitiator = d.installInitiator;
-        ai.installOrigin = d.installOrigin;
-        return ai;
     }
 
     // ---- App details screen configuration ----

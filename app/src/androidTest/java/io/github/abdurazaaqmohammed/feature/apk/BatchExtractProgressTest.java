@@ -79,21 +79,20 @@ public class BatchExtractProgressTest {
         // via the activity's PM is what refreshApps does; constructing the
         // adapter directly avoids driving the async app-list refresh). Pick
         // the smallest APKs so the copies finish in seconds on the emulator.
-        List<io.github.abdurazaaqmohammed.data.model.AppInfo> apps = new ArrayList<>();
+        List<io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails> apps = new ArrayList<>();
         PackageManager pm = context.getPackageManager();
         List<PackageInfo> installed = pm.getInstalledPackages(0);
         for (PackageInfo pi : installed) {
             if (pi.applicationInfo == null || pi.applicationInfo.sourceDir == null) continue;
-            io.github.abdurazaaqmohammed.data.model.AppInfo ai =
-                    new io.github.abdurazaaqmohammed.data.model.AppInfo(
+            io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails ai =
+                    new io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails(
                             pi.applicationInfo.sourceDir,
                             pi.applicationInfo.loadLabel(pm).toString(),
-                            (Drawable) null,
                             pi.packageName,
                             pi.applicationInfo.enabled,
                             pi.applicationInfo.splitSourceDirs != null,
-                            "", "", 0,
-                            pi.versionName == null ? "" : pi.versionName);
+                            pi.versionName == null ? "" : pi.versionName,
+                            0L);
             apps.add(ai);
         }
         apps.sort((a, b) -> Long.compare(new File(a.filePath).length(), new File(b.filePath).length()));

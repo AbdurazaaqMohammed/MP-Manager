@@ -56,7 +56,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -66,7 +66,7 @@ import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 /**
  * AppDetailsDialog over a real APKExtractorActivity host with a synthetic
- * AppInfo for the regression package itself: header, detail rows, action
+ * PackageDetails for the regression package itself: header, detail rows, action
  * rows, and the edit-mode organize toggle. No app action (extract/share/
  * launch/uninstall) is invoked; toggling visibility is persisted and then
  * restored with the preferences snapshot.
@@ -173,7 +173,7 @@ public class AppDetailsDialogsInstrumentedTest {
             for (boolean customFont : new boolean[]{false, true}) {
                 configureAppearance(theme, customFont);
                 launch();
-                AppInfo info = syntheticAppInfo();
+                PackageDetails info = syntheticAppInfo();
                 instrumentation.runOnMainSync(() -> AppDetailsDialog.show(host, info, null));
                 View dialog = requireDialog();
                 assertNormalMode(dialog, theme, customFont, defaultStyles);
@@ -302,10 +302,11 @@ public class AppDetailsDialogsInstrumentedTest {
         return found.get();
     }
 
-    private AppInfo syntheticAppInfo() throws Exception {
-        AppInfo info = new AppInfo(apkFile.getAbsolutePath(), "Example App", null,
-                context.getPackageName(), true, false, "Jan 1, 2024", "Jan 2, 2024", 200, "2.0");
-        info.appInfo = context.getPackageManager().getApplicationInfo(context.getPackageName(), 0);
+    private PackageDetails syntheticAppInfo() throws Exception {
+        PackageDetails info = new PackageDetails(apkFile.getAbsolutePath(), "Example App",
+                context.getPackageName(), true, false, "2.0", 200L);
+        info.firstInstall = 1704067200000L;
+        info.lastUpdate = 1704153600000L;
         return info;
     }
 
