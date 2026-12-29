@@ -220,8 +220,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 });
             });
     @Nullable
-    private Runnable pendingSyntaxImportRefresh;
-    private final ActivityResultLauncher<Intent> syntaxImportLauncher =
+    Runnable pendingSyntaxImportRefresh;
+    final ActivityResultLauncher<Intent> syntaxImportLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result == null || result.getResultCode() != Activity.RESULT_OK
                         || result.getData() == null || result.getData().getData() == null) {
@@ -2693,7 +2693,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         });
     }
 
-    private static final class SyntaxEntry {
+    static final class SyntaxEntry {
         final String label;
         @Nullable final String scope;
         final boolean custom;
@@ -2705,7 +2705,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private static final class SyntaxRowHolder {
+    static final class SyntaxRowHolder {
         final RadioButton radio;
         final ImageButton btnExport;
         final ImageButton btnDelete;
@@ -2718,167 +2718,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void showSyntaxDialog() {
-        Context ctx = requireContext();
-        List<SyntaxEntry> entries = buildVisibleSyntaxEntries(ctx);
-        String activeScope = currentEffectiveScope(ctx);
-        final int[] selectedIndex = { indexOfSyntaxScope(entries, activeScope) };
-        final AlertDialog[] hostDialog = new AlertDialog[1];
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(ctx);
-        Context dialogContext = builder.getContext();
-
-        ArrayAdapter<SyntaxEntry> adapter = new ArrayAdapter<SyntaxEntry>(dialogContext, 0, entries) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                Context itemCtx = parent.getContext();
-                LinearLayout row;
-                SyntaxRowHolder holder;
-                if (convertView instanceof LinearLayout && convertView.getTag() instanceof SyntaxRowHolder) {
-                    row = (LinearLayout) convertView;
-                    holder = (SyntaxRowHolder) convertView.getTag();
-                } else {
-                    row = new LinearLayout(itemCtx);
-                    row.setOrientation(LinearLayout.HORIZONTAL);
-                    row.setGravity(Gravity.CENTER_VERTICAL);
-                    row.setPaddingRelative(dpToPx(itemCtx, 16), dpToPx(itemCtx, 4),
-                            dpToPx(itemCtx, 8), dpToPx(itemCtx, 4));
-                    row.setMinimumHeight(dpToPx(itemCtx, 48));
-                    int rowBg = resolveThemeResource(itemCtx, android.R.attr.selectableItemBackground);
-                    if (rowBg != 0) row.setBackgroundResource(rowBg);
-
-                    RadioButton radio = new RadioButton(itemCtx);
-                    radio.setLayoutParams(new LinearLayout.LayoutParams(
-                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                    radio.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                    AppFont.applyTo(radio);
-                    radio.setTextColor(resolveThemeColor(itemCtx, android.R.attr.textColorPrimary, 0xFF000000));
-                    radio.setClickable(false);
-                    radio.setFocusable(false);
-                    radio.setFocusableInTouchMode(false);
-                    radio.setBackground(null);
-
-                    int iconColor = resolveThemeColor(itemCtx, android.R.attr.textColorSecondary, 0xFF757575);
-                    int borderlessBg = resolveThemeResource(
-                            itemCtx, android.R.attr.selectableItemBackgroundBorderless);
-                    ImageButton btnExport = createSyntaxActionButton(
-                            itemCtx, R.drawable.save_24px, R.string.syntax_export, iconColor, borderlessBg);
-                    ImageButton btnDelete = createSyntaxActionButton(
-                            itemCtx, R.drawable.baseline_delete_24, R.string.syntax_delete, iconColor, borderlessBg);
-
-                    row.addView(radio);
-                    row.addView(btnExport);
-                    row.addView(btnDelete);
-                    holder = new SyntaxRowHolder(radio, btnExport, btnDelete);
-                    row.setTag(holder);
-                }
-
-                SyntaxEntry entry = getItem(position);
-                if (entry == null) return row;
-
-                holder.radio.setText(entry.label);
-                holder.radio.setChecked(position == selectedIndex[0]);
-                int actionVisibility = entry.scope != null ? View.VISIBLE : View.GONE;
-                holder.btnExport.setVisibility(actionVisibility);
-                holder.btnDelete.setVisibility(actionVisibility);
-
-                row.setOnClickListener(v -> {
-                    selectedIndex[0] = position;
-                    if (hostDialog[0] != null) hostDialog[0].dismiss();
-                    applySyntax(entry.scope);
-                    if (getActivity() != null) {
-                        MpFeedback.show(requireActivity(),
-                                getString(R.string.syntax_set_to, entry.label), null);
-                    }
-                });
-                holder.btnExport.setOnClickListener(v -> showExportFormatDialog(entry));
-                holder.btnDelete.setOnClickListener(v ->
-                        confirmDeleteSyntax(entry, entries, selectedIndex, this));
-                return row;
-            }
-        };
-
-        LinearLayout headerRow = new LinearLayout(dialogContext);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.setPaddingRelative(dpToPx(dialogContext, 24), dpToPx(dialogContext, 18),
-                dpToPx(dialogContext, 16), dpToPx(dialogContext, 8));
-
-        TextView titleView = new TextView(dialogContext);
-        titleView.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        titleView.setText(R.string.choose_syntax);
-        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        titleView.setTypeface(android.graphics.Typeface.create(
-                "sans-serif-medium", android.graphics.Typeface.NORMAL));
-        AppFont.applyTo(titleView);
-        titleView.setTextColor(resolveThemeColor(dialogContext, android.R.attr.textColorPrimary, 0xFF000000));
-        headerRow.addView(titleView);
-
-        int accentColor = resolveThemeColor(dialogContext, androidx.appcompat.R.attr.colorPrimary,
-                resolveThemeColor(dialogContext, android.R.attr.colorAccent, 0xFF1976D2));
-        LinearLayout importBtn = new LinearLayout(dialogContext);
-        importBtn.setOrientation(LinearLayout.HORIZONTAL);
-        importBtn.setGravity(Gravity.CENTER_VERTICAL);
-        importBtn.setClickable(true);
-        importBtn.setFocusable(true);
-        importBtn.setMinimumHeight(dpToPx(dialogContext, 48));
-        importBtn.setContentDescription(getString(R.string.syntax_import));
-        importBtn.setPaddingRelative(dpToPx(dialogContext, 10), dpToPx(dialogContext, 6),
-                dpToPx(dialogContext, 12), dpToPx(dialogContext, 6));
-        int itemBg = resolveThemeResource(dialogContext, android.R.attr.selectableItemBackground);
-        if (itemBg != 0) importBtn.setBackgroundResource(itemBg);
-
-        ImageView importIcon = new ImageView(dialogContext);
-        int iconSize = dpToPx(dialogContext, 18);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd(dpToPx(dialogContext, 4));
-        importIcon.setLayoutParams(iconLp);
-        importIcon.setImageResource(R.drawable.add_24px);
-        importIcon.setColorFilter(accentColor);
-        importBtn.addView(importIcon);
-
-        TextView importLabel = new TextView(dialogContext);
-        importLabel.setText(R.string.imports);
-        importLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        importLabel.setTypeface(android.graphics.Typeface.create(
-                "sans-serif-medium", android.graphics.Typeface.NORMAL));
-        AppFont.applyTo(importLabel);
-        importLabel.setTextColor(accentColor);
-        importBtn.addView(importLabel);
-
-        importBtn.setOnClickListener(v -> {
-            pendingSyntaxImportRefresh = () -> {
-                Context aliveCtx = getContext();
-                if (aliveCtx == null) return;
-                entries.clear();
-                entries.addAll(buildVisibleSyntaxEntries(aliveCtx));
-                selectedIndex[0] = indexOfSyntaxScope(entries, currentEffectiveScope(aliveCtx));
-                adapter.notifyDataSetChanged();
-            };
-            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-            intent.setType("*/*");
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            try {
-                syntaxImportLauncher.launch(intent);
-            } catch (Exception e) {
-                Log.e("UnifiedEditor", "Failed to launch syntax import picker", e);
-                if (getActivity() != null) {
-                    String reason = Exceptions.briefMessage(e);
-                    MpFeedback.show(requireActivity(),
-                            getString(R.string.syntax_import_failed, reason), null);
-                }
-            }
-        });
-        headerRow.addView(importBtn);
-
-        hostDialog[0] = DialogUtil.showHorizontal(builder.setCustomTitle(headerRow)
-                .setAdapter(adapter, null)
-                .setNegativeButton(R.string.close, null)
-                .setOnDismissListener(d -> pendingSyntaxImportRefresh = null));
-        applyMessageDialogChrome(hostDialog[0]);
+        UnifiedEditorDialogHelper.showSyntaxDialog(this);
     }
 
-    private ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
+    ImageButton createSyntaxActionButton(@NonNull Context context, int iconRes,
             int contentDescRes, int iconColor, int borderlessBgRes) {
         int size = dpToPx(context, 48);
         int pad = dpToPx(context, 12);
@@ -2894,7 +2737,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return button;
     }
 
-    private void showExportFormatDialog(@NonNull SyntaxEntry entry) {
+    void showExportFormatDialog(@NonNull SyntaxEntry entry) {
         if (entry.scope == null) return;
         String[] formats = {
                 getString(R.string.syntax_export_format_json),
@@ -2929,7 +2772,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
     }
 
-    private void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
+    void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
             @NonNull int[] selectedIndex, @NonNull ArrayAdapter<SyntaxEntry> adapter) {
         if (entry.scope == null) return;
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
@@ -2970,7 +2813,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     @NonNull
-    private static List<SyntaxEntry> buildVisibleSyntaxEntries(@NonNull Context context) {
+    static List<SyntaxEntry> buildVisibleSyntaxEntries(@NonNull Context context) {
         List<SyntaxEntry> entries = new ArrayList<>();
         entries.add(new SyntaxEntry(SYNTAX_LABELS[0], SYNTAX_SCOPES[0], false));
         for (int i = 1; i < SYNTAX_LABELS.length; i++) {
@@ -2986,14 +2829,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     @Nullable
-    private String currentEffectiveScope(@NonNull Context context) {
+    String currentEffectiveScope(@NonNull Context context) {
         if (syntaxPolicy.currentGeneration() == 0 && isSmali) {
             return CustomSyntaxManager.isBuiltInHidden(context, "Smali") ? null : "source.smali";
         }
         return syntaxPolicy.requestedScope();
     }
 
-    private static int indexOfSyntaxScope(@NonNull List<SyntaxEntry> entries, @Nullable String scope) {
+    static int indexOfSyntaxScope(@NonNull List<SyntaxEntry> entries, @Nullable String scope) {
         if (scope == null) return 0;
         for (int i = 0; i < entries.size(); i++) {
             if (scope.equals(entries.get(i).scope)) return i;
@@ -3028,16 +2871,16 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return deletedScope.equals(fallback) ? null : fallback;
     }
 
-    private static int dpToPx(@NonNull Context context, int dp) {
+    static int dpToPx(@NonNull Context context, int dp) {
         return Math.round(dp * context.getResources().getDisplayMetrics().density);
     }
 
-    private static int resolveThemeResource(@NonNull Context context, int attr) {
+    static int resolveThemeResource(@NonNull Context context, int attr) {
         TypedValue tv = new TypedValue();
         return context.getTheme().resolveAttribute(attr, tv, true) ? tv.resourceId : 0;
     }
 
-    private static int resolveThemeColor(@NonNull Context context, int attr, int fallback) {
+    static int resolveThemeColor(@NonNull Context context, int attr, int fallback) {
         TypedValue tv = new TypedValue();
         if (context.getTheme().resolveAttribute(attr, tv, true)) {
             if (tv.resourceId != 0) {
@@ -3396,7 +3239,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         applyMessageDialogChrome(dialog);
     }
 
-    private static void applyMessageDialogChrome(AlertDialog dialog) {
+    static void applyMessageDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
