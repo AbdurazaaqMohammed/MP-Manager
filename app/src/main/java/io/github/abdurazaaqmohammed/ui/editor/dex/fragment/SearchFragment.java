@@ -1132,46 +1132,13 @@ public class SearchFragment extends Fragment {
             } else {
                 List<TreeNode> snapshot = new ArrayList<>(results);
                 Collections.sort(snapshot, Comparator.comparing(TreeNode::getFullName));
-                tree = buildTreeStructure(snapshot);
+                tree = buildSearchTreeStructure(snapshot);
                 Collections.sort(tree, (n1, n2) -> {
                     if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
                     return n1.getName().compareTo(n2.getName());
                 });
             }
             mainHandler.post(() -> onPostExecute(tree));
-        }
-
-        private List<TreeNode> buildTreeStructure(List<TreeNode> classNodes) {
-            Map<String, TreeNode> packageMap = new HashMap<>();
-            List<TreeNode> roots = new ArrayList<>();
-            for (TreeNode classNode : classNodes) {
-                String fullName = classNode.getFullName();
-                String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
-                if (pkgName.isEmpty()) {
-                    roots.add(classNode);
-                } else {
-                    TreeNode pkgNode = packageMap.get(pkgName);
-                    if (pkgNode == null) {
-                        pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
-                        pkgNode.setExpanded(true);
-                        packageMap.put(pkgName, pkgNode);
-                        roots.add(pkgNode);
-                    }
-                    pkgNode.addChild(classNode);
-                }
-            }
-            for (TreeNode root : roots) sortChildrenRecursive(root);
-            return roots;
-        }
-
-        private void sortChildrenRecursive(TreeNode node) {
-            if (node.isDirectory()) {
-                Collections.sort(node.getChildren(), (n1, n2) -> {
-                    if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
-                    return n1.getName().compareTo(n2.getName());
-                });
-                for (TreeNode child : node.getChildren()) sortChildrenRecursive(child);
-            }
         }
 
         private void onPostExecute(final List<TreeNode> tree) {
@@ -2172,7 +2139,7 @@ public class SearchFragment extends Fragment {
                 
                 snapshot.sort(Comparator.comparing(TreeNode::getFullName));
 
-                tree = buildTreeStructure(snapshot);
+                tree = buildSearchTreeStructure(snapshot);
                 tree.sort((n1, n2) -> {
                     if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
                     return n1.getName().compareTo(n2.getName());
@@ -2848,41 +2815,38 @@ public class SearchFragment extends Fragment {
             }
         }
 
-        /**
-         * Rebuilds the search result list into a tree-like package structure
-         * to make it easier for users to navigate results.
-         */
-        private List<TreeNode> buildTreeStructure(List<TreeNode> classNodes) {
-            Map<String, TreeNode> packageMap = new HashMap<>();
-            List<TreeNode> roots = new ArrayList<>();
-            for (TreeNode classNode : classNodes) {
-                String fullName = classNode.getFullName();
-                String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
-                if (pkgName.isEmpty()) {
-                    roots.add(classNode);
-                } else {
-                    TreeNode pkgNode = packageMap.get(pkgName);
-                    if (pkgNode == null) {
-                        pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
-                        pkgNode.setExpanded(true);
-                        packageMap.put(pkgName, pkgNode);
-                        roots.add(pkgNode);
-                    }
-                    pkgNode.addChild(classNode);
-                }
-            }
-            for (TreeNode root : roots) sortChildrenRecursive(root);
-            return roots;
-        }
+    }
 
-        private void sortChildrenRecursive(TreeNode node) {
-            if (node.isDirectory()) {
-                Collections.sort(node.getChildren(), (n1, n2) -> {
-                    if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
-                    return n1.getName().compareTo(n2.getName());
-                });
-                for (TreeNode child : node.getChildren()) sortChildrenRecursive(child);
+    static List<TreeNode> buildSearchTreeStructure(List<TreeNode> classNodes) {
+        Map<String, TreeNode> packageMap = new HashMap<>();
+        List<TreeNode> roots = new ArrayList<>();
+        for (TreeNode classNode : classNodes) {
+            String fullName = classNode.getFullName();
+            String pkgName = fullName.contains("/") ? fullName.substring(0, fullName.lastIndexOf('/')) : "";
+            if (pkgName.isEmpty()) {
+                roots.add(classNode);
+            } else {
+                TreeNode pkgNode = packageMap.get(pkgName);
+                if (pkgNode == null) {
+                    pkgNode = new TreeNode(pkgName.replace('/', '.'), pkgName, 0, true);
+                    pkgNode.setExpanded(true);
+                    packageMap.put(pkgName, pkgNode);
+                    roots.add(pkgNode);
+                }
+                pkgNode.addChild(classNode);
             }
+        }
+        for (TreeNode root : roots) sortSearchTreeChildren(root);
+        return roots;
+    }
+
+    static void sortSearchTreeChildren(TreeNode node) {
+        if (node.isDirectory()) {
+            Collections.sort(node.getChildren(), (n1, n2) -> {
+                if (n1.isDirectory() != n2.isDirectory()) return n1.isDirectory() ? -1 : 1;
+                return n1.getName().compareTo(n2.getName());
+            });
+            for (TreeNode child : node.getChildren()) sortSearchTreeChildren(child);
         }
     }
 }
