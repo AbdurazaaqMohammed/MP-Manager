@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
+import java.io.File;
+
 public class TextLineRulesTest {
     private static final TextLineRules R = TextLineRules.defaultInstance;
 
@@ -16,8 +18,8 @@ public class TextLineRulesTest {
 
     @Test
     public void pathToDotNotationReplacesSeparator() {
-        assertEquals(".tmp.file.txt", R.pathToDotNotation("/tmp/file.txt"));
-        assertEquals("a.b.c", R.pathToDotNotation("a/b/c"));
+        assertEquals(".tmp.file.txt", R.pathToDotNotation(File.separator + "tmp" + File.separator + "file.txt"));
+        assertEquals("a.b.c", R.pathToDotNotation("a" + File.separator + "b" + File.separator + "c"));
         assertEquals("plain", R.pathToDotNotation("plain"));
         assertEquals("", R.pathToDotNotation(""));
         assertEquals(null, R.pathToDotNotation(null));

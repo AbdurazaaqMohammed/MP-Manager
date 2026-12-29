@@ -112,8 +112,7 @@ public class MediaQueueBuilderFakePortWorkflowTest {
                 new FakeDirSizeStore(), new FakeSizer(), new FakeSession());
 
         assertEquals(3, result.items.size());
-        assertEquals("a.mp3", result.items.get(0).path.substring(
-                result.items.get(0).path.lastIndexOf('/') + 1));
+        assertEquals(a.getAbsolutePath(), result.items.get(0).path);
         assertSame(c, siblings[0]);
         assertNull(siblings[1]);
         assertSame(b, siblings[2]);
@@ -122,8 +121,10 @@ public class MediaQueueBuilderFakePortWorkflowTest {
 
     @Test
     public void multipleCaseInsensitiveNameMatchesUseLastMatchAndBuildFullForBoth() throws Exception {
-        File upper = media("Track.mp3");
-        File lower = media("track.mp3");
+        File upper = new File(folder.newFolder("upper"), "Track.mp3");
+        File lower = new File(folder.newFolder("lower"), "track.mp3");
+        assertTrue(upper.createNewFile());
+        assertTrue(lower.createNewFile());
         // Current path itself is not an exact sibling path, so both names match case-insensitively.
         File current = new File(folder.getRoot(), "TRACK.mp3");
         FakeSession session = new FakeSession();
