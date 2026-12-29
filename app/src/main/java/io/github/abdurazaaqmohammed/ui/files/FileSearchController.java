@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
-
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -104,7 +103,6 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -788,11 +786,7 @@ public class FileSearchController {
     }
 
     private static int bestSizeUnitIndex(long bytes) {
-        if (bytes <= 0L) return 1; // KB default for empty or 0
-        if (bytes % (1024L * 1024L * 1024L) == 0L) return 3;
-        if (bytes % (1024L * 1024L) == 0L) return 2;
-        if (bytes % 1024L == 0L) return 1;
-        return 0;
+        return io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules.defaultInstance.bestSizeUnitIndex(bytes);
     }
 
     private static String formatForUnit(long bytes, long mult) {
@@ -801,15 +795,7 @@ public class FileSearchController {
     }
 
     private static long parseUnitSize(String text, long mult) {
-        try {
-            double v = Double.parseDouble(text);
-            if (v < 0 || Double.isNaN(v) || Double.isInfinite(v)) return -1L;
-            double scaled = v * mult;
-            if (scaled > Long.MAX_VALUE) return -1L;
-            return Math.round(scaled);
-        } catch (NumberFormatException e) {
-            return -1L;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules.defaultInstance.parseUnitSize(text, mult);
     }
 
     private String formatTimeSummary(TimePreset preset, long minMs, long maxMs) {
