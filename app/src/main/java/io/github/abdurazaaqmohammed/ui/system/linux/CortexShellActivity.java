@@ -104,6 +104,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private MaterialButton interruptButton;
     private MaterialButton fontSmallerButton;
     private MaterialButton fontLargerButton;
+    private MaterialButton keyTabButton;
+    private MaterialButton keyEscapeButton;
+    private MaterialButton keyEofButton;
 
     /** The text size the terminal is drawn at; both the output and what is typed use it. */
     private int fontSizeSp = DEFAULT_FONT_SP;
@@ -145,9 +148,12 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
         findViewById(R.id.cortex_history_up).setOnClickListener(view -> recallHistory(-1));
         findViewById(R.id.cortex_history_down).setOnClickListener(view -> recallHistory(1));
-        findViewById(R.id.cortex_key_tab).setOnClickListener(view -> sendKey(KEY_TAB));
-        findViewById(R.id.cortex_key_escape).setOnClickListener(view -> sendKey(KEY_ESCAPE));
-        findViewById(R.id.cortex_key_eof).setOnClickListener(view -> sendKey(KEY_EOF));
+        keyTabButton = findViewById(R.id.cortex_key_tab);
+        keyTabButton.setOnClickListener(view -> sendKey(KEY_TAB));
+        keyEscapeButton = findViewById(R.id.cortex_key_escape);
+        keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
+        keyEofButton = findViewById(R.id.cortex_key_eof);
+        keyEofButton.setOnClickListener(view -> sendKey(KEY_EOF));
         // imeOptions="actionSend" only shows the key; without this the key does nothing.
         commandView.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
@@ -392,6 +398,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             return;
         }
         tabsSignature = signature;
+        final View tabScroll = tabsView.getParent() instanceof View
+                ? (View) tabsView.getParent()
+                : null;
         tabsView.removeAllViews();
         for (int i = 0; i < sessions.size(); i++) {
             final CortexTerminalSession session = sessions.get(i);
@@ -432,6 +441,22 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         add.setEnsureMinTouchTargetSize(false);
         add.setOnClickListener(view -> openNewSession());
         tabsView.addView(add);
+        if (tabScroll != null) {
+            // The row was rebuilt from nothing, so it sits at its first chip: the tab being shown
+            // is scrolled back into sight, since that is the one the eye is on.
+            tabScroll.post(() -> scrollToSelectedTab(tabScroll));
+        }
+    }
+
+    /** Brings the tab of the shown terminal back into the row after the row was rebuilt. */
+    private void scrollToSelectedTab(View tabScroll) {
+        for (int i = 0; i < tabsView.getChildCount(); i++) {
+            View child = tabsView.getChildAt(i);
+            if (child instanceof Chip && ((Chip) child).isChecked()) {
+                tabScroll.scrollTo(Math.max(0, child.getLeft() - dp(8)), 0);
+                return;
+            }
+        }
     }
 
     /** The terminals and the shown one, as one value the tab bar can be compared against. */
@@ -547,6 +572,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (input != null) {
             input.clear();
         }
+        // The draft is what the field shows when this tab comes back: an emptied field with the
+        // line still in it would return full of the command that was just sent.
+        active.draft = "";
         if (active.pty == null) {
             // No shell yet: the line is kept and goes out the moment there is one.
             store.submit(active, command);
@@ -595,9 +623,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /**
      * Puts the clipboard on the command line, which is how a long path is retyped. One line goes
-     * in at the caret, where it can be read over before it is sent. Several lines are offered as
-     * commands instead of being pasted: a block pasted into a field that sends on Enter would run
-     * every line of it unread.
+     * in at the caret, where it can be read over before it is sent. Several lines are asked about
+     * first and then sent as the block they are: a block put into a field that sends on Enter
+     * would run every one of its lines before anyone had read them.
      */
     private void pasteClipboard() {
         ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -610,43 +638,56 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
             return;
         }
-        List<String> lines = splitLines(pasted);
-        if (lines.isEmpty()) {
+        String block = pastedBlock(pasted);
+        if (block.isEmpty()) {
             MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
             return;
         }
-        if (lines.size() == 1) {
+        if (block.indexOf('\n') < 0) {
             // One line is a command being typed, not a script: it goes into the field as it is,
             // with no trailing newline to send it before it can be read.
-            insertAtCaret(lines.get(0));
+            insertAtCaret(block);
             return;
         }
-        confirmPaste(lines);
+        confirmPaste(block);
     }
 
-    /** The lines of a pasted block, without the empty ones an editor leaves around them. */
-    private static List<String> splitLines(String pasted) {
-        List<String> lines = new ArrayList<>();
-        for (String line : pasted.replace("\r\n", "\n").replace('\r', '\n').split("\n")) {
-            if (!line.trim().isEmpty()) {
-                lines.add(line);
-            }
+    /** The pasted text as it was copied: blank lines are content, so none of them is dropped. */
+    private static String pastedBlock(String pasted) {
+        String normalised = pasted.replace("\r\n", "\n").replace('\r', '\n');
+        int end = normalised.length();
+        while (end > 0 && normalised.charAt(end - 1) == '\n') {
+            end--;
         }
-        return lines;
+        return normalised.substring(0, end);
     }
 
     /** Offers a pasted block as commands, because running it silently is not a paste. */
-    private void confirmPaste(List<String> lines) {
+    private void confirmPaste(String block) {
         new AlertDialog.Builder(this)
-                .setMessage(getString(R.string.cortex_term_paste_confirm, lines.size()))
+                .setMessage(getString(R.string.cortex_term_paste_confirm, countLines(block)))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok,
-                        (dialog, which) -> sendPastedLines(lines))
+                        (dialog, which) -> sendPastedBlock(block))
                 .show();
     }
 
-    /** Sends a pasted block one line at a time, in order, as if they were typed one by one. */
-    private void sendPastedLines(List<String> lines) {
+    /** The number of lines the dialog is about to speak for. */
+    private static int countLines(String block) {
+        int count = 1;
+        for (int i = 0; i < block.length(); i++) {
+            if (block.charAt(i) == '\n') {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Sends a pasted block as one piece: the newlines become the return key and the whole text
+     * goes out together, because a shell fed one line at a time never sees a block as a block.
+     */
+    private void sendPastedBlock(String block) {
         CortexTerminalSession active = store.active();
         if (active == null) {
             return;
@@ -655,10 +696,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
             return;
         }
-        // Lines submitted before the shell exists wait in its queue and go out in this order.
-        for (String line : lines) {
-            store.submit(active, line);
-        }
+        // Text handed over before the shell exists waits in its queue and goes out in this order.
+        store.sendBlock(active, block.replace('\n', '\r') + "\r");
         if (active.pty == null) {
             if (active.opening) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
@@ -816,11 +855,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             return;
         }
         // The keyboard only takes height away, and resizing the shell for that makes it redraw
-        // the prompt in the middle of the transcript. A rotation changes the width, or the
-        // height by a lot, and that is worth telling the shell about.
+        // the prompt in the middle of the transcript. It takes about two fifths of the height, so
+        // only a change well past that — a rotation — is worth telling the shell about.
         boolean columnsChanged = size[1] != active.cols;
         boolean heightChangedALot = Math.abs(size[0] - active.rows) * 10
-                >= Math.max(active.rows, 1) * 3;
+                >= Math.max(active.rows, 1) * 6;
         if (!columnsChanged && !heightChangedALot) {
             return;
         }
@@ -876,5 +915,13 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         sendButton.setEnabled(installed && !opening);
         interruptButton.setEnabled(live);
         commandView.setEnabled(installed && !opening);
+        // These three keys have nothing to act on without a shell, and pressing one would only
+        // reopen it: they say the same thing the interrupt button says.
+        boolean keysEnabled = live && installed;
+        if (keyTabButton != null) {
+            keyTabButton.setEnabled(keysEnabled);
+            keyEscapeButton.setEnabled(keysEnabled);
+            keyEofButton.setEnabled(keysEnabled);
+        }
     }
 }

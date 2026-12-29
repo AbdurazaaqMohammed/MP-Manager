@@ -548,6 +548,17 @@ final class CortexTerminalStore {
         writes.execute(() -> {
             CortexPtySession pty = target.pty;
             if (pty == null) {
+                // The shell ended between the queue and the write: the text goes back where the
+                // next shell drains it from, and the screen says it never arrived.
+                main.post(() -> {
+                    target.awaitingReply = false;
+                    target.queuedInput.append(text);
+                    Context source = context;
+                    if (source != null) {
+                        append(target, "\n[" + source.getString(R.string.cortex_term_write_failed)
+                                + "]\n");
+                    }
+                });
                 return;
             }
             boolean written;
@@ -570,6 +581,26 @@ final class CortexTerminalStore {
     }
 
     /**
+     * Sends a pasted block as one piece, the way it was copied.
+     *
+     * <p>Handing it to {@link #submit} line by line would run each line as it arrived, which
+     * breaks every loop, {@code if} and here-document the block is made of. It is not remembered
+     * in the history either: a script is not a command that was typed again and again.
+     */
+    void sendBlock(CortexTerminalSession target, String block) {
+        if (block.isEmpty()) {
+            return;
+        }
+        if (target.pty == null) {
+            target.queuedInput.append(block);
+            return;
+        }
+        target.awaitingReply = true;
+        armSilence(target);
+        enqueueWrite(target, block);
+    }
+
+    /**
      * Keeps a typed line so the history buttons can bring it back. The line goes into the history
      * every tab shares, and from there into a file, so the lines typed today are still there after
      * the process is gone.
@@ -587,10 +618,22 @@ final class CortexTerminalStore {
         target.historyCursor = history.size();
     }
 
-    /** Keeps the history bounded, dropping the oldest lines first. */
+    /**
+     * Keeps the history bounded, dropping the oldest lines first.
+     *
+     * <p>A tab browses this list by position, so a line that leaves takes its position with it:
+     * every cursor moves up by the number of lines that went, instead of pointing at whatever
+     * slid into the slot it was watching.
+     */
     private void trimHistory() {
-        while (history.size() > MAX_HISTORY) {
-            history.remove(0);
+        int dropped = history.size() - MAX_HISTORY;
+        if (dropped <= 0) {
+            return;
+        }
+        history.subList(0, dropped).clear();
+        for (CortexTerminalSession session : sessions) {
+            session.historyCursor = Math.max(0,
+                    Math.min(history.size(), session.historyCursor - dropped));
         }
     }
 
@@ -614,8 +657,12 @@ final class CortexTerminalStore {
                     new java.io.OutputStreamWriter(
                             new java.io.FileOutputStream(file), "UTF-8"))) {
                 for (String line : snapshot) {
-                    // A newline inside a line would be read back as two: the file is one per line.
-                    writer.write(line.replace('\n', ' ').replace('\r', ' '));
+                    if (line.indexOf('\n') >= 0 || line.indexOf('\r') >= 0) {
+                        // A line with a newline in it cannot come back the way it went in, so it
+                        // stays in memory instead of returning flattened into something else.
+                        continue;
+                    }
+                    writer.write(line);
                     writer.newLine();
                 }
             } catch (java.io.IOException | RuntimeException ignored) {
