@@ -318,6 +318,10 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar" />
+        <activity-alias
+            android:name="io.github.abdurazaaqmohammed.feature.system.ToolShortcutActivity"
+            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.ToolShortcutActivity"
+            android:exported="true" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity"
@@ -343,6 +347,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity-alias
+            android:name="io.github.abdurazaaqmohammed.feature.system.WifiManagerActivity"
+            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity"
+            android:exported="true" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity"
@@ -374,6 +382,10 @@
             android:taskAffinity="io.github.abdurazaaqmohammed.MPManager.logcat"
             android:exported="false">
         </activity>
+        <activity-alias
+            android:name="io.github.abdurazaaqmohammed.feature.system.LogcatActivity"
+            android:targetActivity="io.github.abdurazaaqmohammed.ui.system.LogcatActivity"
+            android:exported="false" />
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:name="io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity"
