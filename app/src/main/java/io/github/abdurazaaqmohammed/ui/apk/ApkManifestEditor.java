@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
@@ -8,7 +7,6 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -46,8 +44,6 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import io.github.codehasan.colorpicker.extensions.Extensions;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -79,7 +75,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-
 
 public class ApkManifestEditor {
 
@@ -865,7 +860,7 @@ public class ApkManifestEditor {
     }
 
     private static String toBitmapPath(String xmlPath) {
-        return xmlPath.substring(0, xmlPath.length() - 4) + ".png";
+        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.toBitmapPath(xmlPath);
     }
 
     /**
@@ -1087,7 +1082,7 @@ public class ApkManifestEditor {
     }
 
     private static boolean isIconImageExt(String ext) {
-        return "png".equals(ext) || "webp".equals(ext) || "jpg".equals(ext) || "jpeg".equals(ext);
+        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.isIconImageExt(ext);
     }
 
     /** Buckets one icon path; a ".xml" entry must be re-pointed, not overwritten with image bytes. */
@@ -1958,11 +1953,7 @@ public class ApkManifestEditor {
     }
 
     private String appendDisabled(String middleTag) {
-        int eqIdx = middleTag.lastIndexOf('=');
-        if (eqIdx > 0) {
-            return middleTag.substring(0, eqIdx) + "_disabled" + middleTag.substring(eqIdx);
-        }
-        return middleTag.trim().isEmpty() ? middleTag : middleTag + "_disabled";
+        return io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules.defaultInstance.appendDisabled(middleTag);
     }
 
     private void replaceZipEntry(File apkFile, String entryPath, byte[] newBytes)
