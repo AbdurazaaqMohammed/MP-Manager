@@ -13,6 +13,10 @@
     <string name="cortex_term_opening">Opening the terminal</string>
     <string name="cortex_term_closed">The terminal is closed. Send a line to open it again.</string>
     <string name="cortex_term_paste">Paste clipboard</string>
+    <string name="cortex_term_home">Home</string>
+    <string name="cortex_term_end">End</string>
+    <string name="cortex_term_page_up">PgUp</string>
+    <string name="cortex_term_page_down">PgDn</string>
     <string name="cortex_term_keys_handle">Show more keys</string>
     <string name="cortex_term_no_clipboard">The clipboard holds no text</string>
     <string name="cortex_term_paste_confirm">The clipboard holds %1$d lines. Send them as they are?</string>

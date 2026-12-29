@@ -48,6 +48,32 @@
             android:layout_height="6dp"
             android:layout_marginEnd="6dp" />
 
+        <!-- Text size sits in the title row, not in the key rows: the key rows are for driving
+             the shell, and the size is picked once and then left alone. -->
+        <TextView
+            android:id="@+id/cortex_font_smaller"
+            android:layout_width="30dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/shell_font_smaller"
+            android:gravity="center"
+            android:text="@string/shell_font_smaller"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/cortex_font_larger"
+            android:layout_width="30dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/shell_font_larger"
+            android:gravity="center"
+            android:text="@string/shell_font_larger"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/cortex_install"
             style="?attr/materialButtonOutlinedStyle"
@@ -119,73 +145,113 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:visibility="gone">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_clear"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
+
+            <!-- Two rows of four: the keys a line is edited with, then the keys that move around
+                 what is on screen. One row of eight would squeeze the labels on a narrow phone. -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/clear"
-                android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_tab"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_clear"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/clear"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_key_tab"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_tab"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_key_escape"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_escape"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_key_eof"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_eof"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/cortex_term_tab"
-                android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_escape"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/cortex_term_escape"
-                android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_key_eof"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/cortex_term_eof"
-                android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_font_smaller"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/shell_font_smaller"
-                android:textSize="12sp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/cortex_font_larger"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:minWidth="0dp"
-                android:paddingStart="9dp"
-                android:paddingEnd="9dp"
-                android:text="@string/shell_font_larger"
-                android:textSize="12sp" />
+                android:layout_marginTop="3dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_term_home"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_home"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_term_end"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_end"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_term_page_up"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_page_up"
+                    android:textSize="12sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cortex_term_page_down"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:text="@string/cortex_term_page_down"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- A short bar that says the row can be pulled up. A swipe up on it opens the second row

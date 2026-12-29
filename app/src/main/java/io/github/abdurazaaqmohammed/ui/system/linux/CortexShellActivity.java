@@ -105,8 +105,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
-    private MaterialButton fontSmallerButton;
-    private MaterialButton fontLargerButton;
+    private TextView fontSmallerButton;
+    private TextView fontLargerButton;
     private MaterialButton keyTabButton;
     private MaterialButton keyEscapeButton;
     private MaterialButton keyEofButton;
@@ -177,6 +177,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         interruptButton.setOnClickListener(view -> interruptShell());
         findViewById(R.id.cortex_clear).setOnClickListener(view -> clearTranscript());
         findViewById(R.id.cortex_paste).setOnClickListener(view -> pasteClipboard());
+        findViewById(R.id.cortex_term_home).setOnClickListener(view -> moveCaretToEdge(false));
+        findViewById(R.id.cortex_term_end).setOnClickListener(view -> moveCaretToEdge(true));
+        findViewById(R.id.cortex_term_page_up).setOnClickListener(view -> pageOutput(-1));
+        findViewById(R.id.cortex_term_page_down).setOnClickListener(view -> pageOutput(1));
         bindRepeatingKey(findViewById(R.id.cortex_history_up), () -> recallHistory(-1));
         bindRepeatingKey(findViewById(R.id.cortex_history_down), () -> recallHistory(1));
         keyTabButton = findViewById(R.id.cortex_key_tab);
@@ -286,11 +290,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (commandView != null) {
             commandView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
         }
+        // These are plain text in the title row, so a size that cannot go any further is shown
+        // by fading the key that would do nothing rather than by an outlined disabled button.
         if (fontSmallerButton != null) {
-            fontSmallerButton.setEnabled(fontSizeSp > MIN_FONT_SP);
+            boolean usable = fontSizeSp > MIN_FONT_SP;
+            fontSmallerButton.setEnabled(usable);
+            fontSmallerButton.setAlpha(usable ? 1f : 0.35f);
         }
         if (fontLargerButton != null) {
-            fontLargerButton.setEnabled(fontSizeSp < MAX_FONT_SP);
+            boolean usable = fontSizeSp < MAX_FONT_SP;
+            fontLargerButton.setEnabled(usable);
+            fontLargerButton.setAlpha(usable ? 1f : 0.35f);
         }
     }
 
@@ -333,6 +343,34 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         int caret = Math.max(0, Math.min(length, start + delta));
         commandView.setSelection(caret);
+    }
+
+    /**
+     * Sends the caret to one end of what is being typed. The cursor keys step a character at a
+     * time and repeat while held, but a long line is still quicker to fix from either end.
+     */
+    private void moveCaretToEdge(boolean toEnd) {
+        if (commandView == null) {
+            return;
+        }
+        // A caret only shows in a field with focus, and the press went to the key.
+        commandView.requestFocus();
+        commandView.setSelection(toEnd ? commandView.length() : 0);
+    }
+
+    /**
+     * Turns the output back or forward by about a screen. The output follows the shell only while
+     * the newest line is in sight, so turning back is also how following is paused: the next line
+     * the shell writes will not pull the view down again while it is read further up.
+     */
+    private void pageOutput(int direction) {
+        if (outputScroll == null) {
+            return;
+        }
+        int line = outputView == null ? 0 : outputView.getLineHeight();
+        // Two lines of overlap, so the line that was at the edge is still there to read on.
+        int page = Math.max(line * 2, outputScroll.getHeight() - line * 2);
+        outputScroll.smoothScrollBy(0, direction * page);
     }
 
     /** Wires the second row of keys, the handle that opens it and the dot in the title row. */
