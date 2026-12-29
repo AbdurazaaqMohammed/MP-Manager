@@ -1134,17 +1134,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private static void applyStringFilterToMode(List<StringEntry> list, int mode) {
-        switch (mode) {
-            case SSTR_FILTER_WITH_VA:
-                list.removeIf(s -> !s.hasVa);
-                break;
-            case SSTR_FILTER_OFF_ONLY:
-                list.removeIf(s -> s.hasVa);
-                break;
-            case SSTR_FILTER_ALL:
-            default:
-                break;
-        }
+        SOEditorFormatHelper.applyStringFilterToMode(list, mode);
     }
 
     private void applyStringSort(List<StringEntry> list) {
@@ -1152,21 +1142,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private static void applyStringSortMode(List<StringEntry> list, int sortMode, boolean reverse) {
-        Comparator<StringEntry> c;
-        switch (sortMode) {
-            case SSTR_SORT_CONTENT:
-                c = (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.text, b.text);
-                break;
-            case SSTR_SORT_SIZE:
-                c = Comparator.comparingInt(s -> s.size);
-                break;
-            case SSTR_SORT_ADDRESS:
-            default:
-                c = Comparator.comparingLong(s -> s.hasVa ? s.va : s.offset);
-                break;
-        }
-        if (reverse) c = c.reversed();
-        Collections.sort(list, c);
+        SOEditorFormatHelper.applyStringSortMode(list, sortMode, reverse);
     }
 
     private void scheduleStringSearch(String query) {
@@ -1194,15 +1170,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private static List<StringEntry> filterStringsByQuery(List<StringEntry> base, String query) {
-        String q = query.toLowerCase(Locale.ROOT);
-        List<StringEntry> out = new ArrayList<>();
-        for (int i = 0, n = base.size(); i < n; i++) {
-            StringEntry s = base.get(i);
-            if (s.textLower.contains(q) || s.addrHexLower.contains(q)) {
-                out.add(s);
-            }
-        }
-        return out;
+        return SOEditorFormatHelper.filterStringsByQuery(base, query);
     }
 
     private void renderStringList(List<StringEntry> list) {
@@ -1916,11 +1884,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private static boolean matchesStructureEntry(ElfStructureData.Entry e, String lowerQuery) {
-        if (e == null) return false;
-        String hay = e.searchText();
-        if (hay.contains(lowerQuery)) return true;
-        return lowerQuery.startsWith("0x") && lowerQuery.length() > 2
-                && hay.contains(lowerQuery.substring(2));
+        return SOEditorFormatHelper.matchesStructureEntry(e, lowerQuery);
     }
 
     private void addExtraSection(int onSurface, int onSurfaceVariant) {
