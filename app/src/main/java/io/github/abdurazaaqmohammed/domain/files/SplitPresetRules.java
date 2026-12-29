@@ -7,11 +7,11 @@ public final class SplitPresetRules {
     private SplitPresetRules() {
     }
 
-    public int findDefaultPreset(long fileLen) {
-        if (fileLen <= 50L * 1024 * 1024) return 0;
-        if (fileLen <= 200L * 1024 * 1024) return 1;
-        if (fileLen <= 500L * 1024 * 1024) return 2;
-        if (fileLen <= 2000L * 1024 * 1024) return 3;
-        return 4;
+    public SplitPreset findDefaultPreset(long fileLen) {
+        if (fileLen <= 50L * 1024 * 1024) return SplitPreset.DISCORD;
+        if (fileLen <= 200L * 1024 * 1024) return SplitPreset.EMAIL;
+        if (fileLen <= 500L * 1024 * 1024) return SplitPreset.MB_50;
+        if (fileLen <= 2000L * 1024 * 1024) return SplitPreset.MB_100;
+        return SplitPreset.MB_250;
     }
 }

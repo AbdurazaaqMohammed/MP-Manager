@@ -44,36 +44,14 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.SizeUnit;
+import io.github.abdurazaaqmohammed.domain.files.SplitPreset;
 import io.github.abdurazaaqmohammed.domain.files.SplitPresetRules;
 
 /**
  * Interactive dialogs for splitting archives/files into parts and merging parts back together.
  */
 public final class SplitDialog {
-
-    private static final long[] PRESET_BYTES = {
-            10L * 1024 * 1024,        // 10 MB
-            25L * 1024 * 1024,        // 25 MB
-            50L * 1024 * 1024,        // 50 MB
-            100L * 1024 * 1024,      // 100 MB
-            250L * 1024 * 1024,      // 250 MB
-            500L * 1024 * 1024,      // 500 MB
-            1024L * 1024 * 1024,     // 1 GB
-            2048L * 1024 * 1024,     // 2 GB
-            -1L                      // Custom
-    };
-
-    private static final String[] PRESET_LABELS = {
-            "10 MB (Discord / Chat)",
-            "25 MB (Email)",
-            "50 MB",
-            "100 MB",
-            "250 MB",
-            "500 MB",
-            "1 GB",
-            "2 GB (FAT32 limit)",
-            "Custom size…"
-    };
 
     private SplitDialog() {
     }
@@ -288,13 +266,14 @@ public final class SplitDialog {
         LinearLayout sizeContainer = new LinearLayout(context);
         sizeContainer.setOrientation(LinearLayout.VERTICAL);
 
-        // Selection indices retain the existing preset/unit/naming mappings.
-        final int[] selectedPreset = {findDefaultPreset(totalLength)};
+        final SplitPreset[] selectedPreset = {SplitPresetRules.defaultInstance.findDefaultPreset(totalLength)};
         final int[] selectedUnit = {0};
         final int[] selectedNaming = {0};
-        String[] units = {"MB", "GB", "KB"};
+        final SizeUnit[] sizeUnits = {SizeUnit.MB, SizeUnit.GB, SizeUnit.KB};
+        String[] units = new String[sizeUnits.length];
+        for (int i = 0; i < sizeUnits.length; i++) units[i] = sizeUnits[i].name();
         TextInputLayout presetField = MpFields.exposedSelect(context,
-                context.getString(R.string.split_by_size), PRESET_LABELS, selectedPreset[0], null);
+                context.getString(R.string.split_by_size), SplitPreset.labels(), SplitPreset.indexOf(selectedPreset[0]), null);
         sizeContainer.addView(presetField);
 
         LinearLayout customSizeRow = new LinearLayout(context);
@@ -365,22 +344,19 @@ public final class SplitDialog {
         root.addView(deleteOriginal);
 
         // Calculate and update preview
-        final long[] chosenPartSize = new long[]{PRESET_BYTES[selectedPreset[0]]};
+        final long[] chosenPartSize = new long[]{selectedPreset[0].byteSize()};
 
         Runnable updatePreview = () -> {
             boolean bySize = rbBySize.isChecked();
             long partBytes;
             if (bySize) {
-                int pos = selectedPreset[0];
-                if (pos >= 0 && pos < PRESET_BYTES.length - 1) {
-                    partBytes = PRESET_BYTES[pos];
+                if (!selectedPreset[0].isCustom()) {
+                    partBytes = selectedPreset[0].byteSize();
                 } else {
-                    // Custom
                     String s = customSizeInput.getText().toString().trim();
                     try {
                         double val = Double.parseDouble(s);
-                        String unit = units[selectedUnit[0]];
-                        long mult = "GB".equals(unit) ? 1024L * 1024 * 1024 : ("KB".equals(unit) ? 1024L : 1024L * 1024);
+                        long mult = sizeUnits[selectedUnit[0]].multiplier();
                         partBytes = (long) (val * mult);
                     } catch (Exception e) {
                         partBytes = 100L * 1024 * 1024;
@@ -411,8 +387,9 @@ public final class SplitDialog {
         };
 
         ((MaterialAutoCompleteTextView) presetField.getEditText()).setOnItemClickListener((parent, view, position, id) -> {
-            selectedPreset[0] = position;
-            customSizeRow.setVisibility(position == PRESET_BYTES.length - 1 ? View.VISIBLE : View.GONE);
+            // Labels come from SplitPreset.values() in the same order.
+            selectedPreset[0] = SplitPreset.values()[position];
+            customSizeRow.setVisibility(selectedPreset[0].isCustom() ? View.VISIBLE : View.GONE);
             updatePreview.run();
         });
 
@@ -595,8 +572,5 @@ public final class SplitDialog {
                 }));
         KeyboardUtil.resizeForIme(mergeDialog);
         return mergeDialog;
-    }
-    private static int findDefaultPreset(long fileLen) {
-        return SplitPresetRules.defaultInstance.findDefaultPreset(fileLen);
     }
 }

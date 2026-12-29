@@ -115,6 +115,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.FileGlobRules;
+import io.github.abdurazaaqmohammed.domain.files.SizeUnit;
 import io.github.abdurazaaqmohammed.domain.files.SizeUnitRules;
 import io.github.abdurazaaqmohammed.domain.files.SearchHistoryRules;
 
@@ -692,16 +693,17 @@ public class FileSearchController {
         root.setPadding(pad, dp(8), pad, 0);
 
         final CharSequence[] units = {"B", "KB", "MB", "GB"};
-        final long[] mults = {1L, 1024L, 1024L * 1024L, 1024L * 1024L * 1024L};
-        final int[] minUnitIdx = {bestSizeUnitIndex(initialMin)};
-        final int[] maxUnitIdx = {bestSizeUnitIndex(initialMax)};
+        // Labels above follow SizeUnit declaration order {B, KB, MB, GB}.
+        final SizeUnit[] unitValues = SizeUnit.values();
+        final int[] minUnitIdx = {SizeUnit.indexOf(unitValues, SizeUnitRules.defaultInstance.bestSizeUnit(initialMin))};
+        final int[] maxUnitIdx = {SizeUnit.indexOf(unitValues, SizeUnitRules.defaultInstance.bestSizeUnit(initialMax))};
 
         TextInputLayout minField = MpFields.outlinedText(
                 ctx, ctx.getString(R.string.search_size_from), null, false);
         EditText minEdit = minField.getEditText();
         if (minEdit != null) {
             minEdit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            if (initialMin >= 0L) minEdit.setText(formatForUnit(initialMin, mults[minUnitIdx[0]]));
+            if (initialMin >= 0L) minEdit.setText(formatForUnit(initialMin, unitValues[minUnitIdx[0]].multiplier()));
         }
         TextInputLayout minUnitField = MpFields.exposedSelect(
                 ctx, "", units, minUnitIdx[0], idx -> minUnitIdx[0] = idx);
@@ -713,7 +715,7 @@ public class FileSearchController {
         EditText maxEdit = maxField.getEditText();
         if (maxEdit != null) {
             maxEdit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            if (initialMax >= 0L) maxEdit.setText(formatForUnit(initialMax, mults[maxUnitIdx[0]]));
+            if (initialMax >= 0L) maxEdit.setText(formatForUnit(initialMax, unitValues[maxUnitIdx[0]].multiplier()));
         }
         TextInputLayout maxUnitField = MpFields.exposedSelect(
                 ctx, "", units, maxUnitIdx[0], idx -> maxUnitIdx[0] = idx);
@@ -736,7 +738,7 @@ public class FileSearchController {
                 long parsedMin = -1L;
                 long parsedMax = -1L;
                 if (!minStr.isEmpty()) {
-                    parsedMin = parseUnitSize(minStr, mults[minUnitIdx[0]]);
+                    parsedMin = parseUnitSize(minStr, unitValues[minUnitIdx[0]].multiplier());
                     if (parsedMin < 0L) {
                         minField.setError(ctx.getString(R.string.search_size_invalid));
                         return;
@@ -744,7 +746,7 @@ public class FileSearchController {
                 }
                 minField.setError(null);
                 if (!maxStr.isEmpty()) {
-                    parsedMax = parseUnitSize(maxStr, mults[maxUnitIdx[0]]);
+                    parsedMax = parseUnitSize(maxStr, unitValues[maxUnitIdx[0]].multiplier());
                     if (parsedMax < 0L) {
                         maxField.setError(ctx.getString(R.string.search_size_invalid));
                         return;
@@ -786,10 +788,6 @@ public class FileSearchController {
         rowLp.bottomMargin = dp(8);
         row.setLayoutParams(rowLp);
         return row;
-    }
-
-    private static int bestSizeUnitIndex(long bytes) {
-        return SizeUnitRules.defaultInstance.bestSizeUnitIndex(bytes);
     }
 
     private static String formatForUnit(long bytes, long mult) {

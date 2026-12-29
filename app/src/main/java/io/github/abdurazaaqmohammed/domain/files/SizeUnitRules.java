@@ -7,12 +7,12 @@ public final class SizeUnitRules {
     private SizeUnitRules() {
     }
 
-    public int bestSizeUnitIndex(long bytes) {
-        if (bytes <= 0L) return 1;
-        if (bytes % (1024L * 1024L * 1024L) == 0L) return 3;
-        if (bytes % (1024L * 1024L) == 0L) return 2;
-        if (bytes % 1024L == 0L) return 1;
-        return 0;
+    public SizeUnit bestSizeUnit(long bytes) {
+        if (bytes <= 0L) return SizeUnit.KB;
+        if (bytes % SizeUnit.GB.multiplier() == 0L) return SizeUnit.GB;
+        if (bytes % SizeUnit.MB.multiplier() == 0L) return SizeUnit.MB;
+        if (bytes % SizeUnit.KB.multiplier() == 0L) return SizeUnit.KB;
+        return SizeUnit.B;
     }
 
     public long parseUnitSize(String text, long mult) {
