@@ -73,15 +73,6 @@ public final class SafetyPathResolver {
     }
 
     private static boolean isExpectedRestrictedAnchor(String resolvedAncestor, boolean isExternalRestricted) {
-        if (isExternalRestricted) {
-            return resolvedAncestor.startsWith("/storage/")
-                    || resolvedAncestor.startsWith("/sdcard/")
-                    || resolvedAncestor.startsWith("/mnt/");
-        }
-        return resolvedAncestor.equals("/data")
-                || resolvedAncestor.equals("/data/data")
-                || resolvedAncestor.startsWith("/data/data/")
-                || resolvedAncestor.equals("/data/user")
-                || resolvedAncestor.startsWith("/data/user/");
+        return io.github.abdurazaaqmohammed.domain.perf.RestrictedAnchorRules.defaultInstance.isExpectedRestrictedAnchor(resolvedAncestor, isExternalRestricted);
     }
 }
