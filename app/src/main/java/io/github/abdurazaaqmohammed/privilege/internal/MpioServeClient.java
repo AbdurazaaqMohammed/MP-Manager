@@ -985,18 +985,10 @@ public final class MpioServeClient {
     }
 
     private static long parseLongSafe(String s, long fallback) {
-        try {
-            return Long.parseLong(s);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf2.SafeNumberParseRules.defaultInstance.parseLongSafe(s, fallback);
     }
 
     private static int parseIntSafe(String s, int fallback) {
-        try {
-            return Integer.parseInt(s);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf2.SafeNumberParseRules.defaultInstance.parseIntSafe(s, fallback);
     }
 }

@@ -226,10 +226,6 @@ final class LsListingSupport {
     }
 
     private static long parseLongSafe(String value, long fallback) {
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf2.SafeNumberParseRules.defaultInstance.parseLongSafe(value, fallback);
     }
 }
