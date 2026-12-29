@@ -171,7 +171,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/ChecksumDialogs.java", 833);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java", 1662);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/FileSearchController.java", 2853);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/RecycleBinActivity.java", 799);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/RecycleBinActivity.java", 724);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/crypto/FileCryptoActivity.java", 1236);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/settings/MainSettingsActivity.java", 949);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileIconLoader.java", 2271);
@@ -225,7 +225,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/BatchTextReplaceEngine.java", 1015);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/FileUtils.java", 879);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/ProgressManager.java", 1719);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RecycleBin.java", 758);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RecycleBin.java", 757);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RenameUtil.java", 1039);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/svg/SvgVectorConverter.java", 1024);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/MarkdownHtmlRenderer.java", 888);

@@ -51,6 +51,7 @@ import java.util.function.Consumer;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinDeleteProgress;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRestoreResult;
@@ -71,7 +72,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-
 /**
  * Full-screen Recycle Bin page with search, sort, multi-select, restore, and delete actions.
  */
@@ -389,42 +389,27 @@ public class RecycleBinActivity extends BaseActivity {
                 loading = false;
                 allEntries.clear();
                 allEntries.addAll(loaded);
-                pruneMissingSelection();
+                selectedPaths.retainAll(RecycleBinFilterRules.defaultInstance.presentKeys(allEntries));
                 applyFilterAndSort();
             });
         });
     }
 
-    private void pruneMissingSelection() {
-        if (selectedPaths.isEmpty()) return;
-        Set<String> present = new HashSet<>(allEntries.size());
-        for (RecycleBin.Entry e : allEntries) {
-            present.add(RecycleBinEntryAdapter.entryKey(e));
-        }
-        selectedPaths.retainAll(present);
-    }
 
-    private void applyFilterAndSort() {
+        private void applyFilterAndSort() {
         filteredEntries.clear();
-        String q = currentQuery.trim().toLowerCase(Locale.ROOT);
-        for (RecycleBin.Entry entry : allEntries) {
-            boolean matches = q.isEmpty()
-                    || entry.displayName().toLowerCase(Locale.ROOT).contains(q)
-                    || (entry.originPath != null
-                    && entry.originPath.toLowerCase(Locale.ROOT).contains(q));
-            if (matches) filteredEntries.add(entry);
-        }
-        Collections.sort(filteredEntries, (a, b) -> {
-            if (sortMode == SORT_DELETION_TIME) {
-                return Long.compare(b.deletedAt, a.deletedAt);
-            } else if (sortMode == SORT_MODIFIED_TIME) {
-                return Long.compare(b.lastModified, a.lastModified);
-            } else {
-                return a.displayName().compareToIgnoreCase(b.displayName());
-            }
-        });
+        filteredEntries.addAll(RecycleBinFilterRules.defaultInstance.filterAndSort(
+                allEntries, currentQuery, sortOrder()));
         adapter.notifyDataSetChanged();
         updateChrome();
+    }
+
+    private RecycleBinFilterRules.SortOrder sortOrder() {
+        switch (sortMode) {
+            case SORT_MODIFIED_TIME: return RecycleBinFilterRules.SortOrder.MODIFIED_TIME;
+            case SORT_NAME: return RecycleBinFilterRules.SortOrder.NAME;
+            default: return RecycleBinFilterRules.SortOrder.DELETION_TIME;
+        }
     }
 
     private void updateChrome() {
@@ -572,7 +557,7 @@ public class RecycleBinActivity extends BaseActivity {
             Runnable onRestored,
             Runnable onDeleted,
             Consumer<String> onJump) {
-        RecycleBinItem item = toItem(entry);
+        RecycleBinItem item = entry;
         String modStr = dateFormat.format(new Date(item.lastModified()));
         String delStr = dateFormat.format(new Date(item.deletedAt()));
         String reasonStr = "overwrite".equals(item.reason())
@@ -729,71 +714,11 @@ public class RecycleBinActivity extends BaseActivity {
         List<RecycleBinItem> out = new ArrayList<>();
         if (entries == null) return out;
         for (RecycleBin.Entry entry : entries) {
-            if (entry != null) out.add(toItem(entry));
+            if (entry != null) out.add(entry);
         }
         return out;
     }
 
-    private static RecycleBinItem toItem(RecycleBin.Entry entry) {
-        return new EntryItemView(entry);
-    }
 
-    private static final class EntryItemView implements RecycleBinItem {
-        private final RecycleBin.Entry entry;
-
-        EntryItemView(RecycleBin.Entry entry) {
-            this.entry = entry;
-        }
-
-        @Override
-        public File file() {
-            return entry.file;
-        }
-
-        @Override
-        public String path() {
-            return entry.file != null ? entry.file.getAbsolutePath() : "";
-        }
-
-        @Override
-        public String key() {
-            return entry.file != null ? entry.file.getAbsolutePath() : displayName();
-        }
-
-        @Override
-        public String displayName() {
-            return entry.file != null ? entry.displayName() : "";
-        }
-
-        @Override
-        public String originPath() {
-            return entry.originPath;
-        }
-
-        @Override
-        public long deletedAt() {
-            return entry.deletedAt;
-        }
-
-        @Override
-        public long lastModified() {
-            return entry.lastModified;
-        }
-
-        @Override
-        public String reason() {
-            return entry.reason;
-        }
-
-        @Override
-        public boolean isDirectory() {
-            return entry.file != null && entry.file.isDirectory();
-        }
-
-        @Override
-        public long size() {
-            return entry.file != null && entry.file.isFile() ? entry.file.length() : -1L;
-        }
-    }
 
 }

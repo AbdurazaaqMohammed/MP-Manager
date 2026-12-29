@@ -1,23 +1,16 @@
 package io.github.abdurazaaqmohammed.util.io;
-
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
-
-
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-
 import android.content.Context;
 import android.content.SharedPreferences;
-
 import androidx.preference.PreferenceManager;
-
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
-
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
@@ -30,7 +23,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
 /**
  * Recycle bin for plain files: deleting through the file manager moves items
  * here (per the user's Ask/Never/Always choice) instead of removing them from
@@ -208,7 +200,7 @@ public final class RecycleBin {
     }
 
     /** One trashed item: the binned file plus where it came from. */
-    public static final class Entry {
+    public static final class Entry implements RecycleBinItem {
         public final File file;
         public final String originPath;
         public final long deletedAt;
@@ -223,9 +215,16 @@ public final class RecycleBin {
             this.lastModified = lastModified;
         }
 
-        public String displayName() {
-            return file.getName();
-        }
+        @Override public File file() { return file; }
+        @Override public String path() { return file != null ? file.getAbsolutePath() : ""; }
+        @Override public String key() { return file != null ? file.getAbsolutePath() : displayName(); }
+        @Override public String displayName() { return file != null ? file.getName() : ""; }
+        @Override public String originPath() { return originPath; }
+        @Override public long deletedAt() { return deletedAt; }
+        @Override public long lastModified() { return lastModified; }
+        @Override public String reason() { return reason; }
+        @Override public boolean isDirectory() { return file != null && file.isDirectory(); }
+        @Override public long size() { return file != null && file.isFile() ? file.length() : -1L; }
     }
 
     public static List<Entry> entries(Context context) {

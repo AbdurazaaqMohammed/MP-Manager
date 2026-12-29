@@ -25,7 +25,6 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +32,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
+import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -43,7 +44,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
-import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -314,42 +314,27 @@ public final class RecycleBinDialog {
                 loading = false;
                 allEntries.clear();
                 allEntries.addAll(loaded);
-                pruneMissingSelection();
+                selectedPaths.retainAll(RecycleBinFilterRules.defaultInstance.presentKeys(allEntries));
                 applyFilterAndSort();
             });
         });
     }
 
-    private void pruneMissingSelection() {
-        if (selectedPaths.isEmpty()) return;
-        Set<String> present = new HashSet<>(allEntries.size());
-        for (RecycleBin.Entry e : allEntries) {
-            present.add(RecycleBinEntryAdapter.entryKey(e));
-        }
-        selectedPaths.retainAll(present);
-    }
 
-    private void applyFilterAndSort() {
+        private void applyFilterAndSort() {
         filteredEntries.clear();
-        String q = currentQuery.trim().toLowerCase(Locale.ROOT);
-        for (RecycleBin.Entry entry : allEntries) {
-            boolean matches = q.isEmpty()
-                    || entry.displayName().toLowerCase(Locale.ROOT).contains(q)
-                    || (entry.originPath != null
-                    && entry.originPath.toLowerCase(Locale.ROOT).contains(q));
-            if (matches) filteredEntries.add(entry);
-        }
-        Collections.sort(filteredEntries, (a, b) -> {
-            if (sortMode == SORT_DELETION_TIME) {
-                return Long.compare(b.deletedAt, a.deletedAt);
-            } else if (sortMode == SORT_MODIFIED_TIME) {
-                return Long.compare(b.lastModified, a.lastModified);
-            } else {
-                return a.displayName().compareToIgnoreCase(b.displayName());
-            }
-        });
+        filteredEntries.addAll(RecycleBinFilterRules.defaultInstance.filterAndSort(
+                allEntries, currentQuery, sortOrder()));
         adapter.notifyDataSetChanged();
         updateChrome();
+    }
+
+    private RecycleBinFilterRules.SortOrder sortOrder() {
+        switch (sortMode) {
+            case SORT_MODIFIED_TIME: return RecycleBinFilterRules.SortOrder.MODIFIED_TIME;
+            case SORT_NAME: return RecycleBinFilterRules.SortOrder.NAME;
+            default: return RecycleBinFilterRules.SortOrder.DELETION_TIME;
+        }
     }
 
     private void updateChrome() {

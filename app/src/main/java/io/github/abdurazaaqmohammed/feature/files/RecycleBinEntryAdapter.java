@@ -71,7 +71,7 @@ public final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBi
     }
 
     public static String entryKey(RecycleBin.Entry entry) {
-        return entry.file != null ? entry.file.getAbsolutePath() : entry.displayName();
+        return entry.key();
     }
 
     @NonNull
