@@ -426,7 +426,7 @@ public class FileIconLoader {
             fileIconView.setTag(null);
             return;
         }
-        String key = "zip:" + zip.getAbsolutePath() + "!" + fullPath + ":" + zip.lastModified();
+        String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.zipThumbCacheKey(zip.getAbsolutePath(), fullPath, zip.lastModified());
         Drawable cached = zipThumbCache.get(key);
         if (cached != null) {
             fileIconView.setTag(null);
@@ -1377,13 +1377,13 @@ public class FileIconLoader {
 
     private static boolean isDataAppRoot(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         return p.equals("/data/app");
     }
 
     private static boolean isInsideDataApp(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         return p.startsWith("/data/app/");
     }
 
@@ -1451,11 +1451,9 @@ public class FileIconLoader {
         String tag = file.getAbsolutePath();
 
         // 1. Check split APK candidates (.apks, .xapk, etc.) first
-        String lower = name.toLowerCase(Locale.ROOT);
-        boolean splitCandidate = lower.endsWith(".apks") || lower.endsWith(".xapk")
-                || lower.endsWith(".apkm") || lower.endsWith(".aspk");
+boolean splitCandidate = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.isSplitArchiveName(name);
         if (splitCandidate) {
-            String key = "split:" + tag;
+            String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
             Drawable cached = badgeCache.get(key);
             if (cached != null) {
                 badgeView.setImageDrawable(cached);
@@ -1468,7 +1466,7 @@ public class FileIconLoader {
         String cachedPkg = pkgNameCache.get(tag);
         if (cachedPkg != null) {
             if (!cachedPkg.isEmpty()) {
-                String key = "pkg:" + cachedPkg;
+                String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.pkgBadgeCacheKey(cachedPkg);
                 Drawable cached = badgeCache.get(key);
                 if (cached != null) {
                     badgeView.setImageDrawable(cached);
@@ -1496,7 +1494,7 @@ public class FileIconLoader {
                     }
                     if (targetPkg == null || targetPkg.isEmpty()) {
                         if (splitCandidate && file.isFile()) {
-                            String key = "split:" + tag;
+                            String key = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.splitBadgeCacheKey(tag);
                             Drawable icon = badgeCache.get(key);
                             if (icon == null) {
                                 Drawable raw = ApkIconHelper.getApkIcon(context, tag);
@@ -1551,7 +1549,7 @@ public class FileIconLoader {
 
     private static boolean isDataRoot(String path) {
         if (path == null || path.isEmpty()) return false;
-        String p = path.endsWith("/") && path.length() > 1 ? path.substring(0, path.length() - 1) : path;
+        String p = io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules.defaultInstance.trimTrailingSlash(path);
         if (p.endsWith("/Android/data") || p.endsWith("/Android/obb") || p.endsWith("/Android/media")) return true;
         if (p.equals("/data/data")) return true;
         String leaf = p.substring(p.lastIndexOf('/') + 1);
