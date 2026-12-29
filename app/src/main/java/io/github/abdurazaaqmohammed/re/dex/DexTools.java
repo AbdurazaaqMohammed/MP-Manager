@@ -1481,7 +1481,7 @@ public class DexTools {
                         for (FileHeader fh : zf.getFileHeaders()) {
                             pm.control().checkpoint();
                             String n = fh.getFileName();
-                            if (n != null && n.matches("classes(\\d*)\\.dex")) {
+                            if (DexAnalyzer.isClassesDexName(n)) {
                                 names.add(n);
                             }
                         }
@@ -1517,7 +1517,7 @@ public class DexTools {
                 } else {
                     pm.control().checkpoint();
                     File dir = dexFile.getParentFile();
-                    File[] found = dir.listFiles((d, name) -> name.matches("classes(\\d*)\\.dex"));
+                    File[] found = dir != null ? dir.listFiles((d, name) -> DexAnalyzer.isClassesDexName(name)) : null;
                     List<File> inputs = new ArrayList<>();
                     if (found != null) {
                         Arrays.sort(found, (a, b) -> Integer.compare(dexNameNumber(a.getName()), dexNameNumber(b.getName())));
