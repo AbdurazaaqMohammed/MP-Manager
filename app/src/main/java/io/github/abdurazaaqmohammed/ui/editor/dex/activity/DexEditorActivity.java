@@ -247,7 +247,7 @@ public class DexEditorActivity extends BaseActivity {
     private final List<SearchOrigin> searchOrigins = new ArrayList<>();
     private boolean preserveSearchOrigins;
     private boolean suppressTabHistoryPush;
-    private final CompilationOptions sessionOptions = new CompilationOptions();
+    final CompilationOptions sessionOptions = new CompilationOptions();
     private final List<TreeNode> treeRoots = new ArrayList<>();
     private final List<TreeNode> modifiedNodes = new ArrayList<>();
     // --- Member Fields ---
@@ -260,7 +260,7 @@ public class DexEditorActivity extends BaseActivity {
     private boolean needsModifiedTreeRebuild = true;
     private boolean needsExplorerRefresh = false;
     private long lastBackPressTime = 0;
-    private UiStorePort.Store dexPref;
+    UiStorePort.Store dexPref;
     private Menu optionsMenu;
     private boolean isJavaMode = false;
     // --- UI Components ---
@@ -2125,123 +2125,7 @@ public class DexEditorActivity extends BaseActivity {
     // I know the smali libry support version 40 and 41 api
     // but this smali library was newly lauched when I used never knew that there is  bugs releted to api
     private void showCompilationOptionsDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        View dialogView = BaseDialog.inflate(dialogContext, R.layout.dialog_compilation_options);
-        Spinner spinnerDexVersion = dialogView.findViewById(R.id.spinner_dex_version);
-        SwitchCompat swRemoveAllDebug = dialogView.findViewById(R.id.sw_remove_all_debug);
-        SwitchCompat swRemoveDebugSource = dialogView.findViewById(R.id.sw_remove_debug_source);
-        SwitchCompat swRemoveDebugLine = dialogView.findViewById(R.id.sw_remove_debug_line);
-        SwitchCompat swRemoveDebugParam = dialogView.findViewById(R.id.sw_remove_debug_param);
-        SwitchCompat swRemoveDebugPrologue = dialogView.findViewById(R.id.sw_remove_debug_prologue);
-        SwitchCompat swRemoveDebugLocal = dialogView.findViewById(R.id.sw_remove_debug_local);
-        SwitchCompat swRememberOptions = dialogView.findViewById(R.id.sw_remember_options);
-        SwitchCompat swAutoSave = dialogView.findViewById(R.id.sw_autosave_background);
-        List<SwitchCompat> switches = List.of(swRemoveAllDebug, swRemoveDebugSource,
-                swRemoveDebugLine, swRemoveDebugParam, swRemoveDebugPrologue,
-                swRemoveDebugLocal, swRememberOptions, swAutoSave);
-
-        String[] versions = {"Keep the same", "35", "37", "38", "39"}; // upto 39 is okk
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, android.R.layout.simple_spinner_item, versions);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerDexVersion.setAdapter(adapter);
-
-        // Load session values
-        for (int i = 0; i < versions.length; i++) {
-            if (versions[i].equals(sessionOptions.dexVersion)) {
-                spinnerDexVersion.setSelection(i);
-                break;
-            }
-        }
-
-        swRemoveAllDebug.setChecked(sessionOptions.removeAllDebug);
-        swRemoveDebugSource.setChecked(sessionOptions.removeDebugSource);
-        swRemoveDebugLine.setChecked(sessionOptions.removeDebugLine);
-        swRemoveDebugParam.setChecked(sessionOptions.removeDebugParam);
-        swRemoveDebugPrologue.setChecked(sessionOptions.removeDebugPrologue);
-        swRemoveDebugLocal.setChecked(sessionOptions.removeDebugLocal);
-        swRememberOptions.setChecked(dexPref.getBoolean("compile_remember_options", true));
-        swAutoSave.setChecked(dexPref.getBoolean("compile_autosave_background", false));
-
-        swRemoveAllDebug.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            swRemoveDebugSource.setEnabled(!isChecked);
-            swRemoveDebugLine.setEnabled(!isChecked);
-            swRemoveDebugParam.setEnabled(!isChecked);
-            swRemoveDebugPrologue.setEnabled(!isChecked);
-            swRemoveDebugLocal.setEnabled(!isChecked);
-            if (isChecked) {
-                swRemoveDebugSource.setChecked(true);
-                swRemoveDebugLine.setChecked(true);
-                swRemoveDebugParam.setChecked(true);
-                swRemoveDebugPrologue.setChecked(true);
-                swRemoveDebugLocal.setChecked(true);
-            }
-        });
-
-        if (sessionOptions.removeAllDebug) {
-            swRemoveDebugSource.setEnabled(false);
-            swRemoveDebugLine.setEnabled(false);
-            swRemoveDebugParam.setEnabled(false);
-            swRemoveDebugPrologue.setEnabled(false);
-            swRemoveDebugLocal.setEnabled(false);
-        }
-
-        AlertDialog compilationDialog = DialogUtil.showHorizontal(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
-            sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
-            sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();
-            sessionOptions.removeDebugLine = swRemoveDebugLine.isChecked();
-            sessionOptions.removeDebugParam = swRemoveDebugParam.isChecked();
-            sessionOptions.removeDebugPrologue = swRemoveDebugPrologue.isChecked();
-            sessionOptions.removeDebugLocal = swRemoveDebugLocal.isChecked();
-
-            boolean remember = swRememberOptions.isChecked();
-            boolean autoSave = swAutoSave.isChecked();
-            dexPref.edit()
-                    .putBoolean("compile_remember_options", remember)
-                    .putBoolean("compile_autosave_background", autoSave)
-                    .putString("compile_dex_version", remember ? sessionOptions.dexVersion : "Keep the same")
-                    .putBoolean("compile_remove_all_debug", remember && sessionOptions.removeAllDebug)
-                    .putBoolean("compile_remove_debug_source", remember && sessionOptions.removeDebugSource)
-                    .putBoolean("compile_remove_debug_line", remember && sessionOptions.removeDebugLine)
-                    .putBoolean("compile_remove_debug_param", remember && sessionOptions.removeDebugParam)
-                    .putBoolean("compile_remove_debug_prologue", remember && sessionOptions.removeDebugPrologue)
-                    .putBoolean("compile_remove_debug_local", remember && sessionOptions.removeDebugLocal)
-                    .apply();
-
-            // Apply immediately: option changes recompile every dex, and the background
-            // compiler turns that into an instant save. Both are no-ops when unchanged.
-            if (classTree != null) {
-                // A copy, never the sessionOptions reference: setCompilationOptions()
-                // compares fields, so handing back the reference it already holds would
-                // make every change here look like a no-op and the save would skip
-                // recompiling with the new options.
-                classTree.setCompilationOptions(classTree.copyOptions(sessionOptions));
-                classTree.setAutoSaveEnabled(autoSave);
-            }
-
-            // "Remember" off means one-shot: the switches go back to the defaults the
-            // next time this dialog opens instead of keeping the last chosen values.
-            if (!remember) resetSessionCompilationOptions();
-        }).setNegativeButton(android.R.string.cancel, null));
-        // No builder title on this dialog: the in-layout title TextView (no id in
-        // dialog_compilation_options.xml) is the compilation_options text among
-        // the content column's direct children.
-        ViewGroup compilationContent = (ViewGroup) ((ViewGroup) dialogView).getChildAt(0);
-        for (int i = 0; i < compilationContent.getChildCount(); i++) {
-            View child = compilationContent.getChildAt(i);
-            if (child instanceof TextView title
-                    && getString(R.string.compilation_options).contentEquals(title.getText())) {
-                AppFont.applyTo(title);
-                break;
-            }
-        }
-        for (SwitchCompat switchView : switches) {
-            AppFont.applyTo(switchView);
-        }
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        DexCompilationDialogHelper.showCompilationOptionsDialog(this);
     }
 
     /**
@@ -2265,7 +2149,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     /** Restores the out-of-the-box compilation options. */
-    private void resetSessionCompilationOptions() {
+    void resetSessionCompilationOptions() {
         sessionOptions.dexVersion = "Keep the same";
         sessionOptions.removeAllDebug = true;
         sessionOptions.removeDebugSource = false;
