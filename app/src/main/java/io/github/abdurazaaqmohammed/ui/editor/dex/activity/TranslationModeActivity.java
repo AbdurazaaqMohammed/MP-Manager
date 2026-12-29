@@ -585,40 +585,33 @@ public class TranslationModeActivity extends BaseActivity {
         }
     }
 
+    private TranslationEntriesUiHelper entriesHelper;
+    private TranslationEntriesUiHelper entriesHelper() {
+        if (entriesHelper == null) {
+            entriesHelper = new TranslationEntriesUiHelper(this, () -> originals,
+                    adapter::getBaselineTranslations, adapter::getModifiedStrings,
+                    this::dictionaryDir, this::dictionaryBase, () -> language,
+                    u -> { adapter.applyTranslations(u); dirty = true; },
+                    this::onSurfaceColor, this::toast, this::showError);
+        }
+        return entriesHelper;
+    }
     private boolean onMenuItem(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_save) {
-            saveTranslations();
-            return true;
-        } else if (id == R.id.action_save_dictionary) {
-            saveDictionary();
-            return true;
-        } else if (id == R.id.action_dictionary_manager) {
-            showDictionaryManager(false);
-            return true;
-        } else if (id == R.id.action_filter) {
-            showFilterDialog();
-            return true;
-        } else if (id == R.id.action_filter_non_translatable) {
-            toggleNoiseFilter();
-            return true;
-        } else if (id == R.id.action_replace) {
-            showReplaceDialog();
-            return true;
-        } else if (id == R.id.action_check) {
-            showCheckDialog();
-            return true;
-        } else if (id == R.id.action_language) {
-            showLanguageDialog();
-            return true;
-        } else if (id == R.id.action_bottom_bar_long_press) {
-            showBottomBarLongPressDialog();
-            return true;
-        } else if (id == R.id.action_exit) {
-            confirmExit();
-            return true;
-        }
-        return false;
+        if (id == R.id.action_save) saveTranslations();
+        else if (id == R.id.action_save_dictionary) saveDictionary();
+        else if (id == R.id.action_dictionary_manager) showDictionaryManager(false);
+        else if (id == R.id.action_export_entries) entriesHelper().showExportDialog();
+        else if (id == R.id.action_import_entries) entriesHelper().showImportDialog();
+        else if (id == R.id.action_filter) showFilterDialog();
+        else if (id == R.id.action_filter_non_translatable) toggleNoiseFilter();
+        else if (id == R.id.action_replace) showReplaceDialog();
+        else if (id == R.id.action_check) showCheckDialog();
+        else if (id == R.id.action_language) showLanguageDialog();
+        else if (id == R.id.action_bottom_bar_long_press) showBottomBarLongPressDialog();
+        else if (id == R.id.action_exit) confirmExit();
+        else return false;
+        return true;
     }
 
     @Override
@@ -661,6 +654,7 @@ public class TranslationModeActivity extends BaseActivity {
         autoTranslateCancelled = true;
         autoTranslateActive = false;
         dismissAutoTranslateDialog();
+        if (entriesHelper != null) entriesHelper.onDestroy();
         super.onDestroy();
     }
 
@@ -1333,11 +1327,8 @@ public class TranslationModeActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        // Kept for the old PROCESS_TEXT flow compatibility; API translation no
-        // longer needs activity results.
-        if (requestCode == REQUEST_AUTO_TRANSLATE) {
-            autoTranslateActive = false;
-        }
+        if (entriesHelper != null && entriesHelper.onActivityResult(requestCode, resultCode, data)) return;
+        if (requestCode == REQUEST_AUTO_TRANSLATE) autoTranslateActive = false;
     }
 
     // ------------------------------------------------------------------
