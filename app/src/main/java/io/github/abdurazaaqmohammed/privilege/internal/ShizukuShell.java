@@ -454,16 +454,7 @@ public final class ShizukuShell {
      * to be drained into a throwaway buffer.
      */
     private static String describeFailure(int exit, String stderr) {
-        String detail = stderr == null ? "" : stderr.trim();
-        if (detail.isEmpty()) return "Shell command failed (exit " + exit + ")";
-        if (detail.contains("Is a directory")) return "Cannot open as a file: it is a directory";
-        if (detail.contains("Not a directory")) return "Cannot open as a file: not a directory";
-        if (detail.contains("No such file")) return "No such file or directory";
-        if (detail.contains("Permission denied")) {
-            return detail + " (this path is not accessible to the shell user; "
-                    + "grant elevated file access or use root)";
-        }
-        return detail;
+        return io.github.abdurazaaqmohammed.domain.perf.ShellErrorTextRules.defaultInstance.describeFailure(exit, stderr);
     }
 
     private static Thread drain(InputStream is, StringBuilder sb) {
