@@ -137,8 +137,10 @@ public final class ApkInfoLoader {
                 s.complete, s.storedAt);
     }
 
-    /** Warm path: parse once to reload an icon that is never cached. */
+    /** Warm path: reuse disk-cached APK icon before falling back to a package parse. */
     private Drawable loadIcon() {
+        Drawable cached = ApkIconHelper.getApkIcon(context, path);
+        if (cached != null) return cached;
         try {
             PackageManager pm = context.getPackageManager();
             PackageInfo pi = pm.getPackageArchiveInfo(path, 0);
