@@ -1570,10 +1570,10 @@ public class SearchFragment extends Fragment {
         private DexEditorActivity editorActivity;
         private static final Object POOL_MATCH_CACHE_LOCK = new Object();
         /** Lazily materialised pool text: only built when the cheap fingerprint says "maybe". */
-        private static final Map<DexBackedDexFile, char[]> POOL_TEXT_CACHE = new ConcurrentHashMap<>();
+        private static final Map<DexBackedDexFile, char[]> POOL_TEXT_CACHE = new java.util.WeakHashMap<>();
         /** Per-dex fingerprint of the string pool, used as an O(1) conservative pre-filter. */
-        private static final Map<DexBackedDexFile, DexPoolFingerprint> POOL_FILTER_CACHE = new ConcurrentHashMap<>();
-        private static final Map<DexBackedDexFile, ConcurrentHashMap<String, Boolean>> POOL_MATCH_CACHE = new ConcurrentHashMap<>();
+        private static final Map<DexBackedDexFile, DexPoolFingerprint> POOL_FILTER_CACHE = new java.util.WeakHashMap<>();
+        private static final Map<DexBackedDexFile, ConcurrentHashMap<String, Boolean>> POOL_MATCH_CACHE = new java.util.WeakHashMap<>();
 
         private final WeakReference<SearchFragment> fragmentRef;
         private final String query, path, type, highlightQuery;
@@ -1729,13 +1729,9 @@ public class SearchFragment extends Fragment {
                 }
 
                 try {
-                    POOL_TEXT_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
-                    POOL_FILTER_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
-                    synchronized (POOL_MATCH_CACHE_LOCK) {
-                        POOL_MATCH_CACHE.keySet().retainAll(editorActivity.classTree.getDexFiles());
-                    }
-                } catch (Exception ignored) {
-                }
+                    java.util.Collection<DexBackedDexFile> live = editorActivity.classTree.getDexFiles();
+                    synchronized (POOL_MATCH_CACHE_LOCK) { POOL_TEXT_CACHE.keySet().retainAll(live); POOL_FILTER_CACHE.keySet().retainAll(live); POOL_MATCH_CACHE.keySet().retainAll(live); }
+                } catch (Exception ignored) {}
 
                 // Building the list of classes to search based on the scope
                 List<ClassDef> classesToSearch = new ArrayList<>();
@@ -2527,15 +2523,16 @@ public class SearchFragment extends Fragment {
             // Step 2 (exact): only when the filter says "maybe" do we build the concatenated
             // pool text (lazily, once per dex) and verify exactly.
             if (found) {
-                char[] text = POOL_TEXT_CACHE.computeIfAbsent(dex, DexPoolFingerprint::buildPoolText);
+                char[] text; synchronized (POOL_MATCH_CACHE_LOCK) { text = POOL_TEXT_CACHE.get(dex); }
+                if (text == null) { text = DexPoolFingerprint.buildPoolText(dex); synchronized (POOL_MATCH_CACHE_LOCK) { POOL_TEXT_CACHE.putIfAbsent(dex, text); } }
                 found = regionContains(text, query, matchCase);
             }
-            matchCache.put(key, found);
-            return found;
+            if (matchCache.size() >= 512) matchCache.clear();
+            matchCache.put(key, found); return found;
         }
-
         private static boolean maybeInDexPool(DexBackedDexFile dex, String query, boolean matchCase) {
-            DexPoolFingerprint fp = POOL_FILTER_CACHE.computeIfAbsent(dex, DexPoolFingerprint::new);
+            DexPoolFingerprint fp; synchronized (POOL_MATCH_CACHE_LOCK) { fp = POOL_FILTER_CACHE.get(dex); }
+            if (fp == null) { fp = new DexPoolFingerprint(dex); synchronized (POOL_MATCH_CACHE_LOCK) { POOL_FILTER_CACHE.putIfAbsent(dex, fp); } }
             return fp.maybeContains(query, matchCase);
         }
 
