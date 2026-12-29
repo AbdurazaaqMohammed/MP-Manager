@@ -80,7 +80,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** The tab row is one line inside the title bar: a chip's height, text and close icon. */
     private static final int TAB_HEIGHT_DP = 30;
     private static final int TAB_TEXT_SP = 12;
-    private static final int TAB_CLOSE_DP = 20;
+    private static final int TAB_CLOSE_DP = 18;
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
@@ -421,7 +421,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
             chip.setCloseIconSize(dp(TAB_CLOSE_DP));
             chip.setChipStartPadding(dp(8));
-            chip.setChipEndPadding(dp(4));
+            // Room is kept between the close icon and the tab's edge, so a finger landing on the
+            // edge of the tab changes tabs instead of killing the shell behind it.
+            chip.setChipEndPadding(dp(10));
             chip.setEnsureMinTouchTargetSize(false);
             chip.setOnClickListener(view -> selectSession(session));
             chip.setOnCloseIconClickListener(view -> closeSession(session));
@@ -516,6 +518,24 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** Ends one terminal; the screen goes away with the last of them. */
     private void closeSession(CortexTerminalSession target) {
+        // A tab is closed by a small icon next to the one that switches tabs, so the press is
+        // asked about first: killing a shell by accident costs the command it was running, while
+        // answering the question costs one tap.
+        int position = store.sessions().indexOf(target) + 1;
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.cortex_term_close_tab_confirm, position))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok,
+                        (dialog, which) -> performCloseSession(target))
+                .show();
+    }
+
+    /** Kills the tab's shell once the user has said it may go. */
+    private void performCloseSession(CortexTerminalSession target) {
+        if (!store.sessions().contains(target)) {
+            // The tab was closed by other means while the question was on screen.
+            return;
+        }
         // Closing a tab that is not the shown one must not lose the line typed in the shown one.
         saveDraft();
         boolean remaining = store.closeSession(target);

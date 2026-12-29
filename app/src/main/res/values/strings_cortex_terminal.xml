@@ -22,4 +22,5 @@
     <string name="cortex_term_new_tab_hint">New terminal</string>
     <string name="cortex_term_limit">At most %1$d terminals can be open</string>
     <string name="cortex_term_close_tab">Close terminal %1$d</string>
+    <string name="cortex_term_close_tab_confirm">Close terminal %1$d? Anything it is still running is lost.</string>
 </resources>
