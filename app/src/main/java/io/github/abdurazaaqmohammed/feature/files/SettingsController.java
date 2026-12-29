@@ -1127,8 +1127,8 @@ public class SettingsController {
                 title.setText(BottomBarButtonCatalog.titleForItem(activity, item));
                 summary.setText(BottomBarButtonCatalog.summaryForItem(activity, scope, item));
 
-                setRowControlActive(up, index > 0);
-                setRowControlActive(down, index < items.size() - 1);
+                setRowControlActive(up, io.github.abdurazaaqmohammed.domain.settings.BarCardRules.defaultInstance.canMoveUp(index));
+                setRowControlActive(down, io.github.abdurazaaqmohammed.domain.settings.BarCardRules.defaultInstance.canMoveDown(index, items.size()));
                 setRowControlActive(remove, items.size() > 1);
 
                 row.setOnClickListener(v -> {
