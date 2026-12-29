@@ -1,16 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoader;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler;
 import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
-import io.github.abdurazaaqmohammed.feature.apk.ApkDecompileStaging;
-import io.github.abdurazaaqmohammed.feature.apk.FrameworkVersions;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.ui.apk.ApkMoreMenuCustomizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MultiplexLauncher;
@@ -29,13 +23,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInjectionTarget;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
-import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResGuardTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResObfuscateResult;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
@@ -49,7 +37,6 @@ import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 
-
 import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -58,7 +45,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
@@ -74,65 +60,41 @@ import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
-
-
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Typeface;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.TextWatcher;
 import android.text.format.Formatter;
 import android.text.style.ForegroundColorSpan;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.CompoundButton;
-import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import androidx.activity.result.ActivityResult;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
-import androidx.core.content.res.ResourcesCompat;
-import androidx.core.graphics.drawable.DrawableCompat;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -140,13 +102,10 @@ import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
-import com.reandroid.apkeditor.decompile.DecompileOptions;
-import com.reandroid.apkeditor.decompile.Decompiler;
 import com.reandroid.apkeditor.refactor.RefactorOptions;
 
 import org.apache.commons.io.FilenameUtils;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -159,19 +118,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Enumeration;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
-import java.util.zip.ZipOutputStream;
 
 /**
  * APK info + decompile option dialogs extracted from ApkToolsHandler.
@@ -1258,7 +1210,6 @@ public class ApkInfoDialogs {
         }
     }
 
-
     public void handleApkToJava(File file, String fileName) {
         String baseName = fileName.replaceFirst("\\.[^.]+$", "");
         io.github.abdurazaaqmohammed.re.api.ReGateway reGateway = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway();
@@ -1383,14 +1334,7 @@ public class ApkInfoDialogs {
 
     /** Plugin-supplied result text is clamped before any UI display. */
     public static String boundedPluginMessage(String message) {
-        if (message == null) return "";
-        try {
-            if (message.length() > MAX_PLUGIN_MESSAGE_CHARS) {
-                return message.substring(0, MAX_PLUGIN_MESSAGE_CHARS);
-            }
-        } catch (Exception ignored) {
-        }
-        return message;
+        return io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
     }
 
     @SuppressLint("RequestInstallPackagesPolicy")
@@ -1421,7 +1365,6 @@ public class ApkInfoDialogs {
         pkgName.setText(R.string.loading);
         signaturesInApk.setText(R.string.loading);
         protectedDisplay.setText(R.string.loading);
-
 
         adBuilder.setView(display);
 
