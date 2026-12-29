@@ -42,3 +42,4 @@ Execute only the assigned card file.
 11. Do not commit, push, or edit ledgers.
 
 Return the target path, before and after line counts, verification command, exit status, and unresolved failures.
+Report an explicit noop with reasons when no exact equivalent exists. Do not force equivalence.

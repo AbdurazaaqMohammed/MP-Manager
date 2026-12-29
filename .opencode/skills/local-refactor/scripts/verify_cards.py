@@ -42,6 +42,7 @@ def run_pair(domain_path, test_path, package, cls):
         classes.mkdir()
         compile_cmd = [
             "javac", "-encoding", "UTF-8", "-cp", junit + ":" + hamcrest,
+            "-sourcepath", str(ROOT / "app/src/main/java"),
             "-d", str(classes), str(domain_path), str(test_path),
         ]
         compiled = subprocess.run(compile_cmd, capture_output=True, text=True, timeout=60)

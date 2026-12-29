@@ -41,13 +41,24 @@ Use local tests during worker execution.
 Run Gradle integration checks only at the root.
 Do not run overlapping Gradle builds.
 
+## Logic and Business Boundaries
+
+1. Treat extraction complete only when production code delegates to it.
+2. Never count JUnit-only rule classes as separated logic.
+3. Move business use cases through domain ports with typed results.
+4. Keep retry, polling, and state policy out of UI helpers.
+5. Prefer domain enums and records over UI indices in rule results.
+6. Keep UI resource text out of new domain result contracts.
+
 ## Dead Code
 
-1. Give every new rule class a production caller.
-2. Wire an exact duplicate before you delete its old method body.
-3. Delete unreferenced scratch rules and their tests together.
-4. Check imports, references, and reflection strings before deletion.
-5. Verify deletions with debug and release builds.
+1. Allow `noop` reports when no exact production match exists.
+2. Never force non-equivalent cards to pass a validator.
+3. Prune still-uncalled methods after wiring a rule class.
+4. Delete unreferenced scratch rules and their tests together.
+5. Check imports, references, and reflection strings before deletion.
+6. Verify deletions with debug and release builds.
+7. Keep `UnwiredRulesRatchetTest` frozen entries shrinking only.
 
 ## Reporting
 
