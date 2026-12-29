@@ -17,7 +17,6 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -304,15 +303,7 @@ public class BootInspectManager {
     }
 
     private static String hashPath(String path) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] d = md.digest(path.getBytes());
-            StringBuilder sb = new StringBuilder();
-            for (byte b : d) sb.append(String.format("%02x", b));
-            return sb.substring(0, 8);
-        } catch (Exception e) {
-            return String.valueOf(Math.abs(path.hashCode()));
-        }
+        return io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules.defaultInstance.hashPath(path);
     }
 
     private static void cleanDirectory(File dir) {
