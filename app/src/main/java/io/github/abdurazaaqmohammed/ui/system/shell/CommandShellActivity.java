@@ -114,19 +114,19 @@ public class CommandShellActivity extends BaseActivity {
     private View filesTabView;
 
     // Shell tab components
-    private MaterialButton historyBtn, bookmarksBtn, clearBtn, copyAllBtn, searchBtn;
-    private MaterialCardView searchCard;
-    private TextInputEditText searchWordEdit;
+    MaterialButton historyBtn, bookmarksBtn, clearBtn, copyAllBtn, searchBtn;
+    MaterialCardView searchCard;
+    TextInputEditText searchWordEdit;
     private TextInputLayout commandLayout;
-    private TextInputEditText commandEdit;
-    private AppCompatImageButton clearCommandBtn;
-    private AppCompatImageButton bookmarkStarBtn;
-    private MaterialButton sendBtn;
-    private MaterialButton stopBtn;
+    TextInputEditText commandEdit;
+    AppCompatImageButton clearCommandBtn;
+    AppCompatImageButton bookmarkStarBtn;
+    MaterialButton sendBtn;
+    MaterialButton stopBtn;
     private RecyclerView commandsRv;
     private NestedScrollView outputVerticalScroll;
     private HorizontalScrollView outputHorizontalScroll;
-    private TextView terminalOutputTv;
+    TextView terminalOutputTv;
     private MaterialButton topBtn, bottomBtn;
     private MaterialButton saveBtn;
 
@@ -146,32 +146,32 @@ public class CommandShellActivity extends BaseActivity {
     private FileAdapter fileAdapter;
 
     private final List<String> currentPathSegments = new ArrayList<>();
-    private String currentDirectoryPath = "/sdcard";
+    String currentDirectoryPath = "/sdcard";
 
-    private UiStorePort.Store prefs;
+    UiStorePort.Store prefs;
     private final Set<String> bookmarkSet = new HashSet<>();
     private final List<String> historyList = new ArrayList<>();
-    private final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
+    final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
 
     private ExecutorService executor = AppExecutors.dedicatedWorker();
     private final ExecutorService stdinExecutor = AppExecutors.dedicatedWorker();
     // shortcut: the activity clears every callback on this handler at destroy, and the shared handler is process-wide — upgrade when teardown removes only this screen callbacks.
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private TextView exitBadgeView;
-    private MaterialButton ctrlKeyBtn;
-    private MaterialButton altKeyBtn;
-    private boolean ctrlSticky;
-    private boolean altSticky;
-    private boolean suppressingTextWatch;
+    TextView exitBadgeView;
+    MaterialButton ctrlKeyBtn;
+    MaterialButton altKeyBtn;
+    boolean ctrlSticky;
+    boolean altSticky;
+    boolean suppressingTextWatch;
     private boolean wordWrap = false;
     private Boolean runAsRootOverride = null;
-    private int modInsertStart = -1;
-    private char modInsertChar;
-    private float terminalFontSp = shellCommandPort.defaultTerminalFontSp();
+    int modInsertStart = -1;
+    char modInsertChar;
+    float terminalFontSp = shellCommandPort.defaultTerminalFontSp();
     private int historyBrowseIdx = -1;
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
-    private volatile boolean isProcessRunning = false;
+    volatile boolean isProcessRunning = false;
     private volatile boolean pendingAudit = false;
     private volatile boolean userStopped = false;
     private String pendingTermuxCommand = null;
@@ -466,137 +466,14 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void setupShellActions() {
-        historyBtn.setOnClickListener(v -> showHistoryDialog());
-        bookmarksBtn.setOnClickListener(v -> showBookmarksDialog());
-        clearBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.clear_all)
-                .setMessage(R.string.clear_all_message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.yes, (d, w) -> clearOutput())));
-        copyAllBtn.setOnClickListener(v -> copyAllOutput());
-        searchBtn.setOnClickListener(v -> {
-            searchCard.setVisibility(View.VISIBLE);
-            searchWordEdit.requestFocus();
-        });
-
-        searchWordEdit.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override
-            public void afterTextChanged(Editable s) {
-                filterOutput(s != null ? s.toString().trim() : "");
-            }
-        });
-
-        clearCommandBtn.setOnClickListener(v -> {
-            commandEdit.setText("");
-            commandEdit.requestFocus();
-        });
-
-        commandEdit.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (!suppressingTextWatch && isProcessRunning && (ctrlSticky || altSticky) && count == 1 && before == 0) {
-                    modInsertStart = start;
-                    modInsertChar = s.charAt(start);
-                } else {
-                    modInsertStart = -1;
-                }
-            }
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (suppressingTextWatch) return;
-                String cmd = s != null ? s.toString() : "";
-                if (modInsertStart >= 0 && isProcessRunning && (ctrlSticky || altSticky)) {
-                    int idx = modInsertStart;
-                    char ch = modInsertChar;
-                    modInsertStart = -1;
-                    String seq = shellCommandPort.applyModifiers(ch, ctrlSticky, altSticky);
-                    ctrlSticky = false;
-                    altSticky = false;
-                    refreshModifierButtons();
-                    if (s != null && idx >= 0 && idx < s.length()) {
-                        suppressingTextWatch = true;
-                        s.delete(idx, idx + 1);
-                        suppressingTextWatch = false;
-                    }
-                    if (seq != null) {
-                        if ("\u0003".equals(seq) && isProcessRunning) {
-                            stopActiveProcess();
-                        } else if ("\u0004".equals(seq) && isProcessRunning) {
-                            sendEofToStdin();
-                        } else {
-                            sendRawSequence(seq);
-                        }
-                    }
-                    return;
-                }
-                if (cmd.contains("\n") || cmd.contains("\r")) {
-                    String clean = cmd.replace("\r", "").replace("\n", "").trim();
-                    if (isProcessRunning) {
-                        suppressingTextWatch = true;
-                        commandEdit.setText("");
-                        suppressingTextWatch = false;
-                        sendInteractiveInput(clean);
-                    } else {
-                        suppressingTextWatch = true;
-                        commandEdit.setText(clean);
-                        commandEdit.setSelection(clean.length());
-                        suppressingTextWatch = false;
-                        if (!clean.isEmpty()) executeCommand(clean);
-                    }
-                    return;
-                }
-                updateCommandBoxState(cmd);
-            }
-        });
-
-        bookmarkStarBtn.setOnClickListener(v -> {
-            String cmd = getEnteredCommand();
-            if (!cmd.isEmpty()) {
-                toggleBookmark(cmd);
-            }
-        });
-
-        commandEdit.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
-                String cmd = getEnteredCommand();
-                if (isProcessRunning) {
-                    commandEdit.setText("");
-                    sendInteractiveInput(cmd);
-                    return true;
-                }
-                if (!cmd.isEmpty()) {
-                    executeCommand(cmd);
-                    return true;
-                }
-            }
-            return false;
-        });
-
-        sendBtn.setOnClickListener(v -> {
-            String cmd = getEnteredCommand();
-            if (isProcessRunning) {
-                commandEdit.setText("");
-                sendInteractiveInput(cmd);
-                return;
-            }
-            if (cmd.isEmpty()) {
-                showExamplesDialog();
-            } else {
-                executeCommand(cmd);
-            }
-        });
-
-        stopBtn.setOnClickListener(v -> stopActiveProcess());
+        CommandShellUiHelper.setupShellActions(this);
     }
 
-    private String getEnteredCommand() {
+    String getEnteredCommand() {
         return commandEdit.getText() != null ? commandEdit.getText().toString().trim() : "";
     }
 
-    private void updateCommandBoxState(String text) {
+    void updateCommandBoxState(String text) {
         String trimmed = text.trim();
         stopBtn.setVisibility(isProcessRunning ? View.VISIBLE : View.GONE);
         commandLayout.setHint(getString(
@@ -644,7 +521,7 @@ public class CommandShellActivity extends BaseActivity {
         commandsRv.setVisibility(View.GONE);
     }
 
-    private void toggleBookmark(String cmd) {
+    void toggleBookmark(String cmd) {
         if (bookmarkSet.contains(cmd)) {
             bookmarkSet.remove(cmd);
             feedback( getString(R.string.bookmark_removed_message, cmd));
@@ -669,7 +546,7 @@ public class CommandShellActivity extends BaseActivity {
         bottomBtn.setVisibility(showArrows ? View.VISIBLE : View.GONE);
     }
 
-    private void copyAllOutput() {
+    void copyAllOutput() {
         if (filteredLines.isEmpty()) {
             return;
         }
@@ -687,7 +564,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void clearOutput() {
+    void clearOutput() {
         synchronized (outputBufferLock) {
             pendingOutputQueue.clear();
             outputFlushScheduled = false;
@@ -712,7 +589,7 @@ public class CommandShellActivity extends BaseActivity {
         filterOutput("");
     }
 
-    private void filterOutput(String query) {
+    void filterOutput(String query) {
         filteredLines.clear();
         if (TextUtils.isEmpty(query)) {
             filteredLines.addAll(outputLines);
@@ -794,7 +671,7 @@ public class CommandShellActivity extends BaseActivity {
         return cmd.trim();
     }
 
-    private void executeCommand(String cmd) {
+    void executeCommand(String cmd) {
         if (isProcessRunning || pendingAudit) {
             return;
         }
@@ -1162,7 +1039,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void sendInteractiveInput(String input) {
+    void sendInteractiveInput(String input) {
         clearAutoPromptState();
         sendStdinLine(input, false);
     }
@@ -1188,7 +1065,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void stopActiveProcess() {
+    void stopActiveProcess() {
         final long runId = activeRunId;
         if (userStopped && isProcessRunning) {
             forceDetachRun(runId);
@@ -1489,7 +1366,7 @@ public class CommandShellActivity extends BaseActivity {
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(getString(resId));
     }
 
@@ -1613,7 +1490,7 @@ public class CommandShellActivity extends BaseActivity {
         terminalOutputTv.requestLayout();
     }
 
-    private void showBookmarksDialog() {
+    void showBookmarksDialog() {
         List<String> list = new ArrayList<>(bookmarkSet);
         Collections.sort(list);
         showListDialog(getString(R.string.bookmarks), R.drawable.ic_bookmarks, list, (cmd, delete) -> {
@@ -1629,7 +1506,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void showHistoryDialog() {
+    void showHistoryDialog() {
         List<String> list = new ArrayList<>(historyList);
         Collections.reverse(list);
         showListDialog(getString(R.string.history), R.drawable.ic_history, list, (cmd, delete) -> {
@@ -1656,7 +1533,7 @@ public class CommandShellActivity extends BaseActivity {
         AppFont.applyTo(dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void showExamplesDialog() {
+    void showExamplesDialog() {
         List<CommandEntry> examples = ShellCommandsDb.getPopularExamples();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
@@ -2295,104 +2172,10 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     private void setupExtendedTerminalToolbar() {
-        exitBadgeView = findViewById(R.id.shell_exit_badge);
-        terminalFontSp = shellCommandPort.clampFontSizeSp(
-                prefs.getFloat("terminal_font_sp", shellCommandPort.defaultTerminalFontSp()));
-        if (terminalOutputTv != null) {
-            terminalOutputTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, terminalFontSp);
-        }
-
-        View fontDown = findViewById(R.id.shell_font_down);
-        if (fontDown != null) {
-            fontDown.setOnClickListener(v -> adjustTerminalFont(-1f));
-        }
-        View fontUp = findViewById(R.id.shell_font_up);
-        if (fontUp != null) {
-            fontUp.setOnClickListener(v -> adjustTerminalFont(1f));
-        }
-        View tmpBtn = findViewById(R.id.shell_btn_tmp);
-        if (tmpBtn != null) {
-            tmpBtn.setOnClickListener(v -> {
-                final String tmpDir = shellCommandPort.localTmpDirectory();
-                if (tmpDir.equals(currentDirectoryPath)) {
-                    currentDirectoryPath = "/sdcard";
-                    if (isProcessRunning) {
-                        sendInteractiveInput("cd /sdcard");
-                    } else {
-                        commandEdit.setText("cd /sdcard && ls -la");
-                        commandEdit.setSelection(commandEdit.getText().length());
-                    }
-                    return;
-                }
-                AppExecutors.io().execute(() -> {
-                    boolean privileged = PrivilegeManager.active(this) != PrivilegeManager.Backend.NONE;
-                    boolean readable = new File(tmpDir).canRead();
-                    AppExecutors.runOnUiIfAlive(this, () -> {
-                        if (!privileged && !readable) {
-                            feedback(R.string.shell_tmp_requires_privilege);
-                            return;
-                        }
-                        currentDirectoryPath = tmpDir;
-                        if (isProcessRunning) {
-                            sendInteractiveInput("cd " + tmpDir);
-                        } else {
-                            commandEdit.setText("cd " + tmpDir + " && ls -la");
-                            commandEdit.setSelection(commandEdit.getText().length());
-                        }
-                    });
-                });
-            });
-        }
-        View termuxBtn = findViewById(R.id.shell_btn_termux);
-        if (termuxBtn != null) {
-            termuxBtn.setOnClickListener(v -> openTermuxWithCommand());
-        }
-
-        android.widget.LinearLayout keyStrip = findViewById(R.id.shell_extended_keys);
-        if (keyStrip == null) return;
-        Object[][] keySpecs = {
-                {"Esc", TerminalKey.ESC},
-                {"Tab", TerminalKey.TAB},
-                {"Ctrl", TerminalKey.CTRL},
-                {"Alt", TerminalKey.ALT},
-                {"↑", TerminalKey.UP},
-                {"↓", TerminalKey.DOWN},
-                {"←", TerminalKey.LEFT},
-                {"→", TerminalKey.RIGHT},
-                {"PgUp", TerminalKey.PGUP},
-                {"PgDn", TerminalKey.PGDN},
-                {"Home", TerminalKey.HOME},
-                {"End", TerminalKey.END}
-        };
-        for (Object[] spec : keySpecs) {
-            String label = (String) spec[0];
-            TerminalKey key = (TerminalKey) spec[1];
-            MaterialButton btn = new MaterialButton(this, null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btn.setText(label);
-            btn.setTextSize(11f);
-            btn.setAllCaps(false);
-            btn.setMinWidth(0);
-            btn.setMinimumWidth(0);
-            int padH = (int) android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_DIP, 10, getResources().getDisplayMetrics());
-            btn.setPadding(padH, 0, padH, 0);
-            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    (int) android.util.TypedValue.applyDimension(
-                            android.util.TypedValue.COMPLEX_UNIT_DIP, 34, getResources().getDisplayMetrics()));
-            lp.setMarginEnd((int) android.util.TypedValue.applyDimension(
-                    android.util.TypedValue.COMPLEX_UNIT_DIP, 4, getResources().getDisplayMetrics()));
-            btn.setLayoutParams(lp);
-            if (key == TerminalKey.CTRL) ctrlKeyBtn = btn;
-            if (key == TerminalKey.ALT) altKeyBtn = btn;
-            btn.setOnClickListener(v -> handleExtendedKey(key));
-            keyStrip.addView(btn);
-        }
-        refreshModifierButtons();
+        CommandShellUiHelper.setupExtendedTerminalToolbar(this);
     }
 
-    private void adjustTerminalFont(float deltaSp) {
+    void adjustTerminalFont(float deltaSp) {
         terminalFontSp = shellCommandPort.clampFontSizeSp(terminalFontSp + deltaSp);
         prefs.edit().putFloat("terminal_font_sp", terminalFontSp).apply();
         if (terminalOutputTv != null) {
@@ -2400,7 +2183,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void refreshModifierButtons() {
+    void refreshModifierButtons() {
         int activeBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, 0xFF335588);
         int normalBg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, 0x00000000);
         if (ctrlKeyBtn != null) {
@@ -2411,7 +2194,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void handleExtendedKey(TerminalKey key) {
+    void handleExtendedKey(TerminalKey key) {
         if (key == TerminalKey.CTRL) {
             ctrlSticky = !ctrlSticky;
             refreshModifierButtons();
@@ -2493,7 +2276,7 @@ public class CommandShellActivity extends BaseActivity {
         }
     }
 
-    private void sendEofToStdin() {
+    void sendEofToStdin() {
         clearAutoPromptState();
         final long runId = activeRunId;
         final OutputStream stdin = activeStdin;
@@ -2507,7 +2290,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void sendRawSequence(String seq) {
+    void sendRawSequence(String seq) {
         if (seq == null || seq.isEmpty()) return;
         clearAutoPromptState();
         final long runId = activeRunId;
@@ -2534,7 +2317,7 @@ public class CommandShellActivity extends BaseActivity {
         });
     }
 
-    private void openTermuxWithCommand() {
+    void openTermuxWithCommand() {
         try {
             getPackageManager().getPackageInfo(shellCommandPort.termuxPackageName(), 0);
         } catch (Exception e) {
