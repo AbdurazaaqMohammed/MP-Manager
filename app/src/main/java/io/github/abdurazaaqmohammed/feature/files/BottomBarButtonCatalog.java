@@ -1,25 +1,27 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-
-import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
-import io.github.abdurazaaqmohammed.data.prefs.SelectionBarItems;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 
 /**
- * Android-side persistence and presentation helpers for both normal and selection
- * bottom bars, their per-button long-press shortcuts, and >5 overflow layout modes.
+ * Android-side presentation helpers for normal and selection bottom bars,
+ * their per-button long-press shortcuts, and >5 overflow layout modes.
+ * Persistence delegates to the domain bottom-bar ports.
  */
 public final class BottomBarButtonCatalog {
 
@@ -29,53 +31,39 @@ public final class BottomBarButtonCatalog {
     }
 
     /** One selectable action in the button picker. */
-    public record ButtonAction(Kind kind, String id, String rawValue,
+    public record ButtonAction(BottomBarKind kind, String id, String rawValue,
                                String title, String subtitle, int iconRes) {}
 
     private BottomBarButtonCatalog() {}
 
-    public static List<Item> load(Context context) {
+    private static BottomBarItemsPort itemsPort() {
+        return ServiceLocator.get().bottomBarItems();
+    }
+
+    public static List<BottomBarItem> load(Context context) {
         return load(context, BarScope.NORMAL);
     }
 
-    public static List<Item> load(Context context, BarScope scope) {
+    public static List<BottomBarItem> load(Context context, BarScope scope) {
         if (context == null) {
-            return scope == BarScope.SELECTION ? SelectionBarItems.defaults() : BottomBarItems.defaults();
+            return scope == BarScope.SELECTION ? SelectionBarItems.defaults() : BottomBarItemRules.defaults();
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        if (scope == BarScope.SELECTION) {
-            return SelectionBarItems.parse(prefs.getString(SelectionBarItems.PREF_KEY, null));
-        }
-        return BottomBarItems.parse(prefs.getString(BottomBarItems.PREF_KEY, null));
+        return itemsPort().load(scope == BarScope.SELECTION);
     }
 
-    public static void save(Context context, List<Item> items) {
+    public static void save(Context context, List<BottomBarItem> items) {
         save(context, BarScope.NORMAL, items);
     }
 
-    public static void save(Context context, BarScope scope, List<Item> items) {
+    public static void save(Context context, BarScope scope, List<BottomBarItem> items) {
         if (context == null) return;
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
-        if (scope == BarScope.SELECTION) {
-            if (SelectionBarItems.isDefault(items)) {
-                editor.remove(SelectionBarItems.PREF_KEY);
-            } else {
-                editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
-            }
-        } else {
-            if (BottomBarItems.isDefault(items)) {
-                editor.remove(BottomBarItems.PREF_KEY);
-            } else {
-                editor.putString(BottomBarItems.PREF_KEY, BottomBarItems.serialize(items));
-            }
-        }
-        editor.apply();
+        itemsPort().save(scope == BarScope.SELECTION, items);
     }
 
-    public static boolean isDefault(BarScope scope, List<Item> items) {
+    public static boolean isDefault(BarScope scope, List<BottomBarItem> items) {
         return scope == BarScope.SELECTION
                 ? SelectionBarItems.isDefault(items)
-                : BottomBarItems.isDefault(items);
+                : BottomBarItemRules.isDefault(items);
     }
 
     public static void reset(Context context) {
@@ -84,84 +72,55 @@ public final class BottomBarButtonCatalog {
 
     public static void reset(Context context, BarScope scope) {
         if (context == null) return;
-        if (scope == BarScope.SELECTION) {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .remove(SelectionBarItems.PREF_KEY)
-                    .apply();
-            BottomBarShortcutCatalog.resetAllSelection(context);
-        } else {
-            PreferenceManager.getDefaultSharedPreferences(context).edit()
-                    .remove(BottomBarItems.PREF_KEY)
-                    .apply();
-            BottomBarShortcutCatalog.resetAll(context);
-        }
+        itemsPort().reset(scope == BarScope.SELECTION);
     }
 
     public static BottomBarOverflowMode loadOverflowMode(Context context) {
         if (context == null) return BottomBarOverflowMode.SCROLL;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return BottomBarOverflowMode.fromRaw(prefs.getString(BottomBarOverflowMode.PREF_KEY, null));
+        return itemsPort().loadOverflowMode();
     }
 
     public static void saveOverflowMode(Context context, BottomBarOverflowMode mode) {
         if (context == null) return;
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
-        if (mode == null || mode == BottomBarOverflowMode.SCROLL) {
-            editor.remove(BottomBarOverflowMode.PREF_KEY);
-        } else {
-            editor.putString(BottomBarOverflowMode.PREF_KEY, mode.rawValue);
-        }
-        editor.apply();
+        itemsPort().saveOverflowMode(mode);
     }
 
     public static boolean needsLegacyResetPrompt(Context context) {
         if (context == null) return false;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        boolean alreadyPrompted = prefs.getBoolean(BottomBarItems.V2_RESET_PROMPTED_KEY, false);
-        if (alreadyPrompted) return false;
-        String rawNormal = prefs.getString(BottomBarItems.PREF_KEY, null);
-        boolean hasCustomNormal = rawNormal != null && !rawNormal.trim().isEmpty()
-                && !BottomBarItems.isDefault(BottomBarItems.parse(rawNormal));
-        boolean hasCustomShortcut = BottomBarShortcutCatalog.hasAnyCustom(context);
-        return BottomBarItems.needsLegacyResetPrompt(false, hasCustomNormal, hasCustomShortcut);
+        return itemsPort().needsLegacyResetPrompt();
     }
 
     public static void markLegacyResetPromptHandled(Context context) {
         if (context == null) return;
-        PreferenceManager.getDefaultSharedPreferences(context).edit()
-                .putBoolean(BottomBarItems.V2_RESET_PROMPTED_KEY, true)
-                .commit();
+        itemsPort().markLegacyResetPromptHandled();
     }
 
     public static void resetLegacyAndMarkHandled(Context context) {
         if (context == null) return;
-        reset(context, BarScope.NORMAL);
-        reset(context, BarScope.SELECTION);
-        saveOverflowMode(context, BottomBarOverflowMode.SCROLL);
-        markLegacyResetPromptHandled(context);
+        itemsPort().resetLegacyAndMarkHandled();
     }
 
-    public static String titleForItem(Context context, Item item) {
+    public static String titleForItem(Context context, BottomBarItem item) {
         if (context == null || item == null) return "";
         return switch (item.kind()) {
             case NAV -> {
-                BottomBarShortcuts.ButtonId button = BottomBarItems.navButton(item.id());
+                BottomBarButtonId button = BottomBarItemRules.navButton(item.id());
                 yield button == null ? item.id()
                         : context.getString(BottomBarShortcutCatalog.buttonLabelRes(button));
             }
             case FILE -> fileActionLabel(context, item.id());
             case SEL -> context.getString(selectionActionLabelRes(item.id()));
-            case RIGHT -> drawerTitle(context, BottomBarShortcuts.Category.RIGHT_MENU, item);
-            case LEFT -> drawerTitle(context, BottomBarShortcuts.Category.LEFT_MENU, item);
+            case RIGHT -> drawerTitle(context, BottomBarShortcutCategory.RIGHT_MENU, item);
+            case LEFT -> drawerTitle(context, BottomBarShortcutCategory.LEFT_MENU, item);
         };
     }
 
-    public static String summaryForItem(Context context, Item item) {
-        BarScope inferred = (item != null && item.kind() == Kind.SEL) ? BarScope.SELECTION : BarScope.NORMAL;
+    public static String summaryForItem(Context context, BottomBarItem item) {
+        BarScope inferred = (item != null && item.kind() == BottomBarKind.SEL) ? BarScope.SELECTION : BarScope.NORMAL;
         return summaryForItem(context, inferred, item);
     }
 
-    public static String summaryForItem(Context context, BarScope scope, Item item) {
+    public static String summaryForItem(Context context, BarScope scope, BottomBarItem item) {
         if (context == null || item == null) return "";
         String primaryLabel = switch (item.kind()) {
             case NAV -> context.getString(R.string.bottom_bar_cat_nav);
@@ -172,12 +131,12 @@ public final class BottomBarButtonCatalog {
         };
         String longDesc;
         if (scope == BarScope.SELECTION) {
-            Item target = BottomBarShortcutCatalog.getSelectionTarget(context, item);
+            BottomBarItem target = BottomBarShortcutCatalog.getSelectionTarget(context, item);
             longDesc = target != null
                     ? titleForItem(context, target)
                     : context.getString(R.string.shortcut_default_short);
         } else {
-            BottomBarShortcuts.ShortcutTarget target = BottomBarShortcutCatalog.getTarget(context, item);
+            BottomBarShortcutTarget target = BottomBarShortcutCatalog.getTarget(context, item);
             longDesc = target.isCustom()
                     ? BottomBarShortcutCatalog.describeTarget(context, target)
                     : context.getString(R.string.shortcut_default_short);
@@ -185,18 +144,18 @@ public final class BottomBarButtonCatalog {
         return context.getString(R.string.bottom_bar_both_summary, primaryLabel, longDesc);
     }
 
-    public static int iconForItem(Context context, Item item) {
+    public static int iconForItem(Context context, BottomBarItem item) {
         if (item == null) return R.drawable.baseline_info_24;
         return switch (item.kind()) {
             case NAV -> {
-                BottomBarShortcuts.ButtonId button = BottomBarItems.navButton(item.id());
+                BottomBarButtonId button = BottomBarItemRules.navButton(item.id());
                 yield button == null ? R.drawable.baseline_info_24
                         : BottomBarShortcutCatalog.buttonIconRes(button);
             }
             case FILE -> fileActionIcon(context, item.id());
             case SEL -> selectionActionIconRes(item.id());
-            case RIGHT -> drawerIcon(context, BottomBarShortcuts.Category.RIGHT_MENU, item);
-            case LEFT -> drawerIcon(context, BottomBarShortcuts.Category.LEFT_MENU, item);
+            case RIGHT -> drawerIcon(context, BottomBarShortcutCategory.RIGHT_MENU, item);
+            case LEFT -> drawerIcon(context, BottomBarShortcutCategory.LEFT_MENU, item);
         };
     }
 
@@ -251,30 +210,30 @@ public final class BottomBarButtonCatalog {
         List<ButtonAction> actions = new ArrayList<>();
         if (scope == BarScope.SELECTION) {
             String selCategory = context.getString(R.string.bottom_bar_cat_selection);
-            for (String id : BottomBarItems.SELECTION_ACTION_IDS) {
-                actions.add(new ButtonAction(Kind.SEL, id, Kind.SEL.prefix + id,
+            for (String id : BottomBarItemRules.SELECTION_ACTION_IDS) {
+                actions.add(new ButtonAction(BottomBarKind.SEL, id, BottomBarKind.SEL.prefix + id,
                         context.getString(selectionActionLabelRes(id)),
                         selCategory, selectionActionIconRes(id)));
             }
             String fileCategory = context.getString(R.string.bottom_bar_cat_file);
-            for (String id : BottomBarItems.FILE_ACTION_IDS) {
-                actions.add(new ButtonAction(Kind.FILE, id, Kind.FILE.prefix + id,
+            for (String id : BottomBarItemRules.FILE_ACTION_IDS) {
+                actions.add(new ButtonAction(BottomBarKind.FILE, id, BottomBarKind.FILE.prefix + id,
                         fileActionLabel(context, id), fileCategory, fileActionIcon(context, id)));
             }
             return actions;
         }
 
         String navCategory = context.getString(R.string.bottom_bar_cat_nav);
-        for (BottomBarShortcuts.ButtonId button : BottomBarShortcuts.ButtonId.values()) {
-            String id = BottomBarItems.navId(button);
-            actions.add(new ButtonAction(Kind.NAV, id, Kind.NAV.prefix + id,
+        for (BottomBarButtonId button : BottomBarButtonId.values()) {
+            String id = BottomBarItemRules.navId(button);
+            actions.add(new ButtonAction(BottomBarKind.NAV, id, BottomBarKind.NAV.prefix + id,
                     context.getString(BottomBarShortcutCatalog.buttonLabelRes(button)),
                     navCategory, BottomBarShortcutCatalog.buttonIconRes(button)));
         }
         if (drawerActions != null) {
             for (BottomBarShortcutCatalog.ActionItem item : drawerActions) {
-                Kind kind = item.category() == BottomBarShortcuts.Category.RIGHT_MENU
-                        ? Kind.RIGHT : Kind.LEFT;
+                BottomBarKind kind = item.category() == BottomBarShortcutCategory.RIGHT_MENU
+                        ? BottomBarKind.RIGHT : BottomBarKind.LEFT;
                 actions.add(new ButtonAction(kind, item.payload(), item.encodedValue(),
                         item.title(), item.subtitle(), item.iconRes()));
             }
@@ -282,7 +241,7 @@ public final class BottomBarButtonCatalog {
         return actions;
     }
 
-    private static BottomBarShortcutCatalog.ActionItem findCachedAction(Item item) {
+    private static BottomBarShortcutCatalog.ActionItem findCachedAction(BottomBarItem item) {
         List<BottomBarShortcutCatalog.ActionItem> cached = BottomBarShortcutCatalog.peekCachedActions();
         if (cached == null || item == null) return null;
         String raw = item.rawValue();
@@ -293,14 +252,14 @@ public final class BottomBarButtonCatalog {
     }
 
     private static String drawerTitle(
-            Context context, BottomBarShortcuts.Category category, Item item) {
+            Context context, BottomBarShortcutCategory category, BottomBarItem item) {
         BottomBarShortcutCatalog.ActionItem cached = findCachedAction(item);
         if (cached != null) return cached.title();
         return BottomBarShortcutCatalog.fallbackLabel(context, category, item.id());
     }
 
     private static int drawerIcon(
-            Context context, BottomBarShortcuts.Category category, Item item) {
+            Context context, BottomBarShortcutCategory category, BottomBarItem item) {
         BottomBarShortcutCatalog.ActionItem cached = findCachedAction(item);
         if (cached != null && cached.iconRes() != 0) return cached.iconRes();
         return BottomBarShortcutCatalog.fallbackIcon(context, category, item.id());

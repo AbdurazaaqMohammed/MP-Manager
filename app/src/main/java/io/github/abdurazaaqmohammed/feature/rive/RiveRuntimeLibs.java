@@ -17,11 +17,12 @@ import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
 import java.security.MessageDigest;
-import java.util.Locale;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 import app.rive.runtime.kotlin.core.Rive;
+
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 /**
  * Runtime provisioning for the optional Rive native library, modelled on
@@ -159,7 +160,8 @@ public final class RiveRuntimeLibs {
         if (abi == null || expected == null) {
             throw new UnavailableException(UnavailableException.Reason.UNSUPPORTED_ABI,
                     "Rive runtime is not available for this device's CPU architecture ("
-                            + joinAbis(Build.SUPPORTED_ABIS) + ").");
+                            + (Build.SUPPORTED_ABIS == null
+                                    ? "" : String.join(", ", Build.SUPPORTED_ABIS)) + ").");
         }
         File library = libraryFile(app, abi);
         if (!RiveRuntimeFiles.matches(library, expected)
@@ -263,7 +265,7 @@ public final class RiveRuntimeLibs {
                     throw new UnavailableException(UnavailableException.Reason.STORAGE,
                             "Not enough free storage to download the Rive runtime.");
                 }
-                MessageDigest digest = newSha256();
+                MessageDigest digest = HashUtil.newSha256();
                 long bytes = 0;
                 try (InputStream in = new BufferedInputStream(connection.getInputStream());
                      FileOutputStream out = new FileOutputStream(partial)) {
@@ -286,7 +288,7 @@ public final class RiveRuntimeLibs {
                 if (bytes != RiveRuntimeFiles.AAR_SIZE) {
                     throw new IOException("Rive download was incomplete");
                 }
-                if (!RiveRuntimeFiles.AAR_SHA256.equals(hex(digest.digest()))) {
+                if (!RiveRuntimeFiles.AAR_SHA256.equals(HashUtil.toHex(digest.digest()))) {
                     deleteQuietly(partial);
                     throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                             "The downloaded Rive package failed its integrity check "
@@ -356,7 +358,7 @@ public final class RiveRuntimeLibs {
                             "The Rive package contains a duplicate or invalid library.");
                 }
                 found = true;
-                MessageDigest digest = newSha256();
+                MessageDigest digest = HashUtil.newSha256();
                 long bytes = 0;
                 try (FileOutputStream out = new FileOutputStream(staging)) {
                     int read;
@@ -371,7 +373,7 @@ public final class RiveRuntimeLibs {
                     }
                     out.getFD().sync();
                 }
-                if (bytes == 0 || !expectedSha.equals(hex(digest.digest()))) {
+                if (bytes == 0 || !expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                     deleteQuietly(staging);
                     throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                             "The Rive library failed its integrity check and was discarded.");
@@ -438,33 +440,6 @@ public final class RiveRuntimeLibs {
     private static boolean isMavenHost(String host) {
         return "repo1.maven.org".equalsIgnoreCase(host)
                 || "repo.maven.apache.org".equalsIgnoreCase(host);
-    }
-
-    private static String joinAbis(String[] abis) {
-        StringBuilder sb = new StringBuilder();
-        if (abis != null) {
-            for (String abi : abis) {
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(abi);
-            }
-        }
-        return sb.toString();
-    }
-
-    private static MessageDigest newSha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) {
-            result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        }
-        return result.toString();
     }
 
     private static void checkCancelled() throws InterruptedIOException {

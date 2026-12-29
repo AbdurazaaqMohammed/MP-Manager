@@ -3,10 +3,10 @@ package io.github.abdurazaaqmohammed.feature.system.shell;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /** Keeps every shell backend in the directory used for the safety audit. */
-final class ShellExecutionCommand {
+public final class ShellExecutionCommand {
     private ShellExecutionCommand() { }
 
-    static String inDirectory(String command, String cwd) {
+    public static String inDirectory(String command, String cwd) {
         if (cwd == null || !cwd.startsWith("/") || cwd.indexOf('\0') >= 0) {
             throw new IllegalArgumentException("An absolute execution directory is required");
         }

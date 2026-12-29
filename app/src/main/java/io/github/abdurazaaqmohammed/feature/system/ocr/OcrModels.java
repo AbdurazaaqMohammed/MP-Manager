@@ -6,6 +6,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 /** Immutable upstream release URLs and SHA-256 pins from RapidOCR's model registry. */
 public final class OcrModels {
@@ -43,11 +44,11 @@ public final class OcrModels {
     }
 
     public static Language selected(Context context) {
-        return find(context.getSharedPreferences("screen_ocr", Context.MODE_PRIVATE).getString("language", "en"));
+        return find(ServiceLocator.get().uiStore().open("screen_ocr").getString("language", "en"));
     }
 
     public static void select(Context context, Language language) {
-        context.getSharedPreferences("screen_ocr", Context.MODE_PRIVATE).edit().putString("language", language.id).apply();
+        ServiceLocator.get().uiStore().open("screen_ocr").edit().putString("language", language.id).apply();
     }
 
     public static File file(Context context, Artifact artifact) {

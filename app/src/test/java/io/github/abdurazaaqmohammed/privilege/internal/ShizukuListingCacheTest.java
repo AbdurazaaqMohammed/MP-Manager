@@ -36,7 +36,7 @@ public class ShizukuListingCacheTest {
         assertNull(store.getDirectory("/system", true));
 
         // Seeded stat cache reflects parent and children.
-        ShizukuListingCache.StatEntry appStat = store.getStatIfFresh("/system/app");
+        ShizukuListingCache.StatEntry appStat = store.getStatIfFresh(a.getAbsolutePath());
         assertNotNull(appStat);
         assertTrue(appStat.exists);
 

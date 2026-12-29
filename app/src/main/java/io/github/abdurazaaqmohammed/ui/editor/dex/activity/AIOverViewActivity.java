@@ -66,6 +66,7 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -143,7 +144,7 @@ public class AIOverViewActivity extends BaseActivity {
             startActivity(settingsIntent);
             return;
         }
-        if (getSharedPreferences("editor_prefs", MODE_PRIVATE).getBoolean("ai_disclaimer_accepted", false)) {
+        if (ServiceLocator.get().uiStore().open("editor_prefs").getBoolean("ai_disclaimer_accepted", false)) {
             runAiRequest();
         } else {
             showAiDisclaimerDialog();
@@ -166,10 +167,10 @@ public class AIOverViewActivity extends BaseActivity {
                 .setCancelable(false)
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> finish())
                 .setPositiveButton(R.string.agree, (dialog, which) -> {
-                    getSharedPreferences("editor_prefs", MODE_PRIVATE).edit().putBoolean("ai_disclaimer_accepted", true).apply();
+                    ServiceLocator.get().uiStore().open("editor_prefs").edit().putBoolean("ai_disclaimer_accepted", true).apply();
                     runAiRequest();
                 }));
-        applyChrome(disclaimerDialog);
+        DialogUtil.applyAppFont(disclaimerDialog);
     }
 
     private void showPromptEditorDialog() {
@@ -202,19 +203,9 @@ public class AIOverViewActivity extends BaseActivity {
                     startAnalysis(customPrompt);
                 })
                 .setNegativeButton(android.R.string.cancel, (dialogInterface, i) -> finish()));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     @SuppressLint("SetTextI18n")
     private void startAnalysis(String prompt) {

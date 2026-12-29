@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.app;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 

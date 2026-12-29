@@ -10,7 +10,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import java.util.List;
@@ -85,17 +84,7 @@ public final class PluginThemeRequests {
                         MpFeedback.show(activity, activity.getString(R.string.plugin_apply_theme_failed), null);
                     }
                 }));
-        applyChrome(applyDialog);
+        DialogUtil.applyAppFont(applyDialog);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

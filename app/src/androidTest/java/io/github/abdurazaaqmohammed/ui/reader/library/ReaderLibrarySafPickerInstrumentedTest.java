@@ -133,7 +133,7 @@ public class ReaderLibrarySafPickerInstrumentedTest {
 
     @Test
     public void pickerChoosesFolderAndLibraryListsItsBooks() throws Exception {
-        Intent intent = io.github.abdurazaaqmohammed.feature.system.ToolLauncher
+        Intent intent = io.github.abdurazaaqmohammed.ui.system.ToolLauncher
                 .intentFor(context, "reader_library");
         assertNotNull("tool launcher resolves reader_library", intent);
         ReaderLibraryActivity activity = (ReaderLibraryActivity) instrumentation.startActivitySync(

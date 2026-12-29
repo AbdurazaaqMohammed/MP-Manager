@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.viewer.image;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -17,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.VideoView;
 
@@ -27,21 +25,11 @@ import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import androidx.core.content.FileProvider;
-import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.google.android.material.button.MaterialButton;
-import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.slider.Slider;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -61,11 +49,16 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.FileSorting;
+import io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort;
+import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.image.ImageSiblingOrderRules;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.SvgVectorInfo;
-import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
@@ -75,7 +68,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.ui.viewer.image.NinePatchEditorDialog;
 import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity;
@@ -387,7 +379,7 @@ public class ImageViewerActivity extends BaseActivity {
         });
 
         updateForPosition(currentIndex);
-        SharedPreferences viewerPrefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        UiStorePort.Store viewerPrefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         comicFitHeight = viewerPrefs.getBoolean(PREF_COMIC_FIT_HEIGHT, false);
         comicSpacingDp = viewerPrefs.getInt(PREF_COMIC_SPACING_DP, 0);
         applyReadingMode(viewerPrefs.getBoolean(PREF_COMIC_MODE, false));
@@ -417,7 +409,7 @@ public class ImageViewerActivity extends BaseActivity {
         pager.invalidateItemDecorations();
         pager.scrollToPosition(currentIndex);
         pagerPage = currentIndex;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_MODE, comic).apply();
         View btn = findViewById(R.id.btnReadingMode);
         if (btn != null) {
@@ -437,142 +429,22 @@ public class ImageViewerActivity extends BaseActivity {
      * pages. Changes apply immediately and persist for the next viewer open.
      */
     private void showComicOptions() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context context = builder.getContext();
-        int pad = Math.round(16 * context.getResources().getDisplayMetrics().density);
-
-        LinearLayout body = new LinearLayout(context);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(pad, pad / 2, pad, 0);
-
-        TextView hint = smallLabel(context);
-        hint.setText(R.string.comic_options_hint);
-        body.addView(hint);
-
-        MaterialButtonToggleGroup fitGroup = new MaterialButtonToggleGroup(context);
-        fitGroup.setId(View.generateViewId());
-        hint.setLabelFor(fitGroup.getId());
-        fitGroup.setSingleSelection(true);
-        fitGroup.setSelectionRequired(true);
-        MaterialButton fitWidth = UiButtons.create(context, R.string.comic_fit_width,
-                UiButtons.Variant.OUTLINED);
-        AppFont.applyTo(fitWidth);
-        fitWidth.setId(View.generateViewId());
-        MaterialButton fitHeight = UiButtons.create(context, R.string.comic_fit_height,
-                UiButtons.Variant.OUTLINED);
-        AppFont.applyTo(fitHeight);
-        fitHeight.setId(View.generateViewId());
-        fitGroup.addView(fitWidth);
-        fitGroup.addView(fitHeight);
-        fitGroup.check(comicFitHeight ? fitHeight.getId() : fitWidth.getId());
-        LinearLayout.LayoutParams groupParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        groupParams.topMargin = pad / 2;
-        body.addView(fitGroup, groupParams);
-
-        TextView spacingLabel = smallLabel(context);
-        spacingLabel.setPadding(0, pad, 0, 0);
-        final Slider[] spacingHolder = new Slider[1];
-        Runnable updateSpacingLabel = () -> {
-            String label = context.getString(R.string.comic_spacing_value, comicSpacingDp);
-            spacingLabel.setText(label);
-            if (spacingHolder[0] != null) spacingHolder[0].setContentDescription(label);
-        };
-        body.addView(spacingLabel);
-
-        Slider spacing = MpFields.integerSlider(context, 0, MAX_COMIC_SPACING_DP,
-                comicSpacingDp, value -> {
+        ImageViewerActivityMergeHelper.showComicOptions(this, comicFitHeight, comicSpacingDp,
+                MAX_COMIC_SPACING_DP,
+                fit -> {
+                    comicFitHeight = fit;
+                    applyComicOptions();
+                },
+                value -> {
                     comicSpacingDp = value;
-                    updateSpacingLabel.run();
                     applyComicOptions();
                 });
-        spacing.setId(View.generateViewId());
-        spacing.setMinimumHeight(UiButtons.dp(context, 48));
-        spacingLabel.setLabelFor(spacing.getId());
-        spacingHolder[0] = spacing;
-        updateSpacingLabel.run();
-        body.addView(spacing, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        fitGroup.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
-            comicFitHeight = checkedId == fitHeight.getId();
-            applyComicOptions();
-        });
-
-        NestedScrollView scroll = boundedScroll(context, body);
-
-        int backgroundInset = Extensions.dp2px(context, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder.setTitle(R.string.comic_options)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null));
-        applyChrome(dialog);
     }
 
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by title/actions.
-     */
-    private static NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(maxHeight, Math.max(0, available));
-                }
-                int minViewport = Math.min(Extensions.dp2px(getContext(), 48),
-                        Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
-
-    private static TextView smallLabel(Context context) {
-        TextView label = new TextView(context);
-        label.setTextAppearance(
-                com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-        label.setTextColor(MaterialColors.getColor(label,
-                com.google.android.material.R.attr.colorOnSurfaceVariant));
-        AppFont.applyTo(label);
-        return label;
-    }
-
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void applyComicOptions() {
         int page = comicMode ? getCurrentPage() : -1;
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit()
+        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_FIT_HEIGHT, comicFitHeight)
                 .putInt(PREF_COMIC_SPACING_DP, comicSpacingDp)
                 .apply();
@@ -586,9 +458,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private static String entryBaseName(String entryPath) {
-        if (entryPath == null) return "";
-        int s = entryPath.lastIndexOf('/');
-        return s >= 0 ? entryPath.substring(s + 1) : entryPath;
+        return ImageSiblingOrderRules.defaultInstance.baseNameOf(entryPath);
     }
 
     private void pruneOldZipSessionsAsync(File cacheDir, File keep) {
@@ -763,7 +633,7 @@ public class ImageViewerActivity extends BaseActivity {
                 .setMessage(getString(R.string.confirm_delete_f, sb))
                 .setPositiveButton(R.string.yes, (d, w) -> stageAction.run())
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void loadZipSiblingPathsAsync(File zipFile, String entryPath, String startPath) {
@@ -779,23 +649,35 @@ public class ImageViewerActivity extends BaseActivity {
             } catch (Exception e) {
                 return;
             }
-            int slash = entryPath.lastIndexOf('/');
-            String parent = slash >= 0 ? entryPath.substring(0, slash) : "";
+            String parent = ImageSiblingOrderRules.defaultInstance.parentPathOf(entryPath);
             File sessionDir = zipSessionDir;
             if (sessionDir == null) return;
-            List<String> paths = new ArrayList<>();
-            List<String> entryList = new ArrayList<>();
-            List<String> names = new ArrayList<>();
-            int idx = -1;
-            int seq = 0;
+            List<ZipEntryInfo> siblingEntries = new ArrayList<>();
             for (ArchiveBrowseUtil.RawEntry re : entries) {
                 if (re.isDirectory()) continue;
                 String p = re.path();
-                int s = p.lastIndexOf('/');
-                String entryParent = s >= 0 ? p.substring(0, s) : "";
-                if (!entryParent.equals(parent)) continue;
-                String base = s >= 0 ? p.substring(s + 1) : p;
+                if (!ImageSiblingOrderRules.defaultInstance.isDirectChildOf(p, parent)) continue;
+                String base = ImageSiblingOrderRules.defaultInstance.baseNameOf(p);
                 if (!FileUtils.isImageFile(base) && !p.equals(entryPath)) continue;
+                siblingEntries.add(new ZipEntryInfo(base, p, false,
+                        Math.max(0L, re.size()), Math.max(0L, re.lastModified()), zipFile));
+            }
+            if (siblingEntries.size() <= 1) return;
+            FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+            String folderPath = ImageSiblingOrderRules.defaultInstance.resolveArchiveSortFolderKey(
+                    zipFile.getPath(), parent,
+                    listPrefs.hasFolderSort(zipFile.getPath() + "!" + parent),
+                    listPrefs.hasFolderSort(zipFile.getPath() + "!" + parent + "/"));
+            FileSorting.sortZipEntries(siblingEntries, folderPath,
+                    listPrefs.sortBy(folderPath), listPrefs.sortReverse(folderPath));
+            List<String> paths = new ArrayList<>(siblingEntries.size());
+            List<String> entryList = new ArrayList<>(siblingEntries.size());
+            List<String> names = new ArrayList<>(siblingEntries.size());
+            int idx = -1;
+            int seq = 0;
+            for (ZipEntryInfo entry : siblingEntries) {
+                String p = entry.getFullPath();
+                String base = entry.getName();
                 if (p.equals(entryPath)) {
                     idx = paths.size();
                     paths.add(startPath);
@@ -844,33 +726,42 @@ public class ImageViewerActivity extends BaseActivity {
         }
         if (PrivilegeManager.Staging.isStagingFile(this, startFile)) return;
         AppExecutors.io().execute(() -> {
-            List<String> scanned = new ArrayList<>();
+            List<File> scannedFiles = new ArrayList<>();
             File dir = startFile.getParentFile();
             String startPath = startFile.getAbsolutePath();
+            boolean hasStart = false;
             if (dir != null && dir.isDirectory()) {
                 File[] files = dir.listFiles();
                 if (files != null) {
                     for (File f : files) {
-                        if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
-                            scanned.add(f.getAbsolutePath());
+                        if (f != null && f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
+                            scannedFiles.add(f);
+                            if (f.getAbsolutePath().equals(startPath)) hasStart = true;
                         }
                     }
                 }
             }
-            if (!scanned.contains(startPath)) {
-                scanned.add(startPath);
+            if (!hasStart) {
+                scannedFiles.add(startFile);
             }
-            if (scanned.size() <= 1) return;
+            if (scannedFiles.size() <= 1) return;
+            File[] arr = scannedFiles.toArray(new File[0]);
+            if (dir != null) {
+                FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+                String dirPath = dir.getAbsolutePath();
+                FileSorting.sortFiles(arr, listPrefs.sortBy(dirPath), listPrefs.sortReverse(dirPath),
+                        ServiceLocator.get().dirSizeStore(), ServiceLocator.get().elevatedDirSizer());
+            }
+            List<String> scanned = new ArrayList<>(arr.length);
+            for (File f : arr) {
+                scanned.add(f.getAbsolutePath());
+            }
             AppExecutors.runOnUiIfAlive(ImageViewerActivity.this, () -> {
                 if (imagePaths == null || imagePaths.size() > 1) return;
                 imagePaths.clear();
                 imagePaths.addAll(scanned);
-                int idx = imagePaths.indexOf(startPath);
-                if (idx < 0) idx = 0;
-                if (restoredIndex >= 0) {
-                    idx = Math.min(restoredIndex, scanned.size() - 1);
-                    restoredIndex = -1;
-                }
+                int idx = ImageSiblingOrderRules.defaultInstance.resolveStartIndex(scanned, startPath, restoredIndex);
+                if (restoredIndex >= 0) restoredIndex = -1;
                 currentIndex = idx;
                 pagerPage = idx;
                 pagerAdapter.notifyDataSetChanged();
@@ -878,6 +769,24 @@ public class ImageViewerActivity extends BaseActivity {
                 updateForPosition(idx);
             });
         });
+    }
+
+    /**
+     * Builds the swipe queue from a directory listing that the caller already
+     * sorted with FileSorting.sortFiles. Keeps image files in sorted order and
+     * force-includes startPath when it is not an image file.
+     * Package-private for JVM unit tests (ImageQueueOrderTest).
+     */
+    static List<String> buildScannedPaths(File[] sortedFiles, String startPath) {
+        List<String> scanned = new ArrayList<>();
+        if (sortedFiles != null) {
+            for (File f : sortedFiles) {
+                if (f.isFile() && (FileUtils.isImageFile(f.getName()) || f.getAbsolutePath().equals(startPath))) {
+                    scanned.add(f.getAbsolutePath());
+                }
+            }
+        }
+        return ImageSiblingOrderRules.defaultInstance.ensureStartPathInOrder(scanned, startPath);
     }
 
     @Override
@@ -1193,7 +1102,7 @@ public class ImageViewerActivity extends BaseActivity {
                 .setTitle(R.string.image_properties)
                 .setMessage(sb)
                 .setPositiveButton(android.R.string.ok, null));
-        applyChrome(propertiesDialog);
+        DialogUtil.applyAppFont(propertiesDialog);
     }
 
     private void onImagesDeleted(List<File> deleted) {

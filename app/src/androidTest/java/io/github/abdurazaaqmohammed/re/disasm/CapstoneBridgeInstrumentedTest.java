@@ -15,6 +15,7 @@ import org.junit.Test;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
+import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
 /**
  * Device proof that the Capstone JNI bridge loads and decodes on the shipped

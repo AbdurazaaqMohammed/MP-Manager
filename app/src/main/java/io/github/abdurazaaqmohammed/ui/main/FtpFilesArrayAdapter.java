@@ -45,10 +45,9 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkFileMenu;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import java.io.File;
@@ -147,7 +146,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         FTPFileWrapper file = values[position];
-        rowStyle.apply(holder.fileNameView, holder.fileIconView);
+        rowStyle.apply(holder.itemView, holder.fileNameView, holder.fileIconView);
         boolean up = "..".equals(file.getName());
         FileNameTextView.setFileName(holder.fileNameView, file.getName(), up || file.isDirectory());
         holder.badge.setVisibility(View.GONE);

@@ -9,9 +9,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 /**
  * A cheap identity card for the database the editor started from.
@@ -86,7 +86,7 @@ public final class DatabaseFingerprint {
             digest.update((byte) '\n');
         }
         return new DatabaseFingerprint(size, modified, parts.size(),
-                hex(digest.digest()), true, false);
+                HashUtil.toHex(digest.digest()), true, false);
     }
 
     /** @throws MismatchException when anything about the file changed. */
@@ -162,12 +162,6 @@ public final class DatabaseFingerprint {
         } catch (NoSuchAlgorithmException e) {
             throw new IOException("SHA-256 is unavailable on this device", e);
         }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder out = new StringBuilder(bytes.length * 2);
-        for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
-        return out.toString();
     }
 
     /** The original changed after the editor opened it; do not overwrite it. */

@@ -18,6 +18,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.domain.re.CfgGraphRules;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
@@ -362,16 +363,7 @@ public final class CfgGraph {
     }
 
     private static boolean isReturn(String mnemonic, String text) {
-        if (mnemonic.startsWith("ret")) return true;
-        if ("bx".equals(mnemonic)) {
-            String low = text == null ? "" : text.toLowerCase(Locale.ROOT);
-            return low.contains("lr") || low.contains("x30");
-        }
-        if ("br".equals(mnemonic)) {
-            String low = text == null ? "" : text.toLowerCase(Locale.ROOT);
-            return low.contains("x30");
-        }
-        return "hlt".equals(mnemonic) || "ud2".equals(mnemonic) || "trap".equals(mnemonic);
+        return CfgGraphRules.defaultInstance.isReturn(mnemonic, text);
     }
 
     private static boolean isIndirectBranch(String mnemonic) {
@@ -551,12 +543,7 @@ public final class CfgGraph {
     }
 
     private static String normalizeReg(String reg) {
-        if (reg == null) return "";
-        String low = reg.toLowerCase(Locale.ROOT);
-        if (low.length() > 1 && (low.charAt(0) == 'x' || low.charAt(0) == 'w')) {
-            return low.substring(1);
-        }
-        return low;
+        return CfgGraphRules.defaultInstance.normalizeReg(reg);
     }
 
     private static Long parseNumber(String raw) {

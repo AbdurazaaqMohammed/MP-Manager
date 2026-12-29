@@ -1,8 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.system;
-
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
-
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -13,7 +12,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
-
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -250,7 +248,8 @@ public final class SystemImageEngine {
             try {
                 p = Runtime.getRuntime().exec(new String[]{
                         PrivilegeManager.Root.suBinary(io.github.ratul.topactivity.App.getInstance()),
-                        "-c", "toybox head -c 36864 '" + imgFile.getAbsolutePath() + "' || head -c 36864 '" + imgFile.getAbsolutePath() + "'"});
+                        "-c", "toybox head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())
+                                + " || head -c 36864 " + ShellQuote.escapeShellArg(imgFile.getAbsolutePath())});
                 try (InputStream is = p.getInputStream()) {
                     int r;
                     while (bytesRead < buffer.length && (r = is.read(buffer, bytesRead, buffer.length - bytesRead)) != -1) {

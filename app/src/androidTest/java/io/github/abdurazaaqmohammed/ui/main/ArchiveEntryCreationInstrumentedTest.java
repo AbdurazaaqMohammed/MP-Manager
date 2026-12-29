@@ -25,8 +25,8 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.feature.files.OpenWithOrder;
-import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
+import io.github.abdurazaaqmohammed.ui.files.OpenWithOrder;
+import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -57,6 +57,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.*;
+import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 
 /** Actual create UI -> add flow -> password/signing -> nested writeback fixtures. */
 @SdkSuppress(minSdkVersion = 29)

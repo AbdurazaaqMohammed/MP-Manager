@@ -5,7 +5,6 @@ import android.content.Context;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 
@@ -13,66 +12,30 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2SpecPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptInitialProfile;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfile;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileResolution;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSpecQueryPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSpecs;
 
 /** Specs scanning via AAPT2 specs engine plus pure profile/filter matching rules. */
 public final class ApkOptAapt2SpecImpl implements ApkOptAapt2SpecPort {
+    private final ApkOptSpecQueryPort specQuery;
 
     public ApkOptAapt2SpecImpl(Context context) {
+        this.specQuery = ApkOptSpecQueryPort.defaultInstance();
     }
 
     @Override
     public ApkOptSpecs scan(File apk) throws IOException {
-        try {
-            Class<?> specsClass = ApkOptDataSupport.featureClass("Aapt2ApkSpecs");
-            Object scanned = ApkOptDataSupport.invokeStatic(specsClass, "scan",
-                    new Class<?>[]{File.class}, apk);
-            Collection<String> densities = castStrings(
-                    ApkOptDataSupport.getField(scanned, "densities"));
-            Collection<String> languages = castStrings(
-                    ApkOptDataSupport.getField(scanned, "languages"));
-            Collection<String> abis = castStrings(
-                    ApkOptDataSupport.getField(scanned, "abis"));
-            return new ApkOptSpecs(densities, languages, abis);
-        } catch (IOException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new IOException("Cannot scan APK specs", e);
-        }
-    }
-
-    private static Collection<String> castStrings(Object value) {
-        List<String> result = new ArrayList<>();
-        if (value instanceof Collection<?>) {
-            for (Object item : (Collection<?>) value) {
-                if (item instanceof String) result.add((String) item);
-            }
-        }
-        return result;
+        return specQuery.scanSpecs(apk);
     }
 
     @Override
     public String densityBucket(int dpi) {
-        try {
-            Class<?> specsClass = ApkOptDataSupport.featureClass("Aapt2ApkSpecs");
-            return (String) ApkOptDataSupport.invokeStatic(specsClass, "densityBucket",
-                    new Class<?>[]{int.class}, dpi);
-        } catch (Exception e) {
-            throw new IllegalStateException("densityBucket failed", e);
-        }
+        return specQuery.densityBucket(dpi);
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<String> split(String csv) {
-        try {
-            Class<?> specsClass = ApkOptDataSupport.featureClass("Aapt2ApkSpecs");
-            Object result = ApkOptDataSupport.invokeStatic(specsClass, "split",
-                    new Class<?>[]{String.class}, csv);
-            return new ArrayList<>((List<String>) result);
-        } catch (Exception e) {
-            throw new IllegalStateException("split failed", e);
-        }
+        return specQuery.split(csv);
     }
 
     @Override

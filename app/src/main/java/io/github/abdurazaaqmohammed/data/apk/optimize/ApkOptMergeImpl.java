@@ -18,8 +18,6 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +26,7 @@ import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeOptions;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
@@ -42,11 +41,13 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 public final class ApkOptMergeImpl implements ApkOptMergePort {
     private final Context context;
     private final SharedPreferences prefs;
+    private final ApkOptMergeHelperPort mergeHelper;
 
     public ApkOptMergeImpl(Context context) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
         this.prefs = PreferenceManager.getDefaultSharedPreferences(this.context);
+        this.mergeHelper = ApkOptMergeHelperPort.defaultInstance();
     }
 
     @Override
@@ -113,21 +114,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
 
     @Override
     public String findBaseSplit(File archive) throws IOException {
-        List<FileHeader> splits = splitHeaders(archive);
-        if (splits.isEmpty()) return null;
-        try {
-            Method m = MergeUtil.class.getDeclaredMethod("findBaseSplit", List.class);
-            m.setAccessible(true);
-            return (String) m.invoke(null, splits);
-        } catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
-            if (cause instanceof IOException) throw (IOException) cause;
-            throw new IOException("findBaseSplit failed", cause);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IOException("findBaseSplit failed", e);
-        }
+        return mergeHelper.findBaseSplit(archive);
     }
 
     @Override
@@ -296,7 +283,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                 System.gc();
                 try (ApkModule mergedModule = bundle.mergeModules(false)) {
                     mergedModule.setAPKLogger(logger);
-                    sanitizeManifest(mergedModule);
+                    mergeHelper.sanitizeMergedModule(mergedModule);
                     try {
                         mergedModule.setExtractNativeLibs(opts.isExtractNativeLibs());
                     } catch (Exception e) {
@@ -351,19 +338,6 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
             } catch (Exception ignored) {
             }
             Util.deleteDir(dir);
-        }
-    }
-
-    private static void sanitizeManifest(ApkModule module) throws Exception {
-        Method m = MergeUtil.class.getDeclaredMethod("sanitizeManifest", ApkModule.class);
-        m.setAccessible(true);
-        try {
-            m.invoke(null, module);
-        } catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof Exception) throw (Exception) cause;
-            if (cause instanceof Error) throw (Error) cause;
-            throw new IOException(cause);
         }
     }
 }

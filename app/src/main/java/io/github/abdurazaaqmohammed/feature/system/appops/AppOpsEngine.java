@@ -34,7 +34,7 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
-import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.spi.PrivilegeBackend;
 
 public class AppOpsEngine {
@@ -141,9 +141,9 @@ public class AppOpsEngine {
             // an app uid, so it is skipped for them instead of failing every
             // call with a SecurityException. ROOT beats SHIZUKU when both
             // qualify; NONE reports the reason verbatim through lastError.
-            boolean rootEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
-            boolean dhizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU);
-            boolean shizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
+            boolean rootEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT);
+            boolean dhizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU);
+            boolean shizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU);
             boolean rootAvailable = rootEnabled && PrivilegeManager.Root.isRootAvailable(context);
             boolean dhizukuGranted = dhizukuEnabled
                     && PrivilegeManager.Dhizuku.isPermissionGranted(context);
@@ -208,14 +208,14 @@ public class AppOpsEngine {
     /** True when any enabled channel can run shell commands (root or Shizuku). */
     public static boolean hasElevatedBackend(Context context) {
         return channelSupportsKind(CommandKind.SHELL,
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT),
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT)
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT),
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT)
                         && PrivilegeManager.Root.isRootAvailable(context),
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU),
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU)
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU),
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU)
                         && PrivilegeManager.Dhizuku.isPermissionGranted(context),
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU),
-                PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU)
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU),
+                pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU)
                         && PrivilegeManager.Shizuku.ready());
     }
 
@@ -226,9 +226,9 @@ public class AppOpsEngine {
      */
     public static List<String> channelStatusLines(Context context) {
         List<String> lines = new ArrayList<>();
-        boolean rootEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.ROOT);
-        boolean shizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.SHIZUKU);
-        boolean dhizukuEnabled = PrivilegeChannelPrefs.enabled(context, PrivilegeChannelPrefs.Channel.DHIZUKU);
+        boolean rootEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.ROOT);
+        boolean shizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU);
+        boolean dhizukuEnabled = pcChannelPrefs().enabled(PrivilegeChannelPrefsPort.Channel.DHIZUKU);
         // Root
         if (!rootEnabled) {
             lines.add(context.getString(R.string.privilege_status_root_disabled));
@@ -1017,5 +1017,10 @@ public class AppOpsEngine {
 
     private static boolean isPackageNameValid(String packageName) {
         return PackageGuards.isPackageNameValid(packageName);
+    }
+
+    /** Privilege-channel port from the composition root. */
+    private static PrivilegeChannelPrefsPort pcChannelPrefs() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().privilegeChannelPrefs();
     }
 }

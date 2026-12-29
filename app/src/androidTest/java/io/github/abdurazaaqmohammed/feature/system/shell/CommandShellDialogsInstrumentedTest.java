@@ -36,6 +36,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 
 /**
  * Command shell dialogs (§8.65/§8.96): the deduped stop-confirm back-press
@@ -214,7 +215,7 @@ public class CommandShellDialogsInstrumentedTest {
     @Test public void listDialogShowsAndCancelDismisses() throws Exception {
         Method show = CommandShellActivity.class.getDeclaredMethod(
                 "showListDialog", String.class, int.class, java.util.List.class,
-                Class.forName("io.github.abdurazaaqmohammed.feature.system.shell."
+                Class.forName("io.github.abdurazaaqmohammed.ui.system.shell."
                         + "CommandShellActivity$DialogItemCallback"));
         show.setAccessible(true);
         instrumentation.runOnMainSync(() -> {

@@ -7,7 +7,6 @@ import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost.ExternalPlugin;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -108,22 +107,12 @@ public final class PluginTrust {
                     .setOnDismissListener(dialog -> {
                         if (!allowed.get()) onDeclined.run();
                     }));
-            applyChrome(trustDialog);
+            DialogUtil.applyAppFont(trustDialog);
         } catch (Exception ignored) {
             onDeclined.run();
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static String fingerprint(String hex) {
         if (hex == null || hex.isEmpty()) return "(unavailable)";

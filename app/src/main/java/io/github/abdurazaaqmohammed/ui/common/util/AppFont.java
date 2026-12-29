@@ -11,7 +11,6 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -70,7 +69,7 @@ public final class AppFont {
 
     /** Active font, or null when the system default should be used. */
     public static Typeface typeface(Context context) {
-        String path = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_KEY, "");
+        String path = io.github.abdurazaaqmohammed.app.ServiceLocator.get().themePrefs().fontPath();
         if (path == null || path.isEmpty()) return null;
         if (path.equals(sLoadedPath)) return sTypeface;
         sLoadedPath = path;

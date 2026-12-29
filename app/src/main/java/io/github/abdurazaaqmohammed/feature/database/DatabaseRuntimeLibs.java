@@ -27,6 +27,9 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 import dalvik.system.DexClassLoader;
 
 /**
@@ -170,7 +173,7 @@ public final class DatabaseRuntimeLibs {
             String expected = abi == null ? null : REALM_LIB_SHA256.get(abi);
             if (abi == null || expected == null) {
                 throw new UnavailableException("Realm is not available for this device's "
-                        + "CPU architecture (" + joinAbis(Build.SUPPORTED_ABIS) + ").");
+                        + "CPU architecture (" + String.join(", ", Build.SUPPORTED_ABIS) + ").");
             }
             File dir = realmDir(app, abi);
             File lib = new File(dir, "librealm-jni.so");
@@ -240,7 +243,7 @@ public final class DatabaseRuntimeLibs {
             String abi = pickAbi(Build.SUPPORTED_ABIS);
             if (abi == null || !ROCKSDB_LIB_SHA256.containsKey(abi + "/librocksdb.so")) {
                 throw new UnavailableException("RocksDB is not available for this device's "
-                        + "CPU architecture (" + joinAbis(Build.SUPPORTED_ABIS) + ").");
+                        + "CPU architecture (" + String.join(", ", Build.SUPPORTED_ABIS) + ").");
             }
             File dir = rocksDbDir(app, abi);
             Map<String, String> wanted = new LinkedHashMap<>();
@@ -438,7 +441,7 @@ public final class DatabaseRuntimeLibs {
                     throw new UnavailableException("Not enough free storage to download "
                             + label + ".");
                 }
-                MessageDigest digest = newSha256();
+                MessageDigest digest = HashUtil.newSha256();
                 long bytes = 0;
                 try (InputStream in = new BufferedInputStream(connection.getInputStream());
                      FileOutputStream out = new FileOutputStream(partial)) {
@@ -457,7 +460,7 @@ public final class DatabaseRuntimeLibs {
                 if (bytes == 0 || (total > 0 && bytes != total)) {
                     throw new IOException(label + " download was incomplete");
                 }
-                if (!expectedSha.equals(hex(digest.digest()))) {
+                if (!expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                     deleteQuietly(partial);
                     throw new UnavailableException("The downloaded " + label + " package "
                             + "failed its integrity check and was discarded.");
@@ -516,7 +519,7 @@ public final class DatabaseRuntimeLibs {
                 if (libName == null) continue;
                 File dest = new File(destDir, libName);
                 File staging = new File(destDir, libName + ".part");
-                MessageDigest digest = newSha256();
+                MessageDigest digest = HashUtil.newSha256();
                 long bytes = 0;
                 try (FileOutputStream out = new FileOutputStream(staging)) {
                     int read;
@@ -527,7 +530,7 @@ public final class DatabaseRuntimeLibs {
                     }
                     out.getFD().sync();
                 }
-                if (bytes == 0 || !remaining.get(libName).equals(hex(digest.digest()))) {
+                if (bytes == 0 || !remaining.get(libName).equals(HashUtil.toHex(digest.digest()))) {
                     deleteQuietly(staging);
                     deleteQuietly(aar);
                     throw new UnavailableException("The " + label + " library failed its "
@@ -608,15 +611,6 @@ public final class DatabaseRuntimeLibs {
         return "librocksdbjni-linux-" + arch + ".so";
     }
 
-    private static String joinAbis(String[] abis) {
-        StringBuilder sb = new StringBuilder();
-        for (String abi : abis) {
-            if (sb.length() > 0) sb.append(", ");
-            sb.append(abi);
-        }
-        return sb.toString();
-    }
-
     private static boolean isFileWithHash(File file, String expectedSha) {
         if (file == null || expectedSha == null || !file.isFile() || file.length() <= 0) {
             return false;
@@ -629,31 +623,17 @@ public final class DatabaseRuntimeLibs {
     }
 
     static String sha256(File file) throws IOException {
-        MessageDigest digest = newSha256();
+        MessageDigest digest = HashUtil.newSha256();
         try (InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[64 * 1024];
             int read;
             while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
-        return hex(digest.digest());
-    }
-
-    private static MessageDigest newSha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        return HashUtil.toHex(digest.digest());
     }
 
     static boolean looksLikeElf(File file) {
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] magic = new byte[4];
-            if (in.read(magic) != 4) return false;
-            return magic[0] == 0x7F && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
-        } catch (IOException e) {
-            return false;
-        }
+        return FileUtils.hasElfMagic(file);
     }
 
     private static File makeReadOnly(File file) throws IOException {
@@ -677,12 +657,6 @@ public final class DatabaseRuntimeLibs {
     private static boolean isMavenHost(String host) {
         return "repo1.maven.org".equalsIgnoreCase(host)
                 || "repo.maven.apache.org".equalsIgnoreCase(host);
-    }
-
-    static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        return result.toString();
     }
 
     private static void deleteQuietly(File file) {

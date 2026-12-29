@@ -224,7 +224,8 @@ public final class NativeReLibraries {
         if (abi == null || expected == null) {
             throw new UnavailableException(UnavailableException.Reason.UNSUPPORTED_ABI,
                     "Native RE libraries are not available for this device's CPU architecture ("
-                            + joinAbis(Build.SUPPORTED_ABIS) + ").");
+                            + (Build.SUPPORTED_ABIS == null ? "" : String.join(", ", Build.SUPPORTED_ABIS))
+                            + ").");
         }
         if (!verifiedInstalled(app, abi, expected)) {
             if (!allowDownload) {
@@ -368,7 +369,7 @@ public final class NativeReLibraries {
                     throw new UnavailableException(UnavailableException.Reason.STORAGE,
                             "Not enough free storage to download the native RE libraries.");
                 }
-                MessageDigest digest = newSha256();
+                MessageDigest digest = HashUtil.newSha256();
                 long bytes = 0;
                 try (InputStream in = new BufferedInputStream(connection.getInputStream());
                      FileOutputStream out = new FileOutputStream(partial)) {
@@ -472,7 +473,7 @@ public final class NativeReLibraries {
                 // Staging in the destination directory so the final rename is atomic.
                 File staging = new File(parent, dest.getName() + ".part");
                 try {
-                    MessageDigest digest = newSha256();
+                    MessageDigest digest = HashUtil.newSha256();
                     long bytes = 0;
                     try (FileOutputStream out = new FileOutputStream(staging)) {
                         int read;
@@ -736,25 +737,6 @@ public final class NativeReLibraries {
         return "github.com".equalsIgnoreCase(host)
                 || "objects.githubusercontent.com".equalsIgnoreCase(host)
                 || "release-assets.githubusercontent.com".equalsIgnoreCase(host);
-    }
-
-    private static String joinAbis(String[] abis) {
-        StringBuilder sb = new StringBuilder();
-        if (abis != null) {
-            for (String abi : abis) {
-                if (sb.length() > 0) sb.append(", ");
-                sb.append(abi);
-            }
-        }
-        return sb.toString();
-    }
-
-    private static MessageDigest newSha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
     }
 
     private static void checkCancelled() throws InterruptedIOException {

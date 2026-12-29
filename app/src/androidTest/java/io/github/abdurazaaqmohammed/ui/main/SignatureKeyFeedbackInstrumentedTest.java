@@ -56,6 +56,7 @@ public class SignatureKeyFeedbackInstrumentedTest {
             InstrumentationRegistry.getInstrumentation();
     private Context context;
     private SharedPreferences prefs;
+    private io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort prefsPort;
     private Map<String, ?> prefsBefore;
     private MainActivity host;
 
@@ -64,6 +65,7 @@ public class SignatureKeyFeedbackInstrumentedTest {
         assertTrue("Requires isolated regression package",
                 context.getPackageName().endsWith(".editorregression"));
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefsPort = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
         prefsBefore = new HashMap<>(prefs.getAll());
         // Non-root startup so MainActivity never blocks on a su grant dialog.
         instrumentation.runOnMainSync(() -> assertTrue(prefs.edit()
@@ -137,13 +139,14 @@ public class SignatureKeyFeedbackInstrumentedTest {
                 TextView signedBy = new TextView(host);
                 signedBy.setText("Probe");
                 Method method = SignatureKeyDialog.class.getDeclaredMethod("onSignatureOk",
-                        androidx.appcompat.app.AppCompatActivity.class, SharedPreferences.class,
+                        androidx.appcompat.app.AppCompatActivity.class,
+                        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort.class,
                         AutoCompleteTextView.class, TextView.class, CompoundButton.class,
                         CompoundButton.class, CompoundButton.class, CompoundButton.class,
                         CompoundButton.class, CompoundButton.class, CompoundButton.class,
                         TextView.class, String[].class, File.class, boolean.class);
                 method.setAccessible(true);
-                result.set((Boolean) method.invoke(null, host, prefs, actv, passwordEt,
+                result.set((Boolean) method.invoke(null, host, prefsPort, actv, passwordEt,
                         new CheckBox(host), new CheckBox(host), new CheckBox(host),
                         new CheckBox(host), new CheckBox(host), new CheckBox(host),
                         new CheckBox(host), signedBy, new String[]{picked},

@@ -1,25 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import android.app.Activity;
 import android.content.Context;
-
-import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.concurrent.Future;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 /**
  * Downloadable runtime files for the dpt-shell protector.
@@ -79,61 +67,6 @@ public final class DptShellPack {
      * Run onReady now when the pack is installed, otherwise ask the user to
      * download it first. onReady runs on the main thread.
      */
-    public static void ensureInstalled(Activity activity, Runnable onReady) {
-        if (isInstalled(activity)) {
-            onReady.run();
-            return;
-        }
-        AlertDialog dialog = BaseDialog.builder(activity)
-                .setTitle(R.string.dpt_pack_title)
-                .setMessage(R.string.dpt_pack_message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.dpt_pack_download,
-                        (d, which) -> download(activity, onReady))
-                .create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
-    }
-
-    private static void download(Activity activity, Runnable onReady) {
-        ProgressManager pm = new ProgressManager(activity, false)
-                .setOperation(R.string.dpt_pack_downloading)
-                .setProgress(0, 100)
-                .setCancellable(true)
-                .setHideable(true)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            try {
-                pm.control().checkpoint();
-                File zip = ReaderPackDownloader.downloadAar(activity, PACK_URL, PACK_SIZE,
-                        PACK_SHA256, PACK_CACHE_NAME,
-                        (done, total) -> pm.setProgress(
-                                (int) Math.min(100, done * 100 / Math.max(1, total)), 100),
-                        true);
-                install(activity, zip);
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    pm.onFinished();
-                    pm.dismiss();
-                    onReady.run();
-                });
-            } catch (Exception e) {
-                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    AppExecutors.runOnUiIfAlive(activity, () -> {
-                        pm.onFinished();
-                        pm.dismiss();
-                        MpFeedback.show(activity, activity.getString(R.string.cancelled), null);
-                    });
-                    return;
-                }
-                AppExecutors.runOnUiIfAlive(activity, () -> {
-                    pm.onFinished();
-                    pm.dismiss();
-                    new ErrorUtil(activity).showError(e);
-                });
-            }
-        });
-        pm.bindFuture(future);
-    }
 
     /** Verify and extract a pack ZIP into private storage. */
     public static synchronized void install(Context context, File zip) throws IOException {

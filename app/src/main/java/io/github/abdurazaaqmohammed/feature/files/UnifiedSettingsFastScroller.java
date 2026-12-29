@@ -34,7 +34,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * subsection on a single compact line (e.g. {@code Files · Folders}) while the
  * user drags the thumb.
  */
-final class UnifiedSettingsFastScroller {
+public final class UnifiedSettingsFastScroller {
 
     private static final String TAG_SECTION_HEADER = "section_header";
     private static final String TAG_SUBSECTION_HEADER = "subsection_header";
@@ -80,9 +80,9 @@ final class UnifiedSettingsFastScroller {
     private final View.OnLayoutChangeListener layoutListener =
             (v, l, t, r, b, ol, ot, or, ob) -> onLayoutChanged();
 
-    UnifiedSettingsFastScroller(@NonNull FrameLayout host,
-                                @NonNull NestedScrollView scrollView,
-                                @NonNull LinearLayout contentColumn) {
+    public UnifiedSettingsFastScroller(@NonNull FrameLayout host,
+                                       @NonNull NestedScrollView scrollView,
+                                       @NonNull LinearLayout contentColumn) {
         this.host = host;
         this.scrollView = scrollView;
         this.contentColumn = contentColumn;
@@ -214,7 +214,7 @@ final class UnifiedSettingsFastScroller {
         });
     }
 
-    void detach() {
+    public void detach() {
         detached = true;
         thumbView.removeCallbacks(hideThumbRunnable);
         thumbView.animate().cancel();
@@ -224,7 +224,7 @@ final class UnifiedSettingsFastScroller {
         contentColumn.removeOnLayoutChangeListener(layoutListener);
     }
 
-    void invalidateSections() {
+    public void invalidateSections() {
         marksDirty = true;
     }
 

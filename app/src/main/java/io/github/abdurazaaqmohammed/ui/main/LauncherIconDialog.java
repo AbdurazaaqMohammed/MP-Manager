@@ -21,6 +21,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons.Choice;
 
 /**
@@ -74,7 +75,7 @@ public final class LauncherIconDialog {
             LinearLayout row = iconRow(dialogContext, choice.iconRes, choice.labelRes,
                     radios[i], () -> {
                         if (LauncherIcons.setSelection(activity, choice.id)) {
-                            io.github.abdurazaaqmohammed.feature.system.ToolShortcuts
+                            io.github.abdurazaaqmohammed.ui.system.ToolShortcuts
                                     .refreshPinnedToolShortcuts(activity);
                             checkOnly(radios, index);
                             MpFeedback.show(activity,
@@ -97,7 +98,7 @@ public final class LauncherIconDialog {
         LinearLayout themeRow = iconRow(dialogContext, R.mipmap.ic_launcher,
                 R.string.app_icon_follow_theme, radios[choices.length], () -> {
                     if (LauncherIcons.setSelection(activity, LauncherIcons.ID_FOLLOW_THEME)) {
-                        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts
+                        io.github.abdurazaaqmohammed.ui.system.ToolShortcuts
                                 .refreshPinnedToolShortcuts(activity);
                         checkOnly(radios, choices.length);
                         MpFeedback.show(activity,
@@ -115,9 +116,9 @@ public final class LauncherIconDialog {
                 .setBackgroundInsetBottom(backgroundInset);
         AlertDialog iconDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.app_icon_title)
-                .setView(boundedScroll(dialogContext, root))
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(iconDialog);
+        DialogUtil.applyAppFont(iconDialog);
     }
 
     private static void checkOnly(RadioButton[] radios, int checked) {
@@ -168,54 +169,6 @@ public final class LauncherIconDialog {
                 activity.getResources().getDisplayMetrics()));
     }
 
-    // Inflated dialog title/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
-    /**
-     * Bounded-scroll precedent (48dp minimum viewport, 55% cap): AppCompat
-     * replaces custom-view LayoutParams during attachment, so measurement
-     * is bounded instead, respecting the space left by the title/actions.
-     */
-    private static NestedScrollView boundedScroll(Context context, View body) {
-        NestedScrollView scroll = new NestedScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int cap55 = Math.round(getResources().getDisplayMetrics().heightPixels * 0.55f);
-                int maxHeight = cap55;
-                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-                    int available = MeasureSpec.getSize(heightMeasureSpec);
-                    View buttons = getRootView().findViewById(androidx.appcompat.R.id.buttonPanel);
-                    if (buttons != null && buttons.getVisibility() != View.GONE) {
-                        available -= Math.max(0, buttons.getMeasuredHeight() - minimumHeight(buttons));
-                    }
-                    maxHeight = Math.min(cap55, Math.max(0, available));
-                }
-                int minViewport = Math.min(dp(getContext(), 48), Math.max(1, cap55));
-                maxHeight = Math.max(maxHeight, minViewport);
-                super.onMeasure(widthMeasureSpec,
-                        MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.addView(body, new NestedScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
 
-    // Match AlertDialogLayout's minimum-height lookup through a one-child panel.
-    private static int minimumHeight(View view) {
-        if (view.getMinimumHeight() > 0) return view.getMinimumHeight();
-        if (view instanceof ViewGroup group && group.getChildCount() == 1) {
-            return minimumHeight(group.getChildAt(0));
-        }
-        return 0;
-    }
 }

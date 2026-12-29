@@ -683,7 +683,7 @@ public final class AxmlBulkReplaceEngine {
         return v;
     }
 
-    static Long parseResourceId(String value) {
+    public static Long parseResourceId(String value) {
         if (value == null) return null;
         String v = stripIdPrefix(value).toLowerCase(Locale.ROOT);
         if (v.startsWith("0x")) v = v.substring(2);
@@ -701,7 +701,7 @@ public final class AxmlBulkReplaceEngine {
     }
 
     /** Parses #RGB, #ARGB, #RRGGBB and #AARRGGBB into an ARGB int. */
-    static Integer parseColor(String value) {
+    public static Integer parseColor(String value) {
         if (value == null) return null;
         String v = value.trim();
         if (!v.startsWith("#")) return null;

@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
+import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
 
 import android.content.Context;
 import android.graphics.Typeface;
@@ -21,9 +22,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareResult;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareTools;
-import io.github.abdurazaaqmohammed.re.compare.CompareArscDialog;
-import io.github.abdurazaaqmohammed.re.compare.CompareDexOptionsDialog;
-import io.github.abdurazaaqmohammed.re.compare.CompareZipDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareArscDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexOptionsDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareZipDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;

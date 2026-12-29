@@ -32,6 +32,38 @@ public interface ReHost {
     /** Active host theme id (mirrors MainActivity.theme). */
     int theme();
 
+    /** True when a zip entry is a binary drawable XML (false when no shell overrides). */
+    default boolean isDrawableXmlEntry(java.io.File zipFile, String entryPath) {
+        return false;
+    }
+
+    /** Intent to open a dex diff in the host compare screen; null when unsupported. */
+    default android.content.Intent dexCompareIntentForFile(java.io.File diffFile) {
+        return null;
+    }
+
+    /** Intent for the native RE screen; null when unsupported. */
+    default android.content.Intent nativeReIntentForFile(java.io.File file, java.io.File originalFile,
+                                                         java.io.File archive, String entry) {
+        return null;
+    }
+
+    /** Show a drawable preview dialog with an "edit source" fallback action. */
+    default void showDrawablePreviewDialog(java.io.File zipFile, String entryPath,
+                                           Runnable onOpenInEditor) {
+        if (onOpenInEditor != null) onOpenInEditor.run();
+    }
+
+    /** Short localized permission comment for manifest annotations; null when unknown. */
+    default String resolvePermissionShortComment(String permission) {
+        return null;
+    }
+
+    /** Open the Flutter tools dialog for a library from the host UI. */
+    default void showFlutterToolsDialog(android.app.Activity activity, java.io.File libFile,
+                                        String fileName) {
+    }
+
     /** Reloads the file listing of the given pane in place. */
     void loadFolderInPane(File folder, boolean pane1);
 

@@ -21,35 +21,35 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMultiSelection;
  * Multi-choice adapter rendered inside the exposed dropdown menus. Values not
  * present in the APK are never added here, so users can only pick real specs.
  */
-final class Aapt2MultiSelectAdapter extends BaseAdapter implements Filterable {
+final public class Aapt2MultiSelectAdapter extends BaseAdapter implements Filterable {
     private final Context context;
     private final ApkOptMultiSelection selection;
     private final List<String> visible = new ArrayList<>();
 
-    Aapt2MultiSelectAdapter(Context context, List<String> values) {
+    public Aapt2MultiSelectAdapter(Context context, List<String> values) {
         this.context = context;
         this.selection = ServiceLocator.get().apkOptMultiSelectionFactory().create(values);
         this.visible.addAll(this.selection.getItems());
     }
 
-    void setSelected(List<String> values) {
+    public void setSelected(List<String> values) {
         selection.setSelected(values);
         notifyDataSetChanged();
     }
 
-    List<String> getSelected() {
+    public List<String> getSelected() {
         return selection.getSelected();
     }
 
-    List<String> getItems() {
+    public List<String> getItems() {
         return selection.getItems();
     }
 
-    String getValue() {
+    public String getValue() {
         return selection.getValue();
     }
 
-    void toggleAt(int position) {
+    public void toggleAt(int position) {
         if (position < 0 || position >= visible.size()) return;
         selection.toggleAt(position);
         notifyDataSetChanged();

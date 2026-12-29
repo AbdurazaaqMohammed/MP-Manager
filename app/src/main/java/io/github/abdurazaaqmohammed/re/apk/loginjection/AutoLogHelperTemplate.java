@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.domain.apk.LogFilterRules;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -533,10 +534,7 @@ final class AutoLogHelperTemplate {
     }
 
     private static String normalizeLevel(String level) {
-        if (level != null && level.length() == 1 && "vdiwe".indexOf(level.charAt(0)) >= 0) {
-            return level;
-        }
-        return "d";
+        return LogFilterRules.defaultInstance.logLevel(level);
     }
 
     static String escapeSmaliString(String value) {

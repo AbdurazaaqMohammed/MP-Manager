@@ -828,7 +828,7 @@ public class ProgressManager {
                 .setMessage(R.string.progress_cancel_confirm_msg)
                 .setPositiveButton(R.string.cancel, (d, w) -> cancel())
                 .setNegativeButton(R.string.progress_keep_waiting, null));
-        applyChrome(confirm);
+        DialogUtil.applyAppFont(confirm);
     }
 
     // Shared-infra feedback: ProgressManager serves many hosts, so there is no
@@ -840,16 +840,6 @@ public class ProgressManager {
         MpFeedback.show(host, host.getString(resId), null);
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public void setText(int id, String append) {
         setText(activity.getString(id, append));

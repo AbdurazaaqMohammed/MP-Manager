@@ -8,6 +8,8 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -55,7 +57,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 
-import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
+import io.github.abdurazaaqmohammed.ui.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -376,7 +378,8 @@ public class EditorRegressionTest {
     }
 
     @Test public void lineNumbersFollowEditorPreferencesOnFileOpen() throws Exception {
-        SharedPreferences editorPrefs = application.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+        UiStorePort.Store editorPrefs = io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+                .open("editor_prefs");
         boolean hadLegacy = editorPrefs.contains("show_line_numbers");
         boolean legacy = editorPrefs.getBoolean("show_line_numbers", true);
         boolean hadCurrent = editorPrefs.contains("pref_show_line_numbers");
@@ -403,7 +406,7 @@ public class EditorRegressionTest {
             instrumentation.runOnMainSync(() -> enabled.set(fragment.getEditor().isLineNumberEnabled()));
             assertFalse("Disabled line numbers must stay disabled after a file is opened", enabled.get());
         } finally {
-            SharedPreferences.Editor restore = editorPrefs.edit()
+            UiStorePort.Store.Editor restore = editorPrefs.edit()
                     .remove("show_line_numbers").remove("pref_show_line_numbers");
             if (hadLegacy) restore.putBoolean("show_line_numbers", legacy);
             if (hadCurrent) restore.putBoolean("pref_show_line_numbers", current);

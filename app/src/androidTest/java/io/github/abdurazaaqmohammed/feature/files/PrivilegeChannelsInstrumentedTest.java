@@ -29,6 +29,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.PrivilegeChannelPrefs;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 
 /**
  * The three privilege-channel cards on the settings Root page: switch-off

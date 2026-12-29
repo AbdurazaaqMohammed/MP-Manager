@@ -1,9 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-
-import androidx.preference.PreferenceManager;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
@@ -20,6 +17,7 @@ import java.io.RandomAccessFile;
 import java.security.MessageDigest;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.privilege.internal.NativeToolManager;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
@@ -105,8 +103,7 @@ public final class Aapt2BinaryManager {
 
     private static String baseUrl(Context context) {
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            String custom = prefs.getString("aapt2_url", "").trim();
+            String custom = ServiceLocator.get().appSettingsPrefs().getString("aapt2_url", "").trim();
             if (!custom.isEmpty()) return custom;
         } catch (Exception ignored) {
         }

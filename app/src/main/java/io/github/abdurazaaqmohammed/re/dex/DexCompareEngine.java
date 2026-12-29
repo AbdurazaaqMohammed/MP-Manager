@@ -423,7 +423,7 @@ public final class DexCompareEngine {
         pruneExtractionCache(cacheDir);
         List<File> dexFiles = new ArrayList<>();
         for (File file : files) {
-            String originalLower = io.github.abdurazaaqmohammed.feature.files.BackupOpenPolicy
+            String originalLower = io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy
                     .originalName(file.getName()).toLowerCase(Locale.ROOT);
             if (originalLower.endsWith(".apk")) {
                 dexFiles.addAll(extractDexFiles(file, cacheDir));

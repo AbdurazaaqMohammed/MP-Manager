@@ -3,8 +3,9 @@ package io.github.abdurazaaqmohammed.ui.main;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogs;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 
 import org.junit.Test;
 

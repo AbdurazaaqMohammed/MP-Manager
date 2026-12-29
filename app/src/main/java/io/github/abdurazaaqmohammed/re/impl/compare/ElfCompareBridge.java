@@ -13,7 +13,7 @@ import io.github.abdurazaaqmohammed.domain.compare.elf.ElfFunctionInfo;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfSectionInfo;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfSnapshot;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfSymbolInfo;
-import io.github.abdurazaaqmohammed.re.compare.ElfComparer;
+import io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.FileFacts;

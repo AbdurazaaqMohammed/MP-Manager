@@ -94,7 +94,7 @@ public final class ShellScriptOptionHelper {
     }
 
     /** Testable overload allowing script contents to be supplied directly when {@code overrideContent} is non-null. */
-    static LaunchPlan planCommand(String nativeCommand, String overrideContent) {
+    public static LaunchPlan planCommand(String nativeCommand, String overrideContent) {
         if (nativeCommand == null) {
             return new LaunchPlan("", ScriptMode.NONE, Collections.emptyList());
         }
@@ -170,7 +170,7 @@ public final class ShellScriptOptionHelper {
         return new LaunchPlan(trimmed, ScriptMode.FALLBACK_PROMPT_ONLY, trailingOpts);
     }
 
-    static ScriptMode classifyScriptContent(String scriptContent) {
+    public static ScriptMode classifyScriptContent(String scriptContent) {
         if (scriptContent == null || scriptContent.isEmpty()) {
             return ScriptMode.FALLBACK_PROMPT_ONLY;
         }

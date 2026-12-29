@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import io.github.abdurazaaqmohammed.domain.main.UiSelectorRules;
 
 /**
  * Pure Java node selector engine for CSS-like and XPath-like queries.
@@ -245,122 +246,19 @@ public final class UiSelector {
     }
 
     private static long parseLong(String value) {
-        if (value == null) return Long.MIN_VALUE;
-        try {
-            return Long.parseLong(value.trim());
-        } catch (NumberFormatException e) {
-            try {
-                return Math.round(Double.parseDouble(value.trim()));
-            } catch (NumberFormatException ignored) {
-                return Long.MIN_VALUE;
-            }
-        }
+        return UiSelectorRules.defaultInstance.parseLong(value);
     }
 
     private static boolean isBooleanAttr(String attr) {
-        switch (attr) {
-            case "clickable":
-            case "longclickable":
-            case "checkable":
-            case "checked":
-            case "selected":
-            case "scrollable":
-            case "password":
-            case "editable":
-            case "multiline":
-            case "heading":
-            case "dismissable":
-            case "focusable":
-            case "focused":
-            case "accessibilityfocused":
-            case "enabled":
-            case "visible":
-            case "important":
-            case "contextclickable":
-            case "canopenpopup":
-            case "contentinvalid":
-            case "showinghinttext":
-            case "screenreaderfocusable":
-            case "textselectable":
-            case "textentrykey":
-            case "accessibilitydatasensitive":
-            case "granularscrollingsupported":
-            case "requestinitialaccessibilityfocus":
-            case "fieldrequired":
-                return true;
-            default:
-                return false;
-        }
+        return UiSelectorRules.defaultInstance.isBooleanAttr(attr);
     }
 
     private static boolean isNumericAttr(String attr) {
-        switch (attr) {
-            case "depth":
-            case "index":
-            case "childcount":
-            case "children":
-            case "declaredchildcount":
-            case "siblingindex":
-            case "windowid":
-            case "drawingorder":
-            case "inputtype":
-            case "liveregion":
-            case "movementgranularities":
-            case "left":
-            case "top":
-            case "right":
-            case "bottom":
-            case "width":
-            case "height":
-            case "area":
-            case "centerx":
-            case "centery":
-            case "maxtextlength":
-            case "textselectionstart":
-            case "textselectionend":
-                return true;
-            default:
-                return false;
-        }
+        return UiSelectorRules.defaultInstance.isNumericAttr(attr);
     }
 
     private static String normalizeAttr(String attr) {
-        String key = attr.trim().toLowerCase(Locale.ROOT);
-        key = key.replace("-", "").replace("_", "");
-        switch (key) {
-            case "desc":
-            case "description":
-            case "contentdescription":
-                return "contentdesc";
-            case "id":
-            case "viewid":
-                return "resourceid";
-            case "class":
-            case "cls":
-            case "name":
-                return "classname";
-            case "pkg":
-            case "package":
-                return "packagename";
-            case "hinttext":
-                return "hint";
-            case "tooltiptext":
-                return "tooltip";
-            case "statedesc":
-                return "statedescription";
-            case "action":
-                return "actions";
-            case "a11yfocused":
-                return "accessibilityfocused";
-            case "visibletouser":
-                return "visible";
-            case "importantforaccessibility":
-                return "important";
-            case "a11ydatasensitive":
-                return "accessibilitydatasensitive";
-            default:
-                return key;
-        }
+        return UiSelectorRules.defaultInstance.normalizeAttr(attr);
     }
 
     private static final class AttrValue {
@@ -1202,7 +1100,6 @@ public final class UiSelector {
         public boolean matches(UiSnapshot snapshot, UiNode node) {
             return matchStep(snapshot, node, steps.size() - 1);
         }
-
         private boolean matchStep(UiSnapshot snapshot, UiNode node, int step) {
             XStep current = steps.get(step);
             if (!current.matchesNode(snapshot, node)) return false;

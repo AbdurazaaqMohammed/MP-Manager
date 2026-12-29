@@ -32,6 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
@@ -149,8 +150,8 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
 
             int candidateSigStatus = archiveSig == null
                     ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
-            boolean debugCert = isDebugCert(archiveSubject);
-            boolean v1Only = isV1Only(archiveSig);
+            boolean debugCert = ApkSignatureRules.defaultInstance.isDebugCert(archiveSubject);
+            boolean v1Only = ApkSignatureRules.defaultInstance.isV1Only(archiveSig == null ? null : archiveSig.getSchemes());
 
             Map<String, PackageInfo> fetchedByPath = new HashMap<>();
             if (archive != null && effectiveApk != null) {
@@ -356,39 +357,6 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
             }
         }
         return out;
-    }
-
-    private static boolean isDebugCert(String subject) {
-        return subject != null && subject.toLowerCase(Locale.ROOT).contains("cn=android debug");
-    }
-
-    private static boolean isV1Only(ApkSignatureInfo sig) {
-        if (sig == null) return false;
-        String schemes = sig.getSchemes();
-        if (schemes == null || schemes.isEmpty()) return false;
-        boolean v1 = false, v2 = false, v3 = false, v31 = false, v4 = false;
-        for (String token : schemes.split("[^A-Za-z0-9.]+")) {
-            switch (token.toUpperCase(Locale.ROOT)) {
-                case "V1":
-                    v1 = true;
-                    break;
-                case "V2":
-                    v2 = true;
-                    break;
-                case "V3":
-                    v3 = true;
-                    break;
-                case "V3.1":
-                    v31 = true;
-                    break;
-                case "V4":
-                    v4 = true;
-                    break;
-                default:
-                    break;
-            }
-        }
-        return v1 && !v2 && !v3 && !v31 && !v4;
     }
 
     private static String installedSignerSha256(PackageInfo info) {

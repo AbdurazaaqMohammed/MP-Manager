@@ -109,6 +109,8 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
+import io.github.abdurazaaqmohammed.domain.apk.LogFilterRules;
+import io.github.abdurazaaqmohammed.domain.apk.LogInjectionRules;
 
 /**
  * Injects entry, exit and field-access logging calls into an APK's DEX files.
@@ -178,10 +180,7 @@ public final class LogInjector {
     }
 
     private static String logLevel(String level) {
-        if (level != null && level.length() == 1 && "vdiwe".indexOf(level.charAt(0)) >= 0) {
-            return level;
-        }
-        return "d";
+        return LogFilterRules.defaultInstance.logLevel(level);
     }
 
     public static final class Options {
@@ -235,35 +234,19 @@ public final class LogInjector {
     }
 
     public static String normalizeOutputMode(String mode) {
-        if (OUTPUT_FILE_ONLY.equals(mode) || OUTPUT_LOGCAT_ONLY.equals(mode)) {
-            return mode;
-        }
-        return OUTPUT_FILE_AND_LOGCAT;
+        return LogFilterRules.defaultInstance.normalizeOutputMode(mode);
     }
 
     public static String normalizeLogPath(String pathTemplate) {
-        if (pathTemplate == null || pathTemplate.trim().isEmpty()) {
-            return DEFAULT_LOG_PATH;
-        }
-        return pathTemplate.trim();
+        return LogFilterRules.defaultInstance.normalizeLogPath(pathTemplate);
     }
 
     static String sanitizePackageName(String pkg) {
-        if (pkg == null) return "app";
-        String cleaned = pkg.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
-        while (cleaned.startsWith(".")) cleaned = cleaned.substring(1);
-        return cleaned.isEmpty() ? "app" : cleaned;
+        return LogFilterRules.defaultInstance.sanitizePackageName(pkg);
     }
 
     public static String previewLogPath(String template, String pkg) {
-        String normalized = normalizeLogPath(template);
-        String resolvedPkg = sanitizePackageName(pkg);
-        return normalized
-                .replace("[SDCARD]", "/sdcard")
-                .replace("[PACKAGE]", resolvedPkg)
-                .replace("[TIME]", "<timestamp>")
-                .replace('\\', '/')
-                .replace("//", "/");
+        return LogFilterRules.defaultInstance.previewLogPath(template, pkg);
     }
 
     public static String previewFallbackPath(String pkg) {
@@ -272,12 +255,7 @@ public final class LogInjector {
 
     /** Returns a directory path when the resolved path contains a timestamp placeholder. */
     public static String copyableLogPath(String resolvedPath) {
-        if (resolvedPath == null) return "";
-        if (resolvedPath.contains("<timestamp>")) {
-            int slash = resolvedPath.lastIndexOf('/');
-            if (slash > 0) return resolvedPath.substring(0, slash);
-        }
-        return resolvedPath;
+        return LogFilterRules.defaultInstance.copyableLogPath(resolvedPath);
     }
 
     public static final class ScanResult {
@@ -2264,19 +2242,11 @@ public final class LogInjector {
     }
 
     private static int typeWords(String type) {
-        int i = 0;
-        while (i < type.length() && type.charAt(i) == '[') i++;
-        if (i >= type.length()) return 1;
-        if (i > 0) return 1;
-        char base = type.charAt(i);
-        return base == 'J' || base == 'D' ? 2 : 1;
+        return LogInjectionRules.defaultInstance.typeWords(type);
     }
 
     private static String prettyOwner(String type) {
-        if (type.startsWith("L") && type.endsWith(";")) {
-            return type.substring(1, type.length() - 1).replace('/', '.');
-        }
-        return type;
+        return LogInjectionRules.defaultInstance.prettyOwner(type);
     }
 
     private static String prettyType(String desc) {
@@ -2301,11 +2271,7 @@ public final class LogInjector {
     }
 
     private static String logTag(String type) {
-        String simple = prettyOwner(type);
-        int dot = simple.lastIndexOf('.');
-        if (dot >= 0) simple = simple.substring(dot + 1);
-        String tag = "MP/" + simple;
-        return tag.length() > 23 ? tag.substring(0, 23) : tag;
+        return LogFilterRules.defaultInstance.logTag(type);
     }
 
     private static String prettyParams(List<String> paramTypes) {
@@ -2315,18 +2281,7 @@ public final class LogInjector {
     }
 
     private static String primitiveName(char c) {
-        switch (c) {
-            case 'I': return "int";
-            case 'J': return "long";
-            case 'Z': return "boolean";
-            case 'B': return "byte";
-            case 'C': return "char";
-            case 'S': return "short";
-            case 'F': return "float";
-            case 'D': return "double";
-            case 'V': return "void";
-            default: return String.valueOf(c);
-        }
+        return LogInjectionRules.defaultInstance.primitiveName(c);
     }
 
     /** Builds the AutoLog helper once per injection run; the level is baked in. */
@@ -2427,13 +2382,11 @@ public final class LogInjector {
     private static void log(APKLogger logger, String message) {
         if (logger != null) logger.logMessage(message);
     }
-
     private static boolean isCancelled(TransferControl control) {
         // A stale interrupt flag on a pooled thread must not cancel work
         // that has no control token. Only honour the flag with a control.
         return control != null && (control.isCancelled() || Thread.currentThread().isInterrupted());
     }
-
     private static void checkCancelled(TransferControl control) throws TransferCancelledException {
         if (isCancelled(control)) throw new TransferCancelledException();
     }

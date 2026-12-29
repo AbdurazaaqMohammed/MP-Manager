@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.sqlite;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import io.github.abdurazaaqmohammed.domain.database.SqlQueryRules;
 
 /**
  * Pure SQL-text helpers for the database editor.
@@ -18,31 +19,22 @@ public final class SqliteSqlUtils {
 
     /** Quotes a table, view, trigger or column name for use in SQL. */
     public static String quoteIdentifier(String name) {
-        if (name == null) throw new IllegalArgumentException("name == null");
-        return '"' + name.replace("\"", "\"\"") + '"';
+        return SqlQueryRules.defaultInstance.quoteIdentifier(name);
     }
 
     /** Escapes a value for a SQL string literal (used only for display/copy). */
     public static String quoteStringLiteral(String value) {
-        if (value == null) return "NULL";
-        return '\'' + value.replace("'", "''") + '\'';
+        return SqlQueryRules.defaultInstance.quoteStringLiteral(value);
     }
 
     /** Escapes LIKE metacharacters so user text is matched literally. */
     public static String escapeLike(String value) {
-        if (value == null) return "";
-        StringBuilder out = new StringBuilder(value.length() + 8);
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            if (c == '\\' || c == '%' || c == '_') out.append('\\');
-            out.append(c);
-        }
-        return out.toString();
+        return SqlQueryRules.defaultInstance.escapeLike(value);
     }
 
     /** Builds a contains-pattern with LIKE metacharacters escaped. */
     public static String containsPattern(String value) {
-        return "%" + escapeLike(value) + "%";
+        return SqlQueryRules.defaultInstance.containsPattern(value);
     }
 
     /**
@@ -249,7 +241,6 @@ public final class SqliteSqlUtils {
         if (end > 0 && Character.isHighSurrogate(value.charAt(end - 1))) end--;
         return value.substring(0, end) + "\u2026";
     }
-
     /** Collapses tabs/newlines so a cell stays on one visual line. */
     public static String singleLine(String value) {
         if (value == null) return "";

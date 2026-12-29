@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.editor.text.CodePreviewMapperRules;
 
 /**
  * Pure, dependency-free mapper between source code positions (HTML, CSS, inline styles, JS DOM queries)
@@ -413,17 +414,7 @@ public final class CodePreviewMapper {
     }
 
     private static int findTagEnd(String html, int openPos) {
-        char quote = 0;
-        for (int i = openPos + 1; i < html.length(); i++) {
-            char c = html.charAt(i);
-            if (quote != 0) {
-                if (c == quote) quote = 0;
-            } else {
-                if (c == '"' || c == '\'') quote = c;
-                else if (c == '>') return i;
-            }
-        }
-        return -1;
+        return CodePreviewMapperRules.defaultInstance.findTagEnd(html, openPos);
     }
 
     private static String extractAttr(Pattern p, String attrs) {
@@ -675,18 +666,7 @@ public final class CodePreviewMapper {
     }
 
     private static int skipQuoted(String s, int quoteStart) {
-        char q = s.charAt(quoteStart);
-        int i = quoteStart + 1;
-        while (i < s.length()) {
-            char c = s.charAt(i);
-            if (c == '\\') {
-                i += 2;
-                continue;
-            }
-            if (c == q) return i + 1;
-            i++;
-        }
-        return s.length();
+        return CodePreviewMapperRules.defaultInstance.skipQuoted(s, quoteStart);
     }
 
     // --- JS mapping ---
@@ -733,12 +713,7 @@ public final class CodePreviewMapper {
     }
 
     private static String extractLineAtOffset(String text, int offset) {
-        int clamped = Math.max(0, Math.min(text.length(), offset));
-        int start = text.lastIndexOf('\n', Math.max(0, clamped - 1));
-        start = start < 0 ? 0 : start + 1;
-        int end = text.indexOf('\n', clamped);
-        if (end < 0) end = text.length();
-        return text.substring(start, end);
+        return CodePreviewMapperRules.defaultInstance.extractLineAtOffset(text, offset);
     }
 
     private static String findEnclosingJsFunctionName(String js, int offset) {
@@ -770,13 +745,7 @@ public final class CodePreviewMapper {
         }
         return Math.min(text.length(), i + Math.max(0, column0Based));
     }
-
     private static int offsetToLine1Based(String text, int offset) {
-        int limit = Math.max(0, Math.min(text.length(), offset));
-        int line = 1;
-        for (int i = 0; i < limit; i++) {
-            if (text.charAt(i) == '\n') line++;
-        }
-        return line;
+        return CodePreviewMapperRules.defaultInstance.offsetToLine1Based(text, offset);
     }
 }

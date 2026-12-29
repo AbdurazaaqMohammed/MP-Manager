@@ -114,7 +114,7 @@ public class ShizukuDirStatParseTest {
         assertEquals(2, files.length);
 
         ShizukuFile anr = (ShizukuFile) files[0];
-        assertEquals("/data/anr", anr.getAbsolutePath());
+        assertEquals(new File("/data/anr").getAbsolutePath(), anr.getAbsolutePath());
         assertEquals("anr", anr.getName());
         assertTrue(anr.isDirectory());
         assertFalse(anr.isFile());
@@ -124,7 +124,7 @@ public class ShizukuDirStatParseTest {
         assertTrue(anr.lastModified() > 0L);
 
         ShizukuFile local = (ShizukuFile) files[1];
-        assertEquals("/data/local", local.getAbsolutePath());
+        assertEquals(new File("/data/local").getAbsolutePath(), local.getAbsolutePath());
         assertTrue(local.isDirectory());
         assertEquals("rwxr-x--x", local.getMode());
     }

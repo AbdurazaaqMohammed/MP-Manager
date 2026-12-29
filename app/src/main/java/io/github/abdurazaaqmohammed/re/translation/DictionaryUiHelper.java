@@ -15,7 +15,6 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -96,7 +95,7 @@ public final class DictionaryUiHelper {
         AlertDialog dialog = builder.create();
         DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
-        applyChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
         if (!applyOnly) {
             dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
                 int idx = (int) id;
@@ -115,7 +114,7 @@ public final class DictionaryUiHelper {
                             }
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                applyChrome(confirm);
+                DialogUtil.applyAppFont(confirm);
                 return true;
             });
         }
@@ -129,7 +128,7 @@ public final class DictionaryUiHelper {
                         .setTitle(file.getName())
                         .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
                         .setPositiveButton(android.R.string.ok, null));
-                applyChrome(summary);
+                DialogUtil.applyAppFont(summary);
             });
         });
     }
@@ -152,7 +151,7 @@ public final class DictionaryUiHelper {
                 .create();
         DialogUtil.keepButtonsHorizontal(dlg);
         dlg.show();
-        applyChrome(dlg);
+        DialogUtil.applyAppFont(dlg);
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             int deleted = 0;
             for (int i = 0; i < dictionaries.size(); i++) {
@@ -169,11 +168,4 @@ public final class DictionaryUiHelper {
         });
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

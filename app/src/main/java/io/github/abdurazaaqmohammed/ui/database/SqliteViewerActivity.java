@@ -16,7 +16,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -83,6 +82,7 @@ import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteFormat;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqlCipherLibraries;
+import io.github.abdurazaaqmohammed.domain.database.SqlQueryRules;
 
 /**
  * SQLite viewer and editor.
@@ -124,7 +124,7 @@ public class SqliteViewerActivity extends BaseActivity {
     private String passphrase;
     private boolean hintedEncrypted;
     private List<TableInfo> tables = new ArrayList<>();
-    private TableInfo table;
+    TableInfo table;
     private Page page;
     private int pageIndex;
     private int pageSize = SqliteEditor.PAGE_SIZE;
@@ -133,14 +133,14 @@ public class SqliteViewerActivity extends BaseActivity {
     private LinearLayout dataPage;
     private ScrollView structurePage;
     private ScrollView infoPage;
-    private LinearLayout structureBody;
+    LinearLayout structureBody;
     private LinearLayout infoBody;
     private String filter = "";
     private String sortColumn;
     private boolean sortAsc = true;
     private boolean dirty;
     private boolean busy;
-    private boolean readOnly;
+    boolean readOnly;
     private long loadToken;
 
     private String restoreTableName;
@@ -547,13 +547,8 @@ public class SqliteViewerActivity extends BaseActivity {
         return dialog;
     }
 
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+    void applyDialogChrome(AlertDialog dialog) {
+        DialogUtil.applyAppFont(dialog);
     }
 
     /** Data / Structure / Info switch; only one page is attached at a time. */
@@ -588,83 +583,7 @@ public class SqliteViewerActivity extends BaseActivity {
     // ------------------------------------------------------ structure and info
 
     private void renderStructure() {
-        if (structureBody == null) return;
-        structureBody.removeAllViews();
-        int textColor = color(android.R.attr.textColorPrimary, Color.WHITE);
-        int muted = ColorUtils.setAlphaComponent(textColor, 170);
-        int accent = color(com.google.android.material.R.attr.colorPrimary, 0xFF90CAF9);
-
-        if (table == null) {
-            structureBody.addView(emptyNote(R.string.sqlite_structure_empty));
-            return;
-        }
-        TextView summary = new TextView(this);
-        AppFont.applyTo(summary);
-        summary.setText(getResources().getQuantityString(
-                R.plurals.sqlite_structure_summary, table.columns.size(), table.columns.size()));
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        summary.setTextColor(muted);
-        structureBody.addView(summary, matchWrap());
-
-        TableLayout fields = new TableLayout(this);
-        LinearLayout.LayoutParams fieldsLp = new LinearLayout.LayoutParams(match(), wrap());
-        fieldsLp.topMargin = dp(8);
-        structureBody.addView(fields, fieldsLp);
-
-        TableRow head = new TableRow(this);
-        head.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 18));
-        head.addView(cellHeader(getString(R.string.sqlite_field_name), textColor));
-        head.addView(cellHeader(getString(R.string.sqlite_field_type), textColor));
-        head.addView(cellHeader(getString(R.string.sqlite_field_constraints), textColor));
-        fields.addView(head, matchWrap());
-
-        for (int i = 0; i < table.columns.size(); i++) {
-            SqliteEditor.Column column = table.columns.get(i);
-            TableRow row = new TableRow(this);
-            if (i % 2 == 0) {
-                row.setBackgroundColor(ColorUtils.setAlphaComponent(textColor, 8));
-            }
-            row.addView(cellValue(column.name, textColor));
-            row.addView(cellValue(column.typeLabel(), muted));
-            row.addView(cellValue(column.constraints(), muted));
-            fields.addView(row, matchWrap());
-        }
-
-        LinearLayout definitionHead = new LinearLayout(this);
-        definitionHead.setOrientation(LinearLayout.HORIZONTAL);
-        definitionHead.setGravity(Gravity.CENTER_VERTICAL);
-        definitionHead.setPadding(0, dp(18), 0, dp(4));
-        TextView label = new TextView(this);
-        label.setText(R.string.sqlite_table_definition);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        label.setTextColor(textColor);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        AppFont.applyTo(label);
-        definitionHead.addView(label, new LinearLayout.LayoutParams(0, wrap(), 1f));
-        MaterialButton copy = UiButtons.create(this, getString(R.string.sqlite_copy_sql),
-                R.drawable.baseline_content_copy_24, UiButtons.Variant.TONAL);
-        AppFont.applyTo(copy);
-        UiButtons.configureCompactPill(copy);
-        copy.setMinHeight(dp(48));
-        copy.setMinimumHeight(dp(48));
-        definitionHead.addView(copy);
-        structureBody.addView(definitionHead, matchWrap());
-
-        TextView sql = new TextView(this);
-        sql.setTypeface(Typeface.MONOSPACE);
-        sql.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        sql.setTextColor(textColor);
-        sql.setTextIsSelectable(true);
-        String definition = table.sql == null || table.sql.trim().isEmpty()
-                ? "" : table.sql.trim();
-        sql.setText(highlightSql(definition, accent));
-        LinearLayout.LayoutParams sqlLp = new LinearLayout.LayoutParams(match(), wrap());
-        sqlLp.topMargin = dp(6);
-        structureBody.addView(sql, sqlLp);
-        copy.setOnClickListener(v -> {
-            copySql(definition);
-            feedback( R.string.sqlite_copied);
-        });
+        SqliteViewerDialogHelper.renderStructure(this);
     }
 
     private void renderInfo() {
@@ -736,7 +655,7 @@ public class SqliteViewerActivity extends BaseActivity {
         infoBody.addView(divider, new LinearLayout.LayoutParams(match(), dp(1)));
     }
 
-    private TextView emptyNote(int text) {
+    TextView emptyNote(int text) {
         TextView note = new TextView(this);
         AppFont.applyTo(note);
         note.setText(text);
@@ -746,7 +665,7 @@ public class SqliteViewerActivity extends BaseActivity {
         return note;
     }
 
-    private TextView cellHeader(String label, int textColor) {
+    TextView cellHeader(String label, int textColor) {
         TextView view = new TextView(this);
         view.setText(label);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -758,7 +677,7 @@ public class SqliteViewerActivity extends BaseActivity {
         return view;
     }
 
-    private TextView cellValue(String label, int textColor) {
+    TextView cellValue(String label, int textColor) {
         TextView view = new TextView(this);
         AppFont.applyTo(view);
         view.setText(label == null ? "\u2014" : label);
@@ -770,7 +689,7 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     /** Tiny highlighter for the CREATE statement shown on the Structure tab. */
-    private static CharSequence highlightSql(String sql, int accent) {
+    static CharSequence highlightSql(String sql, int accent) {
         if (sql.isEmpty()) return sql;
         android.text.SpannableString text = new android.text.SpannableString(sql);
         String[] keywords = {"CREATE", "TABLE", "VIEW", "INDEX", "TRIGGER", "INTEGER",
@@ -796,7 +715,7 @@ public class SqliteViewerActivity extends BaseActivity {
         return text;
     }
 
-    private void copySql(String sql) {
+    void copySql(String sql) {
         ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("SQL", sql));
     }
@@ -2169,107 +2088,10 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private void showRowForm(@Nullable RowKey key, @Nullable Cell[] existing,
                              @Nullable List<String> names) {
-        if (readOnly) {
-            feedback( R.string.sqlite_read_only_notice);
-            return;
-        }
-        if (table == null || !table.editable) {
-            feedback( R.string.sqlite_object_read_only);
-            return;
-        }
-        if (table.columns.isEmpty()) return;
-
-        Map<String, Cell> current = new LinkedHashMap<>();
-        if (existing != null && names != null) {
-            for (int i = 0; i < names.size() && i < existing.length; i++) {
-                current.put(names.get(i), existing[i]);
-            }
-        }
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        ScrollView scroll = new ScrollView(dialogContext);
-        LinearLayout form = new LinearLayout(dialogContext);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(24), dp(8), dp(24), 0);
-        scroll.addView(form, matchWrap());
-
-        List<FormField> fields = new ArrayList<>();
-        for (SqliteEditor.Column column : table.columns) {
-            if (column.generated) continue;
-            Cell cell = current.get(column.name);
-            boolean blob = (cell != null && cell.isBlob()) || column.isBlobType()
-                    || (cell != null && cell.truncated);
-
-            TextView label = new TextView(dialogContext);
-            label.setText(column.name + " · " + column.describe());
-            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            label.setAlpha(0.75f);
-            AppFont.applyTo(label);
-            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(match(), wrap());
-            labelLp.topMargin = dp(10);
-            form.addView(label, labelLp);
-
-            Field field = field(dialogContext, "", blob ? cell.text :
-                    (cell == null || cell.isNull() ? "" : cell.text), false);
-            if (blob) field.input.setEnabled(false);
-
-            MaterialCheckBox nullBox = MpFields.checkBox(dialogContext,
-                    dialogContext.getString(R.string.sqlite_null_checkbox),
-                    cell != null && cell.isNull(), null);
-
-            LinearLayout row = new LinearLayout(dialogContext);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(field.layout, new LinearLayout.LayoutParams(0, wrap(), 1f));
-            row.addView(nullBox, new LinearLayout.LayoutParams(wrap(), wrap()));
-            form.addView(row, matchWrap());
-            fields.add(new FormField(column, field, nullBox, blob));
-        }
-
-        AlertDialog dialog = builder
-                .setTitle(key == null ? R.string.sqlite_add_row : R.string.sqlite_edit_row)
-                .setView(scroll)
-                .setPositiveButton(R.string.save, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    LinkedHashMap<String, Object> values = new LinkedHashMap<>();
-                    for (FormField formField : fields) {
-                        String name = formField.column.name;
-                        Cell old = current.get(name);
-                        if (formField.blob && !formField.nullBox.isChecked()) continue;
-                        if (formField.nullBox.isChecked()) {
-                            if (key == null || old == null || !old.isNull()) values.put(name, null);
-                            continue;
-                        }
-                        String text = formField.field.input.getText().toString();
-                        if (key == null) {
-                            if (!text.isEmpty()) {
-                                values.put(name, ServiceLocator.get().cellValueRules().autoValue(
-                                        formField.column.typeLabel(), text));
-                            }
-                        } else {
-                            if (old != null && !old.isNull() && text.equals(old.text)) continue;
-                            values.put(name, ServiceLocator.get().cellValueRules().autoValue(
-                                    formField.column.typeLabel(), text));
-                        }
-                    }
-                    dialog.dismiss();
-                    if (key == null) {
-                        insertRow(values);
-                    } else if (!values.isEmpty()) {
-                        updateRow(key, values);
-                    }
-                }));
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        SqliteViewerDialogHelper.showRowForm(this, key, existing, names);
     }
 
-    private void insertRow(Map<String, Object> values) {
+    void insertRow(Map<String, Object> values) {
         SqliteEditor active = editor;
         if (active == null || table == null) return;
         final TableInfo target = table;
@@ -2294,7 +2116,7 @@ public class SqliteViewerActivity extends BaseActivity {
         });
     }
 
-    private void updateRow(RowKey key, Map<String, Object> values) {
+    void updateRow(RowKey key, Map<String, Object> values) {
         SqliteEditor active = editor;
         if (active == null || table == null) return;
         final TableInfo target = table;
@@ -2566,7 +2388,7 @@ public class SqliteViewerActivity extends BaseActivity {
         AppExecutors.mainHandler().postDelayed(pendingSearch, 320);
     }
 
-    private Field field(Context context, String hint, String value, boolean multiline) {
+    Field field(Context context, String hint, String value, boolean multiline) {
         Field field = new Field();
         field.layout = MpFields.outlinedText(context,
                 hint.isEmpty() ? null : hint, null, multiline);
@@ -2640,19 +2462,14 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private static String safeFileName(String name) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            out.append(Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_' ? c : '_');
-        }
-        return out.toString();
+        return SqlQueryRules.defaultInstance.safeFileName(name);
     }
 
-    private int color(int attr, int fallback) {
+    int color(int attr, int fallback) {
         return MaterialColors.getColor(getWindow().getDecorView(), attr, fallback);
     }
 
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
@@ -2661,19 +2478,19 @@ public class SqliteViewerActivity extends BaseActivity {
         MpFeedback.show(this, message, findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(getString(resId));
     }
 
-    private int match() {
+    int match() {
         return ViewGroup.LayoutParams.MATCH_PARENT;
     }
 
-    private int wrap() {
+    int wrap() {
         return ViewGroup.LayoutParams.WRAP_CONTENT;
     }
 
-    private LinearLayout.LayoutParams matchWrap() {
+    LinearLayout.LayoutParams matchWrap() {
         return new LinearLayout.LayoutParams(match(), wrap());
     }
 
@@ -2685,12 +2502,12 @@ public class SqliteViewerActivity extends BaseActivity {
         return new FrameLayout.LayoutParams(match(), match());
     }
 
-    private static final class Field {
+    static final class Field {
         TextInputLayout layout;
         TextInputEditText input;
     }
 
-    private static final class FormField {
+    static final class FormField {
         final SqliteEditor.Column column;
         final Field field;
         final MaterialCheckBox nullBox;
@@ -2715,7 +2532,6 @@ public class SqliteViewerActivity extends BaseActivity {
             this.names = names;
         }
     }
-
     @Override
     protected void onDestroy() {
         TransferControl ctrl = activeCipherControl;

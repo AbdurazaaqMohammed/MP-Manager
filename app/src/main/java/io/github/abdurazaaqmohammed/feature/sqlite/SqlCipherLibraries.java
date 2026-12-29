@@ -17,11 +17,12 @@ import java.net.URL;
 import java.net.UnknownHostException;
 import java.security.MessageDigest;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -250,7 +251,7 @@ public final class SqlCipherLibraries {
                         throw new UnavailableException(UnavailableException.Reason.STORAGE,
                                 "Not enough free storage to download SQLCipher.", null);
                     }
-                    MessageDigest digest = sha256();
+                    MessageDigest digest = HashUtil.newSha256();
                     long bytes = 0;
                     long lastUpdate = 0;
                     try (InputStream in = connection.getInputStream();
@@ -278,7 +279,7 @@ public final class SqlCipherLibraries {
                     if (bytes == 0 || (total > 0 && bytes != total)) {
                         throw new IOException("SQLCipher download was incomplete");
                     }
-                    if (!AAR_SHA256.equals(hex(digest.digest()))) {
+                    if (!AAR_SHA256.equals(HashUtil.toHex(digest.digest()))) {
                         throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                                 "The downloaded SQLCipher package failed its integrity check and was discarded.",
                                 null);
@@ -370,7 +371,7 @@ public final class SqlCipherLibraries {
             while ((entry = zip.getNextEntry()) != null) {
                 if (!entryPath.equals(entry.getName())) continue;
                 found = true;
-                MessageDigest digest = sha256();
+                MessageDigest digest = HashUtil.newSha256();
                 try (FileOutputStream out = new FileOutputStream(staging)) {
                     byte[] buffer = new byte[64 * 1024];
                     int read;
@@ -380,7 +381,7 @@ public final class SqlCipherLibraries {
                     }
                     out.getFD().sync();
                 }
-                if (!expectedSha.equals(hex(digest.digest()))) {
+                if (!expectedSha.equals(HashUtil.toHex(digest.digest()))) {
                     throw new UnavailableException(UnavailableException.Reason.INTEGRITY,
                             "The SQLCipher library failed its integrity check and was discarded.", null);
                 }
@@ -447,32 +448,18 @@ public final class SqlCipherLibraries {
     }
 
     static String sha256(File file) throws IOException {
-        MessageDigest digest = sha256();
+        MessageDigest digest = HashUtil.newSha256();
         try (InputStream in = new FileInputStream(file)) {
             byte[] buffer = new byte[64 * 1024];
             int read;
             while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
-        return hex(digest.digest());
-    }
-
-    private static MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        return HashUtil.toHex(digest.digest());
     }
 
     /** ELF magic check; the loader would reject anything else anyway. */
     static boolean looksLikeElf(File file) {
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] magic = new byte[4];
-            if (in.read(magic) != 4) return false;
-            return magic[0] == 0x7F && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
-        } catch (IOException e) {
-            return false;
-        }
+        return FileUtils.hasElfMagic(file);
     }
 
     private static File makeReadOnly(File file) throws UnavailableException {
@@ -497,12 +484,6 @@ public final class SqlCipherLibraries {
     private static boolean isMavenHost(String host) {
         return "repo1.maven.org".equalsIgnoreCase(host)
                 || "repo.maven.apache.org".equalsIgnoreCase(host);
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        return result.toString();
     }
 
     private static void deleteQuietly(File file) {

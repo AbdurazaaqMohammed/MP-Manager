@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
 
@@ -128,7 +129,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
                             if (live != null && live.isMultiSelectMode()) {
                                 if (pos != RecyclerView.NO_POSITION) live.handleMultiSelect(pos);
                             } else if (live != null && pos > 0
-                                    && UiPrefs.iconTapTogglesSelection(context)
+                                    && uiPrefs().iconTapTogglesSelection()
                                     && isOverIcon(e)) {
                                 // Optional icon-tap selection: icon toggles, name opens.
                                 // Read at tap time so Settings changes apply immediately.
@@ -165,6 +166,10 @@ public class SwipeTouchListener implements View.OnTouchListener {
         Rect rect = new Rect();
         if (!icon.getGlobalVisibleRect(rect)) return false;
         return rect.contains((int) e.getRawX(), (int) e.getRawY());
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
     }
 
     private int resolvePosition() {

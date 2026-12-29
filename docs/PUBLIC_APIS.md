@@ -4,6 +4,8 @@ This catalog lists the public capabilities of the app.
 Read it before you add a cross-domain capability or a new UI surface.
 Every entry names the entry point, the path, and the extension location.
 Do not re-implement an entry in another place.
+For call patterns, result handling, and test examples, read [DEVELOPER_INTERFACE_GUIDE.md](DEVELOPER_INTERFACE_GUIDE.md).
+For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 
 ## Registration rule
 
@@ -38,11 +40,11 @@ Do not re-implement an entry in another place.
 | Protocol descriptor | `NetworkProtocol` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocol.java` | Describe one protocol to the connection editor | Per-protocol editor forms | `NetworkProtocol` implementations |
 | Protocol registry | `NetworkProtocolRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/files/network/NetworkProtocolRegistry.java` | List and register protocols | A second protocol list | `NetworkProtocolRegistry.register` |
 
-## Reading — feature.reader
+## Reading — domain.reader.core
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
-| Document reading | `ReaderEngine` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/reader/ReaderEngine.java` | TOC and search over one open document | A second reader abstraction | `ReaderEngine` implementations |
+| Document reading | `ReaderEngine` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/reader/core/ReaderEngine.java` | TOC and search over one open document | A second reader abstraction | `ReaderEngine` implementations |
 
 ## Databases — feature.sqlite, feature.database
 
@@ -75,11 +77,23 @@ Do not re-implement an entry in another place.
 | Pack hook base | `ExtensibleToolPlugin` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/ExtensibleToolPlugin.java` | Keep SDK hooks overridable in release builds | A second hook-preservation subclass | `ExtensibleToolPlugin` |
 | Translation engines | `TranslationEnginePlugin`, `TranslationPluginRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/plugins/api/` | Register translation engines | A second translation registry | `TranslationPluginRegistry` |
 
+## Business rules and model seams — domain and feature
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| APK signature trust | `ApkSignatureRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ApkSignatureRules.java` | Shared by ApkInstallAnalysis and ApkInstallAnalysisBridge | Another v1-only or debug-certificate check | `ApkSignatureRules` with its JUnit tests |
+| Recycle bin list rules | `RecycleBinFilterRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/recyclebin/RecycleBinFilterRules.java` | Shared by RecycleBinDialog and RecycleBinActivity | Another recycle-bin filter or sort loop | `RecycleBinFilterRules` with its JUnit tests |
+| Web project model conversion | `WebPreviewModelMapper` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/webpreview/model/WebPreviewModelMapper.java` | Shared by WebPreviewDataMapper and web preview screens | A screen-local WebProject converter | `WebPreviewModelMapper` with its JUnit tests |
+| Terminal history storage | `ServiceLocator.terminalHistoryRepository()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistoryRepository.java` | Load and save history for `CortexTerminalStore` | UI-owned history files | `data/system/linux/TerminalHistoryFileAdapter` |
+| Terminal transcript rules | `TerminalTranscript` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java` | Bound and render output for `CortexTerminalSession` | A second transcript engine | `TerminalTranscript` with its JUnit tests |
+| Terminal history rules | `TerminalHistory` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistory.java` | Merge and recall commands for `CortexTerminalStore` | A second command history | `TerminalHistory` with its JUnit tests |
+
 ## Shared utilities — util
 
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
-| Stream and file copy | `FileUtils` | `app/src/main/java/io/github/abdurazaaqmohammed/util/io/FileUtils.java` | Copy streams and files | A new copy loop | `FileUtils` |
+| Stream, file, and ELF helpers | `FileUtils` | `app/src/main/java/io/github/abdurazaaqmohammed/util/io/FileUtils.java` | Copy streams and check strict ELF magic | A new copy loop or ELF magic reader | `FileUtils` |
+| Hashing and hex | `HashUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/util/hash/HashUtil.java` | Hash streams and format lowercase hex | A second SHA-256 factory or hex loop | `HashUtil` |
 | Threading | `AppExecutors` | `app/src/main/java/io/github/abdurazaaqmohammed/util/misc/AppExecutors.java` | Background pools and main dispatch | Ad-hoc threads and handlers | `AppExecutors` |
 | Credential storage | `CredentialVault` | `app/src/main/java/io/github/abdurazaaqmohammed/util/security/CredentialVault.java` | Store archive and network secrets | A second credential store | `CredentialVault` |
 
@@ -97,6 +111,8 @@ Compose pages from these standard components.
 | Popup menus | `PopupMenus` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/PopupMenus.java` | Show every popup menu | Raw `PopupMenu` construction | `PopupMenus` |
 | Feedback | `MpFeedback` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/MpFeedback.java` | Snackbar and Toast feedback in activity code | `Toast.makeText` in activity code | `MpFeedback` |
 | App font | `AppFont` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/AppFont.java` | Apply the font to programmatic text | A second font applier | `AppFont` |
+| Dialog font and layout | `DialogUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/DialogUtil.java` | Apply fonts to dialog chrome | A private applyChrome wrapper | `DialogUtil.applyAppFont` |
+| Dialog scroll bounds | `KeyboardUtil` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/KeyboardUtil.java` | Bound dialog content above the keyboard | A private boundedScroll wrapper | `KeyboardUtil.boundedScroll` |
 | Theme colors | `ThemeRegistry` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java` | Resolve colors from the applied theme | A new palette policy | `ThemeRegistry` |
 | Page scaffolds | `SettingsPageScaffold`, `FormPageScaffold`, `ListPageScaffold` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/components/` | Bind the page structure for each page type | A second scaffold family | The scaffold classes |
 | Confirming switch | `ConfirmingSwitch` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/common/util/ConfirmingSwitch.java` | Switch with a confirmation dialog | Hand-rolled revert logic | `ConfirmingSwitch` |

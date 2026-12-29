@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliIndentRules;
 
 /**
  * Formats Smali disassembly into consistent hierarchical 4-space indentation so
@@ -400,19 +401,7 @@ public final class SmaliIndentFormatter {
     }
 
     private static String extractLabelName(String t) {
-        if (!t.startsWith(":")) {
-            return null;
-        }
-        int end = 1;
-        int len = t.length();
-        while (end < len) {
-            char c = t.charAt(end);
-            if (Character.isWhitespace(c) || c == '#') {
-                break;
-            }
-            end++;
-        }
-        return end > 1 ? t.substring(1, end) : null;
+        return SmaliIndentRules.defaultInstance.extractLabelName(t);
     }
 
     private static int findMethodEnd(List<String> lines, int startIdx) {
@@ -493,22 +482,7 @@ public final class SmaliIndentFormatter {
     }
 
     private static boolean isEndDirective(String trimmed, String name) {
-        if (!trimmed.startsWith(".end")) {
-            return false;
-        }
-        int i = 4;
-        int n = trimmed.length();
-        if (i >= n || !Character.isWhitespace(trimmed.charAt(i))) {
-            return false;
-        }
-        while (i < n && Character.isWhitespace(trimmed.charAt(i))) {
-            i++;
-        }
-        if (!trimmed.regionMatches(i, name, 0, name.length())) {
-            return false;
-        }
-        int after = i + name.length();
-        return after == n || Character.isWhitespace(trimmed.charAt(after)) || trimmed.charAt(after) == '#';
+        return SmaliIndentRules.defaultInstance.isEndDirective(trimmed, name);
     }
 
     private static BlockFrame popFrame(Deque<BlockFrame> stack, BlockKind target) {
@@ -533,77 +507,15 @@ public final class SmaliIndentFormatter {
     }
 
     private static int indexOutsideQuotesAndComment(String t, String needle) {
-        boolean inString = false;
-        boolean escaped = false;
-        int len = t.length();
-        int nLen = needle.length();
-        for (int i = 0; i < len; i++) {
-            char c = t.charAt(i);
-            if (inString) {
-                if (escaped) {
-                    escaped = false;
-                } else if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inString = false;
-                }
-                continue;
-            }
-            if (c == '#') {
-                return -1;
-            }
-            if (c == '"') {
-                inString = true;
-                continue;
-            }
-            if (i + nLen <= len && t.regionMatches(i, needle, 0, nLen)) {
-                return i;
-            }
-        }
-        return -1;
+        return SmaliIndentRules.defaultInstance.indexOutsideQuotesAndComment(t, needle);
     }
 
     private static int countLeadingClosingBraces(String t) {
-        int count = 0;
-        for (int i = 0; i < t.length(); i++) {
-            char c = t.charAt(i);
-            if (c == '}') {
-                count++;
-            } else if (!Character.isWhitespace(c)) {
-                break;
-            }
-        }
-        return count;
+        return SmaliIndentRules.defaultInstance.countLeadingClosingBraces(t);
     }
 
     private static int countNetOpenBracesOutsideQuotes(String t) {
-        int balance = 0;
-        boolean inString = false;
-        boolean escaped = false;
-        for (int i = 0; i < t.length(); i++) {
-            char c = t.charAt(i);
-            if (inString) {
-                if (escaped) {
-                    escaped = false;
-                } else if (c == '\\') {
-                    escaped = true;
-                } else if (c == '"') {
-                    inString = false;
-                }
-                continue;
-            }
-            if (c == '#') {
-                break;
-            }
-            if (c == '"') {
-                inString = true;
-            } else if (c == '{') {
-                balance++;
-            } else if (c == '}') {
-                balance--;
-            }
-        }
-        return balance;
+        return SmaliIndentRules.defaultInstance.countNetOpenBracesOutsideQuotes(t);
     }
 
     private static void appendIndentedLine(StringBuilder out, int level, String trimmed) {
@@ -612,7 +524,6 @@ public final class SmaliIndentFormatter {
         }
         out.append(trimmed);
     }
-
     private static List<String> splitLines(String s) {
         List<String> list = new ArrayList<>();
         int start = 0;

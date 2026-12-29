@@ -148,6 +148,18 @@ Follow these rules for every change.
 6. Record deletions in the change log or the pull request text.
 7. Do not delete a candidate that fails one check. Re-scan it later.
 
+### 5.6 Line-Count Budget (Shrink Only)
+
+1. Keep every new Java source file at or below 600 lines.
+2. Keep every existing Java source file at or below its frozen cap in `FileLineCapsRatchetTest`.
+3. Do not raise a frozen cap in `FileLineCapsRatchetTest`.
+4. Shrink a file's cap entry when a change reduces its line count.
+5. Delete a file's cap entry when its line count drops to 600 or below.
+6. Move dialog bodies to a same-package helper to reduce a file.
+7. Use `public static` methods with explicit parameters for helpers in `ui/` that serve `feature/`.
+8. Move pure decisions into domain classes and add JUnit tests for them.
+9. Keep every moved method body identical. Do not change public method signatures in an extraction.
+
 ## 6. Verification Rule
 
 Use the smallest evidence path that checks the change.

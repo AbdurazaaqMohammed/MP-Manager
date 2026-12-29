@@ -18,6 +18,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 
 /**
  * Device probe for the download-on-demand Capstone/Ghidra libraries

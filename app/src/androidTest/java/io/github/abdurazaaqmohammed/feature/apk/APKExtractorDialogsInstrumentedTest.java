@@ -39,9 +39,10 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 /**
  * APKExtractorActivity dialog cluster migration (Wave C): every raw
@@ -169,8 +170,8 @@ public class APKExtractorDialogsInstrumentedTest {
     }
 
     @Test public void batchUninstallConfirmShowsAndCancels() throws Exception {
-        AppInfo probe = new AppInfo("/probe/probe.apk", "ProbeApp", null,
-                "com.probe.app", true, false, "", "", 1, "1.0");
+        PackageDetails probe = new PackageDetails("/probe/probe.apk", "ProbeApp",
+                "com.probe.app", true, false, "1.0", 1L);
         Method confirm = APKExtractorActivity.class.getDeclaredMethod(
                 "confirmBatchUninstall", List.class);
         confirm.setAccessible(true);

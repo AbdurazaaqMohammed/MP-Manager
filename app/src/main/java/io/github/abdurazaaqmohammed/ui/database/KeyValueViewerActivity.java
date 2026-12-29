@@ -341,7 +341,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                             .setTitle(R.string.database_kv_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
-                    applyDialogChrome(dialog);
+                    DialogUtil.applyAppFont(dialog);
                 });
             }
         });
@@ -568,7 +568,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         KeyboardUtil.resizeForIme(dialog);
         dialog.show();
         DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showEntryMenu(int index) {
@@ -580,7 +580,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     if (which == 0) showEntryForm(index);
                     else deleteEntry(index);
                 }));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void insertEntry(byte[] key, byte[] value) {
@@ -667,7 +667,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     // ------------------------------------------------------------------ save
@@ -748,14 +748,14 @@ public class KeyValueViewerActivity extends BaseActivity {
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
-                    applyDialogChrome(savedDialog);
+                    DialogUtil.applyAppFont(savedDialog);
                 } else {
                     AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_kv_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyDialogChrome(failedDialog);
+                    DialogUtil.applyAppFont(failedDialog);
                 }
             });
         });
@@ -777,7 +777,7 @@ public class KeyValueViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void closeAndFinish() {
@@ -827,17 +827,9 @@ public class KeyValueViewerActivity extends BaseActivity {
                 .setTitle(R.string.database_kv_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
-        applyDialogChrome(dialog);
+        DialogUtil.applyAppFont(dialog);
     }
 
-    private void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private static String text(EditText input) {
         return input.getText() == null ? "" : input.getText().toString();

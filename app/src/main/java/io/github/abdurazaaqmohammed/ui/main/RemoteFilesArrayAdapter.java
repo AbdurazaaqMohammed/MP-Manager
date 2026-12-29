@@ -24,12 +24,11 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkFileMenu;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -85,7 +84,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
-        rowStyle.apply(holder.name, holder.icon);
+        rowStyle.apply(holder.itemView, holder.name, holder.icon);
         holder.badge.setVisibility(View.GONE);
         holder.badge.setImageDrawable(null);
         holder.badge.setTag(null);

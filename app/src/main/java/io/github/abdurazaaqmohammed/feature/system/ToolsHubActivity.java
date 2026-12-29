@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.system;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
@@ -21,9 +22,9 @@ import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.ImageViewCompat;
@@ -43,18 +44,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.Locale;
-
-import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.tools.ToolCatalogRules;
 import io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHooks;
@@ -69,7 +68,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.app.AppIntents;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -110,7 +109,7 @@ public class ToolsHubActivity extends BaseActivity {
                         .setTitle(R.string.plugin_info)
                         .setMessage(R.string.plugin_infos)
                         .setPositiveButton(android.R.string.ok, null));
-                applyChrome(infoDialog);
+                DialogUtil.applyAppFont(infoDialog);
                 return true;
             }
             ThemeDialogs.showThemeChooser(ToolsHubActivity.this);
@@ -171,7 +170,7 @@ public class ToolsHubActivity extends BaseActivity {
         if (requestCode != 11 || resultCode != RESULT_OK || data == null) return;
         String path = data.getStringExtra("dirToLoad");
         if (path == null && data.getData() != null) path = data.getData().getPath();
-        if (path != null) startActivity(new Intent(this, MainActivity.class)
+        if (path != null) startActivity(new Intent().setComponent(AppIntents.mainActivity(this))
                 .putExtra("locatePath", path)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
@@ -211,12 +210,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private boolean matches(String... values) {
-        String query = currentQuery.trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) return true;
-        for (String value : values) {
-            if (value != null && value.toLowerCase(Locale.ROOT).contains(query)) return true;
-        }
-        return false;
+        return ToolCatalogRules.matchesQuery(currentQuery, values);
     }
 
     private void updateRows() {
@@ -317,7 +311,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
                 builder.setView(controls);
             }
-            applyChrome(DialogUtil.showHorizontal(builder));
+            DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
         } catch (Exception ignored) {
         }
     }
@@ -344,7 +338,7 @@ public class ToolsHubActivity extends BaseActivity {
                         rebuildPacks();
                     }
                 }));
-        applyChrome(consentDialog);
+        DialogUtil.applyAppFont(consentDialog);
     }
 
     private String shortDigest(String hex) {
@@ -421,10 +415,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private static void addExternalPlugin(List<PluginHost.ExternalPlugin> list, PluginHost.ExternalPlugin plugin) {
-        for (PluginHost.ExternalPlugin installed : list) {
-            if (installed.packageName.equals(plugin.packageName)) return;
-        }
-        list.add(plugin);
+        ToolCatalogRules.addIfAbsent(list, plugin, external -> external.packageName);
     }
 
     private void openPackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {
@@ -436,12 +427,12 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     /** Localized tool title from the owning pack's strings.xml, else catalog text. */
-    static String packToolTitle(PackDescriptor.ToolMeta tool) {
+    public static String packToolTitle(PackDescriptor.ToolMeta tool) {
         return PackRes.str("title_" + tool.id, tool.title);
     }
 
     /** Localized tool subtitle from the owning pack's strings.xml, else catalog text. */
-    static String packToolSubtitle(PackDescriptor.ToolMeta tool) {
+    public static String packToolSubtitle(PackDescriptor.ToolMeta tool) {
         return PackRes.str("subtitle_" + tool.id, tool.subtitle);
     }
 
@@ -471,7 +462,7 @@ public class ToolsHubActivity extends BaseActivity {
     /** Canonical ids of hub tools the user explicitly added to the sidebar. */
     private Set<String> addedSidebarTools() {
         return ServiceLocator.get().toolCatalogSidebarSelection().sanitizeAdded(
-                PreferenceManager.getDefaultSharedPreferences(this)
+                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
                         .getStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, java.util.Collections.emptySet()));
     }
 
@@ -481,14 +472,14 @@ public class ToolsHubActivity extends BaseActivity {
 
     /** True when the row carries the same hide key organize mode writes. */
     private boolean isSidebarHidden(String sidebarId) {
-        Set<String> hidden = PreferenceManager.getDefaultSharedPreferences(this)
+        Set<String> hidden = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
                 .getStringSet("sidebar_hidden_items", java.util.Collections.emptySet());
         return hidden != null && hidden.contains(
                 ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId));
     }
 
     private void setHiddenSidebar(String sidebarId, boolean hidden) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
         Set<String> keys = new HashSet<>(prefs.getStringSet(
                 "sidebar_hidden_items", java.util.Collections.emptySet()));
         String key = ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId);
@@ -510,9 +501,8 @@ public class ToolsHubActivity extends BaseActivity {
         ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
         if (catalogPort.findById(sidebarId) != null) {
             autoShown = catalogPort.isDefaultSidebarTool(sidebarId);
-        } else if (sidebarId.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
-            autoShown = PreferenceManager.getDefaultSharedPreferences(this)
-                    .getBoolean("sidebar_show_plugins", false);
+        } else if (sidebarId.startsWith(SidebarToolSelection.PACK_TOOL_PREFIX)) {
+            autoShown = ServiceLocator.get().appSettingsPrefs().getBoolean("sidebar_show_plugins", false);
         } else {
             autoShown = true; // custom rows need explicit adds; extensions always render
         }
@@ -527,7 +517,7 @@ public class ToolsHubActivity extends BaseActivity {
      */
     private void addSidebarTool(String sidebarId) {
         if (hasExplicitMembership(sidebarId)) {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+            UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
             Set<String> added = addedSidebarTools();
             if (ServiceLocator.get().toolCatalogSidebarSelection().ensureAdded(added, sidebarId)) {
                 prefs.edit().putStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, added).apply();
@@ -580,16 +570,6 @@ public class ToolsHubActivity extends BaseActivity {
         });
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private class ToolAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private List<Object> rows;
@@ -668,7 +648,7 @@ public class ToolsHubActivity extends BaseActivity {
                 h.badge.setVisibility(View.GONE);
                 h.card.setOnClickListener(v -> openPackTool(entry.pack, entry.tool));
                 h.card.setOnLongClickListener(v -> {
-                    showToolMenu(v, SidebarAdapter.PACK_TOOL_PREFIX + entry.pack.id + "." + entry.tool.id,
+                    showToolMenu(v, SidebarToolSelection.PACK_TOOL_PREFIX + entry.pack.id + "." + entry.tool.id,
                             () -> ToolShortcuts.pin(ToolsHubActivity.this, entry.tool));
                     return true;
                 });

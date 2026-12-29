@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.elf.JniEnvTable;
+import io.github.abdurazaaqmohammed.domain.re.DecompilerEngineRules;
 
 /**
  * Pure-Java static lifter producing structured pseudo-C (native ELF) or
@@ -722,26 +723,11 @@ public final class DecompilerEngine {
     }
 
     private static String loadType(String m, String reg) {
-        if (m.contains("ldrb") || m.contains("ldurb") || m.contains("ldrsb")) return "uint8_t";
-        if (m.contains("ldrh") || m.contains("ldurh") || m.contains("ldrsh")) return "uint16_t";
-        if (m.contains("ldrsw")) return "int32_t";
-        if (reg != null && (reg.startsWith("w") || reg.startsWith("W"))) return "uint32_t";
-        return "uint64_t";
+        return DecompilerEngineRules.defaultInstance.loadType(m, reg);
     }
 
     private static String binaryOp(String m) {
-        switch (m) {
-            case "add": case "adds": return "+";
-            case "sub": case "subs": return "-";
-            case "mul": return "*";
-            case "udiv": case "sdiv": return "/";
-            case "and": case "ands": return "&";
-            case "orr": return "|";
-            case "eor": return "^";
-            case "lsl": return "<<";
-            case "lsr": case "asr": return ">>";
-            default: return null;
-        }
+        return DecompilerEngineRules.defaultInstance.binaryOp(m);
     }
 
     private static boolean isBranch(String m) {
@@ -756,21 +742,11 @@ public final class DecompilerEngine {
     }
 
     private static String mnemonic(String text) {
-        int sp = text.indexOf(' ');
-        int tab = text.indexOf('\t');
-        int end = text.length();
-        if (sp >= 0 && sp < end) end = sp;
-        if (tab >= 0 && tab < end) end = tab;
-        return text.substring(0, end).toLowerCase(Locale.US);
+        return DecompilerEngineRules.defaultInstance.mnemonic(text);
     }
 
     private static String operands(String text) {
-        int sp = text.indexOf(' ');
-        int tab = text.indexOf('\t');
-        int start = -1;
-        if (sp >= 0 && (tab < 0 || sp < tab)) start = sp;
-        else if (tab >= 0) start = tab;
-        return start < 0 ? "" : text.substring(start + 1).trim();
+        return DecompilerEngineRules.defaultInstance.operands(text);
     }
 
     private static List<String> splitOperands(String ops) {
@@ -813,12 +789,7 @@ public final class DecompilerEngine {
     }
 
     private static String extractBaseReg(String mem) {
-        int l = mem.indexOf('[');
-        if (l < 0) return null;
-        int end = mem.indexOf(',', l + 1);
-        if (end < 0) end = mem.indexOf(']', l + 1);
-        if (end < 0) return null;
-        return mem.substring(l + 1, end).trim();
+        return DecompilerEngineRules.defaultInstance.extractBaseReg(mem);
     }
 
     private static String formatMem(String mem) {
@@ -860,7 +831,6 @@ public final class DecompilerEngine {
     private static String hex(long v) {
         return Long.toHexString(v).toUpperCase(Locale.US);
     }
-
     private static String escape(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"")
                 .replace("\n", "\\n").replace("\r", "\\r");

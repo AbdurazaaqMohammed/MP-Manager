@@ -52,8 +52,9 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
  * JS exceptions, rendering errors, and failed resource requests with filtering, search,
@@ -146,11 +147,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     return true;
                 }
                 case 3 -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(toDomainProject(p)));
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(WebPreviewModelMapper.toDomainProject(p)));
                     return true;
                 }
                 case 4 -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, WebPreviewModelMapper.toFeatureProject(currentProject));
                     return true;
                 }
                 case 5 -> {
@@ -393,7 +394,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                 File root = webPreviewPort.prepareWorkspaceRoot(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(toFeatureProject(project), root);
+                    engine.bindProject(WebPreviewModelMapper.toFeatureProject(project), root);
                     engine.loadEntry(project.safeEntryPath());
                 });
             } catch (Exception e) {
@@ -408,50 +409,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         return webPreviewPort.resolveInitialProject(projectId);
     }
 
-    private static WebProject toDomainProject(io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject src) {
-        if (src == null) return null;
-        WebProject dst = new WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null
-                : io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null ? null
-                : io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
-    private static io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject toFeatureProject(WebProject src) {
-        if (src == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject dst =
-                new io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject();
-        dst.id = src.id;
-        dst.displayName = src.displayName;
-        dst.type = src.type == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.valueOf(src.type.name());
-        dst.originalPath = src.originalPath;
-        dst.safTreeUri = src.safTreeUri;
-        dst.entryPointRelativePath = src.entryPointRelativePath;
-        dst.workspaceCachePath = src.workspaceCachePath;
-        dst.archiveProjectSubdir = src.archiveProjectSubdir;
-        dst.importTimestamp = src.importTimestamp;
-        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
-        dst.detectionStatus = src.detectionStatus == null ? null
-                : io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus.valueOf(src.detectionStatus.name());
-        dst.missingDepsCount = src.missingDepsCount;
-        dst.availableEntries = src.availableEntries == null
-                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
-        return dst;
-    }
 
     // This layout has no bottom bar, so feedback is unanchored. A null
     // message (exception without one) shows nothing, matching the former

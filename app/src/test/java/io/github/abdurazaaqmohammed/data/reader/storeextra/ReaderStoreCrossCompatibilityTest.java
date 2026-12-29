@@ -16,7 +16,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import io.github.abdurazaaqmohammed.data.reader.store.ReaderStoreRepositoryImpl;
+import io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl;
 import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
 import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
 import io.github.abdurazaaqmohammed.domain.reader.library.Quote;

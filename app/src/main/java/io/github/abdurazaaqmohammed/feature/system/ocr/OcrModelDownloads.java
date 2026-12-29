@@ -12,12 +12,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Explicit, cancellable downloads of data only. No remote code or inference requests. */
@@ -118,7 +118,7 @@ public final class OcrModelDownloads {
                 output.getFD().sync();
             }
             if (CANCELLED.get()) throw new IOException("Cancelled");
-            if (bytes == 0 || total > 0 && bytes != total || !artifact.sha256().equals(hex(digest.digest()))) {
+            if (bytes == 0 || total > 0 && bytes != total || !artifact.sha256().equals(HashUtil.toHex(digest.digest()))) {
                 throw new IOException("Model checksum mismatch. The download was not installed.");
             }
             // Atomic replacement keeps a working model intact on interrupted updates.
@@ -137,13 +137,7 @@ public final class OcrModelDownloads {
             int read;
             while ((read = input.read(buffer)) != -1) digest.update(buffer, 0, read);
         }
-        return hex(digest.digest());
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder();
-        for (byte value : bytes) result.append(String.format(Locale.ROOT, "%02x", value & 255));
-        return result.toString();
+        return HashUtil.toHex(digest.digest());
     }
 
     private static void publish(State update) {

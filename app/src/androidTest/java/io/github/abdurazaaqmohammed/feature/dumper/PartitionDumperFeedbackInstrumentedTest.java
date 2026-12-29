@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.dumper;
+import io.github.abdurazaaqmohammed.ui.dumper.PartitionDumperDialog;
 
 import static org.junit.Assert.assertTrue;
 

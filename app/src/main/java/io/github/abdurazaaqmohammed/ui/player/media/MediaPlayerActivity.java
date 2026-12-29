@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.player.media;
 import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -51,7 +50,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -64,6 +62,7 @@ import io.github.abdurazaaqmohammed.domain.player.media.PlayerRepeatMode;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -120,7 +119,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     // Screen orientation mode: 0 = follow system, 1 = landscape, 2 = portrait
     private int orientationMode;
     private int fitRetryCount;
-    private SharedPreferences prefs;
+    private AppSettingsPrefsPort prefs;
     private GestureDetector gestureDetector;
     private View seekOverlay;
     private TextView seekDeltaText, seekTargetText, speedOverlay;
@@ -168,7 +167,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         setContentView(R.layout.activity_media_player);
 
         playerSession = ServiceLocator.get().playerSession();
-        prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        prefs = ServiceLocator.get().appSettingsPrefs();
         playerSession.addListener(this);
 
         initViews();
@@ -680,7 +679,7 @@ public class MediaPlayerActivity extends BaseActivity implements
 
     private void cycleAspectMode() {
         aspectMode = (aspectMode + 1) % 4;
-        prefs.edit().putInt("video_aspect_mode", aspectMode).apply();
+        prefs.putInt("video_aspect_mode", aspectMode);
         fitVideo();
         MpFeedback.show(this, getString(R.string.aspect_mode, aspectName()), null);
         showControlsTemporarily();
@@ -689,7 +688,7 @@ public class MediaPlayerActivity extends BaseActivity implements
     private void cycleOrientation() {
         if (isInPipMode() || pipActive) return;
         orientationMode = (orientationMode + 1) % 3;
-        prefs.edit().putInt(PREF_ORIENTATION_MODE, orientationMode).apply();
+        prefs.putInt(PREF_ORIENTATION_MODE, orientationMode);
         applyOrientation();
         int messageRes = orientationMode == ORIENTATION_LANDSCAPE
                 ? R.string.orientation_landscape
@@ -1248,23 +1247,23 @@ public class MediaPlayerActivity extends BaseActivity implements
                     break;
                 }
             }
-            prefs.edit().putInt("subtitle_text_size", next).apply();
+            prefs.putInt("subtitle_text_size", next);
             sizeLabel[0] = getString(R.string.subtitle_size_value, next);
             applySubtitleStyle();
         } else if (action == 6) {
             int cur = prefs.getInt("subtitle_text_color", Color.WHITE);
             int next = cur == Color.WHITE ? Color.YELLOW
                     : cur == Color.YELLOW ? Color.CYAN : Color.WHITE;
-            prefs.edit().putInt("subtitle_text_color", next).apply();
+            prefs.putInt("subtitle_text_color", next);
             colorLabel[0] = colorName(next);
             applySubtitleStyle();
         } else if (action == 7) {
             boolean b = !prefs.getBoolean("subtitle_bold", true);
-            prefs.edit().putBoolean("subtitle_bold", b).apply();
+            prefs.putBoolean("subtitle_bold", b);
             applySubtitleStyle();
         } else if (action == 8) {
             int next = (prefs.getInt("subtitle_bg", 0) + 1) % 3;
-            prefs.edit().putInt("subtitle_bg", next).apply();
+            prefs.putInt("subtitle_bg", next);
             bgLabel[0] = bgName(next);
             applySubtitleStyle();
         }
@@ -1605,7 +1604,9 @@ public class MediaPlayerActivity extends BaseActivity implements
                         int sortBy = prefs.getInt("sort_by_" + dirPath, prefs.getInt("sort_by", 0));
                         boolean sortReverse = prefs.getBoolean("sort_reverse_" + dirPath,
                                 prefs.getBoolean("sort_reverse", false));
-                        FileSorting.sortFiles(arr, sortBy, sortReverse);
+                        FileSorting.sortFiles(arr, sortBy, sortReverse,
+                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
+                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
                         if (arr.length > 0) {
                             List<PlayerQueueItem> q = new ArrayList<>();
                             int start = 0;

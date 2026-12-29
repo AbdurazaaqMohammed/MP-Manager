@@ -38,6 +38,7 @@ import javax.crypto.spec.SecretKeySpec;
 import net.lingala.zip4j.model.FileHeader;
 
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.domain.crypto.FileCryptoRules;
 
 /** Real content analysis for encoded, compressed and encrypted files. */
 public final class FileCryptoEngine {
@@ -987,22 +988,7 @@ public final class FileCryptoEngine {
     }
 
     private static int scoreEnglish(String s) {
-        if (s == null) return 0;
-        String lower = s.toLowerCase(Locale.US);
-        int score = 0;
-        for (String w : new String[]{" the ", " and ", " to ", " of ", " is ",
-                " in ", " this ", " that ", " for ", " you "}) {
-            int idx = 0;
-            while ((idx = lower.indexOf(w, idx)) >= 0) {
-                score += 3;
-                idx += w.length();
-            }
-        }
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == ' ' || c == '\n' || c == '\r' || c == '\t') score += 1;
-        }
-        return score;
+        return FileCryptoRules.defaultInstance.scoreEnglish(s);
     }
 
     public static String detectType(byte[] data, String name) {
@@ -1051,10 +1037,7 @@ public final class FileCryptoEngine {
     }
 
     private static boolean isKnownBinaryType(String type) {
-        return "PDF".equals(type) || "PNG".equals(type) || "JPEG".equals(type)
-                || "GIF".equals(type) || "WEBP".equals(type) || "BMP".equals(type)
-                || "DEX".equals(type) || "ELF".equals(type) || "SQLite".equals(type)
-                || "Java Serialized".equals(type) || "PEM".equals(type);
+        return FileCryptoRules.defaultInstance.isKnownBinaryType(type);
     }
 
     private static boolean isKnownBinary(byte[] data) {
@@ -1212,7 +1195,6 @@ public final class FileCryptoEngine {
         }
         return out.toByteArray();
     }
-
     public static byte[] readFile(File file) throws IOException {
         if (file.length() > MAX_DECRYPT_BYTES) {
             throw new IOException("File is larger than " + formatSize(MAX_DECRYPT_BYTES));

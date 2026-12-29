@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.editor;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -32,10 +31,14 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.model.DefaultGrammarDefinition;
+import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexClassRenameRules;
 
 /**
  * Manages user-imported syntax definitions (.tmLanguage.json, .json, and MT Manager .mtsx).
@@ -449,17 +452,7 @@ public final class CustomSyntaxManager {
     }
 
     private static String mapMtsxColorToTextMateScope(String mtsxColor, String slug) {
-        String c = mtsxColor.toLowerCase(Locale.ROOT);
-        if (c.contains("comment")) return "comment.line." + slug;
-        if (c.contains("string")) return "string.quoted.double." + slug;
-        if (c.contains("keyword2")) return "keyword.control." + slug;
-        if (c.contains("keyword")) return "keyword.other." + slug;
-        if (c.contains("variable")) return "variable.parameter." + slug;
-        if (c.contains("number")) return "constant.numeric." + slug;
-        if (c.contains("type")) return "entity.name.type." + slug;
-        if (c.contains("operator")) return "keyword.operator." + slug;
-        if (c.contains("label")) return "entity.name.label." + slug;
-        return "entity.name." + c + "." + slug;
+        return CustomSyntaxRules.defaultInstance.mapMtsxColorToTextMateScope(mtsxColor, slug);
     }
 
     @Nullable
@@ -524,11 +517,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String normalizeMtsxHex(String rawHex) {
-        if (rawHex == null) return null;
-        String upper = rawHex.toUpperCase(Locale.ROOT);
-        if (upper.length() == 6) return "#" + upper;
-        if (upper.length() == 8) return "#" + upper.substring(2) + upper.substring(0, 2);
-        return null;
+        return CustomSyntaxRules.defaultInstance.normalizeMtsxHex(rawHex);
     }
 
     private static String stripLineCommentsOutsideStringsAndRegex(String text) {
@@ -636,22 +625,11 @@ public final class CustomSyntaxManager {
     }
 
     private static int findClosingSlash(String s, int start) {
-        for (int i = start; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') i++;
-            else if (c == '/') return i;
-            else if (c == '\n') return -1;
-        }
-        return -1;
+        return CustomSyntaxRules.defaultInstance.findClosingSlash(s, start);
     }
 
     private static int findClosingQuote(String s, int start) {
-        for (int i = start; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') i++;
-            else if (c == '"') return i;
-        }
-        return -1;
+        return DexClassRenameRules.defaultInstance.findClosingQuote(s, start);
     }
 
     private static List<String> extractQuotedStrings(String s) {
@@ -738,13 +716,13 @@ public final class CustomSyntaxManager {
     }
 
     public static boolean isBuiltInHidden(@NonNull Context context, @NonNull String label) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         Set<String> hidden = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         return hidden != null && hidden.contains(label);
     }
 
     public static void hideBuiltInSyntax(@NonNull Context context, @NonNull String label) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         Set<String> prev = prefs.getStringSet(KEY_HIDDEN_BUILTINS, null);
         Set<String> next = prev == null ? new HashSet<>() : new HashSet<>(prev);
         next.add(label);
@@ -996,13 +974,7 @@ public final class CustomSyntaxManager {
 
     @Nullable
     private static String inferLineCommentPrefix(String match) {
-        String clean = match.replace("\\s*", "").replace("^[ \\t]*", "").replace("^", "");
-        for (String candidate : new String[]{"//", "#", "--", ";"}) {
-            if (clean.startsWith(candidate) || clean.startsWith(Pattern.quote(candidate))) {
-                return candidate;
-            }
-        }
-        return null;
+        return CustomSyntaxRules.defaultInstance.inferLineCommentPrefix(match);
     }
 
     private static String reverseMapTextMateScopeToMtColor(@Nullable String scope) {
@@ -1023,12 +995,10 @@ public final class CustomSyntaxManager {
     private static String escapeJavaString(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
     }
-
     private static String stripExtension(String name) {
         int idx = name.indexOf('.');
         return idx > 0 ? name.substring(0, idx) : name;
     }
-
     private static String sanitizeSlug(String s) {
         String slug = s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_").replaceAll("^_+|_+$", "");
         return slug.isEmpty() ? "custom_syntax" : slug;

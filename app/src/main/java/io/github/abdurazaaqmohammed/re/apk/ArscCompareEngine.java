@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import io.github.abdurazaaqmohammed.domain.apk.ArscCompareEngineRules;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
@@ -846,11 +847,7 @@ public final class ArscCompareEngine {
     }
 
     private static String appendHexIdIfMissing(String text, int id) {
-        String hexLower = String.format(Locale.US, "%08x", id);
-        if (text.toLowerCase(Locale.US).contains(hexLower)) {
-            return text;
-        }
-        return text + " (0x" + hexLower + ")";
+        return ArscCompareEngineRules.defaultInstance.appendHexIdIfMissing(text, id);
     }
 
     static String renderTypeInfo(SpecTypePair spec, String fallbackTypeName, boolean ignoreResourceIds) {
@@ -972,16 +969,7 @@ public final class ArscCompareEngine {
     }
 
     private static boolean isValidXmlTagName(String name) {
-        if (name == null || name.isEmpty()) return false;
-        char first = name.charAt(0);
-        if (!(Character.isLetter(first) || first == '_')) return false;
-        for (int i = 1; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (!(Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '.')) {
-                return false;
-            }
-        }
-        return true;
+        return ArscCompareEngineRules.defaultInstance.isValidXmlTagName(name);
     }
 
     private static String escapeText(String s) {

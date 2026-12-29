@@ -326,7 +326,7 @@ public class ApkMetadataTimingTest {
         boolean nativeLibs = io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher.hasNativeLibs(baseline);
         long nativeMs = elapsedMs(t);
         t = System.nanoTime();
-        boolean flutter = io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterDetector.isFlutterApk(baseline);
+        boolean flutter = io.github.abdurazaaqmohammed.domain.apk.flutter.FlutterDetector.isFlutterApk(baseline);
         long flutterMs = elapsedMs(t);
 
         t = System.nanoTime();

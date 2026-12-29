@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
+import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 import android.content.Context;
 import java.io.File;
@@ -103,7 +104,7 @@ public final class ExtractedApksIndex {
     /**
      * Retrieves all versions found for a specific app (by name or package name).
      */
-    public static List<Entry> getEntriesForApp(Map<String, List<Entry>> index, AppInfo appInfo) {
+    public static List<Entry> getEntriesForApp(Map<String, List<Entry>> index, PackageDetails appInfo) {
         if (index == null || index.isEmpty() || appInfo == null) return Collections.emptyList();
         List<Entry> list = null;
         if (appInfo.name != null) {
@@ -119,7 +120,7 @@ public final class ExtractedApksIndex {
      * Finds matching status for an installed app targeting the NEWEST extracted version available.
      * @return Match result or null if not found.
      */
-    public static Match findMatch(Map<String, List<Entry>> index, AppInfo appInfo) {
+    public static Match findMatch(Map<String, List<Entry>> index, PackageDetails appInfo) {
         List<Entry> entries = getEntriesForApp(index, appInfo);
         if (entries.isEmpty()) return null;
 

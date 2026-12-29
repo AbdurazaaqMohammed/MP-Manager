@@ -37,7 +37,6 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.updateSoraMenu;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -57,6 +56,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 /*
 Author @developer-krushna
@@ -68,7 +69,7 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapte
 	private final ArrayList<HashMap<String, Object>> data;
 	private final StartDragListener mStartDragListener;
 	private final Context context;
-	private final SharedPreferences prefs;
+	private final UiStorePort.Store prefs;
 	
 	private final Map<String, Integer> buttonIcons = new HashMap<>() {{
         put("panel_btn_select_all", R.drawable.ic_selectall_mt);
@@ -108,7 +109,7 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapte
 		this.data = data;
 		mStartDragListener = startDragListener;
 		this.context = context;
-		prefs = context.getSharedPreferences("editor_prefs", Context.MODE_PRIVATE);
+		prefs = ServiceLocator.get().uiStore().open("editor_prefs");
 	}
 	
 	@Override

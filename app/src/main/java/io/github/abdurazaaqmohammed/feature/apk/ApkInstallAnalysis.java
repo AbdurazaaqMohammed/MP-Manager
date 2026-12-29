@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
@@ -33,7 +34,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-
 /**
  * Compares an APK on disk with the version already installed on the device, the
  * way InstallerX Revived's "app info" does: is the candidate newer, older or the
@@ -53,8 +53,8 @@ public final class ApkInstallAnalysis {
     public static final int VERSION_SAME = 2;
     public static final int VERSION_DIFFERENT = 3;
 
-    public static final int SIGNER_SAME = 0;
-    public static final int SIGNER_DIFFERENT = 1;
+    public static final int SIGNER_SAME = io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation.SIGNER_SAME;
+    public static final int SIGNER_DIFFERENT = io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation.SIGNER_DIFFERENT;
     public static final int SIGNER_UNKNOWN = 2;
 
     public final boolean installed;
@@ -276,8 +276,8 @@ public final class ApkInstallAnalysis {
             String archiveSubject = archiveSig == null ? null : subjectOf(archiveSig.getPrimaryCertificate());
 
             int candidateSigStatus = archiveSig == null ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
-            boolean debugCert = isDebugCert(archiveSubject);
-            boolean v1Only = isV1Only(archiveSig);
+            boolean debugCert = ApkSignatureRules.defaultInstance.isDebugCert(archiveSubject);
+            boolean v1Only = ApkSignatureRules.defaultInstance.isV1Only(archiveSig == null ? null : archiveSig.getSchemes());
 
             // Aggregate the scan over every split in the bundle, not just the
             // base: bundle archives materialize all splits above; callers that
@@ -499,34 +499,6 @@ public final class ApkInstallAnalysis {
         } catch (Throwable ignored) {
             return new int[]{0, 0, 0};
         }
-    }
-
-    private static boolean isDebugCert(String subject) {
-        return subject != null
-                && subject.toLowerCase(Locale.ROOT).contains("cn=android debug");
-    }
-
-    /**
-     * True when the scheme list (tokens such as "V1", "V2", "V3" from
-     * {@link ApkSignatureInfo#getSchemes()}) contains v1 and no v2/v3/v3.1;
-     * v4 only ever accompanies v3, so it also disqualifies v1-only.
-     */
-    private static boolean isV1Only(ApkSignatureInfo sig) {
-        if (sig == null) return false;
-        String schemes = sig.getSchemes();
-        if (schemes == null || schemes.isEmpty()) return false;
-        boolean v1 = false, v2 = false, v3 = false, v31 = false, v4 = false;
-        for (String token : schemes.split("[^A-Za-z0-9.]+")) {
-            switch (token.toUpperCase(Locale.ROOT)) {
-                case "V1": v1 = true; break;
-                case "V2": v2 = true; break;
-                case "V3": v3 = true; break;
-                case "V3.1": v31 = true; break;
-                case "V4": v4 = true; break;
-                default: break;
-            }
-        }
-        return v1 && !v2 && !v3 && !v31 && !v4;
     }
 
     private static String installedSignerSha256(PackageInfo info) {

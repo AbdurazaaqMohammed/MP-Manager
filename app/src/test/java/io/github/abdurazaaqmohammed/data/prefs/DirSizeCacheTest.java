@@ -33,7 +33,7 @@ public class DirSizeCacheTest {
     public void recordBatchCooldownAndInFlightLifecycleWorkCleanly() {
         DirSizeCache.clearForTest();
         try {
-            String path = "/storage/emulated/0/Android/obb/com.test.game";
+            String path = new File("/storage/emulated/0/Android/obb/com.test.game").getAbsolutePath();
             assertFalse(DirSizeCache.isInCooldown(path));
             assertTrue(DirSizeCache.tryClaimScan(path));
             assertFalse(DirSizeCache.tryClaimScan(path));

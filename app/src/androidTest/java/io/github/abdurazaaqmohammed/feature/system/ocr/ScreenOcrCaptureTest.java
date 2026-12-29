@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system.ocr;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrService;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Instrumentation;
@@ -26,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
+import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.*;
 

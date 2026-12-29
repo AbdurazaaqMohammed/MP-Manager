@@ -5,7 +5,6 @@ import android.content.Context;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 
-import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
 
@@ -14,6 +13,7 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
+import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 
 public final class ExtractorCache {
 
@@ -26,7 +26,7 @@ public final class ExtractorCache {
 
     public static final class Snapshot {
         public final int sortMode;
-        public final List<AppInfo> apps = new ArrayList<>();
+        public final List<PackageDetails> apps = new ArrayList<>();
 
         Snapshot(int sortMode) {
             this.sortMode = sortMode;
@@ -103,10 +103,8 @@ public final class ExtractorCache {
             for (int i = 0; i < n; i++) {
                 Row r = dto.rows.get(i);
                 if (r == null || r.pkg == null || r.pkg.isEmpty() || r.name == null) continue;
-                AppInfo ai = new AppInfo(r.filePath, r.name, null, r.pkg, r.enabled, r.split,
-                        DateFormatUtil.formatDate(r.firstInstall, dateFormat),
-                        DateFormatUtil.formatDate(r.lastUpdate, dateFormat),
-                        r.versionCode, r.versionName == null ? "" : r.versionName);
+                PackageDetails ai = new PackageDetails(r.filePath, r.name, r.pkg, r.enabled, r.split,
+                        r.versionName == null ? "" : r.versionName, r.versionCode);
                 ai.firstInstall = r.firstInstall;
                 ai.lastUpdate = r.lastUpdate;
                 ai.targetSdk = r.targetSdk;
@@ -128,7 +126,7 @@ public final class ExtractorCache {
         }
     }
 
-    public static void save(Context context, boolean system, int sortMode, List<AppInfo> apps) {
+    public static void save(Context context, boolean system, int sortMode, List<PackageDetails> apps) {
         if (context == null || apps == null) return;
         try {
             Dto dto = new Dto();
@@ -136,7 +134,7 @@ public final class ExtractorCache {
             dto.rows = new ArrayList<>(Math.min(apps.size(), MAX_ENTRIES));
             int n = Math.min(apps.size(), MAX_ENTRIES);
             for (int i = 0; i < n; i++) {
-                AppInfo ai = apps.get(i);
+                PackageDetails ai = apps.get(i);
                 if (ai == null || ai.packageName == null || ai.packageName.isEmpty()) continue;
                 Row r = new Row();
                 r.filePath = ai.filePath;
@@ -146,8 +144,8 @@ public final class ExtractorCache {
                 r.split = ai.isSplit;
                 r.firstInstall = ai.firstInstall;
                 r.lastUpdate = ai.lastUpdate;
-                r.versionCode = ai.getVersionCode();
-                r.versionName = ai.versionName;
+                r.versionCode = (int) ai.getVersionCode();
+                r.versionName = ai.versionName != null ? ai.versionName : "";
                 r.targetSdk = ai.targetSdk;
                 r.minSdk = ai.minSdk;
                 r.installer = ai.installer;

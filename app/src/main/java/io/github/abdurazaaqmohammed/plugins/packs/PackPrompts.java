@@ -110,7 +110,7 @@ public final class PackPrompts {
                         .setMessage("No checksum is published for this pack build. Release builds refuse to install it, so only proceed on a debug build. Continue?")
                         .setNegativeButton(R.string.cancel, (d, w) -> action.setEnabled(true))
                         .setPositiveButton("Download", (d, w) -> doDownload.run()));
-                applyChrome(confirmDialog);
+                DialogUtil.applyAppFont(confirmDialog);
             } else {
                 doDownload.run();
             }
@@ -118,16 +118,6 @@ public final class PackPrompts {
         return root;
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     /** Download + install without a prompt view (e.g. from the ToolsHub store). */
     public static void downloadPack(Activity activity, PackDescriptor pack, Runnable onInstalled) {

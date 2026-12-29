@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutPickerDialog;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -32,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -96,10 +97,10 @@ public class BottomBarShortcutPickerDialogInstrumentedTest {
     @Test public void shortcutPickerShowsAndCancels() throws Exception {
         boolean[] changed = {false};
         instrumentation.runOnMainSync(() -> BottomBarShortcutPickerDialog.show(
-                host, BottomBarShortcuts.ButtonId.BACK, () -> changed[0] = true));
+                host, BottomBarButtonId.BACK, () -> changed[0] = true));
         String title = context.getString(R.string.shortcut_picker_title,
                 context.getString(BottomBarShortcutCatalog.buttonLabelRes(
-                        BottomBarShortcuts.ButtonId.BACK)));
+                        BottomBarButtonId.BACK)));
         View dialog = pollByTitle(title, 15_000);
         assertNotNull("Shortcut picker shown", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);

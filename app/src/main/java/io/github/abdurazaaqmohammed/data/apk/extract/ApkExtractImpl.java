@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedApkEntry;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedVersionMatch;
 import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.feature.apk.DocumentsProviderInjector;
+import io.github.abdurazaaqmohammed.re.api.DocumentsProviderInjector;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;

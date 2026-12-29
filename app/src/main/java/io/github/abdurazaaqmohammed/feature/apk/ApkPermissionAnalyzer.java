@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.apk.PermissionCategoryRules;
+import io.github.abdurazaaqmohammed.domain.apk.PermissionRiskRules;
 
 /**
  * Classifies APK requested permissions by risk level (High, Medium, Normal) and
@@ -472,12 +474,12 @@ public final class ApkPermissionAnalyzer {
         if (MEDIUM_RISK_PERMISSIONS.contains(perm)) return Risk.MEDIUM;
         if (NORMAL_RISK_PERMISSIONS.contains(perm)) return Risk.NORMAL;
 
-        if (perm.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
-                || perm.endsWith(".C2D_MESSAGE")
-                || perm.contains(".BADGE_")) {
+        io.github.abdurazaaqmohammed.domain.apk.PermissionRiskRules riskRules =
+                PermissionRiskRules.defaultInstance;
+        if (riskRules.isImplicitlyNormalPermission(perm)) {
             return Risk.NORMAL;
         }
-        if (perm.startsWith("android.permission.FOREGROUND_SERVICE_")) {
+        if (riskRules.isForegroundServicePermission(perm)) {
             return Risk.MEDIUM;
         }
 
@@ -512,7 +514,7 @@ public final class ApkPermissionAnalyzer {
 
     @NonNull
     private static String extractShortName(@NonNull String perm) {
-        if (perm.startsWith("android.hardware.") && perm.length() > "android.hardware.".length()) {
+        if (PermissionCategoryRules.defaultInstance.isHardwareFeatureName(perm)) {
             return perm.substring("android.hardware.".length()).replace('.', '_');
         }
         int dot = perm.lastIndexOf('.');
@@ -641,7 +643,6 @@ public final class ApkPermissionAnalyzer {
         }
         return sb.length() == 0 ? shortName : sb.toString();
     }
-
     @NonNull
     private static String capitalizeFirst(@NonNull String text) {
         if (text.isEmpty()) return text;
@@ -651,7 +652,6 @@ public final class ApkPermissionAnalyzer {
         }
         return text;
     }
-
     /**
      * Resolves a concise, localized permission comment for manifest display,
      * preferring system-provided labels/descriptions and falling back to curated

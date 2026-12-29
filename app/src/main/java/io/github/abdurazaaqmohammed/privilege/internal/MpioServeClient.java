@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import io.github.abdurazaaqmohammed.domain.files.SafeNumberParseRules;
 
 /**
  * Persistent client for {@code mpio serve}, providing sub-millisecond native
@@ -985,18 +986,9 @@ public final class MpioServeClient {
     }
 
     private static long parseLongSafe(String s, long fallback) {
-        try {
-            return Long.parseLong(s);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return SafeNumberParseRules.defaultInstance.parseLongSafe(s, fallback);
     }
-
     private static int parseIntSafe(String s, int fallback) {
-        try {
-            return Integer.parseInt(s);
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
+        return SafeNumberParseRules.defaultInstance.parseIntSafe(s, fallback);
     }
 }

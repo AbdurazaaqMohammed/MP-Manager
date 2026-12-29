@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.common.theme;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -17,7 +16,6 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
-import androidx.preference.PreferenceManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
@@ -370,8 +368,8 @@ public final class ColorSchemeDialog {
 
     private static float loadCustomHue(Context context) {
         try {
-            int saved = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
+            int saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .themePrefs().customAccent(0);
             if (saved != 0) {
                 Hct hct = Hct.fromInt(saved | 0xFF000000);
                 if (hct.getChroma() >= MIN_CHROMATIC_CHROMA) {
@@ -419,8 +417,8 @@ public final class ColorSchemeDialog {
     private static int resolveSelected(String[][] presets, Context context, boolean dynamicSupported) {
         String current = null;
         try {
-            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-            current = prefs.getString(ThemeRegistry.ACCENT_PREF_KEY, null);
+            current = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                    .themePrefs().accentMode();
         } catch (Exception ignored) {
         }
         if (current == null || current.isEmpty() || "follow".equals(current)) return INDEX_SYSTEM;
@@ -429,8 +427,8 @@ public final class ColorSchemeDialog {
             if (dynamicSupported) return presets.length + 2;
             int saved = 0;
             try {
-                saved = PreferenceManager.getDefaultSharedPreferences(context)
-                        .getInt(ThemeRegistry.ACCENT_CUSTOM_PREF_KEY, 0);
+                saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                        .themePrefs().customAccent(0);
             } catch (Exception ignored) {
             }
             return saved != 0 ? (ThemeRegistry.closestPresetIndex(saved) + 2) : INDEX_SYSTEM;

@@ -1,5 +1,12 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.ui.apk.Aapt2OptimizeDialog;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2Profile;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2Optimizer;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager;
+import io.github.abdurazaaqmohammed.feature.apk.Aapt2ProfileManager;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;

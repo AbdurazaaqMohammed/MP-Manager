@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 import static android.app.Activity.RESULT_OK;
 
-import static android.app.Activity.RESULT_OK;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 
@@ -10,7 +10,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.os.Build;
 import android.provider.DocumentsContract;
@@ -19,7 +18,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageButton;
 
-import androidx.preference.PreferenceManager;
 import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
@@ -49,7 +47,9 @@ import com.google.gson.reflect.TypeToken;
 import android.net.Uri;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -84,16 +84,18 @@ import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.feature.system.StorageManagerActivity;
-import io.github.abdurazaaqmohammed.feature.system.ToolRunnerActivity;
-import io.github.abdurazaaqmohammed.feature.system.DocumentsBrowserActivity;
-import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
+import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
+import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
-import io.github.abdurazaaqmohammed.feature.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
+import io.github.abdurazaaqmohammed.ui.files.RecycleBinActivity;
+import io.github.abdurazaaqmohammed.ui.files.RecycleBinDialog;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -167,7 +169,7 @@ public class SidebarController {
                 }
                 boolean collapsed = !sidebarAdapter.isCollapsed(entry.section());
                 sidebarAdapter.setCollapsed(entry.section(), collapsed);
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store prefs = defaultStore();
                 Set<String> saved = new HashSet<>(prefs.getStringSet("sidebar_collapsed_sections", Collections.emptySet()));
                 if (collapsed) saved.add(entry.section());
                 else saved.remove(entry.section());
@@ -250,11 +252,11 @@ public class SidebarController {
             public void onEntryHideRequested(SidebarAdapter.SidebarEntry entry) {
                 if (sidebarAdapter.isHidden(entry)) sidebarAdapter.unhideEntry(entry);
                 else sidebarAdapter.hideEntry(entry);
-                PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                defaultStore().edit()
                         .putStringSet("sidebar_hidden_items", sidebarAdapter.getHiddenItems()).apply();
             }
         });
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store prefs = defaultStore();
         List<String> sectionOrder = new ArrayList<>();
         try {
             List<String> saved = AppGson.get().fromJson(prefs.getString("sidebar_section_order", "[]"),
@@ -320,7 +322,7 @@ public class SidebarController {
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
         View.OnClickListener onClickListener = v -> {
             if (sidebarOrganizeMode) {
-                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store p = defaultStore();
                 Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
                 if (hidden.contains("settings")) hidden.remove("settings");
                 else hidden.add("settings");
@@ -338,7 +340,7 @@ public class SidebarController {
         ImageButton settingsHideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
         if (settingsHideBtn != null) {
             settingsHideBtn.setOnClickListener(v -> {
-                SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+                UiStorePort.Store p = defaultStore();
                 Set<String> hidden = new HashSet<>(p.getStringSet("sidebar_hidden_items", Collections.emptySet()));
                 boolean isHidden = hidden.contains("settings");
                 if (isHidden) hidden.remove("settings");
@@ -533,7 +535,7 @@ public class SidebarController {
     private void updateSettingsFooterVisibility(boolean organizeMode) {
         View card = activity.findViewById(R.id.sidebarSettingsCard);
         if (card == null) return;
-        SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store p = defaultStore();
         Set<String> hidden = p.getStringSet("sidebar_hidden_items", Collections.emptySet());
         boolean isHidden = hidden != null && hidden.contains("settings");
 
@@ -657,13 +659,12 @@ public class SidebarController {
 
     private void persistSidebarOrderAfterDrag(SidebarAdapter.EntryType type, String section) {
         if (sidebarAdapter == null || type == null) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         if (type == SidebarAdapter.EntryType.HEADER) {
-            prefs.edit().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder())).apply();
+            appSettings().putString("sidebar_section_order", AppGson.get().toJson(sidebarAdapter.getSectionOrder()));
         } else if (type == SidebarAdapter.EntryType.PIN) {
-            SidebarPins.saveOrder(activity, filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
+            sidebarPins().saveOrder(filterUserPinnedIds(sidebarAdapter.getPinnedOrderIds()));
         } else if (type == SidebarAdapter.EntryType.TOOL) {
-            prefs.edit().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder())).apply();
+            appSettings().putString("sidebar_tool_order", AppGson.get().toJson(sidebarAdapter.getToolOrder()));
         } else if (type == SidebarAdapter.EntryType.BOOKMARK && section != null) {
             String groupKey = "bookmarks".equals(section)
                     ? "bookmarks"
@@ -712,7 +713,7 @@ public class SidebarController {
     public List<String> getSidebarSectionOrder() {
         List<String> order = new ArrayList<>();
         try {
-            List<String> saved = AppGson.get().fromJson(PreferenceManager.getDefaultSharedPreferences(activity)
+            List<String> saved = AppGson.get().fromJson(appSettings()
                     .getString("sidebar_section_order", "[]"), new TypeToken<List<String>>() {}.getType());
             if (saved != null) order.addAll(saved);
         } catch (Exception ignored) {
@@ -720,8 +721,7 @@ public class SidebarController {
         for (String section : new String[]{"storage", "bookmarks", "tools", "plugins"}) {
             if (!order.contains(section)) order.add(section);
         }
-        if (PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean("sidebar_show_bookmark_groups", false)) {
+        if (appSettings().getBoolean("sidebar_show_bookmark_groups", false)) {
             for (String group : activity.bookmarkGroups()) {
                 String section = "bookmark_group:" + group;
                 if (!order.contains(section)) order.add(section);
@@ -831,7 +831,7 @@ public class SidebarController {
 
     /** Raw sidebar inputs; safe on any thread, never touches views. */
     private SidebarData loadSidebarData(List<String> sectionOrder) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        UiStorePort.Store prefs = defaultStore();
         SidebarData data = new SidebarData();
         data.order = sectionOrder;
         List<String> toolOrder = new ArrayList<>();
@@ -908,10 +908,10 @@ public class SidebarController {
             if (info != null && info.grantedTreeUri != null) volumeTreeGrants.add(info.grantedTreeUri);
         }
         try {
-            Map<String, String> customLabels = SidebarPins.getLabels(activity);
-            for (String pin : SidebarPins.get(activity)) {
-                if (pin.startsWith(SidebarPins.SAF_PREFIX)) {
-                    String uri = pin.substring(SidebarPins.SAF_PREFIX.length());
+            Map<String, String> customLabels = sidebarPins().labels();
+            for (String pin : sidebarPins().pins()) {
+                if (pin.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+                    String uri = pin.substring(SidebarPinsPort.SAF_PREFIX.length());
                     if (volumeTreeGrants.contains(uri)) continue;
                     String label = customLabels.get(pin);
                     if (label == null || label.isEmpty()) {
@@ -924,13 +924,13 @@ public class SidebarController {
                     if (label == null || label.isEmpty()) label = uri;
                     data.pinned.add(new SidebarAdapter.SidebarEntry(SidebarAdapter.EntryType.PIN,
                             "storage", pin, label, R.drawable.folder_24px, null, null));
-                } else if (pin.startsWith(SidebarPins.FTP_PREFIX)) {
-                    String name = pin.substring(SidebarPins.FTP_PREFIX.length());
+                } else if (pin.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+                    String name = pin.substring(SidebarPinsPort.FTP_PREFIX.length());
                     FtpProfile profile = ftpProfiles.get(name);
                     if (profile != null) data.pinned.add(networkPin(pin, name, "FTP",
                             activity.getFtp().spaceForProfile(profile), activity.getFtp().hasCheckedSpace(profile)));
-                } else if (pin.startsWith(SidebarPins.SFTP_PREFIX) || pin.startsWith(SidebarPins.WEBDAV_PREFIX)
-                        || pin.startsWith(SidebarPins.SMB_PREFIX)) {
+                } else if (pin.startsWith(SidebarPinsPort.SFTP_PREFIX) || pin.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
+                        || pin.startsWith(SidebarPinsPort.SMB_PREFIX)) {
                     NetworkProfile profile = networkProfiles.get(pin);
                     if (profile != null) data.pinned.add(networkPin(pin, profile.name,
                             profile.protocol.equals("smb") ? "SMB" : profile.protocol.equals("sftp") ? "SFTP" : "WebDAV",
@@ -1148,7 +1148,7 @@ public class SidebarController {
             }
             DocumentsBrowserActivity.recordGrantedTree(activity, uri);
             if (pinInSidebar) {
-                SidebarPins.add(activity, SidebarPins.SAF_PREFIX + uri);
+                sidebarPins().add(SidebarPinsPort.SAF_PREFIX + uri);
             }
             SafFs.init(activity);
             refreshSidebarAsync(getSidebarSectionOrder());
@@ -1166,22 +1166,39 @@ public class SidebarController {
             }
             return false;
         }
-        if (id.startsWith(SidebarPins.SAF_PREFIX)) {
-            activity.openSafTree(id.substring(SidebarPins.SAF_PREFIX.length()));
+        if (id.startsWith(SidebarPinsPort.SAF_PREFIX)) {
+            activity.openSafTree(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
             return true;
         }
-        if (id.startsWith(SidebarPins.FTP_PREFIX)) {
-            activity.getFtp().connectProfile(id.substring(SidebarPins.FTP_PREFIX.length()),
+        if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
+            activity.getFtp().connectProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length()),
                     activity.lastPaneSelected == 1);
             return true;
         }
-        if (id.startsWith(SidebarPins.SFTP_PREFIX)
-                || id.startsWith(SidebarPins.WEBDAV_PREFIX)
-                || id.startsWith(SidebarPins.SMB_PREFIX)) {
+        if (id.startsWith(SidebarPinsPort.SFTP_PREFIX)
+                || id.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
+                || id.startsWith(SidebarPinsPort.SMB_PREFIX)) {
             activity.getNetwork().connectProfile(id, activity.lastPaneSelected == 1);
             return true;
         }
         return false;
+    }
+
+    private static SidebarPinsPort sidebarPins() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
+
+    private static AppSettingsPrefsPort appSettings() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+    }
+
+    /**
+     * Opens the default preference store by name. The name matches the
+     * default settings file, so reads and writes stay byte-identical.
+     */
+    private UiStorePort.Store defaultStore() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
+                .uiStore().open(activity.getPackageName() + "_preferences");
     }
 
     private void showFastEnvironmentDialog() {
@@ -1196,37 +1213,37 @@ public class SidebarController {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts}. */
+    /** Executes any Left-Menu shortcut target encoded via {@link io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort}. */
     public boolean executeShortcut(String payload) {
         if (payload == null || payload.isEmpty()) return false;
-        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_EXPAND_PAYLOAD.equals(payload)) {
+        if (io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_EXPAND_PAYLOAD.equals(payload)) {
             activity.openSidebarDrawer();
             return true;
         }
-        String storagePath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_STORAGE_PREFIX);
+        String storagePath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_STORAGE_PREFIX);
         if (storagePath != null) {
             activity.loadFolderInPaneAsync(new File(storagePath), activity.lastPaneSelected == 1, true);
             return true;
         }
-        String bookmarkPath = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_BOOKMARK_PREFIX);
+        String bookmarkPath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_BOOKMARK_PREFIX);
         if (bookmarkPath != null) {
             File target = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(bookmarkPath);
             activity.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
                     activity.lastPaneSelected == 1, true);
             return true;
         }
-        String pinId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_PIN_PREFIX);
+        String pinId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_PIN_PREFIX);
         if (pinId != null) {
             if (!openPinnedEntry(pinId)) {
                 MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
-        String toolId = io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.stripLeftPrefix(
-                payload, io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.LEFT_TOOL_PREFIX);
+        String toolId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+                payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_TOOL_PREFIX);
         if (toolId != null) {
             if (!openSidebarToolChecked(toolId)) {
                 MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
@@ -1241,9 +1258,9 @@ public class SidebarController {
         String id = entry.id();
         if (id == null) return;
         Haptics.perform(view, Haptics.Event.LONG_PRESS);
-        List<String> pins = SidebarPins.get(activity);
+        List<String> pins = sidebarPins().pins();
         boolean pinnedNow = pins.contains(id);
-        boolean isSaf = id.startsWith(SidebarPins.SAF_PREFIX);
+        boolean isSaf = id.startsWith(SidebarPinsPort.SAF_PREFIX);
 
         PopupMenus.show(view, menu -> {
         int order = 0;
@@ -1278,16 +1295,16 @@ public class SidebarController {
             Haptics.perform(view, Haptics.Event.ACTION);
             int itemId = item.getItemId();
             if (itemId == 1) {
-                SidebarPins.remove(activity, id);
+                sidebarPins().remove(id);
                 refreshSidebarAsync(getSidebarSectionOrder());
                 return true;
             }
             if (itemId == 2) {
                 if (isSaf) {
                     showEditPinLabelDialog(id, entry.label());
-                } else if (id.startsWith(SidebarPins.FTP_PREFIX)) {
+                } else if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
                     activity.runFromDrawer(GravityCompat.START, () ->
-                            activity.getNetwork().editFtpProfile(id.substring(SidebarPins.FTP_PREFIX.length())));
+                            activity.getNetwork().editFtpProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length())));
                 } else {
                     activity.runFromDrawer(GravityCompat.START, () ->
                             activity.getNetwork().editProfile(id));
@@ -1299,13 +1316,13 @@ public class SidebarController {
                 return true;
             }
             if (itemId == 4) {
-                if (SidebarPins.moveToTop(activity, id)) {
+                if (sidebarPins().moveToTop(id)) {
                     refreshSidebarAsync(getSidebarSectionOrder());
                 }
                 return true;
             }
             if (itemId == 5 && isSaf) {
-                Uri treeUri = Uri.parse(id.substring(SidebarPins.SAF_PREFIX.length()));
+                Uri treeUri = Uri.parse(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
                 activity.runFromDrawer(GravityCompat.START, () ->
                         new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show());
                 return true;
@@ -1341,11 +1358,11 @@ public class SidebarController {
                 .setView(labelField)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText() == null ? "" : input.getText().toString().trim();
-                    SidebarPins.setCustomLabel(activity, pinId, next);
+                    sidebarPins().setCustomLabel(pinId, next);
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .setNeutralButton(R.string.reset, (d, w) -> {
-                    SidebarPins.setCustomLabel(activity, pinId, null);
+                    sidebarPins().setCustomLabel(pinId, null);
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1399,7 +1416,7 @@ public class SidebarController {
             public void onBindViewHolder(@NonNull PinVH holder, int position) {
                 SidebarAdapter.SidebarEntry entry = rows.get(position);
                 holder.name.setText(entry.label());
-                if (entry.id() != null && entry.id().startsWith(SidebarPins.SAF_PREFIX)) {
+                if (entry.id() != null && entry.id().startsWith(SidebarPinsPort.SAF_PREFIX)) {
                     holder.icon.setColorFilter(null);
                     holder.icon.setImageDrawable(FileIconSpec.FOLDER.drawable(activity));
                 } else {
@@ -1472,7 +1489,7 @@ public class SidebarController {
                     for (SidebarAdapter.SidebarEntry se : rows) {
                         if (se.id() != null) newIds.add(se.id());
                     }
-                    SidebarPins.saveOrder(activity, filterUserPinnedIds(newIds));
+                    sidebarPins().saveOrder(filterUserPinnedIds(newIds));
                     refreshSidebarAsync(getSidebarSectionOrder());
                 })
                 .show();
@@ -1656,16 +1673,6 @@ public class SidebarController {
         });
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     private void showRecycleBinItemActions(RecycleBin.Entry entry, AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
         String modStr = recycleDateFormat.format(new Date(entry.lastModified));
@@ -1706,7 +1713,7 @@ public class SidebarController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(itemDialog);
+        DialogUtil.applyAppFont(itemDialog);
     }
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {

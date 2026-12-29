@@ -1,4 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.OperationTasksDialog;
+import io.github.abdurazaaqmohammed.ui.files.AxmlBulkReplaceDialog;
+import io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog;
+import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
+import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 
@@ -7,10 +12,11 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
+import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 
-import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.util.DisplayMetrics;
 import android.view.View;
@@ -26,7 +32,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.GravityCompat;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -101,13 +106,12 @@ public class RightMenuController {
             @Override
             public void onCheckboxChanged(RightMenuAdapter.RightEntry entry, boolean checked) {
                 if (organizeMode || entry == null) return;
-                SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
                 if (RightMenuOrder.SHOW_SYSTEM_HIDDEN.equals(entry.id())) {
                     adapter.updateCheckboxValue(entry.id(), checked);
-                    setHiddenPref(prefs, "show_system_hidden", checked);
+                    setHiddenPref("show_system_hidden", checked);
                 } else if (RightMenuOrder.SHOW_MANUAL_HIDDEN.equals(entry.id())) {
                     adapter.updateCheckboxValue(entry.id(), checked);
-                    setHiddenPref(prefs, "show_manually_hidden", checked);
+                    setHiddenPref("show_manually_hidden", checked);
                 }
             }
 
@@ -432,13 +436,12 @@ public class RightMenuController {
         List<String> order = RightMenuOrder.load(activity);
         Set<String> hidden = RightMenuOrder.getHiddenIds(activity);
         Set<String> collapsedSections = RightMenuOrder.getCollapsedSections(activity);
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
 
         RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
         boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
                 && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
-        boolean showMinimizedInRight = !UiPrefs.isMinimizedProcessesInLeftMenu(activity);
-        boolean individualMinimized = UiPrefs.isMinimizedProcessesIndividual(activity);
+        boolean showMinimizedInRight = !uiPrefs().isMinimizedProcessesInLeftMenu();
+        boolean individualMinimized = uiPrefs().isMinimizedProcessesIndividual();
         List<MinimizedEditors.Item> minimized = showMinimizedInRight
                 ? MinimizedEditors.getItems()
                 : java.util.Collections.emptyList();
@@ -455,9 +458,9 @@ public class RightMenuController {
                 showMinimizedInRight,
                 individualMinimized,
                 minimized,
-                prefs.getBoolean("show_system_hidden", false),
-                prefs.getBoolean("show_manually_hidden", false),
-                prefs.getBoolean("right_menu_hide_section_headers", false));
+                appSettings().getBoolean("show_system_hidden", false),
+                appSettings().getBoolean("show_manually_hidden", false),
+                appSettings().getBoolean("right_menu_hide_section_headers", false));
         updatePreferencesFooterVisibility(organizeMode);
         adapter.setMarqueeActive(drawerVisible, rightMenuList);
         MarqueeTextHelper.setActive(activity.findViewById(R.id.rightMenuPreferencesText), drawerVisible);
@@ -466,11 +469,10 @@ public class RightMenuController {
     /** Executes any {@link RightMenuOrder} action directly (used by drawer rows and shortcuts). */
     public boolean executeAction(String id) {
         if (id == null) return false;
-        if (io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.RIGHT_EXPAND_PAYLOAD.equals(id)) {
+        if (io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.RIGHT_EXPAND_PAYLOAD.equals(id)) {
             activity.openRightMenuDrawer();
             return true;
         }
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
         RecyclerView.Adapter curAdapter = activity.getCurrentPane().getAdapter();
         boolean inSearchMode = curAdapter instanceof MainFilesArrayAdapter
                 && ((MainFilesArrayAdapter) curAdapter).isSearchResultsMode();
@@ -551,10 +553,10 @@ public class RightMenuController {
                 activity.performFolderCompare();
                 return true;
             case RightMenuOrder.SHOW_SYSTEM_HIDDEN:
-                toggleHiddenPref(prefs, "show_system_hidden", R.string.menu_show_system_hidden);
+                toggleHiddenPref("show_system_hidden", R.string.menu_show_system_hidden);
                 return true;
             case RightMenuOrder.SHOW_MANUAL_HIDDEN:
-                toggleHiddenPref(prefs, "show_manually_hidden", R.string.menu_show_manual_hidden);
+                toggleHiddenPref("show_manually_hidden", R.string.menu_show_manual_hidden);
                 return true;
             case RightMenuOrder.SHOW_FOLDER_SIZE: {
                 String[] folderSizeLabels = {
@@ -562,12 +564,12 @@ public class RightMenuController {
                         activity.getString(R.string.folder_size_all),
                         activity.getString(R.string.folder_size_none)
                 };
-                int currentMode = UiPrefs.folderSizeMode(activity);
-                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefs.FOLDER_SIZE_NONE;
+                int currentMode = uiPrefs().folderSizeMode();
+                if (currentMode < 0 || currentMode > 2) currentMode = UiPrefsPort.FOLDER_SIZE_NONE;
                 AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
-                            prefs.edit().putInt(UiPrefs.FOLDER_SIZE_KEY, which).apply();
+                            appSettings().setFolderSizeMode(which);
                             d.dismiss();
                             activity.reloadCurrentFolder();
                         }));
@@ -594,9 +596,7 @@ public class RightMenuController {
                 File homeFolder = isPane1 ? activity.pane1Folder : activity.pane2Folder;
                 if (homeFolder != null) {
                     String homePath = homeFolder.getPath();
-                    PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                            .putString(isPane1 ? "home1" : "home2", homePath)
-                            .apply();
+                    appSettings().setHomeDir(isPane1, homePath);
                     // Keep the runtime fields in sync so the settings-page
                     // startup dropdowns (homeDirPath) see the new home now.
                     if (isPane1) activity.setHomeDir1(new File(homePath));
@@ -627,20 +627,28 @@ public class RightMenuController {
         }
     }
 
-    private void setHiddenPref(SharedPreferences prefs, String key, boolean isChecked) {
-        prefs.edit().putBoolean(key, isChecked).apply();
+    private void setHiddenPref(String key, boolean isChecked) {
+        appSettings().putBoolean(key, isChecked);
         activity.reloadCurrentFolder();
         if (activity.isSameLocationInPanes()) {
             activity.reloadPane(activity.lastPaneSelected != 1, true);
         }
     }
 
-    private void toggleHiddenPref(SharedPreferences prefs, String key, int labelRes) {
-        boolean next = !prefs.getBoolean(key, false);
-        setHiddenPref(prefs, key, next);
+    private void toggleHiddenPref(String key, int labelRes) {
+        boolean next = !appSettings().getBoolean(key, false);
+        setHiddenPref(key, next);
         feedback( activity.getString(
                 next ? R.string.shortcut_toggle_on : R.string.shortcut_toggle_off,
                 activity.getString(labelRes)));
         build();
+    }
+
+    private static UiPrefsPort uiPrefs() {
+        return ServiceLocator.get().uiPrefs();
+    }
+
+    private static AppSettingsPrefsPort appSettings() {
+        return ServiceLocator.get().appSettingsPrefs();
     }
 }

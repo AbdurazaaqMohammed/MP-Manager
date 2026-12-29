@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -40,6 +41,8 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -141,11 +144,13 @@ public class ApkInfoFeedbackInstrumentedTest {
             prefixInput.setText(prefix);
             try {
                 Method method = ApkInfoDialogs.class.getDeclaredMethod("onRefactorOk",
-                        SharedPreferences.class, MaterialRadioButton.class,
+                        UiStorePort.Store.class, MaterialRadioButton.class,
                         MaterialRadioButton.class, TextInputEditText.class,
                         String[].class, String[].class, File.class, File.class, String.class);
                 method.setAccessible(true);
-                result.set((Boolean) method.invoke(dialogs, prefs, obfuscateMode, restoreMode,
+                UiStorePort.Store settings = ServiceLocator.get().uiStore()
+                        .open(context.getPackageName() + "_preferences");
+                result.set((Boolean) method.invoke(dialogs, settings, obfuscateMode, restoreMode,
                         prefixInput, new String[]{mapping}, new String[]{""},
                         fixtureApk, new File(fixtureApk.getParentFile(), "out.apk"),
                         "probe.apk"));

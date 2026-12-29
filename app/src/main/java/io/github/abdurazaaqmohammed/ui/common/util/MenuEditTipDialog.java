@@ -1,14 +1,14 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.preference.PreferenceManager;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 
 /**
@@ -35,20 +35,20 @@ public final class MenuEditTipDialog {
 
     public static void show(@Nullable Activity activity, @NonNull String surfaceId) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(activity);
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
         if (prefs.getBoolean(PREF_DONT_SHOW_AGAIN, false)) return;
         String seenKey = PREF_SEEN_PREFIX + surfaceId;
         if (prefs.getBoolean(seenKey, false)) return;
         // Mark this surface as seen before showing so re-renders or rapid
         // re-entry never stack a duplicate dialog on top of itself.
-        prefs.edit().putBoolean(seenKey, true).apply();
+        prefs.putBoolean(seenKey, true);
 
         AlertDialog dialog = BaseDialog.builder(activity)
                 .setTitle(R.string.menu_edit_tip_title)
                 .setMessage(R.string.menu_edit_tip_message)
                 .setPositiveButton(R.string.menu_edit_tip_got_it, (d, w) -> d.dismiss())
                 .setNegativeButton(R.string.menu_edit_tip_dont_show, (d, w) ->
-                        prefs.edit().putBoolean(PREF_DONT_SHOW_AGAIN, true).apply())
+                        prefs.putBoolean(PREF_DONT_SHOW_AGAIN, true))
                 .create();
         dialog.show();
     }

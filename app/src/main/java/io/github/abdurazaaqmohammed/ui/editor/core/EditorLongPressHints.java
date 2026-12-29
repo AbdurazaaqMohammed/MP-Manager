@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.util.TypedValue;
@@ -39,6 +38,8 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -124,7 +125,7 @@ public final class EditorLongPressHints {
         Intent intent = activity.getIntent();
         boolean restoredFromMinimized = intent != null
                 && intent.getBooleanExtra(EditorTasks.EXTRA_RESTORED_FROM_MINIMIZED, false);
-        SharedPreferences prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
         String key = prefKey(editorKey);
         HintSessionViewModel sessionVm = (activity instanceof ViewModelStoreOwner owner)
                 ? new ViewModelProvider(owner).get(HintSessionViewModel.class)
@@ -146,7 +147,7 @@ public final class EditorLongPressHints {
     }
 
     private static void showDialogNow(@NonNull Activity activity,
-                                      @NonNull SharedPreferences prefs,
+                                      @NonNull UiStorePort.Store prefs,
                                       @NonNull String key,
                                       @StringRes int editorTitleRes,
                                       @NonNull List<HintItem> items) {
@@ -278,7 +279,7 @@ public final class EditorLongPressHints {
         }
     }
 
-    private static void persistIfChecked(@NonNull SharedPreferences prefs,
+    private static void persistIfChecked(@NonNull UiStorePort.Store prefs,
                                          @NonNull String key,
                                          @Nullable MaterialCheckBox checkBox,
                                          @NonNull boolean[] persisted) {

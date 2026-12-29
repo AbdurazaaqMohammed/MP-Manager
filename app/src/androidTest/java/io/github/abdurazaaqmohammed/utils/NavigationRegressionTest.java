@@ -24,7 +24,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.MainSettingsActivity;
+import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 import static org.junit.Assert.*;

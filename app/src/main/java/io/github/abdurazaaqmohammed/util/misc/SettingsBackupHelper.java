@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort;
 
 /**
  * Full-fidelity JSON export & import for all user preferences across MP-Manager,
@@ -371,8 +371,8 @@ public final class SettingsBackupHelper {
             if (key.startsWith("bottom_bar_")
                     || key.startsWith("bottom_shortcut_")
                     || key.startsWith("bottom_selection_shortcut_")
-                    || key.startsWith(BottomBarShortcuts.DYNAMIC_NORMAL_PREFIX)
-                    || key.startsWith(BottomBarShortcuts.SELECTION_SHORTCUT_PREFIX)) {
+                    || key.startsWith(BottomBarShortcutsPort.DYNAMIC_NORMAL_PREFIX)
+                    || key.startsWith(BottomBarShortcutsPort.SELECTION_SHORTCUT_PREFIX)) {
                 keysToReset.add(key);
             }
         }

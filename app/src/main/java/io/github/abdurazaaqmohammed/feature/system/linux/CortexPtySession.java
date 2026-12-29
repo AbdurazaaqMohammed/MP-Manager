@@ -18,6 +18,7 @@ import java.nio.CharBuffer;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import io.github.abdurazaaqmohammed.domain.system.linux.TerminalInputGate;
 
 /**
  * One interactive shell of the rootfs, on a real terminal.
@@ -63,6 +64,7 @@ public final class CortexPtySession {
     private final int pid;
 
     private final Object writeLock = new Object();
+    private final TerminalInputGate inputGate = new TerminalInputGate();
 
     private volatile boolean closed;
 
@@ -131,7 +133,17 @@ public final class CortexPtySession {
         if (created == null || created.length < 2 || created[0] < 0 || created[1] <= 0) {
             throw new IOException("Cannot open a terminal in the rootfs");
         }
-        return new CortexPtySession(created[0], created[1], rows, cols, widthPx, heightPx, listener);
+        CortexPtySession session = new CortexPtySession(
+                created[0], created[1], rows, cols, widthPx, heightPx, listener);
+        try {
+            FileDescriptor fd = session.terminal.getFileDescriptor();
+            int flags = Os.fcntlInt(fd, OsConstants.F_GETFL, 0);
+            Os.fcntlInt(fd, OsConstants.F_SETFL, flags | OsConstants.O_NONBLOCK);
+        } catch (ErrnoException error) {
+            session.close();
+            throw new IOException("Cannot configure terminal input", error);
+        }
+        return session;
     }
 
     /** True while the shell is still there; a session is used once. */
@@ -144,10 +156,15 @@ public final class CortexPtySession {
      * bytes did not go out, which is how a line typed into a dead terminal is noticed.
      */
     public boolean write(String text) {
+        return write(text, inputGate.snapshot(), false);
+    }
+
+    private boolean write(String text, int epoch, boolean control) {
         if (text == null || text.isEmpty()) {
             return true;
         }
         byte[] data = text.getBytes(StandardCharsets.UTF_8);
+        long deadline = control ? System.nanoTime() + 1000000000L : Long.MAX_VALUE;
         synchronized (writeLock) {
             if (closed) {
                 return false;
@@ -156,9 +173,16 @@ public final class CortexPtySession {
             int offset = 0;
             try {
                 while (offset < data.length) {
+                    if (closed || !inputGate.permits(epoch, control)
+                            || (control && System.nanoTime() >= deadline)) return false;
                     int written;
                     try {
-                        written = Os.write(fd, data, offset, data.length - offset);
+                        written = Os.write(fd, data, offset, Math.min(1024, data.length - offset));
+                    } catch (ErrnoException error) {
+                        if (error.errno != OsConstants.EAGAIN && error.errno != OsConstants.EINTR)
+                            return false;
+                        pauseBriefly();
+                        continue;
                     } catch (InterruptedIOException interrupted) {
                         // A signal arrived mid-write; what is left of the buffer still goes out.
                         continue;
@@ -168,7 +192,7 @@ public final class CortexPtySession {
                     }
                     offset += written;
                 }
-            } catch (ErrnoException error) {
+            } catch (RuntimeException error) {
                 // Nothing more of the line goes out; the read loop reports why.
                 return false;
             }
@@ -182,7 +206,12 @@ public final class CortexPtySession {
      * the shell itself survives.
      */
     public void interrupt() {
-        write("\u0003");
+        int epoch = inputGate.interrupt();
+        try {
+            write("\u0003", epoch, true);
+        } finally {
+            inputGate.completeInterrupt();
+        }
     }
 
     /** Tells the shell and its programs their new size, after a rotation or a keyboard. */
@@ -319,6 +348,7 @@ public final class CortexPtySession {
         } catch (RuntimeException ignored) {
             // The process was already reaped.
         }
-        listener.onExit(code);
+        // Report exits only after the owner starts a successfully opened session.
+        if (started) listener.onExit(code);
     }
 }

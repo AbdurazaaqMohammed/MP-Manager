@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 
 import static org.junit.Assert.assertTrue;
 

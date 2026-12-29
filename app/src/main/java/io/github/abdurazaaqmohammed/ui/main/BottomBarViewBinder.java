@@ -20,16 +20,14 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Item;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarItems.Kind;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarOverflowMode;
-import io.github.abdurazaaqmohammed.data.prefs.BottomBarShortcuts.ButtonId;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
+import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarFileActionExecutor;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
-import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
+import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 /**
@@ -48,7 +46,7 @@ public final class BottomBarViewBinder {
     private static final int COMPACT_ICON_PAD_DP = 4;
 
     private final MainActivity activity;
-    private final Map<ButtonId, View> navViews = new EnumMap<>(ButtonId.class);
+    private final Map<BottomBarButtonId, View> navViews = new EnumMap<>(BottomBarButtonId.class);
     private final Map<String, ImageView> dynamicViews = new HashMap<>();
     private int bindGeneration;
 
@@ -75,11 +73,11 @@ public final class BottomBarViewBinder {
         final int generation = ++bindGeneration;
 
         BarScope scope = activity.isSelectionModeActive() ? BarScope.SELECTION : BarScope.NORMAL;
-        List<Item> items = BottomBarButtonCatalog.load(activity, scope);
-        BottomBarOverflowMode overflow = BottomBarButtonCatalog.loadOverflowMode(activity);
+        List<BottomBarItem> items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
+        BottomBarOverflowMode overflow = ServiceLocator.get().bottomBarItems().loadOverflowMode();
 
         // Cache every classic nav view so detached buttons keep listeners and findViewById targets.
-        for (ButtonId button : ButtonId.values()) navView(button);
+        for (BottomBarButtonId button : BottomBarButtonId.values()) navView(button);
 
         float density = activity.getResources().getDisplayMetrics().density;
         final int savedScrollX = scroll instanceof HorizontalScrollView barScroll
@@ -115,7 +113,7 @@ public final class BottomBarViewBinder {
         boolean rotationTargetBound = false;
 
         for (int i = 0; i < items.size(); i++) {
-            Item item = items.get(i);
+            BottomBarItem item = items.get(i);
             View view = resolveView(scope, item, usedKeys, iconPadPx);
             if (view == null) continue;
             view.setLayoutParams(new LinearLayout.LayoutParams(cellWidth, height));
@@ -123,10 +121,10 @@ public final class BottomBarViewBinder {
             view.setOnTouchListener(activity.bottomBarTouchListener());
             if (selection != null && view instanceof ImageView image) {
                 if (scope == BarScope.NORMAL && item.isNav()
-                        && BottomBarItems.navButton(item.id()) == ButtonId.ADD) {
+                        && ServiceLocator.get().bottomBarItems().navButton(item.id()) == BottomBarButtonId.ADD) {
                     selection.bindAddRotation(image, 0);
                     rotationTargetBound = true;
-                } else if (scope == BarScope.SELECTION && item.kind() == Kind.SEL
+                } else if (scope == BarScope.SELECTION && item.kind() == BottomBarKind.SEL
                         && "exit".equals(item.id())) {
                     selection.bindAddRotation(
                             image, MultiSelectController.ADD_ROTATION_MAX_LEVEL);
@@ -161,7 +159,7 @@ public final class BottomBarViewBinder {
         for (View view : bottomViews) bar.addView(view);
 
         // Keep unused classic XML views attached (0x0 GONE) so findViewById & nav state updates stay intact.
-        for (ButtonId button : ButtonId.values()) {
+        for (BottomBarButtonId button : BottomBarButtonId.values()) {
             View view = navViews.get(button);
             if (view == null || view.getParent() != null) continue;
             view.setLayoutParams(new LinearLayout.LayoutParams(0, 0));
@@ -191,7 +189,7 @@ public final class BottomBarViewBinder {
         }
     }
 
-    private View resolveView(BarScope scope, Item item, Set<String> usedKeys, int iconPadPx) {
+    private View resolveView(BarScope scope, BottomBarItem item, Set<String> usedKeys, int iconPadPx) {
         if (scope == BarScope.NORMAL && item.isNav()) {
             View nav = navView(item);
             if (nav != null) {
@@ -204,12 +202,12 @@ public final class BottomBarViewBinder {
         return dynamicView(cacheKey, scope, item, iconPadPx);
     }
 
-    private View navView(Item item) {
-        ButtonId button = BottomBarItems.navButton(item.id());
+    private View navView(BottomBarItem item) {
+        BottomBarButtonId button = ServiceLocator.get().bottomBarItems().navButton(item.id());
         return button == null ? null : navView(button);
     }
 
-    private View navView(ButtonId button) {
+    private View navView(BottomBarButtonId button) {
         View cached = navViews.get(button);
         if (cached == null) {
             cached = activity.findViewById(navViewId(button));
@@ -218,7 +216,7 @@ public final class BottomBarViewBinder {
         return cached;
     }
 
-    private ImageView dynamicView(String cacheKey, BarScope scope, Item item, int iconPadPx) {
+    private ImageView dynamicView(String cacheKey, BarScope scope, BottomBarItem item, int iconPadPx) {
         ImageView view = dynamicViews.get(cacheKey);
         if (view == null) {
             view = new ImageView(activity);
@@ -237,12 +235,12 @@ public final class BottomBarViewBinder {
         return view;
     }
 
-    private void executeTap(BarScope scope, Item item) {
+    private void executeTap(BarScope scope, BottomBarItem item) {
         if (scope == BarScope.SELECTION) {
             MultiSelectController ms = activity.getMultiSelectController();
-            if (item.kind() == Kind.SEL) {
+            if (item.kind() == BottomBarKind.SEL) {
                 if (ms != null) ms.executeSelectionAction(item.id());
-            } else if (item.kind() == Kind.FILE) {
+            } else if (item.kind() == BottomBarKind.FILE) {
                 BottomBarFileActionExecutor.execute(activity, item.id());
             }
             return;
@@ -263,7 +261,7 @@ public final class BottomBarViewBinder {
         }
     }
 
-    private boolean executeLongPress(BarScope scope, Item item, View v) {
+    private boolean executeLongPress(BarScope scope, BottomBarItem item, View v) {
         if (scope == BarScope.SELECTION) {
             if (BottomBarShortcutExecutor.handleSelectionLongPress(
                     activity, v, item, activity.getMultiSelectController())) {
@@ -295,7 +293,7 @@ public final class BottomBarViewBinder {
         return (int) (value * density + 0.5f);
     }
 
-    private static int navViewId(ButtonId button) {
+    private static int navViewId(BottomBarButtonId button) {
         return switch (button) {
             case BACK -> R.id.backButton;
             case FORWARD -> R.id.forwardButton;

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.DialogAdapter;
@@ -142,7 +143,7 @@ public final class FileMenuDialog {
                         .setBackgroundInsetBottom(backgroundInset);
                 AlertDialog dialog = DialogUtil.showHorizontal(builder.setView(view));
                 dismiss[0] = dialog::dismiss;
-                applyChrome(dialog);
+                DialogUtil.applyAppFont(dialog);
             } else {
                 sheet.setContentView(view);
                 dismiss[0] = sheet::dismiss;
@@ -163,12 +164,4 @@ public final class FileMenuDialog {
         }
     }
 
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 }

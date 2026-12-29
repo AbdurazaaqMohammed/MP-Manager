@@ -3,13 +3,14 @@ package io.github.abdurazaaqmohammed.feature.rive;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
+
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Pure-Java pin/entry logic for the optional Rive native library
@@ -96,20 +97,20 @@ public final class RiveRuntimeFiles {
     }
 
     public static String sha256Hex(byte[] data) {
-        MessageDigest digest = newSha256();
+        MessageDigest digest = HashUtil.newSha256();
         digest.update(data);
-        return hex(digest.digest());
+        return HashUtil.toHex(digest.digest());
     }
 
     /** Streaming SHA-256 match for a file (CodecPackFiles.matches shape). */
     public static boolean matches(File file, String expectedSha256) {
         if (file == null || expectedSha256 == null || !file.isFile()) return false;
         try (InputStream input = new BufferedInputStream(new FileInputStream(file))) {
-            MessageDigest digest = newSha256();
+            MessageDigest digest = HashUtil.newSha256();
             byte[] buffer = new byte[65536];
             int count;
             while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count);
-            return expectedSha256.equals(hex(digest.digest()));
+            return expectedSha256.equals(HashUtil.toHex(digest.digest()));
         } catch (Exception e) {
             return false;
         }
@@ -117,29 +118,6 @@ public final class RiveRuntimeFiles {
 
     /** ELF magic check; the loader would reject anything else anyway. */
     public static boolean looksLikeElf(File file) {
-        if (file == null) return false;
-        try (InputStream input = new FileInputStream(file)) {
-            byte[] magic = new byte[4];
-            if (input.read(magic) != 4) return false;
-            return magic[0] == 0x7F && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F';
-        } catch (IOException e) {
-            return false;
-        }
-    }
-
-    private static MessageDigest newSha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (Exception e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
-    }
-
-    private static String hex(byte[] bytes) {
-        StringBuilder result = new StringBuilder(bytes.length * 2);
-        for (byte value : bytes) {
-            result.append(String.format(Locale.ROOT, "%02x", value & 0xFF));
-        }
-        return result.toString();
+        return FileUtils.hasElfMagic(file);
     }
 }

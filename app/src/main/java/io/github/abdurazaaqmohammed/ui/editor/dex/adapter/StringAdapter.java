@@ -31,8 +31,6 @@
 
     package io.github.abdurazaaqmohammed.ui.editor.dex.adapter;
 
-    import android.graphics.Color;
-    import android.view.LayoutInflater;
     import android.view.View;
     import android.view.ViewGroup;
     import android.widget.TextView;
@@ -46,16 +44,13 @@
     import java.util.LinkedHashMap;
     import java.util.LinkedHashSet;
     import java.util.List;
-    import java.util.Locale;
     import java.util.Map;
     import java.util.Set;
-    import java.util.regex.Pattern;
     import java.util.regex.PatternSyntaxException;
 
     import io.github.abdurazaaqmohammed.MPManager.R;
+    import io.github.abdurazaaqmohammed.domain.editor.dex.StringFilterRules;
     import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-    import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-    import io.github.abdurazaaqmohammed.ui.editor.dex.utils.RegexGuard;
 
     /*
      * Author - @developer-krushna
@@ -73,7 +68,6 @@
         // Pending translations use the shared diff-added token (green);
         // the literal is only the fallback when a theme omits the attr.
         private static final int FALLBACK_MODIFIED = 0xFF2E7D32; // green
-        private static final int MAX_PREVIEW_CHARS = 240;
         private int modifiedColor;
         private int resolvedHintColor;
         private final int COLOR_NORMAL;
@@ -91,10 +85,25 @@
             public Set<String> whitelist; // optional subset of originals (e.g., format errors)
         }
 
+        private static final int VIEW_TYPE_ITEM = 0;
+        private static final int VIEW_TYPE_HEADER = 1;
+
+        private static final class SectionHeader {
+            final String title;
+
+            SectionHeader(String title) {
+                this.title = title;
+            }
+        }
+
         // Full, unfiltered dataset - kept as a reference to the activity's backing list
         private final List<String> allStrings;
         // Subset currently shown (equals allStrings when no filter is active)
         private List<String> displayedStrings;
+        // Optional section label per unique string (e.g., XML entry path inside an APK).
+        private final Map<String, String> sectionByString = new LinkedHashMap<>();
+        // Displayed rows when section headers are enabled; null means displayedStrings directly.
+        private List<Object> displayedRows;
         // original string -> pending translation (not yet applied)
         private final Map<String, String> modifiedStrings = new LinkedHashMap<>();
         // original string -> already existing translation loaded from target resource/config
@@ -216,12 +225,8 @@
         }
 
         public boolean hasTranslation(String original) {
-            if (modifiedStrings.containsKey(original)) {
-                String v = modifiedStrings.get(original);
-                return v != null && (countEmptyAsTranslated || !v.isEmpty());
-            }
-            String base = baselineTranslations.get(original);
-            return base != null && !base.isEmpty();
+            return StringFilterRules.defaultInstance.hasTranslation(
+                    original, modifiedStrings, baselineTranslations, countEmptyAsTranslated);
         }
 
         /** Clears pending edits without removing pre-existing baseline translations. */
@@ -251,7 +256,49 @@
             return base != null ? base : original;
         }
 
+        /** Sets optional non-interactive section headers keyed by original string. */
+        public void setSectionHeaders(Map<String, String> map) {
+            sectionByString.clear();
+            if (map != null) sectionByString.putAll(map);
+            rebuildDisplayedRows();
+            notifyDataSetChanged();
+        }
+
+        private void rebuildDisplayedRows() {
+            if (sectionByString.isEmpty() || displayedStrings == null || displayedStrings.isEmpty()) {
+                displayedRows = null;
+                return;
+            }
+            List<Object> rows = new ArrayList<>(displayedStrings.size() + 8);
+            String lastSection = null;
+            for (String s : displayedStrings) {
+                String section = sectionByString.get(s);
+                if (section != null && !section.isEmpty() && !section.equals(lastSection)) {
+                    rows.add(new SectionHeader(section));
+                    lastSection = section;
+                }
+                rows.add(s);
+            }
+            displayedRows = rows;
+        }
+
+        public int getDisplayedStringCount() {
+            return displayedStrings == null ? 0 : displayedStrings.size();
+        }
+
+        public String getDisplayedStringAt(int stringIndex) {
+            if (displayedStrings == null || stringIndex < 0 || stringIndex >= displayedStrings.size()) {
+                return null;
+            }
+            return displayedStrings.get(stringIndex);
+        }
+
         public String getDisplayedItem(int position) {
+            if (displayedRows != null) {
+                if (position < 0 || position >= displayedRows.size()) return null;
+                Object item = displayedRows.get(position);
+                return item instanceof String s ? s : null;
+            }
             if (displayedStrings == null || position < 0 || position >= displayedStrings.size()) {
                 return null;
             }
@@ -259,7 +306,9 @@
         }
 
         public int displayedIndexOf(String original) {
-            return displayedStrings == null || original == null ? -1 : displayedStrings.indexOf(original);
+            if (original == null) return -1;
+            if (displayedRows != null) return displayedRows.indexOf(original);
+            return displayedStrings == null ? -1 : displayedStrings.indexOf(original);
         }
 
         public boolean hasModifications() {
@@ -385,8 +434,7 @@
         public void applyFilter(FilterSpec spec) {
             if (spec != null && spec.regex && spec.query != null && !spec.query.isEmpty()) {
                 try {
-                    Pattern.compile(spec.query,
-                            spec.matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+                    StringFilterRules.defaultInstance.validateRegexSyntax(spec.query, spec.matchCase);
                 } catch (PatternSyntaxException e) {
                     lastRegexError = e;
                     throw e;
@@ -430,6 +478,7 @@
                     && (spec.whitelist != null || spec.status != 0 || hasQuery);
             if (!hasSpecFilter && !untranslatedOnly) {
                 displayedStrings = allStrings;
+                rebuildDisplayedRows();
                 if (selectionMode && !selected.isEmpty()) {
                     int before = selected.size();
                     selected.retainAll(allStrings);
@@ -446,50 +495,23 @@
                 notifyCountChanged();
                 return;
             }
-            List<String> filtered = new ArrayList<>();
-            Pattern regex = null;
-            String queryLower = null;
-            if (spec != null && spec.regex && hasQuery) {
-                try {
-                    regex = Pattern.compile(spec.query,
-                            spec.matchCase ? 0 : Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-                } catch (PatternSyntaxException e) {
-                    // Record the error for the caller.
-                    // Do not apply literal matching for a failed regex.
-                    // Keep the current list unchanged.
-                    lastRegexError = e;
-                    return;
-                }
-            } else if (spec != null && hasQuery && !spec.matchCase && !spec.exact) {
-                queryLower = spec.query.toLowerCase(Locale.ROOT);
-            }
-            for (String s : allStrings) {
-                if (s == null) continue;
-                if (spec != null) {
-                    if (spec.whitelist != null && !spec.whitelist.contains(s)) continue;
-                    boolean translated = hasTranslation(s);
-                    if (spec.status == 1 && !translated) continue;
-                    if (spec.status == 2 && translated) continue;
-                    boolean match = true;
-                    if (hasQuery) {
-                        if (spec.exact) {
-                            match = spec.matchCase ? s.equals(spec.query)
-                                    : s.equalsIgnoreCase(spec.query);
-                        } else if (regex != null) {
-                            match = RegexGuard.boundedMatcher(regex, s).find();
-                        } else {
-                            match = spec.matchCase ? s.contains(spec.query)
-                                    : s.toLowerCase(Locale.ROOT).contains(queryLower);
-                        }
-                        if (spec.exclude) match = !match;
-                    }
-                    if (!match) continue;
-                } else if (untranslatedOnly && hasTranslation(s)) {
-                    continue;
-                }
-                filtered.add(s);
+            List<String> filtered;
+            try {
+                filtered = StringFilterRules.defaultInstance.filterStrings(allStrings,
+                        spec != null, spec != null ? spec.whitelist : null,
+                        spec != null ? spec.status : 0, spec != null ? spec.query : null,
+                        spec != null && spec.matchCase, spec != null && spec.regex,
+                        spec != null && spec.exact, spec != null && spec.exclude,
+                        untranslatedOnly, this::hasTranslation);
+            } catch (PatternSyntaxException e) {
+                // Record the error for the caller.
+                // Do not apply literal matching for a failed regex.
+                // Keep the current list unchanged.
+                lastRegexError = e;
+                return;
             }
             displayedStrings = filtered;
+            rebuildDisplayedRows();
             if (selectionMode && !selected.isEmpty()) {
                 int before = selected.size();
                 selected.retainAll(filtered);
@@ -507,14 +529,8 @@
         }
 
         public int getTranslatedCount() {
-            if (baselineTranslations.isEmpty() && countEmptyAsTranslated) {
-                return modifiedStrings.size();
-            }
-            int count = 0;
-            for (String s : allStrings) {
-                if (s != null && hasTranslation(s)) count++;
-            }
-            return count;
+            return StringFilterRules.defaultInstance.countTranslated(
+                    allStrings, modifiedStrings, baselineTranslations, countEmptyAsTranslated);
         }
 
         private void notifyCountChanged() {
@@ -523,83 +539,41 @@
             }
         }
 
+        @Override
+        public int getItemViewType(int position) {
+            if (displayedRows != null && position >= 0 && position < displayedRows.size()
+                    && displayedRows.get(position) instanceof SectionHeader) {
+                return VIEW_TYPE_HEADER;
+            }
+            return VIEW_TYPE_ITEM;
+        }
+
         @NonNull
         @Override
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_string_translation, parent, false);
-            return new ViewHolder(view);
+            return StringAdapterCapHelper.createViewHolder(parent, viewType, VIEW_TYPE_HEADER);
         }
 
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            final String original = displayedStrings.get(position);
-            final boolean hasPending = modifiedStrings.containsKey(original);
-            final String pending = hasPending ? modifiedStrings.get(original) : baselineTranslations.get(original);
-
-            holder.original.setText(formatPreview(original));
-            if (pending != null && (!pending.isEmpty() || (hasPending && countEmptyAsTranslated))) {
-                holder.translation.setText(formatPreview(pending));
-                holder.translation.setTextColor(hasPending ? modifiedColor(holder.itemView) : COLOR_NORMAL);
-            } else {
-                holder.translation.setText("—");
-                holder.translation.setTextColor(hintColor(holder.itemView));
-            }
-
-            if (selectionMode) {
-                holder.itemView.setBackgroundColor(selected.contains(original)
-                        ? selectionHighlightColor : Color.TRANSPARENT);
-            } else {
-                holder.itemView.setBackgroundColor(Color.TRANSPARENT);
-            }
-
-            holder.itemView.setOnClickListener(v -> {
-                if (selectionMode) {
-                    Haptics.perform(v, Haptics.Event.SELECTION);
-                    toggleSelected(original);
-                } else if (listener != null) {
-                    listener.onStringClick(original);
-                }
-            });
-            holder.itemView.setOnLongClickListener(v -> {
-                if (longClickListener != null) {
-                    Haptics.perform(v, Haptics.Event.LONG_PRESS);
-                    longClickListener.onStringLongClick(original);
-                    return true;
-                }
-                return false;
-            });
-        }
-
-        private static String formatPreview(String value) {
-            if (value == null) return "";
-            int len = value.length();
-            boolean truncated = len > MAX_PREVIEW_CHARS;
-            int limit = truncated ? MAX_PREVIEW_CHARS : len;
-            if (truncated && Character.isHighSurrogate(value.charAt(limit - 1))) {
-                limit--;
-            }
-            boolean hasControl = false;
-            for (int i = 0; i < limit; i++) {
-                char c = value.charAt(i);
-                if (c == '\n' || c == '\r' || c == '\t' || (c < 0x20)) {
-                    hasControl = true;
-                    break;
+            if (displayedRows != null) {
+                Object row = displayedRows.get(position);
+                if (row instanceof SectionHeader header) {
+                    holder.original.setText(header.title);
+                    holder.itemView.setOnClickListener(null);
+                    holder.itemView.setOnLongClickListener(null);
+                    holder.itemView.setClickable(false);
+                    holder.itemView.setFocusable(false);
+                    return;
                 }
             }
-            if (!truncated && !hasControl) return value;
-            StringBuilder sb = new StringBuilder(limit + (truncated ? 1 : 0));
-            for (int i = 0; i < limit; i++) {
-                char c = value.charAt(i);
-                if (c == '\n' || c == '\r' || c == '\t') {
-                    sb.append(' ');
-                } else if (c < 0x20) {
-                    sb.append('\uFFFD');
-                } else {
-                    sb.append(c);
-                }
-            }
-            if (truncated) sb.append('\u2026');
-            return sb.toString();
+            final String original = displayedRows != null
+                    ? (String) displayedRows.get(position)
+                    : displayedStrings.get(position);
+            StringAdapterCapHelper.bindItem(holder, original, modifiedStrings, baselineTranslations,
+                    countEmptyAsTranslated, COLOR_NORMAL, selectionMode, () -> selectionMode,
+                    selectionHighlightColor, selected, listener, () -> longClickListener,
+                    this::toggleSelected, this::modifiedColor, this::hintColor);
         }
 
         private int modifiedColor(View anchor) {
@@ -621,6 +595,7 @@
 
         @Override
         public int getItemCount() {
+            if (displayedRows != null) return displayedRows.size();
             return displayedStrings == null ? 0 : displayedStrings.size();
         }
 
@@ -628,12 +603,17 @@
             final TextView original;
             final TextView translation;
 
-            ViewHolder(View itemView) {
+            ViewHolder(View itemView, boolean isHeader) {
                 super(itemView);
-                original = itemView.findViewById(R.id.string_original);
-                translation = itemView.findViewById(R.id.string_translation);
-                AppFont.applyTo(original);
-                AppFont.applyTo(translation);
+                if (isHeader) {
+                    original = (TextView) itemView;
+                    translation = null;
+                } else {
+                    original = itemView.findViewById(R.id.string_original);
+                    translation = itemView.findViewById(R.id.string_translation);
+                    AppFont.applyTo(original);
+                    AppFont.applyTo(translation);
+                }
             }
         }
     }

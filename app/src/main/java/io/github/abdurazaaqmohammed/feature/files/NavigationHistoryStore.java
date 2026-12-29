@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
-import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.io.UnsupportedEncodingException;
@@ -11,6 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
 /**
@@ -35,6 +36,10 @@ public final class NavigationHistoryStore {
 
     private NavigationHistoryStore() {}
 
+    private static AppSettingsPrefsPort appSettingsPrefs() {
+        return ServiceLocator.get().appSettingsPrefs();
+    }
+
     public static final class Snapshot {
         public final List<NavigationHistoryEntry> pane1;
         public final int pane1Index;
@@ -54,8 +59,7 @@ public final class NavigationHistoryStore {
     public static int getMaxItems(Context context) {
         try {
             if (context == null) return DEFAULT_MAX_ITEMS;
-            int value = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(PREF_KEY_MAX_ITEMS, DEFAULT_MAX_ITEMS);
+            int value = appSettingsPrefs().getInt(PREF_KEY_MAX_ITEMS, DEFAULT_MAX_ITEMS);
             return clampMaxItems(value);
         } catch (Exception e) {
             return DEFAULT_MAX_ITEMS;
@@ -66,8 +70,7 @@ public final class NavigationHistoryStore {
     public static int getRetentionDays(Context context) {
         try {
             if (context == null) return DEFAULT_RETENTION_DAYS;
-            int value = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getInt(PREF_KEY_RETENTION_DAYS, DEFAULT_RETENTION_DAYS);
+            int value = appSettingsPrefs().getInt(PREF_KEY_RETENTION_DAYS, DEFAULT_RETENTION_DAYS);
             return clampRetentionDays(value);
         } catch (Exception e) {
             return DEFAULT_RETENTION_DAYS;
@@ -138,10 +141,7 @@ public final class NavigationHistoryStore {
         if (context == null) return;
         try {
             String raw = encode(pane1, pane1Index, pane2, pane2Index, getMaxItems(context));
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .edit()
-                    .putString(PREF_KEY, raw)
-                    .apply();
+            appSettingsPrefs().putString(PREF_KEY, raw);
         } catch (Exception ignored) {
         }
     }
@@ -149,8 +149,7 @@ public final class NavigationHistoryStore {
     public static Snapshot load(Context context) {
         if (context == null) return null;
         try {
-            String raw = PreferenceManager.getDefaultSharedPreferences(context)
-                    .getString(PREF_KEY, null);
+            String raw = appSettingsPrefs().getString(PREF_KEY, null);
             if (raw == null || raw.isEmpty()) return null;
             return decode(raw);
         } catch (Exception ignored) {

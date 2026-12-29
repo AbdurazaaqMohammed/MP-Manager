@@ -20,4 +20,10 @@
     <string name="cortex_term_menu_new">New session</string>
     <string name="cortex_term_menu_bottom">Scroll to bottom</string>
     <string name="cortex_term_menu_clear_screen">Clear screen</string>
+    <string name="cortex_term_font_smaller">A− · Smaller text</string>
+    <string name="cortex_term_font_larger">A+ · Larger text</string>
+    <string name="cortex_term_cursor_back">Move cursor backward</string>
+    <string name="cortex_term_cursor_forward">Move cursor forward</string>
+    <string name="cortex_term_history_previous">Previous command</string>
+    <string name="cortex_term_history_next">Next command</string>
 </resources>

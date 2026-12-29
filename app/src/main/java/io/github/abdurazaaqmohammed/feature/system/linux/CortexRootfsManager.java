@@ -8,23 +8,16 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 import org.cortex.terminal.pty.PtyNative;
 
+import io.github.abdurazaaqmohammed.domain.system.linux.CortexRootfsPaths;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FilterInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.GZIPInputStream;
@@ -240,7 +233,8 @@ public final class CortexRootfsManager {
             throw new IOException("SHA-256 mismatch for " + archive.getName() + ": " + actual);
         }
 
-        File staging = new File(context.getFilesDir(), "rootfs.staging");
+        File staging = CortexRootfsPaths.resolveInside(
+                context.getFilesDir(), CortexRootfsPaths.STAGING_DIR_NAME);
         requireFreeSpace(context.getFilesDir(), UNPACK_HEADROOM + archive.length());
         unpack(archive, staging);
         verify(staging);
@@ -248,7 +242,8 @@ public final class CortexRootfsManager {
         // Swap rather than delete-then-rename: if the rename fails the device would be left
         // without any rootfs at all, so the old tree is parked and restored on failure.
         File target = CortexRuntime.rootfsDir(context);
-        File previous = new File(context.getFilesDir(), "rootfs.previous");
+        File previous = CortexRootfsPaths.resolveInside(
+                context.getFilesDir(), CortexRootfsPaths.PREVIOUS_DIR_NAME);
         deleteTree(previous);
         if (target.exists() || CortexRuntime.isSymlink(target)) {
             if (!target.renameTo(previous)) {
@@ -299,68 +294,17 @@ public final class CortexRootfsManager {
     }
 
     private void download(String url, File destination) throws IOException {
-        File parent = destination.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
-            throw new IOException("cannot create " + parent);
-        }
-        File part = new File(parent, destination.getName() + ".part");
-        long[] total = {-1};
-        long written = 0;
-        boolean complete = false;
-        try (InputStream in = openStream(url, total);
-             OutputStream out = new FileOutputStream(part, false)) {
-            byte[] buffer = new byte[65536];
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                if (cancelled) {
-                    throw new IOException("cancelled");
-                }
-                out.write(buffer, 0, read);
-                written += read;
-                report(new Status(Phase.DOWNLOADING, written, total[0], null));
+        CortexRootfsIoHelper.download(url, destination, new CortexRootfsIoHelper.DownloadCallback() {
+            @Override
+            public boolean isCancelled() {
+                return cancelled;
             }
-            complete = true;
-        } finally {
-            if (!complete) {
-                // ~29 MB would otherwise sit in files/ forever after a cancel or a dropped link.
-                part.delete();
-            }
-        }
-        if (destination.exists() && !destination.delete()) {
-            throw new IOException("cannot replace " + destination);
-        }
-        if (!part.renameTo(destination)) {
-            throw new IOException("cannot move " + part + " to " + destination);
-        }
-    }
 
-    /** Opens the URL, following the redirects the mirror chain uses, and reports the length. */
-    private InputStream openStream(String url, long[] totalOut) throws IOException {
-        String current = url;
-        for (int hop = 0; hop < 6; hop++) {
-            HttpURLConnection connection = (HttpURLConnection) new URL(current).openConnection();
-            connection.setConnectTimeout(20000);
-            connection.setReadTimeout(30000);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestProperty("User-Agent", "MP-Manager-cortex-rootfs");
-            int code = connection.getResponseCode();
-            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                String location = connection.getHeaderField("Location");
-                connection.disconnect();
-                if (location == null) {
-                    throw new IOException("redirect without Location from " + current);
-                }
-                current = new URL(new URL(current), location).toString();
-                continue;
+            @Override
+            public void onProgress(long written, long total) {
+                report(new Status(Phase.DOWNLOADING, written, total, null));
             }
-            if (code != 200) {
-                connection.disconnect();
-                throw new IOException("HTTP " + code + " for " + current);
-            }
-            totalOut[0] = parseLong(connection.getHeaderField("Content-Length"));
-            return new DisconnectingStream(connection.getInputStream(), connection);
-        }
-        throw new IOException("too many redirects for " + url);
+        });
     }
 
     /**
@@ -376,7 +320,7 @@ public final class CortexRootfsManager {
         if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
             throw new IOException("cannot create " + parent);
         }
-        File tar = new File(parent, "rootfs.tar");
+        File tar = new File(parent, CortexRootfsPaths.TAR_FILE_NAME);
         if (tar.exists() && !tar.delete()) {
             throw new IOException("cannot replace " + tar);
         }
@@ -405,7 +349,8 @@ public final class CortexRootfsManager {
                     // rootfs, and Ubuntu's base image stores ~20 links as absolute paths (/run,
                     // /etc/alternatives/awk, ...), which made the whole unpack fail with a bare
                     // status. Spell the same target relatively so the links and the guard agree.
-                    entry.setLinkName(relativeLink(entry.getName(), entry.getLinkName()));
+                    entry.setLinkName(CortexRootfsPaths.relativeLink(
+                            entry.getName(), entry.getLinkName()));
                 }
                 out.putArchiveEntry(entry);
                 int read;
@@ -451,60 +396,9 @@ public final class CortexRootfsManager {
         report(new Status(Phase.UNPACKING, written, 0, null));
     }
 
-    /**
-     * Spells a symbolic link target relative to the link's own directory.
-     *
-     * <p>Ubuntu's base image keeps about twenty links absolute ({@code /run}, {@code /var/run},
-     * {@code /etc/alternatives/awk}, ...). {@code libcortex-pty.so} rejects any entry that would
-     * lead out of the rootfs, and an absolute target always does, so the extractor gave up on the
-     * whole archive. A relative path that resolves to the same place inside the rootfs is accepted
-     * and behaves identically, because the rootfs becomes {@code /} for everything running in it.
-     *
-     * <p>Relative targets are returned untouched: they already resolve inside the rootfs.
-     */
+    /** Rewrites an absolute tar link target relative to its entry directory. */
     static String relativeLink(String entryName, String linkName) {
-        if (linkName == null || !linkName.startsWith("/")) {
-            return linkName;
-        }
-        List<String> parents = components(entryName);
-        if (!parents.isEmpty()) {
-            parents.remove(parents.size() - 1);
-        }
-        List<String> target = components(linkName);
-        int common = 0;
-        while (common < parents.size() && common < target.size()
-                && parents.get(common).equals(target.get(common))) {
-            common++;
-        }
-        StringBuilder relative = new StringBuilder();
-        for (int i = common; i < parents.size(); i++) {
-            relative.append("../");
-        }
-        for (int i = common; i < target.size(); i++) {
-            if (i > common) {
-                relative.append('/');
-            }
-            relative.append(target.get(i));
-        }
-        return relative.length() == 0 ? "." : relative.toString();
-    }
-
-    /** Splits a tar entry name into its parts, dropping ".", ".." and empty segments. */
-    private static List<String> components(String path) {
-        List<String> parts = new ArrayList<>();
-        for (String part : path.split("/")) {
-            if (part.isEmpty() || ".".equals(part)) {
-                continue;
-            }
-            if ("..".equals(part)) {
-                if (!parts.isEmpty()) {
-                    parts.remove(parts.size() - 1);
-                }
-                continue;
-            }
-            parts.add(part);
-        }
-        return parts;
+        return CortexRootfsPaths.relativeLink(entryName, linkName);
     }
 
     /**
@@ -540,9 +434,9 @@ public final class CortexRootfsManager {
 
     /** Fails early instead of leaving a rootfs Cortex would refuse to start. */
     private void verify(File rootfs) throws IOException {
-        File osRelease = new File(rootfs, "etc/os-release");
-        File shell = new File(rootfs, "bin/sh");
-        File apt = new File(rootfs, "usr/bin/apt");
+        File osRelease = CortexRootfsPaths.resolveInside(rootfs, CortexRootfsPaths.OS_RELEASE_PATH);
+        File shell = CortexRootfsPaths.resolveInside(rootfs, CortexRootfsPaths.SHELL_PATH);
+        File apt = CortexRootfsPaths.resolveInside(rootfs, CortexRootfsPaths.APT_PATH);
         if (!osRelease.isFile()) {
             throw new IOException("the archive has no /etc/os-release");
         }
@@ -553,11 +447,9 @@ public final class CortexRootfsManager {
             throw new IOException("the archive has no /usr/bin/apt");
         }
         // The extractor restores the modes; this only covers an archive that lost them.
-        ensureExecutable(new File(rootfs, "bin/dash"));
-        ensureExecutable(new File(rootfs, "usr/bin/dash"));
-        ensureExecutable(apt);
-        ensureExecutable(new File(rootfs, "usr/bin/apt-get"));
-        ensureExecutable(new File(rootfs, "usr/bin/dpkg"));
+        for (String path : CortexRootfsPaths.executablePaths()) {
+            ensureExecutable(CortexRootfsPaths.resolveInside(rootfs, path));
+        }
         report(new Status(Phase.UNPACKING, 0, 0, "verified"));
     }
 
@@ -588,57 +480,7 @@ public final class CortexRootfsManager {
     }
 
     static String sha256(File file) throws IOException {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException e) {
-            throw new IOException("SHA-256 is not available", e);
-        }
-        byte[] buffer = new byte[65536];
-        try (InputStream in = new FileInputStream(file)) {
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                digest.update(buffer, 0, read);
-            }
-        }
-        byte[] hash = digest.digest();
-        StringBuilder text = new StringBuilder(hash.length * 2);
-        for (byte value : hash) {
-            text.append(Character.forDigit((value >> 4) & 0xF, 16));
-            text.append(Character.forDigit(value & 0xF, 16));
-        }
-        return text.toString();
-    }
-
-    private static long parseLong(String value) {
-        if (value == null || value.isEmpty()) {
-            return -1L;
-        }
-        try {
-            return Long.parseLong(value.trim());
-        } catch (NumberFormatException e) {
-            return -1L;
-        }
-    }
-
-    /** Closes the connection together with the stream, so the socket is released at once. */
-    private static final class DisconnectingStream extends FilterInputStream {
-
-        private final HttpURLConnection connection;
-
-        DisconnectingStream(InputStream in, HttpURLConnection connection) {
-            super(in);
-            this.connection = connection;
-        }
-
-        @Override
-        public void close() throws IOException {
-            try {
-                super.close();
-            } finally {
-                connection.disconnect();
-            }
-        }
+        return CortexRootfsIoHelper.sha256(file);
     }
 
     private void report(Status status) {

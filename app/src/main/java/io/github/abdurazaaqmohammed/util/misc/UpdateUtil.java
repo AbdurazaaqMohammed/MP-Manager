@@ -37,7 +37,6 @@ import org.json.JSONObject;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.noties.markwon.Markwon;
 
@@ -89,16 +88,6 @@ public class UpdateUtil {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
 
     public static void checkForUpdates(boolean toast, AppCompatActivity context) {
         Resources rss = context.getResources();
@@ -167,7 +156,7 @@ public class UpdateUtil {
                             .putString(PREF_LAST_VER_CHECKED, release.version).apply());
                     alertDialog.show();
                     DialogUtil.keepButtonsHorizontal(alertDialog);
-                    applyDialogChrome(alertDialog);
+                    DialogUtil.applyAppFont(alertDialog);
                     android.widget.Button positive = alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
                     if (positive != null) {
                         positive.setOnLongClickListener(v -> {
