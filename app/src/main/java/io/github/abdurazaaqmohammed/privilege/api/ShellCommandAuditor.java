@@ -25,7 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
-import io.github.abdurazaaqmohammed.domain.perf.PathNameRules;
+import io.github.abdurazaaqmohammed.domain.files.PathNameRules;
 
 /**
  * Pure-Java static analyzer for shell commands and scripts executed in Command Shell or elevated

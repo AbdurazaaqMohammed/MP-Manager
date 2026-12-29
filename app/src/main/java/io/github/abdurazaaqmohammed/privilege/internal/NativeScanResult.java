@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules;
+import io.github.abdurazaaqmohammed.domain.files.CopyCounterRules;
 
 /** Strict parser: a partial/missing scan must never become a cached zero-byte directory. */
 final class NativeScanResult {

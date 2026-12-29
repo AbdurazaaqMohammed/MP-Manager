@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.domain.perf2;
+package io.github.abdurazaaqmohammed.domain.files;
 
 /**
  * Domain rules for safe number parsing.

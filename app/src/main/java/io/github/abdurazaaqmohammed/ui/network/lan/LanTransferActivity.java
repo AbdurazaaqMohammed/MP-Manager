@@ -49,7 +49,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.domain.perf2.ByteUnitFormatRules;
+import io.github.abdurazaaqmohammed.domain.files.ByteUnitFormatRules;
 
 /**
  * Peer-to-peer LAN transfer screen: runs a PIN-guarded receiver, advertises it

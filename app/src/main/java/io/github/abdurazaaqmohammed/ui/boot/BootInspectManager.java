@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.domain.perf2.HashPrefixRules;
+import io.github.abdurazaaqmohammed.domain.files.HashPrefixRules;
 
 /**
  * Manages Boot Image virtual archives in cache.

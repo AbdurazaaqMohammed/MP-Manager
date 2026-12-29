@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
-import io.github.abdurazaaqmohammed.domain.perf2.SafeNumberParseRules;
+import io.github.abdurazaaqmohammed.domain.files.SafeNumberParseRules;
 
 /**
  * Shared single-shell listing helpers used by fallback root and Shizuku paths

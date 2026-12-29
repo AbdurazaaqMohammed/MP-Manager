@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import io.github.abdurazaaqmohammed.domain.perf.RestrictedAnchorRules;
+import io.github.abdurazaaqmohammed.domain.files.RestrictedAnchorRules;
 
 /** Best-effort symlink resolution for this warning layer, including a new entry's existing parent. */
 public final class SafetyPathResolver {

@@ -78,7 +78,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.ratul.topactivity.App;
 import io.github.abdurazaaqmohammed.domain.main.IconCacheKeyRules;
-import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
+import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
 
 public class FileIconLoader {
     /** Folder-size cache through the domain port. */

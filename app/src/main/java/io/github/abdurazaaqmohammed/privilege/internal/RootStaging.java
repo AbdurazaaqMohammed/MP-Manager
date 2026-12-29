@@ -26,7 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import io.github.abdurazaaqmohammed.domain.perf2.OriginPathRules;
+import io.github.abdurazaaqmohammed.domain.files.OriginPathRules;
 
 /**
  * Staging layer that makes root-only files usable with regular

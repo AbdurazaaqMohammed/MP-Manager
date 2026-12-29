@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
-import io.github.abdurazaaqmohammed.domain.perf.PathNameRules;
+import io.github.abdurazaaqmohammed.domain.files.PathNameRules;
 
 /**
  * Coordinates DFROOT / "Dead Man" system protection for critical partition operations, raw block

@@ -13,7 +13,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules;
+import io.github.abdurazaaqmohammed.domain.files.CopyCounterRules;
 
 /** Reads mpio's merged stdout/stderr and requires an explicit successful result. */
 final class NativeCopyProcess {

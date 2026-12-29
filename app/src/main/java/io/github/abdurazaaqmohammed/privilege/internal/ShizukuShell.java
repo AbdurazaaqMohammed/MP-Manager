@@ -30,7 +30,7 @@ import rikka.shizuku.Shizuku;
 import rikka.shizuku.ShizukuProcessFactory;
 import rikka.shizuku.ShizukuProvider;
 import rikka.shizuku.ShizukuRemoteProcess;
-import io.github.abdurazaaqmohammed.domain.perf.ShellErrorTextRules;
+import io.github.abdurazaaqmohammed.domain.shell.ShellErrorTextRules;
 
 /**
  * Thin wrapper around the Shizuku binder API for running shell commands as the shell (uid 2000).

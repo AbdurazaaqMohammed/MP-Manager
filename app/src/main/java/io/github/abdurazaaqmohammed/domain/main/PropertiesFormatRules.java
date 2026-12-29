@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.domain.main;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
+import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
 
 /**
  * Pure string/number formatting rules extracted from FilePropertiesDialog.

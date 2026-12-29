@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import io.github.abdurazaaqmohammed.domain.perf2.SafeNumberParseRules;
+import io.github.abdurazaaqmohammed.domain.files.SafeNumberParseRules;
 
 /**
  * Persistent client for {@code mpio serve}, providing sub-millisecond native

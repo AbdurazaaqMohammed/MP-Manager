@@ -115,7 +115,7 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.FileGlobRules;
-import io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules;
+import io.github.abdurazaaqmohammed.domain.files.SizeUnitRules;
 import io.github.abdurazaaqmohammed.domain.files.SearchHistoryRules;
 
 /**

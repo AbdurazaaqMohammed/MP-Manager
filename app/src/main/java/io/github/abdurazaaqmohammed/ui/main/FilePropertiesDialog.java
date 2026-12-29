@@ -92,7 +92,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.domain.perf2.PathAccessRules;
+import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
 import io.github.abdurazaaqmohammed.domain.main.PropertiesFormatRules;
 
 public class FilePropertiesDialog {

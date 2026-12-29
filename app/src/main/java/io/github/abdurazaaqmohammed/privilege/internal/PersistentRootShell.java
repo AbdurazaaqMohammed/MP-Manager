@@ -15,7 +15,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules;
+import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
 
 /**
  * Reusable interactive root shell session for fast metadata and listing queries.

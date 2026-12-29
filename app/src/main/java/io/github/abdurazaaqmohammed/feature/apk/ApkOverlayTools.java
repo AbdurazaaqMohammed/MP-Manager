@@ -84,7 +84,7 @@ import java.util.List;
 import java.util.Locale;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules;
-import io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules;
+import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
 
 /**
  * Toast/dialog overlay injection UI extracted from ApkToolsHandler.

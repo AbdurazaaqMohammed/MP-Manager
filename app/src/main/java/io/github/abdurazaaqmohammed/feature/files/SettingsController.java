@@ -117,7 +117,7 @@ import java.util.function.Consumer;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import rikka.shizuku.Shizuku;
-import io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules;
+import io.github.abdurazaaqmohammed.domain.settings.LocaleTagRules;
 import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
 import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
 import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;

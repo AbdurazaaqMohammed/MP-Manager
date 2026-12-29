@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.domain.perf;
+package io.github.abdurazaaqmohammed.domain.files;
 
 import org.junit.Test;
 

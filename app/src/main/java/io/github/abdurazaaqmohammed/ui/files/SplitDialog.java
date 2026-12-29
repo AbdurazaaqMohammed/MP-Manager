@@ -44,7 +44,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.domain.perf2.SplitPresetRules;
+import io.github.abdurazaaqmohammed.domain.files.SplitPresetRules;
 
 /**
  * Interactive dialogs for splitting archives/files into parts and merging parts back together.
