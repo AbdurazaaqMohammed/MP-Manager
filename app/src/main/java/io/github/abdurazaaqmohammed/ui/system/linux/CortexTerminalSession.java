@@ -45,6 +45,15 @@ final class CortexTerminalSession {
     /** First line of the scrollback the screen is showing, kept so a frame can only grow. */
     int viewFrom;
 
+    /** Where the text on screen starts, or -1 when it no longer matches the frame. */
+    int sentFrom = -1;
+
+    /** Finished lines the text on screen holds, counted from {@link #sentFrom}. */
+    int sentLines;
+
+    /** {@link #currentLine} as it was when the screen last took the frame. */
+    String sentCurrent = "";
+
     /**
      * Where the history buttons sit inside the store's history: the size of that history means the
      * line still being typed.

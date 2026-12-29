@@ -67,6 +67,11 @@ final class CortexTerminalStore {
     /** Pending characters above this mean the shell is flooding. */
     private static final int BUSY_CHARS = 4000;
 
+    /** A flood larger than this is folded even less often: the tail of it is on screen either way. */
+    private static final long FLUSH_HEAVY_MS = 300L;
+
+    private static final int HEAVY_CHARS = 8192;
+
     /** How long a submitted line may stay unanswered before the screen says so. */
     private static final long SILENCE_MS = 1500L;
 
@@ -325,6 +330,7 @@ final class CortexTerminalStore {
         terminal.lines.clear();
         terminal.currentLine.setLength(0);
         terminal.viewFrom = 0;
+        terminal.sentFrom = -1;
         terminal.cursor = 0;
         notifyOutput();
     }
@@ -359,16 +365,10 @@ final class CortexTerminalStore {
      * but a frame that only grew can be appended to the view instead of laid out again.
      */
     String render(int viewLines) {
-        int total = terminal.lines.size();
-        if (total - terminal.viewFrom > viewLines + VIEW_SLACK) {
-            terminal.viewFrom = Math.max(0, total - viewLines);
-        }
-        if (terminal.viewFrom > total) {
-            terminal.viewFrom = 0;
-        }
+        int from = frameFrom(viewLines);
         StringBuilder view = new StringBuilder();
         Iterator<String> iterator = terminal.lines.iterator();
-        for (int i = 0; i < terminal.viewFrom && iterator.hasNext(); i++) {
+        for (int i = 0; i < from && iterator.hasNext(); i++) {
             iterator.next();
         }
         while (iterator.hasNext()) {
@@ -376,6 +376,69 @@ final class CortexTerminalStore {
         }
         view.append(terminal.currentLine);
         return view.toString();
+    }
+
+    /**
+     * Only what the view has to add to reach the frame, or null when it has to take it whole.
+     *
+     * <p>A frame keeps its start while it grows, so a fold that only added to its end leaves the
+     * text on screen untouched: building the whole tail again for every chunk — three hundred
+     * lines of it, many times a second — is the work that makes a flooding shell stutter. The
+     * tail is taken whole again when the frame slid forward, when trimming dropped a line out of
+     * its front, or when the shell rewrote the line being typed.
+     */
+    @Nullable
+    String renderDelta(int viewLines) {
+        int before = terminal.viewFrom;
+        int from = frameFrom(viewLines);
+        int total = terminal.lines.size();
+        if (from != before || terminal.sentFrom != from || terminal.sentLines > total - from
+                || !hasPrefix(terminal.currentLine, terminal.sentCurrent)) {
+            return null;
+        }
+        StringBuilder delta = new StringBuilder();
+        Iterator<String> iterator = terminal.lines.iterator();
+        for (int i = 0; i < from + terminal.sentLines && iterator.hasNext(); i++) {
+            iterator.next();
+        }
+        while (iterator.hasNext()) {
+            delta.append(iterator.next()).append('\n');
+        }
+        delta.append(terminal.currentLine, terminal.sentCurrent.length(),
+                terminal.currentLine.length());
+        return delta.toString();
+    }
+
+    /** Remembers the frame the view now holds, so the next one can be sent as its tail. */
+    void markFrame() {
+        terminal.sentFrom = terminal.viewFrom;
+        terminal.sentLines = Math.max(0, terminal.lines.size() - terminal.viewFrom);
+        terminal.sentCurrent = terminal.currentLine.toString();
+    }
+
+    /** Moves the frame forward when it slid past what the screen holds, and says where it starts. */
+    private int frameFrom(int viewLines) {
+        int total = terminal.lines.size();
+        if (total - terminal.viewFrom > viewLines + VIEW_SLACK) {
+            terminal.viewFrom = Math.max(0, total - viewLines);
+        }
+        if (terminal.viewFrom > total) {
+            terminal.viewFrom = 0;
+        }
+        return terminal.viewFrom;
+    }
+
+    /** True when {@code text} starts with {@code prefix}; compared in place, without building it. */
+    private static boolean hasPrefix(CharSequence text, String prefix) {
+        if (text.length() < prefix.length()) {
+            return false;
+        }
+        for (int i = 0; i < prefix.length(); i++) {
+            if (text.charAt(i) != prefix.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The whole transcript, shortened to what a bundle may hold. */
@@ -418,6 +481,7 @@ final class CortexTerminalStore {
         terminal.lines.clear();
         terminal.currentLine.setLength(0);
         terminal.viewFrom = 0;
+        terminal.sentFrom = -1;
         int start = 0;
         while (true) {
             int end = saved.indexOf('\n', start);
@@ -640,7 +704,15 @@ final class CortexTerminalStore {
             return;
         }
         terminal.flushPosted = true;
-        long delay = terminal.pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
+        int waiting = terminal.pending.length();
+        long delay;
+        if (waiting >= HEAVY_CHARS) {
+            delay = FLUSH_HEAVY_MS;
+        } else if (waiting >= BUSY_CHARS) {
+            delay = FLUSH_BUSY_MS;
+        } else {
+            delay = FLUSH_DELAY_MS;
+        }
         main.postDelayed(() -> {
             terminal.flushPosted = false;
             consume();
@@ -699,8 +771,14 @@ final class CortexTerminalStore {
 
     private void pushLine(String line) {
         terminal.lines.addLast(line);
+        boolean trimmed = false;
         while (terminal.lines.size() > MAX_LINES) {
             terminal.lines.removeFirst();
+            trimmed = true;
+        }
+        if (trimmed) {
+            // A line left the front, so the frame no longer starts where the view's text does.
+            terminal.sentFrom = -1;
         }
     }
 

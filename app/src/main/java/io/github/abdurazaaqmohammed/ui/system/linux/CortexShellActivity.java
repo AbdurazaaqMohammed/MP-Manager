@@ -4,9 +4,11 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
+import android.text.Layout;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
@@ -120,6 +122,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      */
     private String shownOutput;
 
+    /** True once this screen has put the frame up, so a screen coming back takes the whole tail. */
+    private boolean showsFrame;
+
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
     private String installError;
@@ -131,6 +136,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         setContentView(R.layout.activity_cortex_shell);
         statusView = findViewById(R.id.cortex_status);
         outputView = findViewById(R.id.cortex_output);
+        tuneOutputLayout();
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
         installButton = findViewById(R.id.cortex_install);
@@ -413,6 +419,19 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     }
 
     /**
+     * Lays the output out the cheap way: it is monospaced terminal text, so neither the balanced
+     * line breaker nor hyphenation earns its cost here, and the font padding around every line is
+     * room the transcript would rather have.
+     */
+    private void tuneOutputLayout() {
+        outputView.setIncludeFontPadding(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            outputView.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+            outputView.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        }
+    }
+
+    /**
      * Puts the tail of the shown terminal's scrollback on screen.
      *
      * <p>While output runs the frame keeps growing at its end, so the view takes what is new
@@ -421,14 +440,31 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      */
     private void renderActive() {
         CortexTerminalSession active = store.terminal();
-        String text = active == null ? "" : store.render(VIEW_LINES);
-        if (shownOutput != null && text.length() > shownOutput.length()
-                && text.startsWith(shownOutput)) {
-            outputView.append(text.substring(shownOutput.length()));
-        } else if (!text.equals(shownOutput)) {
-            outputView.setText(text);
+        if (active == null) {
+            if (shownOutput == null || !shownOutput.isEmpty()) {
+                outputView.setText("");
+                shownOutput = "";
+            }
+            showsFrame = false;
+            return;
         }
-        shownOutput = text;
+        // A screen that has just been put up holds nothing yet, whatever the terminal remembers.
+        String tail = showsFrame ? store.renderDelta(VIEW_LINES) : null;
+        if (tail != null) {
+            if (!tail.isEmpty()) {
+                outputView.append(tail);
+            }
+            // The view holds the frame, but its text was not kept here to compare against.
+            shownOutput = null;
+        } else {
+            String text = store.render(VIEW_LINES);
+            if (!text.equals(shownOutput)) {
+                outputView.setText(text);
+            }
+            shownOutput = text;
+        }
+        showsFrame = true;
+        store.markFrame();
     }
 
     /** Sends the typed line to the shown terminal, opening its shell first if it has ended. */
