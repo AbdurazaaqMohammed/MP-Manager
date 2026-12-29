@@ -273,11 +273,17 @@ public class AppDetailsDialogsInstrumentedTest {
         instrumentation.runOnMainSync(() -> assertTrue("Edit toggle handled", editBtn.performClick()));
         await("Edit mode info did not appear", () ->
                 findTextView(dialog, context.getString(R.string.edit_app_details)) != null);
-        ImageButton hideBtn = firstVisibleHideButton(dialog);
-        assertNotNull("First hide button present in edit mode", hideBtn);
-        instrumentation.runOnMainSync(() -> assertTrue("Hide toggle handled", hideBtn.performClick()));
+        View firstRow = firstEditRow(dialog, firstId);
+        assertNotNull("First edit row present in edit mode", firstRow);
+        instrumentation.runOnMainSync(() -> assertTrue("Row hide toggle handled", firstRow.performClick()));
         await("Item did not become hidden", () ->
                 AppDetailsConfig.getHiddenKeys(host).contains(firstId));
+        await("First edit row shows restore state", () -> {
+            View row = findEditRow(dialog, firstId);
+            return row != null && row.getContentDescription() != null
+                    && row.getContentDescription().toString()
+                            .startsWith(context.getString(R.string.restore_sidebar_item) + ":");
+        });
 
         ImageButton doneBtn = findByContentDescription(dialog, context.getString(R.string.edit_app_details));
         assertNotNull("Done button present in edit mode", doneBtn);
@@ -287,19 +293,23 @@ public class AppDetailsDialogsInstrumentedTest {
                         && findTextView(dialog, context.getString(R.string.edit_app_details)) == null);
     }
 
-    private ImageButton firstVisibleHideButton(View dialog) throws Exception {
-        AtomicReference<ImageButton> found = new AtomicReference<>();
-        await("No visible hide button in edit mode", () -> {
-            for (ImageButton button : all(dialog, ImageButton.class)) {
-                if (button.getId() == R.id.optionHideButton
-                        && button.getVisibility() == View.VISIBLE && button.isShown()) {
-                    found.set(button);
-                    return true;
-                }
-            }
-            return false;
+    private View firstEditRow(View dialog, String firstId) throws Exception {
+        AtomicReference<View> found = new AtomicReference<>();
+        await("First edit row did not appear in edit mode", () -> {
+            View row = findEditRow(dialog, firstId);
+            if (row == null || !row.isShown() || row.getContentDescription() == null) return false;
+            if (!row.getContentDescription().toString().startsWith(context.getString(R.string.hide) + ":")) return false;
+            found.set(row);
+            return true;
         });
         return found.get();
+    }
+
+    private View findEditRow(View dialog, String id) {
+        for (View candidate : all(dialog, View.class)) {
+            if (id.equals(candidate.getTag()) && candidate.hasOnClickListeners()) return candidate;
+        }
+        return null;
     }
 
     private PackageDetails syntheticAppInfo() throws Exception {
