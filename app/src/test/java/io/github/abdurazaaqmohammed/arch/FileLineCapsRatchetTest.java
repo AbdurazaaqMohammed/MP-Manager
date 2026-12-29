@@ -47,7 +47,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/ApkExtractImpl.java", 816);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/apk/extract/PackageInstallQueryImpl.java", 902);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/data/settings/main/AppSettingsPrefsAdapter.java", 692);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/dex/SmaliIndentFormatter.java", 634);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/editor/text/PagedTextFile.java", 628);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/files/FileSearch.java", 1276);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java", 651);
