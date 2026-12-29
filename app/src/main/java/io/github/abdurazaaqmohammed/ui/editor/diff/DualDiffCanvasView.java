@@ -343,7 +343,7 @@ public class DualDiffCanvasView extends View {
         float textSizePx = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SIZE_SP * zoomScale, getResources().getDisplayMetrics());
         float numSizePx = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, BASE_NUM_SIZE_SP * zoomScale, getResources().getDisplayMetrics());
+                TypedValue.COMPLEX_UNIT_SP, BASE_NUM_SIZE_SP * Math.min(1f, zoomScale), getResources().getDisplayMetrics());
         textPaint.setTextSize(textSizePx);
         lineNumPaint.setTextSize(numSizePx);
 
@@ -498,9 +498,9 @@ public class DualDiffCanvasView extends View {
                 rightLines.isEmpty() ? 1 : rightLines.get(rightLines.size() - 1).lineNumber);
         int digits = Math.max(2, String.valueOf(maxNum).length());
         float digitW = lineNumPaint.measureText("8");
-        numColWidth = digitW * digits + panePaddingH * 2f;
+        numColWidth = Math.min(w * 0.15f, digitW * digits + panePaddingH);
         float centerBridgeMin = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 44f, getResources().getDisplayMetrics());
+                TypedValue.COMPLEX_UNIT_DIP, 1f, getResources().getDisplayMetrics());
         gutterWidth = Math.min(w * 0.36f, numColWidth * 2f + centerBridgeMin);
         float contentWidth = Math.max(1f, w - minimapWidth);
         float paneWidth = Math.max(1f, (contentWidth - gutterWidth) * 0.5f);
@@ -723,7 +723,7 @@ public class DualDiffCanvasView extends View {
                 inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
         canvas.restore();
         DualDiffCanvasViewCapHelper.drawPaneNumbers(canvas, leftLines, leftLineStartRow,
-                leftScrollY, leftPaneEnd + numColWidth - panePaddingH, h, true,
+                leftScrollY, leftPaneEnd + numColWidth - panePaddingH * 0.5f, h, true,
                 rowHeight, numBaselineOffset, lineNumPaint);
 
         // 4. Right pane text & line numbers
@@ -736,10 +736,10 @@ public class DualDiffCanvasView extends View {
                 inlineDiffPaint, searchHighlightPaint, inlineRangesProvider);
         canvas.restore();
         DualDiffCanvasViewCapHelper.drawPaneNumbers(canvas, rightLines, rightLineStartRow,
-                rightScrollY, rightPaneStart - numColWidth + panePaddingH, h, false,
+                rightScrollY, rightPaneStart - numColWidth + panePaddingH * 0.5f, h, false,
                 rowHeight, numBaselineOffset, lineNumPaint);
 
-        // Dividers flanking center gutter
+        canvas.drawLine((leftPaneEnd + rightPaneStart) * 0.5f, 0, (leftPaneEnd + rightPaneStart) * 0.5f, h, dividerPaint);
         canvas.drawLine(leftPaneEnd, 0, leftPaneEnd, h, dividerPaint);
         canvas.drawLine(rightPaneStart, 0, rightPaneStart, h, dividerPaint);
 

@@ -15,7 +15,7 @@
             android:layout_width="40dp"
             android:layout_height="wrap_content"
             android:gravity="end"
-            android:paddingEnd="6dp"
+            android:paddingEnd="4dp"
             android:textSize="10sp"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -51,7 +51,7 @@
             android:layout_width="40dp"
             android:layout_height="wrap_content"
             android:gravity="end"
-            android:paddingEnd="6dp"
+            android:paddingEnd="4dp"
             android:textSize="10sp"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
