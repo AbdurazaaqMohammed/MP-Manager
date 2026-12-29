@@ -4,6 +4,7 @@ package io.github.abdurazaaqmohammed.re.dex;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
@@ -1601,26 +1602,11 @@ public class DexTools {
     }
 
     private static boolean isExplicitBaseApkName(String lowerSimpleName) {
-        return "base.apk".equals(lowerSimpleName)
-                || "base-master.apk".equals(lowerSimpleName)
-                || "base_master.apk".equals(lowerSimpleName)
-                || "master.apk".equals(lowerSimpleName)
-                || "main.apk".equals(lowerSimpleName)
-                || "standalone.apk".equals(lowerSimpleName);
+        return DexToolsRules.defaultInstance.isExplicitBaseApkName(lowerSimpleName);
     }
 
     private static boolean isExplicitSplitApkName(String lowerSimpleName) {
-        return lowerSimpleName.startsWith("split_")
-                || lowerSimpleName.startsWith("split.")
-                || lowerSimpleName.startsWith("split-")
-                || lowerSimpleName.startsWith("config.")
-                || lowerSimpleName.startsWith("config_")
-                || lowerSimpleName.startsWith("config-")
-                || lowerSimpleName.startsWith("base-")
-                || lowerSimpleName.startsWith("base_")
-                || lowerSimpleName.contains(".config.")
-                || lowerSimpleName.contains("-config.")
-                || lowerSimpleName.contains("_config.");
+        return DexToolsRules.defaultInstance.isExplicitSplitApkName(lowerSimpleName);
     }
 
     private static boolean bundleContainsExplicitBaseApk(File outerArchive) {

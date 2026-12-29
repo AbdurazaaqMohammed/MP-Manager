@@ -246,14 +246,7 @@ public final class LogInjector {
     }
 
     public static String previewLogPath(String template, String pkg) {
-        String normalized = normalizeLogPath(template);
-        String resolvedPkg = sanitizePackageName(pkg);
-        return normalized
-                .replace("[SDCARD]", "/sdcard")
-                .replace("[PACKAGE]", resolvedPkg)
-                .replace("[TIME]", "<timestamp>")
-                .replace('\\', '/')
-                .replace("//", "/");
+        return LogFilterRules.defaultInstance.previewLogPath(template, pkg);
     }
 
     public static String previewFallbackPath(String pkg) {
@@ -262,12 +255,7 @@ public final class LogInjector {
 
     /** Returns a directory path when the resolved path contains a timestamp placeholder. */
     public static String copyableLogPath(String resolvedPath) {
-        if (resolvedPath == null) return "";
-        if (resolvedPath.contains("<timestamp>")) {
-            int slash = resolvedPath.lastIndexOf('/');
-            if (slash > 0) return resolvedPath.substring(0, slash);
-        }
-        return resolvedPath;
+        return LogFilterRules.defaultInstance.copyableLogPath(resolvedPath);
     }
 
     public static final class ScanResult {
@@ -2283,11 +2271,7 @@ public final class LogInjector {
     }
 
     private static String logTag(String type) {
-        String simple = prettyOwner(type);
-        int dot = simple.lastIndexOf('.');
-        if (dot >= 0) simple = simple.substring(dot + 1);
-        String tag = "MP/" + simple;
-        return tag.length() > 23 ? tag.substring(0, 23) : tag;
+        return LogFilterRules.defaultInstance.logTag(type);
     }
 
     private static String prettyParams(List<String> paramTypes) {

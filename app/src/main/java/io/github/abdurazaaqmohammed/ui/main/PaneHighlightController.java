@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.main;
 
 import android.animation.ValueAnimator;
 import android.view.View;
@@ -9,9 +9,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 
 /**
  * Hosts the sliding "selected pane" highlight in {@link MainActivity}: a fill

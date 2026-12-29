@@ -48,7 +48,6 @@ import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkFileMenu;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import java.io.File;

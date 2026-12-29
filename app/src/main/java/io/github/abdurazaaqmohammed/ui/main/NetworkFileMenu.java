@@ -1,14 +1,10 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.main;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuDialog;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
 
 /** Use the normal file menu, but never dispatch real-path tools on remote entries. */
 public final class NetworkFileMenu {

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -823,14 +824,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     /** Plugin-supplied result text is clamped before any UI display. */
     public static String boundedPluginMessage(String message) {
-        if (message == null) return "";
-        try {
-            if (message.length() > MAX_PLUGIN_MESSAGE_CHARS) {
-                return message.substring(0, MAX_PLUGIN_MESSAGE_CHARS);
-            }
-        } catch (Exception ignored) {
-        }
-        return message;
+        return ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
     }
 
     @Override

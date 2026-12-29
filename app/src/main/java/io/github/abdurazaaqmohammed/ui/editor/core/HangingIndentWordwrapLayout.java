@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+import io.github.abdurazaaqmohammed.domain.editor.HangingIndentWordwrapLayoutRules;
 import io.github.rosemoe.sora.graphics.Paint;
 import io.github.rosemoe.sora.graphics.TextRow;
 import io.github.rosemoe.sora.graphics.TextRowParams;
@@ -575,17 +576,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     }
 
     private static boolean isComplexBreakChar(char ch) {
-        if ((ch >= 0x0590 && ch <= 0x109F)
-                || (ch >= 0x1100 && ch <= 0x11FF)
-                || (ch >= 0x1780 && ch <= 0x1B7F)
-                || ch == 0x200C || ch == 0x200D
-                || ch >= 0xD800) {
-            return true;
-        }
-        int type = Character.getType(ch);
-        return type == Character.NON_SPACING_MARK
-                || type == Character.COMBINING_SPACING_MARK
-                || type == Character.ENCLOSING_MARK;
+        return HangingIndentWordwrapLayoutRules.defaultInstance.isComplexBreakChar(ch);
     }
 
     private int findFastRowEndComplex(
@@ -712,10 +703,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     }
 
     private static boolean isBreakableWordChar(char c) {
-        return (c >= 'a' && c <= 'z')
-                || (c >= 'A' && c <= 'Z')
-                || (c >= '0' && c <= '9')
-                || c == '_';
+        return HangingIndentWordwrapLayoutRules.defaultInstance.isBreakableWordChar(c);
     }
 
     private static List<WrappedRowRegion> toRegions(

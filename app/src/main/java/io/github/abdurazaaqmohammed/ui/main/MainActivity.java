@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UpdateController;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
@@ -12,17 +11,14 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.ui.files.FtpController;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
-import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
-import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
 import io.github.abdurazaaqmohammed.feature.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
@@ -1010,7 +1006,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     } else if (isStagedEditPath(modified) && paneFolderIsEditableArchive(pane1)) {
                         handleModifiedFileResult(data.getData(), null, null);
                     } else {
-                        DexWorkspaceStore.finishResult(modified);
+                        ServiceLocator.get().dexWorkspaceRepository().finishResult(modified);
                         highlightAndFocusItem(pane1, modified.getName());
                     }
                 }
@@ -1021,7 +1017,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     /** True for files staged under the app's own cache/files dirs for editing. */
     private boolean isStagedEditPath(File file) {
         if (file == null) return false;
-        if (DexWorkspaceStore.workspaceFor(file) != null) return true;
+        if (ServiceLocator.get().dexWorkspaceRepository().workspaceFor(file) != null) return true;
         try {
             String path = file.getPath();
             return path.startsWith(getCacheDir().getPath()) || path.startsWith(getFilesDir().getPath());

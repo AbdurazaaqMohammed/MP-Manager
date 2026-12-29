@@ -229,11 +229,8 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity"
-            ,
-            "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/apk/DptShellPack.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/apk/DptShellPack.java -> androidx.appcompat.app.AlertDialog"
+            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
+            "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity"
             );
 
     /**
@@ -254,20 +251,13 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/BottomBarButtonCatalog.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuOrder",
-            "io/github/abdurazaaqmohammed/feature/files/BottomBarFileActionExecutor.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/BottomBarFileActionExecutor.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BottomBarShortcutCatalog.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BottomBarShortcutExecutor.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/PaneHighlightController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/PaneHighlightController.java -> io.github.abdurazaaqmohammed.ui.main.PaneHighlightView",
             "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/SamePanePasteController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SamePanePasteController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuOrder",
             "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog",
@@ -278,9 +268,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkFileMenu.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuDialog",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkFileMenu.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuOrder",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkFileMenu.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.CopyReceiver",
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.StopReceiver",
             "io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
@@ -350,7 +337,7 @@ public class ArchRulesTest {
      * D3 scope: migrated ui packages, dot form. All six editor UI
      * packages are enrolled and forbidden from referencing data.**.
      */
-    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web", "ui.system", "ui.dex", "ui.files");
+    private static final List<String> D3_IN_SCOPE_UI_PACKAGES = List.of("ui.editor.dex", "ui.editor.core", "ui.editor.symbols", "ui.editor.diff", "ui.editor.text", "ui.editor.hex", "ui.common", "ui.database", "ui.organizer", "ui.reader", "ui.player", "ui.viewer.image", "ui.viewer.rive", "ui.viewer.web", "ui.system", "ui.dex", "ui.files", "ui.main");
 
     /**
      * D4 scope: feature and re packages, dot form. Both full trees are
@@ -1371,9 +1358,9 @@ public class ArchRulesTest {
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 55 (current "
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 53 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 55);
+                RULE_A_ALLOWED.size() <= 53);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
@@ -1434,8 +1421,8 @@ public class ArchRulesTest {
         hits.addAll(scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/re"), FEATURE_RE_UI_RX));
         int files = countDistinctFiles(hits);
-        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 40 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 40);
+        assertTrue("feature/+re/ files referencing non-common ui.* must stay <= 35 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 35);
     }
 
     /**

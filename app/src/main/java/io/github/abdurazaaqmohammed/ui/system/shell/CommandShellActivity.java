@@ -77,6 +77,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptLaunchPlan;
+import io.github.abdurazaaqmohammed.domain.tools.shell.CommandLineRules;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptMode;
 import io.github.abdurazaaqmohammed.domain.tools.shell.TerminalKey;
 import io.github.abdurazaaqmohammed.ui.system.shell.ShellSafetyGateDialog;
@@ -617,53 +618,7 @@ public class CommandShellActivity extends BaseActivity {
      * "su -c 'cmd'" -> "cmd"
      */
     public static String translateToDeviceShell(String rawCommand) {
-        if (rawCommand == null) return "";
-        String cmd = rawCommand.trim();
-
-        // Strip leading adb variations
-        if (cmd.startsWith("adb ")) {
-            cmd = cmd.substring(4).trim();
-            // Handle optional device selectors like -d, -e, -s <serial>
-            while (cmd.startsWith("-")) {
-                if (cmd.startsWith("-s ") || cmd.startsWith("-t ")) {
-                    int nextSpace = cmd.indexOf(' ', 3);
-                    if (nextSpace != -1) {
-                        cmd = cmd.substring(nextSpace + 1).trim();
-                    } else {
-                        cmd = "";
-                        break;
-                    }
-                } else if (cmd.startsWith("-d ") || cmd.startsWith("-e ")) {
-                    cmd = cmd.substring(3).trim();
-                } else {
-                    break;
-                }
-            }
-            if (cmd.startsWith("shell ")) {
-                cmd = cmd.substring(6).trim();
-            } else if (cmd.equals("shell")) {
-                cmd = "whoami";
-            }
-        } else if (cmd.startsWith("adb\t")) {
-            cmd = cmd.substring(4).trim();
-            if (cmd.startsWith("shell")) {
-                cmd = cmd.substring(5).trim();
-            }
-        }
-
-        // Strip unwrapped su -c wrappers if user typed them manually
-        if (cmd.startsWith(SU_CMD + " -c ")) {
-            cmd = cmd.substring(6).trim();
-            if ((cmd.startsWith("\"") && cmd.endsWith("\"")) || (cmd.startsWith("'") && cmd.endsWith("'"))) {
-                if (cmd.length() >= 2) {
-                    cmd = cmd.substring(1, cmd.length() - 1);
-                }
-            }
-        } else if (cmd.equals(SU_CMD)) {
-            cmd = "id";
-        }
-
-        return cmd.trim();
+        return CommandLineRules.defaultInstance.translateToDeviceShell(rawCommand);
     }
 
     void executeCommand(String cmd) {

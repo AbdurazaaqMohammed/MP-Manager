@@ -2124,11 +2124,7 @@ public class RootManager {
     }
 
     private static boolean isAppDataDir(String dirPath) {
-        if (dirPath == null || dirPath.isEmpty()) return false;
-        String n = dirPath.endsWith("/") && dirPath.length() > 1
-                ? dirPath.substring(0, dirPath.length() - 1) : dirPath;
-        if (n.equals("/data/data")) return true;
-        return n.matches("^/data/user(_de)?/\\d+$");
+        return RootShellRules.defaultInstance.isAppDataDir(dirPath);
     }
 
     private static File[] unionRootFiles(File[] a, File[] b) {

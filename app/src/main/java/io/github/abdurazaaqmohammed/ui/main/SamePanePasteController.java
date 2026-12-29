@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.main;
 
 import android.view.View;
 import android.view.ViewGroup;
@@ -7,10 +7,8 @@ import android.widget.TextView;
 import java.io.File;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 
 /**
  * Same-pane copy/move: long-pressing Copy or Move in the file menu parks the

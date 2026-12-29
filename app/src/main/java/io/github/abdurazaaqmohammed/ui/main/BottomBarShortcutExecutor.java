@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 
 import android.view.View;
@@ -11,7 +11,6 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
  * Executes customized bottom-bar long-press shortcuts inside {@link MainActivity}
