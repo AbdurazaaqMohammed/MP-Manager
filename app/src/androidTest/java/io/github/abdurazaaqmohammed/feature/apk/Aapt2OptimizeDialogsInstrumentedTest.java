@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk;
+package io.github.abdurazaaqmohammed.ui.apk;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
