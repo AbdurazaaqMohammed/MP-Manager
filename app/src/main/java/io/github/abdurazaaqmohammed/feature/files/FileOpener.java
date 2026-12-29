@@ -166,6 +166,7 @@ import io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.rive.RiveViewerActivity;
 import io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipShareRules;
+import io.github.abdurazaaqmohammed.domain.files.OpenTargetNameRules;
 
 /**
  * File-open workflows extracted from MainFilesArrayAdapter:
@@ -277,7 +278,7 @@ public class FileOpener {
             return;
         }
         String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
-        if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && PayloadParser.isPayload(file)) {
+        if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerCheck) && PayloadParser.isPayload(file)) {
             io.github.abdurazaaqmohammed.ui.payload.PayloadDialog.showForPayload(context, file, pane1);
             return;
         }
@@ -1515,8 +1516,7 @@ public class FileOpener {
     /** True for extensions the dedicated office preview opens (xlsx/pptx and compound zip names). */
     private static boolean isOfficePreviewName(String fileName) {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
-        return name.endsWith(".xlsx") || name.endsWith(".pptx")
-                || name.endsWith(".xlsx.zip") || name.endsWith(".pptx.zip");
+        return OpenTargetNameRules.defaultInstance.isOfficePreviewName(name);
     }
 
     /** Opens the dedicated office preview, staging the file first when needed. */
@@ -1822,8 +1822,7 @@ public class FileOpener {
 
     /** True for JVM class-file names, including entries inside a jar. */
     private static boolean isClassFileName(String fileName) {
-        return fileName != null
-                && fileName.toLowerCase(Locale.ROOT).endsWith(".class");
+        return OpenTargetNameRules.defaultInstance.isClassFileName(fileName);
     }
 
     /**
@@ -2309,7 +2308,7 @@ public class FileOpener {
             } else {
                 openWithDefaultOrDialog(file, fileName);
             }
-        } else if (("payload.bin".equals(lowerName) || lowerName.endsWith(".bin") || lowerName.endsWith(".payload")) && PayloadParser.isPayload(file)) {
+        } else if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerName) && PayloadParser.isPayload(file)) {
             openArchiveOrDefault(file, fileName);
         } else if(HashUtil.isChecksumFile(fileName)) {
             // Entry names resolve next to the manifest: when the manifest was

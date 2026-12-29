@@ -119,6 +119,8 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import rikka.shizuku.Shizuku;
 import io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules;
 import io.github.abdurazaaqmohammed.domain.settings.BarCardRules;
+import io.github.abdurazaaqmohammed.domain.settings.AppearancePrefRules;
+import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
 
 public class SettingsController {
 
@@ -704,9 +706,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesMenuSelect,
                 R.string.minimized_processes_menu_side, R.drawable.horizontal_align_right_24px,
-                menuSides, "left".equals(appPrefs().minimizedProcessesMenuSide()) ? 1 : 0,
+                menuSides, BehaviorPageRules.defaultInstance.menuSideToIndex(appPrefs().minimizedProcessesMenuSide()),
                 pos -> {
-                    appPrefs().setMinimizedProcessesMenuSide(pos == 1 ? "left" : "right");
+                    appPrefs().setMinimizedProcessesMenuSide(BehaviorPageRules.defaultInstance.menuSideFromIndex(pos));
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -716,9 +718,9 @@ public class SettingsController {
         };
         wireSelectRow(root, content, R.id.minimizedProcessesDisplaySelect,
                 R.string.minimized_processes_display_mode, R.drawable.tab_inactive_24px,
-                displayModes, appPrefs().minimizedProcessesIndividual() ? 1 : 0,
+                displayModes, BehaviorPageRules.defaultInstance.displayModeToIndex(appPrefs().minimizedProcessesIndividual()),
                 pos -> {
-                    appPrefs().setMinimizedProcessesIndividual(pos == 1);
+                    appPrefs().setMinimizedProcessesIndividual(BehaviorPageRules.defaultInstance.displayModeFromIndex(pos));
                     if (host != null) host.refreshMinimizedProcessesUi();
                 });
 
@@ -730,17 +732,10 @@ public class SettingsController {
         String infoMode = InstallerConfig.getInstallInfoMode(activity);
         wireSelectRow(root, content, R.id.installInfoSelect, R.string.install_info_mode,
                 R.drawable.apk_document_24px, installInfoOptions,
-                InstallerConfig.INFO_MODE_ALWAYS.equals(infoMode) ? 1
-                        : InstallerConfig.INFO_MODE_NEVER.equals(infoMode) ? 2 : 0,
+                BehaviorPageRules.defaultInstance.installInfoModeToIndex(infoMode),
                 pos -> {
-                    if (pos == 1) {
-                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_ALWAYS);
-                    } else if (pos == 2) {
-                        InstallerConfig.setInstallInfoMode(activity, InstallerConfig.INFO_MODE_NEVER);
-                    } else {
-                        InstallerConfig.setInstallInfoMode(activity,
-                                InstallerConfig.INFO_MODE_WHEN_SIGNATURE_DIFFERS);
-                    }
+                    InstallerConfig.setInstallInfoMode(activity,
+                            BehaviorPageRules.defaultInstance.installInfoModeFromIndex(pos));
                 });
 
         // Search history limit: stacked row hosts the declared text field.
@@ -2083,14 +2078,14 @@ public class SettingsController {
         };
 
         int scale = appPrefs().fileListScale();
-        sizeSeek.setProgress(scale - 60);
+        sizeSeek.setProgress(AppearancePrefRules.defaultInstance.sizeProgressFromStoredValue(scale));
         int lines = appPrefs().filenameMaxLines();
-        linesSeek.setProgress(lines - 1);
+        linesSeek.setProgress(AppearancePrefRules.defaultInstance.linesProgressFromStoredValue(lines));
         positionTicks.run();
 
         Runnable updatePreview = () -> {
-            int sc = 60 + sizeSeek.getProgress();
-            int ln = 1 + linesSeek.getProgress();
+            int sc = AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(sizeSeek.getProgress());
+            int ln = AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(linesSeek.getProgress());
             sizeLabel.setText(activity.getString(R.string.file_list_size, sc));
             linesLabel.setText(activity.getString(R.string.filename_max_lines, ln));
             pvName.setTextSize(appPrefs().nameTextSize(sc));
@@ -2127,14 +2122,14 @@ public class SettingsController {
                 }
             }
             if (sizeBadge != null) {
-                boolean isDefault = sizeSeek.getProgress() == defaultSizeProgress;
+                boolean isDefault = AppearancePrefRules.defaultInstance.isDefaultSizeProgress(sizeSeek.getProgress());
                 sizeBadge.setText(isDefault ? R.string.def : R.string.reset);
                 sizeBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
                 sizeBadge.setClickable(!isDefault);
                 sizeBadge.setAlpha(isDefault ? 0.9f : 1.0f);
             }
             if (linesBadge != null) {
-                boolean isDefault = linesSeek.getProgress() == defaultLinesProgress;
+                boolean isDefault = AppearancePrefRules.defaultInstance.isDefaultLinesProgress(linesSeek.getProgress());
                 linesBadge.setText(isDefault ? R.string.def : R.string.reset);
                 linesBadge.setTextColor(isDefault ? primaryColor : onSurfaceColor);
                 linesBadge.setClickable(!isDefault);
@@ -2147,10 +2142,10 @@ public class SettingsController {
 
         if (sizeBadge != null) {
             sizeBadge.setOnClickListener(v -> {
-                if (sizeSeek.getProgress() == defaultSizeProgress) return;
+                if (AppearancePrefRules.defaultInstance.isDefaultSizeProgress(sizeSeek.getProgress())) return;
                 sizeSeek.setProgress(defaultSizeProgress);
                 lastSizeProgress[0] = defaultSizeProgress;
-                settings.setFileListScale(60 + defaultSizeProgress);
+                settings.setFileListScale(AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(defaultSizeProgress));
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2158,10 +2153,10 @@ public class SettingsController {
         }
         if (linesBadge != null) {
             linesBadge.setOnClickListener(v -> {
-                if (linesSeek.getProgress() == defaultLinesProgress) return;
+                if (AppearancePrefRules.defaultInstance.isDefaultLinesProgress(linesSeek.getProgress())) return;
                 linesSeek.setProgress(defaultLinesProgress);
                 lastLinesProgress[0] = defaultLinesProgress;
-                settings.setFilenameMaxLines(1 + defaultLinesProgress);
+                settings.setFilenameMaxLines(AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(defaultLinesProgress));
                 updatePreview.run();
                 refreshFileLists();
                 Haptics.perform(v, Haptics.Event.SELECTION);
@@ -2190,7 +2185,7 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.setFileListScale(60 + s.getProgress());
+                settings.setFileListScale(AppearancePrefRules.defaultInstance.storedValueFromSizeProgress(s.getProgress()));
                 refreshFileLists();
             }
         });
@@ -2216,7 +2211,7 @@ public class SettingsController {
 
             @Override
             public void onStopTrackingTouch(SeekBar s) {
-                settings.setFilenameMaxLines(1 + s.getProgress());
+                settings.setFilenameMaxLines(AppearancePrefRules.defaultInstance.storedValueFromLinesProgress(s.getProgress()));
                 refreshFileLists();
             }
         });
@@ -2231,13 +2226,7 @@ public class SettingsController {
                     activity.getString(R.string.folder_anim_fade),
                     activity.getString(R.string.folder_anim_slide_fade)};
             String currentAnim = appPrefs().folderAnim();
-            int selected = 0;
-            for (int i = 0; i < animValues.length; i++) {
-                if (animValues[i].equals(currentAnim)) {
-                    selected = i;
-                    break;
-                }
-            }
+            int selected = AppearancePrefRules.defaultInstance.folderAnimValueToIndex(currentAnim);
             wireGeneralSelect(folderAnimRow, animLabels, selected, which ->
                     settings.setFolderAnim(animValues[which]));
         }

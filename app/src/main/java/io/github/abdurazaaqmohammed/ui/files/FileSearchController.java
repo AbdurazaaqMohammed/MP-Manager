@@ -116,6 +116,7 @@ import java.util.regex.PatternSyntaxException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.FileGlobRules;
 import io.github.abdurazaaqmohammed.domain.perf2.SizeUnitRules;
+import io.github.abdurazaaqmohammed.domain.files.SearchHistoryRules;
 
 /**
  * File search + find-in-files dialogs extracted from MainActivity.
@@ -1368,7 +1369,7 @@ public class FileSearchController {
     private String formatNativeStatus(long searchStartMs, String lastHit) {
         String elapsed = formatElapsedMs(SystemClock.elapsedRealtime() - searchStartMs);
         String base = activity.getString(R.string.search_elapsed_scanning, elapsed);
-        return (lastHit == null || lastHit.isEmpty()) ? base : base + " · " + lastHit;
+        return SearchHistoryRules.defaultInstance.appendEntryToStatus(base, lastHit);
     }
 
     private void publishSearchHit(List<String> matchedNames, File file, int totalFound,
@@ -1376,14 +1377,7 @@ public class FileSearchController {
                                   String checkingStatus) {
         String name = file.getName();
         synchronized (matchedNames) {
-            if (matchedNames.size() >= 10) matchedNames.remove(0);
-            matchedNames.add(name);
-            StringBuilder sb = new StringBuilder();
-            for (String n : matchedNames) {
-                if (sb.length() > 0) sb.append("\n");
-                sb.append("• ").append(n);
-            }
-            String preview = sb.toString();
+            String preview = SearchHistoryRules.defaultInstance.appendRecentEntry(matchedNames, name);
             activity.handler.post(() -> {
                 if (checkingStatus != null) checkingView.setText(checkingStatus);
                 countView.setText(activity.getString(R.string.search_found_count, totalFound));
@@ -2078,14 +2072,8 @@ public class FileSearchController {
                         @Override
                         public void onFileFound(File file, int totalFound) {
                             synchronized (matchedNames) {
-                                if (matchedNames.size() >= 10) matchedNames.remove(0);
-                                matchedNames.add(file.getName());
-                                StringBuilder sb = new StringBuilder();
-                                for (String n : matchedNames) {
-                                    if (sb.length() > 0) sb.append("\n");
-                                    sb.append("• ").append(n);
-                                }
-                                String preview = sb.toString();
+                                String preview = SearchHistoryRules.defaultInstance
+                                        .appendRecentEntry(matchedNames, file.getName());
                                 activity.handler.post(() -> {
                                     progressUi.countView.setText(
                                             activity.getString(R.string.search_found_count, totalFound));

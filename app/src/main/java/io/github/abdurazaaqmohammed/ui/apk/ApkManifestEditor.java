@@ -76,6 +76,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules;
+import io.github.abdurazaaqmohammed.domain.apk.XmlBlockIndentRules;
 
 public class ApkManifestEditor {
 
@@ -114,8 +115,7 @@ public class ApkManifestEditor {
      * entry whose value is empty).
      */
     static boolean isInlinedElement(XMLEntry e) {
-        String tag = e.getTag();
-        return !"=\"".equals(e.getMiddleTag()) && tag != null && tag.contains("=\"");
+        return XmlBlockIndentRules.defaultInstance.isInlinedElement(e.getTag(), e.getMiddleTag());
     }
 
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
@@ -157,10 +157,7 @@ public class ApkManifestEditor {
     }
 
     private static boolean isSingleLineTag(XMLEntry e) {
-        String raw = e.getTag();
-        if (raw == null || "=\"".equals(e.getMiddleTag())) return false;
-        String t = raw.trim();
-        return isInlinedElement(e) || t.endsWith("/>") || (t.startsWith("<application ") && t.endsWith(">"));
+        return XmlBlockIndentRules.defaultInstance.isSingleLineTag(e.getTag(), e.getMiddleTag());
     }
 
     private static String readApplicationAttr(List<XMLEntry> entries, String attrName) {
@@ -193,9 +190,8 @@ public class ApkManifestEditor {
             if (!"=\"".equals(e.getMiddleTag())) break;
             lastAttrIdx = i;
             String rawTag = e.getTag();
-            int trimStart = 0;
-            while (trimStart < rawTag.length() && Character.isWhitespace(rawTag.charAt(trimStart))) trimStart++;
-            if (trimStart > 0) attrIndent = rawTag.substring(0, trimStart);
+            String prefix = XmlBlockIndentRules.defaultInstance.indentPrefixOf(rawTag);
+            if (!prefix.isEmpty()) attrIndent = prefix;
             if (attrName.equals(rawTag.trim())) {
                 e.setValue(newValue);
                 return true;

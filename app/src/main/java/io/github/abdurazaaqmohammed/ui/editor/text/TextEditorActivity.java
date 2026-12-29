@@ -115,6 +115,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextCharsetRules;
+import io.github.abdurazaaqmohammed.domain.editor.text.TextLineRules;
 
 public class TextEditorActivity extends BaseActivity implements UnifiedEditorFragment.EditorCallback {
 
@@ -486,7 +488,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                         t.readOnly,
                         t.lightweight,
                         t.hasLongLine,
-                        t.charset != null && !t.charset.isEmpty() ? t.charset : null,
+                        TextCharsetRules.defaultInstance.normalizeCharset(t.charset),
                         t.pendingArchiveUpdate,
                         inlineContent);
                 if (i == currentIndex) savedCurrent = baseTabs.size();
@@ -1675,7 +1677,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         String reason = readOnlyProvider
                 ? getString(R.string.save_read_only_reason)
                 : getString(R.string.save_denied_reason);
-        String detail = cause == null ? "" : cause.toString() + "\n\n";
+        String detail = TextLineRules.defaultInstance.extractExceptionCauseMessage(cause);
 
         boolean rootAvailable = false;
         try {
@@ -1810,13 +1812,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private static Charset resolveTabCharset(@Nullable EditorTab tab) {
-        if (tab != null && tab.charset != null && !tab.charset.isEmpty()) {
-            try {
-                return Charset.forName(tab.charset);
-            } catch (Exception ignored) {
-            }
+        if (tab == null) {
+            return StandardCharsets.UTF_8;
         }
-        return StandardCharsets.UTF_8;
+        return Charset.forName(TextCharsetRules.defaultInstance.fallbackCharset(tab.charset));
     }
 
     private byte[] encodeTabPayload(EditorTab tab, String text) throws Exception {
@@ -2353,7 +2352,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     // is offered as a restore candidate on the next open, and a
                     // write interrupted midway must not leave a truncated copy
                     // that could later replace the real file's content.
-                    File cache = new File(getCacheDir(), currentFile.getPath().replace(File.separator, "."));
+                    File cache = new File(getCacheDir(),
+                            TextLineRules.defaultInstance.pathToDotNotation(currentFile.getPath()));
                     File temporary = new File(cache.getPath() + ".tmp");
                     boolean written = false;
                     try (OutputStream os = FileUtils.getOutputStream(temporary)) {

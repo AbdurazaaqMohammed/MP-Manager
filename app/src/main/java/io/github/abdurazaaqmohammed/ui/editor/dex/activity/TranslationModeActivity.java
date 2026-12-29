@@ -101,6 +101,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.domain.editor.TranslationMatchRules;
 
 /**
  * Standalone MT-Manager-style DEX and JSON translation mode: a two-column
@@ -171,11 +172,11 @@ public class TranslationModeActivity extends BaseActivity {
     private MaterialToolbar toolbar;
 
     private boolean isJsonMode() {
-        return jsonTempPath != null && !jsonTempPath.isEmpty();
+        return TranslationMatchRules.defaultInstance.isJsonMode(jsonTempPath);
     }
 
     private boolean isArscMode() {
-        return arscFilePath != null && !arscFilePath.isEmpty();
+        return TranslationMatchRules.defaultInstance.isArscMode(arscFilePath);
     }
 
     @Override
@@ -1116,7 +1117,7 @@ public class TranslationModeActivity extends BaseActivity {
                         button.setText(origLabel);
                         if (dict.isEmpty()) {
                             toast(R.string.translation_no_dictionaries_saved);
-                        } else if (match != null && !match.isEmpty()) {
+                        } else if (TranslationMatchRules.defaultInstance.hasMatch(match)) {
                             target.setText(match);
                             target.setSelection(target.getText().length());
                         } else {
@@ -2188,7 +2189,7 @@ public class TranslationModeActivity extends BaseActivity {
                 showInvalidRegexError(queryLayout, e);
                 return;
             }
-            if (!spec.query.trim().isEmpty()) {
+            if (TranslationMatchRules.defaultInstance.hasText(spec.query)) {
                 ServiceLocator.get().searchHistoryStore().push(FILTER_HISTORY_KEY, spec.query);
             }
             // persist the whole spec for next-time autofill
@@ -2361,8 +2362,7 @@ public class TranslationModeActivity extends BaseActivity {
                 String current = adapter.getPendingValue(original);
                 String updated;
                 if (exact) {
-                    boolean eq = matchCase ? current.equals(find)
-                            : current.equalsIgnoreCase(find);
+                    boolean eq = TranslationMatchRules.defaultInstance.sameText(current, find, matchCase);
                     updated = eq ? replace : current;
                 } else if (regex) {
                     Matcher m = pattern.matcher(current);

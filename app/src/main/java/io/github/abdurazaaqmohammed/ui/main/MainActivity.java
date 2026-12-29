@@ -224,6 +224,7 @@ import io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules;
 import io.github.abdurazaaqmohammed.domain.main.FolderAnimRules;
 import io.github.abdurazaaqmohammed.domain.main.StartupFolderRules;
 import io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules;
+import io.github.abdurazaaqmohammed.domain.main.StartupRestoreRules;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
@@ -237,7 +238,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
     }
-
 
     static {
         // One-time host wiring: ui.common stays free of feature/ui.main
@@ -2228,7 +2228,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         boolean ok = false;
         try {
             int last = saved.getInt("last_pane", lastPaneSelected);
-            if (last == 1 || last == 2) lastPaneSelected = last;
+            if (StartupRestoreRules.defaultInstance.isValidLastPane(last)) lastPaneSelected = last;
         } catch (Exception ignored) {
         }
         try {
@@ -5546,7 +5546,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (filesAdapter.isInZip) {
                     File zipFile = paneFolder(pane1);
                     if (zipFile == null) return;
-                    String zipPath = filesAdapter.currentZipPath == null ? "" : filesAdapter.currentZipPath;
+                    String zipPath = StartupRestoreRules.defaultInstance.zipPathOrDefault(filesAdapter.currentZipPath);
                     loadZipFolderInPane(zipFile, zipPath, pane1, false, afterBind);
                     return;
                 }

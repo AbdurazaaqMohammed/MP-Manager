@@ -201,6 +201,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexClassRenamer;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexMenuActionRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveRules;
 /**
  * DexEditorActivity: The main entry point for the DEX editor.
  * Re-sequenced and refactored for better clarity and utility.
@@ -1149,7 +1151,7 @@ public class DexEditorActivity extends BaseActivity {
         } else if (id == R.id.action_toggle_java_mode) {
             isJavaMode = !isJavaMode;
             if (isJavaMode) {
-                setTitle(getString(R.string.dex_editor_plus) + " [" + getString(R.string.java_mode) + "]");
+                setTitle(DexMenuActionRules.defaultInstance.nextEditorTitle(getString(R.string.dex_editor_plus), getString(R.string.java_mode), isJavaMode));
                 MpFeedback.show(this, this.getString(R.string.java_mode), null);
             } else {
                 setTitle(R.string.dex_editor_plus);
@@ -1165,7 +1167,7 @@ public class DexEditorActivity extends BaseActivity {
             return true;
         }
 
-        if (viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size()) {
+        if (DexMenuActionRules.defaultInstance.shouldUseTabScopedActions(viewPager.getVisibility() == View.VISIBLE, currentTabIndex, tabs.size())) {
             EditorTab tab = tabs.get(currentTabIndex);
 
             if (id == R.id.close) {
@@ -1178,12 +1180,10 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             }
 
-            if (tab.type == 2) { // Graph
+            UnifiedEditorFragment editorFragment = getCurrentFragment();
+            if (DexMenuActionRules.defaultInstance.shouldDelegateToSuper(tab.type, editorFragment != null)) {
                 return super.onOptionsItemSelected(item);
             }
-
-            UnifiedEditorFragment editorFragment = getCurrentFragment();
-            if (editorFragment == null) return super.onOptionsItemSelected(item);
 
             CodeEditor editor = editorFragment.getEditor();
 
@@ -1271,14 +1271,14 @@ public class DexEditorActivity extends BaseActivity {
                 showJumpToLineDialog(editorFragment);
                 return true;
             } else if (id == R.id.wrap_text) {
-                item.setChecked(!item.isChecked());
+                item.setChecked(DexMenuActionRules.defaultInstance.nextToggleState(item.isChecked()));
                 UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 boolean antiWordBreak = ep.getBoolean("pref_wrap_without_splitting_words", true);
                 editor.setWordwrap(item.isChecked(), antiWordBreak, true);
                 ep.edit().putBoolean("wrap_text", item.isChecked()).putBoolean("pref_word_wrap", item.isChecked()).apply();
                 return true;
             } else if (id == R.id.read_only) {
-                tab.isReadOnly = !tab.isReadOnly;
+                tab.isReadOnly = DexMenuActionRules.defaultInstance.nextToggleState(tab.isReadOnly);
                 item.setChecked(tab.isReadOnly);
                 editor.setEditable(!tab.isReadOnly);
                 return true;
@@ -1294,7 +1294,7 @@ public class DexEditorActivity extends BaseActivity {
                 smali2java(editorFragment);
                 return true;
             } else if (id == R.id.view_smali) {
-                if (currentTabIndex >= 0 && currentTabIndex < tabs.size()) {
+                if (DexMenuActionRules.defaultInstance.canOpenClassInSmali(currentTabIndex, tabs.size())) {
                     openClassInSmali(tabs.get(currentTabIndex).className);
                 }
                 return true;
@@ -2547,11 +2547,7 @@ public class DexEditorActivity extends BaseActivity {
             try {
                 pd.control().checkpoint();
                 pd.setProgress(10, 100);
-                if (classTree.isSameAsCachedSmali(tab.className, code)) {
-                    pd.setProgress(100, 100);
-                    result = new SaveResult(SaveResult.Status.NOT_MODIFIED, null,
-                            submittedRevision, submittedRevision);
-                } else {
+                if (DexSaveRules.defaultInstance.shouldSaveTab(tab.type, classTree.isSameAsCachedSmali(tab.className, code))) {
                     pd.setProgress(25, 100);
                     ClassDef assembled = Smali.assemble(code, SharedSmaliUtils.ASSEMBLE_OPTIONS, dexVersion);
                     pd.control().checkpoint();
@@ -2560,18 +2556,22 @@ public class DexEditorActivity extends BaseActivity {
                     pd.setProgress(100, 100);
                     result = new SaveResult(SaveResult.Status.SAVED, null,
                             submittedRevision, submittedRevision);
+                } else {
+                    pd.setProgress(100, 100);
+                    result = new SaveResult(SaveResult.Status.NOT_MODIFIED, null,
+                            submittedRevision, submittedRevision);
                 }
                 // Keep the legacy tab mirror in sync for recreate/restore paths;
                 // it is written here, never read as the save source.
                 tab.content = code;
                 tab.originalContent = code;
             } catch (final Throwable e) {
-                boolean cancelled = TransferCancelledException.isCancellation(e) || pd.isCancelling();
+                boolean cancelled = DexSaveRules.defaultInstance.isSaveCancelled(TransferCancelledException.isCancellation(e), pd.isCancelling());
                 result = new SaveResult(
                         cancelled ? SaveResult.Status.CANCELLED : SaveResult.Status.FAILED,
                         cancelled ? null : e, submittedRevision, -1L);
                 if (!cancelled) {
-                    final String detail = e.getMessage() != null ? e.getMessage() : e.toString();
+                    final String detail = DexSaveRules.defaultInstance.resolveErrorDetail(e.getMessage(), e.toString());
                     AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () ->
                             Notify_MT.Notify(DexEditorActivity.this, "Error saving " + tab.title, detail, "Close"));
                 }
@@ -2606,9 +2606,9 @@ public class DexEditorActivity extends BaseActivity {
     private void finishSaveUi(EditorTab tab, SaveResult result, Runnable onSaved) {
         SaveResult.Status status = result.status();
         EditorSession editorSession = session.existingEditorSession(tab.className);
-        if (editorSession != null
-                && (status == SaveResult.Status.SAVED || status == SaveResult.Status.NOT_MODIFIED)
-                && editorSession.document().revision() == result.submittedRevision()) {
+        if (editorSession != null && DexSaveRules.defaultInstance.shouldMarkSaved(true,
+                status == SaveResult.Status.SAVED || status == SaveResult.Status.NOT_MODIFIED,
+                editorSession.document().revision() == result.submittedRevision())) {
             // A stale completion (user edited during the save) leaves the tab dirty.
             editorSession.markSaved(result.persistedRevision());
         }
@@ -4902,8 +4902,8 @@ public class DexEditorActivity extends BaseActivity {
             int imported = 0;
             String firstImportedClass = null;
             try {
-                int targetVer = dexVersion > 0 ? dexVersion : (classTree != null ? classTree.getOpenedDexVersion() : 35);
-                if (targetVer <= 0) targetVer = 35;
+                int targetVer = DexSaveRules.defaultInstance.resolveTargetVersion(dexVersion, classTree != null,
+                        classTree != null ? classTree.getOpenedDexVersion() : 0);
                 List<ImportItem> filesToProcess = new ArrayList<>();
                 for (String path : filePaths) {
                     if (pm.isCancelling()) break;
@@ -4923,16 +4923,9 @@ public class DexEditorActivity extends BaseActivity {
                         continue;
                     }
 
-                    String cleanPkg = targetPkg == null ? "" : targetPkg.trim();
-                    while (cleanPkg.startsWith("/")) cleanPkg = cleanPkg.substring(1).trim();
-                    while (cleanPkg.endsWith("/")) cleanPkg = cleanPkg.substring(0, cleanPkg.length() - 1).trim();
+                    String cleanPkg = DexSaveRules.defaultInstance.normalizeTargetPackage(targetPkg);
 
-                    String desiredPath;
-                    if (!cleanPkg.isEmpty()) {
-                        desiredPath = cleanPkg.replace('.', '/') + "/" + relPath;
-                    } else {
-                        desiredPath = relPath;
-                    }
+                    String desiredPath = DexSaveRules.defaultInstance.computeDesiredPath(cleanPkg, relPath);
 
                     // Check existing .class definition
                     Matcher m = Pattern.compile("(?m)^\\.class\\s+(.*?)(L[^;\\s]+;)").matcher(code);

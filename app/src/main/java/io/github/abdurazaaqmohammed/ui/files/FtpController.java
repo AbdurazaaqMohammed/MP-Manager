@@ -64,6 +64,7 @@ import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.files.FtpProfileRules;
 
 /**
  * FTP server/client dialogs + pane loading extracted from MainActivity.
@@ -492,12 +493,7 @@ public class FtpController {
 
     private int getSecurityTypeIndex(String text) {
         String[] options = activity.rss.getStringArray(R.array.ftp_security_options);
-        for (int i = 0; i < options.length; i++) {
-            if (options[i].equals(text)) {
-                return i;
-            }
-        }
-        return 0;
+        return FtpProfileRules.defaultInstance.getSecurityTypeIndex(text, options);
     }
 
     public void fetchFtpDirAndLoad(String path, boolean pane1) {
