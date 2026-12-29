@@ -84,6 +84,9 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | APK signature trust | `ApkSignatureRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ApkSignatureRules.java` | Shared by ApkInstallAnalysis and ApkInstallAnalysisBridge | Another v1-only or debug-certificate check | `ApkSignatureRules` with its JUnit tests |
 | Recycle bin list rules | `RecycleBinFilterRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/recyclebin/RecycleBinFilterRules.java` | Shared by RecycleBinDialog and RecycleBinActivity | Another recycle-bin filter or sort loop | `RecycleBinFilterRules` with its JUnit tests |
 | Web project model conversion | `WebPreviewModelMapper` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/webpreview/model/WebPreviewModelMapper.java` | Shared by WebPreviewDataMapper and web preview screens | A screen-local WebProject converter | `WebPreviewModelMapper` with its JUnit tests |
+| Terminal history storage | `ServiceLocator.terminalHistoryRepository()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistoryRepository.java` | Load and save history for `CortexTerminalStore` | UI-owned history files | `data/system/linux/TerminalHistoryFileAdapter` |
+| Terminal transcript rules | `TerminalTranscript` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java` | Bound and render output for `CortexTerminalSession` | A second transcript engine | `TerminalTranscript` with its JUnit tests |
+| Terminal history rules | `TerminalHistory` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistory.java` | Merge and recall commands for `CortexTerminalStore` | A second command history | `TerminalHistory` with its JUnit tests |
 
 ## Shared utilities — util
 

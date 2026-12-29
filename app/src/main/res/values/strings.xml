@@ -4527,8 +4527,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cortex_shell_title">Terminal</string>
     <string name="cortex_shell_subtitle">Runs glibc commands in a private Ubuntu rootfs</string>
     <string name="cortex_command_hint">command</string>
-    <string name="cortex_first_run_hint">The Ubuntu rootfs is not installed yet. Install it once, then commands run inside it.</string>
-    <string name="cortex_shell_ready">Rootfs: %1$s</string>
     <string name="cortex_installing">Installing the rootfs</string>
     <string name="cortex_downloading">Downloading the rootfs</string>
     <string name="cortex_downloading_percent">Downloading the rootfs: %1$d%%</string>
@@ -4538,7 +4536,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="cortex_install_done">The rootfs is ready</string>
     <string name="cortex_install_failed">Install failed: %1$s</string>
     <string name="cortex_rootfs_missing">Install the rootfs first</string>
-    <string name="cortex_rootfs_incomplete">The rootfs setup did not finish. Tap Install to complete it.</string>
     <string name="cortex_runtime_missing">Cortex runtime libraries are missing from this build</string>
     <string name="cortex_unsupported">This device cannot run Cortex: it needs a 64-bit or 32-bit ARM CPU and Android 7.0 or newer</string>
     <string name="cortex_exit_code">exit code %1$d</string>

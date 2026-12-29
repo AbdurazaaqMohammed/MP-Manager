@@ -71,7 +71,7 @@ public final class ServiceLocator {
     }
 
     public Context appContext() { return appContext; }
-
+    public io.github.abdurazaaqmohammed.domain.system.linux.TerminalHistoryRepository terminalHistoryRepository() { return new io.github.abdurazaaqmohammed.data.system.linux.TerminalHistoryFileAdapter(appContext.getFilesDir()); }
     /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
     public String fileIconStyle() {
         return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
