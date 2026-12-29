@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.system.shell;
+import io.github.abdurazaaqmohammed.ui.system.shell.ShellSafetyGateDialog;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

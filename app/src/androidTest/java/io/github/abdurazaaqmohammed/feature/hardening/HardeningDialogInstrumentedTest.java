@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.hardening;
+import io.github.abdurazaaqmohammed.ui.hardening.HardeningDialog;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;

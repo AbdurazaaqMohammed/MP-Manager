@@ -63,7 +63,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
  * dropdowns for only the specs that exist in that APK, and downloads the AAPT2
  * binary on first use.
  */
-final class Aapt2OptimizeDialog {
+public class Aapt2OptimizeDialog {
     private Aapt2OptimizeDialog() {
     }
 

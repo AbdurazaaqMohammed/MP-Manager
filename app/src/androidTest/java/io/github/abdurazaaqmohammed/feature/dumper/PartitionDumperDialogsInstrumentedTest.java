@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.dumper;
+import io.github.abdurazaaqmohammed.ui.dumper.PartitionSafetyGuard;
+import io.github.abdurazaaqmohammed.ui.dumper.PartitionDumperDialog;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

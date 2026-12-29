@@ -3373,107 +3373,11 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     public void showStringEditDialog(final StringAdapter adapter, final View btnApply, final String original) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        // MT translation-mode style: the original string is shown read-only on
-        // top, the editable field below holds the translation.
-        final TextView originalView = new TextView(dialogContext);
-        originalView.setText(original);
-        originalView.setTextIsSelectable(true);
-        originalView.setTextColor(onSurfaceColor());
-        AppFont.applyTo(originalView);
-        int textPad = (int) getDip(6);
-        originalView.setPadding(textPad, textPad, textPad, textPad);
-        // A long source string scrolls inside its own small viewport, capped
-        // near 20% of the screen. A thin scroll wrapper keeps the text
-        // selectable; ScrollingMovementMethod would break text selection.
-        final NestedScrollView originalScroll =
-                KeyboardUtil.boundedScroll(dialogContext, originalView, 0.20f);
-
-        TextInputLayout editBox = MpFields.outlinedText(dialogContext,
-                getString(R.string.edit_string), null, true);
-        // MarginLayoutParams: TextInputLayout.onMeasure casts its params, and
-        // the scroll wrapper must not leave plain LayoutParams in place.
-        editBox.setLayoutParams(new TextInputLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final TextInputEditText editText = (TextInputEditText) editBox.getEditText();
-        editText.setText(adapter.getPendingValue(original));
-        editText.setSelection(editText.getText().length());
-        // Keep the three-line floor of the old dialog for short strings.
-        // Long strings wrap instead of scrolling sideways. Past the height
-        // cap set below, the field scrolls its own content and shows the
-        // vertical scrollbar.
-        editText.setMinLines(3);
-        editText.setGravity(Gravity.TOP | Gravity.START);
-        editText.setHorizontallyScrolling(false);
-        editText.setVerticalScrollBarEnabled(true);
-        // The outer dialog scroll intercepts vertical drags past the touch
-        // slop. When the field content overflows, ask the ancestors not to
-        // intercept. The field then keeps the drag and its internal scroll
-        // wins. The framework clears the flag on the next DOWN gesture. This
-        // is the same pattern CommandHelperSettingsDialog uses for its list.
-        editText.setOnTouchListener((view, event) -> {
-            if (view.getParent() == null) return false;
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                view.getParent().requestDisallowInterceptTouchEvent(
-                        view.canScrollVertically(1) || view.canScrollVertically(-1));
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                view.getParent().requestDisallowInterceptTouchEvent(false);
-            }
-            return false;
-        });
-
-        int pad = (int) getDip(16);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad, pad, pad);
-        container.addView(originalScroll);
-        container.addView(editBox);
-        container.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Fallback viewport: if the body needs more space than the window
-        // leaves, this scroll keeps everything reachable. The title and the
-        // button bar stay visible.
-        final NestedScrollView scroll =
-                KeyboardUtil.boundedScroll(dialogContext, container, 0.85f);
-
-        final AlertDialog dialog = builder
-                .setTitle(R.string.edit_string)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNeutralButton(android.R.string.search_go, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        KeyboardUtil.focusOnShow(dialog, editText, false);
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-
-        // Custom click listeners so "Search" doesn't auto-dismiss before we can read the field.
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String newValue = editText.getText().toString();
-            adapter.markModified(original, newValue);
-            btnApply.setVisibility(adapter.hasModifications() ? View.VISIBLE : View.GONE);
-            dialog.dismiss();
-        });
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            dialog.dismiss();
-            searchStringInClasses(original);
-        });
-
-        // Cap the field height on every measure pass instead of writing
-        // LayoutParams from a layout listener: TextInputLayout casts its
-        // child params during onMeasure, and swapped param types crash
-        // with a ClassCastException. maxHeight keeps the type stable and
-        // still scrolls the content inside the field past the cap.
-        editText.setMaxHeight(Math.round(getResources().getDisplayMetrics()
-                .heightPixels * 0.55f));
+        new DexStringDialogs(this).showStringEditDialog(adapter, btnApply, original);
     }
 
     /** Shows the field error and the shared regex error dialog. */
-    private void showInvalidRegexError(TextInputLayout field, PatternSyntaxException e) {
+    void showInvalidRegexError(TextInputLayout field, PatternSyntaxException e) {
         String message = e.getIndex() >= 0
                 ? getString(R.string.invalid_regex_at_index, e.getIndex())
                 : getString(R.string.invalid_regex);
@@ -3482,92 +3386,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     public AlertDialog showStringFilterDialog(final StringAdapter adapter) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        TextInputLayout filterBox = MpFields.outlinedText(dialogContext, null,
-                getString(R.string.type_to_filter), false);
-        MpFields.allowLongText(filterBox);
-        filterBox.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        final TextInputEditText editText = (TextInputEditText) filterBox.getEditText();
-        editText.setId(R.id.dex_strings_filter_input);
-        if (adapter.getCurrentFilter() != null) editText.setText(adapter.getCurrentFilter());
-
-        int pad = (int) getDip(16);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad, pad, pad);
-        container.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        container.addView(filterBox);
-
-        // Match case / regex / exactly match, like the other search dialogs of the app.
-        UiStorePort.Store searchPrefs = ServiceLocator.get().uiStore().open("search_prefs");
-        StringAdapter.FilterSpec current = adapter.getCurrentSpec();
-        boolean matchCase = searchPrefs.getBoolean("strings_filter_match_case", false);
-        boolean regex = searchPrefs.getBoolean("strings_filter_regex", false);
-        boolean exactlyMatch = searchPrefs.getBoolean("strings_filter_exactly_match", false);
-        if (current != null && current.active && (current.matchCase || current.regex || current.exact)) {
-            matchCase = current.matchCase;
-            regex = current.regex;
-            exactlyMatch = current.exact;
-        }
-        MaterialCheckBox cbMatchCase = MpFields.checkBox(dialogContext,
-                getString(R.string.match_case), matchCase, null);
-        MaterialCheckBox cbRegex = MpFields.checkBox(dialogContext,
-                getString(R.string.regex), regex, null);
-        MaterialCheckBox cbExactlyMatch = MpFields.checkBox(dialogContext,
-                getString(R.string.exactly_match), exactlyMatch, null);
-        container.addView(cbMatchCase);
-        container.addView(cbRegex);
-        container.addView(cbExactlyMatch);
-
-        AlertDialog filterDialog = builder
-                .setTitle(R.string.filter_strings)
-                .setView(container)
-                .setPositiveButton(R.string.apply, null)
-                .setNegativeButton(R.string.clear, (d, w) -> adapter.setFilter(null))
-                .setNeutralButton(android.R.string.cancel, null)
-                .create();
-        SearchHistoryDropdown.attach(filterBox, editText, SearchHistoryStore.KEY_DEX_STRINGS_FILTER, this, filterDialog);
-        KeyboardUtil.focusOnShow(filterDialog, editText, false);
-        filterDialog.show();
-        DialogUtil.keepButtonsHorizontal(filterDialog);
-        // Custom click so an invalid regex keeps the dialog open instead of
-        // silently closing and applying nothing.
-        filterDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String filter = editText.getText().toString();
-            if (cbRegex.isChecked() && !filter.isEmpty()) {
-                try {
-                    RegexGuard.compile(filter, cbMatchCase.isChecked());
-                } catch (PatternSyntaxException e) {
-                    showInvalidRegexError(filterBox, e);
-                    return;
-                }
-            }
-            StringAdapter.FilterSpec spec = new StringAdapter.FilterSpec();
-            spec.query = filter;
-            spec.matchCase = cbMatchCase.isChecked();
-            spec.regex = cbRegex.isChecked();
-            spec.exact = cbExactlyMatch.isChecked();
-            spec.active = !filter.trim().isEmpty();
-            try {
-                adapter.applyFilter(spec);
-            } catch (PatternSyntaxException e) {
-                showInvalidRegexError(filterBox, e);
-                return;
-            }
-            searchPrefs.edit()
-                    .putBoolean("strings_filter_match_case", cbMatchCase.isChecked())
-                    .putBoolean("strings_filter_regex", cbRegex.isChecked())
-                    .putBoolean("strings_filter_exactly_match", cbExactlyMatch.isChecked())
-                    .apply();
-            ServiceLocator.get().searchHistoryStore().push(
-                    SearchHistoryStore.KEY_DEX_STRINGS_FILTER, filter);
-            filterDialog.dismiss();
-        });
-        return filterDialog;
+        return new DexStringDialogs(this).showStringFilterDialog(adapter);
     }
 
     public void showStringReplaceAllDialog() {
@@ -4775,120 +4594,10 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Shows MT-Manager-style rename dialog for a single class or package node. */
     public void showRenameDialog(TreeNode node) {
-        if (node == null || classTree == null || classTree.getClassMap() == null) return;
-        final String oldSlash = node.getFullName();
-        final boolean isPackage = node.isDirectory();
-        final float density = getResources().getDisplayMetrics().density;
-        int pad = (int) (16 * density + 0.5f);
-
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(pad, pad / 2, pad, 0);
-
-        TextInputLayout nameBox = MpFields.outlinedText(dialogContext, null, null, false);
-        nameBox.setLayoutParams(new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        EditText etName = (TextInputEditText) nameBox.getEditText();
-        etName.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        etName.setSingleLine(true);
-        etName.setText(oldSlash);
-        etName.setSelection(etName.getText().length());
-        etName.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                nameBox.setError(null);
-            }
-        });
-        layout.addView(nameBox);
-
-        LinearLayout optRow = new LinearLayout(dialogContext);
-        optRow.setOrientation(LinearLayout.HORIZONTAL);
-        optRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rowLp.topMargin = (int) (6 * density + 0.5f);
-        optRow.setLayoutParams(rowLp);
-
-        MaterialCheckBox cbModifyStrings = MpFields.checkBox(dialogContext,
-                getString(R.string.dex_rename_modify_strings), true, null);
-        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
-        cbModifyStrings.setLayoutParams(cbLp);
-        optRow.addView(cbModifyStrings);
-
-        TextView helpBtn = new TextView(dialogContext);
-        helpBtn.setText("?");
-        helpBtn.setTypeface(null, Typeface.BOLD);
-        AppFont.applyTo(helpBtn);
-        helpBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        helpBtn.setTextColor(onSurfaceColor());
-        helpBtn.setGravity(Gravity.CENTER);
-        int helpSize = (int) (48 * density + 0.5f);
-        LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(helpSize, helpSize);
-        helpLp.setMarginStart((int) (4 * density + 0.5f));
-        helpBtn.setLayoutParams(helpLp);
-        TypedValue outValue = new TypedValue();
-        if (dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
-            helpBtn.setBackgroundResource(outValue.resourceId);
-        }
-        helpBtn.setContentDescription(getString(R.string.dex_rename_modify_strings));
-        helpBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(this)
-                .setTitle(R.string.dex_rename_modify_strings)
-                .setMessage(R.string.dex_rename_modify_strings_help)
-                .setPositiveButton(android.R.string.ok, null)));
-        optRow.addView(helpBtn);
-        layout.addView(optRow);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.rename)
-                .setView(layout)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null)
-                .create();
-        try {
-            if (dialog.getWindow() != null) {
-                dialog.getWindow().setSoftInputMode(
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            }
-        } catch (Exception ignored) {
-        }
-        dialog.setOnShowListener(d -> {
-            etName.requestFocus();
-            try {
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) imm.showSoftInput(etName, InputMethodManager.SHOW_IMPLICIT);
-            } catch (Exception ignored) {
-            }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String raw = etName.getText() != null ? etName.getText().toString() : "";
-                Set<String> allClasses = classTree.snapshotClassMap().keySet();
-                DexClassRenamer.ValidationResult vr = DexClassRenamer.validate(oldSlash, raw, isPackage, allClasses);
-                if (vr.error() != DexClassRenamer.ValidationError.NONE) {
-                    String msg = switch (vr.error()) {
-                        case EMPTY -> getString(R.string.dex_rename_empty_name);
-                        case INVALID_NAME -> getString(R.string.dex_rename_invalid_name);
-                        case SAME_NAME -> getString(R.string.dex_rename_same_name);
-                        case NO_CLASSES_IN_PACKAGE -> getString(R.string.dex_rename_no_classes);
-                        case TARGET_EXISTS -> getString(R.string.dex_rename_exists, vr.conflictClass());
-                        default -> getString(R.string.dex_rename_invalid_name);
-                    };
-                    nameBox.setError(msg);
-                    return;
-                }
-                dialog.dismiss();
-                executeRename(oldSlash, vr.normalizedTarget(), isPackage, cbModifyStrings.isChecked());
-            });
-        });
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
+        new DexRenameDialogController(this).showRenameDialog(node);
     }
 
-    private void executeRename(String oldSlash, String newSlash, boolean isPackage, boolean modifyCommonStrings) {
+    void executeRename(String oldSlash, String newSlash, boolean isPackage, boolean modifyCommonStrings) {
         if (classTree == null) return;
 
         final Set<String> openSmaliTabClasses = new HashSet<>();
@@ -5190,52 +4899,10 @@ public class DexEditorActivity extends BaseActivity {
                                         List<String> failedRefClasses,
                                         AtomicInteger totalReplaced,
                                         AtomicInteger affectedClasses) {
-        boolean isRenamedTarget = renameMap.containsKey(cls);
-        try {
-            String smali = openTabsContent.containsKey(cls)
-                    ? openTabsContent.get(cls)
-                    : classTree.getSmaliByType(def);
-            DexClassRenamer.RewriteResult rr = DexClassRenamer.rewriteSmali(smali, ctx);
-            if (!isRenamedTarget && rr.replacements() == 0) {
-                return;
-            }
-            String targetName = isRenamedTarget ? renameMap.get(cls) : cls;
-            try {
-                ClassDef newDef = Smali.assemble(rr.text(), SharedSmaliUtils.ASSEMBLE_OPTIONS, targetVer);
-                String expectedType = "L" + targetName + ";";
-                if (!expectedType.equals(newDef.getType())) {
-                    String mismatchMsg = "assembled type mismatch (" + newDef.getType() + ")";
-                    if (isRenamedTarget) {
-                        targetErrors.add(cls + ": " + mismatchMsg);
-                        return;
-                    }
-                    rawPendingSmali.put(cls, rr.text());
-                    failedRefClasses.add(cls + " (Saved as raw): " + mismatchMsg);
-                } else {
-                    assembledDefs.put(targetName, newDef);
-                }
-            } catch (Exception asmEx) {
-                String msg = asmEx.getMessage() != null ? asmEx.getMessage() : asmEx.toString();
-                if (isRenamedTarget) {
-                    targetErrors.add(cls + ": " + msg);
-                    return;
-                }
-                rawPendingSmali.put(cls, rr.text());
-                failedRefClasses.add(cls + " (Saved as raw): " + msg);
-            }
-            totalReplaced.addAndGet(rr.replacements());
-            affectedClasses.incrementAndGet();
-            if (openSmaliTabClasses.contains(cls)) {
-                updatedTabsSmali.put(cls, rr.text());
-            }
-        } catch (Exception e) {
-            String msg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-            if (isRenamedTarget) {
-                targetErrors.add(cls + ": " + msg);
-            } else {
-                failedRefClasses.add(cls + ": " + msg);
-            }
-        }
+        new DexRenameDialogController(this).processRenameCandidate(cls, def, renameMap, ctx,
+                openSmaliTabClasses, openTabsContent, targetVer, assembledDefs, rawPendingSmali,
+                updatedTabsSmali, targetErrors, failedRefClasses,
+                totalReplaced, affectedClasses);
     }
 
     private static void collectExpandedPaths(List<TreeNode> nodes, Set<String> out) {

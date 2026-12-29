@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.boot;
+import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;

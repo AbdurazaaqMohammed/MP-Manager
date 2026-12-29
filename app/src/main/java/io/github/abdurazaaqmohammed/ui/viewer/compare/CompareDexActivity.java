@@ -122,7 +122,7 @@ public class CompareDexActivity extends BaseActivity {
 
     // Inflated dialog title/message/buttons bypass the activity inflater's
     // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
+    static void applyDialogChrome(androidx.appcompat.app.AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
@@ -155,8 +155,8 @@ public class CompareDexActivity extends BaseActivity {
 
     private int diffAddedColor;
     private int diffRemovedColor;
-    private int bgDeletedColor;
-    private int bgInsertedColor;
+    int bgDeletedColor;
+    int bgInsertedColor;
 
     /** Layout used by the diff view. */
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
@@ -166,7 +166,7 @@ public class CompareDexActivity extends BaseActivity {
     private ArscCompareSession arscEngine;
     private final List<ComparedClass> allClasses = new ArrayList<>();
     private final List<ComparedClass> shownClasses = new ArrayList<>();
-    private final List<LineDiff> diffLines = new ArrayList<>();
+    final List<LineDiff> diffLines = new ArrayList<>();
     /** Positions inside {@link #diffLines} that are actual differences. */
     private final List<Integer> diffPositions = new ArrayList<>();
     private DexCompareOptions compareOptions = new DexCompareOptions();
@@ -219,7 +219,7 @@ public class CompareDexActivity extends BaseActivity {
     };
 
     private boolean diffScreen;
-    private String currentType;
+    String currentType;
     private boolean pendingDiffScreen;
     private String pendingCurrentType;
     private int pendingScrollPos = -1;
@@ -234,12 +234,12 @@ public class CompareDexActivity extends BaseActivity {
     private TextView summaryView;
     private ProgressBar progressBar;
     private RecyclerView classListView;
-    private RecyclerView diffListView;
+    RecyclerView diffListView;
     private DiffSelectionOverlayView selectionOverlay;
     private DiffMinimapScrollerView diffMinimapView;
     private int selectionHighlightColor = 0x668C7BB8;
     private TreeAdapter treeAdapter;
-    private DiffAdapter diffAdapter;
+    DiffAdapter diffAdapter;
     private View searchBar;
     private EditText searchInput;
     private String activeSearchQuery = "";
@@ -824,7 +824,7 @@ public class CompareDexActivity extends BaseActivity {
         hideChanged = prefs.getBoolean(filterPrefKey(PREF_HIDE_CHANGED), false);
     }
 
-    private String entryDisplayName(@Nullable String type) {
+    String entryDisplayName(@Nullable String type) {
         if (type == null) return "";
         return isArscMode() ? type : ServiceLocator.get().compareDexDiff().displayName(type);
     }
@@ -1201,7 +1201,7 @@ public class CompareDexActivity extends BaseActivity {
         });
     }
 
-    private boolean isUnified() {
+    boolean isUnified() {
         if (viewMode == ViewMode.UNIFIED) return true;
         if (viewMode == ViewMode.SIDE_BY_SIDE) return false;
         return getResources().getConfiguration().screenWidthDp < 600;
@@ -1709,7 +1709,7 @@ public class CompareDexActivity extends BaseActivity {
         return super.onOptionsItemSelected(item);
     }
 
-    private void copyTextWithNotice(@NonNull String text, @NonNull String notice) {
+    void copyTextWithNotice(@NonNull String text, @NonNull String notice) {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText("dex_compare", text));
@@ -1723,68 +1723,10 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void showSelectableDiffDialog() {
-        if (diffLines.isEmpty()) return;
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        for (LineDiff line : diffLines) {
-            switch (line.tag) {
-                case DELETE -> appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
-                case INSERT -> appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
-                case CHANGE -> {
-                    appendDiffSpanLine(sb, "- " + line.oldLine, bgDeletedColor);
-                    appendDiffSpanLine(sb, "+ " + line.newLine, bgInsertedColor);
-                }
-                default -> appendDiffSpanLine(sb, "  " + line.oldLine, 0);
-            }
-        }
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        android.content.Context dialogContext = builder.getContext();
-        TextView tv = new TextView(dialogContext);
-        int pad = Math.round(12 * getResources().getDisplayMetrics().density);
-        tv.setPadding(pad, pad, pad, pad);
-        tv.setTypeface(Typeface.MONOSPACE);
-        tv.setTextSize(11f);
-        tv.setTextColor(MaterialColors.getColor(this,
-                com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF));
-        tv.setTextIsSelectable(true);
-        tv.setText(sb, TextView.BufferType.SPANNABLE);
-
-        HorizontalScrollView hScroll = new HorizontalScrollView(dialogContext);
-        hScroll.setFillViewport(true);
-        hScroll.addView(tv);
-        ScrollView vScroll = new ScrollView(dialogContext);
-        vScroll.addView(hScroll);
-
-        String title = currentType != null
-                ? entryDisplayName(currentType)
-                : getString(R.string.select_copy_text);
-
-        AlertDialog dialog = builder
-                .setTitle(title)
-                .setView(vScroll)
-                .setNeutralButton(R.string.translation_select_all, null)
-                .setPositiveButton(android.R.string.copy, (d, w) -> {
-                    int start = tv.getSelectionStart();
-                    int end = tv.getSelectionEnd();
-                    CharSequence content = tv.getText();
-                    String toCopy = (start >= 0 && end > start && content != null)
-                            ? content.subSequence(start, end).toString()
-                            : (content != null ? content.toString() : "");
-                    copyTextWithNotice(toCopy, getString(R.string.copied_to_clipboard, getString(android.R.string.copy)));
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        applyDialogChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            tv.requestFocus();
-            CharSequence content = tv.getText();
-            if (content instanceof Spannable sp) {
-                Selection.selectAll(sp);
-            }
-        });
+        CompareDexDiffRenderHelper.showSelectableDiffDialog(this);
     }
 
-    private static void appendDiffSpanLine(SpannableStringBuilder sb, String line, int bgColor) {
+    static void appendDiffSpanLine(SpannableStringBuilder sb, String line, int bgColor) {
         int start = sb.length();
         sb.append(line).append('\n');
         if (bgColor != 0) {
@@ -1807,106 +1749,7 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private DiffSelectionOverlayView.Host createSelectionHost() {
-        return new DiffSelectionOverlayView.Host() {
-            @Override
-            public int getRowCount() {
-                return diffLines.size();
-            }
-
-            @Override
-            public boolean isUnifiedMode() {
-                return isUnified();
-            }
-
-            @Override
-            public boolean isLineAvailable(int row, int side, int subLine) {
-                if (row < 0 || row >= diffLines.size()) return false;
-                LineDiff line = diffLines.get(row);
-                if (side == DiffColumnSelection.SIDE_LEFT) {
-                    return line.tag != DiffRow.Tag.INSERT;
-                }
-                if (side == DiffColumnSelection.SIDE_RIGHT) {
-                    return line.tag != DiffRow.Tag.DELETE;
-                }
-                if (side == DiffColumnSelection.SIDE_UNIFIED) {
-                    if (line.tag == DiffRow.Tag.EQUAL || line.tag == DiffRow.Tag.DELETE) return subLine == 0;
-                    if (line.tag == DiffRow.Tag.INSERT) return subLine == 1;
-                    return subLine == 0 || subLine == 1;
-                }
-                return false;
-            }
-
-            @NonNull
-            @Override
-            public String getLineText(int row, int side, int subLine) {
-                if (row < 0 || row >= diffLines.size()) return "";
-                LineDiff line = diffLines.get(row);
-                if (side == DiffColumnSelection.SIDE_LEFT) {
-                    return line.oldLine == null ? "" : line.oldLine;
-                }
-                if (side == DiffColumnSelection.SIDE_RIGHT) {
-                    return line.newLine == null ? "" : line.newLine;
-                }
-                String txt = subLine == 1 ? line.newLine : line.oldLine;
-                return txt == null ? "" : txt;
-            }
-
-            @Nullable
-            @Override
-            public TextView findRowTextView(@NonNull RecyclerView.ViewHolder holder, int side, int subLine) {
-                if (holder instanceof DiffAdapter.SideHolder sideHolder) {
-                    return side == DiffColumnSelection.SIDE_RIGHT ? sideHolder.newText : sideHolder.old;
-                }
-                if (holder instanceof DiffAdapter.UnifiedHolder unifiedHolder) {
-                    return subLine == 1 ? unifiedHolder.textNew : unifiedHolder.textOld;
-                }
-                return null;
-            }
-
-            @Override
-            public int detectSideAt(@NonNull RecyclerView.ViewHolder holder, float xInRecycler) {
-                if (isUnified()) return DiffColumnSelection.SIDE_UNIFIED;
-                if (holder instanceof DiffAdapter.SideHolder sideHolder) {
-                    float dividerX = sideHolder.old.getWidth() > 0
-                            ? sideHolder.itemView.getLeft() + sideHolder.old.getRight()
-                            : holder.itemView.getLeft() + holder.itemView.getWidth() * 0.5f;
-                    return xInRecycler <= dividerX
-                            ? DiffColumnSelection.SIDE_LEFT
-                            : DiffColumnSelection.SIDE_RIGHT;
-                }
-                return DiffColumnSelection.SIDE_NONE;
-            }
-
-            @Override
-            public int detectSubLineAt(@NonNull RecyclerView.ViewHolder holder, int side, float yInRecycler) {
-                if (!isUnified()) return 0;
-                if (holder instanceof DiffAdapter.UnifiedHolder unifiedHolder) {
-                    if (unifiedHolder.rowNew.getVisibility() != View.VISIBLE) return 0;
-                    if (unifiedHolder.rowOld.getVisibility() != View.VISIBLE) return 1;
-                    float splitY = unifiedHolder.itemView.getTop() + unifiedHolder.rowOld.getBottom();
-                    return yInRecycler <= splitY ? 0 : 1;
-                }
-                return 0;
-            }
-
-            @Override
-            public void refreshVisibleSelection() {
-                diffAdapter.refreshVisibleSelection(diffListView);
-            }
-
-            @Override
-            public void onCopySelected(@NonNull String text) {
-                copyTextWithNotice(text, getString(R.string.copied_to_clipboard, getString(android.R.string.copy)));
-            }
-
-            @Override
-            public void onShareSelected(@NonNull String text) {
-                Intent share = new Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(share, getString(R.string.share)));
-            }
-        };
+        return CompareDexDiffRenderHelper.createSelectionHost(this);
     }
 
     private void setIgnoreMode(LineIgnoreMode mode) {
@@ -2228,7 +2071,7 @@ public class CompareDexActivity extends BaseActivity {
         }
     }
 
-    private final class DiffAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+    final class DiffAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         private static final int TYPE_SIDE = 0;
         private static final int TYPE_UNIFIED = 1;

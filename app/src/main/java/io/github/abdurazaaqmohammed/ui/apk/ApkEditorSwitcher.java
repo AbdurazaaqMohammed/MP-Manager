@@ -132,7 +132,7 @@ public final class ApkEditorSwitcher {
         public final String scopeKey;
         public final String displayName;
 
-        Target(File archiveFile, File directSiblingFile, List<String> dexEntryNames,
+        public Target(File archiveFile, File directSiblingFile, List<String> dexEntryNames,
                String scopeKey, String displayName) {
             this.archiveFile = archiveFile;
             this.directSiblingFile = directSiblingFile;
