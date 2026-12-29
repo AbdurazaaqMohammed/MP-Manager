@@ -7,10 +7,8 @@ import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackageAdapter;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
-import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedApkEntry;
@@ -20,18 +18,15 @@ import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ProtectionInfo;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.ui.apk.ExtractOptionAdapter;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -40,18 +35,11 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.CompareUtils;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
-import androidx.biometric.BiometricManager;
-import androidx.biometric.BiometricPrompt;
-import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowCompat;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -66,28 +54,17 @@ import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
-import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.tabs.TabLayout;
 import com.reandroid.apk.APKLogger;
 
@@ -100,15 +77,11 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-
-import net.lingala.zip4j.model.enums.CompressionLevel;
-
 
 public class APKExtractorActivity extends BaseActivity {
     private final AppRecyclerViewAdapter[] appAdapter = new AppRecyclerViewAdapter[2];
@@ -134,7 +107,7 @@ public class APKExtractorActivity extends BaseActivity {
     public Resources rss;
     public boolean zip = true;
     boolean system = false;
-    private boolean signApk;
+    boolean signApk;
     private List<AppInfo> userAppInfoList;
     private List<AppInfo> systemAppInfoList;
     boolean showLaunchActivities;
@@ -258,7 +231,6 @@ public class APKExtractorActivity extends BaseActivity {
 
         UiStorePort.Store settings = ServiceLocator.get().uiStore().open("set");
 
-
         signApk = settings.getBoolean("signApk", true);
         ask = false;
         saveWithPkgName = settings.getBoolean("saveWithPkgName", false);
@@ -287,121 +259,10 @@ public class APKExtractorActivity extends BaseActivity {
             getWindow().setNavigationBarContrastEnforced(true);
         }
 
-        findViewById(R.id.settingsButton).setOnClickListener(v -> {
-            MaterialAlertDialogBuilder settingsBuilder = BaseDialog.builder(this);
-            android.content.Context settingsDialogContext = settingsBuilder.getContext();
-            ScrollView settingsMenu = (ScrollView) LayoutInflater.from(settingsDialogContext).inflate(R.layout.extractor_settings, null);
-
-            CompoundButton signToggle = settingsMenu.findViewById(R.id.signToggle);
-            signToggle.setChecked(signApk);
-            signToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (isChecked) {
-                    styleAlertDialog(BaseDialog.builder(this)
-                            .setTitle(rss.getString(R.string.warning))
-                            .setMessage(rss.getString(R.string.warn_sign))
-                            .setNegativeButton(rss.getString(android.R.string.cancel), (dialog, which) -> {
-                                signToggle.setChecked(signApk = false);
-                                dialog.dismiss();
-                            })
-                            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                                signApk = true;
-                                dialog.dismiss();
-                            })
-                            .create());
-                }
-            });
-
-            UiStorePort.Store defaultSettings =
-                    ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
-            CheckBox autosignBox = settingsMenu.findViewById(R.id.autosign);
-            autosignBox.setChecked(defaultSettings.getBoolean("autosign", true));
-            autosignBox.setOnCheckedChangeListener((buttonView, isChecked) -> defaultSettings.edit().putBoolean("autosign", isChecked).apply());
-            settingsMenu.findViewById(R.id.sign_settings).setOnClickListener(v1 -> SignatureKeyDialog.show(this));
-
-            CompoundButton antisplitToggle = settingsMenu.findViewById(R.id.antisplitToggle);
-            if (LegacyUtils.aboveSdk20) {
-                antisplitToggle.setChecked(antisplit);
-                antisplitToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                    antisplit = isChecked;
-                    signToggle.setVisibility(isChecked ? View.VISIBLE : View.GONE);
-                });
-            } else {
-                antisplit = false;
-                antisplitToggle.setVisibility(View.GONE);
-            }
-
-            CompoundButton pkgNameToggle = settingsMenu.findViewById(R.id.pkgNameToggle);
-            pkgNameToggle.setChecked(saveWithPkgName);
-            pkgNameToggle.setOnCheckedChangeListener((buttonView, isChecked) -> saveWithPkgName = isChecked);
-
-            try {
-                AutoCompleteTextView dateFormatTv = settingsMenu.findViewById(R.id.dateFormatTv);
-                TextView dateFormatPreview = settingsMenu.findViewById(R.id.dateFormatPreview);
-                if (dateFormatTv != null) {
-                    List<String> presets = new ArrayList<>(Arrays.asList("default", "locale", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy HH:mm", "MM/dd/yyyy hh:mm a", "yyyy-MM-dd", "dd MMM yyyy HH:mm", "HH:mm dd-MM-yyyy"));
-                    if (dateFormat != null && !presets.contains(dateFormat)) presets.add(dateFormat);
-                    dateFormatTv.setText(dateFormat == null ? "default" : dateFormat, false);
-                    dateFormatTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, presets));
-                    Runnable updatePreview = () -> {
-                        if (dateFormatPreview != null) {
-                            String cur = dateFormatTv.getText() == null ? "default" : dateFormatTv.getText().toString().trim();
-                            if (cur.isEmpty()) cur = "default";
-                            dateFormatPreview.setText(formatDate(System.currentTimeMillis(), cur));
-                        }
-                    };
-                    updatePreview.run();
-                    dateFormatTv.setOnItemClickListener((p, v2, pos, id) -> {
-                        dateFormat = presets.get(pos);
-                        updatePreview.run();
-                        refreshDateStrings();
-                        reloadListView();
-                    });
-                    dateFormatTv.addTextChangedListener(new TextWatcher() {
-                        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-                        @Override public void afterTextChanged(Editable s) {
-                            String cur = s.toString().trim();
-                            if (cur.isEmpty()) cur = "default";
-                            dateFormat = cur;
-                            if (dateFormatPreview != null) dateFormatPreview.setText(formatDate(System.currentTimeMillis(), cur));
-                            refreshDateStrings();
-                            reloadListView();
-                        }
-                    });
-                }
-            } catch (Exception ignored) { }
-
-
-
-            try {
-                AutoCompleteTextView compressTv = settingsMenu.findViewById(R.id.compressLevelTv);
-                if (compressTv != null) {
-                    List<String> levels = new ArrayList<>();
-                    for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
-                    UiStorePort.Store defSettings =
-                            ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
-                    compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
-                    compressTv.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, levels));
-                    compressTv.setOnItemClickListener((p, v2, pos, id) ->
-                            defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply());
-                }
-            } catch (Exception ignored) { }
-
-            TextView title = new TextView(settingsDialogContext);
-            AppFont.applyTo(title);
-            title.setText(rss.getString(R.string.settings));
-            title.setTextSize(25);
-            AlertDialog settingsDialog = settingsBuilder
-                    .setCustomTitle(title)
-                    .setView(settingsMenu)
-                    .setPositiveButton(rss.getString(R.string.close), (dialog, which) -> dialog.dismiss())
-                    .create();
-            KeyboardUtil.resizeForIme(settingsDialog);
-            styleAlertDialog(settingsDialog);
-        });
+        findViewById(R.id.settingsButton).setOnClickListener(v -> ApkExtractSettingsDialogHelper.showSettingsDialog(this));
     }
 
-    private void reloadListView() {
+    void reloadListView() {
         getCurrentAdapter().notifyDataSetChanged();
     }
 
@@ -1768,7 +1629,7 @@ public class APKExtractorActivity extends BaseActivity {
         };
     }
 
-    private interface SigningConfigCallback {
+    interface SigningConfigCallback {
         void onAuthenticated(ApkSigningConfig config);
     }
 
@@ -1777,54 +1638,15 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private void requireSigningAuth(SigningConfigCallback callback, Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
-        UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
-        ApkSigningConfig base = analysis.loadSavedSigningConfig();
-        String keyPath = base.keyPath;
-        if (keyPath == null || keyPath.isEmpty()) {
-            onAbandoned.run();
-            return;
-        }
-        File keyFile = new File(keyPath);
-        boolean isDebugKey = keyPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
-        if (!isDebugKey && !keyFile.isFile()) {
-            feedback(getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
-            onAbandoned.run();
-            return;
-        }
-        if (!analysis.requiresPassword(keyPath)) {
-            String password = isDebugKey ? "android" : base.password;
-            callback.onAuthenticated(copySigningConfig(base, password));
-            return;
-        }
-        if (prefs.getBoolean("useBiometrics", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            String storedPass = storedPassword(prefs);
-            String verified = storedPass == null ? null
-                    : analysis.resolveVerifiedPassword(keyPath, storedPass);
-            if (verified != null) {
-                authenticateWithBiometrics(base, verified, callback, onAbandoned);
-                return;
-            }
-            requestSigningPassword(base, callback, onAbandoned);
-            return;
-        }
-        String storedPass = prefs.getBoolean("save_password", false) ? storedPassword(prefs) : "";
-        String verified = storedPass == null ? null
-                : analysis.resolveVerifiedPassword(keyPath, storedPass);
-        if (verified != null) {
-            callback.onAuthenticated(copySigningConfig(base, verified));
-            return;
-        }
-        requestSigningPassword(base, callback, onAbandoned);
+        ApkExtractSettingsDialogHelper.requireSigningAuth(this, callback, onAbandoned);
     }
 
-    private static ApkSigningConfig copySigningConfig(ApkSigningConfig base, String password) {
+    static ApkSigningConfig copySigningConfig(ApkSigningConfig base, String password) {
         return new ApkSigningConfig(base.keyPath, password, base.v1, base.v2, base.v3, base.v4,
                 base.zipalign, base.signedBy, base.keyAlias);
     }
 
-    private static String storedPassword(UiStorePort.Store prefs) {
+    static String storedPassword(UiStorePort.Store prefs) {
         String stored = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
         if (stored == null) prefs.edit().remove("keyPass").apply();
         return stored;
@@ -1832,103 +1654,12 @@ public class APKExtractorActivity extends BaseActivity {
 
     private void authenticateWithBiometrics(ApkSigningConfig base, String verifiedPass,
                                             SigningConfigCallback callback, Runnable onAbandoned) {
-        BiometricPrompt biometricPrompt = new BiometricPrompt(this, ContextCompat.getMainExecutor(this),
-                new BiometricPrompt.AuthenticationCallback() {
-                    @Override
-                    public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
-                        super.onAuthenticationError(errorCode, errString);
-                        feedback(getString(R.string.sig_auth_error, errString));
-                        onAbandoned.run();
-                    }
-
-                    @Override
-                    public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
-                        super.onAuthenticationSucceeded(result);
-                        callback.onAuthenticated(copySigningConfig(base, verifiedPass));
-                    }
-
-                    @Override
-                    public void onAuthenticationFailed() {
-                        super.onAuthenticationFailed();
-                        feedback(getString(R.string.sig_auth_failed));
-                    }
-                });
-        BiometricPrompt.PromptInfo.Builder auth = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle(getString(R.string.auth_sign))
-                .setSubtitle(getString(R.string.auth_sign_msg));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            auth.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
-                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
-        } else {
-            auth.setDeviceCredentialAllowed(true);
-        }
-        biometricPrompt.authenticate(auth.build());
+        ApkExtractSettingsDialogHelper.authenticateWithBiometrics(this, base, verifiedPass, callback, onAbandoned);
     }
 
     private void requestSigningPassword(ApkSigningConfig base, SigningConfigCallback callback,
                                         Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
-        UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences");
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        android.content.Context dialogContext = builder.getContext();
-        EditText pwInput = new EditText(dialogContext);
-        pwInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        pwInput.setHint(getString(R.string.enter_password));
-        MaterialSwitch cbRemember = new MaterialSwitch(dialogContext);
-        cbRemember.setText(getString(R.string.remember_password));
-        cbRemember.setChecked(prefs.getBoolean("save_password", false));
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(48, 24, 48, 24);
-        layout.addView(UiFields.wrap(dialogContext, pwInput, null, 0));
-        layout.addView(cbRemember);
-        boolean[] handled = {false};
-        Runnable abandonOnce = () -> {
-            if (!handled[0]) {
-                handled[0] = true;
-                onAbandoned.run();
-            }
-        };
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(R.string.enter_password))
-                .setView(layout)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
-                .setOnCancelListener(d -> abandonOnce.run()));
-        applyDialogChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
-            if (TextUtils.isEmpty(password)) {
-                pwInput.setError(getString(R.string.no_password_entered));
-                feedback(getString(R.string.no_password_entered));
-                return;
-            }
-            File keyFile = new File(base.keyPath);
-            if (!keyFile.isFile()) {
-                feedback(getString(R.string.signing_key_file_missing, keyFile.getAbsolutePath()));
-                abandonOnce.run();
-                dialog.dismiss();
-                return;
-            }
-            String verified = analysis.resolveVerifiedPassword(base.keyPath, password);
-            if (verified == null) {
-                pwInput.setError(getString(R.string.invalid_password));
-                feedback(getString(R.string.invalid_password));
-                pwInput.requestFocus();
-                return;
-            }
-            handled[0] = true;
-            boolean remember = cbRemember.isChecked();
-            prefs.edit().putBoolean("save_password", remember).apply();
-            if (remember) {
-                prefs.edit().putString("keyPass", PasswordEncryptor.encryptString(verified)).apply();
-            } else {
-                prefs.edit().remove("keyPass").apply();
-            }
-            dialog.dismiss();
-            callback.onAuthenticated(copySigningConfig(base, verified));
-        });
+        ApkExtractSettingsDialogHelper.requestSigningPassword(this, base, callback, onAbandoned);
     }
 
     private void share(boolean antisplit, List<Integer> itemsToProcess) {
@@ -2173,7 +1904,6 @@ public class APKExtractorActivity extends BaseActivity {
             else reloadListView();
         } catch (Exception ignored) { }
     }
-
 
     @Override
     protected void onPause() {

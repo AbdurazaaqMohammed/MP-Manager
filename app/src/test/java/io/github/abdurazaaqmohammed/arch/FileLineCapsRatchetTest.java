@@ -135,7 +135,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/CfgView.java", 1173);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java", 3445);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java", 5663);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 2203);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1933);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1947);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java", 969);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java", 1985);
