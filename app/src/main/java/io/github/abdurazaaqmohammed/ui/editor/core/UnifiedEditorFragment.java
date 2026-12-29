@@ -2162,7 +2162,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     private void executeEditAction(int which) {
         if (editor == null) return;
-        if (which != 0 && which != EDIT_ACTION_CUSTOMIZE && !editor.isEditable()) return;
+        if (!io.github.abdurazaaqmohammed.domain.editor.EditActionRules.defaultInstance.canRunEditAction(editor.isEditable(), which, EDIT_ACTION_CUSTOMIZE)) return;
         Cursor cursor = editor.getCursor();
         int line = cursor.getLeftLine();
         int rightLine = cursor.getRightLine();
