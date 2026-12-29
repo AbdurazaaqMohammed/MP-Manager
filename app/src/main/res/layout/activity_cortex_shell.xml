@@ -272,39 +272,47 @@
         android:paddingEnd="12dp"
         android:paddingBottom="8dp">
 
-        <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/cortex_command"
-            android:layout_width="0dp"
+        <FrameLayout
+            android:id="@+id/cortex_input_shell"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:background="@drawable/cortex_input_background"
-            android:backgroundTint="@null"
-            android:gravity="top|start"
-            android:hint="@string/cortex_command_hint"
-            android:importantForAutofill="no"
-            android:inputType="textVisiblePassword|textNoSuggestions|textMultiLine"
-            android:maxLines="5"
-            android:minLines="1"
-            android:paddingStart="14dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="14dp"
-            android:paddingBottom="10dp"
-            android:scrollbars="vertical"
-            android:textColor="@color/cortex_input_text"
-            android:textColorHint="@color/cortex_input_hint"
-            android:textSize="13sp" />
+            android:minHeight="46dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cortex_send"
-            android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_gravity="bottom"
-            android:layout_marginStart="8dp"
-            android:minWidth="0dp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="@string/cortex_term_send"
-            android:textSize="12sp"
-            app:cornerRadius="12dp" />
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/cortex_command"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:gravity="top|start"
+                android:hint="@string/cortex_command_hint"
+                android:importantForAutofill="no"
+                android:inputType="textVisiblePassword|textNoSuggestions|textMultiLine"
+                android:maxLines="5"
+                android:minLines="1"
+                android:paddingStart="14dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="74dp"
+                android:paddingBottom="14dp"
+                android:scrollbarStyle="insideOverlay"
+                android:scrollbars="vertical"
+                android:textColor="@color/cortex_input_text"
+                android:textColorHint="@color/cortex_input_hint"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_send"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="6dp"
+                android:layout_marginBottom="3dp"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/cortex_term_send"
+                android:textSize="12sp"
+                app:cornerRadius="10dp" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>
