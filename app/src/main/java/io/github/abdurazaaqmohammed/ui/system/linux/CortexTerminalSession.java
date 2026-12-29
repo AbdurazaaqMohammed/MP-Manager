@@ -3,8 +3,6 @@ package io.github.abdurazaaqmohammed.ui.system.linux;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * One terminal of the terminal screen: its shell, its scrollback and what was typed in it.
@@ -14,6 +12,10 @@ import java.util.List;
  * its output and the lines its history buttons recall. A session outlives the screen that shows
  * it, so coming back finds the same shell and the same transcript.
  *
+ * <p>The typed lines themselves are not here: what was typed belongs to the user, not to the
+ * terminal it was typed into, so {@link CortexTerminalStore} keeps one history for every tab and
+ * this session only remembers where the history buttons of this tab are looking.
+ *
  * <p>Every field is touched on the main thread, except {@link #pty} and {@link #opening}, which the
  * opening thread writes before it hands the shell over.
  */
@@ -22,7 +24,7 @@ final class CortexTerminalSession {
     /** {@link #exitCode} until the shell ends; a session that is still open has no exit code. */
     static final int NO_EXIT = Integer.MIN_VALUE;
 
-    /** Shown on the tab: the number the terminal was given when it was opened. */
+    /** What the terminal was given when it was opened; it names the tab for the life of the process. */
     final int id;
 
     /** The live shell, or null while it is opening and after it has ended. */
@@ -43,10 +45,11 @@ final class CortexTerminalSession {
     /** Where the next character lands inside {@link #currentLine}; a carriage return sets it to 0. */
     int cursor;
 
-    /** Lines typed in this terminal, oldest first, recalled by the history buttons. */
-    final List<String> history = new ArrayList<>();
-
-    /** Where the history buttons sit: {@code history.size()} means the line being typed. */
+    /**
+     * Where the history buttons of this tab sit inside the store's history: the size of that
+     * history means the line still being typed. Every tab browses on its own, because every tab
+     * has its own draft.
+     */
     int historyCursor;
 
     /** Typed lines and keys that arrived before the shell did; they go out in this order. */

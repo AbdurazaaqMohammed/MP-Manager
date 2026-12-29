@@ -51,8 +51,11 @@ final class CortexTerminalStore {
     /** Lines kept per terminal; a command that floods output must not exhaust memory. */
     static final int MAX_LINES = 4000;
 
-    /** Lines a terminal remembers for its history buttons. */
+    /** Lines the app remembers for its history buttons, shared by every tab. */
     static final int MAX_HISTORY = 100;
+
+    /** Where the shared history is kept, so it is still there after the process is killed. */
+    private static final String HISTORY_FILE = "cortex_terminal_history";
 
     /** The size a new terminal starts at, until the screen that shows it has been measured. */
     static final int DEFAULT_ROWS = 24;
@@ -87,6 +90,16 @@ final class CortexTerminalStore {
 
     private final List<CortexTerminalSession> sessions = new ArrayList<>();
 
+    /**
+     * The lines typed into any terminal, oldest first. A command belongs to the person who typed
+     * it rather than to the tab it was typed in, so opening a second tab and pressing the history
+     * button recalls what was typed in the first one.
+     */
+    private final List<String> history = new ArrayList<>();
+
+    /** True once the history file has been read; it is read once per process, not per screen. */
+    private boolean historyLoaded;
+
     /** One thread for everything written to a terminal, and for opening them. */
     private final ExecutorService writes = AppExecutors.dedicatedWorker();
 
@@ -112,6 +125,59 @@ final class CortexTerminalStore {
     void attach(Context source, Observer target) {
         context = source.getApplicationContext();
         observer = target;
+        loadHistoryOnce();
+    }
+
+    /**
+     * Reads the history file the first time a screen attaches. Reading it goes to the write thread
+     * because it is file work, and the lines land on the main thread because everything that
+     * touches the sessions does.
+     */
+    private void loadHistoryOnce() {
+        if (historyLoaded || context == null) {
+            return;
+        }
+        historyLoaded = true;
+        final Context source = context;
+        writes.execute(() -> {
+            final List<String> read = new ArrayList<>();
+            java.io.File file = new java.io.File(source.getFilesDir(), HISTORY_FILE);
+            if (file.isFile()) {
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(
+                                new java.io.FileInputStream(file), "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (!line.isEmpty() && read.size() < MAX_HISTORY) {
+                            read.add(line);
+                        }
+                    }
+                } catch (java.io.IOException | RuntimeException ignored) {
+                    // A history that cannot be read is a missing history, never a broken terminal.
+                }
+            }
+            main.post(() -> {
+                if (history.isEmpty()) {
+                    history.addAll(read);
+                } else {
+                    // Lines were typed while the file was being read, and the file holds the
+                    // older ones: the file goes in front, and a command that is already the last
+                    // one in memory is not added twice.
+                    List<String> merged = new ArrayList<>(read);
+                    merged.addAll(history);
+                    history.clear();
+                    for (String command : merged) {
+                        if (history.isEmpty()
+                                || !history.get(history.size() - 1).equals(command)) {
+                            history.add(command);
+                        }
+                    }
+                }
+                trimHistory();
+                historyCursorToEnd();
+                notifyActive();
+            });
+        });
     }
 
     /** Lets go of a screen that is going away; the sessions and their shells stay. */
@@ -334,18 +400,21 @@ final class CortexTerminalStore {
         append(target, text);
     }
 
-    /** Walks a terminal's typed lines: -1 goes back in time, 1 comes forward to the typed line. */
+    /**
+     * Walks the typed lines: -1 goes back in time, 1 comes forward to the line being typed. The
+     * history is shared, the place in it is not: each tab browses on from its own draft.
+     */
     @Nullable
     String recall(CortexTerminalSession target, int delta) {
-        if (target.history.isEmpty()) {
+        if (history.isEmpty()) {
             return null;
         }
-        int next = Math.max(0, Math.min(target.history.size(), target.historyCursor + delta));
+        int next = Math.max(0, Math.min(history.size(), target.historyCursor + delta));
         if (next == target.historyCursor) {
             return null;
         }
         target.historyCursor = next;
-        return next == target.history.size() ? "" : target.history.get(next);
+        return next == history.size() ? "" : history.get(next);
     }
 
     /** The tail of a terminal's scrollback, for the text view that shows the end of it. */
@@ -391,36 +460,37 @@ final class CortexTerminalStore {
         target.cursor = target.currentLine.length();
     }
 
-    /** Puts the typed lines back, so the history buttons of a recreated screen still work. */
-    void restoreHistory(CortexTerminalSession target, String saved) {
-        target.history.clear();
-        if (saved.isEmpty()) {
-            target.historyCursor = 0;
+    /**
+     * Rebuilds the tabs a killed process left behind: the same tabs in the same order, each with
+     * its draft and the tail of its transcript, and the same one selected. The shells themselves
+     * are gone with the process, so the selected tab is the one that gets a new one.
+     *
+     * <p>Does nothing when terminals are already open, because a screen that was only recreated
+     * (a rotation, or coming back from the main app) still has the real ones.
+     */
+    void restoreGroup(int[] ids, String[] drafts, String[] transcripts, int selected) {
+        if (!sessions.isEmpty() || ids == null || ids.length == 0) {
             return;
         }
-        int start = 0;
-        while (true) {
-            int end = saved.indexOf('\n', start);
-            if (end < 0) {
-                target.history.add(saved.substring(start));
-                break;
+        int count = Math.min(ids.length, MAX_SESSIONS);
+        for (int i = 0; i < count; i++) {
+            int id = ids[i];
+            // A restored tab keeps its number, and the next new tab must not repeat one of them.
+            if (id >= nextId) {
+                nextId = id + 1;
             }
-            target.history.add(saved.substring(start, end));
-            start = end + 1;
-        }
-        target.historyCursor = target.history.size();
-    }
-
-    /** The typed lines of a terminal, joined so a bundle can carry them. */
-    String dumpHistory(CortexTerminalSession target) {
-        StringBuilder all = new StringBuilder();
-        for (int i = 0; i < target.history.size(); i++) {
-            if (i > 0) {
-                all.append('\n');
+            CortexTerminalSession session =
+                    new CortexTerminalSession(id, DEFAULT_ROWS, DEFAULT_COLS);
+            if (drafts != null && i < drafts.length && drafts[i] != null) {
+                session.draft = drafts[i];
             }
-            all.append(target.history.get(i));
+            if (transcripts != null && i < transcripts.length && transcripts[i] != null) {
+                restoreTranscript(session, transcripts[i]);
+            }
+            sessions.add(session);
         }
-        return all.toString();
+        activeIndex = Math.max(0, Math.min(count - 1, selected));
+        historyCursorToEnd();
     }
 
     /** Ends a terminal for good: the whole process group goes, and its output with it. */
@@ -457,6 +527,12 @@ final class CortexTerminalStore {
                     String report = source == null
                             ? "\n[exit " + code + "]\n"
                             : "\n[" + source.getString(R.string.cortex_exit_code, code) + "]\n";
+                    if (source != null) {
+                        // A shell that ended leaves an empty tab behind unless the user knows that
+                        // a new one is one Enter away; saying so is the whole hint.
+                        report = report + "\n[" + source.getString(R.string.cortex_term_closed)
+                                + "]\n";
+                    }
                     append(target, report);
                     notifyActive();
                 });
@@ -494,21 +570,58 @@ final class CortexTerminalStore {
     }
 
     /**
-     * Keeps a typed line so the history buttons can bring it back.
+     * Keeps a typed line so the history buttons can bring it back. The line goes into the history
+     * every tab shares, and from there into a file, so the lines typed today are still there after
+     * the process is gone.
      */
     private void remember(CortexTerminalSession target, String command) {
         if (command.trim().isEmpty()) {
-            target.historyCursor = target.history.size();
+            target.historyCursor = history.size();
             return;
         }
-        if (target.history.isEmpty()
-                || !target.history.get(target.history.size() - 1).equals(command)) {
-            target.history.add(command);
-            if (target.history.size() > MAX_HISTORY) {
-                target.history.remove(0);
-            }
+        if (history.isEmpty() || !history.get(history.size() - 1).equals(command)) {
+            history.add(command);
+            trimHistory();
+            saveHistory();
         }
-        target.historyCursor = target.history.size();
+        target.historyCursor = history.size();
+    }
+
+    /** Keeps the history bounded, dropping the oldest lines first. */
+    private void trimHistory() {
+        while (history.size() > MAX_HISTORY) {
+            history.remove(0);
+        }
+    }
+
+    /** Sends a line typed in one tab back to the end, so another tab starts from the newest. */
+    void historyCursorToEnd() {
+        for (CortexTerminalSession session : sessions) {
+            session.historyCursor = history.size();
+        }
+    }
+
+    /** Writes the history file on the write thread; a terminal never waits for its own history. */
+    private void saveHistory() {
+        final Context source = context;
+        if (source == null) {
+            return;
+        }
+        final List<String> snapshot = new ArrayList<>(history);
+        writes.execute(() -> {
+            java.io.File file = new java.io.File(source.getFilesDir(), HISTORY_FILE);
+            try (java.io.BufferedWriter writer = new java.io.BufferedWriter(
+                    new java.io.OutputStreamWriter(
+                            new java.io.FileOutputStream(file), "UTF-8"))) {
+                for (String line : snapshot) {
+                    // A newline inside a line would be read back as two: the file is one per line.
+                    writer.write(line.replace('\n', ' ').replace('\r', ' '));
+                    writer.newLine();
+                }
+            } catch (java.io.IOException | RuntimeException ignored) {
+                // History is a convenience: a file that cannot be written must not break a shell.
+            }
+        });
     }
 
     /**

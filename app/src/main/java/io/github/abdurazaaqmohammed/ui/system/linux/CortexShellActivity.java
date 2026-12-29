@@ -3,14 +3,17 @@ package io.github.abdurazaaqmohammed.ui.system.linux;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.Editable;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -24,6 +27,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -50,8 +54,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** Lines handed to the text view: laying out the whole scrollback is what costs time. */
     private static final int VIEW_LINES = 300;
 
-    /** What a recreated screen puts back; a bundle is not a place for a huge scrollback. */
-    private static final int MAX_SAVED_CHARS = 20_000;
+    /** What one restored tab keeps of its output, so four tabs stay well inside a bundle. */
+    private static final int RESTORED_CHARS = 2_000;
 
     /** Bounds of the reported size: a wild value would only confuse the programs in the shell. */
     private static final int MIN_ROWS = 4;
@@ -59,8 +63,24 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int MIN_COLS = 20;
     private static final int MAX_COLS = 400;
 
-    private static final String STATE_TRANSCRIPT = "cortex_transcript";
-    private static final String STATE_HISTORY = "cortex_history";
+    private static final String STATE_TAB_IDS = "cortex_tab_ids";
+    private static final String STATE_TAB_DRAFTS = "cortex_tab_drafts";
+    private static final String STATE_TAB_TEXT = "cortex_tab_text";
+    private static final String STATE_TAB_SELECTED = "cortex_tab_selected";
+
+    /** Where the chosen text size is kept, so it is the same size the next time. */
+    private static final String PREFS_TERMINAL = "cortex_terminal";
+    private static final String PREF_FONT_SIZE = "cortex_terminal_font_size";
+
+    /** Where the two text size buttons stop: smaller is unreadable, larger shows a few words. */
+    private static final int MIN_FONT_SP = 10;
+    private static final int MAX_FONT_SP = 18;
+    private static final int DEFAULT_FONT_SP = 12;
+
+    /** The tab row is one line inside the title bar: a chip's height, text and close icon. */
+    private static final int TAB_HEIGHT_DP = 30;
+    private static final int TAB_TEXT_SP = 12;
+    private static final int TAB_CLOSE_DP = 20;
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
@@ -82,6 +102,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
+    private MaterialButton fontSmallerButton;
+    private MaterialButton fontLargerButton;
+
+    /** The text size the terminal is drawn at; both the output and what is typed use it. */
+    private int fontSizeSp = DEFAULT_FONT_SP;
 
     /** True while this screen is the one showing the terminals; false from onStop to onStart. */
     private boolean attached;
@@ -105,8 +130,14 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         installButton = findViewById(R.id.cortex_install);
         sendButton = findViewById(R.id.cortex_send);
         interruptButton = findViewById(R.id.cortex_interrupt);
+        fontSmallerButton = findViewById(R.id.cortex_font_smaller);
+        fontLargerButton = findViewById(R.id.cortex_font_larger);
 
         findViewById(R.id.cortex_back).setOnClickListener(view -> finish());
+        findViewById(R.id.cortex_key_left).setOnClickListener(view -> moveCursor(-1));
+        findViewById(R.id.cortex_key_right).setOnClickListener(view -> moveCursor(1));
+        fontSmallerButton.setOnClickListener(view -> changeFontSize(-1));
+        fontLargerButton.setOnClickListener(view -> changeFontSize(1));
         installButton.setOnClickListener(view -> startInstall());
         sendButton.setOnClickListener(view -> submitCommand());
         interruptButton.setOnClickListener(view -> interruptShell());
@@ -134,26 +165,21 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
         attached = true;
         store.attach(this, this);
+        loadFontSize();
+        applyFontSize();
 
-        String savedTranscript = savedInstanceState == null
-                ? null
-                : savedInstanceState.getString(STATE_TRANSCRIPT);
-        String savedHistory = savedInstanceState == null
-                ? null
-                : savedInstanceState.getString(STATE_HISTORY);
         if (store.sessionCount() == 0) {
-            // No session survived, so this is a new process: what the bundle holds is all there is.
-            CortexTerminalSession created = store.newSession();
-            if (created != null) {
-                if (savedTranscript != null) {
-                    store.restoreTranscript(created, savedTranscript);
-                }
-                if (savedHistory != null) {
-                    store.restoreHistory(created, savedHistory);
-                }
-                if (!created.hasContent() && !CortexRuntime.isRootfsInstalled(this)) {
-                    store.appendText(created, getString(R.string.cortex_first_run_hint) + "\n\n");
-                }
+            // No terminal survived, so this is a new process: the bundle holds the tabs the last
+            // one left behind, and without them the screen starts on one empty terminal.
+            if (savedInstanceState != null) {
+                restoreTabs(savedInstanceState);
+            } else {
+                store.newSession();
+            }
+            CortexTerminalSession active = store.active();
+            if (active != null && !active.hasContent()
+                    && !CortexRuntime.isRootfsInstalled(this)) {
+                store.appendText(active, getString(R.string.cortex_first_run_hint) + "\n\n");
             }
         }
 
@@ -198,11 +224,115 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         saveDraft();
+        List<CortexTerminalSession> sessions = store.sessions();
+        if (sessions.isEmpty()) {
+            return;
+        }
+        // The whole group goes into the bundle, not just the shown tab: a process that is killed
+        // in the background must come back to the tabs it had, not to one blank one.
+        int[] ids = new int[sessions.size()];
+        String[] drafts = new String[sessions.size()];
+        String[] texts = new String[sessions.size()];
+        for (int i = 0; i < sessions.size(); i++) {
+            CortexTerminalSession session = sessions.get(i);
+            ids[i] = session.id;
+            drafts[i] = session.draft;
+            texts[i] = store.dumpTranscript(session, RESTORED_CHARS);
+        }
+        CortexTerminalSession active = store.active();
+        state.putIntArray(STATE_TAB_IDS, ids);
+        state.putStringArray(STATE_TAB_DRAFTS, drafts);
+        state.putStringArray(STATE_TAB_TEXT, texts);
+        state.putInt(STATE_TAB_SELECTED, active == null ? 0 : Math.max(0,
+                sessions.indexOf(active)));
+    }
+
+    /**
+     * Puts back the tabs the last process left: the same tabs in the same order, each with its
+     * draft and the tail of its output, and the same one selected. Their shells ended with that
+     * process, so the selected tab says so before it opens a new one.
+     */
+    private void restoreTabs(Bundle state) {
+        int[] ids = state.getIntArray(STATE_TAB_IDS);
+        if (ids != null && ids.length > 0) {
+            store.restoreGroup(ids,
+                    state.getStringArray(STATE_TAB_DRAFTS),
+                    state.getStringArray(STATE_TAB_TEXT),
+                    state.getInt(STATE_TAB_SELECTED, 0));
+        }
+        if (store.sessionCount() == 0) {
+            // Nothing usable was saved: one empty terminal is still a screen that works.
+            store.newSession();
+            return;
+        }
         CortexTerminalSession active = store.active();
         if (active != null) {
-            state.putString(STATE_TRANSCRIPT, store.dumpTranscript(active, MAX_SAVED_CHARS));
-            state.putString(STATE_HISTORY, store.dumpHistory(active));
+            store.appendText(active, "\n[" + getString(R.string.cortex_term_closed) + "]\n");
         }
+    }
+
+    /** Reads the chosen text size, falling back to the default when nothing was chosen yet. */
+    private void loadFontSize() {
+        SharedPreferences stored = getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE);
+        int saved = stored.getInt(PREF_FONT_SIZE, DEFAULT_FONT_SP);
+        fontSizeSp = Math.max(MIN_FONT_SP, Math.min(MAX_FONT_SP, saved));
+    }
+
+    /** Draws the terminal at the chosen size: what is read and what is typed are one size. */
+    private void applyFontSize() {
+        if (outputView != null) {
+            outputView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
+        }
+        if (commandView != null) {
+            commandView.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
+        }
+        if (fontSmallerButton != null) {
+            fontSmallerButton.setEnabled(fontSizeSp > MIN_FONT_SP);
+        }
+        if (fontLargerButton != null) {
+            fontLargerButton.setEnabled(fontSizeSp < MAX_FONT_SP);
+        }
+    }
+
+    /** Steps the text size, remembering the choice and telling the shell its new size. */
+    private void changeFontSize(int delta) {
+        int next = Math.max(MIN_FONT_SP, Math.min(MAX_FONT_SP, fontSizeSp + delta));
+        if (next == fontSizeSp) {
+            return;
+        }
+        fontSizeSp = next;
+        getSharedPreferences(PREFS_TERMINAL, MODE_PRIVATE)
+                .edit()
+                .putInt(PREF_FONT_SIZE, fontSizeSp)
+                .apply();
+        applyFontSize();
+        // Bigger text means fewer columns and rows, and the programs in the shell should know.
+        applyTerminalSize();
+    }
+
+    /**
+     * Moves the caret inside what is being typed, for fixing a typo before it is sent. It stays
+     * inside the field: the cursor keys of a hardware keyboard are not what this sends, so no
+     * escape sequence goes to the shell for it.
+     */
+    private void moveCursor(int delta) {
+        if (commandView == null) {
+            return;
+        }
+        int length = commandView.length();
+        int start = Math.max(0, Math.min(length, commandView.getSelectionStart()));
+        int end = Math.max(0, Math.min(length, commandView.getSelectionEnd()));
+        // The focus went to the key that was just pressed, and a caret only shows in a field that
+        // has it: without this the cursor moves and nothing on screen says so.
+        commandView.requestFocus();
+        if (start != end) {
+            // A selection is where a left press means its start and a right press means its end.
+            int caret = delta < 0 ? start : end;
+            commandView.setSelection(caret);
+            return;
+        }
+        int caret = Math.max(0, Math.min(length, start + delta));
+        commandView.setSelection(caret);
     }
 
     @Override
@@ -263,14 +393,27 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         tabsSignature = signature;
         tabsView.removeAllViews();
-        for (final CortexTerminalSession session : sessions) {
+        for (int i = 0; i < sessions.size(); i++) {
+            final CortexTerminalSession session = sessions.get(i);
             Chip chip = new Chip(this);
             chip.setId(View.generateViewId());
-            chip.setText(String.valueOf(session.id));
+            // A tab is named by where it sits, not by the id it was created with: closing the
+            // second of three must not leave tabs called 1, 3 and 4.
+            chip.setText(String.valueOf(i + 1));
             chip.setCheckable(true);
             chip.setChecked(session == active);
             chip.setCloseIconVisible(true);
-            chip.setCloseIconContentDescription(getString(R.string.close));
+            chip.setCloseIconContentDescription(
+                    getString(R.string.cortex_term_close_tab, i + 1));
+            // The tab row shares its line with the back and install buttons, so a chip is kept
+            // as small as a finger can still hit, and the close icon is drawn at a size that can
+            // be hit without also changing the tab.
+            chip.setChipMinHeight(dp(TAB_HEIGHT_DP));
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
+            chip.setCloseIconSize(dp(TAB_CLOSE_DP));
+            chip.setChipStartPadding(dp(8));
+            chip.setChipEndPadding(dp(4));
+            chip.setEnsureMinTouchTargetSize(false);
             chip.setOnClickListener(view -> selectSession(session));
             chip.setOnCloseIconClickListener(view -> closeSession(session));
             tabsView.addView(chip);
@@ -283,6 +426,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         add.setCheckable(false);
         add.setEnabled(!full);
         add.setAlpha(full ? 0.4f : 1f);
+        // Same size as a tab, so the row stays one line whatever the tab count is.
+        add.setChipMinHeight(dp(TAB_HEIGHT_DP));
+        add.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
+        add.setEnsureMinTouchTargetSize(false);
         add.setOnClickListener(view -> openNewSession());
         tabsView.addView(add);
     }
@@ -296,6 +443,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         }
         builder.append('|').append(active == null ? -1 : active.id);
         return builder.toString();
+    }
+
+    /** Turns a size in dp into pixels, for the sizes a chip is measured in. */
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     /** Shows another terminal: its transcript, its draft and the state of its shell. */
@@ -441,26 +593,95 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         store.sendKey(active, sequence);
     }
 
-    /** Puts the clipboard on the command line, which is how a long path is retyped. */
+    /**
+     * Puts the clipboard on the command line, which is how a long path is retyped. One line goes
+     * in at the caret, where it can be read over before it is sent. Several lines are offered as
+     * commands instead of being pasted: a block pasted into a field that sends on Enter would run
+     * every line of it unread.
+     */
     private void pasteClipboard() {
         ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         ClipData clip = manager == null ? null : manager.getPrimaryClip();
         CharSequence text = clip == null || clip.getItemCount() == 0
                 ? null
                 : clip.getItemAt(0).coerceToText(this);
-        String pasted = text == null
-                ? ""
-                : text.toString().replace('\n', ' ').replace('\r', ' ');
-        if (pasted.isEmpty()) {
+        String pasted = text == null ? "" : text.toString();
+        if (pasted.trim().isEmpty()) {
             MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
             return;
         }
-        Editable editable = commandView.getText();
-        if (editable == null) {
+        List<String> lines = splitLines(pasted);
+        if (lines.isEmpty()) {
+            MpFeedback.show(this, getString(R.string.cortex_term_no_clipboard), null);
             return;
         }
-        int at = Math.max(0, commandView.getSelectionStart());
-        editable.replace(at, at, pasted);
+        if (lines.size() == 1) {
+            // One line is a command being typed, not a script: it goes into the field as it is,
+            // with no trailing newline to send it before it can be read.
+            insertAtCaret(lines.get(0));
+            return;
+        }
+        confirmPaste(lines);
+    }
+
+    /** The lines of a pasted block, without the empty ones an editor leaves around them. */
+    private static List<String> splitLines(String pasted) {
+        List<String> lines = new ArrayList<>();
+        for (String line : pasted.replace("\r\n", "\n").replace('\r', '\n').split("\n")) {
+            if (!line.trim().isEmpty()) {
+                lines.add(line);
+            }
+        }
+        return lines;
+    }
+
+    /** Offers a pasted block as commands, because running it silently is not a paste. */
+    private void confirmPaste(List<String> lines) {
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.cortex_term_paste_confirm, lines.size()))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok,
+                        (dialog, which) -> sendPastedLines(lines))
+                .show();
+    }
+
+    /** Sends a pasted block one line at a time, in order, as if they were typed one by one. */
+    private void sendPastedLines(List<String> lines) {
+        CortexTerminalSession active = store.active();
+        if (active == null) {
+            return;
+        }
+        if (active.pty == null && !store.available()) {
+            MpFeedback.show(this, getString(R.string.cortex_rootfs_missing), null);
+            return;
+        }
+        // Lines submitted before the shell exists wait in its queue and go out in this order.
+        for (String line : lines) {
+            store.submit(active, line);
+        }
+        if (active.pty == null) {
+            if (active.opening) {
+                MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
+            } else {
+                store.open(active);
+            }
+        }
+    }
+
+    /** Puts text where the caret is, replacing a selection the way typing would. */
+    private void insertAtCaret(String text) {
+        Editable editable = commandView == null ? null : commandView.getText();
+        if (editable == null || text.isEmpty()) {
+            return;
+        }
+        int start = Math.max(0, Math.min(editable.length(), commandView.getSelectionStart()));
+        int end = Math.max(0, Math.min(editable.length(), commandView.getSelectionEnd()));
+        if (start > end) {
+            int swap = start;
+            start = end;
+            end = swap;
+        }
+        editable.replace(start, end, text);
     }
 
     /** Walks the typed lines of the shown terminal with the two arrow buttons. */
@@ -616,28 +837,37 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         boolean opening = active != null && active.opening;
         boolean live = active != null && active.pty != null;
 
+        String message;
         if (!supported) {
-            statusView.setText(R.string.cortex_unsupported);
+            message = getString(R.string.cortex_unsupported);
         } else if (!shipped) {
-            statusView.setText(R.string.cortex_runtime_missing);
+            message = getString(R.string.cortex_runtime_missing);
         } else if (installing) {
-            statusView.setText(R.string.cortex_installing);
+            message = getString(R.string.cortex_installing);
         } else if (!installed) {
-            statusView.setText(installError != null
+            message = installError != null
                     ? getString(R.string.cortex_install_failed, installError)
-                    : getString(R.string.cortex_rootfs_missing));
+                    : getString(R.string.cortex_rootfs_missing);
         } else if (!configured) {
-            statusView.setText(installError != null
+            message = installError != null
                     ? getString(R.string.cortex_install_failed, installError)
-                    : getString(R.string.cortex_rootfs_incomplete));
+                    : getString(R.string.cortex_rootfs_incomplete);
         } else if (opening) {
-            statusView.setText(R.string.cortex_term_opening);
+            message = getString(R.string.cortex_term_opening);
         } else if (!live) {
-            statusView.setText(R.string.cortex_term_closed);
+            message = getString(R.string.cortex_term_closed);
         } else {
+            // A terminal that works says nothing: the line it would take is one more line of its
+            // own output on a phone screen.
+            message = null;
+        }
+        if (message == null) {
             statusView.setText(getString(R.string.cortex_shell_ready,
                     CortexRuntime.rootfsDir(this).getAbsolutePath()));
+        } else {
+            statusView.setText(message);
         }
+        statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
 
         // Installing is a one-off: once the rootfs is there the button has nothing left to do and
         // would only take the place of the title.
