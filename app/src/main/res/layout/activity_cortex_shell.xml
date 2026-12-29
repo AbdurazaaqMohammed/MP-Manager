@@ -116,6 +116,15 @@
             android:orientation="horizontal"
             android:paddingStart="2dp"
             android:paddingEnd="2dp">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cortex_send"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="0dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="@string/cortex_term_send"
+                android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cortex_interrupt"
@@ -263,9 +272,10 @@
     </android.widget.HorizontalScrollView>
 
     <LinearLayout
+        android:id="@+id/cortex_input_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:gravity="bottom"
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="4dp"
@@ -277,21 +287,30 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="@drawable/cortex_input_background"
+            android:gravity="top|start"
             android:hint="@string/cortex_command_hint"
-            android:imeOptions="actionSend"
             android:importantForAutofill="no"
-            android:inputType="textVisiblePassword|textNoSuggestions"
-            android:maxLines="1"
+            android:inputType="textVisiblePassword|textNoSuggestions|textMultiLine"
+            android:maxLines="5"
+            android:minLines="1"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp"
+            android:scrollbars="vertical"
             android:textSize="13sp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/cortex_send"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/cortex_expand"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="bottom"
             android:layout_marginStart="6dp"
-            android:minWidth="0dp"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:text="@string/cortex_term_send" />
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cortex_term_expand_input"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_cortex_fullscreen"
+            android:tint="@color/cortex_terminal_text" />
     </LinearLayout>
 </LinearLayout>

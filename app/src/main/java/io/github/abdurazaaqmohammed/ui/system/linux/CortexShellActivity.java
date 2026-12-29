@@ -10,12 +10,14 @@ import android.text.Editable;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
+import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.AppCompatImageButton;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -59,6 +61,12 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** What one restored tab keeps of its output, so four tabs stay well inside a bundle. */
     private static final int RESTORED_CHARS = 2_000;
 
+    /** Lines the command field grows to before it scrolls inside itself. */
+    private static final int INPUT_MAX_LINES = 5;
+
+    /** Lines the expanded command field asks for; the pane is the real limit. */
+    private static final int INPUT_EXPANDED_LINES = 60;
+
     /**
      * How long a held key waits between steps. Fast enough to cross a long command or the whole
      * history in a second, slow enough that the caret can still be stopped where it is wanted.
@@ -75,6 +83,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final String STATE_TAB_DRAFTS = "cortex_tab_drafts";
     private static final String STATE_TAB_TEXT = "cortex_tab_text";
     private static final String STATE_TAB_SELECTED = "cortex_tab_selected";
+
+    private static final String STATE_INPUT_EXPANDED = "cortex_input_expanded";
 
     /** Where the chosen text size is kept, so it is the same size the next time. */
     private static final String PREFS_TERMINAL = "cortex_terminal";
@@ -106,6 +116,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private TextView statusView;
     private TextView outputView;
     private EditText commandView;
+    private View inputRow;
+    private AppCompatImageButton expandButton;
     private NestedScrollView outputScroll;
     private ChipGroup tabsView;
     private MaterialButton installButton;
@@ -122,6 +134,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** True while this screen is the one showing the terminals; false from onStop to onStart. */
     private boolean attached;
+
+    /** Whether the command field owns the pane instead of one row above the keys. */
+    private boolean inputExpanded;
 
     /** Last install failure, kept so a status refresh cannot hide it behind a generic hint. */
     @Nullable
@@ -144,6 +159,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         interruptButton = findViewById(R.id.cortex_interrupt);
         fontSmallerButton = findViewById(R.id.cortex_font_smaller);
         fontLargerButton = findViewById(R.id.cortex_font_larger);
+        inputRow = findViewById(R.id.cortex_input_row);
+        expandButton = findViewById(R.id.cortex_expand);
 
         findViewById(R.id.cortex_back).setOnClickListener(view -> finish());
         bindRepeatingKey(findViewById(R.id.cortex_key_left), () -> moveCursor(-1));
@@ -163,16 +180,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         keyEscapeButton.setOnClickListener(view -> sendKey(KEY_ESCAPE));
         keyEofButton = findViewById(R.id.cortex_key_eof);
         keyEofButton.setOnClickListener(view -> sendKey(KEY_EOF));
-        // imeOptions="actionSend" only shows the key; without this the key does nothing.
-        commandView.setOnEditorActionListener((view, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEND
-                    || actionId == EditorInfo.IME_ACTION_GO
-                    || actionId == EditorInfo.IME_ACTION_DONE) {
-                submitCommand();
-                return true;
-            }
-            return false;
-        });
+        // The field wraps now, so the enter key breaks the line and the key row sends instead.
+        expandButton.setOnClickListener(view -> setInputExpanded(!inputExpanded));
         // The shell is told the size it was given, and that size only exists after a layout.
         outputScroll.addOnLayoutChangeListener(
                 (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
@@ -182,6 +191,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         store.attach(this, this);
         loadFontSize();
         applyFontSize();
+        inputExpanded = savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_INPUT_EXPANDED);
+        applyInputExpanded();
 
         if (store.sessionCount() == 0) {
             // No terminal survived, so this is a new process: the bundle holds the tabs the last
@@ -235,9 +247,57 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         super.onStop();
     }
 
+    /**
+     * Grows the command field to the whole pane, or back to the single row above the keys.
+     *
+     * <p>The transcript is hidden rather than shrunk: a view that is gone is not measured, so the
+     * shell keeps the size it was told and a long command cannot make it redraw the prompt
+     * halfway through the output.
+     */
+    private void setInputExpanded(boolean expanded) {
+        if (inputExpanded == expanded) {
+            return;
+        }
+        inputExpanded = expanded;
+        applyInputExpanded();
+        if (!expanded) {
+            // The transcript has its size back only after this layout, so ask again afterwards.
+            outputScroll.post(this::applyTerminalSize);
+        }
+    }
+
+    private void applyInputExpanded() {
+        if (expandButton == null || inputRow == null) {
+            return;
+        }
+        outputScroll.setVisibility(inputExpanded ? View.GONE : View.VISIBLE);
+        commandView.setMaxLines(inputExpanded ? INPUT_EXPANDED_LINES : INPUT_MAX_LINES);
+        expandButton.setImageResource(inputExpanded
+                ? R.drawable.ic_cortex_fullscreen_exit
+                : R.drawable.ic_cortex_fullscreen);
+        expandButton.setContentDescription(getString(inputExpanded
+                ? R.string.cortex_term_collapse_input
+                : R.string.cortex_term_expand_input));
+        ViewGroup.LayoutParams rowParams = inputRow.getLayoutParams();
+        rowParams.height = inputExpanded ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+        if (rowParams instanceof LinearLayout.LayoutParams) {
+            ((LinearLayout.LayoutParams) rowParams).weight = inputExpanded ? 1f : 0f;
+        }
+        inputRow.setLayoutParams(rowParams);
+        ViewGroup.LayoutParams fieldParams = commandView.getLayoutParams();
+        fieldParams.height = inputExpanded
+                ? ViewGroup.LayoutParams.MATCH_PARENT
+                : ViewGroup.LayoutParams.WRAP_CONTENT;
+        commandView.setLayoutParams(fieldParams);
+        if (inputExpanded) {
+            commandView.requestFocus();
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putBoolean(STATE_INPUT_EXPANDED, inputExpanded);
         saveDraft();
         List<CortexTerminalSession> sessions = store.sessions();
         if (sessions.isEmpty()) {
