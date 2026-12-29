@@ -65,7 +65,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         attached = true;
         store.attach(this, this);
         if (state != null) {
-            if (store.restoreTranscript(state.getString(STATE_TEXT), state.getString(STATE_DRAFT))) {
+            String transcript = state.getString(STATE_TEXT);
+            String draft = state.getString(STATE_DRAFT);
+            if (transcript == null) transcript = state.getString("cortex_transcript");
+            if (draft == null) draft = state.getString("cortex_draft");
+            if (store.restoreTranscript(transcript, draft)) {
                 store.appendText("\n[" + getString(R.string.cortex_term_closed) + "]\n");
             }
             pendingPaste = state.getString("cortex_pending_paste");
@@ -106,7 +110,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     @Override protected void onSaveInstanceState(Bundle state) {
         saveDraft();
-        state.putString(STATE_TEXT, store.dumpTranscript(2000));
+        state.putString(STATE_TEXT, store.dumpTranscript(100_000));
         state.putString(STATE_DRAFT, store.terminal().draft);
         state.putInt(STATE_SELECTION_START, commandView.getSelectionStart());
         state.putInt(STATE_SELECTION_END, commandView.getSelectionEnd());
@@ -368,7 +372,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         statusView.setText(message);
         statusView.setVisibility(message == null ? View.GONE : View.VISIBLE);
         boolean ready = installed && supported && shipped && !active.opening;
-        commandView.setEnabled(ready);
+        // Keep draft editing available when the terminal cannot accept commands.
+        commandView.setEnabled(true);
         findViewById(R.id.cortex_send).setEnabled(ready);
         findViewById(R.id.cortex_interrupt).setEnabled(live);
         findViewById(R.id.cortex_key_tab).setEnabled(live && installed);
