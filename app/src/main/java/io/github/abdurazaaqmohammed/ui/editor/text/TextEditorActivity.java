@@ -120,7 +120,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private static final AtomicLong NEXT_TAB_ID = new AtomicLong();
 
-    private static class EditorTab {
+    static class EditorTab {
         final long id = NEXT_TAB_ID.incrementAndGet();
         String title;
         Uri fileUri;
@@ -177,7 +177,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     private boolean manualFinish;
     private List<ResEntry> resEntries;
 
-    private final List<EditorTab> tabs = new ArrayList<>();
+    final List<EditorTab> tabs = new ArrayList<>();
     private int currentIndex = -1;
 
     @Nullable
@@ -197,8 +197,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     /** Folders already scanned for auto-opened sibling text files (once per activity). */
-    private final Set<String> siblingScannedFolders = new HashSet<>();
-    private static final int MAX_AUTO_SIBLINGS = 50;
+    final Set<String> siblingScannedFolders = new HashSet<>();
+    static final int MAX_AUTO_SIBLINGS = 50;
 
     private UnifiedEditorFragment editorFragment;
     // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
@@ -445,7 +445,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return ServiceLocator.get().textSessionStore(getCacheDir(), sessionSourceKey());
     }
 
-    private void persistSession() {
+    void persistSession() {
         try {
             syncAllTabDirty();
             UnifiedEditorFragment f = getFragment();
@@ -788,7 +788,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
 
-    private void updateTabsList() {
+    void updateTabsList() {
         syncAllTabDirty();
         if (tabAdapter != null) tabAdapter.notifyDataSetChanged();
     }
@@ -863,96 +863,8 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         persistSession();
     }
 
-    /**
-     * Opens the other text files in the same folder as silent tabs in the
-     * left file list, so switching between e.g. a.md / b.txt / c.ini / d.json
-     * is one tap. Runs once per folder per activity; elevated (root/Shizuku)
-     * siblings are added as lazy root tabs and staged only when selected.
-     */
     private void maybeAutoOpenSiblings(EditorTab source) {
-        if (source == null || source.axml || source.abx || source.pendingDecoded != null) return;
-        if (source.zipFilePath != null && !source.zipFilePath.isEmpty()) return;
-        boolean elevated = source.rootOriginalPath != null && !source.rootOriginalPath.isEmpty()
-                && source.rootOriginalPath.startsWith("/");
-        File logicalFile;
-        if (elevated) {
-            logicalFile = new File(source.rootOriginalPath);
-        } else {
-            if (source.file == null) return;
-            try {
-                if (PrivilegeManager.Staging.isStagingFile(this, source.file)) return;
-            } catch (Exception ignored) {
-                return;
-            }
-            logicalFile = source.file;
-        }
-        File parent = logicalFile.getParentFile();
-        if (parent == null) return;
-        String folderKey = (elevated ? "elevated:" : "plain:") + parent.getAbsolutePath();
-        if (!siblingScannedFolders.add(folderKey)) return;
-
-        final boolean isElevated = elevated;
-        final String parentPath = parent.getAbsolutePath();
-        final String sourceName = logicalFile.getName();
-        final android.content.Context appCtx = getApplicationContext();
-        AppExecutors.io().execute(() -> {
-            List<EditorTab> siblings = new ArrayList<>();
-            try {
-                File[] kids = isElevated
-                        ? PrivilegeManager.Files.listWithStat(appCtx, parentPath)
-                        : new File(parentPath).listFiles();
-                if (kids == null || kids.length == 0) return;
-                Arrays.sort(kids, (a, b) -> FileSorting.compareNaturalIgnoreCase(a.getName(), b.getName()));
-                for (File kid : kids) {
-                    if (siblings.size() >= MAX_AUTO_SIBLINGS) break;
-                    if (kid == null || kid.getName().equals(sourceName)) continue;
-                    String lowerName = kid.getName().toLowerCase(Locale.ROOT);
-                    int dot = lowerName.lastIndexOf('.');
-                    if (dot < 0 || !FileUtils.matchExt(lowerName.substring(dot), FileUtils.TEXT_EXTS)) continue;
-                    boolean regular;
-                    long length;
-                    try {
-                        regular = kid.isFile();
-                        length = kid.length();
-                    } catch (Exception ignored) {
-                        continue;
-                    }
-                    if (!regular || length > MAX_TEXT_OPEN_BYTES) continue;
-                    EditorTab t = new EditorTab();
-                    if (isElevated) {
-                        t.rootOriginalPath = kid.getAbsolutePath();
-                        t.title = kid.getName() + " (root)";
-                    } else {
-                        t.file = kid;
-                        t.fileUri = Uri.fromFile(kid);
-                        t.title = kid.getName();
-                    }
-                    siblings.add(t);
-                }
-            } catch (Exception ignored) {
-                return;
-            }
-            if (siblings.isEmpty()) return;
-            AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                if (isFinishing() || isDestroyed()) return;
-                int added = 0;
-                for (EditorTab t : siblings) {
-                    // Re-check on the UI thread: a sibling may have been opened
-                    // (or auto-added) while the scan was running.
-                    if (t.rootOriginalPath != null) {
-                        if (findExistingRootTab(t.rootOriginalPath) != null) continue;
-                    } else if (findExistingTab(t.file, t.fileUri) != null) {
-                        continue;
-                    }
-                    tabs.add(t);
-                    added++;
-                }
-                if (added > 0) {
-                    updateTabsList();
-                    persistSession();
-                }
-            });
-        });
+        TextEditorMenuHelper.maybeAutoOpenSiblings(this, source);
     }
 
     private void handleIntent(Intent intent) {
@@ -1125,7 +1037,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return getString(android.R.string.untitled);
     }
 
-    private EditorTab findExistingTab(File file, Uri uri) {
+    EditorTab findExistingTab(File file, Uri uri) {
         for (EditorTab tab : tabs) {
             if (file != null && file.equals(tab.file)) return tab;
             if (file == null && uri != null && uri.equals(tab.fileUri) && tab.file == null) return tab;
@@ -1133,7 +1045,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return null;
     }
 
-    private EditorTab findExistingRootTab(String rootOriginalPath) {
+    EditorTab findExistingRootTab(String rootOriginalPath) {
         if (rootOriginalPath == null || rootOriginalPath.isEmpty()) return null;
         for (EditorTab tab : tabs) {
             if (rootOriginalPath.equals(tab.rootOriginalPath)) return tab;
@@ -1142,86 +1054,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void loadTabContent(EditorTab tab) {
-        if (tab == null) return;
-        tab.loading = true;
-        tab.loadFailed = false;
-        final int token = ++tab.loadToken;
-        AppExecutors.io().execute(() -> {
-            try {
-                if (tab.pendingDecoded == null && (tab.file != null || tab.fileUri != null
-                        || tab.rootOriginalPath != null) && !ensureReadableFile(tab)) {
-                    markLoadFailed(tab, null, token);
-                    return;
-                }
-                tab.fileSize = tabSize(tab);
-                if (!tab.allowLargeText && tab.fileSize > MAX_TEXT_OPEN_BYTES) {
-                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> offerLargeFileWarning(tab, token));
-                    return;
-                }
-                if (!tab.preserveReadOnlyOnRestore) {
-                    tab.readOnly = tab.fileSize > 2L * 1024 * 1024;
-                }
-                tab.lightweight = tab.fileSize > 512L * 1024;
-                if (tab.pendingDecoded != null) {
-                    applyLoadedText(tab, tab.pendingDecoded, token);
-                    return;
-                }
-                File cacheCandidate = tab.file != null
-                        ? new File(getCacheDir(), tab.file.getPath().replace(File.separator, ".")) : null;
-                // A recovery write that failed midway leaves a 0-byte cache;
-                // accepting the restore dialog's OK used to overwrite the real
-                // file with it. Drop such a cache and read the file instead.
-                if (cacheCandidate != null && cacheCandidate.exists() && cacheCandidate.length() == 0) {
-                    //noinspection ResultOfMethodCallIgnored
-                    cacheCandidate.delete();
-                    cacheCandidate = null;
-                }
-                final File cachedFile = cacheCandidate != null && cacheCandidate.exists()
-                        && cacheCandidate.length() != tab.file.length() ? cacheCandidate : null;
-                if (cachedFile != null) {
-                    final Content fileText = readTabText(tab, token);
-                    if (fileText == null) {
-                        markLoadFailed(tab, null, token);
-                        return;
-                    }
-                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
-                        if (tab.loadToken != token) return;
-                        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this).setMessage(R.string.rest_chang).setTitle(R.string.unsaved_changes_found)
-                                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                                    try {
-                                        FileUtils.copyFile(cachedFile, tab.file);
-                                    } catch (Exception e) {
-                                        new ErrorUtil(this).showError(e);
-                                    }
-                                    AppExecutors.io().execute(() -> {
-                                        Content text = readTabText(tab, token);
-                                        if (text == null) markLoadFailed(tab, null, token);
-                                        else applyLoadedText(tab, text, token);
-                                    });
-                                })
-                                .setNegativeButton(android.R.string.cancel, (dialog, which) -> applyLoadedText(tab, fileText, token))));
-                    });
-                } else {
-                    Content text = readTabText(tab, token);
-                    if (text == null) {
-                        markLoadFailed(tab, null, token);
-                        return;
-                    }
-                    // An empty read of a file the backend says is non-empty means
-                    // the staged copy was stale or truncated. Take a fresh one.
-                    if (text.length() == 0 && tab.rootOriginalPath != null && originalSize(tab) > 0) {
-                        boolean restaged = restage(tab);
-                        if (restaged) {
-                            Content retry = readTabText(tab, token);
-                            if (retry != null) text = retry;
-                        }
-                    }
-                    applyLoadedText(tab, text, token);
-                }
-            } catch (Throwable t) {
-                markLoadFailed(tab, t, token);
-            }
-        });
+        TextEditorMenuHelper.loadTabContent(this, tab);
     }
 
     /**
@@ -1233,9 +1066,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      * reusing it produced a blank editor.
      */
     /** Warning threshold, not a hard limit. */
-    private static final long MAX_TEXT_OPEN_BYTES = 10L * 1024 * 1024;
+    static final long MAX_TEXT_OPEN_BYTES = 10L * 1024 * 1024;
 
-    private long tabSize(EditorTab tab) {
+    long tabSize(EditorTab tab) {
         if (tab.file != null) return tab.file.length();
         if (tab.fileUri != null) {
             try {
@@ -1261,7 +1094,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         feedback(getString(resId));
     }
 
-    private static void applyDialogChrome(AlertDialog dialog) {
+    static void applyDialogChrome(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
@@ -1270,7 +1103,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
-    private void offerLargeFileWarning(EditorTab tab, int token) {
+    void offerLargeFileWarning(EditorTab tab, int token) {
         if (isFinishing() || isDestroyed() || tab.loadToken != token || !tabs.contains(tab)) return;
         String path = tab.file != null ? tab.file.getAbsolutePath() : null;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
@@ -1299,7 +1132,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         applyDialogChrome(dialog);
     }
 
-    private boolean ensureReadableFile(EditorTab tab) {
+    boolean ensureReadableFile(EditorTab tab) {
         boolean stagedCopyGone = tab.file == null || !tab.file.isFile();
         if (!stagedCopyGone && tab.rootOriginalPath != null && tab.file.length() == 0
                 && originalSize(tab) > 0) {
@@ -1312,7 +1145,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return tab.fileUri != null;
     }
 
-    private boolean restage(EditorTab tab) {
+    boolean restage(EditorTab tab) {
         try {
             File staged = PrivilegeManager.Staging.stageForRead(TextEditorActivity.this, tab.rootOriginalPath);
             if (staged == null || !staged.isFile()) return false;
@@ -1324,7 +1157,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
 
-    private long originalSize(EditorTab tab) {
+    long originalSize(EditorTab tab) {
         try {
             return PrivilegeManager.Files.getSize(this, tab.rootOriginalPath);
         } catch (Exception e) {
@@ -1337,7 +1170,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      *         never becomes an empty-but-loaded tab, which is what left the
      *         editor blank until the tab was closed and recreated.
      */
-    private Content readTabText(EditorTab tab, int token) {
+    Content readTabText(EditorTab tab, int token) {
         return readTabText(tab, token, tab.readEncoding);
     }
 
@@ -1429,7 +1262,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      * retries instead of showing an editor permanently stuck on empty text. The
      * message is only surfaced when the failing tab is the one on screen.
      */
-    private void markLoadFailed(EditorTab tab, Throwable error, int token) {
+    void markLoadFailed(EditorTab tab, Throwable error, int token) {
         AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> {
             if (tab.loadToken != token || !tabs.contains(tab) || isDestroyed()) return;
             tab.loading = false;
@@ -1460,7 +1293,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         return false;
     }
 
-    private void applyLoadedText(EditorTab tab, CharSequence text, int token) {
+    void applyLoadedText(EditorTab tab, CharSequence text, int token) {
         Content document = text instanceof Content ? (Content) text : new Content(text == null ? "" : text);
         final boolean detectedLongLine = detectLongLine(document, 16384);
         final int docLength = document.length();
