@@ -66,7 +66,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/BookmarksController.java", 1432);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/FileOpener.java", 3637);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuController.java", 654);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4189);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4165);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarController.java", 1929);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/network/s3/S3RemoteClient.java", 622);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java", 970);

@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 import io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper;
 
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.CacheCleanupRules;
@@ -62,9 +61,7 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
-
 import android.app.Activity;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -85,7 +82,6 @@ import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.CompoundButton;
 import android.widget.EditText;
-import android.widget.Filter;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -94,19 +90,16 @@ import android.widget.SeekBar;
 import android.widget.Space;
 import android.widget.TextView;
 
-import androidx.activity.result.ActivityResult;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
-
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -1937,24 +1930,7 @@ public class SettingsController {
     }
 
     private static int matchLocaleTagIndex(String[] langTags, String current) {
-        if (current == null || current.trim().isEmpty()) return 0;
-        String first = current.split(",", -1)[0].trim().replace('_', '-');
-        if (first.isEmpty()) return 0;
-        String lower = first.toLowerCase(java.util.Locale.US);
-        if (lower.startsWith("zh-hans") || "zh-cn".equals(lower) || "zh-sg".equals(lower)) {
-            first = "zh-CN";
-        } else if ("in".equals(lower) || lower.startsWith("in-")) {
-            first = "id";
-        }
-        for (int i = 1; i < langTags.length; i++) {
-            if (langTags[i].equalsIgnoreCase(first)) return i;
-        }
-        String primary = first.split("-", -1)[0];
-        if ("in".equalsIgnoreCase(primary)) primary = "id";
-        for (int i = 1; i < langTags.length; i++) {
-            if (langTags[i].equalsIgnoreCase(primary)) return i;
-        }
-        return 0;
+        return io.github.abdurazaaqmohammed.domain.perf.LocaleTagRules.defaultInstance.matchLocaleTagIndex(langTags, current);
     }
 
     /**
