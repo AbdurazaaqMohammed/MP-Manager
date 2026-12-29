@@ -3001,9 +3001,10 @@ public class FileSearchController {
                 intent.putExtra("searchRegex", isRegex);
                 intent.putExtra("searchMatchCase", matchCase);
 
-                boolean isArchive = readableTarget.isFile() && (target.getName().toLowerCase().endsWith(".apk")
-                        || target.getName().toLowerCase().endsWith(".zip"))
-                        && entryPath != null && !entryPath.isEmpty() && !entryPath.equals(target.getName());
+                io.github.abdurazaaqmohammed.domain.files.FileGlobRules rules =
+                        io.github.abdurazaaqmohammed.domain.files.FileGlobRules.defaultInstance;
+                boolean isArchive = readableTarget.isFile() && rules.isArchiveFileName(target.getName())
+                        && rules.isDistinctEntryPath(entryPath, target.getName());
 
                 if (isArchive) {
                     // ZipCompat resolves the entry by the browsed name with the
