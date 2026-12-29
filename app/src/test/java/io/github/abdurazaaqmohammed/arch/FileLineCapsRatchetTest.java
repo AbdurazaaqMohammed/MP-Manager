@@ -117,7 +117,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java", 692);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyBytecodeEngine.java", 1196);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/Arm64Assembler.java", 1859);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/ArmFunctionDiscovery.java", 846);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/ArmFunctionDiscovery.java", 824);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/decoder/Arm32DisasmDecoder.java", 832);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/decoder/ArmDisasmDecoder.java", 29794);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/decoder/ArmDisasmHelper.java", 1531);
