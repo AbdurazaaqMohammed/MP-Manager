@@ -24,25 +24,26 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Jiagu unpack message dialogs (Wave C runtime review): not-protected,
@@ -81,14 +82,15 @@ public class JiaguUnpackDialogInstrumentedTest {
 
         craftedApk = new File(context.getFilesDir(), "crafted-jiagu.apk");
         File ownApk = new File(context.getApplicationInfo().sourceDir);
-        try (ZipInputStream zin = new ZipInputStream(new FileInputStream(ownApk));
+        try (ZipFile zip = new ZipFile(ownApk);
              ZipOutputStream zout = new ZipOutputStream(new FileOutputStream(craftedApk))) {
-            ZipEntry entry;
-            byte[] buffer = new byte[8192];
-            while ((entry = zin.getNextEntry()) != null) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
                 zout.putNextEntry(new ZipEntry(entry.getName()));
-                int read;
-                while ((read = zin.read(buffer)) != -1) zout.write(buffer, 0, read);
+                try (InputStream input = zip.getInputStream(entry)) {
+                    FileUtils.copyFile(input, zout);
+                }
                 zout.closeEntry();
             }
             zout.putNextEntry(new ZipEntry("assets/libjiagu_x64.so"));
