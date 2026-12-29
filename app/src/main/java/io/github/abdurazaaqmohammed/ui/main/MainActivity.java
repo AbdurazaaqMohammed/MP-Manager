@@ -2378,14 +2378,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (swipeTriggered[0]) return true;
             float rawDxFromOrigin = event.getRawX() - scrollOriginRaw[0];
             float rawDyFromDown = downRaw[1] - event.getRawY();
-            if (Math.abs(rawDxFromOrigin) > Math.abs(rawDyFromDown)) {
-                int scrollDir = rawDxFromOrigin < 0 ? 1 : -1;
+            if (io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.isHorizontalDominant(rawDxFromOrigin, rawDyFromDown)) {
+                int scrollDir = io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.horizontalScrollDirection(rawDxFromOrigin);
                 if (bottomBarCanScrollHorizontally(scrollDir)) {
                     // Anchor edge-swipe measurement at the moment scrolling hits its bound.
                     scrollOriginRaw[0] = event.getRawX();
                     return false;
                 }
-                if (Math.abs(rawDxFromOrigin) >= horizontalThreshold) {
+                if (io.github.abdurazaaqmohammed.domain.main.BottomBarGestureRules.defaultInstance.meetsHorizontalThreshold(rawDxFromOrigin, horizontalThreshold)) {
                     boolean isRtl = getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                     triggerDrawerSwipe.accept(isRtl ? (rawDxFromOrigin > 0) : (rawDxFromOrigin < 0));
                     return true;
