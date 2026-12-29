@@ -1,0 +1,22 @@
+package io.github.abdurazaaqmohammed.domain.editor;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+public class HangingIndentWordwrapLayoutRulesTest {
+    private final HangingIndentWordwrapLayoutRules r = HangingIndentWordwrapLayoutRules.defaultInstance;
+
+    @Test
+    public void isComplexBreakCharCases0() {
+        assertFalse(r.isComplexBreakChar('a'));
+        assertFalse(r.isComplexBreakChar('0'));
+        assertFalse(r.isComplexBreakChar(','));
+        assertFalse(r.isComplexBreakChar('/'));
+        assertTrue(r.isBreakableWordChar('a'));
+        assertTrue(r.isBreakableWordChar('0'));
+        assertFalse(r.isBreakableWordChar(','));
+        assertFalse(r.isBreakableWordChar('/'));
+    }
+}
