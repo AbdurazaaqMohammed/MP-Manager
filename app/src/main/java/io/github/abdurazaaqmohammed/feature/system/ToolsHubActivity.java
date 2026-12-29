@@ -55,7 +55,6 @@ import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.ThemeDialogs;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHooks;
@@ -503,7 +502,7 @@ public class ToolsHubActivity extends BaseActivity {
         ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
         if (catalogPort.findById(sidebarId) != null) {
             autoShown = catalogPort.isDefaultSidebarTool(sidebarId);
-        } else if (sidebarId.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
+        } else if (sidebarId.startsWith(SidebarToolSelection.PACK_TOOL_PREFIX)) {
             autoShown = ServiceLocator.get().appSettingsPrefs().getBoolean("sidebar_show_plugins", false);
         } else {
             autoShown = true; // custom rows need explicit adds; extensions always render
@@ -660,7 +659,7 @@ public class ToolsHubActivity extends BaseActivity {
                 h.badge.setVisibility(View.GONE);
                 h.card.setOnClickListener(v -> openPackTool(entry.pack, entry.tool));
                 h.card.setOnLongClickListener(v -> {
-                    showToolMenu(v, SidebarAdapter.PACK_TOOL_PREFIX + entry.pack.id + "." + entry.tool.id,
+                    showToolMenu(v, SidebarToolSelection.PACK_TOOL_PREFIX + entry.pack.id + "." + entry.tool.id,
                             () -> ToolShortcuts.pin(ToolsHubActivity.this, entry.tool));
                     return true;
                 });

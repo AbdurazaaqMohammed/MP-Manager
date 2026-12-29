@@ -251,7 +251,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/BottomBarButtonCatalog.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuOrder",
-            "io/github/abdurazaaqmohammed/feature/files/BottomBarShortcutCatalog.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
@@ -271,8 +270,7 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.CopyReceiver",
             "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.StopReceiver",
             "io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter"
+            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity"
             );
 
     private static final List<String> RULE_C_ALLOWED = List.of(
@@ -1361,6 +1359,9 @@ public class ArchRulesTest {
         assertTrue("RULE_A_ALLOWED must not exceed frozen cap 53 (current "
                         + RULE_A_ALLOWED.size() + ")",
                 RULE_A_ALLOWED.size() <= 53);
+        assertTrue("RULE_B_ALLOWED must not exceed frozen cap 31 (current "
+                        + RULE_B_ALLOWED.size() + ")",
+                RULE_B_ALLOWED.size() <= 31);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",

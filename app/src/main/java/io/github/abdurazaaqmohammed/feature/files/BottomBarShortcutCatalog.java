@@ -33,7 +33,6 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
@@ -357,7 +356,7 @@ public final class BottomBarShortcutCatalog {
                 if (pack == null || pack.tools == null) continue;
                 for (ToolPlugin tool : pack.tools) {
                     if (tool == null || tool.id() == null || ToolRegistry.findById(context, tool.id()) != null) continue;
-                    String toolId = SidebarAdapter.PACK_TOOL_PREFIX + pack.packId + "." + tool.id();
+                    String toolId = SidebarToolSelection.PACK_TOOL_PREFIX + pack.packId + "." + tool.id();
                     if (!seenTools.add(toolId)) continue;
                     String label = tool.title(context);
                     if (TextUtils.isEmpty(label)) label = tool.id();
