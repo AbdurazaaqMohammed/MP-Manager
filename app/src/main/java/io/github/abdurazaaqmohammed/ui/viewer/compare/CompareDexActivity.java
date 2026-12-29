@@ -1022,41 +1022,31 @@ public class CompareDexActivity extends BaseActivity {
                     right = arscEngine != null ? arscEngine.rightText(type) : "";
                 } else {
                     left = engine.smaliLeft(type);
+                    if (!type.equals(currentType) || isDestroyed()) return;
                     right = engine.smaliRight(type);
                 }
+                if (!type.equals(currentType) || isDestroyed()) return;
                 final String loadedLeft = left == null ? "" : left;
                 final String loadedRight = right == null ? "" : right;
                 final List<LineDiff> built = buildDiff(loadedLeft, loadedRight);
+                if (!type.equals(currentType) || isDestroyed()) return;
+                final CompareDexDiffLoader.DiffPayload payload =
+                        CompareDexDiffLoader.computeMetrics(loadedLeft, loadedRight, built);
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     if (!type.equals(currentType)) return;
-                    currentLeftSmali = loadedLeft;
-                    currentRightSmali = loadedRight;
+                    currentLeftSmali = payload.left;
+                    currentRightSmali = payload.right;
                     diffLines.clear();
-                    diffLines.addAll(built);
-                    int maxLen = 0;
-                    int maxNum = 1;
-                    for (LineDiff l : built) {
-                        if (l.oldLine != null && l.oldLine.length() > maxLen) maxLen = l.oldLine.length();
-                        if (l.newLine != null && l.newLine.length() > maxLen) maxLen = l.newLine.length();
-                        if (l.oldNumber > maxNum) maxNum = l.oldNumber;
-                        if (l.newNumber > maxNum) maxNum = l.newNumber;
-                    }
-                    maxLineNumber = maxNum;
+                    diffLines.addAll(payload.lines);
+                    maxLineNumber = payload.maxNum;
                     if (diffScroll != null) {
-                        diffScroll.setMaxLineLength(maxLen);
+                        diffScroll.setMaxLineLength(payload.maxLen);
                         diffScroll.setMaxLineNumber(maxLineNumber);
                         diffScroll.resetScroll();
                     }
                     diffPositions.clear();
-                    List<DiffRow.Tag> tags = new ArrayList<>(diffLines.size());
-                    for (int i = 0; i < diffLines.size(); i++) {
-                        DiffRow.Tag tag = diffLines.get(i).tag;
-                        tags.add(tag);
-                        if (tag != DiffRow.Tag.EQUAL) diffPositions.add(i);
-                    }
-                    if (diffMinimapView != null) {
-                        diffMinimapView.setDiffTags(tags);
-                    }
+                    diffPositions.addAll(payload.diffPositions);
+                    if (diffMinimapView != null) diffMinimapView.setDiffTags(payload.tags);
                     diffAdapter.setUnified(isUnified());
                     diffAdapter.notifyDataSetChanged();
                     invalidateOptionsMenu();
@@ -1080,6 +1070,7 @@ public class CompareDexActivity extends BaseActivity {
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
+                    if (!type.equals(currentType)) return;
                     progressBar.setVisibility(View.GONE);
                     new ErrorUtil(CompareDexActivity.this).showError(e);
                 });

@@ -604,7 +604,7 @@ public final class DexCompareEngine {
                 // couldn't judge structurally, fall through to the text comparison
             }
         }
-        return options.smaliEqual(toSmali(l), toSmali(r));
+        return options.smaliEqual(SharedSmaliUtils.disassembleClassRaw(l), SharedSmaliUtils.disassembleClassRaw(r));
     }
 
     private static boolean structuralCompareSupported() {
