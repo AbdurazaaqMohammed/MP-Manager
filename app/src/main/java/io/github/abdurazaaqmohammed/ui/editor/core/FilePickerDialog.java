@@ -2,12 +2,6 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
-
-
-
-
-
-
 import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -206,7 +200,7 @@ public class FilePickerDialog {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
                     .setPositiveButton(android.R.string.ok, null));
-            applyChrome(ad);
+            FilePickerDialogCapHelper.applyChrome(ad);
             ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v1 -> {
                 File inputPath = new File(input.getText().toString());
                 if (isAccessibleDirectory(inputPath)) {
@@ -263,7 +257,7 @@ public class FilePickerDialog {
         } catch (Exception ignored) { }
         sortButton.setOnLongClickListener(v -> { refresh(); return true; });
         dialog.show();
-        applyChrome(dialog);
+        FilePickerDialogCapHelper.applyChrome(dialog);
     }
 
     private void vFocusHelper(View decor) {
@@ -469,7 +463,7 @@ public class FilePickerDialog {
                     reloadCurrent();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyChrome(sortDialog);
+        FilePickerDialogCapHelper.applyChrome(sortDialog);
     }
 
     private void reloadCurrent() {
@@ -558,17 +552,6 @@ public class FilePickerDialog {
         dialog.dismiss();
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
-
     private static void applyAppFontToTexts(View root) {
         if (root instanceof TextView text) AppFont.applyTo(text);
         if (root instanceof ViewGroup group) {
@@ -634,6 +617,20 @@ public class FilePickerDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             ViewHolder holder = new ViewHolder(LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.dialog_file_picker_item, parent, false));
+            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            int scale = prefs.fileListScale();
+            int padV = prefs.rowPaddingVerticalPx(scale);
+            holder.itemView.setPaddingRelative(
+                    holder.itemView.getPaddingStart(), padV, holder.itemView.getPaddingEnd(), padV);
+            holder.itemView.setMinimumHeight(prefs.rowMinHeightPx(scale));
+            holder.fileNameView.setTextSize(prefs.nameTextSize(scale));
+            float density = holder.itemView.getResources().getDisplayMetrics().density;
+            int iconPx = Math.max(1, Math.round(30f * scale / 100f * density));
+            ViewGroup.LayoutParams iconLp = holder.fileIconView.getLayoutParams();
+            if (iconLp != null && (iconLp.width != iconPx || iconLp.height != iconPx)) {
+                iconLp.width = iconLp.height = iconPx;
+                holder.fileIconView.setLayoutParams(iconLp);
+            }
             AppFont.applyTo(holder.fileNameView);
             AppFont.applyTo(holder.fileDateView);
             return holder;

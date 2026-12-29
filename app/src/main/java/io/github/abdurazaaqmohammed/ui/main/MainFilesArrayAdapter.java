@@ -850,7 +850,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             holder.appBadgeView.setTag(null);
         }
 
-        rowStyle.apply(holder.fileNameView, holder.fileIconView);
+        rowStyle.apply(convertView, holder.fileNameView, holder.fileIconView);
 
         if (isInZip) {
             entry = (ZipEntryInfo) item;

@@ -98,6 +98,13 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density"
             android:exported="true">
         </activity>
+        <activity
+            android:name="io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity"
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize">
+        </activity>
         <!--
             Launcher icon customization: the MAIN/LAUNCHER intent filter lives
             on activity-aliases so the icon can be switched at runtime with

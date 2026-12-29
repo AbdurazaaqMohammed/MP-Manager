@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.JsonEditorModePolicy;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
+import io.github.abdurazaaqmohammed.feature.editor.XmlEditorModePolicy;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -59,7 +60,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
@@ -129,6 +129,7 @@ import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
 import io.github.rosemoe.sora.widget.schemes.SchemeNotepadXX;
 import io.github.rosemoe.sora.widget.schemes.SchemeVS2019;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
+import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListFragment;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliCursorUtils;
@@ -150,6 +151,7 @@ import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorMergeDecisionRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -2035,7 +2037,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     break;
                 case LEGACY_ACTION_FIND_REPLACE:
                     // Buttons created before the options feature behaved as regex + match case
-                    performFindAndReplace(text, secondText, options == null ? "rc" : options);
+                    UnifiedEditorFragmentMergeHelper.performFindAndReplace(
+                            this, editor, text, secondText, options == null ? "rc" : options,
+                            this::showInvalidRegexError);
                     break;
                 case LEGACY_ACTION_REPLACE_LINE_CLIPBOARD: {
                     Cursor cursor = editor.getCursor();
@@ -2053,84 +2057,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         } catch (Exception e) {
             new ErrorUtil(getActivity()).showError(e);
             return false;
-        }
-    }
-
-    private void performFindAndReplace(String findText, String replaceWith, String options) {
-        if (TextUtils.isEmpty(findText)) return;
-        Cursor cursor = editor.getCursor();
-        Content content = editor.getText();
-        boolean regex = options != null && options.indexOf('r') >= 0;
-        boolean matchCase = options != null && options.indexOf('c') >= 0;
-        boolean replaceAll = options != null && options.indexOf('a') >= 0;
-
-        String allText = content.toString();
-        try {
-            String pattern = regex ? findText : Pattern.quote(findText);
-            int flags = Pattern.MULTILINE | (matchCase ? 0 : Pattern.CASE_INSENSITIVE);
-            Matcher m = Pattern.compile(pattern, flags).matcher(allText);
-            String replacementSource = replaceWith == null ? "" : replaceWith;
-
-            if (replaceAll) {
-                StringBuffer sb = new StringBuffer();
-                int count = 0;
-                while (m.find()) {
-                    m.appendReplacement(sb, regex ? replacementSource : Matcher.quoteReplacement(replacementSource));
-                    count++;
-                }
-                if (count == 0) {
-                    MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
-                    return;
-                }
-                m.appendTail(sb);
-                int lastLine = content.getLineCount() - 1;
-                content.beginBatchEdit();
-                content.replace(0, 0, lastLine, content.getColumnCount(lastLine), sb.toString());
-                content.endBatchEdit();
-                // jumpToLine moves the caret to (line, 0); always re-apply the
-                // exact caret AFTER it or the position is silently lost.
-                editor.jumpToLine(0);
-                editor.setSelection(0, 0);
-                MpFeedback.show(requireActivity(), getString(R.string.symbol_replaced_matches, count), null);
-                return;
-            }
-
-            // Replace next: the caret is left at the END of the previous replacement, and the
-            // next search starts from there, so a replacement that still matches the pattern
-            // (e.g. const/4 v0 -> const/4 v0, 0x1#) is never re-matched on the same spot.
-            int from = Math.min(cursor.getRight(), allText.length());
-            boolean found = m.find(from);
-            if (!found && from > 0) found = m.find(0); // wrap around to the start once
-            if (!found) {
-                MpFeedback.show(requireActivity(), getString(R.string.no_matches_found), null);
-                return;
-            }
-            String replacement;
-            if (regex) {
-                StringBuffer sb = new StringBuffer();
-                m.appendReplacement(sb, replacementSource);
-                replacement = sb.substring(m.start()); // strip the untouched prefix
-            } else {
-                replacement = replacementSource;
-            }
-            CharPosition start = content.getIndexer().getCharPosition(m.start());
-            CharPosition end = content.getIndexer().getCharPosition(m.end());
-            content.beginBatchEdit();
-            content.replace(start.line, start.column, end.line, end.column, replacement);
-            content.endBatchEdit();
-            // Caret after the replacement + scroll there, so repeated taps walk forward.
-            // Select the replacement exactly like EditorSearcher.gotoNext() selects a
-            // match (position 6 = caret at the region end): identical snap/scroll
-            // animation to the regular search arrows, and cursor.getRight() — the
-            // anchor of the next search below — lands at the END of the replacement
-            // so the next press continues after it instead of re-replacing this one.
-            CharPosition newEnd = content.getIndexer().getCharPosition(
-                    m.start() + replacement.length());
-            editor.setSelectionRegion(start.line, start.column, newEnd.line, newEnd.column, 6);
-        } catch (PatternSyntaxException e) {
-            showInvalidRegexError(e);
-        } catch (Exception e) {
-            new ErrorUtil(getActivity()).showError(e);
         }
     }
 
@@ -2407,7 +2333,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 menu.add(0, FILE_MENU_PREVIEW_MARKDOWN, 0, R.string.markdown_preview).setIcon(R.drawable.language_24px);
             }
             menu.add(0, FILE_MENU_SYNTAX, 0, R.string.syntax).setIcon(R.drawable.baseline_text_snippet_24);
-            if (isJsonEditorMode()) {
+            if (isJsonEditorMode() || isXmlEditorMode()) {
                 menu.add(0, FILE_MENU_TRANSLATE_JSON, 0, R.string.translation_mode).setIcon(R.drawable.ic_translate_mt);
             }
             menu.add(0, FILE_MENU_PREV_POS, 0, R.string.previous_position)
@@ -2594,16 +2520,24 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 fileName, title, head);
     }
 
+    private boolean isXmlEditorMode() {
+        CharSequence head = editor != null ? editor.getText() : null;
+        return XmlEditorModePolicy.isTranslatableXml(isSmali, axml, syntaxPolicy.requestedScope(),
+                fileName, title, head);
+    }
+
     private void openJsonTranslationMode() {
         Context ctx = getContext();
         if (ctx == null || editor == null) return;
+        final EditorMergeDecisionRules rules = EditorMergeDecisionRules.defaultInstance;
+        final boolean xmlMode = rules.isXmlTranslationMode(isJsonEditorMode(), isXmlEditorMode());
         final String text = editor.getText().toString();
-        final String displayTitle = !TextUtils.isEmpty(fileName) ? fileName : (!TextUtils.isEmpty(title) ? title : "json");
+        final String displayTitle = rules.translationDisplayTitle(xmlMode, fileName, title);
         final Context appCtx = ctx.getApplicationContext();
         AppExecutors.io().execute(() -> {
             try {
                 java.io.File staged = new java.io.File(appCtx.getCacheDir(),
-                        "json_translation_" + System.currentTimeMillis() + ".json");
+                        rules.translationStagingFileName(xmlMode, System.currentTimeMillis()));
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(staged)) {
                     fos.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
@@ -2611,12 +2545,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                     AppExecutors.runOnUiIfAlive(act, () -> {
                         pendingJsonTranslationFile = staged;
-                        Intent intent = new Intent(act,
-                                io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.class);
-                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_FILE,
-                                staged.getAbsolutePath());
-                        intent.putExtra(io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity.EXTRA_JSON_TITLE,
-                                displayTitle);
+                        Intent intent = new Intent(act, TranslationModeActivity.class);
+                        intent.putExtra(TranslationModeActivity.EXTRA_JSON_FILE, staged.getAbsolutePath());
+                        intent.putExtra(TranslationModeActivity.EXTRA_JSON_TITLE, displayTitle);
                         jsonTranslationLauncher.launch(intent);
                     });
                 } else {
@@ -2749,7 +2680,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
                 .setNegativeButton(R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        applyFontToListRows(dialog);
+        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 
     private void launchSyntaxExport(@NonNull SyntaxEntry entry, boolean asMtsx) {
@@ -3172,45 +3103,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showCharsetDialog(boolean reload) {
-        if (!(getActivity() instanceof TextEditorActivity)) return;
-        TextEditorActivity activity = (TextEditorActivity) getActivity();
-        io.github.abdurazaaqmohammed.util.misc.TextFileEncoding current = activity.getTextFileEncoding();
-        if (current == null) return;
-        List<io.github.abdurazaaqmohammed.util.misc.TextFileEncoding> encodings =
-                io.github.abdurazaaqmohammed.util.misc.TextFileEncoding.choices();
-        if (!encodings.contains(current)) encodings.add(0, current);
-        String[] labels = new String[encodings.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
-        final MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
-                .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
-                    d.dismiss();
-                    activity.changeTextFileEncoding(encodings.get(which), reload);
-                })
-                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
-                        BaseDialog.builder(builder.getContext())
-                                .setMessage(R.string.editor_encoding_detection_hint)
-                                .setPositiveButton(android.R.string.ok, null)))
-                .setNegativeButton(android.R.string.cancel, null));
-        applyFontToListRows(dialog);
-    }
-
-    private void applyFontToListRows(AlertDialog dialog) {
-        ListView list = dialog.getListView();
-        if (list == null) return;
-        list.post(() -> applyAppFontToTextViews(list));
-    }
-
-    private static void applyAppFontToTextViews(View view) {
-        if (view instanceof TextView textView) {
-            AppFont.applyTo(textView);
-        }
-        if (view instanceof ViewGroup group) {
-            for (int i = 0; i < group.getChildCount(); i++) {
-                applyAppFontToTextViews(group.getChildAt(i));
-            }
-        }
+        UnifiedEditorFragmentMergeHelper.showCharsetDialog(requireContext(), getActivity(), reload);
     }
 
     private void showLinebreakDialog() {
@@ -3668,7 +3561,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         applyMessageDialogChrome(dialog);
-        applyFontToListRows(dialog);
+        UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 
     public static void clearCache() {

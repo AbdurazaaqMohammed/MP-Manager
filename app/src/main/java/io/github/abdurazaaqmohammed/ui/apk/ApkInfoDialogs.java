@@ -306,9 +306,7 @@ public class ApkInfoDialogs {
         });
 
         AlertDialog il2cppDialog = builder
-                .setTitle(R.string.il2cpp_dump_title)
-                .setView(ll)
-                .setPositiveButton(R.string.patch_apk, (d, w) -> {
+                .setTitle(R.string.il2cpp_dump_title) .setView(ll) .setPositiveButton(R.string.patch_apk, (d, w) -> {
                     List<String> chosen = new ArrayList<>();
                     for (MaterialCheckBox cb : abiChecks) {
                         if (cb.isChecked()) chosen.add(cb.getText().toString());
@@ -324,12 +322,8 @@ public class ApkInfoDialogs {
                     boolean injectProvider = providerBox.isChecked();
                     SignWrapper[] wrapper = new SignWrapper[1];
                     Runnable doPatch = () -> {
-                        ProgressManager pm = new ProgressManager(context, false)
-                                .setOperation(R.string.loading)
-                                .setFile(file.getName())
-                                .setProgress(0, 100)
-                                .setCancellable(true)
-                                .setHideable(true)
+                        ProgressManager pm = new ProgressManager(context, false) .setOperation(R.string.loading)
+                                .setFile(file.getName()) .setProgress(0, 100) .setCancellable(true) .setHideable(true)
                                 .show();
                         APKLogger logger = pm.getLogger();
                         Future<?> future = AppExecutors.io().submit(() -> {
@@ -373,9 +367,7 @@ public class ApkInfoDialogs {
                         wrapper[0] = sw;
                         doPatch.run();
                     }); else doPatch.run();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                }) .setNegativeButton(android.R.string.cancel, null) .show();
         KeyboardUtil.resizeForIme(il2cppDialog);
     }
 
@@ -1013,6 +1005,10 @@ public class ApkInfoDialogs {
             JiaguUnpackDialog.show(context, file);
         } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
             PrivacyAuditDialog.showForApk(context, file, fileName);
+        } else if (ApkMoreMenuOrder.XML_TRANSLATION.equals(actionId)) {
+            Intent intent = io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder.gateway()
+                    .apkXmlTranslationIntent(context, file);
+            if (intent != null) context.startActivity(intent);
         } else {
             // Check plugin APK actions
             for (ApkMoreAction ext : ExtensionRegistry.apkActions()) {

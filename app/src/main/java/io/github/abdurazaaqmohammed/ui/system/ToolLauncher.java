@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
 import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
 import io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity;
 import io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity;
+import io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
@@ -103,6 +104,7 @@ public final class ToolLauncher {
             case "logcat" -> LogcatActivity.class;
             case "frida_console" -> FridaConsoleActivity.class;
             case "command_shell" -> CommandShellActivity.class;
+            case "cortex_shell" -> CortexShellActivity.class;
             case "app_ops" -> AppOpsActivity.class;
             case "process_monitor" -> ProcessMonitorActivity.class;
             case "set_edit" -> SetEditActivity.class;

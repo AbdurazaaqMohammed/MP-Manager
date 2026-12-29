@@ -3238,7 +3238,7 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     public void showStringEditDialog(final StringAdapter adapter, final View btnApply, final String original) {
-        new DexStringDialogs(this).showStringEditDialog(adapter, btnApply, original);
+        DexEditorActivityMergeHelper.showStringEditDialog(this, adapter, btnApply, original);
     }
 
     /** Shows the field error and the shared regex error dialog. */
@@ -4481,7 +4481,7 @@ public class DexEditorActivity extends BaseActivity {
             }
         }
         final Set<String> expandedPaths = new HashSet<>();
-        collectExpandedPaths(treeRoots, expandedPaths);
+        DexEditorActivityMergeHelper.collectExpandedPaths(treeRoots, expandedPaths);
 
         final AtomicBoolean cancelled = new AtomicBoolean(false);
         final java.util.concurrent.atomic.AtomicReference<ExecutorService> poolRef =
@@ -4617,10 +4617,10 @@ public class DexEditorActivity extends BaseActivity {
                 final List<TreeNode> roots = classTree.buildFullTree();
                 final List<TreeNode> modified = classTree.buildEditedFullTree();
 
-                Set<String> mappedExpanded = remapExpandedPaths(expandedPaths, oldSlash, newSlash, isPackage);
-                addAncestorPaths(mappedExpanded, newSlash);
+                Set<String> mappedExpanded = DexEditorActivityMergeHelper.remapExpandedPaths(expandedPaths, oldSlash, newSlash, isPackage);
+                DexEditorActivityMergeHelper.addAncestorPaths(mappedExpanded, newSlash);
                 if (isPackage) mappedExpanded.add(newSlash);
-                restoreExpandedPaths(roots, mappedExpanded);
+                DexEditorActivityMergeHelper.restoreExpandedPaths(roots, mappedExpanded);
 
                 final int finalReplaced = totalReplaced.get();
                 final int finalAffected = affectedClasses.get();
@@ -4770,60 +4770,6 @@ public class DexEditorActivity extends BaseActivity {
                 totalReplaced, affectedClasses);
     }
 
-    private static void collectExpandedPaths(List<TreeNode> nodes, Set<String> out) {
-        if (nodes == null) return;
-        for (TreeNode n : nodes) {
-            if (n.isDirectory() && n.isExpanded()) {
-                out.add(n.getFullName());
-            }
-            if (!n.getChildren().isEmpty()) {
-                collectExpandedPaths(n.getChildren(), out);
-            }
-        }
-    }
-
-    private static Set<String> remapExpandedPaths(Set<String> expanded,
-                                                    String oldSlash,
-                                                    String newSlash,
-                                                    boolean isPackage) {
-        Set<String> out = new HashSet<>();
-        if (!isPackage) {
-            out.addAll(expanded);
-            return out;
-        }
-        String prefix = oldSlash + "/";
-        for (String p : expanded) {
-            if (p.equals(oldSlash)) {
-                out.add(newSlash);
-            } else if (p.startsWith(prefix)) {
-                out.add(newSlash + p.substring(oldSlash.length()));
-            } else {
-                out.add(p);
-            }
-        }
-        return out;
-    }
-
-    private static void addAncestorPaths(Set<String> out, String slashPath) {
-        int idx = 0;
-        while ((idx = slashPath.indexOf('/', idx)) != -1) {
-            out.add(slashPath.substring(0, idx));
-            idx++;
-        }
-    }
-
-    private static void restoreExpandedPaths(List<TreeNode> nodes, Set<String> expanded) {
-        if (nodes == null || expanded.isEmpty()) return;
-        for (TreeNode n : nodes) {
-            if (n.isDirectory() && expanded.contains(n.getFullName())) {
-                n.setExpanded(true);
-            }
-            if (!n.getChildren().isEmpty()) {
-                restoreExpandedPaths(n.getChildren(), expanded);
-            }
-        }
-    }
-
     private static class ImportItem {
         final File file;
         final String relativePath; // e.g. "myfolder/sub/Hello" (without .smali)
@@ -4880,16 +4826,6 @@ public class DexEditorActivity extends BaseActivity {
         }
     }
 
-    /** Reads a small text file, returning null on any failure like the old FileUtil.readFile. */
-    private static String readTextQuiet(File file) {
-        try {
-            return new String(java.nio.file.Files.readAllBytes(file.toPath()),
-                    java.nio.charset.StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     private void importSmaliFiles(String[] filePaths, String targetPkg) {
         final ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.importing)
@@ -4917,7 +4853,7 @@ public class DexEditorActivity extends BaseActivity {
                     File f = item.file;
                     pm.setFile(f.getName());
                     String relPath = item.relativePath;
-                    String code = readTextQuiet(f);
+                    String code = DexEditorActivityMergeHelper.readTextQuiet(f);
                     if (code == null || code.trim().isEmpty()) {
                         pm.setProgress(idx + 1, Math.max(1, total));
                         continue;

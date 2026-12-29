@@ -52,7 +52,6 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
-
 public class SignWrapper {
 
     public interface SignKeyCallback {
@@ -347,7 +346,7 @@ public class SignWrapper {
         File pkSource = resolvePrivateKeyFile(keyFile);
         if (pkSource == null || !pkSource.isFile()) return false;
         try {
-            return Pk8KeyLoader.isEncrypted(readKeyBytesCapped(pkSource));
+            return Pk8KeyLoader.isEncrypted(SignWrapperCapHelper.readKeyBytesCapped(pkSource));
         } catch (Exception ignored) {
             return false;
         }
@@ -359,7 +358,7 @@ public class SignWrapper {
             File pkSource = resolvePrivateKeyFile(keyFile);
             if (pkSource == null || !pkSource.isFile()) return false;
             try {
-                Pk8KeyLoader.loadPrivateKey(readKeyBytesCapped(pkSource), password.toCharArray());
+                Pk8KeyLoader.loadPrivateKey(SignWrapperCapHelper.readKeyBytesCapped(pkSource), password.toCharArray());
                 return true;
             } catch (Exception ignored) {
                 return false;
@@ -660,7 +659,7 @@ public class SignWrapper {
         File pem = findPemFile(keyFile);
         if (pem != null) {
             try {
-                if (Pk8KeyLoader.hasPrivateKey(readKeyBytesCapped(pem))) {
+                if (Pk8KeyLoader.hasPrivateKey(SignWrapperCapHelper.readKeyBytesCapped(pem))) {
                     return pem;
                 }
             } catch (Exception ignored) {
@@ -751,12 +750,23 @@ public class SignWrapper {
         return resolveSibling(output, idsigName);
     }
 
-    private void finishInPlaceSign(File inputApk, File output) throws IOException {
-        if (!inputApk.delete()) {
-            throw new IOException("Failed to delete original file " + inputApk.getPath());
+    static void finishInPlaceSign(File inputApk, File output) throws IOException {
+        // Never delete the original before the signed copy is in place: a
+        // failed rename after the delete would leave the user without either
+        // file. Back the original up first and restore it if the swap fails.
+        File backup = resolveSibling(inputApk, inputApk.getName() + ".signbak");
+        if (!inputApk.renameTo(backup)) {
+            throw new IOException("Failed to back up original file " + inputApk.getPath());
         }
         if (!output.renameTo(inputApk)) {
+            if (!backup.renameTo(inputApk)) {
+                throw new IOException("Failed to move signed file to " + inputApk.getPath()
+                        + ", original kept at " + backup.getPath());
+            }
             throw new IOException("Failed to move signed file to " + inputApk.getPath());
+        }
+        if (!backup.delete()) {
+            backup.deleteOnExit();
         }
     }
 
@@ -766,23 +776,6 @@ public class SignWrapper {
             byte[] buffer = new byte[8192];
             int read;
             while ((read = in.read(buffer)) != -1) {
-                out.write(buffer, 0, read);
-            }
-            return out.toByteArray();
-        }
-    }
-
-    private static byte[] readKeyBytesCapped(File file) throws IOException {
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int total = 0;
-            int read;
-            while ((read = in.read(buffer)) != -1) {
-                total += read;
-                if (total > Pk8KeyLoader.MAX_KEY_FILE_BYTES) {
-                    throw new IOException("Key file exceeds maximum supported size: " + file.getName());
-                }
                 out.write(buffer, 0, read);
             }
             return out.toByteArray();

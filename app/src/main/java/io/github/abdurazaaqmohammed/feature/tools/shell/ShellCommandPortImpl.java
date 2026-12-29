@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.tools.shell;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,21 +20,6 @@ import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 /** Pure command adapter delegating to shell option planning, key mapping, and command audit helpers. */
 public final class ShellCommandPortImpl implements ShellCommandPort {
 
-    private static final class InternalCalls {
-        /**
-         * This field reflects ShellExecutionCommand.inDirectory. The target
-         * method is package-private. Code in this package cannot call the
-         * method directly. Retain reflection for this member. Use a class
-         * literal, not a string class name.
-         */
-        static final Method IN_DIRECTORY = lookup(
-                ShellExecutionCommand.class, "inDirectory", String.class, String.class);
-        static final Method PLAN_WITH_CONTENT = lookup(
-                ShellScriptOptionHelper.class, "planCommand", String.class, String.class);
-        static final Method CLASSIFY_CONTENT = lookup(
-                ShellScriptOptionHelper.class, "classifyScriptContent", String.class);
-    }
-
     public ShellCommandPortImpl() {
     }
 
@@ -52,7 +35,7 @@ public final class ShellCommandPortImpl implements ShellCommandPort {
 
     @Override
     public String inDirectory(String command, String cwd) {
-        return (String) invoke(InternalCalls.IN_DIRECTORY, command, cwd);
+        return ShellExecutionCommand.inDirectory(command, cwd);
     }
 
     @Override
@@ -69,16 +52,12 @@ public final class ShellCommandPortImpl implements ShellCommandPort {
 
     @Override
     public ShellScriptLaunchPlan planCommand(String nativeCommand, String overrideScriptContent) {
-        ShellScriptOptionHelper.LaunchPlan plan = (ShellScriptOptionHelper.LaunchPlan)
-                invoke(InternalCalls.PLAN_WITH_CONTENT, nativeCommand, overrideScriptContent);
-        return toDomainPlan(plan);
+        return toDomainPlan(ShellScriptOptionHelper.planCommand(nativeCommand, overrideScriptContent));
     }
 
     @Override
     public ShellScriptMode classifyScriptContent(String scriptContent) {
-        ShellScriptOptionHelper.ScriptMode mode = (ShellScriptOptionHelper.ScriptMode)
-                invoke(InternalCalls.CLASSIFY_CONTENT, scriptContent);
-        return ShellScriptMode.valueOf(mode.name());
+        return ShellScriptMode.valueOf(ShellScriptOptionHelper.classifyScriptContent(scriptContent).name());
     }
 
     @Override
@@ -187,29 +166,6 @@ public final class ShellCommandPortImpl implements ShellCommandPort {
     @Override
     public String termuxBashPath() {
         return TerminalKeyMapper.TERMUX_BASH_PATH;
-    }
-
-    private static Method lookup(Class<?> owner, String name, Class<?>... params) {
-        try {
-            Method method = owner.getDeclaredMethod(name, params);
-            method.setAccessible(true);
-            return method;
-        } catch (NoSuchMethodException | SecurityException e) {
-            throw new IllegalStateException("Shell helper method is unavailable: " + name, e);
-        }
-    }
-
-    private static Object invoke(Method method, Object... args) {
-        try {
-            return method.invoke(null, args);
-        } catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
-            if (cause instanceof Error) throw (Error) cause;
-            throw new IllegalStateException("Shell helper call failed", cause);
-        } catch (IllegalAccessException e) {
-            throw new IllegalStateException("Shell helper method is not accessible", e);
-        }
     }
 
     private static ShellScriptLaunchPlan toDomainPlan(ShellScriptOptionHelper.LaunchPlan plan) {

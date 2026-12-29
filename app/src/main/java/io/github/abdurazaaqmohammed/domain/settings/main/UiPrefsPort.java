@@ -43,6 +43,12 @@ public interface UiPrefsPort {
     /** Icon size in pixels for the given row scale. */
     int iconDp(int scale);
 
+    /** Vertical row padding in pixels for the given row scale. */
+    int rowPaddingVerticalPx(int scale);
+
+    /** Minimum row height in pixels for the given row scale. */
+    int rowMinHeightPx(int scale);
+
     /** Saved folder transition animation mode. */
     String folderAnim();
 

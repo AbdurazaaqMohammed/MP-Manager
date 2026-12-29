@@ -70,9 +70,7 @@ public final class ServiceLocator {
         return instance;
     }
 
-    public Context appContext() {
-        return appContext;
-    }
+    public Context appContext() { return appContext; }
 
     /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
     public String fileIconStyle() {
@@ -80,19 +78,13 @@ public final class ServiceLocator {
     }
 
     /** Tight-button font size preference read at composition root. */
-    public boolean smallerFontInTightButtons() {
-        return UiPrefs.smallerFontInTightButtons(appContext);
-    }
+    public boolean smallerFontInTightButtons() { return UiPrefs.smallerFontInTightButtons(appContext); }
 
     /** Signing keys directory resolved at composition root. */
-    public java.io.File keysDir() {
-        return UiPrefs.keysDir(appContext);
-    }
+    public java.io.File keysDir() { return UiPrefs.keysDir(appContext); }
 
     /** Backup preference read at composition root. */
-    public boolean genBackup() {
-        return UiPrefs.genBackup(appContext);
-    }
+    public boolean genBackup() { return UiPrefs.genBackup(appContext); }
 
     /** Lazy editor workspace store. The adapter is stateless and thread-safe. */
     /** ARSC data loader port; backed by the registered ARSC engine loader. */
@@ -168,8 +160,7 @@ public final class ServiceLocator {
                 repository = dexImageRepository;
                 if (repository == null || dexImageCompilerOwner != compilerOwner
                         || !Objects.equals(dexImageOutputRoot, outputRoot)) {
-                    repository = new ClassTreeDexImageRepository(
-                            compilerFor(compilerOwner), new RootedDexWorkspaceLayout(outputRoot));
+                    repository = new ClassTreeDexImageRepository( compilerFor(compilerOwner), new RootedDexWorkspaceLayout(outputRoot));
                     dexImageCompilerOwner = compilerOwner;
                     dexImageOutputRoot = outputRoot;
                     dexImageRepository = repository;
@@ -644,6 +635,10 @@ public final class ServiceLocator {
 
     public io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort cryptoFilePort() {
         return new io.github.abdurazaaqmohammed.feature.crypto.CryptoFilePortAdapter();
+    }
+
+    public io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort folderSortPrefs() {
+        return new io.github.abdurazaaqmohammed.data.prefs.ListPrefs(appContext);
     }
 
     public io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort imageViewerPort() {

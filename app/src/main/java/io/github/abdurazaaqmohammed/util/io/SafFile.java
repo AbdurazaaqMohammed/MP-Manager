@@ -204,7 +204,23 @@ public class SafFile extends File {
 
     @Override
     public boolean renameTo(File dest) {
-        return SafFs.rename(this, dest == null ? null : dest.getName());
+        if (dest == null || dest.getName() == null || dest.getName().isEmpty()) return false;
+        File destParent = dest.getParentFile();
+        if (destParent instanceof SafFile safParent
+                && getParentFile() != null
+                && !destParent.getPath().equals(getParentFile().getPath())) {
+            // a provider rename cannot move a document between directories,
+            // so this used to rename in place and report success while the
+            // document stayed in the source folder; move by streaming a copy
+            // into the destination directory and deleting the source
+            try {
+                SafFs.copySafToSaf(this, safParent, null);
+                return SafFs.delete(this);
+            } catch (IOException e) {
+                return false;
+            }
+        }
+        return SafFs.rename(this, dest.getName());
     }
 
     @Override

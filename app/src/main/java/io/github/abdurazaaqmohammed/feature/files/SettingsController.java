@@ -204,8 +204,7 @@ public class SettingsController {
         DialogUtil.applyAppFont(dialog);
     }
 
-    private void showInstalledThemes(View button, TextView valueView,
-                                     MaterialButtonToggleGroup builtIns) {
+    private void showInstalledThemes(View button, TextView valueView, MaterialButtonToggleGroup builtIns) {
         button.setEnabled(false);
         Context app = activity.getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -213,8 +212,7 @@ public class SettingsController {
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 button.setEnabled(true);
                 if (activity.isFinishing() || activity.isDestroyed()) return;
-                var dialog = BaseDialog.builder(activity)
-                        .setTitle(R.string.installed_themes)
+                var dialog = BaseDialog.builder(activity) .setTitle(R.string.installed_themes)
                         .setNegativeButton(android.R.string.cancel, null);
                 if (entries.isEmpty()) {
                     dialog.setMessage(R.string.installed_themes_empty);
@@ -331,8 +329,7 @@ public class SettingsController {
             accentRow.setOnClickListener(pureBlack ? null : accentClick);
         }
         if (accentValue != null) {
-            Runnable refreshAccent = () -> accentValue.setText(
-                    ThemeRegistry.currentAccentLabel(activity));
+            Runnable refreshAccent = () -> accentValue.setText( ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
             if (accentRow != null && !pureBlack) {
                 accentRow.setOnLongClickListener(v -> {
@@ -376,12 +373,10 @@ public class SettingsController {
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileSizeCard));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.iconStyleCard));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.fileLinesCard));
-        newSelectRow(appearanceSection, R.id.fontSelect, R.string.app_font,
-                R.drawable.ic_font_aa_24px);
+        newSelectRow(appearanceSection, R.id.fontSelect, R.string.app_font, R.drawable.ic_font_aa_24px);
         newSelectRow(appearanceSection, R.id.dateFormatSelect, R.string.date_format,
                 R.drawable.ic_calendar_today_24);
-        newSelectRow(appearanceSection, R.id.languageSelect, R.string.language,
-                R.drawable.language_24px);
+        newSelectRow(appearanceSection, R.id.languageSelect, R.string.language, R.drawable.language_24px);
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.languagePackImportHint));
         moveToSection(appearanceSection, settingsDialog.findViewById(R.id.removeLanguagePackBtn));
         newSelectRow(appearanceSection, R.id.paneHighlightSelect, R.string.pane_highlight_style,
@@ -394,8 +389,7 @@ public class SettingsController {
         MpFields.SettingsRow tightFontRow = newRow(appearanceSection,
                 R.id.smallerFontTightButtonsRow, R.string.smaller_font_tight_buttons,
                 R.drawable.ic_size_select);
-        mpInfoBody(tightFontRow, R.id.smallerFontTightButtonsInfo,
-                R.string.smaller_font_tight_buttons_summary);
+        mpInfoBody(tightFontRow, R.id.smallerFontTightButtonsInfo, R.string.smaller_font_tight_buttons_summary);
         mpSwitch(tightFontRow, R.id.smallerFontTightButtonsSwitch,
                 R.string.smaller_font_tight_buttons);
 
@@ -2108,6 +2102,9 @@ public class SettingsController {
                 dateText = appPrefs().formatDate(System.currentTimeMillis());
             }
             pvDate.setText(dateText + " 1.2 MB");
+            int padV = appPrefs().rowPaddingVerticalPx(sc);
+            previewRow.setPaddingRelative(previewRow.getPaddingStart(), padV, previewRow.getPaddingEnd(), padV);
+            previewRow.setMinimumHeight(appPrefs().rowMinHeightPx(sc));
             int px = (int) (30f * sc / 100f * activity.getResources().getDisplayMetrics().density + 0.5f);
             ViewGroup.LayoutParams lp = pvIcon.getLayoutParams();
             if (lp != null) {

@@ -250,8 +250,9 @@ public final class SafFs {
     public static boolean rename(SafFile file, String displayName) {
         if (displayName == null || displayName.isEmpty()) return false;
         try {
-            DocumentsContract.renameDocument(resolver(), documentUri(file), displayName);
-            return true;
+            // renameDocument hands back the new document uri and invalidates
+            // the old one; a null return means the rename did not happen
+            return DocumentsContract.renameDocument(resolver(), documentUri(file), displayName) != null;
         } catch (Exception e) {
             return false;
         }

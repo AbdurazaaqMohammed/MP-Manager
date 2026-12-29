@@ -57,6 +57,8 @@ public final class BuiltinToolCatalog {
                     R.drawable.ic_inspect, R.string.cat_device, "tools", false, false),
             new ToolDefinition("command_shell", R.string.command_shell, R.string.command_shell_subtitle,
                     R.drawable.terminal_24px, R.string.cat_device, "tools", true, false),
+            new ToolDefinition("cortex_shell", R.string.cortex_shell_title, R.string.cortex_shell_subtitle,
+                    R.drawable.terminal_24px, R.string.cat_device, "tools", true, false),
             new ToolDefinition("logcat", R.string.sidebar_logcat, R.string.logcat_subtitle,
                     R.drawable.terminal_24px, R.string.cat_device, "plugins", true, false),
             new ToolDefinition("layout", R.string.sidebar_layout_inspector, R.string.tool_layout_subtitle,

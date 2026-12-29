@@ -63,6 +63,13 @@ public final class DefaultEditorNavigation implements EditorNavigation {
 
     @Override
     @Nullable
+    public Intent apkXmlTranslationIntent(Context context, File apkFile) {
+        return new Intent(context, TranslationModeActivity.class)
+                .putExtra(TranslationModeActivity.EXTRA_APK_XML_FILE, apkFile.getAbsolutePath());
+    }
+
+    @Override
+    @Nullable
     public Intent dexEditorSwitchIntent(Context context, ArrayList<String> dexPaths,
             @Nullable String scopeKey, @Nullable File zipFile, @Nullable String zipEntryPath) {
         Intent intent = new Intent(context, DexEditorActivity.class)

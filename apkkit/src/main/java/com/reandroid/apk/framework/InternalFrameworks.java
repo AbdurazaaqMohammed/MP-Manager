@@ -147,7 +147,13 @@ public class InternalFrameworks extends FrameworkManager {
         Map<Integer, String> results = new HashMap<>();
         for (int version = LOWEST_AVAILABLE_VERSION; version <= HIGHEST_AVAILABLE_VERSION; version ++) {
             String path = toResourcePath(version);
-            results.put(version, path);
+            // only map versions whose file is actually present, otherwise the
+            // nearest-version fallback can resolve to a missing file and the
+            // caller gets a FileNotFoundException instead of degrading to an
+            // older framework
+            if (new File(path).exists()) {
+                results.put(version, path);
+            }
             //if ((version + 1) == maxSearch) maxSearch++;
         }
         return results;

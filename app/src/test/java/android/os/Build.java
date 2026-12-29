@@ -8,6 +8,9 @@ public final class Build {
     private Build() {
     }
 
+    /** Present on the real framework; test stubs must expose it too. */
+    public static final String[] SUPPORTED_ABIS = {"arm64-v8a"};
+
     public static final class VERSION {
         private VERSION() {
         }

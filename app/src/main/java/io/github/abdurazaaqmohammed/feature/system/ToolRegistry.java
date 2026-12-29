@@ -5,6 +5,7 @@ import android.content.Context;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolDefinition;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -15,8 +16,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
  */
 public final class ToolRegistry {
     public record ToolItem(String id, String title, String subtitle, int iconRes, String category) {}
-
-    private ToolRegistry() {}
 
     private static ToolItem localize(Context context, ToolDefinition d) {
         return new ToolItem(d.id(), context.getString(d.titleRes()), context.getString(d.subtitleRes()),
@@ -53,7 +52,7 @@ public final class ToolRegistry {
     }
 
     public static List<String> sidebarIds(String section) {
-        return new ArrayList<>(BuiltinToolCatalog.sidebarIds(section));
+        return BuiltinToolCatalog.sidebarIds(section);
     }
 
     public static boolean isDefaultSidebarTool(String id) {

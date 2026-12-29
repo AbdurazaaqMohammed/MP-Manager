@@ -26,11 +26,13 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     private final Context appContext;
     private final SharedPreferences prefs;
+    private final ListPrefs listPrefs;
 
     public AppSettingsPrefsAdapter(Context context) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
         this.prefs = PreferenceManager.getDefaultSharedPreferences(this.appContext);
+        this.listPrefs = new ListPrefs(this.appContext);
     }
 
     @Override
@@ -360,6 +362,16 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
     }
 
     @Override
+    public int rowPaddingVerticalPx(int scale) {
+        return UiPrefs.rowPaddingVerticalPx(appContext, scale);
+    }
+
+    @Override
+    public int rowMinHeightPx(int scale) {
+        return UiPrefs.rowMinHeightPx(appContext, scale);
+    }
+
+    @Override
     public String datePattern() {
         return UiPrefs.getDatePattern(appContext);
     }
@@ -596,30 +608,7 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public void setBottomBarButtons(boolean selectionBar, List<String> rawItems) {
-        List<BottomBarItem> items = new ArrayList<>();
-        if (rawItems != null) {
-            for (String raw : rawItems) {
-                BottomBarItem item = BottomBarItemRules.parseItem(raw);
-                if (item == null) continue;
-                if (selectionBar && !BottomBarItemRules.isAllowedInSelectionBar(item.kind())) continue;
-                items.add(item);
-            }
-        }
-        SharedPreferences.Editor editor = prefs.edit();
-        if (selectionBar) {
-            if (SelectionBarItems.isDefault(items)) {
-                editor.remove(SelectionBarItems.PREF_KEY);
-            } else {
-                editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
-            }
-        } else {
-            if (BottomBarItemRules.isDefault(items)) {
-                editor.remove(BottomBarItemsPort.PREF_KEY);
-            } else {
-                editor.putString(BottomBarItemsPort.PREF_KEY, BottomBarItemRules.serialize(items));
-            }
-        }
-        editor.apply();
+        AppSettingsPrefsAdapterCapHelper.setBottomBarButtons(prefs, selectionBar, rawItems);
     }
 
     @Override
@@ -667,26 +656,26 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
 
     @Override
     public int folderSortBy(String folderPath) {
-        return new ListPrefs(appContext).sortBy(folderPath);
+        return listPrefs.sortBy(folderPath);
     }
 
     @Override
     public boolean folderSortReverse(String folderPath) {
-        return new ListPrefs(appContext).sortReverse(folderPath);
+        return listPrefs.sortReverse(folderPath);
     }
 
     @Override
     public void saveFolderSort(String folderPath, int sortBy, boolean reverse) {
-        new ListPrefs(appContext).saveSort(folderPath, sortBy, reverse);
+        listPrefs.saveSort(folderPath, sortBy, reverse);
     }
 
     @Override
     public boolean showSystemHidden() {
-        return new ListPrefs(appContext).showSystemHidden();
+        return listPrefs.showSystemHidden();
     }
 
     @Override
     public boolean showManualHidden() {
-        return new ListPrefs(appContext).showManualHidden();
+        return listPrefs.showManualHidden();
     }
 }

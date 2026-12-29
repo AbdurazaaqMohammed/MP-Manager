@@ -46,6 +46,11 @@
                     android:paddingEnd="14dp"
                     android:paddingBottom="16dp" />
 
+                <io.github.abdurazaaqmohammed.ui.editor.diff.DiffSelectionOverlayView
+                    android:id="@+id/text_diff_selection_overlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
                 <io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView
                     android:id="@+id/text_diff_minimap"
                     android:layout_width="22dp"

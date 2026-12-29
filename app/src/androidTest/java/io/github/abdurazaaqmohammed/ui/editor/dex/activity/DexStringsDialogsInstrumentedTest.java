@@ -262,17 +262,18 @@ public class DexStringsDialogsInstrumentedTest {
         assertNull("Filter dialog dismissed by Cancel",
                 pollDialog(context.getString(R.string.filter_strings), 10_000));
 
-        // Edit dialog: original shown read-only, pending value editable, OK applies.
+        // Edit dialog (upstream a79d5b767): opens straight into one editable field
+        // prefilled with the pending value, OK applies.
         Button btnApply = new Button(activity);
         instrumentation.runOnMainSync(
                 () -> activity.showStringEditDialog(adapter, btnApply, "hello world"));
         View editDialog = pollDialog(context.getString(R.string.edit_string), 30_000);
         assertNotNull("Edit-string dialog shown", editDialog);
-        TextView original = findText(editDialog, "hello world");
-        assertNotNull("Original string shown", original);
-        assertTrue("Original is selectable", original.isTextSelectable());
         List<TextInputLayout> editBoxes = findAll(editDialog, TextInputLayout.class);
         assertEquals(1, editBoxes.size());
+        android.widget.EditText pendingInput = editBoxes.get(0).getEditText();
+        assertNotNull("Editable input present", pendingInput);
+        assertEquals("Input prefilled with original text", "hello world", pendingInput.getText().toString());
         assertEquals(context.getString(R.string.edit_string),
                 editBoxes.get(0).getHint().toString());
         instrumentation.runOnMainSync(

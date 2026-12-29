@@ -41,6 +41,16 @@ public final class UiPrefsPortImpl implements UiPrefsPort {
     }
 
     @Override
+    public int rowPaddingVerticalPx(int scale) {
+        return UiPrefs.rowPaddingVerticalPx(ctx, scale);
+    }
+
+    @Override
+    public int rowMinHeightPx(int scale) {
+        return UiPrefs.rowMinHeightPx(ctx, scale);
+    }
+
+    @Override
     public String folderAnim() {
         return UiPrefs.folderAnim(ctx);
     }
