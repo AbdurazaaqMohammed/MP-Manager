@@ -178,8 +178,7 @@ final class CortexTerminalStore {
     void clear() {
         terminal.pending.setLength(0);
         terminal.clearTranscript();
-        // The line that was waiting for an answer went with the transcript, and the timer armed
-        // for it went too: left armed, its report would land on the screen that was just emptied.
+        // Cancel the silence report when the user clears the transcript.
         terminal.awaitingReply = false;
         terminal.watchdogToken++;
         notifyOutput();
@@ -301,8 +300,7 @@ final class CortexTerminalStore {
         terminal.awaitingReply = false;
         terminal.pending.append(text);
         if (terminal.pending.length() >= 8192) {
-            // A burst this large is walked once now instead of being carried to the next frame;
-            // folding it here keeps the queue bounded whether or not a screen is attached.
+            // Fold large bursts before the next frame to bound pending output.
             consume();
         }
         if (terminal.flushPosted) return;
