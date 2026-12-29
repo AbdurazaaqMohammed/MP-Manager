@@ -112,33 +112,7 @@ public class SearchHistoryRulesTest {
 
     // --- distinctEntries ---
 
-    @Test
-    public void distinctEntries_emptyList_returnsEmptyList() {
-        List<String> out = rules.distinctEntries(new ArrayList<>());
-        assertTrue(out.isEmpty());
-    }
 
-    @Test
-    public void distinctEntries_nullEntryIsSkipped() {
-        List<String> out = rules.distinctEntries(Arrays.asList(null, "a", null, "b"));
-        assertEquals(2, out.size());
-        assertTrue(out.contains("a"));
-        assertTrue(out.contains("b"));
-        assertFalse(out.contains(null));
-    }
 
-    @Test
-    public void distinctEntries_duplicatesAreRemoved() {
-        List<String> out = rules.distinctEntries(Arrays.asList("a", "b", "a", "c", "b"));
-        assertEquals(3, out.size());
-        assertTrue(out.contains("a"));
-        assertTrue(out.contains("b"));
-        assertTrue(out.contains("c"));
-    }
 
-    @Test
-    public void distinctEntries_allNullEntries_returnsEmptyList() {
-        List<String> out = rules.distinctEntries(Arrays.asList(null, null));
-        assertTrue(out.isEmpty());
-    }
 }

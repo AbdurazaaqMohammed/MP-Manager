@@ -20,34 +20,7 @@ public final class FileMenuRules {
         // no instances
     }
 
-    /**
-     * True when the name ends with a Markdown extension.
-     * Mirrors the name check behind L2520-L2521 of UnifiedEditorFragment.java.
-     */
-    public boolean hasMarkdownExtension(String name) {
-        if (name == null) return false;
-        String clean = name.trim();
-        if (clean.endsWith(ROOT_SUFFIX)) {
-            clean = clean.substring(0, clean.length() - ROOT_SUFFIX.length()).trim();
-        }
-        if (clean.isEmpty()) return false;
-        String lower = clean.toLowerCase();
-        for (String ext : MARKDOWN_EXTS) {
-            if (lower.endsWith(ext)) return true;
-        }
-        return false;
-    }
 
-    /**
-     * Mirrors isMarkdownEditorMode() at L2517-L2522 of UnifiedEditorFragment.java.
-     */
-    public boolean isMarkdownEditorMode(boolean smali, boolean axml, String requestedScope,
-                                        String fileName, String title) {
-        if (smali || axml) return false;                          // L2518
-        if ("text.html.markdown".equals(requestedScope)) return true; // L2519
-        return hasMarkdownExtension(fileName)                    // L2520
-                || hasMarkdownExtension(title);                  // L2521
-    }
 
     /**
      * Display title pick at L2528-L2529: fileName, else title, else "Markdown".
@@ -65,12 +38,6 @@ public final class FileMenuRules {
         return value != null && !value.isEmpty();
     }
 
-    /**
-     * Host activity guard at L2557 and L2579 of UnifiedEditorFragment.java.
-     */
-    public boolean isHostAlive(boolean present, boolean finishing, boolean destroyed) {
-        return present && !finishing && !destroyed;
-    }
 
     /**
      * Read-only menu item visibility at L2424 (type != TYPE_JAVA).
@@ -79,10 +46,4 @@ public final class FileMenuRules {
         return type != javaType;
     }
 
-    /**
-     * Read-only label pick at L2426 (largeFileMode && !editor.isEditable()).
-     */
-    public boolean usesEnableEditingLabel(boolean largeFileMode, boolean editable) {
-        return largeFileMode && !editable;
-    }
 }

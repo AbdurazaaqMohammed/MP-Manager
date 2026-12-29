@@ -20,93 +20,16 @@ public class AccessVisibilityRulesBehaviorTest {
     // 1. Shizuku readiness — three-boolean AND truth table
     // ----------------------------------------------------------------
 
-    /**
-     * Shizuku is ready only when channel is on, process is running,
-     * and permission is granted. Any single missing bit blocks readiness.
-     */
-    @Test
-    public void shizukuReadyRequiresAllThreeBits() {
-        // All three present: ready.
-        assertTrue(rules.isShizukuReady(true, true, true));
-
-        // Channel-off blocks readiness even if running + permission.
-        assertFalse(rules.isShizukuReady(false, true, true));
-
-        // Process not running blocks readiness even if channel + permission.
-        assertFalse(rules.isShizukuReady(true, false, true));
-
-        // Permission missing blocks readiness even if channel + running.
-        assertFalse(rules.isShizukuReady(true, true, false));
-
-        // All three absent: not ready.
-        assertFalse(rules.isShizukuReady(false, false, false));
-
-        // Mixed absences: still not ready.
-        assertFalse(rules.isShizukuReady(false, true, false));
-        assertFalse(rules.isShizukuReady(true, false, false));
-        assertFalse(rules.isShizukuReady(false, false, true));
-    }
 
     // ----------------------------------------------------------------
     // 2. Shizuku grant button — inverted-permission edge
     // ----------------------------------------------------------------
 
-    /**
-     * The Shizuku grant button appears exactly when channel is on,
-     * process is running, and permission is NOT yet granted.
-     * The negated permission bit is the boundary condition.
-     */
-    @Test
-    public void shizukuGrantVisibleOnInvertedPermissionBoundary() {
-        // Button visible: channel on, running, permission denied.
-        assertTrue(rules.isShizukuGrantVisible(true, true, false));
-
-        // Permission now granted: button disappears.
-        assertFalse(rules.isShizukuGrantVisible(true, true, true));
-
-        // Channel off: button gone regardless of permission state.
-        assertFalse(rules.isShizukuGrantVisible(false, true, false));
-        assertFalse(rules.isShizukuGrantVisible(false, true, true));
-
-        // Process not running: button gone regardless of permission state.
-        assertFalse(rules.isShizukuGrantVisible(true, false, false));
-        assertFalse(rules.isShizukuGrantVisible(true, false, true));
-    }
 
     // ----------------------------------------------------------------
     // 3. Install group visibility — root OR Shizuku readiness disjunction
     // ----------------------------------------------------------------
 
-    /**
-     * Install group is visible when either root is ready (root on AND
-     * root available) OR Shizuku is ready (channel on AND running AND
-     * permission granted). Both paths lead to the same result.
-     */
-    @Test
-    public void installGroupVisibleThroughEitherRootOrShizukuPath() {
-        // Root-ready path: root on + available.
-        assertTrue(rules.isInstallGroupVisible(
-                rules.isRootReady(true, true), false));
-
-        // Shizuku-ready path: channel on + running + permission.
-        assertTrue(rules.isInstallGroupVisible(
-                false, rules.isShizukuReady(true, true, true)));
-
-        // Both paths active.
-        assertTrue(rules.isInstallGroupVisible(
-                rules.isRootReady(true, true),
-                rules.isShizukuReady(true, true, true)));
-
-        // Root fails (not available), Shizuku fails (channel off).
-        assertFalse(rules.isInstallGroupVisible(
-                rules.isRootReady(true, false),
-                rules.isShizukuReady(false, true, true)));
-
-        // Both paths fully inactive.
-        assertFalse(rules.isInstallGroupVisible(
-                rules.isRootReady(false, false),
-                rules.isShizukuReady(false, false, false)));
-    }
 
     // ----------------------------------------------------------------
     // 4. Channel toggle enablement — OR with latching

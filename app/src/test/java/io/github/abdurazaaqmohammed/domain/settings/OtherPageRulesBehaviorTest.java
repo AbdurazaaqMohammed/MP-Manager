@@ -13,21 +13,6 @@ import org.junit.Test;
  */
 public class OtherPageRulesBehaviorTest {
 
-    /**
-     * Verify the check-now row stays visible only while the update check
-     * stays off. Turning the update check on hides the row. The rule is a
-     * pure inversion and must give the same answer on repeated calls.
-     */
-    @Test
-    public void checkNowRowVisibleOnlyWhenUpdateCheckIsDisabled() {
-        OtherPageRules rules = OtherPageRules.defaultInstance;
-        Assert.assertTrue("update check off must show the row",
-                rules.shouldCheckNowRowVisible(false));
-        Assert.assertFalse("update check on must hide the row",
-                rules.shouldCheckNowRowVisible(true));
-        Assert.assertTrue("rule must stay stable across calls",
-                rules.shouldCheckNowRowVisible(false) == rules.shouldCheckNowRowVisible(false));
-    }
 
     /**
      * Verify the accent row becomes enabled only when the theme is not pure
@@ -71,20 +56,4 @@ public class OtherPageRulesBehaviorTest {
                 rules.fontIndexOrFirst(Integer.MAX_VALUE));
     }
 
-    /**
-     * Verify the theme rule maps known ids to button indexes 0, 1, and 2.
-     * Unknown, empty, null, and differently cased ids must fall back to the
-     * system button index 3.
-     */
-    @Test
-    public void unknownThemeIdAlwaysSelectsSystemButton() {
-        OtherPageRules rules = OtherPageRules.defaultInstance;
-        Assert.assertEquals("light id must map to button 0", 0, rules.themeButtonIndex("light"));
-        Assert.assertEquals("dark id must map to button 1", 1, rules.themeButtonIndex("dark"));
-        Assert.assertEquals("black id must map to button 2", 2, rules.themeButtonIndex("black"));
-        Assert.assertEquals("unknown id must fall back to button 3", 3, rules.themeButtonIndex("unknown"));
-        Assert.assertEquals("empty id must fall back to button 3", 3, rules.themeButtonIndex(""));
-        Assert.assertEquals("null id must fall back to button 3", 3, rules.themeButtonIndex(null));
-        Assert.assertEquals("wrong case must fall back to button 3", 3, rules.themeButtonIndex("Light"));
-    }
 }

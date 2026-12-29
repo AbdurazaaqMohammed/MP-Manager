@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import android.content.Context;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,6 +14,7 @@ import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ApkMoreAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
+import io.github.abdurazaaqmohammed.domain.files.MenuOrderRules;
 
 public final class ApkMoreMenuOrder {
 
@@ -91,24 +91,12 @@ public final class ApkMoreMenuOrder {
             }
         } catch (Exception ignored) {}
 
-        List<String> order = new ArrayList<>();
         try {
             String saved = appSettingsPrefs().getString("apk_more_menu_order", "");
-            if (saved != null && !saved.isEmpty()) {
-                for (String id : saved.split(",")) {
-                    id = id.trim();
-                    if (!id.isEmpty() && validIds.contains(id) && !order.contains(id)) {
-                        order.add(id);
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
-
-        for (String id : validIds) {
-            if (!order.contains(id)) order.add(id);
+            return MenuOrderRules.defaultInstance.mergeOrder(saved, validIds);
+        } catch (Exception ignored) {
+            return MenuOrderRules.defaultInstance.mergeOrder(null, validIds);
         }
-
-        return order;
     }
 
     public static void save(Context context, List<String> order) {

@@ -17,29 +17,8 @@ public class AccessVisibilityRules {
         return available || channelOn;
     }
 
-    /**
-     * The channel group is visible when the channel is on.
-     * Source: SettingsController.setupAccessSettings L3534-3536.
-     */
-    public boolean isChannelGroupVisible(boolean channelOn) {
-        return channelOn;
-    }
 
-    /**
-     * Root is ready when the root channel is on and available.
-     * Source: SettingsController.setupAccessSettings L3538.
-     */
-    public boolean isRootReady(boolean rootOn, boolean rootAvailable) {
-        return rootOn && rootAvailable;
-    }
 
-    /**
-     * Shizuku is ready when it is on, running, and has permission.
-     * Source: SettingsController.setupAccessSettings L3539-3541.
-     */
-    public boolean isShizukuReady(boolean channelOn, boolean running, boolean permission) {
-        return channelOn && running && permission;
-    }
 
     /**
      * The install group is visible when root or Shizuku is ready.
@@ -49,21 +28,7 @@ public class AccessVisibilityRules {
         return rootReady || shizukuReady;
     }
 
-    /**
-     * The Shizuku grant button is visible when Shizuku is on and running
-     * but not ready. Source: SettingsController.setupAccessSettings L3555-3556.
-     */
-    public boolean isShizukuGrantVisible(boolean channelOn, boolean running, boolean permission) {
-        return channelOn && running && !permission;
-    }
 
-    /**
-     * The Dhizuku grant button is visible when the owner is available
-     * but not granted. Source: SettingsController.setupAccessSettings L3568-3569.
-     */
-    public boolean isDhizukuGrantVisible(boolean available, boolean granted) {
-        return available && !granted;
-    }
 
     /**
      * The custom package field is visible when the mode is custom.

@@ -1,12 +1,12 @@
 package io.github.abdurazaaqmohammed.domain.editor.dex;
 
+import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules.ExportKind;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules.ExportKind;
 
 /**
  * Behavior tests for BatchExportRules.
@@ -56,52 +56,7 @@ public class BatchExportRulesBehaviorTest {
         assertTrue(rules.isCancelFailure(true, true));
     }
 
-    /**
-     * When the system reports a failure status, the exact code returned depends on
-     * whether the root cause was a user cancel. Cancelled items get STATUS_CANCELLED
-     * so the UI can skip the error dialog and show a quiet summary instead.
-     */
-    @Test
-    public void failureStatusReflectsRootCauseCancel() {
-        assertEquals(BatchExportRules.STATUS_CANCELLED,
-                rules.statusForFailure(true));
-        assertEquals(BatchExportRules.STATUS_FAILED,
-                rules.statusForFailure(false));
-    }
 
-    /**
-     * An image commit fails when the repository returns null or returns a
-     * status other than STATUS_SAVED. All non-saved statuses (NOT_MODIFIED,
-     * FAILED, CANCELLED) count as failures for the commit loop.
-     */
-    @Test
-    public void imageCommitFailsOnNullResultOrNonSavedStatus() {
-        // Null result → failure even if status would have been saved
-        assertTrue(rules.isImageCommitFailure(
-                false, BatchExportRules.STATUS_SAVED,
-                BatchExportRules.STATUS_SAVED));
-
-        // null result with any status → failure
-        assertTrue(rules.isImageCommitFailure(
-                false, BatchExportRules.STATUS_FAILED,
-                BatchExportRules.STATUS_SAVED));
-
-        // Non-null, non-saved statuses are failures
-        assertTrue(rules.isImageCommitFailure(
-                true, BatchExportRules.STATUS_FAILED,
-                BatchExportRules.STATUS_SAVED));
-        assertTrue(rules.isImageCommitFailure(
-                true, BatchExportRules.STATUS_CANCELLED,
-                BatchExportRules.STATUS_SAVED));
-        assertTrue(rules.isImageCommitFailure(
-                true, BatchExportRules.STATUS_NOT_MODIFIED,
-                BatchExportRules.STATUS_SAVED));
-
-        // Saved status with present result → no failure
-        assertFalse(rules.isImageCommitFailure(
-                true, BatchExportRules.STATUS_SAVED,
-                BatchExportRules.STATUS_SAVED));
-    }
 
     /**
      * The per-item progress text must show the correct 1-based step and total

@@ -94,52 +94,10 @@ public class OptionsMenuStateRulesTest {
         assertTrue(rules.isTextToolItemVisible(false));
     }
 
-    @Test
-    public void smaliToJavaItemEnabled_allCombinations() {
-        // Combinations: smali x sdk, all four pairs.
-        assertTrue(rules.isSmaliToJavaItemEnabled(true, true));
-        assertFalse(rules.isSmaliToJavaItemEnabled(true, false));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, true));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, false));
-    }
 
-    @Test
-    public void smaliToJavaItemEnabled_lowSdk_blocksSmaliTabs() {
-        // Combinations: sdk false with both tab states, repeated.
-        assertFalse(rules.isSmaliToJavaItemEnabled(true, false));
-        assertFalse(rules.isSmaliToJavaItemEnabled(true, false));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, false));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, false));
-    }
 
-    @Test
-    public void saveItemEnabled_smaliTab_usesBusinessDirty() {
-        // Combinations: smali true, isTabModified varies over both values.
-        assertTrue(rules.isSaveItemEnabled(true, true, true));
-        assertTrue(rules.isSaveItemEnabled(true, true, false));
-        assertFalse(rules.isSaveItemEnabled(true, false, true));
-        assertFalse(rules.isSaveItemEnabled(true, false, false));
-    }
 
-    @Test
-    public void saveItemEnabled_nonSmaliTab_usesTabModified() {
-        assertTrue(rules.isSaveItemEnabled(false, true, true));
-        assertTrue(rules.isSaveItemEnabled(false, false, true));
-        assertFalse(rules.isSaveItemEnabled(false, true, false));
-        assertFalse(rules.isSaveItemEnabled(false, false, false));
-    }
 
-    @Test
-    public void saveItemEnabled_allCombinations() {
-        assertTrue(rules.isSaveItemEnabled(true, true, true));
-        assertTrue(rules.isSaveItemEnabled(true, true, false));
-        assertFalse(rules.isSaveItemEnabled(true, false, true));
-        assertFalse(rules.isSaveItemEnabled(true, false, false));
-        assertTrue(rules.isSaveItemEnabled(false, true, true));
-        assertTrue(rules.isSaveItemEnabled(false, false, true));
-        assertFalse(rules.isSaveItemEnabled(false, true, false));
-        assertFalse(rules.isSaveItemEnabled(false, false, false));
-    }
 
     @Test
     public void switchToSmaliTitle_javaModeOn_showsSmaliTitle() {

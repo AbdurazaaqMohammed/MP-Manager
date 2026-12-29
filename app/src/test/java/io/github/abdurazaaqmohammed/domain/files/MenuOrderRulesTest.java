@@ -91,25 +91,9 @@ public class MenuOrderRulesTest {
 
     // serializeOrder: ApkMoreMenuOrder.save(Context, List), lines 115-121
 
-    @Test
-    public void serializeOrderNullReturnsNull() {
-        assertNull(rules.serializeOrder(null));
-    }
 
-    @Test
-    public void serializeOrderEmptyListReturnsEmptyString() {
-        assertEquals("", rules.serializeOrder(new ArrayList<>()));
-    }
 
-    @Test
-    public void serializeOrderSingleIdHasNoSeparator() {
-        assertEquals("a", rules.serializeOrder(Arrays.asList("a")));
-    }
 
-    @Test
-    public void serializeOrderJoinsWithCommas() {
-        assertEquals("a,b,c", rules.serializeOrder(Arrays.asList("a", "b", "c")));
-    }
 
     // mergeOrder: ApkMoreMenuOrder.load(Context), lines 94-111
 

@@ -14,42 +14,14 @@ public class EditorSafetyRulesTest {
     // ====== resolveEffectiveWordWrap ======
 
     /** session override is respected regardless of other parameters */
-    @Test public void wordWrap_sessionOverride_true() {
-        Assert.assertTrue(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(true, true, 99_999_999, true));
-    }
-    @Test public void wordWrap_sessionOverride_false() {
-        Assert.assertFalse(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(false, false, 0, true));
-    }
 
     /** long line under threshold forces wrap on */
-    @Test public void wordWrap_ultraLongLine_atThreshold() {
-        Assert.assertTrue(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(
-                null, true, EditorSafetyRules.defaultInstance.AUTO_WORD_WRAP_MAX_CHARS, false));
-    }
     /** long line over threshold falls through to default */
-    @Test public void wordWrap_ultraLongLine_overThreshold() {
-        Assert.assertFalse(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(
-                null, true, EditorSafetyRules.defaultInstance.AUTO_WORD_WRAP_MAX_CHARS + 1, false));
-    }
     /** long line at zero length — edge case 0 */
-    @Test public void wordWrap_ultraLongLine_zeroLen() {
-        Assert.assertTrue(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(null, true, 0, false));
-    }
 
     /** no ultra-long, large file, over threshold → default */
-    @Test public void wordWrap_default_overThreshold() {
-        Assert.assertFalse(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(
-                null, false, EditorSafetyRules.defaultInstance.AUTO_WORD_WRAP_MAX_CHARS + 1, false));
-    }
     /** no ultra-long, large file, at threshold → default */
-    @Test public void wordWrap_default_atThreshold() {
-        Assert.assertTrue(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(
-                null, false, EditorSafetyRules.defaultInstance.AUTO_WORD_WRAP_MAX_CHARS, true));
-    }
     /** no ultra-long, large file, zero → default */
-    @Test public void wordWrap_default_zeroLen() {
-        Assert.assertTrue(EditorSafetyRules.defaultInstance.resolveEffectiveWordWrap(null, false, 0, true));
-    }
 
     // ====== shouldApplyScopeInLargeFile ======
 

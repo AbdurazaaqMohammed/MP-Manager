@@ -124,6 +124,8 @@ import io.github.abdurazaaqmohammed.domain.settings.BehaviorPageRules;
 import io.github.abdurazaaqmohammed.domain.settings.AccessVisibilityRules;
 import io.github.abdurazaaqmohammed.domain.settings.BackupIntervalRules;
 import io.github.abdurazaaqmohammed.domain.settings.FontFolderSettingsRules;
+import io.github.abdurazaaqmohammed.domain.settings.OtherPageRules;
+import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 
 public class SettingsController {
 
@@ -323,8 +325,8 @@ public class SettingsController {
                         activity, this::refreshTheme);
         View accentRow = accentHolder.root;
         if (accentRow != null) {
-            accentRow.setEnabled(!pureBlack);
-            accentRow.setClickable(!pureBlack);
+            accentRow.setEnabled(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
+            accentRow.setClickable(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
             accentRow.setAlpha(pureBlack ? 0.5f : 1.0f);
             accentRow.setOnClickListener(pureBlack ? null : accentClick);
         }
@@ -408,7 +410,7 @@ public class SettingsController {
                 ThemeEditorDialog.show(
                         activity, externalSettingLauncher, themeEditorLauncherIcons(), () -> {
                             ThemePacks.Snapshot selectedPack = ThemePacks.active(activity);
-                            themeButtons.setSelectionRequired(selectedPack == null);
+                            themeButtons.setSelectionRequired(OtherPageRules.defaultInstance.isSelectionRequired(selectedPack != null));
                             if (selectedPack != null) themeButtons.clearChecked();
                             updateInstalledThemeButton(installedValue, selectedPack);
                             refreshTheme();
@@ -416,7 +418,7 @@ public class SettingsController {
         View appIcon = settingsDialog.findViewById(R.id.appIconButton);
         if (appIcon != null) appIcon.setOnClickListener(v ->
                 io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog.show(activity));
-        themeButtons.setSelectionRequired(activePack == null);
+        themeButtons.setSelectionRequired(OtherPageRules.defaultInstance.isSelectionRequired(activePack != null));
         if (activePack != null) {
             themeButtons.clearChecked();
         } else if (BuiltInThemes.LIGHT_ID.equals(currentThemeId)) {
@@ -2233,19 +2235,13 @@ public class SettingsController {
         }
 
         if (dateRow != null) {
-            String[] presets = DATE_PRESETS;
+            String[] presets = SettingsOptionsRules.defaultInstance.datePatterns();
             dateRow.valueView.setText(appPrefs().datePattern());
             CharSequence[] options = Arrays.copyOf(presets, presets.length + 1);
             options[presets.length] = activity.getString(R.string.custom);
             dateRow.root.setOnClickListener(v -> {
                 String currentPattern = appPrefs().datePattern();
-                int checked = presets.length;
-                for (int i = 0; i < presets.length; i++) {
-                    if (presets[i].equals(currentPattern)) {
-                        checked = i;
-                        break;
-                    }
-                }
+                int checked = SettingsOptionsRules.defaultInstance.indexOfValue(presets, currentPattern, presets.length);
                 AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                         dateRow.title.getText(), options, checked, (d, which) -> {
                             if (which == presets.length) {
@@ -2329,7 +2325,7 @@ public class SettingsController {
                 String currentFont = settings.appFont();
                 int checked = values.indexOf(currentFont);
                 AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
-                        fontRow.title.getText(), options, checked >= 0 ? checked : 0, (d, which) -> {
+                        fontRow.title.getText(), options, OtherPageRules.defaultInstance.fontIndexOrFirst(checked), (d, which) -> {
                             if (which == labels.size()) {
                                 pickCustomFont(settings);
                             } else if (which >= 0 && which < values.size()) {
@@ -4120,7 +4116,6 @@ public class SettingsController {
     private static boolean isProtectedCacheItem(File file) {
         return CacheCleanupRules.isProtectedCacheItem(file);
     }
-
     private static long getCleanableDirectorySize(File dir) {
         return CacheCleanupRules.getCleanableDirectorySize(dir);
     }

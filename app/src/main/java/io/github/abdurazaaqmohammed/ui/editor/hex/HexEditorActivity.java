@@ -86,6 +86,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.domain.editor.hex.HexFormatRules;
 
 
 public class HexEditorActivity extends BaseActivity {
@@ -1269,7 +1270,7 @@ public class HexEditorActivity extends BaseActivity {
     }
 
     static String formatOffset(long value, boolean hex) {
-        return hex ? String.format(Locale.US, "%X", value) : String.valueOf(value);
+        return hex ? HexFormatRules.defaultInstance.formatOffsetHex(value) : String.valueOf(value);
     }
 
     static long parseOffset(String text, boolean hex) throws NumberFormatException {
@@ -1614,7 +1615,6 @@ public class HexEditorActivity extends BaseActivity {
             out[i] = (byte) Integer.parseInt(upperHex.substring(i * 2, i * 2 + 2), 16);
         return out;
     }
-
 
     private void saveChanges() {
         saveChanges(false);
@@ -2090,7 +2090,7 @@ public class HexEditorActivity extends BaseActivity {
             int[] values = new int[8];
             for (int i = 0; i < 8; i++) values[i] = readByte(rowStart + i);
 
-            holder.offsetCell.setText(String.format(Locale.US, "%04X", rowStart));
+            holder.offsetCell.setText(HexFormatRules.defaultInstance.formatRowOffsetHex(rowStart));
 
             long selCol = cursorPos - rowStart;
             for (int i = 0; i < 8; i++) {

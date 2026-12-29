@@ -148,6 +148,8 @@ import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
+import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
 
 public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldListFragment.DialogLineNumberListener {
 
@@ -1115,7 +1117,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.VISIBLE);
             if (linearHeader != null) linearHeader.setVisibility(View.VISIBLE);
             editor.setEditable(true);
-        } else if (type == TYPE_JAVA) {
+        } else if (EditorUiStateRules.defaultInstance.isJavaEditor(type)) {
             editor.setEditorLanguage(new ColorPreviewLanguageWrapper(new JavaLanguage(), editor));
             //if (symbolInputContainer != null) symbolInputContainer.setVisibility(View.GONE);
             if (linearHeader != null) linearHeader.setVisibility(View.GONE);
@@ -2917,9 +2919,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             // mode. Bounded by length so a huge single-line document cannot
             // stall analysis; XML keeps the stricter long-line exclusion.
             int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-            boolean jsonOk = "source.json".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS;
-            boolean xmlOk = !hasUltraLongLine && "text.xml".equals(autoScope);
-            if (jsonOk || xmlOk) {
+            if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(autoScope, docLength, hasUltraLongLine)) {
                 applySyntax(autoScope);
             } else {
                 applySyntax(null);
@@ -3832,5 +3832,4 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             this.lineNumber = lineNumber; this.startColumn = startColumn; this.endColumn = endColumn;
         }
     }
-
 }

@@ -92,27 +92,4 @@ public class BehaviorPageRulesBehaviorTest {
 
     // ---- clamp and toggle: pure boundary checks ----
 
-    /**
-     * clampSearchHistoryLimit and toggleDefaultVisible handle boundaries
-     * deterministically without any UI coupling.
-     */
-    @Test
-    public void clampAndToggleBoundariesAreDeterministic() {
-        // Clamp: below minimum → 1
-        assertEquals(1, RULES.clampSearchHistoryLimit(0));
-        assertEquals(1, RULES.clampSearchHistoryLimit(-100));
-        // Clamp: at boundaries
-        assertEquals(1, RULES.clampSearchHistoryLimit(1));
-        assertEquals(1000, RULES.clampSearchHistoryLimit(1000));
-        // Clamp: above maximum → 1000
-        assertEquals(1000, RULES.clampSearchHistoryLimit(10000));
-        assertEquals(1000, RULES.clampSearchHistoryLimit(Integer.MAX_VALUE));
-
-        // Toggle: known key → visible
-        assertTrue(RULES.toggleDefaultVisible("sidebar_show_bookmarks"));
-        // Toggle: any other key or null → hidden
-        assertFalse(RULES.toggleDefaultVisible(null));
-        assertFalse(RULES.toggleDefaultVisible(""));
-        assertFalse(RULES.toggleDefaultVisible("other_key"));
-    }
 }

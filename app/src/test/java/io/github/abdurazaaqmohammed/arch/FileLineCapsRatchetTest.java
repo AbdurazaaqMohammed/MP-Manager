@@ -66,7 +66,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/BookmarksController.java", 1432);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/FileOpener.java", 3634);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuController.java", 654);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4151);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SettingsController.java", 4146);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarController.java", 1929);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/network/s3/S3RemoteClient.java", 622);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/httpserv/FileHttpServer.java", 970);
@@ -154,7 +154,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 694);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1195);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1245);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3836);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3835);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java", 5301);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java", 2743);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/adapter/StringAdapter.java", 639);

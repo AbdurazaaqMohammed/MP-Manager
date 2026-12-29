@@ -204,6 +204,8 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexClassRenamer;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexMenuActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.BatchExportRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.SmaliImportRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.OptionsMenuStateRules;
 /**
  * DexEditorActivity: The main entry point for the DEX editor.
  * Re-sequenced and refactored for better clarity and utility.
@@ -1064,7 +1066,7 @@ public class DexEditorActivity extends BaseActivity {
         tintMenuIcons(menu);
         MenuItem toggleMode = menu.findItem(R.id.action_toggle_java_mode);
         if (toggleMode != null) {
-            toggleMode.setTitle(isJavaMode ? R.string.switch_to_smali_mode : R.string.switch_to_java_mode);
+            toggleMode.setTitle(OptionsMenuStateRules.defaultInstance.isSwitchToSmaliTitle(isJavaMode) ? R.string.switch_to_smali_mode : R.string.switch_to_java_mode);
         }
         MenuItem resolveResItem = menu.findItem(R.id.resolve_resource_ids);
         if (viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size()) {
@@ -1073,11 +1075,11 @@ public class DexEditorActivity extends BaseActivity {
             boolean isJava = tab.type == 1;
             boolean isGraph = tab.type == 2;
 
-            menu.findItem(R.id.undo).setVisible(isSmali);
-            menu.findItem(R.id.redo).setVisible(isSmali);
+            menu.findItem(R.id.undo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            menu.findItem(R.id.redo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
 
             MenuItem saveItem = menu.findItem(R.id.save);
-            saveItem.setVisible(isSmali);
+            saveItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
             boolean saveEnabled;
             if (isSmali) {
                 UnifiedEditorFragment currentFragment = getCurrentFragment();
@@ -1088,17 +1090,17 @@ public class DexEditorActivity extends BaseActivity {
             saveItem.setEnabled(saveEnabled);
             if (saveItem.getIcon() != null) saveItem.getIcon().setAlpha(saveEnabled ? 255 : 100);
 
-            menu.findItem(R.id.navigation).setVisible(isSmali);
-            menu.findItem(R.id.edit_menu).setVisible(isSmali);
+            menu.findItem(R.id.navigation).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            menu.findItem(R.id.edit_menu).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
 
             // Sub-items in "More"
             menu.findItem(R.id.smali2java).setVisible(isSmali).setEnabled(Build.VERSION.SDK_INT > 23);
             MenuItem viewSmaliItem = menu.findItem(R.id.view_smali);
-            if (viewSmaliItem != null) viewSmaliItem.setVisible(isJava);
+            if (viewSmaliItem != null) viewSmaliItem.setVisible(OptionsMenuStateRules.defaultInstance.isViewSmaliItemVisible(isJava));
             menu.findItem(R.id.smali_instruction).setVisible(isSmali);
 
             MenuItem jumpToLine = menu.findItem(R.id.jumpToLine);
-            if (jumpToLine != null) jumpToLine.setVisible(!isGraph);
+            if (jumpToLine != null) jumpToLine.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
             if (resolveResItem != null) resolveResItem.setVisible(isSmali);
 
             MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
@@ -1111,16 +1113,16 @@ public class DexEditorActivity extends BaseActivity {
                     R.id.action_search_panel};
             for (int commonId : commonItems) {
                 MenuItem commonItem = menu.findItem(commonId);
-                if (commonItem != null) commonItem.setVisible(!isGraph);
+                if (commonItem != null) commonItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
             }
 
             MenuItem readOnlyItem = menu.findItem(R.id.read_only);
-            readOnlyItem.setVisible(isSmali);
+            readOnlyItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
             readOnlyItem.setChecked(tab.isReadOnly);// preserve the read-only feature for targeted tab only
 
             MenuItem wrapItem = menu.findItem(R.id.wrap_text);
             if (wrapItem != null) {
-                wrapItem.setVisible(!isGraph);
+                wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
                 UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
@@ -2259,7 +2261,6 @@ public class DexEditorActivity extends BaseActivity {
                 !options.dexVersion.equals("Keep the same");
     }
 
-
     private void showExitConfirmation() {
         List<EditorTab> modifiedTabs = businessDirtyTabs();
 
@@ -2799,7 +2800,6 @@ public class DexEditorActivity extends BaseActivity {
         });
         showMultipleFabs(false);
     }
-
 
     public float getDip(int dip) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dip, getResources().getDisplayMetrics());
@@ -4421,7 +4421,7 @@ public class DexEditorActivity extends BaseActivity {
                 pm.control().checkpoint();
                 String actualClass = fullPath;
                 String type = def.getType();
-                if (type != null && type.startsWith("L") && type.endsWith(";")) {
+                if (SmaliImportRules.defaultInstance.isDexTypeDescriptor(type)) {
                     actualClass = type.substring(1, type.length() - 1);
                 }
                 final String classToOpen = actualClass;
@@ -4944,7 +4944,7 @@ public class DexEditorActivity extends BaseActivity {
 
                     String finalClassName = desiredPath;
                     String type = def.getType();
-                    if (type != null && type.startsWith("L") && type.endsWith(";")) {
+                    if (SmaliImportRules.defaultInstance.isDexTypeDescriptor(type)) {
                         finalClassName = type.substring(1, type.length() - 1);
                     }
                     classTree.getPendingSmaliMap().put(finalClassName, code);

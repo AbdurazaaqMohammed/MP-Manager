@@ -7,14 +7,6 @@ import org.junit.Test;
 public class HexFormatRulesTest {
     private static final HexFormatRules F = HexFormatRules.defaultInstance;
 
-    @Test
-    public void formatByteHexValues() {
-        assertEquals("00", F.formatByteHex((byte) 0x00));
-        assertEquals("0F", F.formatByteHex((byte) 0x0F));
-        assertEquals("FF", F.formatByteHex((byte) 0xFF));
-        assertEquals("FF", F.formatByteHex((byte) -1));
-        assertEquals("A0", F.formatByteHex((byte) 0xA0));
-    }
 
     @Test
     public void formatOffsetHexValues() {

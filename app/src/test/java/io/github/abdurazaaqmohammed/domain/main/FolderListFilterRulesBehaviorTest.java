@@ -13,18 +13,6 @@ public class FolderListFilterRulesBehaviorTest {
 
     // ── hidden file behaviour ──
 
-    /**
-     * A dot-named folder survives the system-hidden gate only when the
-     * toggle is on. A plain name always survives that gate.
-     */
-    @Test
-    public void hiddenFolderSurvivesSystemGateOnlyWhenToggleIsOn() {
-        assertFalse(RULES.isEntryVisible(false, ".settings", false, false));
-        assertTrue(RULES.isEntryVisible(true, ".settings", false, false));
-
-        assertTrue(RULES.isEntryVisible(false, "documents", false, false));
-        assertTrue(RULES.isEntryVisible(true, "documents", false, false));
-    }
 
     // ── manual hidden behaviour ──
 
@@ -43,57 +31,8 @@ public class FolderListFilterRulesBehaviorTest {
 
     // ── combined hidden gates ──
 
-    /**
-     * An entry that is both system-hidden and manually hidden must pass
-     * both gates. Turning on one toggle alone does not save the entry.
-     */
-    @Test
-    public void doublyHiddenEntryNeedsBothTogglesToSurvive() {
-        assertTrue(RULES.shouldDropFromListing(false, ".cache", false, true));
-        assertFalse(RULES.isEntryVisible(false, ".cache", false, true));
-
-        assertTrue(RULES.shouldDropFromListing(true, ".cache", false, true));
-        assertTrue(RULES.shouldDropFromListing(false, ".cache", true, true));
-        assertFalse(RULES.isEntryVisible(true, ".cache", false, true));
-        assertFalse(RULES.isEntryVisible(false, ".cache", true, true));
-
-        assertFalse(RULES.shouldDropFromListing(true, ".cache", true, true));
-        assertTrue(RULES.isEntryVisible(true, ".cache", true, true));
-    }
 
     // ── name filter combined with hidden gates ──
 
-    /**
-     * A full listing pipeline keeps only entries that pass the hidden
-     * gates AND match the name filter. Non-matching names drop out even
-     * when they are fully visible.
-     */
-    @Test
-    public void listingKeepsVisibleEntriesThatMatchTheNameFilter() {
-        assertTrue(RULES.isEntryVisible(false, "report.txt", false, false));
-        assertTrue(RULES.matchesNameFilter("report.txt", "report"));
 
-        assertFalse(RULES.matchesNameFilter("report.txt", "photo"));
-        assertFalse(RULES.matchesNameFilter("photo.png", "report"));
-
-        assertTrue(RULES.matchesNameFilter(".report.txt", "report"));
-        assertFalse(RULES.isEntryVisible(false, ".report.txt", false, false));
-        assertTrue(RULES.isEntryVisible(true, ".report.txt", false, false));
-    }
-
-    /**
-     * The parent entry ".." always matches any filter, but it still obeys
-     * the hidden gates. A null name never matches the filter.
-     */
-    @Test
-    public void parentEntryMatchesFilterButStillObeysHiddenGate() {
-        assertTrue(RULES.matchesNameFilter("..", "anything"));
-
-        assertTrue(RULES.isEntryVisible(true, "..", false, false));
-        assertFalse(RULES.isEntryVisible(false, "..", false, false));
-        assertTrue(RULES.shouldDropFromListing(false, "..", false, false));
-        assertFalse(RULES.shouldDropFromListing(true, "..", false, false));
-
-        assertFalse(RULES.matchesNameFilter(null, "report"));
-    }
 }

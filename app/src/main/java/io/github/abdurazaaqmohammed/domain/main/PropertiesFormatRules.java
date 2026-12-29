@@ -76,15 +76,4 @@ public final class PropertiesFormatRules {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US);
         return sdf.format(new Date(millis));
     }
-    /**
-     * Resolve /data/media/ paths to /storage/emulated/ equivalents.
-     *
-     * <p>Original: FilePropertiesDialog.java line 986.</p>
-     *
-     * @param path the raw file path
-     * @return normalized path, or {@code null} if input was {@code null}
-     */
-    public String resolveAccessiblePath(String path) {
-        return PathAccessRules.defaultInstance.resolveAccessiblePath(path);
-    }
 }

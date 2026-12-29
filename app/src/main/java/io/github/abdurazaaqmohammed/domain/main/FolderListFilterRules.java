@@ -27,27 +27,13 @@ public final class FolderListFilterRules {
 
     // ── hidden-name filtering ──────────────────────────────────────────
 
-    /** System hidden-name test. Original: name != null && name.startsWith("."). */
-    public boolean isSystemHiddenName(String fileName) {
-        return fileName != null && fileName.startsWith(".");
-    }
 
     /** System-hidden gate. Original: showSystemHidden || name == null || !name.startsWith("."). */
     public boolean isSystemHiddenVisible(boolean showSystemHidden, String fileName) {
         return showSystemHidden || fileName == null || !fileName.startsWith(".");
     }
 
-    /** Manual-hidden gate. Original: showManualHidden || !manuallyHidden.contains(path). */
-    public boolean isManualHiddenVisible(boolean showManualHidden, boolean pathManuallyHidden) {
-        return showManualHidden || !pathManuallyHidden;
-    }
 
-    /** Entry gate. Original: system gate && manual gate (isNotHidden L212-213). */
-    public boolean isEntryVisible(boolean showSystemHidden, String fileName,
-                                  boolean showManualHidden, boolean pathManuallyHidden) {
-        return (showSystemHidden || fileName == null || !fileName.startsWith("."))
-                && (showManualHidden || !pathManuallyHidden);
-    }
 
     /** Drop test for the kept list. Original: L225-229. */
     public boolean shouldDropFromListing(boolean showSystemHidden, String fileName,

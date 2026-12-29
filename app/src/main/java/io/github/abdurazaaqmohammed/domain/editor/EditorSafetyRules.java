@@ -35,38 +35,6 @@ public final class EditorSafetyRules {
     // resolveEffectiveWordWrap — extracted from UnifiedEditorFragment.L1643-L1655
     // -----------------------------------------------------------------------
 
-    /**
-     * Decide whether word-wrap should be enabled based on file size and
-     * line-length heuristics.
-     *
-     * <p>True-table (original L1643-L1655):
-     * <table>
-     *   <tr><th>sessionOverride</th><th>hasUltraLongLine</th><th>docLen</th><th>largeFile</th><th>Result</th></tr>
-     *   <tr><td>not null</td><td>—</td><td>—</td><td>—</td><td>override value</td></tr>
-     *   <tr><td>null</td><td>true</td><td>&gt;= threshold</td><td>—</td><td>false</td></tr>
-     *   <tr><td>null</td><td>true</td><td>&lt;= threshold</td><td>—</td><td>true</td></tr>
-     *   <tr><td>null</td><td>—</td><td>&gt; threshold</td><td>true</td><td>false</td></tr>
-     *   <tr><td>all else</td><td>—</td><td>—</td><td>—</td><td>default true</td></tr>
-     * </table>
-     *
-     * @param sessionWordWrapOverride explicit session override, or {@code null}
-     * @param hasUltraLongLine whether the document contains a line exceeding the threshold
-     * @param docLen document length in characters
-     * @param defaultWrap fallback when no heuristic applies
-     * @return whether word-wrap should be enabled
-     */
-    public static  boolean resolveEffectiveWordWrap(Boolean sessionWordWrapOverride,
-                                                    boolean hasUltraLongLine,
-                                                    int docLen,
-                                                    boolean defaultWrap) {
-        if (sessionWordWrapOverride != null) {
-            return sessionWordWrapOverride;
-        }
-        if (hasUltraLongLine && docLen <= AUTO_WORD_WRAP_MAX_CHARS) {
-            return true;
-        }
-        return defaultWrap;
-    }
 
     // -----------------------------------------------------------------------
     // applyAutoSyntax large-file JSON/XML check — extracted from L3080-L3087
@@ -87,7 +55,7 @@ public final class EditorSafetyRules {
      * @param hasUltraLongLine whether the document has a line exceeding the threshold
      * @return {@code true} when the scope should be applied despite large-file mode
      */
-    public static  boolean shouldApplyScopeInLargeFile(String autoScope,
+    public boolean shouldApplyScopeInLargeFile(String autoScope,
                                                        int docLength,
                                                        boolean hasUltraLongLine) {
         boolean jsonOk = "source.json".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS;

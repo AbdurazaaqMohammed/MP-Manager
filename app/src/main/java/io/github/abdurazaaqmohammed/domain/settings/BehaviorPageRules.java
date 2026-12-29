@@ -21,7 +21,6 @@ public final class BehaviorPageRules {
 
     private static final String MENU_SIDE_LEFT = "left";
     private static final String MENU_SIDE_RIGHT = "right";
-    private static final String KEY_SIDEBAR_SHOW_BOOKMARKS = "sidebar_show_bookmarks";
 
     private BehaviorPageRules() {
         // utility class
@@ -80,42 +79,7 @@ public final class BehaviorPageRules {
         return INFO_MODE_WHEN_DIFFERS;
     }
 
-    /**
-     * Returns the default checked state for a behavior toggle key.
-     * Only the bookmark toggle defaults to visible; every other key
-     * and a null key default to hidden.
-     */
-    public boolean toggleDefaultVisible(String key) {
-        return KEY_SIDEBAR_SHOW_BOOKMARKS.equals(key);
-    }
 
-    /**
-     * Sets or clears the collapse bit for one fold index.
-     * A set bit means the section is collapsed. Index values outside
-     * 0-30 leave the bits unchanged.
-     */
-    public int setCollapseBit(int bits, int index, boolean collapsed) {
-        if (index < 0 || index > 30) return bits;
-        int mask = 1 << index;
-        return collapsed ? (bits | mask) : (bits & ~mask);
-    }
 
-    /**
-     * Reports whether the collapse bit is set for one fold index.
-     * Index values outside 0-30 report false.
-     */
-    public boolean isCollapsed(int bits, int index) {
-        if (index < 0 || index > 30) return false;
-        return (bits & (1 << index)) != 0;
-    }
 
-    /**
-     * Clamps a search history limit into the accepted range.
-     * Values below 1 become 1; values above 1000 become 1000.
-     */
-    public int clampSearchHistoryLimit(int limit) {
-        if (limit < 1) return 1;
-        if (limit > 1000) return 1000;
-        return limit;
-    }
 }

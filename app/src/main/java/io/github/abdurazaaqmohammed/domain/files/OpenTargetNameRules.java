@@ -24,14 +24,6 @@ public final class OpenTargetNameRules {
         return "payload.bin".equals(lowerName) || lowerName.endsWith(".bin") || lowerName.endsWith(".payload");
     }
 
-    /**
-     * SQLite journal sidecar suffix check.
-     * Original: FileOpener.java L890 (isDatabaseFile):
-     *   if (lower.endsWith("-wal") || lower.endsWith("-shm") || lower.endsWith("-journal")) return false;
-     */
-    public boolean isDatabaseSidecarName(String lower) {
-        return lower.endsWith("-wal") || lower.endsWith("-shm") || lower.endsWith("-journal");
-    }
 
     /**
      * Dedicated office preview extension check.

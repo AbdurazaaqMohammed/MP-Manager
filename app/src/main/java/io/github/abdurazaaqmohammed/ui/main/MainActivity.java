@@ -225,6 +225,9 @@ import io.github.abdurazaaqmohammed.domain.main.FolderAnimRules;
 import io.github.abdurazaaqmohammed.domain.main.StartupFolderRules;
 import io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules;
 import io.github.abdurazaaqmohammed.domain.main.StartupRestoreRules;
+import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
+import io.github.abdurazaaqmohammed.domain.main.BackExitRules;
+import io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
@@ -232,8 +235,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiPrefs();
     }
-
-
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
@@ -2589,38 +2590,38 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             updateBuildButtons();
             return;
         }
-        if (drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.END)) {
-            drawerLayout.closeDrawer(GravityCompat.END);
-        } else if (isSidebarDrawerOpen) closeSidebarDrawer();
-        else if (isBookmarksDrawerOpen) closeBookmarksDrawer();
-        else {
-            ViewGroup topBar = findViewById(R.id.topBar);
-            TextInputLayout filterBox = sortFilter.filterBarIfCreated();
-            EditText filterBar = filterBox == null ? null : filterBox.getEditText();
-            if (filterBox != null && filterBox.getVisibility() == View.VISIBLE) {
+        RecyclerView.Adapter a = getCurrentPane().getAdapter();
+        boolean isMainFiles = a instanceof MainFilesArrayAdapter;
+        MainFilesArrayAdapter mainAdapter = isMainFiles ? (MainFilesArrayAdapter) a : null;
+        ViewGroup topBar = findViewById(R.id.topBar);
+        TextInputLayout filterBox = sortFilter.filterBarIfCreated();
+        EditText filterBar = filterBox == null ? null : filterBox.getEditText();
+        BackExitRules.BackAction backAction = BackExitRules.defaultInstance.decide(
+                drawerLayout != null && drawerLayout.isDrawerOpen(GravityCompat.END),
+                isSidebarDrawerOpen, isBookmarksDrawerOpen,
+                filterBox != null && filterBox.getVisibility() == View.VISIBLE,
+                isMainFiles, mainAdapter != null && mainAdapter.isMultiSelectMode(),
+                mainAdapter != null && mainAdapter.isSearchResultsMode(), backExitsShare,
+                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().backNavigatesFolders(),
+                a instanceof RemoteFilesArrayAdapter);
+        switch (backAction) {
+            case CLOSE_END_DRAWER -> drawerLayout.closeDrawer(GravityCompat.END);
+            case CLOSE_SIDEBAR_DRAWER -> closeSidebarDrawer();
+            case CLOSE_BOOKMARKS_DRAWER -> closeBookmarksDrawer();
+            case HIDE_FILTER_BAR -> {
                 topBar.getChildAt(1).setVisibility(View.VISIBLE);
                 filterBox.setVisibility(View.GONE);
                 if (filterBar != null) filterBar.setText("");
-            } else {
-                RecyclerView.Adapter a = getCurrentPane().getAdapter();
-                boolean navigateOnBack =
-                        io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().backNavigatesFolders();
-                if(a instanceof MainFilesArrayAdapter adapter) {
-                    if (adapter.isMultiSelectMode()) adapter.clearSelection();
-                    else if (adapter.isSearchResultsMode()) {
-                        clearSearchResults(adapter.pane1);
-                    } else if (backExitsShare) {
-                        exitShareSession();
-                    } else {
-                        boolean handled = navigateOnBack && adapter.goUpOnBack();
-                        if (!handled) handleBackToExit();
-                    }
-                } else if (backExitsShare) {
-                    exitShareSession();
-                } else if (!navigateOnBack) handleBackToExit();
-                else if (a instanceof RemoteFilesArrayAdapter remote) remote.goUp();
-                else ftp.ftpParent(lastPaneSelected == 1);
             }
+            case CLEAR_MULTI_SELECT -> mainAdapter.clearSelection();
+            case CLEAR_SEARCH_RESULTS -> clearSearchResults(mainAdapter.pane1);
+            case EXIT_SHARE_SESSION -> exitShareSession();
+            case NAVIGATE_GO_UP -> {
+                if (!mainAdapter.goUpOnBack()) handleBackToExit();
+            }
+            case GO_HOME_OR_EXIT -> handleBackToExit();
+            case GO_UP_REMOTE -> ((RemoteFilesArrayAdapter) a).goUp();
+            case GO_UP_FTP -> ftp.ftpParent(lastPaneSelected == 1);
         }
     }
 
@@ -2642,21 +2643,23 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void handleBackToExit() {
-        if (ArchiveStagingStore.hasAnyDirtySession()) {
-            guardAppExit(() -> {
+        ExitConfirmRules.ExitDecision exitDecision = ExitConfirmRules.defaultInstance.decide(
+                ArchiveStagingStore.hasAnyDirtySession(), isBackPressedToExit);
+        switch (exitDecision) {
+            case GUARD_DIRTY_EXIT -> guardAppExit(() -> {
                 isBackPressedToExit = false;
                 handler.removeCallbacks(resetExitPrompt);
                 finishAffinity();
             });
-            return;
-        }
-        if (isBackPressedToExit) {
-            handler.removeCallbacks(resetExitPrompt);
-            finishAffinity();
-        } else {
-            isBackPressedToExit = true;
-            MpFeedback.show(this, rss.getString(R.string.press_back_again_to_exit), findViewById(R.id.bottomBar));
-            handler.postDelayed(resetExitPrompt, 2000);
+            case CONFIRM_EXIT_NOW -> {
+                handler.removeCallbacks(resetExitPrompt);
+                finishAffinity();
+            }
+            case ARM_EXIT_PROMPT -> {
+                isBackPressedToExit = true;
+                MpFeedback.show(this, rss.getString(R.string.press_back_again_to_exit), findViewById(R.id.bottomBar));
+                handler.postDelayed(resetExitPrompt, ExitConfirmRules.PROMPT_WINDOW_MS);
+            }
         }
     }
 
@@ -3935,10 +3938,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private static int indexOfValue(String[] values, String value, int fallback) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(value)) return i;
-        }
-        return fallback;
+        return SettingsOptionsRules.defaultInstance.indexOfValue(values, value, fallback);
     }
 
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {

@@ -50,19 +50,4 @@ public final class SearchHistoryRules {
         return (lastHit == null || lastHit.isEmpty()) ? base : base + " · " + lastHit;
     }
 
-    /**
-     * Collects distinct non-null entries into a new list.
-     *
-     * <p>Extracted from FileSearchController.selectedPaths, lines 281-287.
-     * <p>The source loops over File items and stores each absolute path.
-     * <p>This version loops over String items and keeps the same null check
-     * and the same set-based deduplication.
-     */
-    public List<String> distinctEntries(List<String> selected) {
-        Set<String> paths = new HashSet<>();
-        for (String s : selected) {
-            if (s != null) paths.add(s);
-        }
-        return new ArrayList<>(paths);
-    }
 }

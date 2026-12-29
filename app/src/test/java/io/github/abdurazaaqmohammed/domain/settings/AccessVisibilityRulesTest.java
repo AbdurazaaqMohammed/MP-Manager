@@ -20,29 +20,8 @@ public class AccessVisibilityRulesTest {
         assertFalse(AccessVisibilityRules.defaultInstance.isChannelToggleEnabled(false, false));
     }
 
-    @Test
-    public void testChannelGroupVisible() {
-        assertTrue(AccessVisibilityRules.defaultInstance.isChannelGroupVisible(true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isChannelGroupVisible(false));
-        assertTrue(AccessVisibilityRules.defaultInstance.isChannelGroupVisible(true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isChannelGroupVisible(false));
-    }
 
-    @Test
-    public void testRootReady() {
-        assertTrue(AccessVisibilityRules.defaultInstance.isRootReady(true, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isRootReady(true, false));
-        assertFalse(AccessVisibilityRules.defaultInstance.isRootReady(false, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isRootReady(false, false));
-    }
 
-    @Test
-    public void testShizukuReady() {
-        assertTrue(AccessVisibilityRules.defaultInstance.isShizukuReady(true, true, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuReady(false, true, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuReady(true, false, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuReady(true, true, false));
-    }
 
     @Test
     public void testInstallGroupVisible() {
@@ -52,21 +31,7 @@ public class AccessVisibilityRulesTest {
         assertFalse(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(false, false));
     }
 
-    @Test
-    public void testShizukuGrantVisible() {
-        assertTrue(AccessVisibilityRules.defaultInstance.isShizukuGrantVisible(true, true, false));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuGrantVisible(true, true, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuGrantVisible(false, true, false));
-        assertFalse(AccessVisibilityRules.defaultInstance.isShizukuGrantVisible(true, false, false));
-    }
 
-    @Test
-    public void testDhizukuGrantVisible() {
-        assertTrue(AccessVisibilityRules.defaultInstance.isDhizukuGrantVisible(true, false));
-        assertFalse(AccessVisibilityRules.defaultInstance.isDhizukuGrantVisible(true, true));
-        assertFalse(AccessVisibilityRules.defaultInstance.isDhizukuGrantVisible(false, false));
-        assertFalse(AccessVisibilityRules.defaultInstance.isDhizukuGrantVisible(false, true));
-    }
 
     @Test
     public void testCustomPackageFieldVisible() {
@@ -93,22 +58,6 @@ public class AccessVisibilityRulesTest {
         assertFalse(AccessVisibilityRules.defaultInstance.isRootFileOpsDefaultOn(true));
     }
 
-    @Test
-    public void testInstallGroupFollowsShizukuReadyCombination() {
-        // Shizuku ready path: channel on, running, permission granted.
-        assertTrue(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(
-                false, AccessVisibilityRules.defaultInstance.isShizukuReady(true, true, true)));
-        // Grant button path: ready is false, so group needs root.
-        assertFalse(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(
-                false, AccessVisibilityRules.defaultInstance.isShizukuReady(true, true, false)));
-        // Root path alone.
-        assertTrue(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(
-                AccessVisibilityRules.defaultInstance.isRootReady(true, true), false));
-        // Neither path.
-        assertFalse(AccessVisibilityRules.defaultInstance.isInstallGroupVisible(
-                AccessVisibilityRules.defaultInstance.isRootReady(true, false),
-                AccessVisibilityRules.defaultInstance.isShizukuReady(false, true, true)));
-    }
 
     @Test
     public void testCustomModeConsistency() {

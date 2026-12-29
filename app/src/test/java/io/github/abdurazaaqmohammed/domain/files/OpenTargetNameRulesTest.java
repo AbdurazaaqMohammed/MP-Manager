@@ -33,27 +33,9 @@ public class OpenTargetNameRulesTest {
 
     // isDatabaseSidecarName: original FileOpener.java L890
 
-    @Test(expected = NullPointerException.class)
-    public void isDatabaseSidecarName_nullThrows() {
-        OpenTargetNameRules.defaultInstance.isDatabaseSidecarName(null);
-    }
 
-    @Test
-    public void isDatabaseSidecarName_emptyIsFalse() {
-        assertFalse(OpenTargetNameRules.defaultInstance.isDatabaseSidecarName(""));
-    }
 
-    @Test
-    public void isDatabaseSidecarName_walAndShmAreTrue() {
-        assertTrue(OpenTargetNameRules.defaultInstance.isDatabaseSidecarName("main-wal"));
-        assertTrue(OpenTargetNameRules.defaultInstance.isDatabaseSidecarName("main-shm"));
-    }
 
-    @Test
-    public void isDatabaseSidecarName_journalTrueAndPlainDbFalse() {
-        assertTrue(OpenTargetNameRules.defaultInstance.isDatabaseSidecarName("main-journal"));
-        assertFalse(OpenTargetNameRules.defaultInstance.isDatabaseSidecarName("main.db"));
-    }
 
     // isOfficePreviewName: original FileOpener.java L1518-1519
 

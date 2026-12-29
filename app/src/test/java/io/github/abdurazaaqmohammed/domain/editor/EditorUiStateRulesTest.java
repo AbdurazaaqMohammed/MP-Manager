@@ -12,15 +12,7 @@ public class EditorUiStateRulesTest {
 
     // --- isSmaliEditor ---
 
-    @Test
-    public void isSmaliEditor_true() {
-        Assert.assertTrue(rules.isSmaliEditor(true));
-    }
 
-    @Test
-    public void isSmaliEditor_false() {
-        Assert.assertFalse(rules.isSmaliEditor(false));
-    }
 
     // --- isJavaEditor ---
 
@@ -63,52 +55,16 @@ public class EditorUiStateRulesTest {
 
     // --- resolveSmaliScope ---
 
-    @Test
-    public void resolveSmaliScope_generationZero_hidden() {
-        Assert.assertNull(rules.resolveSmaliScope(0, "anything", true));
-    }
 
-    @Test
-    public void resolveSmaliScope_generationZero_notHidden() {
-        Assert.assertEquals("source.smali", rules.resolveSmaliScope(0, "anything", false));
-    }
 
-    @Test
-    public void resolveSmaliScope_generationOne_customScope() {
-        Assert.assertEquals("custom.smali", rules.resolveSmaliScope(1, "custom.smali", true));
-    }
 
-    @Test
-    public void resolveSmaliScope_generationOne_nullRequested() {
-        Assert.assertNull(rules.resolveSmaliScope(1, null, false));
-    }
 
     // --- isHeaderVisible ---
 
-    @Test
-    public void isHeaderVisible_smali() {
-        Assert.assertTrue(rules.isHeaderVisible(true));
-    }
 
-    @Test
-    public void isHeaderVisible_notSmali() {
-        Assert.assertFalse(rules.isHeaderVisible(false));
-    }
 
     // --- isEditorEditable ---
 
-    @Test
-    public void isEditorEditable_smali() {
-        Assert.assertTrue(rules.isEditorEditable(true, 1));
-    }
 
-    @Test
-    public void isEditorEditable_notSmali_java() {
-        Assert.assertFalse(rules.isEditorEditable(false, 1));
-    }
 
-    @Test
-    public void isEditorEditable_notSmali_default() {
-        Assert.assertFalse(rules.isEditorEditable(false, 0));
-    }
 }

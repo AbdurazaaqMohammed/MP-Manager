@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -23,7 +24,7 @@ public final class MenuOrderRules {
      * The source stored the result in a local list and read the saved string
      * from preference storage; the saved string is now a parameter.
      */
-    public List<String> parseSavedOrder(String saved, List<String> validIds) {
+    public List<String> parseSavedOrder(String saved, Collection<String> validIds) {
         List<String> order = new ArrayList<>();
         if (saved != null && !saved.isEmpty()) {
             for (String id : saved.split(",")) {
@@ -40,33 +41,19 @@ public final class MenuOrderRules {
      * Appends every valid id that the saved order does not contain yet.
      * Copies the tail loop of ApkMoreMenuOrder.load(Context), lines 107-111.
      */
-    public List<String> appendMissing(List<String> order, List<String> validIds) {
+    public List<String> appendMissing(List<String> order, Collection<String> validIds) {
         for (String id : validIds) {
             if (!order.contains(id)) order.add(id);
         }
         return order;
     }
 
-    /**
-     * Joins an ordered id list with commas for preference storage.
-     * Copies ApkMoreMenuOrder.save(Context, List), lines 115-121.
-     * The source returned void on null; this method returns null instead.
-     */
-    public String serializeOrder(List<String> order) {
-        if (order == null) return null;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < order.size(); i++) {
-            if (i > 0) sb.append(',');
-            sb.append(order.get(i));
-        }
-        return sb.toString();
-    }
 
     /**
      * Full default-order merge: parse the saved order, then append missing ids.
      * Composes the two loops of ApkMoreMenuOrder.load(Context), lines 94-111.
      */
-    public List<String> mergeOrder(String saved, List<String> validIds) {
+    public List<String> mergeOrder(String saved, Collection<String> validIds) {
         List<String> order = parseSavedOrder(saved, validIds);
         return appendMissing(order, validIds);
     }

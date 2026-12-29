@@ -25,18 +25,6 @@ public class OpenTargetNameRulesBehaviorTest {
         assertFalse(rules.isPayloadName("notes.txt"));
     }
 
-    /**
-     * Database sidecar dispatch knows the SQLite companion files.
-     * A plain database file is not a sidecar file.
-     */
-    @Test
-    public void databaseSidecarDispatchAcceptsWalShmAndJournalSuffixNames() {
-        OpenTargetNameRules rules = OpenTargetNameRules.defaultInstance;
-        assertTrue(rules.isDatabaseSidecarName("main-wal"));
-        assertTrue(rules.isDatabaseSidecarName("main-shm"));
-        assertTrue(rules.isDatabaseSidecarName("main-journal"));
-        assertFalse(rules.isDatabaseSidecarName("main.db"));
-    }
 
     /**
      * Office preview dispatch knows spreadsheet and slide files.

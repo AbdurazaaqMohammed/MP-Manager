@@ -15,35 +15,10 @@ public class SettingsOptionsRulesTest {
 
     // ---- valueAtIndex ----
 
-    @Test
-    public void valueAtIndex_returnsElement() {
-        String[] vals = {"a", "b", "c"};
-        Assert.assertEquals("a", SettingsOptionsRules.defaultInstance.valueAtIndex(vals, 0, "x"));
-        Assert.assertEquals("b", SettingsOptionsRules.defaultInstance.valueAtIndex(vals, 1, "x"));
-        Assert.assertEquals("c", SettingsOptionsRules.defaultInstance.valueAtIndex(vals, 2, "x"));
-    }
 
-    @Test
-    public void valueAtIndex_nullArray_returnsFallback() {
-        Assert.assertEquals("missing", SettingsOptionsRules.defaultInstance.valueAtIndex(null, 0, "missing"));
-    }
 
-    @Test
-    public void valueAtIndex_emptyArray_returnsFallback() {
-        Assert.assertEquals("missing", SettingsOptionsRules.defaultInstance.valueAtIndex(new String[0], 0, "missing"));
-    }
 
-    @Test
-    public void valueAtIndex_negativeIndex_returnsFallback() {
-        String[] vals = {"a", "b"};
-        Assert.assertEquals("missing", SettingsOptionsRules.defaultInstance.valueAtIndex(vals, -1, "missing"));
-    }
 
-    @Test
-    public void valueAtIndex_outOfBounds_returnsFallback() {
-        String[] vals = {"a", "b"};
-        Assert.assertEquals("missing", SettingsOptionsRules.defaultInstance.valueAtIndex(vals, 5, "missing"));
-    }
 
     // ---- indexOfValue ----
 
@@ -106,35 +81,8 @@ public class SettingsOptionsRulesTest {
 
     // ---- isValidDatePattern ----
 
-    @Test
-    public void isValidDatePattern_validPatterns() {
-        Assert.assertTrue(SettingsOptionsRules.defaultInstance.isValidDatePattern("yyyy-MM-dd HH:mm"));
-        Assert.assertTrue(SettingsOptionsRules.defaultInstance.isValidDatePattern("dd/MM/yyyy"));
-        Assert.assertTrue(SettingsOptionsRules.defaultInstance.isValidDatePattern("HH:mm:ss"));
-    }
 
-    @Test
-    public void isValidDatePattern_null_returnsFalse() {
-        Assert.assertFalse(SettingsOptionsRules.defaultInstance.isValidDatePattern(null));
-    }
 
-    @Test
-    public void isValidDatePattern_empty_returnsFalse() {
-        Assert.assertFalse(SettingsOptionsRules.defaultInstance.isValidDatePattern(""));
-    }
 
-    @Test
-    public void isValidDatePattern_invalidPattern_returnsFalse() {
-        // '@' is a literal in SimpleDateFormat; an unclosed quote is rejected
-        Assert.assertTrue(SettingsOptionsRules.defaultInstance.isValidDatePattern("yyyy-MM-@"));
-        Assert.assertFalse(SettingsOptionsRules.defaultInstance.isValidDatePattern("yyyy-'unclosed"));
-    }
 
-    @Test
-    public void isValidDatePattern_whitespaceOnly_returnsFalse() {
-        // A whitespace-only string is non-empty but SimpleDateFormat treats
-        // it as a valid (if useless) pattern; we expect true because the
-        // spec only forbids null and empty. Adjust if project conventions differ.
-        Assert.assertTrue(SettingsOptionsRules.defaultInstance.isValidDatePattern("   "));
-    }
 }

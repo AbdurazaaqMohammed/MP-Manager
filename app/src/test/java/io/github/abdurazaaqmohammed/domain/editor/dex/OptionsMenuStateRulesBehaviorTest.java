@@ -50,29 +50,5 @@ public class OptionsMenuStateRulesBehaviorTest {
         assertTrue(rules.isTextToolItemVisible(false));
     }
 
-    /**
-     * The smali-to-java item is enabled only when both conditions hold.
-     * Combinations: both true, sdk false, smali false, both false.
-     */
-    @Test
-    public void isSmaliToJavaItemEnabled_bothConditions_true() {
-        assertTrue(rules.isSmaliToJavaItemEnabled(true, true));
-        assertFalse(rules.isSmaliToJavaItemEnabled(true, false));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, true));
-        assertFalse(rules.isSmaliToJavaItemEnabled(false, false));
-    }
 
-    /**
-     * Save is enabled by dirty state in the smali tab and by modified state in other tabs.
-     * Combinations: smali dirty, smali clean, other modified, other clean, title flip for java mode.
-     */
-    @Test
-    public void isSaveItemEnabled_smaliDirtyOrOtherModified_true() {
-        assertTrue(rules.isSaveItemEnabled(true, true, false));
-        assertFalse(rules.isSaveItemEnabled(true, false, true));
-        assertTrue(rules.isSaveItemEnabled(false, false, true));
-        assertFalse(rules.isSaveItemEnabled(false, true, false));
-        assertTrue(rules.isSwitchToSmaliTitle(true));
-        assertFalse(rules.isSwitchToSmaliTitle(false));
-    }
 }

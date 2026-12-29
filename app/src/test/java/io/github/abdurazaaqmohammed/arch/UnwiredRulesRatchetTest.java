@@ -22,28 +22,9 @@ import org.junit.Test;
  */
 public class UnwiredRulesRatchetTest {
 
-    private static final int MAX_UNWIRED_RULES = 19;
+    private static final int MAX_UNWIRED_RULES = 0;
 
     private static final Set<String> FROZEN_UNWIRED_RULES = new LinkedHashSet<>(List.of(
-            "io.github.abdurazaaqmohammed.domain.compare.DiffStatsRules",
-            "io.github.abdurazaaqmohammed.domain.editor.EditorPreferenceRules",
-            "io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules",
-            "io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules",
-            "io.github.abdurazaaqmohammed.domain.editor.FindReplaceRules",
-            "io.github.abdurazaaqmohammed.domain.editor.SyntaxChoiceRules",
-            "io.github.abdurazaaqmohammed.domain.editor.dex.OptionsMenuStateRules",
-            "io.github.abdurazaaqmohammed.domain.editor.dex.SmaliImportRules",
-            "io.github.abdurazaaqmohammed.domain.editor.hex.HexFormatRules",
-            "io.github.abdurazaaqmohammed.domain.files.BookmarkLabelRules",
-            "io.github.abdurazaaqmohammed.domain.files.BuiltinToolRules",
-            "io.github.abdurazaaqmohammed.domain.files.MenuOrderRules",
-            "io.github.abdurazaaqmohammed.domain.files.OperationConfirmRules",
-            "io.github.abdurazaaqmohammed.domain.files.SelectionSetRules",
-            "io.github.abdurazaaqmohammed.domain.image.ImageMathRules",
-            "io.github.abdurazaaqmohammed.domain.main.BackExitRules",
-            "io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules",
-            "io.github.abdurazaaqmohammed.domain.settings.OtherPageRules",
-            "io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules"
     ));
 
     private static final Pattern SINGLETON_HANDLE =

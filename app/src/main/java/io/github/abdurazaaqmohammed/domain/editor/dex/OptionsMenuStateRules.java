@@ -48,34 +48,7 @@ public final class OptionsMenuStateRules {
         return !isGraph;
     }
 
-    /**
-     * The smali-to-Java item needs a smali tab and SDK level above 23.
-     * Original field: Build.VERSION.SDK_INT > 23 (line 1092),
-     * combined with boolean isSmali (line 1069).
-     *
-     * @param isSmali         true when the active tab type is 0 (smali)
-     * @param sdkAbove23      true when Build.VERSION.SDK_INT > 23
-     */
-    public boolean isSmaliToJavaItemEnabled(boolean isSmali, boolean sdkAbove23) {
-        return isSmali && sdkAbove23;
-    }
 
-    /**
-     * The save item enables when the current smali fragment reports a dirty
-     * business state, or when a non-smali tab reports modification.
-     * Original fields: currentFragment.isBusinessDirty() and tab.isModified
-     * (saveEnabled, lines 1078-1085).
-     *
-     * @param isSmali              true when the active tab type is 0 (smali)
-     * @param isBusinessDirty      true when the current fragment business state is dirty
-     * @param isTabModified        true when the tab flags itself modified
-     */
-    public boolean isSaveItemEnabled(boolean isSmali, boolean isBusinessDirty, boolean isTabModified) {
-        if (isSmali) {
-            return isBusinessDirty;
-        }
-        return isTabModified;
-    }
 
     /**
      * The mode toggle title flips with the Java mode flag:

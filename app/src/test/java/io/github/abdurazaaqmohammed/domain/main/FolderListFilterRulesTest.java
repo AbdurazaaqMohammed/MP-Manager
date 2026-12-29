@@ -11,31 +11,10 @@ public class FolderListFilterRulesTest {
 
     // ── isSystemHiddenName ──
 
-    @Test
-    public void dotPrefixNameIsSystemHidden() {
-        assertTrue(FolderListFilterRules.defaultInstance.isSystemHiddenName(".hidden"));
-    }
 
-    @Test
-    public void dotOnlyNamesAreSystemHidden() {
-        assertTrue(FolderListFilterRules.defaultInstance.isSystemHiddenName("."));
-        assertTrue(FolderListFilterRules.defaultInstance.isSystemHiddenName(".."));
-    }
 
-    @Test
-    public void plainNameIsNotSystemHidden() {
-        assertFalse(FolderListFilterRules.defaultInstance.isSystemHiddenName("readme.txt"));
-    }
 
-    @Test
-    public void innerDotDoesNotHideName() {
-        assertFalse(FolderListFilterRules.defaultInstance.isSystemHiddenName("a.b.txt"));
-    }
 
-    @Test
-    public void nullNameIsNotSystemHidden() {
-        assertFalse(FolderListFilterRules.defaultInstance.isSystemHiddenName(null));
-    }
 
     // ── isSystemHiddenVisible ──
 
@@ -61,42 +40,14 @@ public class FolderListFilterRulesTest {
 
     // ── isManualHiddenVisible ──
 
-    @Test
-    public void showManualHiddenShowsMarkedEntry() {
-        assertTrue(FolderListFilterRules.defaultInstance.isManualHiddenVisible(true, true));
-    }
 
-    @Test
-    public void markedEntryHidesWhenManualHiddenOff() {
-        assertFalse(FolderListFilterRules.defaultInstance.isManualHiddenVisible(false, true));
-    }
 
-    @Test
-    public void plainEntryStaysVisibleWhenManualHiddenOff() {
-        assertTrue(FolderListFilterRules.defaultInstance.isManualHiddenVisible(false, false));
-    }
 
     // ── isEntryVisible ──
 
-    @Test
-    public void plainEntryPassesBothGates() {
-        assertTrue(FolderListFilterRules.defaultInstance.isEntryVisible(false, "a.txt", false, false));
-    }
 
-    @Test
-    public void systemGateDropsDotName() {
-        assertFalse(FolderListFilterRules.defaultInstance.isEntryVisible(false, ".hidden", true, false));
-    }
 
-    @Test
-    public void manualGateDropsMarkedEntry() {
-        assertFalse(FolderListFilterRules.defaultInstance.isEntryVisible(true, "a.txt", false, true));
-    }
 
-    @Test
-    public void nullNamePassesSystemGate() {
-        assertTrue(FolderListFilterRules.defaultInstance.isEntryVisible(false, null, false, false));
-    }
 
     // ── shouldDropFromListing ──
 

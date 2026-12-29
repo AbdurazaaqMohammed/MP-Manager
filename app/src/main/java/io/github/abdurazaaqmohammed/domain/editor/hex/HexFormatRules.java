@@ -10,10 +10,6 @@ public final class HexFormatRules {
     private HexFormatRules() {
     }
 
-    /** Line 1367 format expression with unsigned byte value. */
-    public String formatByteHex(byte value) {
-        return String.format(Locale.US, "%02X", value & 0xFF);
-    }
 
     /** Line 1355 formatOffset hex branch expression. */
     public String formatOffsetHex(long value) {

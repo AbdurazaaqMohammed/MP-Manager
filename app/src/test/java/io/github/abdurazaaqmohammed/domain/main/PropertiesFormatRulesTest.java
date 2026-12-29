@@ -131,35 +131,8 @@ public class PropertiesFormatRulesTest {
 
     // ─── resolveAccessiblePath ─────────────────────────────────────────
 
-    @Test
-    public void resolveAccessiblePath_null() {
-        Assert.assertNull(f.resolveAccessiblePath(null));
-    }
 
-    @Test
-    public void resolveAccessiblePath_empty_string() {
-        // Empty string — not null, not matching prefixes → returned as-is
-        Assert.assertEquals("", f.resolveAccessiblePath(""));
-    }
 
-    @Test
-    public void resolveAccessiblePath_data_media_0() {
-        // /data/media/0/DCIM → /storage/emulated/0/DCIM
-        Assert.assertEquals("/storage/emulated/0/DCIM",
-                f.resolveAccessiblePath("/data/media/0/DCIM"));
-    }
 
-    @Test
-    public void resolveAccessiblePath_data_media() {
-        // /data/media/1/Android → /storage/emulated/1/Android
-        Assert.assertEquals("/storage/emulated/1/Android",
-                f.resolveAccessiblePath("/data/media/1/Android"));
-    }
 
-    @Test
-    public void resolveAccessiblePath_no_conversion() {
-        // Normal path — returned unchanged
-        Assert.assertEquals("/sdcard/test.txt",
-                f.resolveAccessiblePath("/sdcard/test.txt"));
-    }
 }

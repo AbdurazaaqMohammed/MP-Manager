@@ -19,28 +19,6 @@ public final class FontFolderSettingsRules {
         // utility class
     }
 
-    /**
-     * Returns the zero-based index at which {@code selected} appears in
-     * {@code values}, or {@code -1} when not found or the array is null.
-     *
-     * <p>Source: {@code SettingsController.setupFontSettings} L2511.
-     *
-     * @param values   the font-value array
-     * @param selected the currently selected font path
-     * @return the zero-based index, or {@code -1}
-     */
-    public int indexOfSelectedFontValue(String[] values, String selected) {
-        if (values == null) {
-            return -1;
-        }
-        for (int i = 0; i < values.length; i++) {
-            if ((selected == null && values[i] == null) ||
-                    (selected != null && selected.equals(values[i]))) {
-                return i;
-            }
-        }
-        return -1;
-    }
 
     /**
      * Maps the startup-mode pane flag to a select position.
@@ -64,35 +42,5 @@ public final class FontFolderSettingsRules {
         return position == 1 ? "last" : "home";
     }
 
-    /**
-     * Clamps the file-list scale into the accepted range.
-     * Values below 60 become 60; values above 140 become 140.
-     *
-     * <p>The SeekBar max is 80 and the base offset is 60 (L2254-2261),
-     * so the real scale spans 60 to 140 inclusive.
-     *
-     * @param scale the raw scale value
-     * @return the clamped scale in range [60, 140]
-     */
-    public int clampFileListScale(int scale) {
-        if (scale < 60) return 60;
-        if (scale > 140) return 140;
-        return scale;
-    }
 
-    /**
-     * Clamps the filename max-lines into the accepted range.
-     * Values below 1 become 1; values above 8 become 8.
-     *
-     * <p>The SeekBar max is 7 and the base offset is 1 (L2256-2257),
-     * so the real lines span 1 to 8 inclusive.
-     *
-     * @param lines the raw max-lines value
-     * @return the clamped lines in range [1, 8]
-     */
-    public int clampFilenameMaxLines(int lines) {
-        if (lines < 1) return 1;
-        if (lines > 8) return 8;
-        return lines;
-    }
 }

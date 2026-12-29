@@ -13,54 +13,8 @@ public final class DocumentTransformRules {
     private DocumentTransformRules() {
     }
 
-    /**
-     * Decide which formatter method to invoke.
-     *
-     * @return true when compress mode, false when format mode
-     * @see UnifiedEditorFragment.java L2308-L2310
-     */
-    public boolean isCompressMode(boolean compress) {
-        return compress;
-    }
 
-    /**
-     * Determine indentation string length based on compress flag.
-     * In compress mode the length is zero. In format mode it is
-     * the configured tab size.
-     *
-     * @param compress whether the user requested compression
-     * @param tabSize  the configured tab width (ignored when compress)
-     * @return number of spaces for indentation
-     * @see UnifiedEditorFragment.java L2296-L2303
-     */
-    public int computeIndentLength(boolean compress, int tabSize) {
-        if (compress) {
-            return 0;
-        }
-        return tabSize;
-    }
 
-    /**
-     * Resolve the output document name.
-     *
-     * Uses the file name when present; otherwise falls back to the
-     * title string.
-     *
-     * @param fileName the file name, may be null
-     * @param title    the title fallback, may be null
-     * @return the non-null name, or the literal string "unknown" when
-     *         both inputs are null
-     * @see UnifiedEditorFragment.java L2294
-     */
-    public String resolveName(String fileName, String title) {
-        if (fileName != null && !fileName.isEmpty()) {
-            return fileName;
-        }
-        if (title != null && !title.isEmpty()) {
-            return title;
-        }
-        return "unknown";
-    }
 
     /**
      * Build the indent string from its length.
@@ -77,16 +31,6 @@ public final class DocumentTransformRules {
         return sb.toString();
     }
 
-    /**
-     * Check whether the document has content worth transforming.
-     *
-     * @param code the current document text, may be null
-     * @return true when the code is null or empty
-     * @see UnifiedEditorFragment.java L2314
-     */
-    public boolean isEmptyCode(String code) {
-        return code == null || code.isEmpty();
-    }
 
     /**
      * Detect whether the formatted result differs from the original.
