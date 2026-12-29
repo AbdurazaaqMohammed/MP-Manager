@@ -178,10 +178,7 @@ public final class LogInjector {
     }
 
     private static String logLevel(String level) {
-        if (level != null && level.length() == 1 && "vdiwe".indexOf(level.charAt(0)) >= 0) {
-            return level;
-        }
-        return "d";
+        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.logLevel(level);
     }
 
     public static final class Options {
@@ -235,24 +232,15 @@ public final class LogInjector {
     }
 
     public static String normalizeOutputMode(String mode) {
-        if (OUTPUT_FILE_ONLY.equals(mode) || OUTPUT_LOGCAT_ONLY.equals(mode)) {
-            return mode;
-        }
-        return OUTPUT_FILE_AND_LOGCAT;
+        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.normalizeOutputMode(mode);
     }
 
     public static String normalizeLogPath(String pathTemplate) {
-        if (pathTemplate == null || pathTemplate.trim().isEmpty()) {
-            return DEFAULT_LOG_PATH;
-        }
-        return pathTemplate.trim();
+        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.normalizeLogPath(pathTemplate);
     }
 
     static String sanitizePackageName(String pkg) {
-        if (pkg == null) return "app";
-        String cleaned = pkg.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
-        while (cleaned.startsWith(".")) cleaned = cleaned.substring(1);
-        return cleaned.isEmpty() ? "app" : cleaned;
+        return io.github.abdurazaaqmohammed.domain.apk.LogFilterRules.defaultInstance.sanitizePackageName(pkg);
     }
 
     public static String previewLogPath(String template, String pkg) {
