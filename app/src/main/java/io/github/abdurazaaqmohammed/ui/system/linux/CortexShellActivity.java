@@ -10,7 +10,6 @@ import android.text.Editable;
 import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,8 +19,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
@@ -30,11 +27,9 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
- * The interactive shells of the Cortex rootfs, one tab each.
+ * The interactive shell of the Cortex rootfs.
  *
  * <p>The rootfs is installed once; afterwards every line typed here goes to a shell that stays
  * alive on a real terminal ({@link io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession}),
@@ -43,11 +38,10 @@ import java.util.List;
  * and nothing else is involved — no WebView, no JavaScript, no GPU — which is what keeps a long
  * session cheap and hard to break.
  *
- * <p>The sessions themselves are held by {@link CortexTerminalStore}, not by this screen: leaving
- * for the main app destroys the screen but not the shells, so coming back finds the terminals as
- * they were, including what was typed in them and the lines their history buttons recall. The tab
- * bar is a {@link ChipGroup}: a chip per terminal, its close icon ends that terminal, and the
- * {@code +} chip opens another one.
+ * <p>The shell and its scrollback are held by {@link CortexTerminalStore}, not by this screen:
+ * leaving for the main app destroys the screen but not the shell, so coming back finds the
+ * terminal as it was, including what was typed in it and the lines its history buttons recall.
+ * One terminal, one shell, and a title bar that names it.
  *
  * <p>A full-screen program ({@code vim}, {@code top}, {@code less}) cannot be shown: a text view
  * has no cursor addressing, so its redraws arrive as text. Everything line oriented works.
@@ -57,7 +51,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     /** Lines handed to the text view: laying out the whole scrollback is what costs time. */
     private static final int VIEW_LINES = 300;
 
-    /** What one restored tab keeps of its output, so four tabs stay well inside a bundle. */
+    /** What the restored terminal keeps of its output, well inside what a bundle may hold. */
     private static final int RESTORED_CHARS = 2_000;
 
     /** Lines the command field grows to before it scrolls inside itself. */
@@ -75,10 +69,9 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int MIN_COLS = 20;
     private static final int MAX_COLS = 400;
 
-    private static final String STATE_TAB_IDS = "cortex_tab_ids";
-    private static final String STATE_TAB_DRAFTS = "cortex_tab_drafts";
-    private static final String STATE_TAB_TEXT = "cortex_tab_text";
-    private static final String STATE_TAB_SELECTED = "cortex_tab_selected";
+    /** What the terminal keeps in a bundle, so a killed process comes back where it was. */
+    private static final String STATE_TEXT = "cortex_terminal_text";
+    private static final String STATE_DRAFT = "cortex_terminal_draft";
 
     /** Where the chosen text size is kept, so it is the same size the next time. */
     private static final String PREFS_TERMINAL = "cortex_terminal";
@@ -89,19 +82,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private static final int MAX_FONT_SP = 18;
     private static final int DEFAULT_FONT_SP = 12;
 
-    /**
-     * The tab row is one line inside the title bar. Every tab carries the same word, so the label
-     * is balanced against the close icon: the text keeps the middle of the chip whether or not the
-     * icon is drawn, and a tab keeps its width when the selection moves.
-     */
-    private static final int TAB_HEIGHT_DP = 30;
-    private static final int TAB_TEXT_SP = 12;
-    private static final int TAB_CLOSE_DP = 12;
-    private static final int TAB_CLOSE_END_DP = 6;
-    private static final int TAB_CLOSE_GAP_DP = 6;
-    private static final int TAB_START_DP = 12;
-    private static final int TAB_TEXT_START_DP = 22;
-    private static final int TAB_TEXT_END_DP = 10;
 
     /** The keys the on-screen bar sends: the software keyboard has no way to type them. */
     private static final String KEY_TAB = "\t";
@@ -119,7 +99,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     private TextView outputView;
     private EditText commandView;
     private NestedScrollView outputScroll;
-    private ChipGroup tabsView;
     private MaterialButton installButton;
     private MaterialButton sendButton;
     private MaterialButton interruptButton;
@@ -145,8 +124,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     @Nullable
     private String installError;
 
-    /** What the tab bar was last built for: rebuilding it for nothing makes the chips flicker. */
-    private String tabsSignature;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -156,7 +133,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         outputView = findViewById(R.id.cortex_output);
         commandView = findViewById(R.id.cortex_command);
         outputScroll = findViewById(R.id.cortex_output_scroll);
-        tabsView = findViewById(R.id.cortex_tabs);
         installButton = findViewById(R.id.cortex_install);
         sendButton = findViewById(R.id.cortex_send);
         interruptButton = findViewById(R.id.cortex_interrupt);
@@ -191,22 +167,18 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         loadFontSize();
         applyFontSize();
 
-        if (store.sessionCount() == 0) {
-            // No terminal survived, so this is a new process: the bundle holds the tabs the last
-            // one left behind, and without them the screen starts on one empty terminal.
+        CortexTerminalSession terminal = store.terminal();
+        if (!terminal.hasContent()) {
+            // Nothing is on screen, so this is a fresh process: the bundle holds what the last
+            // one left behind, and without it the screen starts on an empty terminal.
             if (savedInstanceState != null) {
-                restoreTabs(savedInstanceState);
-            } else {
-                store.newSession();
+                restoreTranscript(savedInstanceState);
             }
-            CortexTerminalSession active = store.active();
-            if (active != null && !active.hasContent()
-                    && !CortexRuntime.isRootfsInstalled(this)) {
-                store.appendText(active, getString(R.string.cortex_first_run_hint) + "\n\n");
+            if (!terminal.hasContent() && !CortexRuntime.isRootfsInstalled(this)) {
+                store.appendText(getString(R.string.cortex_first_run_hint) + "\n\n");
             }
         }
 
-        rebuildTabs();
         renderActive();
         applyDraft();
         refreshStatus();
@@ -214,7 +186,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             // The install outlives this screen, so a recreated UI picks the progress back up.
             rootfsManager.install(this, installListener);
         }
-        startActiveSession();
+        startSession();
     }
 
     @Override
@@ -247,51 +219,22 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         saveDraft();
-        List<CortexTerminalSession> sessions = store.sessions();
-        if (sessions.isEmpty()) {
-            return;
-        }
-        // The whole group goes into the bundle, not just the shown tab: a process that is killed
-        // in the background must come back to the tabs it had, not to one blank one.
-        int[] ids = new int[sessions.size()];
-        String[] drafts = new String[sessions.size()];
-        String[] texts = new String[sessions.size()];
-        for (int i = 0; i < sessions.size(); i++) {
-            CortexTerminalSession session = sessions.get(i);
-            ids[i] = session.id;
-            drafts[i] = session.draft;
-            texts[i] = store.dumpTranscript(session, RESTORED_CHARS);
-        }
-        CortexTerminalSession active = store.active();
-        state.putIntArray(STATE_TAB_IDS, ids);
-        state.putStringArray(STATE_TAB_DRAFTS, drafts);
-        state.putStringArray(STATE_TAB_TEXT, texts);
-        state.putInt(STATE_TAB_SELECTED, active == null ? 0 : Math.max(0,
-                sessions.indexOf(active)));
+        // The process may be killed while it is in the background: the tail of what the terminal
+        // shows and the line that was typed but not sent are what it comes back to.
+        state.putString(STATE_TEXT, store.dumpTranscript(RESTORED_CHARS));
+        state.putString(STATE_DRAFT, store.terminal().draft);
     }
 
     /**
-     * Puts back the tabs the last process left: the same tabs in the same order, each with its
-     * draft and the tail of its output, and the same one selected. Their shells ended with that
-     * process, so the selected tab says so before it opens a new one.
+     * Puts back the terminal the last process left: what it had on screen and what was typed but
+     * not sent. Its shell ended with that process, so the terminal says so before it opens one.
      */
-    private void restoreTabs(Bundle state) {
-        int[] ids = state.getIntArray(STATE_TAB_IDS);
-        if (ids != null && ids.length > 0) {
-            store.restoreGroup(ids,
-                    state.getStringArray(STATE_TAB_DRAFTS),
-                    state.getStringArray(STATE_TAB_TEXT),
-                    state.getInt(STATE_TAB_SELECTED, 0));
-        }
-        if (store.sessionCount() == 0) {
-            // Nothing usable was saved: one empty terminal is still a screen that works.
-            store.newSession();
+    private void restoreTranscript(Bundle state) {
+        if (!store.restoreTranscript(state.getString(STATE_TEXT), state.getString(STATE_DRAFT))) {
+            // A live terminal is already there, which is newer than anything the bundle holds.
             return;
         }
-        CortexTerminalSession active = store.active();
-        if (active != null) {
-            store.appendText(active, "\n[" + getString(R.string.cortex_term_closed) + "]\n");
-        }
+        store.appendText("\n[" + getString(R.string.cortex_term_closed) + "]\n");
     }
 
     /** Reads the chosen text size, falling back to the default when nothing was chosen yet. */
@@ -412,8 +355,6 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (!attached) {
             return;
         }
-        rebuildTabs();
-        updateTabStates();
         renderActive();
         refreshStatus();
         applyTerminalSize();
@@ -432,219 +373,28 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     }
 
     /** Opens the shell of the shown terminal, if it has none yet. */
-    private void startActiveSession() {
-        CortexTerminalSession active = store.active();
+    private void startSession() {
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
         // The size is recorded first: the shell is told it as soon as it exists.
         recordTerminalSize(active);
-        store.open(active);
+        store.open();
     }
 
-    /** One chip per terminal, plus the one that opens another. */
-    private void rebuildTabs() {
-        if (tabsView == null) {
-            return;
-        }
-        List<CortexTerminalSession> sessions = store.sessions();
-        CortexTerminalSession active = store.active();
-        String signature = tabsSignature(sessions);
-        if (signature.equals(tabsSignature)) {
-            // The same terminals are open: the chips on screen still name the right tabs, and
-            // tearing them down would lose the press feedback of the tab that was just tapped.
-            return;
-        }
-        tabsSignature = signature;
-        final View tabScroll = tabsView.getParent() instanceof View
-                ? (View) tabsView.getParent()
-                : null;
-        tabsView.removeAllViews();
-        for (int i = 0; i < sessions.size(); i++) {
-            final CortexTerminalSession session = sessions.get(i);
-            Chip chip = new Chip(this);
-            chip.setId(View.generateViewId());
-            // Every tab carries the same word, so it is sized by that word alone and the label is
-            // balanced against the room the close icon takes: the text sits in the middle of the
-            // chip instead of being pushed left by a fixed left inset.
-            chip.setText(getString(R.string.cortex_shell_title));
-            chip.setCheckable(true);
-            chip.setChecked(session == active);
-            chip.setCloseIconContentDescription(
-                    getString(R.string.cortex_term_close_tab, i + 1));
-            // The tab row shares its line with the back and install buttons, so a chip is kept
-            // as small as a finger can still hit, and the close icon is drawn at a size that can
-            // be hit without also changing the tab.
-            chip.setChipMinHeight(dp(TAB_HEIGHT_DP));
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
-            chip.setCloseIconSize(dp(TAB_CLOSE_DP));
-            chip.setCloseIconEndPadding(dp(TAB_CLOSE_GAP_DP));
-            chip.setChipStartPadding(dp(TAB_START_DP));
-            chip.setTextStartPadding(dp(TAB_TEXT_START_DP));
-            chip.setTextEndPadding(dp(TAB_TEXT_END_DP));
-            // Only the tab being watched carries the icon, and the room for it is kept either
-            // way: a finger on the row switches tabs instead of killing a shell, and switching
-            // does not shift the row sideways under that finger.
-            applyTabState(chip, session == active);
-            chip.setEnsureMinTouchTargetSize(false);
-            chip.setOnClickListener(view -> selectSession(session));
-            chip.setOnCloseIconClickListener(view -> closeSession(session));
-            tabsView.addView(chip);
-        }
-        final boolean full = sessions.size() >= CortexTerminalStore.MAX_SESSIONS;
-        Chip add = new Chip(this);
-        add.setId(View.generateViewId());
-        add.setText(getString(R.string.cortex_term_new_tab));
-        add.setContentDescription(getString(R.string.cortex_term_new_tab_hint));
-        add.setCheckable(false);
-        add.setEnabled(!full);
-        add.setAlpha(full ? 0.4f : 1f);
-        // Same size as a tab, so the row stays one line whatever the tab count is.
-        add.setChipMinHeight(dp(TAB_HEIGHT_DP));
-        add.setTextSize(TypedValue.COMPLEX_UNIT_SP, TAB_TEXT_SP);
-        add.setEnsureMinTouchTargetSize(false);
-        add.setOnClickListener(view -> openNewSession());
-        tabsView.addView(add);
-        if (tabScroll != null) {
-            // The row was rebuilt from nothing, so it sits at its first chip: the tab being shown
-            // is scrolled back into sight, since that is the one the eye is on.
-            tabScroll.post(() -> scrollToSelectedTab(tabScroll));
-        }
-    }
 
-    /** Brings the tab of the shown terminal back into the row after the row was rebuilt. */
-    private void scrollToSelectedTab(View tabScroll) {
-        for (int i = 0; i < tabsView.getChildCount(); i++) {
-            View child = tabsView.getChildAt(i);
-            if (child instanceof Chip && ((Chip) child).isChecked()) {
-                tabScroll.scrollTo(Math.max(0, child.getLeft() - dp(8)), 0);
-                return;
-            }
-        }
-    }
 
-    /**
-     * Marks a chip as the tab being watched, or as one to switch to. The room the close icon
-     * takes is reserved whether or not it is drawn, so the row keeps its width as tabs change.
-     */
-    private void applyTabState(Chip chip, boolean shown) {
-        chip.setCloseIconVisible(shown);
-        // An icon that is not drawn still holds its width and its gap, so a tab neither grows nor
-        // moves its label when the selection moves away from it.
-        chip.setChipEndPadding(dp(shown
-                ? TAB_CLOSE_END_DP
-                : TAB_CLOSE_END_DP + TAB_CLOSE_GAP_DP + TAB_CLOSE_DP));
-    }
 
-    /** Points the close icon at the tab that is shown, without rebuilding the row. */
-    private void updateTabStates() {
-        if (tabsView == null) {
-            return;
-        }
-        List<CortexTerminalSession> sessions = store.sessions();
-        CortexTerminalSession active = store.active();
-        int tabs = Math.min(sessions.size(), tabsView.getChildCount());
-        Chip shownChip = null;
-        for (int i = 0; i < tabs; i++) {
-            View child = tabsView.getChildAt(i);
-            if (!(child instanceof Chip)) {
-                continue;
-            }
-            Chip chip = (Chip) child;
-            boolean shown = sessions.get(i) == active;
-            applyTabState(chip, shown);
-            if (shown) {
-                shownChip = chip;
-            }
-        }
-        // The group holds one tab at a time: clearing the others first would make it put the
-        // previous tab back, so the shown one is checked last and the group clears the rest.
-        if (shownChip != null && !shownChip.isChecked()) {
-            shownChip.setChecked(true);
-        }
-    }
 
-    /** The terminals that are open, as one value the tab bar can be compared against. */
-    private static String tabsSignature(List<CortexTerminalSession> sessions) {
-        StringBuilder builder = new StringBuilder();
-        for (CortexTerminalSession session : sessions) {
-            builder.append(session.id).append(',');
-        }
-        return builder.toString();
-    }
 
-    /** Turns a size in dp into pixels, for the sizes a chip is measured in. */
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
 
-    /** Shows another terminal: its transcript, its draft and the state of its shell. */
-    private void selectSession(CortexTerminalSession target) {
-        CortexTerminalSession previous = store.active();
-        if (previous == target) {
-            return;
-        }
-        saveDraft();
-        store.activate(target);
-        applyDraft();
-        renderActive();
-        rebuildTabs();
-        updateTabStates();
-        refreshStatus();
-        applyTerminalSize();
-        if (target.pty == null && !target.opening) {
-            startActiveSession();
-        }
-    }
 
-    /** Opens another terminal, unless the tab bar is full. */
-    private void openNewSession() {
-        if (store.sessionCount() >= CortexTerminalStore.MAX_SESSIONS) {
-            MpFeedback.show(this,
-                    getString(R.string.cortex_term_limit, CortexTerminalStore.MAX_SESSIONS), null);
-            return;
-        }
-        saveDraft();
-        CortexTerminalSession created = store.newSession();
-        if (created == null) {
-            MpFeedback.show(this,
-                    getString(R.string.cortex_term_limit, CortexTerminalStore.MAX_SESSIONS), null);
-            return;
-        }
-        applyDraft();
-        renderActive();
-        rebuildTabs();
-        refreshStatus();
-        startActiveSession();
-    }
 
-    /**
-     * Ends one terminal; the screen goes away with the last of them. Only the tab being watched
-     * draws a close icon, so reaching this already means the user was looking at that tab, and
-     * the press is not asked about again.
-     */
-    private void closeSession(CortexTerminalSession target) {
-        if (!store.sessions().contains(target)) {
-            // The tab is already gone: closing it again would end whatever took its place.
-            return;
-        }
-        // What was typed is kept before the store lets a terminal go.
-        saveDraft();
-        boolean remaining = store.closeSession(target);
-        if (!remaining) {
-            finish();
-            return;
-        }
-        applyDraft();
-        renderActive();
-        rebuildTabs();
-        refreshStatus();
-        applyTerminalSize();
-    }
 
-    /** Keeps what was typed in the shown terminal, so switching tabs does not lose it. */
+    /** Keeps what was typed, so the screen going away does not lose it. */
     private void saveDraft() {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         Editable text = commandView == null ? null : commandView.getText();
         if (active != null && text != null) {
             active.draft = text.toString();
@@ -656,7 +406,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (commandView == null) {
             return;
         }
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         String draft = active == null ? "" : active.draft;
         commandView.setText(draft);
         commandView.setSelection(draft.length());
@@ -670,8 +420,8 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      * shell stutter. The text the view ends up with is the frame either way.
      */
     private void renderActive() {
-        CortexTerminalSession active = store.active();
-        String text = active == null ? "" : store.render(active, VIEW_LINES);
+        CortexTerminalSession active = store.terminal();
+        String text = active == null ? "" : store.render(VIEW_LINES);
         if (shownOutput != null && text.length() > shownOutput.length()
                 && text.startsWith(shownOutput)) {
             outputView.append(text.substring(shownOutput.length()));
@@ -683,7 +433,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** Sends the typed line to the shown terminal, opening its shell first if it has ended. */
     private void submitCommand() {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
@@ -702,21 +452,21 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         active.draft = "";
         if (active.pty == null) {
             // No shell yet: the line is kept and goes out the moment there is one.
-            store.submit(active, command);
+            store.submit(command);
             if (active.opening) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
             } else {
-                store.open(active);
+                store.open();
             }
             return;
         }
-        store.submit(active, command);
+        store.submit(command);
     }
 
     private void interruptShell() {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active != null) {
-            store.interrupt(active);
+            store.interrupt();
         }
     }
 
@@ -725,7 +475,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      * opening waits in the same queue as a typed line and goes out in the order it was pressed.
      */
     private void sendKey(String sequence) {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
@@ -735,15 +485,15 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 return;
             }
             if (active.opening) {
-                store.sendKey(active, sequence);
+                store.sendKey(sequence);
             } else {
                 // Whatever the key was meant to continue is gone with the shell, so it is dropped
                 // and the terminal is reopened instead of sending a key nobody asked for.
-                store.open(active);
+                store.open();
             }
             return;
         }
-        store.sendKey(active, sequence);
+        store.sendKey(sequence);
     }
 
     /**
@@ -813,7 +563,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
      * goes out together, because a shell fed one line at a time never sees a block as a block.
      */
     private void sendPastedBlock(String block) {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
@@ -822,12 +572,12 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
             return;
         }
         // Text handed over before the shell exists waits in its queue and goes out in this order.
-        store.sendBlock(active, block.replace('\n', '\r') + "\r");
+        store.sendBlock(block.replace('\n', '\r') + "\r");
         if (active.pty == null) {
             if (active.opening) {
                 MpFeedback.show(this, getString(R.string.cortex_term_opening), null);
             } else {
-                store.open(active);
+                store.open();
             }
         }
     }
@@ -850,11 +600,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     /** Walks the typed lines of the shown terminal with the two arrow buttons. */
     private void recallHistory(int delta) {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
-        String line = store.recall(active, delta);
+        String line = store.recall(delta);
         if (line == null) {
             return;
         }
@@ -894,7 +644,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 installError = null;
                 MpFeedback.show(this, getString(R.string.cortex_install_done), null);
                 refreshStatus();
-                startActiveSession();
+                startSession();
                 return;
             case FAILED:
             default:
@@ -908,11 +658,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     }
 
     private void clearTranscript() {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null) {
             return;
         }
-        store.clear(active);
+        store.clear();
         renderActive();
     }
 
@@ -950,7 +700,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 - outputScroll.getPaddingTop() - outputScroll.getPaddingBottom();
         float charWidth = outputView.getPaint().measureText("M");
         int lineHeight = outputView.getLineHeight();
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         int knownRows = active == null ? CortexTerminalStore.DEFAULT_ROWS : active.rows;
         int knownCols = active == null ? CortexTerminalStore.DEFAULT_COLS : active.cols;
         if (width <= 0 || height <= 0 || charWidth <= 0f || lineHeight <= 0) {
@@ -967,11 +717,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (size[2] <= 0 || size[3] <= 0) {
             return;
         }
-        store.resize(target, size[0], size[1], size[2], size[3]);
+        store.resize(size[0], size[1], size[2], size[3]);
     }
 
     private void applyTerminalSize() {
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         if (active == null || active.pty == null) {
             return;
         }
@@ -988,7 +738,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         if (!columnsChanged && !heightChangedALot) {
             return;
         }
-        store.resize(active, size[0], size[1], size[2], size[3]);
+        store.resize(size[0], size[1], size[2], size[3]);
     }
 
     private void refreshStatus() {
@@ -997,7 +747,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         boolean supported = CortexRuntime.isSupported();
         boolean shipped = CortexRuntime.isRuntimeShipped(this);
         boolean installing = rootfsManager.isRunning();
-        CortexTerminalSession active = store.active();
+        CortexTerminalSession active = store.terminal();
         boolean opening = active != null && active.opening;
         boolean live = active != null && active.pty != null;
 

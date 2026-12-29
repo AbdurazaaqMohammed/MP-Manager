@@ -5,27 +5,24 @@ import io.github.abdurazaaqmohammed.feature.system.linux.CortexPtySession;
 import java.util.ArrayDeque;
 
 /**
- * One terminal of the terminal screen: its shell, its scrollback and what was typed in it.
+ * The terminal of the terminal screen: its shell, its scrollback and what was typed in it.
  *
  * <p>The state lives here instead of in the screen because the screen may go away and come back:
  * returning to the main app destroys the activity, and a terminal that lived in it lost its shell,
- * its output and the lines its history buttons recall. A session outlives the screen that shows
+ * its output and the lines its history buttons recall. The terminal outlives the screen that shows
  * it, so coming back finds the same shell and the same transcript.
  *
  * <p>The typed lines themselves are not here: what was typed belongs to the user, not to the
- * terminal it was typed into, so {@link CortexTerminalStore} keeps one history for every tab and
- * this session only remembers where the history buttons of this tab are looking.
+ * terminal it was typed into, so {@link CortexTerminalStore} keeps the history and this session
+ * only remembers where the history buttons are looking.
  *
  * <p>Every field is touched on the main thread, except {@link #pty} and {@link #opening}, which the
  * opening thread writes before it hands the shell over.
  */
 final class CortexTerminalSession {
 
-    /** {@link #exitCode} until the shell ends; a session that is still open has no exit code. */
+    /** {@link #exitCode} until the shell ends; a terminal that is still open has no exit code. */
     static final int NO_EXIT = Integer.MIN_VALUE;
-
-    /** What the terminal was given when it was opened; it names the tab for the life of the process. */
-    final int id;
 
     /** The live shell, or null while it is opening and after it has ended. */
     volatile CortexPtySession pty;
@@ -49,9 +46,8 @@ final class CortexTerminalSession {
     int viewFrom;
 
     /**
-     * Where the history buttons of this tab sit inside the store's history: the size of that
-     * history means the line still being typed. Every tab browses on its own, because every tab
-     * has its own draft.
+     * Where the history buttons sit inside the store's history: the size of that history means the
+     * line still being typed.
      */
     int historyCursor;
 
@@ -70,16 +66,15 @@ final class CortexTerminalSession {
     /** Bumped per submitted line, so a stale silence report cannot fire. */
     int watchdogToken;
 
-    /** What was typed but not submitted, kept when another tab is selected. */
+    /** What was typed but not submitted, kept while the screen is away. */
     String draft = "";
 
-    /** The size this terminal was told it has; a new tab starts at the defaults. */
+    /** The size this terminal was told it has. */
     int rows;
 
     int cols;
 
-    CortexTerminalSession(int id, int rows, int cols) {
-        this.id = id;
+    CortexTerminalSession(int rows, int cols) {
         this.rows = rows;
         this.cols = cols;
     }

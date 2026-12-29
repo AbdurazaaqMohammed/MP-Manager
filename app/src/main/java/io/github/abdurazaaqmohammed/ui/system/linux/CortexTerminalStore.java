@@ -18,47 +18,43 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 
 /**
- * The terminal sessions of the app, kept for the life of the process.
+ * The terminal of the app, kept for the life of the process.
  *
  * <p>A shell belongs to the terminal, not to the screen that shows it: the screen is destroyed
  * whenever the user returns to the main app or rotates the device, and a shell that died with it
- * lost everything that was running. This store holds the sessions, their shells and their
- * scrollback, so the screen can attach, show them and let go of them without ending anything.
+ * lost everything that was running. This store holds that one terminal, its shell and its
+ * scrollback, so the screen can attach, show it and let go of it without ending anything.
  *
  * <p>Only one screen is attached at a time. Nothing is rendered while none is: the output keeps
- * being folded into the line model, so a session that was away comes back with its transcript
+ * being folded into the line model, so a terminal that was away comes back with its transcript
  * up to date and no work was spent on a view nobody was looking at.
  *
- * <p>Writes go through a single thread: a tab, an Escape and a pasted line all write to the same
+ * <p>Writes go through a single thread: a key, an Escape and a pasted line all write to the same
  * terminal, and a shared pool would let them overtake each other and garble the line the shell
- * receives. Opening a shell goes through that thread as well, so two terminals cannot set the
- * runtime up at the same time.
+ * receives. Opening the shell goes through that thread as well.
  */
 final class CortexTerminalStore {
 
-    /** Told when the screen has something new to show; both are called on the main thread. */
+    /** Told when the screen has something new to show; called on the main thread. */
     interface Observer {
 
-        /** A terminal was opened, closed, switched to, or its shell ended. */
-        void onActiveChanged();
-
-        /** Output was folded into the line model of the shown terminal. */
+        /** Output was folded into the line model, or the transcript was put in place. */
         void onOutputReady();
+
+        /** The terminal itself changed: a shell began opening, or one ended. */
+        void onActiveChanged();
     }
 
-    /** Terminals the tab bar may hold: beyond this a chip row stops being usable. */
-    static final int MAX_SESSIONS = 4;
-
-    /** Lines kept per terminal; a command that floods output must not exhaust memory. */
+    /** Lines kept; a command that floods output must not exhaust memory. */
     static final int MAX_LINES = 4000;
 
-    /** Lines the app remembers for its history buttons, shared by every tab. */
+    /** Lines the app remembers for its history buttons. */
     static final int MAX_HISTORY = 100;
 
-    /** Where the shared history is kept, so it is still there after the process is killed. */
+    /** Where the history is kept, so it is still there after the process is killed. */
     private static final String HISTORY_FILE = "cortex_terminal_history";
 
-    /** The size a new terminal starts at, until the screen that shows it has been measured. */
+    /** The size the terminal starts at, until the screen that shows it has been measured. */
     static final int DEFAULT_ROWS = 24;
     static final int DEFAULT_COLS = 80;
 
@@ -96,30 +92,30 @@ final class CortexTerminalStore {
         return INSTANCE;
     }
 
-    private final List<CortexTerminalSession> sessions = new ArrayList<>();
+    /**
+     * The one terminal of the screen: its shell, its scrollback and what is typed in it. It is
+     * made with the process rather than with the screen, so the shell it holds outlives the screen
+     * that shows it and no screen has to decide when the terminal should exist.
+     */
+    private final CortexTerminalSession terminal =
+            new CortexTerminalSession(DEFAULT_ROWS, DEFAULT_COLS);
 
     /**
-     * The lines typed into any terminal, oldest first. A command belongs to the person who typed
-     * it rather than to the tab it was typed in, so opening a second tab and pressing the history
-     * button recalls what was typed in the first one.
+     * The lines typed into the terminal, oldest first. A command belongs to the person who typed
+     * it, not to the session it was sent to, so it is quietly written to a file and is still there
+     * the next time the app is started.
      */
     private final List<String> history = new ArrayList<>();
 
     /** True once the history file has been read; it is read once per process, not per screen. */
     private boolean historyLoaded;
 
-    /** One thread for everything written to a terminal, and for opening them. */
+    /** One thread for everything written to the terminal, and for opening it. */
     private final ExecutorService writes = AppExecutors.dedicatedWorker();
 
     private final Handler main = AppExecutors.mainHandler();
 
-    /** The terminal whose transcript the attached screen shows. */
-    private int activeIndex = -1;
-
-    /** Number given to the next terminal, so tabs are told apart for the life of the process. */
-    private int nextId = 1;
-
-    /** The application context, held so a session can be opened with no screen attached. */
+    /** The application context, held so the shell can be opened with no screen attached. */
     @Nullable
     private Context context;
 
@@ -129,7 +125,7 @@ final class CortexTerminalStore {
     private CortexTerminalStore() {
     }
 
-    /** Binds the screen that shows the terminals; its context is what a shell is opened with. */
+    /** Binds the screen that shows the terminal; its context is what a shell is opened with. */
     void attach(Context source, Observer target) {
         context = source.getApplicationContext();
         observer = target;
@@ -139,7 +135,7 @@ final class CortexTerminalStore {
     /**
      * Reads the history file the first time a screen attaches. Reading it goes to the write thread
      * because it is file work, and the lines land on the main thread because everything that
-     * touches the sessions does.
+     * touches the terminal does.
      */
     private void loadHistoryOnce() {
         if (historyLoaded || context == null) {
@@ -188,24 +184,16 @@ final class CortexTerminalStore {
         });
     }
 
-    /** Lets go of a screen that is going away; the sessions and their shells stay. */
+    /** Lets go of a screen that is going away; the terminal and its shell stay. */
     void detach(@Nullable Observer target) {
         if (target == null || observer == target) {
             observer = null;
         }
     }
 
-    List<CortexTerminalSession> sessions() {
-        return new ArrayList<>(sessions);
-    }
-
-    int sessionCount() {
-        return sessions.size();
-    }
-
-    @Nullable
-    CortexTerminalSession active() {
-        return activeIndex >= 0 && activeIndex < sessions.size() ? sessions.get(activeIndex) : null;
+    /** The terminal this store holds. */
+    CortexTerminalSession terminal() {
+        return terminal;
     }
 
     /** True when a shell can exist at all: the device, the libraries and the rootfs are there. */
@@ -217,67 +205,16 @@ final class CortexTerminalStore {
                 && CortexRuntime.isRootfsInstalled(source);
     }
 
-    /** Adds a terminal and selects it; null when the tab bar is full. */
-    @Nullable
-    CortexTerminalSession newSession() {
-        if (sessions.size() >= MAX_SESSIONS) {
-            return null;
-        }
-        CortexTerminalSession created =
-                new CortexTerminalSession(nextId++, DEFAULT_ROWS, DEFAULT_COLS);
-        sessions.add(created);
-        activeIndex = sessions.size() - 1;
-        notifyActive();
-        return created;
-    }
-
-    /** Shows another terminal's transcript. */
-    void activate(CortexTerminalSession target) {
-        int index = sessions.indexOf(target);
-        if (index < 0 || index == activeIndex) {
-            return;
-        }
-        activeIndex = index;
-        notifyActive();
-    }
-
-    /**
-     * Ends a terminal: its process group is killed, which is what closing its tab means.
-     *
-     * @return true while terminals are left, false when the screen has nothing left to show
-     */
-    boolean closeSession(CortexTerminalSession target) {
-        int index = sessions.indexOf(target);
-        if (index < 0) {
-            return !sessions.isEmpty();
-        }
-        sessions.remove(index);
-        terminate(target);
-        if (sessions.isEmpty()) {
-            activeIndex = -1;
-            notifyActive();
-            return false;
-        }
-        if (index < activeIndex) {
-            activeIndex--;
-        }
-        if (activeIndex >= sessions.size()) {
-            activeIndex = sessions.size() - 1;
-        }
-        notifyActive();
-        return true;
-    }
-
-    /** Starts the shell of a terminal, unless it already has one or cannot have one yet. */
-    void open(CortexTerminalSession target) {
-        if (target.pty != null || target.opening || !sessions.contains(target)) {
+    /** Starts the shell, unless it already has one or cannot have one yet. */
+    void open() {
+        if (terminal.pty != null || terminal.opening) {
             return;
         }
         final Context source = context;
         if (source == null || !available()) {
             return;
         }
-        target.opening = true;
+        terminal.opening = true;
         notifyActive();
         // Starting a program in the rootfs touches the file system: never on the main thread.
         writes.execute(() -> {
@@ -285,7 +222,7 @@ final class CortexTerminalStore {
             String failure = null;
             try {
                 opened = CortexPtySession.open(
-                        source, target.rows, target.cols, 0, 0, listenerFor(target));
+                        source, terminal.rows, terminal.cols, 0, 0, listenerFor());
             } catch (Throwable error) {
                 // Not only IOException: a missing library fails as an Error, and an uncaught one
                 // left the terminal opening forever.
@@ -293,171 +230,159 @@ final class CortexTerminalStore {
             }
             final CortexPtySession session = opened;
             final String reason = failure;
-            main.post(() -> opened(target, session, reason));
+            main.post(() -> opened(session, reason));
         });
     }
 
     /**
-     * Takes what a shell was opened into. Runs on the main thread so that the shell cannot report
-     * its exit before the terminal points at it.
+     * Takes what the shell was opened into. Runs on the main thread so that the shell cannot
+     * report its exit before the terminal points at it.
      */
-    private void opened(
-            CortexTerminalSession target, @Nullable CortexPtySession opened, @Nullable String failure) {
-        target.opening = false;
-        if (!sessions.contains(target)) {
-            // Closed while it was opening: the read has to run once for the terminal to release.
-            if (opened != null) {
-                writes.execute(() -> {
-                    opened.start();
-                    opened.close();
-                });
-            }
-            notifyActive();
-            return;
-        }
+    private void opened(@Nullable CortexPtySession opened, @Nullable String failure) {
+        terminal.opening = false;
         if (opened == null) {
-            append(target, "\n[" + (failure == null ? "" : failure) + "]\n");
+            append("\n[" + (failure == null ? "" : failure) + "]\n");
             notifyActive();
             return;
         }
-        target.pty = opened;
-        target.exitCode = CortexTerminalSession.NO_EXIT;
+        terminal.pty = opened;
+        terminal.exitCode = CortexTerminalSession.NO_EXIT;
         // Started once this field points at it: the exit it reports clears the field.
         opened.start();
-        flushQueued(target);
+        flushQueued();
         notifyActive();
     }
 
     /** Sends what was typed while the shell was still opening, instead of dropping it. */
-    private void flushQueued(CortexTerminalSession target) {
-        if (target.queuedInput.length() == 0) {
+    private void flushQueued() {
+        if (terminal.queuedInput.length() == 0) {
             return;
         }
-        final String queued = target.queuedInput.toString();
-        target.queuedInput.setLength(0);
+        final String queued = terminal.queuedInput.toString();
+        terminal.queuedInput.setLength(0);
         if (queued.indexOf('\r') >= 0) {
             // A line waited in the queue, so the silence report applies to it as well.
-            target.awaitingReply = true;
-            armSilence(target);
+            terminal.awaitingReply = true;
+            armSilence();
         }
-        enqueueWrite(target, queued);
+        enqueueWrite(queued);
     }
 
     /** Sends the typed line to the shell; with no shell it waits, so the line is not lost. */
-    void submit(CortexTerminalSession target, String command) {
-        remember(target, command);
+    void submit(String command) {
+        remember(command);
         final String line = command + "\r";
-        if (target.pty == null) {
-            target.queuedInput.append(line);
+        if (terminal.pty == null) {
+            terminal.queuedInput.append(line);
             return;
         }
-        target.awaitingReply = !command.trim().isEmpty();
-        armSilence(target);
-        enqueueWrite(target, line);
+        terminal.awaitingReply = !command.trim().isEmpty();
+        armSilence();
+        enqueueWrite(line);
     }
 
     /**
      * Sends one key from the bar under the transcript. The shell echoes what it receives, so
      * nothing is written into the transcript from here.
      */
-    void sendKey(CortexTerminalSession target, String sequence) {
-        if (target.pty == null) {
-            if (target.opening) {
-                target.queuedInput.append(sequence);
+    void sendKey(String sequence) {
+        if (terminal.pty == null) {
+            if (terminal.opening) {
+                terminal.queuedInput.append(sequence);
             }
             return;
         }
-        enqueueWrite(target, sequence);
+        enqueueWrite(sequence);
     }
 
     /** Interrupts whatever runs in the shell, leaving the shell itself alive. */
-    void interrupt(CortexTerminalSession target) {
-        final CortexPtySession pty = target.pty;
+    void interrupt() {
+        final CortexPtySession pty = terminal.pty;
         if (pty != null) {
             writes.execute(pty::interrupt);
         }
     }
 
-    /** Records a size for a terminal, and tells its shell once there is one. */
-    void resize(CortexTerminalSession target, int rows, int cols, int widthPx, int heightPx) {
+    /** Records a size for the terminal, and tells its shell once there is one. */
+    void resize(int rows, int cols, int widthPx, int heightPx) {
         if (rows <= 0 || cols <= 0) {
             return;
         }
-        if (rows == target.rows && cols == target.cols) {
+        if (rows == terminal.rows && cols == terminal.cols) {
             return;
         }
-        target.rows = rows;
-        target.cols = cols;
-        final CortexPtySession pty = target.pty;
+        terminal.rows = rows;
+        terminal.cols = cols;
+        final CortexPtySession pty = terminal.pty;
         if (pty != null) {
             writes.execute(() -> pty.resize(rows, cols, widthPx, heightPx));
         }
     }
 
-    /** Drops what a terminal has on screen, leaving its history and its shell alone. */
-    void clear(CortexTerminalSession target) {
-        target.pending.setLength(0);
-        target.lines.clear();
-        target.currentLine.setLength(0);
-        target.viewFrom = 0;
-        target.cursor = 0;
-        notifyActive();
+    /** Drops what the terminal has on screen, leaving its history and its shell alone. */
+    void clear() {
+        terminal.pending.setLength(0);
+        terminal.lines.clear();
+        terminal.currentLine.setLength(0);
+        terminal.viewFrom = 0;
+        terminal.cursor = 0;
+        notifyOutput();
     }
 
-    /** Adds text to a terminal from outside the output stream, such as the first-run hint. */
-    void appendText(CortexTerminalSession target, String text) {
-        append(target, text);
+    /** Adds text from outside the output stream, such as the first-run hint. */
+    void appendText(String text) {
+        append(text);
     }
 
     /**
      * Walks the typed lines: -1 goes back in time, 1 comes forward to the line being typed. The
-     * history is shared, the place in it is not: each tab browses on from its own draft.
+     * place in the history is kept, because what is typed but not sent is kept with it.
      */
     @Nullable
-    String recall(CortexTerminalSession target, int delta) {
+    String recall(int delta) {
         if (history.isEmpty()) {
             return null;
         }
-        int next = Math.max(0, Math.min(history.size(), target.historyCursor + delta));
-        if (next == target.historyCursor) {
+        int next = Math.max(0, Math.min(history.size(), terminal.historyCursor + delta));
+        if (next == terminal.historyCursor) {
             return null;
         }
-        target.historyCursor = next;
+        terminal.historyCursor = next;
         return next == history.size() ? "" : history.get(next);
     }
 
     /**
-     * The tail of a terminal's scrollback, for the text view that shows the end of it.
+     * The tail of the scrollback, for the text view that shows the end of it.
      *
      * <p>A frame keeps the start it had while it grows, and only moves that start once it is
      * {@link #VIEW_SLACK} lines past what the screen holds: the text is the same tail either way,
      * but a frame that only grew can be appended to the view instead of laid out again.
      */
-    String render(CortexTerminalSession target, int viewLines) {
-        int total = target.lines.size();
-        if (total - target.viewFrom > viewLines + VIEW_SLACK) {
-            target.viewFrom = Math.max(0, total - viewLines);
+    String render(int viewLines) {
+        int total = terminal.lines.size();
+        if (total - terminal.viewFrom > viewLines + VIEW_SLACK) {
+            terminal.viewFrom = Math.max(0, total - viewLines);
         }
-        if (target.viewFrom > total) {
-            target.viewFrom = 0;
+        if (terminal.viewFrom > total) {
+            terminal.viewFrom = 0;
         }
         StringBuilder view = new StringBuilder();
-        Iterator<String> iterator = target.lines.iterator();
-        for (int i = 0; i < target.viewFrom && iterator.hasNext(); i++) {
+        Iterator<String> iterator = terminal.lines.iterator();
+        for (int i = 0; i < terminal.viewFrom && iterator.hasNext(); i++) {
             iterator.next();
         }
         while (iterator.hasNext()) {
             view.append(iterator.next()).append('\n');
         }
-        view.append(target.currentLine);
+        view.append(terminal.currentLine);
         return view.toString();
     }
 
-    /** The whole transcript of a terminal, shortened to what a bundle may hold. */
-    String dumpTranscript(CortexTerminalSession target, int maxChars) {
+    /** The whole transcript, shortened to what a bundle may hold. */
+    String dumpTranscript(int maxChars) {
         ArrayDeque<String> tail = new ArrayDeque<>();
-        int length = target.currentLine.length();
-        Iterator<String> iterator = target.lines.descendingIterator();
+        int length = terminal.currentLine.length();
+        Iterator<String> iterator = terminal.lines.descendingIterator();
         while (length < maxChars && iterator.hasNext()) {
             String line = iterator.next();
             tail.addFirst(line);
@@ -467,125 +392,105 @@ final class CortexTerminalStore {
         for (String line : tail) {
             kept.append(line).append('\n');
         }
-        kept.append(target.currentLine);
+        kept.append(terminal.currentLine);
         int overflow = kept.length() - maxChars;
         return overflow > 0 ? kept.substring(overflow) : kept.toString();
     }
 
-    /** Puts a transcript back into a terminal, for the screen recreated in a new process. */
-    void restoreTranscript(CortexTerminalSession target, String saved) {
-        target.lines.clear();
-        target.currentLine.setLength(0);
-        target.viewFrom = 0;
+    /**
+     * Puts back the transcript a killed process left: the lines it had and what was typed but not
+     * sent. Its shell ended with that process, so the screen says so and opens a new one.
+     *
+     * @return true when the transcript was taken, false when a live terminal was already there
+     */
+    boolean restoreTranscript(@Nullable String saved, @Nullable String draft) {
+        if (terminal.pty != null || terminal.opening || terminal.hasContent()) {
+            // A screen that was only recreated (a rotation, or coming back from the app) still
+            // holds the real terminal, so the bundle is older than what is in it.
+            return false;
+        }
+        if (draft != null) {
+            terminal.draft = draft;
+        }
+        if (saved == null || saved.isEmpty()) {
+            return true;
+        }
+        terminal.lines.clear();
+        terminal.currentLine.setLength(0);
+        terminal.viewFrom = 0;
         int start = 0;
         while (true) {
             int end = saved.indexOf('\n', start);
             if (end < 0) {
-                target.currentLine.append(saved, start, saved.length());
+                terminal.currentLine.append(saved, start, saved.length());
                 break;
             }
-            pushLine(target, saved.substring(start, end));
+            pushLine(saved.substring(start, end));
             start = end + 1;
         }
-        target.cursor = target.currentLine.length();
+        terminal.cursor = terminal.currentLine.length();
+        return true;
     }
 
-    /**
-     * Rebuilds the tabs a killed process left behind: the same tabs in the same order, each with
-     * its draft and the tail of its transcript, and the same one selected. The shells themselves
-     * are gone with the process, so the selected tab is the one that gets a new one.
-     *
-     * <p>Does nothing when terminals are already open, because a screen that was only recreated
-     * (a rotation, or coming back from the main app) still has the real ones.
-     */
-    void restoreGroup(int[] ids, String[] drafts, String[] transcripts, int selected) {
-        if (!sessions.isEmpty() || ids == null || ids.length == 0) {
-            return;
-        }
-        int count = Math.min(ids.length, MAX_SESSIONS);
-        for (int i = 0; i < count; i++) {
-            int id = ids[i];
-            // A restored tab keeps its number, and the next new tab must not repeat one of them.
-            if (id >= nextId) {
-                nextId = id + 1;
-            }
-            CortexTerminalSession session =
-                    new CortexTerminalSession(id, DEFAULT_ROWS, DEFAULT_COLS);
-            if (drafts != null && i < drafts.length && drafts[i] != null) {
-                session.draft = drafts[i];
-            }
-            if (transcripts != null && i < transcripts.length && transcripts[i] != null) {
-                restoreTranscript(session, transcripts[i]);
-            }
-            sessions.add(session);
-        }
-        activeIndex = Math.max(0, Math.min(count - 1, selected));
-        historyCursorToEnd();
-    }
-
-    /** Ends a terminal for good: the whole process group goes, and its output with it. */
-    private void terminate(CortexTerminalSession target) {
-        target.opening = false;
-        final CortexPtySession pty = target.pty;
-        target.pty = null;
+    /** Ends the terminal for good: the whole process group goes, and its output with it. */
+    private void terminate() {
+        terminal.opening = false;
+        final CortexPtySession pty = terminal.pty;
+        terminal.pty = null;
         if (pty != null) {
             writes.execute(pty::close);
         }
     }
 
-    /** Reports what a shell writes, and its end, on the main thread and per terminal. */
-    private CortexPtySession.Listener listenerFor(final CortexTerminalSession target) {
+    /** Reports what the shell writes, and its end, on the main thread. */
+    private CortexPtySession.Listener listenerFor() {
         return new CortexPtySession.Listener() {
             @Override
             public void onOutput(String text) {
                 if (text == null || text.isEmpty()) {
                     return;
                 }
-                main.post(() -> append(target, text));
+                main.post(() -> append(text));
             }
 
             @Override
             public void onExit(final int code) {
                 main.post(() -> {
-                    if (!sessions.contains(target)) {
-                        // The tab was closed: the exit is the one this screen asked for.
-                        return;
-                    }
-                    target.pty = null;
-                    target.exitCode = code;
+                    terminal.pty = null;
+                    terminal.exitCode = code;
                     Context source = context;
                     String report = source == null
                             ? "\n[exit " + code + "]\n"
                             : "\n[" + source.getString(R.string.cortex_exit_code, code) + "]\n";
                     if (source != null) {
-                        // A shell that ended leaves an empty tab behind unless the user knows that
-                        // a new one is one Enter away; saying so is the whole hint.
+                        // A shell that ended leaves an empty screen unless the user knows that a
+                        // new one is one Enter away; saying so is the whole hint.
                         report = report + "\n[" + source.getString(R.string.cortex_term_closed)
                                 + "]\n";
                     }
-                    append(target, report);
+                    append(report);
                     notifyActive();
                 });
             }
         };
     }
 
-    /** Writes to one terminal on the single write thread, in the order the calls were made. */
-    private void enqueueWrite(final CortexTerminalSession target, final String text) {
+    /** Writes to the terminal on the single write thread, in the order the calls were made. */
+    private void enqueueWrite(final String text) {
         if (text.isEmpty()) {
             return;
         }
         writes.execute(() -> {
-            CortexPtySession pty = target.pty;
+            CortexPtySession pty = terminal.pty;
             if (pty == null) {
                 // The shell ended between the queue and the write: the text goes back where the
                 // next shell drains it from, and the screen says it never arrived.
                 main.post(() -> {
-                    target.awaitingReply = false;
-                    target.queuedInput.append(text);
+                    terminal.awaitingReply = false;
+                    terminal.queuedInput.append(text);
                     Context source = context;
                     if (source != null) {
-                        append(target, "\n[" + source.getString(R.string.cortex_term_write_failed)
+                        append("\n[" + source.getString(R.string.cortex_term_write_failed)
                                 + "]\n");
                     }
                 });
@@ -599,10 +504,10 @@ final class CortexTerminalStore {
             }
             if (!written) {
                 main.post(() -> {
-                    target.awaitingReply = false;
+                    terminal.awaitingReply = false;
                     Context source = context;
                     if (source != null) {
-                        append(target, "\n[" + source.getString(R.string.cortex_term_write_failed)
+                        append("\n[" + source.getString(R.string.cortex_term_write_failed)
                                 + "]\n");
                     }
                 });
@@ -617,27 +522,27 @@ final class CortexTerminalStore {
      * breaks every loop, {@code if} and here-document the block is made of. It is not remembered
      * in the history either: a script is not a command that was typed again and again.
      */
-    void sendBlock(CortexTerminalSession target, String block) {
+    void sendBlock(String block) {
         if (block.isEmpty()) {
             return;
         }
-        if (target.pty == null) {
-            target.queuedInput.append(block);
+        if (terminal.pty == null) {
+            terminal.queuedInput.append(block);
             return;
         }
-        target.awaitingReply = true;
-        armSilence(target);
-        enqueueWrite(target, block);
+        terminal.awaitingReply = true;
+        armSilence();
+        enqueueWrite(block);
     }
 
     /**
      * Keeps a typed line so the history buttons can bring it back. The line goes into the history
-     * every tab shares, and from there into a file, so the lines typed today are still there after
-     * the process is gone.
+     * and from there into a file, so the lines typed today are still there after the process is
+     * gone.
      */
-    private void remember(CortexTerminalSession target, String command) {
+    private void remember(String command) {
         if (command.trim().isEmpty()) {
-            target.historyCursor = history.size();
+            terminal.historyCursor = history.size();
             return;
         }
         if (history.isEmpty() || !history.get(history.size() - 1).equals(command)) {
@@ -645,15 +550,15 @@ final class CortexTerminalStore {
             trimHistory();
             saveHistory();
         }
-        target.historyCursor = history.size();
+        terminal.historyCursor = history.size();
     }
 
     /**
      * Keeps the history bounded, dropping the oldest lines first.
      *
-     * <p>A tab browses this list by position, so a line that leaves takes its position with it:
-     * every cursor moves up by the number of lines that went, instead of pointing at whatever
-     * slid into the slot it was watching.
+     * <p>The history is browsed by position, so a line that leaves takes its position with it:
+     * the cursor moves up by the number of lines that went, instead of pointing at whatever slid
+     * into the slot it was watching.
      */
     private void trimHistory() {
         int dropped = history.size() - MAX_HISTORY;
@@ -661,17 +566,13 @@ final class CortexTerminalStore {
             return;
         }
         history.subList(0, dropped).clear();
-        for (CortexTerminalSession session : sessions) {
-            session.historyCursor = Math.max(0,
-                    Math.min(history.size(), session.historyCursor - dropped));
-        }
+        terminal.historyCursor = Math.max(0,
+                Math.min(history.size(), terminal.historyCursor - dropped));
     }
 
-    /** Sends a line typed in one tab back to the end, so another tab starts from the newest. */
+    /** Sends the browsing position back to the end, so the newest line comes first. */
     void historyCursorToEnd() {
-        for (CortexTerminalSession session : sessions) {
-            session.historyCursor = history.size();
-        }
+        terminal.historyCursor = history.size();
     }
 
     /** Writes the history file on the write thread; a terminal never waits for its own history. */
@@ -702,50 +603,48 @@ final class CortexTerminalStore {
     }
 
     /**
-     * Reports a line that produced no output at all. Without this a terminal that took the
-     * bytes but never answered looks exactly like one that ignored them.
+     * Reports a line that produced no output at all. Without this a terminal that took the bytes
+     * but never answered looks exactly like one that ignored them.
      */
-    private void armSilence(final CortexTerminalSession target) {
-        final int token = ++target.watchdogToken;
+    private void armSilence() {
+        final int token = ++terminal.watchdogToken;
         main.postDelayed(() -> {
-            if (token != target.watchdogToken || !target.awaitingReply) {
+            if (token != terminal.watchdogToken || !terminal.awaitingReply) {
                 return;
             }
-            target.awaitingReply = false;
+            terminal.awaitingReply = false;
             Context source = context;
             if (source != null) {
-                append(target, "\n[" + source.getString(R.string.cortex_term_silent) + "]\n");
+                append("\n[" + source.getString(R.string.cortex_term_silent) + "]\n");
             }
         }, SILENCE_MS);
     }
 
-    /** Queues output for a terminal, and asks the attached screen to show it when there is one. */
-    private void append(CortexTerminalSession target, String text) {
+    /** Queues output, and asks the attached screen to show it when there is one. */
+    private void append(String text) {
         if (text == null || text.isEmpty()) {
             return;
         }
-        target.awaitingReply = false;
-        target.pending.append(text);
+        terminal.awaitingReply = false;
+        terminal.pending.append(text);
         if (observer == null) {
             // Nobody is looking: fold it in now, so nothing piles up and nothing is scheduled.
-            consume(target);
+            consume();
             return;
         }
-        scheduleFlush(target);
+        scheduleFlush();
     }
 
-    private void scheduleFlush(final CortexTerminalSession target) {
-        if (target.flushPosted) {
+    private void scheduleFlush() {
+        if (terminal.flushPosted) {
             return;
         }
-        target.flushPosted = true;
-        long delay = target.pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
+        terminal.flushPosted = true;
+        long delay = terminal.pending.length() >= BUSY_CHARS ? FLUSH_BUSY_MS : FLUSH_DELAY_MS;
         main.postDelayed(() -> {
-            target.flushPosted = false;
-            consume(target);
-            if (target == active()) {
-                notifyOutput();
-            }
+            terminal.flushPosted = false;
+            consume();
+            notifyOutput();
         }, delay);
     }
 
@@ -756,59 +655,52 @@ final class CortexTerminalStore {
      * left the screen with nothing but prompts. A tab stops every {@link #TAB_WIDTH} columns and a
      * backspace steps back over one character.
      */
-    private void consume(CortexTerminalSession target) {
-        StringBuilder pending = target.pending;
+    private void consume() {
+        StringBuilder pending = terminal.pending;
         int length = pending.length();
         for (int i = 0; i < length; i++) {
             char c = pending.charAt(i);
             if (c == '\r') {
-                target.cursor = 0;
+                terminal.cursor = 0;
             } else if (c == '\n') {
-                pushLine(target, target.currentLine.toString());
-                target.currentLine.setLength(0);
-                target.cursor = 0;
+                pushLine(terminal.currentLine.toString());
+                terminal.currentLine.setLength(0);
+                terminal.cursor = 0;
             } else if (c == '\b') {
-                if (target.cursor > 0) {
-                    target.currentLine.deleteCharAt(target.cursor - 1);
-                    target.cursor--;
+                if (terminal.cursor > 0) {
+                    terminal.currentLine.deleteCharAt(terminal.cursor - 1);
+                    terminal.cursor--;
                 }
             } else if (c == AnsiStripper.CLEAR_TO_END) {
-                if (target.cursor < target.currentLine.length()) {
-                    target.currentLine.setLength(target.cursor);
+                if (terminal.cursor < terminal.currentLine.length()) {
+                    terminal.currentLine.setLength(terminal.cursor);
                 }
             } else if (c == '\t') {
-                int stop = (target.cursor / TAB_WIDTH + 1) * TAB_WIDTH;
-                while (target.cursor < stop) {
-                    writeChar(target, ' ');
+                int stop = (terminal.cursor / TAB_WIDTH + 1) * TAB_WIDTH;
+                while (terminal.cursor < stop) {
+                    writeChar(' ');
                 }
             } else if (c >= ' ') {
-                writeChar(target, c);
+                writeChar(c);
             }
         }
         pending.setLength(0);
     }
 
     /** Puts one character at the cursor, over whatever a carriage return left there. */
-    private void writeChar(CortexTerminalSession target, char c) {
-        if (target.cursor < target.currentLine.length()) {
-            target.currentLine.setCharAt(target.cursor, c);
+    private void writeChar(char c) {
+        if (terminal.cursor < terminal.currentLine.length()) {
+            terminal.currentLine.setCharAt(terminal.cursor, c);
         } else {
-            target.currentLine.append(c);
+            terminal.currentLine.append(c);
         }
-        target.cursor++;
+        terminal.cursor++;
     }
 
-    private void pushLine(CortexTerminalSession target, String line) {
-        target.lines.addLast(line);
-        while (target.lines.size() > MAX_LINES) {
-            target.lines.removeFirst();
-        }
-    }
-
-    private void notifyActive() {
-        Observer current = observer;
-        if (current != null) {
-            current.onActiveChanged();
+    private void pushLine(String line) {
+        terminal.lines.addLast(line);
+        while (terminal.lines.size() > MAX_LINES) {
+            terminal.lines.removeFirst();
         }
     }
 
@@ -816,6 +708,13 @@ final class CortexTerminalStore {
         Observer current = observer;
         if (current != null) {
             current.onOutputReady();
+        }
+    }
+
+    private void notifyActive() {
+        Observer current = observer;
+        if (current != null) {
+            current.onActiveChanged();
         }
     }
 }

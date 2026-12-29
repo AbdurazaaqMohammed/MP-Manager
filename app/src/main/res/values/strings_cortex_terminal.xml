@@ -18,8 +18,4 @@
     <string name="cortex_term_silent">The shell took the line but wrote nothing back — it may have ended. Press Ctrl-C or reopen the terminal.</string>
     <string name="cortex_term_write_failed">The terminal refused the input; the shell may have ended</string>
     <!-- The tab bar: each terminal is a chip, and the last chip opens another one. -->
-    <string name="cortex_term_new_tab">+</string>
-    <string name="cortex_term_new_tab_hint">New terminal</string>
-    <string name="cortex_term_limit">At most %1$d terminals can be open</string>
-    <string name="cortex_term_close_tab">Close terminal %1$d</string>
 </resources>
