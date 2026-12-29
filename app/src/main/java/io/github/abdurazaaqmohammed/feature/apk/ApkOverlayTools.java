@@ -61,8 +61,6 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-
-
 import androidx.core.text.HtmlCompat;
 
 import com.google.android.material.button.MaterialButton;
@@ -82,11 +80,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-
 
 /**
  * Toast/dialog overlay injection UI extracted from ApkToolsHandler.
@@ -129,7 +124,6 @@ public class ApkOverlayTools {
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
     private static OverlayInjectorUtil.AdvWidget styleClipboard;
-
 
     private static void pasteStyle(OverlayInjectorUtil.AdvWidget dst,
                                    OverlayInjectorUtil.AdvWidget src) {
@@ -3054,15 +3048,8 @@ public class ApkOverlayTools {
         });
     }
 
-
     private static int clampOffset(String text) {
-        try {
-            int v = Integer.parseInt(text.trim());
-            if (v > 9999) return 9999;
-            return Math.max(v, -9999);
-        } catch (Exception e) {
-            return 0;
-        }
+        return io.github.abdurazaaqmohammed.domain.perf.ExitCodeTextRules.defaultInstance.clampOffset(text);
     }
 
     private void runAddToast(File file, List<String> selectedActivities, String message, boolean sign) {
