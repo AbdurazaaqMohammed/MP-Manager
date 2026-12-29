@@ -1956,14 +1956,14 @@ public class FileOpener {
                         raf.seek(0x38);
                         byte[] m = new byte[4];
                         raf.readFully(m);
-                        if (m[0] == 'A' && m[1] == 'R' && m[2] == 'M' && m[3] == 0x64) {
+                        if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isArm64Magic(m[0], m[1], m[2], m[3])) {
                             arch = "ARM64 (AArch64 Linux Kernel Image)";
                         }
                     }
                     if (len > 40 && arch.startsWith("Unknown")) {
                         raf.seek(0x24);
                         int zMagic = Integer.reverseBytes(raf.readInt());
-                        if (zMagic == 0x016f2818) {
+                        if (io.github.abdurazaaqmohammed.domain.files.PreviewOptionsRules.defaultInstance.isZImageMagic(zMagic)) {
                             arch = "ARM 32-bit (zImage Linux Kernel)";
                         }
                     }
