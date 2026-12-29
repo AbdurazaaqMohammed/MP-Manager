@@ -127,7 +127,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/dex/DexTools.java", 1700);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/diff/HexDiffEngine.java", 741);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/disasm/NativeAnalyzer.java", 747);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/elf/ElfStructureReader.java", 1255);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/elf/ElfStructureReader.java", 1179);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/DefaultNativeReFacade.java", 757);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/impl/apktools/extract/ApkInstallAnalysisBridge.java", 699);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/jasm/JasmMethodParser.java", 724);
