@@ -164,7 +164,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java", 2888);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SmaliMethodFieldListFragment.java", 1780);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/utils/ClassTree.java", 2360);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/utils/DexClassRenamer.java", 763);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/utils/DexClassRenamer.java", 728);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/diff/DiffSelectionOverlayView.java", 810);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/diff/DualDiffCanvasView.java", 1046);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java", 2162);
