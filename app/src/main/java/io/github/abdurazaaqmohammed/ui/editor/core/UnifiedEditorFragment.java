@@ -1475,9 +1475,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                         boolean recordPosition) {
         bindEditorSession(session);
         if (businessSession == null || soraBinding == null || editor == null) return;
+        Content target = text instanceof Content ? (Content) text : new Content(text);
+        applyWordWrapPreferenceFor(target);
         isInitializing = true;
         try {
-            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), recordPosition);
+            soraBinding.project(target, recordPosition);
         } finally {
             isInitializing = false;
         }
@@ -1649,27 +1651,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private Boolean lastObservedPrefWordWrap;
 
     private boolean resolveEffectiveWordWrap() {
-        int docLen = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-        if (sessionWordWrapOverride != null) {
-            return sessionWordWrapOverride;
-        }
-        if (hasUltraLongLine && docLen <= AUTO_WORD_WRAP_MAX_CHARS) {
-            return true;
-        }
-        if (largeFileMode && docLen > AUTO_WORD_WRAP_MAX_CHARS) {
-            return false;
-        }
-        return resolveWordWrapEnabled(editorPrefs);
+        return UnifiedEditorLargeFileHelper.resolveEffectiveWordWrap(
+                editor != null ? editor.getText() : null, sessionWordWrapOverride,
+                largeFileMode, hasUltraLongLine, editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
     }
 
     private void applyWordWrapPreference() {
-        if (editor == null) return;
-        boolean antiWordBreak = editorPrefs == null
-                || editorPrefs.getBoolean("pref_wrap_without_splitting_words", true);
-        boolean wrap = resolveEffectiveWordWrap();
-        if (editor.isWordwrap() != wrap || (wrap && editor.isAntiWordBreaking() != antiWordBreak)) {
-            editor.setWordwrap(wrap, antiWordBreak, true);
-        }
+        applyWordWrapPreferenceFor(editor != null ? editor.getText() : null);
+    }
+
+    private void applyWordWrapPreferenceFor(@Nullable Content content) {
+        UnifiedEditorLargeFileHelper.applyWordWrapFor(
+                editor, content, sessionWordWrapOverride, largeFileMode, hasUltraLongLine,
+                editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
     }
 
     /** Keep expensive grammars, whole-document wrapping and IME extraction off large buffers. */
@@ -1694,7 +1688,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.getProps().maxIPCTextLength = large ? 4096 : 32768;
         editor.getProps().maxAccessibilityTextLength = large ? 4096 : 100000;
         editor.getProps().cacheRenderNodeForLongLines = !longLine;
-        editor.setHardwareAcceleratedDrawAllowed(!longLine);
+        editor.setHardwareAcceleratedDrawAllowed(true);
         editor.getText().setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
         if (businessSession != null) {
             businessSession.setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
@@ -2844,19 +2838,12 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (arscResourceSyntax) { applyArscResourceSyntax(); return; }
         String autoScope = resolveAutoScope();
         if (largeFileMode) {
-            // JSON keeps its grammar even on one ultra-long (minified) line:
-            // that is the common shape of large JSON files, and dropping to
-            // plain text left them without colors and without translation
-            // mode. Bounded by length so a huge single-line document cannot
-            // stall analysis; XML keeps the stricter long-line exclusion.
-            int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-            if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(autoScope, docLength, hasUltraLongLine)) {
-                applySyntax(autoScope);
-            } else {
-                applySyntax(null);
-            }
+            UnifiedEditorLargeFileHelper.applyLargeFileSyntax(
+                    editor, syntaxPolicy, autoScope, hasUltraLongLine,
+                    this::applySyntax, this::applySchemePreference);
             return;
         }
+        UnifiedEditorLargeFileHelper.resetLargePythonIfSmall(editor, syntaxPolicy);
         applySyntax(autoScope);
     }
 
