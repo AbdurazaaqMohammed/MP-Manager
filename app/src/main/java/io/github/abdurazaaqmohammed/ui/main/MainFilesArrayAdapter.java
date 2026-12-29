@@ -43,7 +43,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;

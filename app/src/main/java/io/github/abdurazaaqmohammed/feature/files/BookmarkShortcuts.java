@@ -23,7 +23,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.app.AppIntents;
 import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 
@@ -44,7 +44,7 @@ public final class BookmarkShortcuts {
     }
 
     public static Intent intent(Context context, File file, boolean directory) {
-        return new Intent(context, MainActivity.class).setAction(ACTION_OPEN)
+        return new Intent().setComponent(AppIntents.mainActivity(context)).setAction(ACTION_OPEN)
                 .putExtra(EXTRA_PATH, file.getPath()).putExtra(EXTRA_DIRECTORY, directory)
                 .putExtra("locatePath", file.getPath()) // Suppress the ordinary cold-start pane-1 load.
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);

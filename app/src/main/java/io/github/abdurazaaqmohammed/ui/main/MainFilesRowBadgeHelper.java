@@ -10,6 +10,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 import io.github.abdurazaaqmohammed.ui.files.FileEncryptionDialog;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.files.FileToolsDialog;
 import io.github.abdurazaaqmohammed.ui.files.SplitDialog;
 import io.github.abdurazaaqmohammed.util.Exceptions;

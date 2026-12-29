@@ -16,7 +16,7 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflow
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SelectionBarItems;
-import io.github.abdurazaaqmohammed.ui.main.FileMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 
 /**
  * Android-side presentation helpers for normal and selection bottom bars,

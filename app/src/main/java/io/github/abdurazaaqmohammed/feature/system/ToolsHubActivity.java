@@ -69,7 +69,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
 import io.github.abdurazaaqmohammed.plugins.ext.SidebarAction;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.app.AppIntents;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
@@ -171,7 +171,7 @@ public class ToolsHubActivity extends BaseActivity {
         if (requestCode != 11 || resultCode != RESULT_OK || data == null) return;
         String path = data.getStringExtra("dirToLoad");
         if (path == null && data.getData() != null) path = data.getData().getPath();
-        if (path != null) startActivity(new Intent(this, MainActivity.class)
+        if (path != null) startActivity(new Intent().setComponent(AppIntents.mainActivity(this))
                 .putExtra("locatePath", path)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
