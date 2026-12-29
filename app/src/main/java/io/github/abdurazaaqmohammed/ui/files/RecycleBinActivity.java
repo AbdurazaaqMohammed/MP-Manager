@@ -396,7 +396,7 @@ public class RecycleBinActivity extends BaseActivity {
     }
 
 
-        private void applyFilterAndSort() {
+    private void applyFilterAndSort() {
         filteredEntries.clear();
         filteredEntries.addAll(RecycleBinFilterRules.defaultInstance.filterAndSort(
                 allEntries, currentQuery, sortOrder()));

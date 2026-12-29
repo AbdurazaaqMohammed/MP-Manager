@@ -699,10 +699,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         handler.post(() -> {
             updateRecordButton();
             if (failed) {
-                feedback( getString(R.string.logcat_recording_failed));
+                MpFeedback.show(this, getString(R.string.logcat_recording_failed), controlsBar);
             } else if (file != null) {
-                feedback(
-                        getString(R.string.logcat_recording_saved, file.getAbsolutePath()));
+                MpFeedback.show(this, getString(R.string.logcat_recording_saved, file.getAbsolutePath()), controlsBar);
             }
         });
     }
@@ -783,7 +782,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         } else {
             LogcatService.startRecording(this);
             if (!LogcatService.isRecording()) {
-                feedback( getString(R.string.logcat_recording_failed));
+                MpFeedback.show(this, getString(R.string.logcat_recording_failed), controlsBar);
             }
         }
         updateRecordButton();
@@ -838,7 +837,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 case 4: setFilterText(line.pid); break;
                 case 5:
                     copyText(formatLine(line));
-                    feedback( getString(R.string.logcat_copied));
+                    MpFeedback.show(this, getString(R.string.logcat_copied), controlsBar);
                     break;
             }
             return true;
@@ -856,7 +855,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 case 1: setFilterText(crash.packageName); break;
                 case 2:
                     copyText(crashFormat(crash));
-                    feedback( getString(R.string.logcat_copied));
+                    MpFeedback.show(this, getString(R.string.logcat_copied), controlsBar);
                     break;
                 case 3: saveCrash(crash); break;
                 case 4:
@@ -924,11 +923,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         w.newLine();
                     }
                 }
-                handler.post(() -> feedback(
-                        getString(R.string.logcat_saved_to, out.getAbsolutePath())));
+                handler.post(() -> MpFeedback.show(this, getString(R.string.logcat_saved_to, out.getAbsolutePath()), controlsBar));
             } catch (Exception e) {
-                handler.post(() -> feedback(
-                        getString(R.string.logcat_save_failed, e.getMessage())));
+                handler.post(() -> MpFeedback.show(this, getString(R.string.logcat_save_failed, e.getMessage()), controlsBar));
             }
         });
     }
@@ -946,11 +943,9 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         new FileOutputStream(out), StandardCharsets.UTF_8))) {
                     w.write(crashFormat(crash));
                 }
-                handler.post(() -> feedback(
-                        getString(R.string.logcat_saved_to, out.getAbsolutePath())));
+                handler.post(() -> MpFeedback.show(this, getString(R.string.logcat_saved_to, out.getAbsolutePath()), controlsBar));
             } catch (Exception e) {
-                handler.post(() -> feedback(
-                        getString(R.string.logcat_save_failed, e.getMessage())));
+                handler.post(() -> MpFeedback.show(this, getString(R.string.logcat_save_failed, e.getMessage()), controlsBar));
             }
         });
     }
@@ -1001,7 +996,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 .setView(box)
                 .setPositiveButton(R.string.logcat_crash_copy, (d, w) -> {
                     copyText(crashText);
-                    feedback(getString(R.string.logcat_copied));
+                    MpFeedback.show(this, getString(R.string.logcat_copied), controlsBar);
                 })
                 .setNegativeButton(R.string.logcat_crash_save, (d, w) -> saveCrash(crash))
                 .setNeutralButton(android.R.string.cancel, null));
@@ -1010,13 +1005,13 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private void createHomeShortcut() {
         if (Build.VERSION.SDK_INT < 26) {
-            feedback( getString(R.string.logcat_shortcut_old_android));
+            MpFeedback.show(this, getString(R.string.logcat_shortcut_old_android), controlsBar);
             return;
         }
         try {
             ShortcutManager sm = getSystemService(ShortcutManager.class);
             if (sm == null || !sm.isRequestPinShortcutSupported()) {
-                feedback( getString(R.string.logcat_shortcut_unsupported));
+                MpFeedback.show(this, getString(R.string.logcat_shortcut_unsupported), controlsBar);
                 return;
             }
             Intent intent = new Intent(this, LogcatActivity.class);
@@ -1030,7 +1025,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                             .build();
             sm.requestPinShortcut(info, null);
         } catch (Exception e) {
-            feedback( getString(R.string.logcat_save_failed, e.getMessage()));
+            MpFeedback.show(this, getString(R.string.logcat_save_failed, e.getMessage()), controlsBar);
         }
     }
 
@@ -1202,9 +1197,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    private void feedback(CharSequence message) {
-        MpFeedback.show(this, message, controlsBar);
-    }
 
 
     private final class LogcatAdapter extends RecyclerView.Adapter<LogcatAdapter.Holder> {

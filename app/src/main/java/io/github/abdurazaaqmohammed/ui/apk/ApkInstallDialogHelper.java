@@ -389,7 +389,7 @@ public class ApkInstallDialogHelper {
                         if (intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false)) {
                             showInstallCompleteDialog(appName, firstApk);
                         } else {
-                            feedback(activity.getString(R.string.installation_failed));
+                            MpFeedback.show(activity, activity.getString(R.string.installation_failed), activity.findViewById(R.id.bottomBar));
                         }
                     }
                 };
@@ -492,7 +492,7 @@ public class ApkInstallDialogHelper {
             .setPositiveButton(R.string.launch, (d, w) -> {
                 if (packageName != null
                         && !ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName)) {
-                    feedback(activity.getString(R.string.install_cannot_launch));
+                    MpFeedback.show(activity, activity.getString(R.string.install_cannot_launch), activity.findViewById(R.id.bottomBar));
                 }
             })
             .setNegativeButton(android.R.string.ok, null);
@@ -508,7 +508,7 @@ public class ApkInstallDialogHelper {
                         ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                         if (cm != null) {
                             cm.setPrimaryClip(ClipData.newPlainText("install_warning", warning));
-                            feedback(activity.getString(R.string.copied));
+                            MpFeedback.show(activity, activity.getString(R.string.copied), activity.findViewById(R.id.bottomBar));
                             return true;
                         }
                         return false;
@@ -530,9 +530,6 @@ public class ApkInstallDialogHelper {
         return (int) (dp * activity.getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private void feedback(CharSequence message) {
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
 
 
     /** Bounded-scroll precedent: builder-context body capped at 55% of screen height. */
