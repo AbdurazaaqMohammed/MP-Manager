@@ -18,31 +18,22 @@ public final class SqliteSqlUtils {
 
     /** Quotes a table, view, trigger or column name for use in SQL. */
     public static String quoteIdentifier(String name) {
-        if (name == null) throw new IllegalArgumentException("name == null");
-        return '"' + name.replace("\"", "\"\"") + '"';
+        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.quoteIdentifier(name);
     }
 
     /** Escapes a value for a SQL string literal (used only for display/copy). */
     public static String quoteStringLiteral(String value) {
-        if (value == null) return "NULL";
-        return '\'' + value.replace("'", "''") + '\'';
+        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.quoteStringLiteral(value);
     }
 
     /** Escapes LIKE metacharacters so user text is matched literally. */
     public static String escapeLike(String value) {
-        if (value == null) return "";
-        StringBuilder out = new StringBuilder(value.length() + 8);
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            if (c == '\\' || c == '%' || c == '_') out.append('\\');
-            out.append(c);
-        }
-        return out.toString();
+        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.escapeLike(value);
     }
 
     /** Builds a contains-pattern with LIKE metacharacters escaped. */
     public static String containsPattern(String value) {
-        return "%" + escapeLike(value) + "%";
+        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.containsPattern(value);
     }
 
     /**

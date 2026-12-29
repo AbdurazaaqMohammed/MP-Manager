@@ -16,7 +16,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -2467,12 +2466,7 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private static String safeFileName(String name) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            out.append(Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_' ? c : '_');
-        }
-        return out.toString();
+        return io.github.abdurazaaqmohammed.domain.database.SqlQueryRules.defaultInstance.safeFileName(name);
     }
 
     int color(int attr, int fallback) {

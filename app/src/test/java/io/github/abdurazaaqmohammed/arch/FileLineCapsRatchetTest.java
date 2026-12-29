@@ -148,7 +148,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/H2ViewerActivity.java", 1119);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/KeyValueViewerActivity.java", 897);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/RealmViewerActivity.java", 1262);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java", 2565);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java", 2559);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java", 933);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java", 968);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 727);
