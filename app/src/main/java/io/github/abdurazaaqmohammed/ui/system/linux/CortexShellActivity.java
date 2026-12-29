@@ -17,7 +17,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -26,6 +25,7 @@ import androidx.core.widget.NestedScrollView;
 import com.google.android.material.button.MaterialButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -111,6 +111,18 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     @Nullable private TextView menuFontSmaller;
     @Nullable private TextView menuFontLarger;
 
+    private final CortexRootfsManager rootfsManager = CortexRootfsManager.shared();
+
+    /** The install window, or null when it is closed. */
+    @Nullable private AlertDialog installPrompt;
+
+    /** What the install is doing right now; the status line shows it while the rootfs is missing. */
+    @Nullable private String installStatus;
+
+    private final CortexRootfsManager.Listener installListener =
+            status -> AppExecutors.runOnUiIfAlive(CortexShellActivity.this,
+                    () -> applyInstallStatus(status));
+
     private int fontSizeSp = DEFAULT_FONT_SP;
 
     private boolean attached;
@@ -121,16 +133,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
 
     @Override
-    @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // A terminal is a shell: without the environment there is no shell to drive, so the
-        // screen steps aside instead of offering to install one it cannot run yet.
-        if (!CortexRuntime.isRootfsInstalled(this)) {
-            Toast.makeText(this, R.string.cortex_term_need_install, Toast.LENGTH_SHORT).show();
-            finish();
-            return;
-        }
+        // The screen is built first: with no environment it still shows, and asks to install one
+        // instead of dropping the user straight back out.
         setContentView(R.layout.activity_cortex_shell);
         statusView = findViewById(R.id.cortex_status);
         outputView = findViewById(R.id.cortex_output);
@@ -166,7 +172,17 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         renderActive();
         applyDraft();
         refreshStatus();
-        startSession();
+        if (CortexRuntime.isRootfsInstalled(this)) {
+            startSession();
+        } else {
+            // No rootfs means no shell to drive: offer the install, and leave if it is declined.
+            showInstallPrompt();
+            if (rootfsManager.isRunning()) {
+                // An install that started before this screen existed is replayed onto it, so its
+                // progress and its result still land here instead of on the screen that left.
+                rootfsManager.install(this, installListener);
+            }
+        }
     }
 
 
@@ -342,6 +358,11 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         // The terminals outlive this screen: leaving for the main app must not end a running
         // command, and coming back must find the same shell and the same transcript.
         store.detach(this);
+        if (installPrompt != null) {
+            installPrompt.setOnCancelListener(null);
+            installPrompt.dismiss();
+            installPrompt = null;
+        }
         super.onDestroy();
     }
 
@@ -844,6 +865,101 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         commandView.requestFocus();
     }
 
+    /**
+     * The install window. A terminal without the rootfs has no shell to drive, so the screen asks
+     * once: installing stays here, declining leaves the terminal, and there is no third way in.
+     */
+    private void showInstallPrompt() {
+        if (installPrompt != null) {
+            return;
+        }
+        boolean installable = CortexRuntime.isSupported() && CortexRuntime.isRuntimeShipped(this)
+                && !rootfsManager.isRunning();
+        String message;
+        if (!CortexRuntime.isSupported()) {
+            message = getString(R.string.cortex_unsupported);
+        } else if (!CortexRuntime.isRuntimeShipped(this)) {
+            message = getString(R.string.cortex_runtime_missing);
+        } else if (installStatus != null) {
+            message = installStatus;
+        } else if (rootfsManager.isRunning()) {
+            // An install started from an earlier visit is still going: say so instead of asking
+            // for one that would only be refused.
+            message = getString(R.string.cortex_installing);
+        } else {
+            message = getString(R.string.cortex_rootfs_missing);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.cortex_term_need_install)
+                .setMessage(message)
+                .setNegativeButton(R.string.cancel, (dialog, which) -> finish());
+        if (installable) {
+            builder.setPositiveButton(R.string.install, (dialog, which) -> startInstall());
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setCanceledOnTouchOutside(false);
+        // Turning the window down is turning the terminal down: it cannot run without the rootfs.
+        dialog.setOnCancelListener(leaving -> finish());
+        dialog.setOnDismissListener(dismissed -> {
+            if (installPrompt == dismissed) {
+                installPrompt = null;
+            }
+        });
+        installPrompt = dialog;
+        dialog.show();
+    }
+
+    /** Starts the download the install window offers, and shows what it is doing on the status line. */
+    private void startInstall() {
+        if (rootfsManager.isRunning()) {
+            return;
+        }
+        installStatus = getString(R.string.cortex_installing);
+        refreshStatus();
+        rootfsManager.install(this, installListener);
+    }
+
+    private void applyInstallStatus(CortexRootfsManager.Status status) {
+        switch (status.phase) {
+            case DOWNLOADING:
+                installStatus = status.percent() >= 0
+                        ? getString(R.string.cortex_downloading_percent, status.percent())
+                        : getString(R.string.cortex_downloading);
+                refreshStatus();
+                return;
+            case VERIFYING:
+                installStatus = getString(R.string.cortex_verifying);
+                refreshStatus();
+                return;
+            case UNPACKING:
+                installStatus = getString(R.string.cortex_unpacking, status.progress);
+                refreshStatus();
+                return;
+            case CONFIGURING:
+                installStatus = getString(R.string.cortex_configuring);
+                refreshStatus();
+                return;
+            case READY:
+                installStatus = null;
+                if (installPrompt != null) {
+                    installPrompt.dismiss();
+                    installPrompt = null;
+                }
+                MpFeedback.show(this, getString(R.string.cortex_install_done), null);
+                refreshStatus();
+                startSession();
+                return;
+            case FAILED:
+            default:
+                // The reason stays on the status line, and the window comes back for a retry.
+                installStatus = getString(R.string.cortex_install_failed,
+                        status.detail == null ? "" : status.detail);
+                refreshStatus();
+                showInstallPrompt();
+                return;
+        }
+    }
+
     private void refreshStatus() {
         boolean installed = CortexRuntime.isRootfsInstalled(this);
         boolean supported = CortexRuntime.isSupported();
@@ -858,7 +974,10 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
         } else if (!shipped) {
             message = getString(R.string.cortex_runtime_missing);
         } else if (!installed) {
-            message = getString(R.string.cortex_term_need_install);
+            // The install window owns this state: say what the install is doing, or why it
+            // failed, instead of a flat "not installed" line the user cannot act on.
+            message = installStatus == null
+                    ? getString(R.string.cortex_term_need_install) : installStatus;
         } else if (opening) {
             message = getString(R.string.cortex_term_opening);
         } else if (!live) {
