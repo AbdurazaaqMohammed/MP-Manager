@@ -131,8 +131,12 @@ public class AxmlCompareBridge implements AxmlComparePort {
             if (change == null || change.kind != AxmlFileChange.Kind.MODIFIED) continue;
             try {
                 String leftXml = left.read(change.path);
+                if (cancelled != null && cancelled.getAsBoolean()) break;
                 String rightXml = right.read(change.path);
                 if (leftXml != null && leftXml.equals(rightXml)) equal.add(change.path);
+            } catch (OutOfMemoryError oom) {
+                Log.w("AxmlDiffPerf", "stopping verification after OOM at " + change.path, oom);
+                break;
             } catch (Throwable ignored) {
                 // Decode failure keeps the entry listed; it can still be opened.
             }
