@@ -243,7 +243,8 @@
             } else {
                 modifiedStrings.put(original, newValue);
             }
-            notifyDataSetChanged();
+            int idx = displayedIndexOf(original);
+            if (idx >= 0) notifyItemChanged(idx); else notifyDataSetChanged();
             notifyCountChanged();
         }
 
@@ -366,7 +367,8 @@
             } else {
                 selected.add(original);
             }
-            notifyDataSetChanged();
+            int idx = displayedIndexOf(original);
+            if (idx >= 0) notifyItemChanged(idx); else notifyDataSetChanged();
             notifySelectionChanged();
         }
 
