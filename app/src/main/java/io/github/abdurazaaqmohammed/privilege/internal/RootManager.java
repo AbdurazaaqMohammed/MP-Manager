@@ -1986,18 +1986,9 @@ public class RootManager {
         return trimTrailingSlash(emulatedAlias(p));
     }
 
-    private static String trimTrailingSlash(String path) {
-        String p = path;
-        while (p.endsWith("/") && p.length() > 1) p = p.substring(0, p.length() - 1);
-        return p;
-    }
+    private static String trimTrailingSlash(String path) { return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.trimTrailingSlash(path); }
 
-    private static String parentOfPath(String norm) {
-        if (norm == null || norm.isEmpty() || "/".equals(norm)) return null;
-        int last = norm.lastIndexOf('/');
-        if (last <= 0) return "/";
-        return norm.substring(0, last);
-    }
+    private static String parentOfPath(String norm) { return io.github.abdurazaaqmohammed.domain.tools.shell.RootShellRules.defaultInstance.parentOfPath(norm); }
 
     public synchronized void invalidateListCache() {
         try {
