@@ -38,12 +38,6 @@ final class NativeScanResult {
     }
 
     static long counter(String line, String key) {
-        for (String part : line.split("\\s+")) {
-            if (part.startsWith(key)) {
-                try { return Long.parseLong(part.substring(key.length())); }
-                catch (NumberFormatException ignored) { return -1; }
-            }
-        }
-        return -1;
+        return io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules.defaultInstance.counter(line, key);
     }
 }

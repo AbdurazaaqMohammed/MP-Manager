@@ -160,16 +160,7 @@ final class NativeCopyProcess {
     }
 
     private static long counter(String line, String key) {
-        for (String part : line.split("\\s+")) {
-            if (part.startsWith(key)) {
-                try {
-                    return Long.parseLong(part.substring(key.length()));
-                } catch (NumberFormatException ignored) {
-                    return -1L;
-                }
-            }
-        }
-        return -1L;
+        return io.github.abdurazaaqmohammed.domain.perf2.CopyCounterRules.defaultInstance.counter(line, key);
     }
 
     private static void append(StringBuilder diagnostics, String line) {
