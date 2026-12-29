@@ -2524,11 +2524,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         touchedPane = pane;
                         paneTouchDownX = ev.getRawX();
                         paneTouchDownY = ev.getRawY();
-                        int edgeGuardPx = Math.round(32f * getResources().getDisplayMetrics().density);
+                        int edgeGuardPx = io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.edgeGuardPx(getResources().getDisplayMetrics().density);
                         int screenWidth = getResources().getDisplayMetrics().widthPixels;
-                        if (paneTouchDownX >= edgeGuardPx && paneTouchDownX <= screenWidth - edgeGuardPx) {
+                        if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isInteriorX(paneTouchDownX, edgeGuardPx, screenWidth)) {
                             // Switch immediately on interior touches; leave edge bezel for back/drawer swipes.
-                            if (lastPaneSelected != pane) setCurrentPane(pane);
+                            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                             onPaneTouched(pane);
                             paneSelectedOnGesture = true;
                         }
@@ -2537,19 +2537,18 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             }
         } else if (action == MotionEvent.ACTION_MOVE) {
-            if (touchedPane != 0 && !paneSelectedOnGesture && drawersClosed) {
+            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.canCommitOnMove(touchedPane, paneSelectedOnGesture, drawersClosed)) {
                 int touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
                 float dx = Math.abs(ev.getRawX() - paneTouchDownX);
                 float dy = Math.abs(ev.getRawY() - paneTouchDownY);
-                if (dy > touchSlop && dy > dx) {
+                if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isVerticalSwipe(dx, dy, touchSlop)) {
                     int pane = touchedPane;
-                    if (lastPaneSelected != pane) setCurrentPane(pane);
+                    if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                     onPaneTouched(pane);
                     paneSelectedOnGesture = true;
                 }
             }
-        } else if (action == MotionEvent.ACTION_CANCEL
-                || action == MotionEvent.ACTION_POINTER_DOWN) {
+        } else if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.isResetAction(action)) {
             touchedPane = 0;
             paneSelectedOnGesture = false;
         }
@@ -2570,8 +2569,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             boolean alreadySelected = paneSelectedOnGesture;
             touchedPane = 0;
             paneSelectedOnGesture = false;
-            if (pane != 0 && !alreadySelected) {
-                if (lastPaneSelected != pane) setCurrentPane(pane);
+            if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.commitsPaneOnUp(pane, alreadySelected)) {
+                if (io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules.defaultInstance.shouldSwitchPane(lastPaneSelected, pane)) setCurrentPane(pane);
                 onPaneTouched(pane);
             }
         }
