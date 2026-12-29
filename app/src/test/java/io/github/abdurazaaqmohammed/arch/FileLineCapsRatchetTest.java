@@ -58,7 +58,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java", 726);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java", 2946);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/boot/BootImageEngine.java", 606);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/crypto/FileCryptoEngine.java", 1224);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/crypto/FileCryptoEngine.java", 1206);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/database/DatabaseFiles.java", 727);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/database/DatabaseRuntimeLibs.java", 693);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/database/h2/H2Editor.java", 655);
