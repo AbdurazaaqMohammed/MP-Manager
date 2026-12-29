@@ -231,7 +231,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RecycleBin.java", 758);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/io/RenameUtil.java", 1039);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/svg/SvgVectorConverter.java", 1024);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/MarkdownHtmlRenderer.java", 945);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/MarkdownHtmlRenderer.java", 888);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/text/TextDiffEngine.java", 629);
         FROZEN_CAPS.put("io/github/codehasan/colorpicker/services/ColorPickerService.java", 677);
         FROZEN_CAPS.put("io/github/ratul/topactivity/analysis/UiSelector.java", 1221);
