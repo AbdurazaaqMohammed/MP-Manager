@@ -683,14 +683,7 @@ public class RootManager {
         return -1;
     }
 
-    static String emulatedAlias(String path) {
-        if (path == null) return null;
-        if (path.equals("/storage/emulated")) return "/data/media";
-        if (path.startsWith("/storage/emulated/")) {
-            return "/data/media/" + path.substring("/storage/emulated/".length());
-        }
-        return path;
-    }
+    static String emulatedAlias(String path) { return io.github.abdurazaaqmohammed.domain.tools.shell.RootPathRules.defaultInstance.emulatedAlias(path); }
 
     public String getPermissions(String path) {
         RootEntry nativeStat = NativeRootManager.stat(context, path);
@@ -1924,9 +1917,7 @@ public class RootManager {
                 || dir.startsWith("/odm") || dir.startsWith("/system_ext");
     }
 
-    private static boolean isPackageRootDir(String dir) {
-        return dir != null && PACKAGE_ROOT_DIR.matcher(dir).matches();
-    }
+    private static boolean isPackageRootDir(String dir) { return io.github.abdurazaaqmohammed.domain.tools.shell.RootPathRules.defaultInstance.isPackageRootDir(dir); }
 
     private synchronized File[] cachedList(String dirPath) {
         if (dirPath == null) return null;
