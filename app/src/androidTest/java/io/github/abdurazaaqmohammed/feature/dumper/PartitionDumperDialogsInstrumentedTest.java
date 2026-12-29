@@ -68,7 +68,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
-import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 
 /**
  * Exercises PartitionDumperDialog's safety warning and browse/action/slot/details

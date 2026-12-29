@@ -64,7 +64,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 
 /**
  * InstallInfoDialog pre-install comparison sheet on synthetic analyses:

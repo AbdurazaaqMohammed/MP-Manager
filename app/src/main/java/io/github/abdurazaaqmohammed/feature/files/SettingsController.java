@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -8,7 +9,7 @@ import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
-import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.SettingAction;
 import io.github.abdurazaaqmohammed.plugins.ext.SettingToggle;
@@ -45,7 +46,6 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -365,7 +365,7 @@ public class SettingsController {
                 io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.showAppBadge(activity));
         shortcutAppBadgeToggle.setOnCheckedChangeListener((v, checked) -> {
             io.github.abdurazaaqmohammed.ui.common.util.ShortcutIcons.setShowAppBadge(activity, checked);
-            io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
+            io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.refreshPinnedToolShortcuts(activity);
         });
 
         // Appearance composites and rows, in display order. The setup

@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;

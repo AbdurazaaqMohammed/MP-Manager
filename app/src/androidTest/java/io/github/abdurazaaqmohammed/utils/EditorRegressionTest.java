@@ -57,7 +57,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 
-import io.github.abdurazaaqmohammed.feature.dumper.PartitionDumperDialog;
+import io.github.abdurazaaqmohammed.ui.dumper.PartitionDumperDialog;
 import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;

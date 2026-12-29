@@ -52,8 +52,6 @@ import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.Executor;
 
-import android.content.SharedPreferences;
-import android.os.Build;
 
 public class SignWrapper {
 

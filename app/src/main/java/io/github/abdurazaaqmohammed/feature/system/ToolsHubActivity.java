@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -427,12 +429,12 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     /** Localized tool title from the owning pack's strings.xml, else catalog text. */
-    static String packToolTitle(PackDescriptor.ToolMeta tool) {
+    public static String packToolTitle(PackDescriptor.ToolMeta tool) {
         return PackRes.str("title_" + tool.id, tool.title);
     }
 
     /** Localized tool subtitle from the owning pack's strings.xml, else catalog text. */
-    static String packToolSubtitle(PackDescriptor.ToolMeta tool) {
+    public static String packToolSubtitle(PackDescriptor.ToolMeta tool) {
         return PackRes.str("subtitle_" + tool.id, tool.subtitle);
     }
 

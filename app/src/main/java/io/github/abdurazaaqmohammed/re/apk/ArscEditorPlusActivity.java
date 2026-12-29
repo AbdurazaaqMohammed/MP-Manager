@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
 
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;

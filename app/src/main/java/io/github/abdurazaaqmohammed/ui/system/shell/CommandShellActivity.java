@@ -84,7 +84,7 @@ import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptLaunchPlan;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptMode;
 import io.github.abdurazaaqmohammed.domain.tools.shell.TerminalKey;
-import io.github.abdurazaaqmohammed.feature.system.shell.ShellSafetyGateDialog;
+import io.github.abdurazaaqmohammed.ui.system.shell.ShellSafetyGateDialog;
 import io.github.abdurazaaqmohammed.feature.system.shell.TerminalRunState;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.backend.DhizukuBackend;

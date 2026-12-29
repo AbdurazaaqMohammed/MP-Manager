@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
  * Discovers the density, language and ABI values that actually exist in an APK,
  * so the optimizer only offers meaningful choices.
  */
-final class Aapt2ApkSpecs {
+final public class Aapt2ApkSpecs {
     private static final Pattern DENSITY =
             Pattern.compile("(?i)^(ldpi|mdpi|tvdpi|hdpi|xhdpi|xxhdpi|xxxhdpi|anydpi|nodpi|[0-9]+dpi)$");
     private static final Pattern BCP47_LANGUAGE = Pattern.compile("(?i)^b\\+[a-z0-9+]+$");
@@ -193,12 +193,12 @@ final class Aapt2ApkSpecs {
         return result;
     }
 
-    static final class Specs {
-        final Set<String> densities;
-        final Set<String> languages;
-        final Set<String> abis;
+    public static final class Specs {
+        public final Set<String> densities;
+        public final Set<String> languages;
+        public final Set<String> abis;
 
-        Specs(Collection<String> densities, Collection<String> languages, Collection<String> abis) {
+        public Specs(Collection<String> densities, Collection<String> languages, Collection<String> abis) {
             this.densities = Collections.unmodifiableSet(new LinkedHashSet<>(densities));
             this.languages = sorted(languages);
             this.abis = sorted(abis);

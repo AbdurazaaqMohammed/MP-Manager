@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 import static android.app.Activity.RESULT_OK;
 
-import static android.app.Activity.RESULT_OK;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
 
@@ -87,9 +87,9 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
 import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
-import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
-import io.github.abdurazaaqmohammed.feature.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;

@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrResult;
@@ -46,7 +46,6 @@ import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.*;
-import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 /** Only run against -PeditorRegressionBuild; never replace or modify the user's installed app. */
 public class ScreenOcrRegressionTest {

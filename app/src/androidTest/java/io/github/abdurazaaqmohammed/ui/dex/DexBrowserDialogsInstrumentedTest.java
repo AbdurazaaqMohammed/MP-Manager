@@ -43,7 +43,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
-import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexBrowserDecompiler;
 
 /**

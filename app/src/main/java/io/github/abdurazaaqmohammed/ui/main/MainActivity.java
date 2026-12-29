@@ -9,22 +9,22 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutExecutor;
-import io.github.abdurazaaqmohammed.feature.files.FileSearchController;
+import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
-import io.github.abdurazaaqmohammed.feature.files.FtpController;
+import io.github.abdurazaaqmohammed.ui.files.FtpController;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
-import io.github.abdurazaaqmohammed.feature.files.MultiSelectController;
+import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.feature.files.PaneHighlightController;
 import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
 import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
 import io.github.abdurazaaqmohammed.feature.files.SamePanePasteController;
 import io.github.abdurazaaqmohammed.feature.files.SidebarController;
-import io.github.abdurazaaqmohammed.feature.files.SortFilterController;
+import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
@@ -32,12 +32,12 @@ import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
-import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
-import io.github.abdurazaaqmohammed.feature.system.DeadManProtectedRulesDialog;
+import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
+import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.feature.system.LogcatService;
 import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
-import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
-import io.github.abdurazaaqmohammed.feature.system.ToolLauncher;
+import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
@@ -169,7 +169,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2DecompileDialog;
+import io.github.abdurazaaqmohammed.ui.apk.Aapt2DecompileDialog;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
@@ -1534,7 +1534,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         super.onCreate(savedInstanceState);
         backExitsShare = getIntent() != null
                 && getIntent().getBooleanExtra(EXTRA_BACK_EXITS_SHARE, false);
-        io.github.abdurazaaqmohammed.feature.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
+        io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
                 this, ThemeRegistry.currentEpoch());
         // BaseActivity applied the ThemeRegistry plugin; sync legacy fields for
         // status-bar tinting, icon colors and intent extras during transition.
@@ -5846,7 +5846,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     @Override
     public void showFlutterToolsDialog(android.app.Activity activity, java.io.File libFile, String fileName) {
-        io.github.abdurazaaqmohammed.feature.apk.flutter.FlutterToolsDialog.showForLibrary(activity, libFile, fileName);
+        io.github.abdurazaaqmohammed.ui.apk.flutter.FlutterToolsDialog.showForLibrary(activity, libFile, fileName);
     }
 
     @Override

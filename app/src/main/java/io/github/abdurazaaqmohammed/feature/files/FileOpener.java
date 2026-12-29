@@ -1,4 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
+import io.github.abdurazaaqmohammed.ui.files.OpenWithOrder;
 import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -9,21 +11,21 @@ import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.files.OpenTargetRules;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.feature.apk.InstallUtil;
+import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
-import io.github.abdurazaaqmohammed.feature.boot.BootInspectManager;
+import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
-import io.github.abdurazaaqmohammed.feature.payload.PayloadDialog;
+import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
-import io.github.abdurazaaqmohammed.feature.system.SystemImageMountManager;
+import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.plugins.ipc.HookRegistry;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
@@ -276,7 +278,7 @@ public class FileOpener {
         }
         String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
         if (("payload.bin".equals(lowerCheck) || lowerCheck.endsWith(".bin") || lowerCheck.endsWith(".payload")) && PayloadParser.isPayload(file)) {
-            io.github.abdurazaaqmohammed.feature.payload.PayloadDialog.showForPayload(context, file, pane1);
+            io.github.abdurazaaqmohammed.ui.payload.PayloadDialog.showForPayload(context, file, pane1);
             return;
         }
         if (isClassFileName(fileName)) {

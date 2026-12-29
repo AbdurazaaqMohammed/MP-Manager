@@ -26,7 +26,6 @@ import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
 import static org.junit.Assert.*;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.ElfCompareActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer;
 
 /** Exercises copy + actual ELF analysis/comparison, including both worker progress updates. */
 public class ElfCompareThreadInstrumentedTest {

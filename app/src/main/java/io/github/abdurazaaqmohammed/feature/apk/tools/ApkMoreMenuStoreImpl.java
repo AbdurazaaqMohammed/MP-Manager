@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoDialogs;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuItem;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;

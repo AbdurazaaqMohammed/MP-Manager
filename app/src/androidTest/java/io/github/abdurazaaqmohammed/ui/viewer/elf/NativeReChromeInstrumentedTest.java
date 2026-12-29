@@ -55,10 +55,7 @@ import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
 import static org.junit.Assert.*;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog;
-import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
 
 /**

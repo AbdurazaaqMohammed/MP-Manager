@@ -66,7 +66,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.SvgVectorInfo;
-import io.github.abdurazaaqmohammed.feature.files.EntryDialogs;
+import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;

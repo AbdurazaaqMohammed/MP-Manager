@@ -37,7 +37,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
-import io.github.abdurazaaqmohammed.re.dex.DexTools;
 
 /**
  * DexTools feedback routing: every former `Extensions.showMessage` site

@@ -301,7 +301,7 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.system.ToolsHubActivity"
             android:exported="false"
             android:label="@string/sidebar_tools">
         </activity>
@@ -324,7 +324,7 @@
             android:label="@string/screen_ocr_title"
             android:windowSoftInputMode="adjustResize" />
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.ocr.ScreenOcrService"
+            android:name="io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
         <activity

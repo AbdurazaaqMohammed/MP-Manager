@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
 import io.github.abdurazaaqmohammed.feature.system.LogcatService;
-import io.github.abdurazaaqmohammed.feature.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -85,7 +85,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Logcat viewer over {@link LogcatService}, plus a lite LogFox-style

@@ -40,7 +40,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
-import io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper;
 
 /**
  * Saved-dictionary manager/summary/delete dialogs (Wave E): shared

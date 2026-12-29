@@ -17,7 +17,6 @@ import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
 import static org.junit.Assert.*;
 import io.github.abdurazaaqmohammed.re.ui.CfgView;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 
 public class CfgViewRedrawInstrumentedTest {
     @Test public void redrawSelectionAndClearNeverLeakNodePaint() {

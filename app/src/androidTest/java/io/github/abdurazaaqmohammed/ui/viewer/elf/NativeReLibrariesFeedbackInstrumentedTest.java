@@ -32,7 +32,6 @@ import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 
 /**
  * NativeReLibraries feedback routing (Wave F): the single raw

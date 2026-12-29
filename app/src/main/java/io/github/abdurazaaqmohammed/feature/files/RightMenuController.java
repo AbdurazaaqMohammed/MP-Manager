@@ -1,4 +1,9 @@
 package io.github.abdurazaaqmohammed.feature.files;
+import io.github.abdurazaaqmohammed.ui.files.OperationTasksDialog;
+import io.github.abdurazaaqmohammed.ui.files.AxmlBulkReplaceDialog;
+import io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog;
+import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
+import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 
 import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
 

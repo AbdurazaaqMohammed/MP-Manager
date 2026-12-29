@@ -90,12 +90,12 @@ import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewActionHandler;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewOpeningDialog;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewOpeningDialog;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveCodeEditor;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.ProjectFileExplorer;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveCodeEditor;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
@@ -109,8 +109,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.WebPreviewUiHelper;
-import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
+import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
 /** Behavioral coverage for shared Web Preview dialogs, using the ErrorUtil dialog harness. */
 @SdkSuppress(minSdkVersion = 29)

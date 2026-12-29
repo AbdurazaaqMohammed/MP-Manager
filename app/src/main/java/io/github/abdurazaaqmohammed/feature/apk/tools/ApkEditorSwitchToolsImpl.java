@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 
 import android.content.Intent;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTarget;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTools;
 

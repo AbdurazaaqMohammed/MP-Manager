@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
-import io.github.abdurazaaqmohammed.feature.system.CacheCleaner;
+import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
 import io.github.abdurazaaqmohammed.feature.system.CacheCleanerService;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 

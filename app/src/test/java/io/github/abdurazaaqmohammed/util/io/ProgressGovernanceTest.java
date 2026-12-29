@@ -315,7 +315,7 @@ public class ProgressGovernanceTest {
     public void nonCancellableCriticalFlashInvariant() throws IOException {
         Path root = repoRoot();
         Path dumper = root.resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/feature/dumper/PartitionDumperDialog.java");
+                "app/src/main/java/io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java");
         assertTrue("PartitionDumperDialog.java missing", Files.exists(dumper));
         List<String> lines = readCodeLines(dumper);
 

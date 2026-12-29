@@ -43,8 +43,6 @@ import io.github.abdurazaaqmohammed.data.model.AppInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 
 /**
  * AppRecyclerViewAdapter dialog migration (Wave C): the remaining raw
