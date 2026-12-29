@@ -2,13 +2,11 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
-import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.domain.files.FileTypes;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
@@ -51,7 +49,6 @@ import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
-import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
@@ -104,11 +101,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
-import io.github.abdurazaaqmohammed.ui.files.FileEncryptionDialog;
-import io.github.abdurazaaqmohammed.feature.files.FileEncryptionTool;
-import io.github.abdurazaaqmohammed.feature.files.FileToolsActions;
-import io.github.abdurazaaqmohammed.ui.files.FileToolsDialog;
 import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -123,7 +115,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     /** Upper bound for plugin-supplied result text shown to the user. */
     public static final int MAX_PLUGIN_MESSAGE_CHARS = 512;
 
-    private final MainActivity context;
+    final MainActivity context;
     public final Object[] values;
     public final boolean isInZip;
     public final String currentZipPath;
@@ -149,8 +141,8 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     private final ApkManifestEditor manifestEditor;
     private final ChecksumDialogs checksumDialogs;
     private final ArchiveIntegrityDialog archiveIntegrityDialog;
-    private final FilePropertiesDialog propertiesDialog;
-    private final FileOperationsHelper fileOps;
+    final FilePropertiesDialog propertiesDialog;
+    final FileOperationsHelper fileOps;
     public FileOperationsHelper getFileOperations() {
         return fileOps;
     }
@@ -656,12 +648,12 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                 });
     }
 
-    private void feedback(CharSequence message) {
+    void feedback(CharSequence message) {
         if (context == null || context.isFinishing() || context.isDestroyed()) return;
         MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
+    void feedback(@androidx.annotation.StringRes int resId) {
         feedback(context.getString(resId));
     }
 
@@ -1053,7 +1045,7 @@ final View.OnClickListener originalClickListener;
         return file != null && file.isDirectory();
     }
 
-    private static final class RowMenuState {
+    static final class RowMenuState {
         final int finalPosition;
         final File file;
         final ZipEntryInfo entry;
@@ -1496,7 +1488,7 @@ final View.OnClickListener originalClickListener;
                 selection, targetItems);
     }
 
-    private void dispatchRowMenuAction(RowMenuState s, String actionId) {
+    void dispatchRowMenuAction(RowMenuState s, String actionId) {
         final int finalPosition = s.finalPosition;
         final File file = s.file;
         final ZipEntryInfo entry = s.entry;
@@ -2061,199 +2053,18 @@ final View.OnClickListener originalClickListener;
 
     /** MT Tools sheet for the current row/multi-selection. */
     private void showFileTools(RowMenuState s) {
-        if (isInZip) return;
-        List<File> files = s.pluginFiles;
-        File one = files.size() == 1 ? files.get(0) : null;
-        boolean allRegular = !files.isEmpty();
-        for (File candidate : files) {
-            if (!candidate.isFile() || !FileTypes.isPlainLocal(candidate)) {
-                allRegular = false;
-                break;
-            }
-        }
-        boolean splittable = one != null && FileTypes.isPlainLocal(one)
-                && ((one.isFile() && one.length() > 0) || one.isDirectory());
-        // Merge streams two or more same-type split archive parts from the same series.
-        boolean mergeable = allRegular && files.size() >= 2 && SplitArchiveUtil.areMergeableParts(files);
-        boolean allEncrypted = allRegular;
-        if (allEncrypted) {
-            for (File candidate : files) {
-                if (!FileEncryptionTool.looksEncrypted(candidate)) {
-                    allEncrypted = false;
-                    break;
-                }
-            }
-        }
-        boolean twoSiblings = files.size() == 2 && allRegular && sameParent(files.get(0), files.get(1));
-        File folder = context.paneFolder(pane1);
-        boolean archiveExportable = (isInZip && currentZipPath != null && new File(currentZipPath).isFile())
-                || (one != null && one.isFile() && FileTypes.isPlainLocal(one)
-                    && (ArchiveUtil.isSupportedArchive(one.getName()) || ArchiveBrowseUtil.isBrowsable(one)));
-        boolean exportable = archiveExportable
-                || (folder != null && folder.isDirectory()
-                    && FileTypes.isPlainLocal(folder) && values.length > 1);
-        boolean extractable = one != null && !one.isDirectory()
-                && (ArchiveUtil.isSupportedArchive(one.getName())
-                    || ArchiveBrowseUtil.isBrowsable(one)
-                    || ArchiveUtil.isMiuiOrAndroidBackup(one));
-        boolean symlinkable = one != null
-                && FilePropertiesDialog.canCreateSymlinkForTarget(context, one, pane1, s.multi, false);
-
-        List<FileToolsDialog.Tool> tools = new ArrayList<>();
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SPLIT,
-                context.getString(R.string.split_file), R.drawable.call_split_24px, splittable));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.MERGE,
-                context.getString(R.string.merge_split_files), R.drawable.baseline_compress_24, mergeable));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.ENCRYPT,
-                context.getString(R.string.encrypt_file), R.drawable.lock_24px, allRegular));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.DECRYPT,
-                context.getString(R.string.decrypt_file), R.drawable.lock_open_24px, allEncrypted));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SWAP_NAMES,
-                context.getString(R.string.swap_file_names), R.drawable.baseline_swap_horiz_24, twoSiblings));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SYMLINK,
-                context.getString(R.string.symlink), R.drawable.ic_link_24, symlinkable));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.SHORTCUT,
-                context.getString(R.string.create_file_shortcut), R.drawable.add_24px, one != null));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.EXPORT_LIST,
-                context.getString(R.string.export_file_list), R.drawable.baseline_insert_drive_file_24, exportable));
-
-        tools.add(FileToolsDialog.Tool.section(context.getString(R.string.file_tools_more)));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.CHECKSUMS,
-                context.getString(R.string.file_tools_checksums), R.drawable.tag_24px, allRegular));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.COMPARE_TEXT,
-                context.getString(R.string.file_tools_compare), R.drawable.baseline_swap_horiz_24, twoSiblings));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.EXTRACT,
-                context.getString(R.string.file_tools_extract), R.drawable.baseline_compress_24, extractable));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.PROPERTIES,
-                context.getString(R.string.properties), R.drawable.baseline_info_24, true));
-        tools.add(FileToolsDialog.Tool.item(FileToolsDialog.BOOKMARK,
-                context.getString(R.string.bookmark), R.drawable.baseline_bookmark_24, one != null));
-
-        FileToolsDialog.show(context, tools, toolId -> dispatchToolAction(s, toolId));
+        MainFilesRowBadgeHelper.showFileTools(this, s);
     }
 
-    private void dispatchToolAction(RowMenuState s, String toolId) {
-        List<File> files = s.pluginFiles;
-        if (toolId == null || files.isEmpty()) return;
-        switch (toolId) {
-            case FileToolsDialog.SPLIT:
-                if (files.size() == 1) SplitDialog.showSplit(context, files.get(0));
-                break;
-            case FileToolsDialog.MERGE:
-                if (files.size() >= 2) SplitDialog.showMerge(context, files);
-                break;
-            case FileToolsDialog.ENCRYPT:
-                FileEncryptionDialog.showEncrypt(context, files, this::reloadAfterToolChange);
-                break;
-            case FileToolsDialog.DECRYPT:
-                FileEncryptionDialog.showDecrypt(context, files, this::reloadAfterToolChange);
-                break;
-            case FileToolsDialog.SWAP_NAMES: {
-                if (files.size() != 2) return;
-                File first = files.get(0);
-                File second = files.get(1);
-                AppExecutors.io().execute(() -> {
-                    try {
-                        FileToolsActions.swapFileNames(first, second);
-                        AppExecutors.runOnUiIfAlive(context, () -> {
-                            clearSelection();
-                            reloadAfterToolChange();
-                            feedback( R.string.swap_names_done);
-                        });
-                    } catch (Exception e) {
-                        AppExecutors.runOnUiIfAlive(context, () -> feedback(
-                                context.getString(R.string.swap_names_failed,
-                                        Exceptions.briefMessage(e))));
-                    }
-                });
-                break;
-            }
-            case FileToolsDialog.SYMLINK:
-                if (files.size() == 1) propertiesDialog.showCreateSymlinkDialog(files.get(0), pane1);
-                break;
-            case FileToolsDialog.SHORTCUT:
-                if (files.size() == 1) {
-                    new BookmarkShortcutDialog(context, files.get(0), files.get(0).getName()).show();
-                }
-                break;
-            case FileToolsDialog.EXPORT_LIST: {
-                final File archiveTarget;
-                if (isInZip && currentZipPath != null && new File(currentZipPath).isFile()) {
-                    archiveTarget = new File(currentZipPath);
-                } else if (files.size() == 1 && files.get(0).isFile()
-                        && FileTypes.isPlainLocal(files.get(0))
-                        && (ArchiveUtil.isSupportedArchive(files.get(0).getName())
-                            || ArchiveBrowseUtil.isBrowsable(files.get(0)))) {
-                    archiveTarget = files.get(0);
-                } else {
-                    archiveTarget = null;
-                }
-                final File folder = context.paneFolder(pane1);
-                final List<File> entries = new ArrayList<>();
-                for (int i = 1; i < values.length; i++) {
-                    if (values[i] instanceof File entry) entries.add(entry);
-                }
-                String[] formats = new String[]{
-                        context.getString(R.string.export_list_format_table),
-                        context.getString(R.string.export_list_format_tree)
-                };
-                AlertDialog formatDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
-                        .setTitle(R.string.export_list_format_title)
-                        .setItems(formats, (d, which) -> {
-                            FileToolsActions.ExportFormat fmt = which == 1
-                                    ? FileToolsActions.ExportFormat.TREE
-                                    : FileToolsActions.ExportFormat.TABLE;
-                            AppExecutors.io().execute(() -> {
-                                try {
-                                    File written = archiveTarget != null
-                                            ? FileToolsActions.exportArchiveFileList(archiveTarget, archiveTarget.getParentFile(), fmt)
-                                            : FileToolsActions.exportFileList(folder, entries, fmt);
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        reloadAfterToolChange();
-                                        feedback(context.getString(R.string.export_list_done, written.getName()));
-                                    });
-                                } catch (Exception e) {
-                                    AppExecutors.runOnUiIfAlive(context, () -> feedback(
-                                            context.getString(R.string.export_list_failed,
-                                                    Exceptions.briefMessage(e))));
-                                }
-                            });
-                        })
-                        .setNegativeButton(android.R.string.cancel, null));
-                context.dialogUtil.styleAlertDialog(formatDialog);
-                break;
-            }
-            case FileToolsDialog.CHECKSUMS:
-                dispatchRowMenuAction(s, FileMenuOrder.CHECK);
-                break;
-            case FileToolsDialog.COMPARE_TEXT:
-                dispatchRowMenuAction(s, FileMenuOrder.CMP_TEXT);
-                break;
-            case FileToolsDialog.EXTRACT:
-                // The Tools sheet can open with one archive selected while the
-                // adapter is still in multi-select mode; the generic row
-                // dispatcher returns early on multi, so call the operation
-                // directly instead of losing the tap.
-                if (files.size() == 1) fileOps.extractArchive(files.get(0));
-                break;
-            case FileToolsDialog.PROPERTIES:
-                dispatchRowMenuAction(s, FileMenuOrder.PROPERTIES);
-                break;
-            case FileToolsDialog.BOOKMARK:
-                // s.file is the row the menu was opened on, which is not
-                // necessarily the only selected row in multi-select mode.
-                if (files.size() == 1) context.addBookmark(files.get(0));
-                break;
-            default:
-                break;
-        }
+    void dispatchToolAction(RowMenuState s, String toolId) {
+        MainFilesRowBadgeHelper.dispatchToolAction(this, s, toolId);
     }
 
-    private void reloadAfterToolChange() {
+    void reloadAfterToolChange() {
         AppExecutors.runOnUiIfAlive(context, () -> context.reloadCurrentFolder());
     }
 
-    private static boolean sameParent(File first, File second) {
+    static boolean sameParent(File first, File second) {
         try {
             File a = first.getAbsoluteFile().getParentFile();
             File b = second.getAbsoluteFile().getParentFile();
