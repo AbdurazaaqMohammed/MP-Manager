@@ -89,9 +89,9 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/nativelib/ElfParser.java", 689);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/plugins/themes/LocalThemes.java", 1516);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/plugins/themes/ThemePacks.java", 1527);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/api/DeadManProtectionManager.java", 636);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/api/DeadManProtectionManager.java", 635);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/api/PrivilegeManager.java", 919);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/api/ShellCommandAuditor.java", 1401);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/api/ShellCommandAuditor.java", 1399);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/AccessManager.java", 1312);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/MpioServeClient.java", 1002);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/NativeRootManager.java", 1102);

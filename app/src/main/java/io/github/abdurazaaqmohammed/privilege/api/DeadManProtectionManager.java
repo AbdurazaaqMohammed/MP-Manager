@@ -268,8 +268,7 @@ public final class DeadManProtectionManager {
     }
 
     private static String absoluteOperand(String rawPath) {
-        // Keep '..' until the filesystem resolver has followed any preceding symlinks.
-        return rawPath.startsWith("/") ? rawPath : "/" + rawPath;
+        return io.github.abdurazaaqmohammed.domain.perf.PathNameRules.defaultInstance.absoluteOperand(rawPath);
     }
 
     private static int zoneRisk(Zone zone) {

@@ -308,9 +308,7 @@ public final class ShellCommandAuditor {
     }
 
     private static String baseName(String pathOrCmd) {
-        if (pathOrCmd == null) return "";
-        int idx = pathOrCmd.lastIndexOf('/');
-        return idx >= 0 ? pathOrCmd.substring(idx + 1) : pathOrCmd;
+        return io.github.abdurazaaqmohammed.domain.perf.PathNameRules.defaultInstance.baseName(pathOrCmd);
     }
 
     // -------------------------------------------------------------------------
