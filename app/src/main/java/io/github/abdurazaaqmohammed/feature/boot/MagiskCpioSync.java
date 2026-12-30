@@ -64,6 +64,7 @@ final class MagiskCpioSync {
                          Map<String, NodeSnapshot> baseline,
                          Map<String, NodeSnapshot> current,
                          Map<String, Integer> modes,
+                         boolean preserveSymlinks,
                          BootImageEngine.EngineCallback cb) throws IOException {
         List<String> commands = new ArrayList<>();
 
@@ -71,13 +72,14 @@ final class MagiskCpioSync {
         for (String path : baseline.keySet()) {
             if (!current.containsKey(path)) removed.add(path);
         }
-        // Remove top-level deleted directories once with "rm -r", skipping descendants.
+        // Delete top-level removed folders once so we do not spawn commands per child.
         removed.sort(Comparator.comparingInt(MagiskCpioSync::depth)
                 .thenComparing(Comparator.naturalOrder()));
         Set<String> removedDirs = new HashSet<>();
         for (String path : removed) {
             if (isUnderAny(path, removedDirs)) continue;
             NodeSnapshot old = baseline.get(path);
+            if (!preserveSymlinks && old != null && old.kind == KIND_SYMLINK) continue;
             if (old != null && old.kind == KIND_DIR) {
                 removedDirs.add(path);
                 commands.add("rm -r " + quoteCpioArg(path));
@@ -90,6 +92,7 @@ final class MagiskCpioSync {
         for (Map.Entry<String, NodeSnapshot> entry : current.entrySet()) {
             String path = entry.getKey();
             NodeSnapshot now = entry.getValue();
+            if (!preserveSymlinks && now.kind == KIND_SYMLINK) continue;
             NodeSnapshot prev = baseline.get(path);
             if (prev == null || !prev.sameAs(now)) changed.add(path);
         }
@@ -168,6 +171,25 @@ final class MagiskCpioSync {
         Map<String, NodeSnapshot> out = new HashMap<>();
         scanRecursive(root, "", out);
         return out;
+    }
+
+    /** Removes extracted symlink entries without following targets outside {@code root}. */
+    static void stripExtractedSymlinks(File root) {
+        if (root == null || !root.isDirectory()) return;
+        File[] list = root.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            try {
+                StructStat st = Os.lstat(f.getAbsolutePath());
+                if (OsConstants.S_ISLNK(st.st_mode)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                } else if (OsConstants.S_ISDIR(st.st_mode)) {
+                    stripExtractedSymlinks(f);
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private static void scanRecursive(File dir, String prefix, Map<String, NodeSnapshot> out) {

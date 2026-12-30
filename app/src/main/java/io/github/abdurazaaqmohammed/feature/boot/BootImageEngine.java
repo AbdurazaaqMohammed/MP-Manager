@@ -41,12 +41,17 @@ public class BootImageEngine {
     }
 
     public static JSONObject unpack(File imageFile, File outputDir, EngineCallback cb) throws Exception {
-        return unpack(App.getInstance(), imageFile, outputDir, cb);
+        return unpack(App.getInstance(), imageFile, outputDir, true, cb);
     }
 
     public static JSONObject unpack(Context context, File imageFile, File outputDir,
                                     EngineCallback cb) throws Exception {
-        return MagiskBootRunner.unpack(context, imageFile, outputDir, cb);
+        return unpack(context, imageFile, outputDir, true, cb);
+    }
+
+    public static JSONObject unpack(Context context, File imageFile, File outputDir,
+                                    boolean preserveSymlinks, EngineCallback cb) throws Exception {
+        return MagiskBootRunner.unpack(context, imageFile, outputDir, preserveSymlinks, cb);
     }
 
     public static JSONObject repack(File inputDir, File outputImageFile, EngineCallback cb) throws Exception {

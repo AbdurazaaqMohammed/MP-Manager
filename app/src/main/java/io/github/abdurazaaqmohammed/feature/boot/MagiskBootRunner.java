@@ -65,7 +65,7 @@ public final class MagiskBootRunner {
 
     /** Unpacks a boot-family image into {@code outputDir} using {@code libmagiskboot.so}. */
     static JSONObject unpack(Context context, File imageFile, File outputDir,
-                             BootImageEngine.EngineCallback cb) throws Exception {
+                             boolean preserveSymlinks, BootImageEngine.EngineCallback cb) throws Exception {
         if (imageFile == null || !imageFile.isFile()) {
             throw new IOException("Boot image does not exist: " + imageFile);
         }
@@ -91,6 +91,7 @@ public final class MagiskBootRunner {
         meta.put("original_file_name", imageFile.getName());
         meta.put("original_image_path", imageFile.getAbsolutePath());
         meta.put("original_image_size", imageFile.length());
+        meta.put("preserve_symlinks", preserveSymlinks);
         meta.put("engine", "magiskboot");
 
         List<File> cpioFiles = findCpioArchives(outputDir);
@@ -118,12 +119,18 @@ public final class MagiskBootRunner {
                 throw new IOException("magiskboot cpio extract failed for " + cpioRel
                         + " (exit " + cpioRes.exitCode + "): " + cpioRes.summary());
             }
+            // Capture the full snapshot first, then drop symlink files from disk when opted out
+            // so original archive symlinks stay untouched during repack.
+            Map<String, MagiskCpioSync.NodeSnapshot> baseline = MagiskCpioSync.scanDirectory(extractDir);
+            if (!preserveSymlinks) {
+                MagiskCpioSync.stripExtractedSymlinks(extractDir);
+            }
 
             JSONObject targetObj = new JSONObject();
             targetObj.put("cpio_rel", cpioRel);
             targetObj.put("extract_rel", extractRel);
             targetObj.put("modes", MagiskCpioSync.modesToJson(modes));
-            targetObj.put("entries", MagiskCpioSync.snapshotToJson(MagiskCpioSync.scanDirectory(extractDir)));
+            targetObj.put("entries", MagiskCpioSync.snapshotToJson(baseline));
             targetsJson.put(targetObj);
         }
 
@@ -161,6 +168,7 @@ public final class MagiskBootRunner {
             throw new IOException("Original boot image not found: " + origPath);
         }
 
+        boolean preserveSymlinks = meta.optBoolean("preserve_symlinks", true);
         JSONArray targets = state.optJSONArray("cpio_targets");
         if (targets != null) {
             for (int i = 0; i < targets.length(); i++) {
@@ -180,6 +188,7 @@ public final class MagiskBootRunner {
                         MagiskCpioSync.jsonToSnapshot(target.optJSONObject("entries")),
                         MagiskCpioSync.scanDirectory(extractDir),
                         MagiskCpioSync.jsonToModes(target.optJSONObject("modes")),
+                        preserveSymlinks,
                         cb);
             }
         }

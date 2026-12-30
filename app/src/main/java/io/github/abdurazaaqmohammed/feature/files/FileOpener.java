@@ -852,11 +852,9 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (BootImageEngine.isBootImage(readable)) {
-                        BootInspectManager.openBootImage(context, readable, pane1);
+                        BootInspectManager.showBootOptionsDialog(context, this, readable, fileName, pane1, zipFile, zipEntryPath, originalFile);
                         notifyFileOpened(readable);
-                    } else {
-                        feedback(R.string.cannot_open_item);
-                    }
+                    } else feedback(R.string.cannot_open_item);
                 });
                 return;
             case BUILTIN_CLASS:
@@ -2293,7 +2291,7 @@ public class FileOpener {
             withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
         } else if (lowerName.endsWith(".img") || lowerName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
             if (BootImageEngine.isBootImage(file)) {
-                BootInspectManager.openBootImage(context, file, pane1);
+                BootInspectManager.showBootOptionsDialog(context, this, file, fileName, pane1, null, null, null);
             } else if (SystemImageEngine.isSparseImage(file)) {
                 promptUnsparseImage(file, fileName);
             } else if (SuperImageEngine.isSuperImage(file)) {

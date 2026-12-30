@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.files.SplitDialog;
 import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
+import io.github.abdurazaaqmohammed.ui.system.PackImageDialog;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
@@ -1492,15 +1493,14 @@ final View.OnClickListener originalClickListener;
                             } else {
                                 for (String tp : s.targetPaths) listPrefs.hide(tp);
                             }
-                            if (multi) {
-                                clearSelection();
-                            }
-                            AppExecutors.runOnUiIfAlive(context, () -> {
-                                context.reloadCurrentFolder();
-                            });
+                            if (multi) clearSelection();
+                            AppExecutors.runOnUiIfAlive(context, () -> context.reloadCurrentFolder());
                             break;
                         case FileMenuOrder.COMPRESS:
                             entryDialogs.showCompressDialog(file, fileName, multi);
+                            break;
+                        case FileMenuOrder.PACK_IMG:
+                            PackImageDialog.showForFolder(context, file);
                             break;
                         case FileMenuOrder.RESTORE:
                             entryDialogs.showRestoreDialog(finalPosition, file, multi);

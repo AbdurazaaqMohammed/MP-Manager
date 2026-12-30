@@ -1,23 +1,28 @@
 package io.github.abdurazaaqmohammed.ui.boot;
-import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
+import android.content.Context;
+import android.widget.LinearLayout;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
+import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.system.ImageInspectorPrefs;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
-import androidx.appcompat.app.AlertDialog;
-
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-
-import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.util.HashMap;
@@ -57,21 +62,31 @@ public class BootInspectManager {
         public final File returnFolder;
         public final File returnZipFile;
         public final String returnZipPath;
+        public final String returnZipEntryPath;
+        public final File writeBackFile;
         public long lastModifiedSnapshot;
         public final Map<String, Long> fileSnapshots = new HashMap<>();
 
         public Session(File originalImg, File inspectDir, File ramdiskDir) {
-            this(originalImg, inspectDir, ramdiskDir, null, null, null);
+            this(originalImg, inspectDir, ramdiskDir, null, null, null, null, null);
         }
 
         public Session(File originalImg, File inspectDir, File ramdiskDir,
                        File returnFolder, File returnZipFile, String returnZipPath) {
+            this(originalImg, inspectDir, ramdiskDir, returnFolder, returnZipFile, returnZipPath, null, null);
+        }
+
+        public Session(File originalImg, File inspectDir, File ramdiskDir,
+                       File returnFolder, File returnZipFile, String returnZipPath,
+                       String returnZipEntryPath, File writeBackFile) {
             this.originalImg = originalImg;
             this.inspectDir = inspectDir;
             this.ramdiskDir = ramdiskDir;
             this.returnFolder = returnFolder;
             this.returnZipFile = returnZipFile;
             this.returnZipPath = returnZipPath;
+            this.returnZipEntryPath = returnZipEntryPath;
+            this.writeBackFile = writeBackFile;
             this.lastModifiedSnapshot = originalImg.lastModified();
             takeSnapshot();
         }
@@ -222,19 +237,61 @@ public class BootInspectManager {
         return imageFile != null ? imageFile.getParentFile() : null;
     }
 
+    /** Shows boot image inspection options with the shared preserve-symlinks toggle. */
+    public static void showBootOptionsDialog(MainActivity context, FileOpener opener,
+                                             File imageFile, String fileName, boolean pane1,
+                                             File zipFile, String zipEntryPath, File originalFile) {
+        if (imageFile == null || !AppExecutors.isActivityAlive(context)) return;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context)
+                .setTitle(R.string.boot_image_inspector)
+                .setMessage(context.getString(R.string.boot_options_message, fileName));
+
+        Context dialogContext = builder.getContext();
+        LinearLayout body = new LinearLayout(dialogContext);
+        body.setOrientation(LinearLayout.VERTICAL);
+        int padH = UiButtons.dp(dialogContext, 20);
+        body.setPaddingRelative(padH, UiButtons.dp(dialogContext, 4), padH, 0);
+        body.addView(MpFields.checkBox(dialogContext,
+                dialogContext.getString(R.string.img_preserve_symlinks),
+                ImageInspectorPrefs.isPreserveSymlinks(),
+                ImageInspectorPrefs::setPreserveSymlinks));
+        builder.setView(body);
+
+        builder.setPositiveButton(R.string.boot_unpack_inspect, (d, w) ->
+                openBootImage(context, imageFile, pane1, zipFile, zipEntryPath, originalFile));
+        if (opener != null) {
+            builder.setNeutralButton(R.string.open_with, (d, w) ->
+                    opener.openWithDefaultOrDialog(originalFile != null ? originalFile : imageFile, fileName));
+        }
+        builder.setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+    }
+
     public static void openBootImage(MainActivity context, File imageFile, boolean pane1) {
+        openBootImage(context, imageFile, pane1, null, null, null);
+    }
+
+    public static void openBootImage(MainActivity context, File imageFile, boolean pane1,
+                                     File explicitZipFile, String explicitZipEntryPath,
+                                     File explicitOriginalFile) {
         if (imageFile == null || !imageFile.exists()) return;
+        final boolean preserveSymlinks = ImageInspectorPrefs.isPreserveSymlinks();
         File currentPane = context.paneFolder(pane1);
-        File capturedZipFile = null;
+        File capturedZipFile = explicitZipFile;
         String capturedZipPath = null;
+        String capturedZipEntryPath = explicitZipEntryPath;
         RecyclerView paneView = context.paneView(pane1);
         if (paneView != null && paneView.getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
-            capturedZipFile = currentPane;
+            if (capturedZipFile == null) capturedZipFile = currentPane;
             capturedZipPath = adapter.currentZipPath != null ? adapter.currentZipPath : "";
         }
         final File returnZipFile = capturedZipFile;
         final String returnZipPath = capturedZipPath;
-        final File returnFolder = resolveReturnFolder(context, currentPane, imageFile);
+        final String returnZipEntryPath = capturedZipEntryPath;
+        final File writeBackTarget = (returnZipFile == null && explicitOriginalFile != null)
+                ? explicitOriginalFile : null;
+        final File returnFolder = resolveReturnFolder(context, currentPane,
+                explicitOriginalFile != null ? explicitOriginalFile : imageFile);
 
         ProgressManager pm = new ProgressManager(context, true)
                 .setCancellable(true)
@@ -250,19 +307,19 @@ public class BootInspectManager {
                 cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
                 cleanDirectory(cacheDir);
                 cacheDir.mkdirs();
-                // Unpack with bundled libmagiskboot.so
-                BootImageEngine.unpack(context, imageFile, cacheDir, new BootImageEngine.EngineCallback() {
-                    @Override
-                    public void onProgress(String status, int percent) {
-                        pm.control().checkpoint();
-                        pm.setText(status);
-                    }
+                BootImageEngine.unpack(context, imageFile, cacheDir, preserveSymlinks,
+                        new BootImageEngine.EngineCallback() {
+                            @Override
+                            public void onProgress(String status, int percent) {
+                                pm.control().checkpoint();
+                                pm.setText(status);
+                            }
 
-                    @Override
-                    public void onLog(String log) {
-                        pm.control().checkpoint();
-                    }
-                });
+                            @Override
+                            public void onLog(String log) {
+                                pm.control().checkpoint();
+                            }
+                        });
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
                     cleanDirectory(cacheDir);
                     return;
@@ -272,7 +329,8 @@ public class BootInspectManager {
                 File openTarget = isNonEmptyDir(ramdiskDir) ? ramdiskDir : cacheDir;
 
                 Session session = new Session(imageFile, cacheDir, ramdiskDir,
-                        returnFolder, returnZipFile, returnZipPath);
+                        returnFolder, returnZipFile, returnZipPath,
+                        returnZipEntryPath, writeBackTarget);
                 activeSessions.put(cacheDir.getAbsolutePath(), session);
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 
@@ -302,23 +360,25 @@ public class BootInspectManager {
     public static void checkAndRepackIfNeeded(MainActivity context, File folder, boolean pane1) {
         Session session = getSessionForFolder(folder);
         if (session == null || !session.originalImg.exists()) return;
+        if (!session.isDirty()) return;
 
-        // Dirty checking: if no files were added, deleted or modified, skip repack entirely
-        if (!session.isDirty()) {
-            return;
+        String message;
+        if (session.returnZipFile != null && session.returnZipEntryPath != null) {
+            String zipOrigin = PrivilegeManager.Staging.originOf(session.returnZipFile);
+            String zipName = (zipOrigin != null && !zipOrigin.isEmpty())
+                    ? new File(zipOrigin).getName() : session.returnZipFile.getName();
+            String entryName = new File(session.returnZipEntryPath).getName();
+            message = context.getString(R.string.boot_repack_zip_confirm, entryName, zipName);
+        } else {
+            message = "Modifications were detected in the ramdisk. Do you want to repack and update '"
+                    + session.originalImg.getName() + "'?";
         }
 
-        // Changes were made — ask the user before overwriting the boot image
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle("Save Changes to Boot Image?")
-                .setMessage("Modifications were detected in the ramdisk. Do you want to repack and update '" + session.originalImg.getName() + "'?")
-                .setPositiveButton(R.string.yes, (d, which) -> {
-                    executeRepack(context, session);
-                })
-                .setNegativeButton(R.string.cancel, (d, which) -> {
-                    // Discard changes snapshot so subsequent navigation doesn't prompt again unless modified
-                    session.takeSnapshot();
-                }));
+                .setMessage(message)
+                .setPositiveButton(R.string.yes, (d, which) -> executeRepack(context, session))
+                .setNegativeButton(R.string.cancel, (d, which) -> session.takeSnapshot()));
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -354,24 +414,7 @@ public class BootInspectManager {
                 });
                 pm.control().checkpoint();
                 if (tempOut.exists() && tempOut.length() > 0) {
-                    // Create .bak backup file if not already present by renaming original file to keep last modified time
-                    File bakFile = new File(session.originalImg.getParentFile(), session.originalImg.getName() + ".bak");
-                    if (!bakFile.exists() && session.originalImg.exists()) {
-                        long origMtime = session.originalImg.lastModified();
-                        boolean renamed = session.originalImg.renameTo(bakFile);
-                        if (!renamed) {
-                            FileUtils.copyFile(session.originalImg, bakFile);
-                            bakFile.setLastModified(origMtime);
-                        }
-                    }
-
-                    // Move or copy repacked temp image to original image path
-                    boolean moved = tempOut.renameTo(session.originalImg);
-                    if (!moved) {
-                        FileUtils.copyFile(tempOut, session.originalImg);
-                        //noinspection ResultOfMethodCallIgnored
-                        tempOut.delete();
-                    }
+                    BootRepackWriter.commit(context, session, tempOut);
                     session.takeSnapshot();
                     AppExecutors.mainHandler().post(() -> {
                         feedback(context, R.string.boot_repacked_successfully);

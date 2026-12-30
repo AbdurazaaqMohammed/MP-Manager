@@ -29,6 +29,7 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -251,6 +252,11 @@ public final class SystemImageMountManager {
             int padH = UiButtons.dp(dialogContext, 20);
             unpackBox.setPaddingRelative(padH, UiButtons.dp(dialogContext, 8), padH, 0);
 
+            unpackBox.addView(MpFields.checkBox(dialogContext,
+                    dialogContext.getString(R.string.img_preserve_symlinks),
+                    ImageInspectorPrefs.isPreserveSymlinks(),
+                    ImageInspectorPrefs::setPreserveSymlinks));
+
             FilesystemUnpackEngine.ResolvedTool resolved =
                     FilesystemUnpackEngine.resolveTool(context, id.typeKey);
             int labelRes = resolved != null
@@ -303,8 +309,9 @@ public final class SystemImageMountManager {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
+                boolean preserveSymlinks = ImageInspectorPrefs.isPreserveSymlinks();
                 FilesystemUnpackEngine.ResolvedTool used = FilesystemUnpackEngine.unpack(
-                        context, imageFile, typeKey, outDir,
+                        context, imageFile, typeKey, outDir, preserveSymlinks,
                         line -> pm.setText(line), pm.control());
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     feedback(context, context.getString(

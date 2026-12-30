@@ -2,6 +2,9 @@ package io.github.abdurazaaqmohammed.feature.system;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -97,13 +100,19 @@ public final class FilesystemUnpackEngine {
         return null;
     }
 
+    public static ResolvedTool unpack(Context context, File imageFile, String typeKey,
+                                      File outputDir, LogCallback cb,
+                                      TransferControl control) throws IOException {
+        return unpack(context, imageFile, typeKey, outputDir, true, cb, control);
+    }
+
     /**
      * Unpacks {@code imageFile} into {@code outputDir} using the resolved native tool.
      * Uses {@link PrivilegeManager.Root} when {@code imageFile} or {@code outputDir}
      * requires elevated access.
      */
     public static ResolvedTool unpack(Context context, File imageFile, String typeKey,
-                                      File outputDir, LogCallback cb,
+                                      File outputDir, boolean preserveSymlinks, LogCallback cb,
                                       TransferControl control) throws IOException {
         if (imageFile == null) {
             throw new IOException("Image file does not exist: null");
@@ -117,13 +126,14 @@ public final class FilesystemUnpackEngine {
         boolean directImage = imageFile.isFile() && imageFile.canRead();
         boolean directOut = canCreateDirDirectly(outputDir);
         if (directImage && directOut) {
-            return unpackDirect(tool, imageFile, outputDir, cb, control);
+            return unpackDirect(tool, imageFile, outputDir, preserveSymlinks, cb, control);
         }
-        return unpackWithRoot(context, tool, imageFile, outputDir, cb, control);
+        return unpackWithRoot(context, tool, imageFile, outputDir, preserveSymlinks, cb, control);
     }
 
     private static ResolvedTool unpackDirect(ResolvedTool tool, File imageFile, File outputDir,
-                                             LogCallback cb, TransferControl control) throws IOException {
+                                             boolean preserveSymlinks, LogCallback cb,
+                                             TransferControl control) throws IOException {
         if (!outputDir.exists() && !outputDir.mkdirs() && !outputDir.isDirectory()) {
             throw new IOException("Cannot create output directory: " + outputDir);
         }
@@ -163,11 +173,14 @@ public final class FilesystemUnpackEngine {
             throw new IOException(tool.backend.displayName + " failed (exit " + exit + "): "
                     + String.join(" | ", tail));
         }
+        if (!preserveSymlinks) {
+            deleteSymlinksDirect(outputDir);
+        }
         return tool;
     }
 
     private static ResolvedTool unpackWithRoot(Context context, ResolvedTool tool, File imageFile,
-                                               File outputDir, LogCallback cb,
+                                               File outputDir, boolean preserveSymlinks, LogCallback cb,
                                                TransferControl control) throws IOException {
         if (control != null) control.checkpoint();
         if (!PrivilegeManager.Root.isRootAvailable(context)) {
@@ -198,11 +211,33 @@ public final class FilesystemUnpackEngine {
             throw new IOException(tool.backend.displayName + " failed (exit " + res.exitCode() + "): "
                     + tailText(err));
         }
+        if (!preserveSymlinks) {
+            String pruneCmd = "find " + ShellQuote.quoteForSh(outPath) + " -type l -delete";
+            PrivilegeManager.Root.executeFs(context, pruneCmd, 300);
+        }
         File parent = outputDir.getParentFile();
         if (parent != null) {
             PrivilegeManager.Root.invalidatePath(context, parent.getAbsolutePath());
         }
         return tool;
+    }
+
+    private static void deleteSymlinksDirect(File dir) {
+        if (dir == null || !dir.isDirectory()) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            try {
+                StructStat st = Os.lstat(f.getAbsolutePath());
+                if (OsConstants.S_ISLNK(st.st_mode)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                } else if (OsConstants.S_ISDIR(st.st_mode)) {
+                    deleteSymlinksDirect(f);
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private static boolean canCreateDirDirectly(File dir) {
