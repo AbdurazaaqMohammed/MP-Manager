@@ -1,0 +1,11 @@
+{
+  "name": "JSON",
+  "scopeName": "source.json",
+  "mode": "json",
+  "doubleQuoteString": true,
+  "multilineStrings": false,
+  "braceIndent": true,
+  "lineComments": ["//"],
+  "blockComments": [{"start": "/*", "end": "*/"}],
+  "constants": "true false null Infinity NaN"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Rust",
+  "scopeName": "source.rust",
+  "mode": "rust",
+  "doubleQuoteString": true,
+  "singleQuoteChar": true,
+  "rawStrings": true,
+  "rustLifetimes": true,
+  "braceIndent": true,
+  "lineComments": ["//"],
+  "blockComments": [{"start": "/*", "end": "*/", "nested": true}],
+  "numberSuffixes": "iu8163264128sizef",
+  "keywords": "as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while",
+  "types": "bool char str f16 f32 f64 f128 i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize String Vec Option Result Box Rc Arc HashMap HashSet BTreeMap BTreeSet Cow",
+  "builtins": "Some None Ok Err Clone Copy Debug Default Eq PartialEq Ord PartialOrd Hash Send Sync Drop From Into format println eprintln print eprint panic todo unimplemented unreachable vec assert assert_eq assert_ne",
+  "constants": "true false"
+}

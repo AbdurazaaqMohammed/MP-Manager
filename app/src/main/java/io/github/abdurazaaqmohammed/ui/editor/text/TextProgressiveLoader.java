@@ -18,6 +18,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -64,6 +65,7 @@ final class TextProgressiveLoader {
 
     static ReadHeadResult readTabHead(TextEditorActivity host, TextEditorActivity.EditorTab tab,
                                       int token, @Nullable TextFileEncoding forcedEncoding) {
+        CustomSyntaxManager.listCustomSyntaxes(host.getApplicationContext());
         if (tab.file == null && tab.fileUri == null) {
             return new ReadHeadResult(new Content(""), false, true, 0L, tab.textEncoding);
         }

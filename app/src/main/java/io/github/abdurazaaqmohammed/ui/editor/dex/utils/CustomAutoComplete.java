@@ -162,7 +162,11 @@ public class CustomAutoComplete extends EmptyLanguage {
 	
 	@Override
 	public int getIndentAdvance(@NonNull ContentReference content, int line, int column) {
-		return getIndentAdvance(content.getLine(line).substring(0, column));
+		if (mLanguage != null && !(mLanguage instanceof TextMateLanguage)) {
+			return mLanguage.getIndentAdvance(content, line, column);
+		}
+		String text = content.getLine(line);
+		return getIndentAdvance(text.substring(0, Math.max(0, Math.min(column, text.length()))));
 	}
 	
 	public int getIndentAdvance(String line) {
@@ -203,6 +207,14 @@ public class CustomAutoComplete extends EmptyLanguage {
 		return mLanguage != null ? mLanguage.getAnalyzeManager() : super.getAnalyzeManager();
 	}
 	
+	@Override
+	public void destroy() {
+		if (mLanguage != null) {
+			mLanguage.destroy();
+		}
+		super.destroy();
+	}
+
 	@Override
 	public void requireAutoComplete(@NonNull ContentReference content, @NonNull CharPosition position, @NonNull CompletionPublisher publisher, @NonNull Bundle extraArguments) {
 		if (mLanguage == null) return;

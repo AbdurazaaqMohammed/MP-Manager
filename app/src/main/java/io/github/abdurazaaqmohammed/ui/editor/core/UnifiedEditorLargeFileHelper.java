@@ -7,12 +7,11 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.widget.CodeEditor;
 
 /**
- * Large-file word-wrap and Python syntax helpers for {@link UnifiedEditorFragment}.
+ * Large-file word-wrap and syntax helpers for {@link UnifiedEditorFragment}.
  */
 final class UnifiedEditorLargeFileHelper {
 
@@ -58,65 +57,17 @@ final class UnifiedEditorLargeFileHelper {
     }
 
     static void applyLargeFileSyntax(@Nullable CodeEditor editor,
-                                     SyntaxApplyPolicy syntaxPolicy,
                                      @Nullable String autoScope,
                                      boolean hasUltraLongLine,
-                                     Consumer<String> applySyntax,
-                                     Runnable applyScheme) {
+                                     Consumer<String> applySyntax) {
         int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-        if ("source.python".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
-            applyLargePythonSyntax(editor, syntaxPolicy, applyScheme);
-        } else if ("source.json".equals(autoScope) && hasUltraLongLine && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
-            applyLargeJsonSyntax(editor, syntaxPolicy, applyScheme);
+        if (FastSyntaxRegistry.supportsScope(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
+            applySyntax.accept(autoScope);
         } else if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(
                 autoScope, docLength, hasUltraLongLine)) {
             applySyntax.accept(autoScope);
         } else {
             applySyntax.accept(null);
-        }
-    }
-
-    static void applyLargeJsonSyntax(@Nullable CodeEditor editor,
-                                     SyntaxApplyPolicy syntaxPolicy,
-                                     Runnable applyScheme) {
-        if (editor == null) return;
-        if ("source.json".equals(syntaxPolicy.requestedScope())
-                && editor.getEditorLanguage() instanceof LargeJsonLanguage
-                && syntaxPolicy.isAppliedToEditor(editor.getEditorLanguage())) {
-            applyScheme.run();
-            return;
-        }
-        LargeJsonLanguage language = new LargeJsonLanguage();
-        boolean wasEditable = editor.getEditable();
-        editor.setEditorLanguage(language);
-        editor.setEditable(wasEditable);
-        syntaxPolicy.recordExternalApplied("source.json", language);
-        applyScheme.run();
-    }
-
-    static void applyLargePythonSyntax(@Nullable CodeEditor editor,
-                                       SyntaxApplyPolicy syntaxPolicy,
-                                       Runnable applyScheme) {
-        if (editor == null) return;
-        if ("source.python".equals(syntaxPolicy.requestedScope())
-                && editor.getEditorLanguage() instanceof LargePythonLanguage
-                && syntaxPolicy.isAppliedToEditor(editor.getEditorLanguage())) {
-            applyScheme.run();
-            return;
-        }
-        LargePythonLanguage language = new LargePythonLanguage();
-        boolean wasEditable = editor.getEditable();
-        editor.setEditorLanguage(language);
-        editor.setEditable(wasEditable);
-        syntaxPolicy.recordExternalApplied("source.python", language);
-        applyScheme.run();
-    }
-
-    static void resetLargePythonIfSmall(@Nullable CodeEditor editor, SyntaxApplyPolicy syntaxPolicy) {
-        if (editor != null && (editor.getEditorLanguage() instanceof LargePythonLanguage
-                || editor.getEditorLanguage() instanceof LargeJsonLanguage)) {
-            // Returning to a small tab must upgrade back to the full TextMate grammar.
-            syntaxPolicy.onViewDestroyed();
         }
     }
 }
