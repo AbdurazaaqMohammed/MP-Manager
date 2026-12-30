@@ -39,7 +39,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("android/sun/security/x509/X509CRLImpl.java", 1283);
         FROZEN_CAPS.put("android/sun/security/x509/X509CertImpl.java", 1844);
         FROZEN_CAPS.put("android/sun/security/x509/X509CertInfo.java", 988);
-        FROZEN_CAPS.put("com/apk/axml/aXMLDecoder.java", 714);
         FROZEN_CAPS.put("com/apk/axml/aXMLUtils/AXmlResourceParser.java", 865);
         FROZEN_CAPS.put("com/luoye/dpt/builder/AndroidPackage.java", 956);
         FROZEN_CAPS.put("com/luoye/dpt/util/ZipUtils.java", 617);
@@ -98,10 +97,10 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/ShizukuManager.java", 1483);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/privilege/internal/ipc/ShizukuFileService.java", 904);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/NativeReLibraries.java", 754);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscCompareEngine.java", 1011);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscData.java", 1933);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscCompareEngine.java", 1010);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscData.java", 1932);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java", 1052);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java", 2266);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java", 2264);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/JiaguUnpackEngine.java", 680);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ResGuardObfuscator.java", 720);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/SignWrapper.java", 773);
@@ -150,7 +149,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java", 958);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 716);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 653);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1156);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1139);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1245);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3719);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java", 5237);
@@ -213,7 +212,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/webpreview/livecoding/LiveCodeEditor.java", 1029);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/webpreview/livecoding/LiveCodingWorkspace.java", 1012);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/ArchiveBrowseUtil.java", 1368);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/ArchiveStagingSession.java", 919);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/ArchiveStagingSession.java", 886);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/ArchiveUtil.java", 767);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/IncrementalZipUpdater.java", 829);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/util/archive/SplitArchiveUtil.java", 1080);
