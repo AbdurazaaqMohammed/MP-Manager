@@ -5,6 +5,8 @@ file alone. Each slice lands as its own feature PR with tests, like every
 other change (see AGENTS.md §4).
 
 Related plans: [`plugin_plan.md`](plugin_plan.md) for the plugin SDK tracks.
+The api-only layer contract and its gates live in
+[`THREE_LAYER_API_DECOUPLING_PLAN.md`](THREE_LAYER_API_DECOUPLING_PLAN.md).
 The UI standard lives in
 [`docs/UI_THEME_CONSISTENCY_PLAN.md`](archive/UI_THEME_CONSISTENCY_PLAN.md); it
 governs every surface listed here.
