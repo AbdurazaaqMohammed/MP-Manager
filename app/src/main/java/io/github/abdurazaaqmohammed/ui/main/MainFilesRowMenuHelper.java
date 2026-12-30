@@ -201,6 +201,10 @@ final class MainFilesRowMenuHelper {
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.HIDE, hideLabel));
 
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPRESS, FileMenuOrder.labelFor(host.context, FileMenuOrder.COMPRESS, direction)));
+        if (!multi && !host.isInZip && file != null && !(file instanceof SafFile) && file.isDirectory()) {
+            visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.PACK_IMG,
+                    FileMenuOrder.labelFor(host.context, FileMenuOrder.PACK_IMG, direction)));
+        }
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.PROPERTIES, FileMenuOrder.labelFor(host.context, FileMenuOrder.PROPERTIES, direction)));
         String shareLabel = isTargetFolder ? host.context.getString(R.string.share_zip) : FileMenuOrder.labelFor(host.context, FileMenuOrder.SHARE, direction);
         visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.SHARE, shareLabel));

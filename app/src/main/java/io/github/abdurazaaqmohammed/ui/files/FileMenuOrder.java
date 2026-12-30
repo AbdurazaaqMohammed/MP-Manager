@@ -25,6 +25,7 @@ public final class FileMenuOrder {
     public static final String DELETE = "delete";
     public static final String TOOLS = "tools";
     public static final String COMPRESS = "compress";
+    public static final String PACK_IMG = "pack_img";
     public static final String PROPERTIES = "properties";
     public static final String SHARE = "share";
     public static final String OPEN_WITH = "open_with";
@@ -76,7 +77,7 @@ public final class FileMenuOrder {
             WEB_PREVIEW_INSPECT, WEB_PREVIEW_REFRESH,
             CMP_ZIP, CMP_ARSC, CMP_AXML, CMP_TEXT, CMP_HEX, CMP_HASH, CMP_APK, CMP_DEX, COMPILE,
             COMPILE_RES, COMPILE_SMALI,
-            BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META
+            BATCH_CROP, BATCH_EXIF, BATCH_STRIP_META, PACK_IMG
     };
 
     private FileMenuOrder() {
@@ -313,6 +314,7 @@ public final class FileMenuOrder {
             case DELETE -> context.getString(R.string.delete);
             case TOOLS -> context.getString(R.string.file_tools_title);
             case COMPRESS -> context.getString(R.string.compress);
+            case PACK_IMG -> context.getString(R.string.pack_img_title);
             case PROPERTIES -> context.getString(R.string.properties);
             case SHARE -> context.getString(R.string.share);
             case OPEN_WITH -> context.getString(R.string.open_with);
@@ -380,6 +382,7 @@ public final class FileMenuOrder {
             case DELETE -> R.drawable.baseline_delete_24;
             case TOOLS -> R.drawable.tools_24px;
             case COMPRESS -> R.drawable.baseline_compress_24;
+            case PACK_IMG -> R.drawable.ic_disk_drive_24px;
             case PROPERTIES -> R.drawable.baseline_info_24;
             case SHARE -> R.drawable.baseline_share_24;
             case OPEN_WITH -> R.drawable.baseline_open_in_new_24;
