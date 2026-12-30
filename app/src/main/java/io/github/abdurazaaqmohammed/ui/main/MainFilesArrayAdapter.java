@@ -295,11 +295,9 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         boolean virtualOriginResolved = false;
         if (BootInspectManager.isBootInspectFolder(current)) {
             BootInspectManager.checkAndRepackIfNeeded(context, current, pane1);
+            if (BootInspectManager.navigateExitIfRoot(context, current, pane1)) return true;
             File resolved = BootInspectManager.getParentOrImageOrigin(current);
-            if (resolved != null) {
-                target = resolved;
-                virtualOriginResolved = true;
-            }
+            if (resolved != null) { target = resolved; virtualOriginResolved = true; }
         } else if (SystemImageMountManager.isMountedFolder(current)) {
             File resolved = SystemImageMountManager.getParentOrImageOrigin(current);
             if (resolved != null && !resolved.equals(current.getParentFile())) {

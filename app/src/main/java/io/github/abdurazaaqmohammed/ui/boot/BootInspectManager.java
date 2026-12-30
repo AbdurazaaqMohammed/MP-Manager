@@ -8,12 +8,16 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import androidx.appcompat.app.AlertDialog;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.util.HashMap;
@@ -50,13 +54,24 @@ public class BootInspectManager {
         public final File originalImg;
         public final File inspectDir;
         public final File ramdiskDir;
+        public final File returnFolder;
+        public final File returnZipFile;
+        public final String returnZipPath;
         public long lastModifiedSnapshot;
         public final Map<String, Long> fileSnapshots = new HashMap<>();
 
         public Session(File originalImg, File inspectDir, File ramdiskDir) {
+            this(originalImg, inspectDir, ramdiskDir, null, null, null);
+        }
+
+        public Session(File originalImg, File inspectDir, File ramdiskDir,
+                       File returnFolder, File returnZipFile, String returnZipPath) {
             this.originalImg = originalImg;
             this.inspectDir = inspectDir;
             this.ramdiskDir = ramdiskDir;
+            this.returnFolder = returnFolder;
+            this.returnZipFile = returnZipFile;
+            this.returnZipPath = returnZipPath;
             this.lastModifiedSnapshot = originalImg.lastModified();
             takeSnapshot();
         }
@@ -145,23 +160,82 @@ public class BootInspectManager {
 
     /**
      * Resolves the parent directory for navigation. If the folder is the root of an unpacked
-     * boot image inspection (inspectDir or ramdiskDir if inspectDir was directly opened),
-     * returns the folder containing the original .img file instead of going up into cache.
+     * boot image inspection (inspectDir or ramdiskDir if ramdisk is top-level),
+     * returns the folder from which inspection started instead of going up into cache.
      */
     public static File getParentOrImageOrigin(File folder) {
         if (folder == null) return null;
         Session session = getSessionForFolder(folder);
         if (session != null) {
-            // If we are at the top-level inspect dir, or ramdisk dir when ramdisk is top-level
-            if (folder.equals(session.inspectDir) || folder.equals(session.ramdiskDir)) {
+            if (isInspectionRoot(folder, session)) {
+                if (session.returnFolder != null) return session.returnFolder;
+                String origin = PrivilegeManager.Staging.originOf(session.originalImg);
+                if (origin != null && !origin.isEmpty()) {
+                    File originParent = new File(origin).getParentFile();
+                    if (originParent != null) return originParent;
+                }
                 return session.originalImg.getParentFile();
             }
         }
         return folder.getParentFile();
     }
 
+    /** Navigates back into the originating archive folder when exiting inspection root. */
+    public static boolean navigateExitIfRoot(MainActivity context, File folder, boolean pane1) {
+        Session session = getSessionForFolder(folder);
+        if (session == null || !isInspectionRoot(folder, session)) return false;
+        if (session.returnZipFile != null && session.returnZipFile.exists()) {
+            context.loadZipFolderInPane(session.returnZipFile,
+                    session.returnZipPath != null ? session.returnZipPath : "", pane1, true);
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isInspectionRoot(File folder, Session session) {
+        return folder.equals(session.inspectDir) || folder.equals(session.ramdiskDir);
+    }
+
+    private static boolean isNonEmptyDir(File dir) {
+        if (dir == null || !dir.isDirectory()) return false;
+        String[] children = dir.list();
+        return children != null && children.length > 0;
+    }
+
+    private static File resolveReturnFolder(MainActivity context, File candidate, File imageFile) {
+        if (candidate != null && !isBootInspectFolder(candidate)
+                && !PrivilegeManager.Staging.isStagingFile(context, candidate)) {
+            return candidate;
+        }
+        if (candidate != null) {
+            String origin = PrivilegeManager.Staging.originOf(candidate);
+            if (origin != null && !origin.isEmpty()) {
+                File parent = new File(origin).getParentFile();
+                if (parent != null) return parent;
+            }
+        }
+        String imgOrigin = PrivilegeManager.Staging.originOf(imageFile);
+        if (imgOrigin != null && !imgOrigin.isEmpty()) {
+            File parent = new File(imgOrigin).getParentFile();
+            if (parent != null) return parent;
+        }
+        return imageFile != null ? imageFile.getParentFile() : null;
+    }
+
     public static void openBootImage(MainActivity context, File imageFile, boolean pane1) {
         if (imageFile == null || !imageFile.exists()) return;
+        File currentPane = context.paneFolder(pane1);
+        File capturedZipFile = null;
+        String capturedZipPath = null;
+        RecyclerView paneView = context.paneView(pane1);
+        if (paneView != null && paneView.getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
+            capturedZipFile = currentPane;
+            capturedZipPath = adapter.currentZipPath != null ? adapter.currentZipPath : "";
+        }
+        final File returnZipFile = capturedZipFile;
+        final String returnZipPath = capturedZipPath;
+        final File returnFolder = resolveReturnFolder(context, currentPane, imageFile);
+
         ProgressManager pm = new ProgressManager(context, true)
                 .setCancellable(true)
                 .setOperation(context.getString(R.string.extracting))
@@ -195,9 +269,10 @@ public class BootInspectManager {
                 }
 
                 File ramdiskDir = new File(cacheDir, "ramdisk");
-                File openTarget = ramdiskDir.exists() ? ramdiskDir : cacheDir;
+                File openTarget = isNonEmptyDir(ramdiskDir) ? ramdiskDir : cacheDir;
 
-                Session session = new Session(imageFile, cacheDir, ramdiskDir);
+                Session session = new Session(imageFile, cacheDir, ramdiskDir,
+                        returnFolder, returnZipFile, returnZipPath);
                 activeSessions.put(cacheDir.getAbsolutePath(), session);
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 

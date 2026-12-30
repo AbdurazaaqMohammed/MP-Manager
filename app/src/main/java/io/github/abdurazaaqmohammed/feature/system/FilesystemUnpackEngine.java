@@ -12,8 +12,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
  * Rootless userspace unpacker bridge for large Android filesystem images
@@ -96,20 +99,32 @@ public final class FilesystemUnpackEngine {
 
     /**
      * Unpacks {@code imageFile} into {@code outputDir} using the resolved native tool.
-     * Throws {@link IOException} when no unpacker is installed or execution fails.
+     * Uses {@link PrivilegeManager.Root} when {@code imageFile} or {@code outputDir}
+     * requires elevated access.
      */
     public static ResolvedTool unpack(Context context, File imageFile, String typeKey,
                                       File outputDir, LogCallback cb,
                                       TransferControl control) throws IOException {
-        if (imageFile == null || !imageFile.isFile()) {
-            throw new IOException("Image file does not exist: " + imageFile);
+        if (imageFile == null) {
+            throw new IOException("Image file does not exist: null");
         }
         ResolvedTool tool = resolveTool(context, typeKey);
         if (tool == null) {
             throw new IOException("No userspace unpacker installed for " + typeKey
                     + ". Install afsr (or erofs-utils for EROFS), or use Browse Files (root mount).");
         }
-        if (!outputDir.exists() && !outputDir.mkdirs()) {
+
+        boolean directImage = imageFile.isFile() && imageFile.canRead();
+        boolean directOut = canCreateDirDirectly(outputDir);
+        if (directImage && directOut) {
+            return unpackDirect(tool, imageFile, outputDir, cb, control);
+        }
+        return unpackWithRoot(context, tool, imageFile, outputDir, cb, control);
+    }
+
+    private static ResolvedTool unpackDirect(ResolvedTool tool, File imageFile, File outputDir,
+                                             LogCallback cb, TransferControl control) throws IOException {
+        if (!outputDir.exists() && !outputDir.mkdirs() && !outputDir.isDirectory()) {
             throw new IOException("Cannot create output directory: " + outputDir);
         }
 
@@ -149,6 +164,67 @@ public final class FilesystemUnpackEngine {
                     + String.join(" | ", tail));
         }
         return tool;
+    }
+
+    private static ResolvedTool unpackWithRoot(Context context, ResolvedTool tool, File imageFile,
+                                               File outputDir, LogCallback cb,
+                                               TransferControl control) throws IOException {
+        if (control != null) control.checkpoint();
+        if (!PrivilegeManager.Root.isRootAvailable(context)) {
+            throw new IOException("Cannot create output directory: " + outputDir
+                    + " (enable Root mode to unpack into protected paths)");
+        }
+        String imgPath = imageFile.getAbsolutePath();
+        if (!imageFile.isFile() && !PrivilegeManager.Root.exists(context, imgPath)) {
+            throw new IOException("Image file does not exist: " + imgPath);
+        }
+        if (cb != null) cb.onLine("Running " + tool.backend.displayName + " with root...");
+
+        String outPath = outputDir.getAbsolutePath();
+        List<String> cmd = buildCommand(tool, imageFile, outputDir);
+        StringBuilder shellCmd = new StringBuilder();
+        shellCmd.append("mkdir -p ").append(ShellQuote.quoteForSh(outPath))
+                .append(" && cd ").append(ShellQuote.quoteForSh(outPath))
+                .append(" && ");
+        for (int i = 0; i < cmd.size(); i++) {
+            if (i > 0) shellCmd.append(' ');
+            shellCmd.append(ShellQuote.quoteForSh(cmd.get(i)));
+        }
+
+        ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, shellCmd.toString(), 1800);
+        if (control != null) control.checkpoint();
+        if (!res.isSuccess()) {
+            String err = res.error() != null && !res.error().isEmpty() ? res.error() : res.output();
+            throw new IOException(tool.backend.displayName + " failed (exit " + res.exitCode() + "): "
+                    + tailText(err));
+        }
+        File parent = outputDir.getParentFile();
+        if (parent != null) {
+            PrivilegeManager.Root.invalidatePath(context, parent.getAbsolutePath());
+        }
+        return tool;
+    }
+
+    private static boolean canCreateDirDirectly(File dir) {
+        File probe = dir;
+        while (probe != null && !probe.exists()) {
+            probe = probe.getParentFile();
+        }
+        return probe != null && probe.isDirectory() && probe.canWrite() && probe.canExecute();
+    }
+
+    private static String tailText(String text) {
+        if (text == null || text.isEmpty()) return "no output";
+        String[] lines = text.split("\n");
+        int start = Math.max(0, lines.length - MAX_TAIL_LINES);
+        StringBuilder sb = new StringBuilder();
+        for (int i = start; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" | ");
+            sb.append(line);
+        }
+        return sb.length() > 0 ? sb.toString() : "no output";
     }
 
     /** Builds the command vector for a resolved tool without invoking a shell. */

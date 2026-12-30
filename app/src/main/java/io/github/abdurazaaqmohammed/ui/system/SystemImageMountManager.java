@@ -50,12 +50,19 @@ public final class SystemImageMountManager {
         public final File mountPoint;
         public final String fsType;
         public final boolean isBlockDevice;
+        public final File returnFolder;
 
         public MountSession(File sourceFile, File mountPoint, String fsType, boolean isBlockDevice) {
+            this(sourceFile, mountPoint, fsType, isBlockDevice, null);
+        }
+
+        public MountSession(File sourceFile, File mountPoint, String fsType,
+                            boolean isBlockDevice, File returnFolder) {
             this.sourceFile = sourceFile;
             this.mountPoint = mountPoint;
             this.fsType = fsType;
             this.isBlockDevice = isBlockDevice;
+            this.returnFolder = returnFolder;
         }
     }
 
@@ -85,6 +92,12 @@ public final class SystemImageMountManager {
         MountSession session = getSessionForFolder(folder);
         if (session == null) return folder != null ? folder.getParentFile() : null;
         if (folder.equals(session.mountPoint)) {
+            if (session.returnFolder != null) return session.returnFolder;
+            String origin = PrivilegeManager.Staging.originOf(session.sourceFile);
+            if (origin != null && !origin.isEmpty()) {
+                File originParent = new File(origin).getParentFile();
+                if (originParent != null) return originParent;
+            }
             return session.sourceFile.getParentFile();
         }
         return folder.getParentFile();
@@ -110,14 +123,19 @@ public final class SystemImageMountManager {
             return;
         }
 
+        File currentPane = context.paneFolder(pane1);
+        File returnFolder = (currentPane != null && !isMountedFolder(currentPane)
+                && !PrivilegeManager.Staging.isStagingFile(context, currentPane))
+                ? currentPane : null;
         PartitionSafetyGuard.confirmMount(context, imageFile,
-                () -> performOpenFilesystemImage(context, imageFile, id, pane1), null);
+                () -> performOpenFilesystemImage(context, imageFile, id, pane1, returnFolder), null);
     }
 
     private static void performOpenFilesystemImage(MainActivity context,
                                                    File imageFile,
                                                    SystemImageEngine.ImageIdentity id,
-                                                   boolean pane1) {
+                                                   boolean pane1,
+                                                   File returnFolder) {
         ProgressManager pm = new ProgressManager(context, true)
                 .setCancellable(true)
                 .setFile(imageFile.getName());
@@ -174,7 +192,7 @@ public final class SystemImageMountManager {
                 mounted = true;
                 pm.control().checkpoint();
 
-                MountSession session = new MountSession(imageFile, mountPoint, fsType, isBlockDev);
+                MountSession session = new MountSession(imageFile, mountPoint, fsType, isBlockDev, returnFolder);
                 activeSessions.put(mountPoint.getAbsolutePath(), session);
 
                 File targetDir = mountPoint;
@@ -224,7 +242,9 @@ public final class SystemImageMountManager {
                 .setNegativeButton(android.R.string.cancel, null);
 
         AlertDialog[] holder = new AlertDialog[1];
-        if (id != null && FilesystemUnpackEngine.isSupportedType(id.typeKey) && file.isFile()) {
+        if (id != null && FilesystemUnpackEngine.isSupportedType(id.typeKey)
+                && !file.getAbsolutePath().startsWith("/dev/block/")
+                && (file.isFile() || PrivilegeManager.Files.needsElevated(context, file.getAbsolutePath()))) {
             Context dialogContext = builder.getContext();
             LinearLayout unpackBox = new LinearLayout(dialogContext);
             unpackBox.setOrientation(LinearLayout.VERTICAL);
