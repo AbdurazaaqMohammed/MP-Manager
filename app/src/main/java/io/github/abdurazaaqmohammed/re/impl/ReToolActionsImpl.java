@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.re.api.ReToolActions;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
+import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
@@ -55,7 +57,8 @@ public final class ReToolActionsImpl implements ReToolActions {
 
     @Override
     public void ensureFridaInjectReady(android.app.Activity activity, Runnable onReady) {
-        FridaGadgetPatcher.ensureInject(activity, onReady);
+        ReHost host = ReHostHolder.host();
+        if (host != null) host.ensureFridaInject(onReady);
     }
 
     @Override

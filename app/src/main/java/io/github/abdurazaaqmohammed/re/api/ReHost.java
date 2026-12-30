@@ -64,6 +64,26 @@ public interface ReHost {
                                         String fileName) {
     }
 
+    /**
+     * Shows the decompile options dialog for extracted dex files.
+     * The host uses its own activity for the dialog and feedback.
+     * The dialog offers java mode, zip export, and directory export.
+     */
+    void promptDecompileAction(java.util.List<java.io.File> dexFiles, @Nullable java.io.File zipFile,
+                               String baseName, Runnable onBrowseJava);
+
+    /**
+     * Makes sure the Frida engine bundle is cached for the patching dialogs.
+     * Offers the download when the bundle is missing, then runs the callback.
+     */
+    void ensureFridaBundle(Runnable onReady);
+
+    /**
+     * Makes sure the frida-inject binary and the agent script are cached.
+     * Offers the download when a file is missing, then runs the callback.
+     */
+    void ensureFridaInject(Runnable onReady);
+
     /** Reloads the file listing of the given pane in place. */
     void loadFolderInPane(File folder, boolean pane1);
 

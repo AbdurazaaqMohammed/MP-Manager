@@ -242,7 +242,7 @@ public final class FridaGadgetDialog {
     private static void patch(ReHost context, File apkFile, List<String> abis,
                               String targetClass, FridaConfig config, boolean doSign) {
         SignWrapper[] wrapper = new SignWrapper[1];
-        Runnable doPatch = () -> FridaGadgetPatcher.ensureBundle((android.app.Activity) context.context(), () -> {
+        Runnable doPatch = () -> context.ensureFridaBundle(() -> {
             ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                     .setCancellable(true)
                     .setHideable(true)

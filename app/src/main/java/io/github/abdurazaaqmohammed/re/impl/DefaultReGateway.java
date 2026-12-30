@@ -19,6 +19,7 @@ import io.github.abdurazaaqmohammed.re.api.DexSanitizeService;
 import io.github.abdurazaaqmohammed.re.api.TranslationExportService;
 import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
+import io.github.abdurazaaqmohammed.re.api.FridaGadgetApi;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.re.api.JsonTranslationService;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
@@ -52,6 +53,7 @@ public final class DefaultReGateway implements ReGateway {
     private volatile TranslationExportService translationExportService;
     private volatile ApkSigningApi apkSigningApi;
     private volatile ApkInspectionApi apkInspectionApi;
+    private volatile FridaGadgetApi fridaGadgetApi;
 
     @Override
     public ApkSigningApi apkSigningApi() {
@@ -93,6 +95,12 @@ public final class DefaultReGateway implements ReGateway {
     public DexSanitizeService dexSanitizeService() {
         if (dexSanitizeService == null) dexSanitizeService = new DexSanitizeServiceImpl();
         return dexSanitizeService;
+    }
+
+    @Override
+    public FridaGadgetApi fridaGadgetApi() {
+        if (fridaGadgetApi == null) fridaGadgetApi = new FridaGadgetApiImpl();
+        return fridaGadgetApi;
     }
 
     @Override

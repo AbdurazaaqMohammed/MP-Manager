@@ -135,11 +135,7 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Dialog",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> androidx.appcompat.app.AlertDialog",
@@ -1269,9 +1265,9 @@ public class ArchRulesTest {
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 34 (current "
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 32 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 34);
+                RULE_A_ALLOWED.size() <= 30);
         assertTrue("RULE_B_ALLOWED must not exceed frozen cap 26 (current "
                         + RULE_B_ALLOWED.size() + ")",
                 RULE_B_ALLOWED.size() <= 26);

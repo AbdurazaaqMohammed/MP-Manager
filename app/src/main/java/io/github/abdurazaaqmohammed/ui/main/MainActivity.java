@@ -145,7 +145,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
-
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
@@ -227,12 +226,18 @@ import io.github.abdurazaaqmohammed.domain.main.StartupRestoreRules;
 import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 import io.github.abdurazaaqmohammed.domain.main.BackExitRules;
 import io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules;
+import io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
+import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs;
+import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost {
     /** Row metric and folder behavior prefs through the domain port. */
     private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiPrefs();
+        return ServiceLocator.get().uiPrefs();
     }
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
@@ -431,7 +436,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void setLogEnabled(boolean logEnabled) {
         this.logEnabled = logEnabled;
         try {
-            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+            ServiceLocator.get().appSettingsPrefs()
                     .putBoolean("logEnabled", logEnabled);
         } catch (Exception ignored) {
         }
@@ -523,10 +528,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void playMediaFile(String filePath) {
         String lower = filePath == null ? "" : filePath.toLowerCase(Locale.ROOT);
         boolean isVideo = FileUtils.matchExt(fileExtension(lower), FileUtils.VIDEO_EXTS);
-        boolean useActivity = isVideo || io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().getBoolean("player_open_activity", false);
+        boolean useActivity = isVideo || ServiceLocator.get().appSettingsPrefs().getBoolean("player_open_activity", false);
         if (useActivity) MediaPlayerActivity.openAndPlay(this, filePath);
         else {
-            io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort pm = io.github.abdurazaaqmohammed.app.ServiceLocator.get().playerSession();
+            PlayerSessionPort pm = ServiceLocator.get().playerSession();
             try {
                 File cur = new File(filePath);
                 if (!PrivilegeManager.Staging.isStagingFile(this, cur)) {
@@ -535,14 +540,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         File[] all = dir.listFiles();
                         if (all != null) {
                             String dirPath = dir.getAbsolutePath();
-                            io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder.QueueResult queue =
-                                    io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder.build(
-                                            cur, all,
-                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath),
-                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
-                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
-                                            io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer(),
-                                            pm);
+                            MediaQueueBuilder.QueueResult queue = MediaQueueBuilder.build( cur, all,
+                                            ServiceLocator.get().appSettingsPrefs().folderSortBy(dirPath),
+                                            ServiceLocator.get().appSettingsPrefs().folderSortReverse(dirPath),
+                                            ServiceLocator.get().dirSizeStore(), ServiceLocator.get().elevatedDirSizer(), pm);
                             if (!queue.isEmpty()) {
                                 pm.playQueue(queue.items, queue.startIndex);
                                 showMiniPlayer();
@@ -578,8 +579,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View dividerHandle = findViewById(R.id.panesDividerHandle);
         if (panesRow == null || dividerHandle == null) return;
 
-        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store preferences =
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+        UiStorePort.Store preferences = ServiceLocator.get().uiStore()
                         .open(this.getPackageName() + "_preferences");
         float storedRatio = preferences.getFloat(PREF_PANE_SPLIT_RATIO, DEFAULT_PANE_SPLIT_RATIO);
         paneSplitRatio = savedInstanceState == null
@@ -770,7 +770,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     private void persistPaneSplitRatio() {
-        io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+        ServiceLocator.get().uiStore()
                 .open(this.getPackageName() + "_preferences").edit()
                 .putFloat(PREF_PANE_SPLIT_RATIO, paneSplitRatio)
                 .apply();
@@ -812,10 +812,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (rightMenu != null) rightMenu.setDrawerVisible(false);
         if (bookmarksUI != null) bookmarksUI.setDrawerVisible(false);
         updates.unregister();
-        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store settings =
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+        UiStorePort.Store settings = ServiceLocator.get().uiStore()
                         .open(this.getPackageName() + "_preferences");
-        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store.Editor editor = settings.edit()
+        UiStorePort.Store.Editor editor = settings.edit()
                 .putBoolean("systemTheme", systemTheme)
                 .putBoolean("checkForUpdates", checkForUpdates)
                 .putInt("theme", theme);
@@ -1509,8 +1508,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
      */
     private void upgradeThemePrefsIfNeeded() {
         try {
-            io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort prefs =
-                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+            io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
             if (prefs.contains(ThemeRegistry.PREF_KEY)) return;
             String id;
             if (prefs.getBoolean("systemTheme", true)) {
@@ -1532,29 +1530,27 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         super.onCreate(savedInstanceState);
         backExitsShare = getIntent() != null
                 && getIntent().getBooleanExtra(EXTRA_BACK_EXITS_SHARE, false);
-        io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
-                this, ThemeRegistry.currentEpoch());
+        io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.syncPinnedShortcutsWithTheme( this, ThemeRegistry.currentEpoch());
         // BaseActivity applied the ThemeRegistry plugin; sync legacy fields for
         // status-bar tinting, icon colors and intent extras during transition.
         theme = ThemeRegistry.currentStyleRes(this);
         systemTheme = BuiltInThemes.SYSTEM_DEFAULT_ID.equals(ThemeRegistry.appliedBaseId(this));
-        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
         PrivilegeManager.Shizuku.init(this);
         io.github.abdurazaaqmohammed.re.api.ReHostHolder.bind(this);
         store().preload();
         // Logcat capture is opt-in at app start; opening the Logcat screen
         // always starts it regardless of this preference.
-        if (io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+        if (ServiceLocator.get().appSettingsPrefs()
                 .getBoolean(LogcatService.PREF_AUTO_START, false)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                     && !doesNotHaveStoragePerm(this)
-                    && !io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                    && !ServiceLocator.get().appSettingsPrefs()
                             .getBoolean(LogcatService.PREF_NOTIF_PROMPTED, false)
                     && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
                 // Prompt once only. Do not ask again on every cold start.
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+                ServiceLocator.get().appSettingsPrefs()
                         .putBoolean(LogcatService.PREF_NOTIF_PROMPTED, true);
                 requestNotificationPermission(() -> {
                     if (LogcatService.canPostNotifications(this)) {
@@ -1830,8 +1826,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     int padTop = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 6);
                     int padBottom = io.github.codehasan.colorpicker.extensions.Extensions.dp2px(dialogCtx, 10);
                     hsv.setPadding(padH, padTop, padH, padBottom);
-                    java.util.List<io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment> segments =
-                            new java.util.ArrayList<>();
+                    java.util.List<io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment> segments = new java.util.ArrayList<>();
                     String[] parts = currentPathText.split("/");
                     StringBuilder acc = new StringBuilder();
                     segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment("/", "/"));
@@ -1840,8 +1835,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         acc.append('/').append(part);
                         segments.add(new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar.Segment(part, acc.toString()));
                     }
-                    io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar breadcrumbBar =
-                            new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar(dialogCtx);
+                    io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar breadcrumbBar = new io.github.abdurazaaqmohammed.ui.common.views.PathBreadcrumbBar(dialogCtx);
                     breadcrumbBar.setSegments(segments, segments.size() - 1,
                             segment -> navigatePathBreadcrumb(segment.fullPath(), input, dialogRef));
                     hsv.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -2204,7 +2198,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private File resolveStartupFolder(boolean pane1, File home) {
         try {
             String startupMode = uiPrefs().startupMode(pane1);
-            String saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+            String saved = ServiceLocator.get().appSettingsPrefs()
                     .getString(pane1 ? "last_path_1" : "last_path_2", null);
             boolean savedUsable = io.github.abdurazaaqmohammed.domain.main.StartupFolderRules.MODE_LAST
                     .equals(startupMode) && !TextUtils.isEmpty(saved)
@@ -2601,8 +2595,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 filterBox != null && filterBox.getVisibility() == View.VISIBLE,
                 isMainFiles, mainAdapter != null && mainAdapter.isMultiSelectMode(),
                 mainAdapter != null && mainAdapter.isSearchResultsMode(), backExitsShare,
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs().backNavigatesFolders(),
-                a instanceof RemoteFilesArrayAdapter);
+                ServiceLocator.get().appSettingsPrefs().backNavigatesFolders(), a instanceof RemoteFilesArrayAdapter);
         switch (backAction) {
             case CLOSE_END_DRAWER -> drawerLayout.closeDrawer(GravityCompat.END);
             case CLOSE_SIDEBAR_DRAWER -> closeSidebarDrawer();
@@ -3182,7 +3175,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         clearArchivePasswordNotice(pane1);
         // Callers pass an array already ordered by sortFiles (folders first, user sort mode).
         try {
-            io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs()
+            ServiceLocator.get().appSettingsPrefs()
                     .putString(pane1 ? "last_path_1" : "last_path_2", folder.getAbsolutePath());
         } catch (Exception ignored) {
         }
@@ -3216,8 +3209,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
         
         try {
-            io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store settings =
-                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+            UiStorePort.Store settings = ServiceLocator.get().uiStore()
                             .open(this.getPackageName() + "_preferences");
             String prefKey = pane1 ? "pane1_selected" : "pane2_selected";
             Set<String> savedSelection = settings.getStringSet(prefKey, null);
@@ -3677,8 +3669,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         Context dialogContext = builder.getContext();
         View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
 
-        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings =
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
 
         // Flag checkboxes and the res-dir field are MpFields controls built in
         // builder context (48dp targets, app font) and slotted into the layout
@@ -4123,8 +4114,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (nested != null) {
             String payloadZipPath = nested[0];
             String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
-            io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.PayloadInfo info =
-                    io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.getCached(cacheKey);
+            io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.PayloadInfo info = io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser.getCached(cacheKey);
             if (info == null) {
                 try (InputStream raw = ZipCompat.openEntry(zipFile, payloadZipPath, password);
                      java.io.BufferedInputStream bis = new java.io.BufferedInputStream(raw)) {
@@ -4498,8 +4488,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void createLocalEntry(File parent, String name, boolean directory, boolean pane1) {
         File target = new File(parent, name);
-        io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog.confirmFileOp(this,
-                io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
+        io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog.confirmFileOp(this, io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager.OperationType.WRITE_OR_MODIFY,
                 target.getAbsolutePath(), PrivilegeManager.Files.fileOpsOn(this), () -> {
                     boolean success = false;
                     if (directory) success = target.mkdir() || mkdirViaRoot(parent, name);
@@ -4570,7 +4559,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         DialogUtil.applyAppFont(shizukuDialog);
     }
 
-
     private void bindBottomLongPress(View view, BottomBarButtonId buttonId) {
         if (view == null) return;
         view.setOnLongClickListener(v -> {
@@ -4584,7 +4572,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarButtonId buttonId) {
         View v = findViewById(viewId);
         if (v != null) {
-            v.setEnabled(normalEnabled || io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().hasCustom(buttonId));
+            v.setEnabled(normalEnabled || ServiceLocator.get().bottomBarShortcuts().hasCustom(buttonId));
         }
     }
 
@@ -5376,14 +5364,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public android.content.Intent nativeReIntentForFile(java.io.File file, java.io.File originalFile,
                                                        java.io.File archive, String entry) {
-        return io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity.intent(
-                this, file, originalFile, archive, entry);
+        return io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity.intent( this, file, originalFile, archive, entry);
     }
 
     @Override
     public void showDrawablePreviewDialog(java.io.File zipFile, String entryPath, Runnable onOpenInEditor) {
-        io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog.show(
-                this, zipFile, entryPath, onOpenInEditor);
+        io.github.abdurazaaqmohammed.ui.viewer.image.DrawablePreviewDialog.show( this, zipFile, entryPath, onOpenInEditor);
     }
 
     @Override
@@ -5394,7 +5380,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public String resolvePermissionShortComment(String permission) {
         if (permission == null) return null;
-        return io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer.resolveShortComment(this, permission);
+        return ApkPermissionAnalyzer.resolveShortComment(this, permission);
+    }
+
+    @Override
+    public void promptDecompileAction(java.util.List<java.io.File> dexFiles, @Nullable java.io.File zipFile, String baseName, Runnable onBrowseJava) {
+        JadxDecompileDialogs.promptDecompileAction( this, dexFiles, zipFile, baseName, onBrowseJava);
+    }
+
+    @Override
+    public void ensureFridaBundle(Runnable onReady) {
+        FridaGadgetBundleDialogs.ensureBundle(this, onReady);
+    }
+
+    @Override
+    public void ensureFridaInject(Runnable onReady) {
+        FridaGadgetBundleDialogs.ensureInject(this, onReady);
     }
 
     @Override
@@ -6144,7 +6145,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // Player: release the MediaPlayer, then drop the foreground service and
         // its media notification.
         try {
-            io.github.abdurazaaqmohammed.app.ServiceLocator.get().playerSession().clearQueue();
+            ServiceLocator.get().playerSession().clearQueue();
         } catch (Exception ignored) {
         }
         try {
@@ -6355,8 +6356,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private void maybePromptLegacyBottomBarReset() {
         if (isFinishing() || isDestroyed()) return;
         if (legacyResetDialog != null && legacyResetDialog.isShowing()) return;
-        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().needsLegacyResetPrompt()) {
-            io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled();
+        if (!ServiceLocator.get().bottomBarItems().needsLegacyResetPrompt()) {
+            ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled();
             return;
         }
         legacyResetDialog = dialogUtil.getDialogBuilder()
@@ -6364,11 +6365,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setMessage(R.string.bottom_bar_v2_reset_message)
                 .setCancelable(false)
                 .setPositiveButton(R.string.bottom_bar_v2_reset_btn, (d, w) -> {
-                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().resetLegacyAndMarkHandled();
+                    ServiceLocator.get().bottomBarItems().resetLegacyAndMarkHandled();
                     refreshBottomBar();
                 })
                 .setNegativeButton(R.string.bottom_bar_v2_keep_btn, (d, w) ->
-                        io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled())
+                        ServiceLocator.get().bottomBarItems().markLegacyResetPromptHandled())
                 .show();
     }
 
@@ -6497,8 +6498,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     public void showHiddenFilesMenu(View anchor) {
-        io.github.abdurazaaqmohammed.domain.prefs.UiStorePort.Store prefs =
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().uiStore()
+        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
                         .open(this.getPackageName() + "_preferences");
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
         PopupMenus.show(anchor, menu -> {

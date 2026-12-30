@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
 /**
  * JadxDecompileHelper feedback routing (Wave E): all three raw
@@ -110,10 +110,10 @@ public class JadxDecompileFeedbackInstrumentedTest {
     }
 
     @Test public void feedbackHelpersShowMarkers() throws Exception {
-        Method byText = JadxDecompileHelper.class.getDeclaredMethod(
+        Method byText = JadxDecompileDialogs.class.getDeclaredMethod(
                 "feedback", Activity.class, CharSequence.class);
         byText.setAccessible(true);
-        Method byRes = JadxDecompileHelper.class.getDeclaredMethod(
+        Method byRes = JadxDecompileDialogs.class.getDeclaredMethod(
                 "feedback", Activity.class, int.class);
         byRes.setAccessible(true);
         toastTexts.clear();

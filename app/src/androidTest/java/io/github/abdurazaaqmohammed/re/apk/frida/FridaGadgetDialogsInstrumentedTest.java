@@ -66,11 +66,13 @@ import java.util.stream.Stream;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
+import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 
 /**
@@ -181,7 +183,7 @@ public class FridaGadgetDialogsInstrumentedTest {
                         newTarget("com.example.App", Il2CppDumperUtil.Target.APPLICATION),
                         newTarget("com.example.MainActivity", Il2CppDumperUtil.Target.LAUNCHER));
                 invokeStatic("displayDialog",
-                        new Class<?>[]{MainActivity.class, File.class, List.class, List.class},
+                        new Class<?>[]{ReHost.class, File.class, List.class, List.class},
                         host, apkFile, List.of("arm64-v8a", "x86_64"), targets);
                 View dialog = requireDialog(context.getString(R.string.frida_gadget_title));
                 assertGadgetDialog(dialog, targets, theme, customFont, defaultStyles);
@@ -209,7 +211,7 @@ public class FridaGadgetDialogsInstrumentedTest {
         launch();
 
         AtomicBoolean ready = new AtomicBoolean(false);
-        instrumentation.runOnMainSync(() -> FridaGadgetPatcher.ensureBundle(host, () -> ready.set(true)));
+        instrumentation.runOnMainSync(() -> FridaGadgetBundleDialogs.ensureBundle(host, () -> ready.set(true)));
         View prompt = requireDialog(context.getString(R.string.frida_download_required));
         awaitButtonHeight(prompt, android.R.id.button1);
         instrumentation.runOnMainSync(() -> {
@@ -240,11 +242,11 @@ public class FridaGadgetDialogsInstrumentedTest {
         Class<?> consumerType = downloadConsumerType();
         instrumentation.runOnMainSync(() -> {
             try {
-                Method download = FridaGadgetPatcher.class.getDeclaredMethod("downloadWithUi",
+                Method download = FridaGadgetBundleDialogs.class.getDeclaredMethod("downloadWithUi",
                         Activity.class, String.class, String.class, File.class, consumerType);
                 download.setAccessible(true);
                 Object consumer = Proxy.newProxyInstance(
-                        FridaGadgetPatcher.class.getClassLoader(),
+                        FridaGadgetBundleDialogs.class.getClassLoader(),
                         new Class<?>[]{consumerType},
                         (proxy, method, args) -> null);
                 @SuppressWarnings("unchecked")
@@ -280,7 +282,7 @@ public class FridaGadgetDialogsInstrumentedTest {
 
         instrumentation.runOnMainSync(() -> {
             try {
-                Method showError = FridaGadgetPatcher.class.getDeclaredMethod("showDownloadError",
+                Method showError = FridaGadgetBundleDialogs.class.getDeclaredMethod("showDownloadError",
                         Activity.class, Throwable.class);
                 showError.setAccessible(true);
                 showError.invoke(null, host, new ConnectException("refused-test"));
@@ -302,7 +304,7 @@ public class FridaGadgetDialogsInstrumentedTest {
 
     private static Class<?> downloadConsumerType() throws Exception {
         return Class.forName(
-                "io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher$ThrowingConsumer");
+                "io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs$ThrowingConsumer");
     }
 
     private Il2CppDumperUtil.Target newTarget(String className, int kind) throws Exception {

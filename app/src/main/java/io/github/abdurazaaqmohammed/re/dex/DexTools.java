@@ -314,7 +314,7 @@ public class DexTools {
                     }
                     if (!chosenFiles.isEmpty()) {
                         String base = dexFile.getName().replaceFirst("\\.[^.]+$", "");
-                        JadxDecompileHelper.promptDecompileAction((android.app.Activity) context.context(), chosenFiles, null, base,
+                        context.promptDecompileAction(chosenFiles, null, base,
                                 () -> openDexPlusFiles(chosenPaths, null, null, null, true));
                     }
                 });
@@ -322,7 +322,7 @@ public class DexTools {
                 List<File> single = new ArrayList<>();
                 single.add(dexFile);
                 String base = dexFile.getName().replaceFirst("\\.[^.]+$", "");
-                JadxDecompileHelper.promptDecompileAction((android.app.Activity) context.context(), single, null, base,
+                context.promptDecompileAction(single, null, base,
                         () -> openDexPlusFiles(singleDexList(dexFile), null, null, null, true));
             }
         }
@@ -347,7 +347,7 @@ public class DexTools {
                 paths.add(f.getAbsolutePath());
             }
             String base = zipFile.getName().replaceFirst("\\.[^.]+$", "");
-            AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> JadxDecompileHelper.promptDecompileAction((android.app.Activity) context.context(), files, zipFile, base,
+            AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> context.promptDecompileAction(files, zipFile, base,
                     () -> openDexPlusFiles(paths, null, zipFile, entryPath, true)));
         });
     }

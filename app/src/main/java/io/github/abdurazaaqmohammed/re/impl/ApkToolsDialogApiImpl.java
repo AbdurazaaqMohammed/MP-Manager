@@ -2,13 +2,13 @@ package io.github.abdurazaaqmohammed.re.impl;
 
 import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
+import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
 import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
 import io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialog;
 import io.github.abdurazaaqmohammed.ui.apk.privacy.PrivacyAuditDialog;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 
 import java.io.File;
 import java.util.List;
@@ -47,7 +47,8 @@ public final class ApkToolsDialogApiImpl implements ApkToolsDialogApi {
     @Override
     public void promptDecompileAction(android.app.Activity activity, List<File> dexFiles,
                                       File zipFile, String baseName, Runnable onBrowseJava) {
-        JadxDecompileHelper.promptDecompileAction(activity, dexFiles, zipFile, baseName, onBrowseJava);
+        ReHost host = ReHostHolder.host();
+        if (host != null) host.promptDecompileAction(dexFiles, zipFile, baseName, onBrowseJava);
     }
 
     @Override

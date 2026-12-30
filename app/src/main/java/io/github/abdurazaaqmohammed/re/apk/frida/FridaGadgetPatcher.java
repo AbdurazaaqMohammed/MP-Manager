@@ -1,18 +1,10 @@
 package io.github.abdurazaaqmohammed.re.apk.frida;
 
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
-
-import androidx.appcompat.app.AlertDialog;
 
 import com.android.tools.smali.dexlib2.AccessFlags;
 import com.android.tools.smali.dexlib2.DexFileFactory;
@@ -39,7 +31,6 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference;
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
 import com.reandroid.arsc.chunk.xml.ResXmlElement;
@@ -66,18 +57,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import com.reandroid.apk.APKLogger;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
  * Injects the Frida Hook Engine into an APK (frida-hook-engine-main, Path B):
@@ -121,7 +108,8 @@ public final class FridaGadgetPatcher {
     /** ABIs we can inject a gadget for, with the Frida release arch suffix. */
     public static final String[] SUPPORTED_ABIS = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"};
 
-    private static String fridaArchForAbi(String abi) {
+    /** Frida release arch folder for an ABI, or null when unsupported. */
+    public static String fridaArchForAbi(String abi) {
         switch (abi) {
             case "arm64-v8a": return "android-arm64";
             case "armeabi-v7a": return "android-arm";
@@ -171,7 +159,8 @@ public final class FridaGadgetPatcher {
     // Engine bundle / binary management (download-on-first-use)
     // ------------------------------------------------------------------
 
-    private static File fridaDir(Context context) {
+    /** Cache directory of every Frida engine file. */
+    public static File fridaDir(Context context) {
         return new File(context.getFilesDir(), "frida");
     }
 
@@ -234,37 +223,8 @@ public final class FridaGadgetPatcher {
         return injectBinary(context).isFile() && agentScriptFile(context).isFile();
     }
 
-    /**
-     * Unwraps {@link java.util.concurrent.CompletionException} and reports
-     * plain connectivity failures with a readable message instead of the raw
-     * {@code CompletionException: java.net.ConnectException: Failed to connect
-     * to github.com/x.x.x.x:443} dump users keep sending in.
-     */
-    private static void showDownloadError(Activity activity, Throwable e) {
-        Throwable cause = e;
-        while (cause instanceof java.util.concurrent.CompletionException && cause.getCause() != null) {
-            cause = cause.getCause();
-        }
-        final Throwable failure = cause;
-        AppExecutors.runOnUiIfAlive(activity, () -> {
-            if (activity.isFinishing() || activity.isDestroyed()) return;
-            if (failure instanceof java.net.ConnectException || failure instanceof java.net.UnknownHostException
-                    || failure instanceof java.net.SocketTimeoutException
-                    || failure instanceof java.net.NoRouteToHostException
-                    || failure instanceof java.net.SocketException) {
-                String reason = failure.getLocalizedMessage() != null
-                        ? failure.getLocalizedMessage() : failure.toString();
-                showDialog(BaseDialog.builder(activity)
-                        .setTitle(R.string.frida_download_required)
-                        .setMessage(activity.getString(R.string.frida_download_failed, reason, "github.com"))
-                        .setNegativeButton(android.R.string.cancel, null));
-            } else {
-                new ErrorUtil(activity).showError(failure);
-            }
-        });
-    }
-
-    private static void unzip(File zip, File dest) throws IOException {
+    /** Extracts a zip archive into dest. Guards against entry escapes. */
+    public static void unzip(File zip, File dest) throws IOException {
         String destPath = dest.getCanonicalPath();
         try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))) {
             ZipEntry entry;
@@ -290,129 +250,12 @@ public final class FridaGadgetPatcher {
         }
     }
 
-    private static void xzDecompress(File src, File dest) throws IOException {
+    /** Decompresses an xz file into dest. */
+    public static void xzDecompress(File src, File dest) throws IOException {
         try (InputStream in = new XZInputStream(new BufferedInputStream(new FileInputStream(src)));
              OutputStream os = new FileOutputStream(dest)) {
             FileUtils.copyFile(in, os);
         }
-    }
-
-    /**
-     * Makes sure the engine bundle is in the cache, offering to download it
-     * (about 25 MB) when it is not. Safe to call from the UI thread.
-     */
-    public static void ensureBundle(Activity activity, Runnable onReady) {
-        if (isBundleReady(activity)) {
-            onReady.run();
-            return;
-        }
-        showDialog(BaseDialog.builder(activity)
-                .setTitle(R.string.frida_download_required)
-                .setMessage(activity.getString(R.string.frida_download_message, "~25"))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.download, (d, w) ->
-                        downloadWithUi(activity, activity.getString(R.string.frida_downloading_engine),
-                                BUNDLE_URL, new File(activity.getCacheDir(), "frida-gadget-bundle.zip"),
-                                file -> {
-                                    File dir = bundleDir(activity);
-                                    dir.mkdirs();
-                                    unzip(file, dir);
-                                    file.delete();
-                                    if (!isBundleReady(activity)) {
-                                        throw new IOException("Engine bundle is missing expected files");
-                                    }
-                                })
-                                .thenAccept(ready -> {
-                                    if (ready) AppExecutors.runOnUiIfAlive(activity, onReady);
-                                })
-                                .exceptionally(e -> {
-                                    showDownloadError(activity, e);
-                                    return null;
-                                })));
-    }
-
-    private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
-    }
-
-    /**
-     * Makes sure the frida-inject binary and the engine agent script are
-     * cached for the Path C root tool.
-     */
-    public static void ensureInject(Activity activity, Runnable onReady) {
-        if (isInjectReady(activity)) {
-            onReady.run();
-            return;
-        }
-        ensureBundle(activity, () -> {
-            String arch = fridaArchForAbi(PrivilegeManager.Native.deviceAbi());
-            if (arch == null) arch = "android-arm64";
-            String name = "frida-inject-" + FRIDA_VERSION + "-" + arch + ".xz";
-            String url = "https://github.com/frida/frida/releases/download/"
-                    + FRIDA_VERSION + "/" + name;
-            downloadWithUi(activity, activity.getString(R.string.frida_downloading_inject),
-                    url, new File(activity.getCacheDir(), name), file -> {
-                        File dest = injectBinary(activity);
-                        fridaDir(activity).mkdirs();
-                        xzDecompress(file, dest);
-                        file.delete();
-                        PrivilegeManager.Native.setExecutableChecked(dest);
-                        if (!dest.isFile() || dest.length() == 0) {
-                            throw new IOException("frida-inject download failed");
-                        }
-                    })
-                    .thenAccept(ready -> {
-                        if (ready) AppExecutors.runOnUiIfAlive(activity, onReady);
-                    })
-                    .exceptionally(e -> {
-                        showDownloadError(activity, e);
-                        return null;
-                    });
-        });
-    }
-
-    /** Runs a download with a cancelable progress dialog; completes async. */
-    private static CompletableFuture<Boolean> downloadWithUi(
-            Activity activity, String title, String url, File tmp,
-            ThrowingConsumer<File> onDownloaded) {
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        ProgressManager pm = new ProgressManager(activity, false);
-        pm.setOperation(title)
-                .setText(title)
-                .setFile(tmp.getName())
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> taskFuture = AppExecutors.io().submit(() -> {
-            try {
-                CancellableHttp.downloadWithRetries(url, tmp, 3, pm.control(), pm::setBytes);
-                pm.control().checkpoint();
-                onDownloaded.accept(tmp);
-                pm.onFinished();
-                pm.dismiss();
-                future.complete(true);
-            } catch (Exception e) {
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
-                boolean cancelled = pm.isCancelling() || TransferCancelledException.isCancellation(e);
-                pm.onFinished();
-                pm.dismiss();
-                if (cancelled) {
-                    future.complete(false);
-                } else {
-                    future.completeExceptionally(e);
-                }
-            }
-        });
-        pm.onCancel(() -> future.complete(false));
-        pm.bindFuture(taskFuture);
-        return future;
-    }
-
-    private interface ThrowingConsumer<T> {
-        void accept(T t) throws Exception;
     }
 
     /**

@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
 /**
  * JadxDecompileHelper dialog migration (Wave E): the remaining raw
@@ -95,7 +95,7 @@ public class JadxDecompileDialogsInstrumentedTest {
 
     @Test public void decompilePickerShowsAndCancels() throws Exception {
         AtomicBoolean browsed = new AtomicBoolean(false);
-        instrumentation.runOnMainSync(() -> JadxDecompileHelper.promptDecompileAction(
+        instrumentation.runOnMainSync(() -> JadxDecompileDialogs.promptDecompileAction(
                 host, Collections.emptyList(), null, "probe", () -> browsed.set(true)));
         View dialog = pollByTitle(context.getString(R.string.decompile_to_java_jadx), 15_000);
         assertNotNull("Decompile picker shown", dialog);

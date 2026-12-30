@@ -108,7 +108,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/ResGuardObfuscator.java", 720);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/SignWrapper.java", 773);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/deepopt/DeepOptimizer.java", 829);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java", 789);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java", 632);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/frida/FridaModuleDialog.java", 732);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/loginjection/LogInjectionDialog.java", 671);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/loginjection/LogInjector.java", 2393);

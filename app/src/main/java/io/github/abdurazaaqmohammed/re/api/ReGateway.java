@@ -88,6 +88,9 @@ public interface ReGateway {
     /** Low-level DEX sanitization API used by the business engines. */
     DexSanitizeService dexSanitizeService();
 
+    /** Frida gadget engine bundle API used by the download dialogs. */
+    FridaGadgetApi fridaGadgetApi();
+
     /** APK signing and keystore API. */
     ApkSigningApi apkSigningApi();
 
