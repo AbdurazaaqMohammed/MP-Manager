@@ -2008,14 +2008,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                     if (target == null) target = srcZip;
                     final File finalTarget = target;
+                    if (finalTarget == null) return;
                     final String finalArchiveName = archiveName;
                     final File destZip = finalTarget != null && ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
                             ? finalTarget : null;
-                    guardPaneArchiveExit(destPane1, destZip, () -> {
-                        loadFolderInPaneUnchecked(finalTarget, destPane1, true);
+                    guardPaneArchiveExit(destPane1, destZip, () -> loadFolderInPaneAsyncUnchecked(finalTarget, destPane1, true, () -> {
                         restorePaneScroll(destPane1, saved);
                         if (finalArchiveName != null) flashPaneItem(destPane1, finalArchiveName);
-                    });
+                    }));
                 }
             });
 
@@ -5460,8 +5460,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (isStagedArchive(zipFile) && navigateBack(pane1)) return;
         File outer = zipFile.getParentFile();
         if (outer != null) {
-            loadFolderInPaneUnchecked(outer, pane1, true);
-            if (blinkName != null && !blinkName.isEmpty()) focusAndBlinkItem(pane1, blinkName);
+            final String targetBlink = (blinkName != null && !blinkName.isEmpty()) ? blinkName : null;
+            loadFolderInPaneAsyncUnchecked(outer, pane1, true, targetBlink != null ? () -> focusAndBlinkItem(pane1, targetBlink) : null);
         }
     }
 
