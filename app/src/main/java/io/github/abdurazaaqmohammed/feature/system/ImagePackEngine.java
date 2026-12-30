@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system;
 
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -10,11 +9,11 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -124,7 +123,12 @@ public final class ImagePackEngine {
     public static ResolvedBackend resolveBackend(Context context, File sourceDir,
                                                  Format format, Method preferred) {
         if (context == null || format == null) return null;
-        if (format == Format.BOOT || preferred == Method.MAGISKBOOT) {
+        if (preferred == Method.MAGISKBOOT && format != Format.BOOT) return null;
+        if (preferred == Method.MKFS_EROFS && format != Format.EROFS) return null;
+        if ((preferred == Method.MKE2FS || preferred == Method.MAKE_EXT4FS) && format != Format.EXT4) return null;
+        if (preferred == Method.AFSR && !isAfsrWorkspace(sourceDir)) return null;
+        if (format == Format.BOOT) {
+            if (preferred != Method.AUTO && preferred != Method.MAGISKBOOT) return null;
             if (!BootImageEngine.isMagiskBootAvailable(context) || !isBootWorkspace(sourceDir)) {
                 return null;
             }
@@ -172,15 +176,26 @@ public final class ImagePackEngine {
         }
 
         boolean needsRoot = !canReadDirDirectly(opts.sourceDir) || !canWriteDirDirectly(outParent);
-        File tempRaw = new File(outParent, ".mp_pack_raw_" + System.currentTimeMillis() + ".img.tmp");
-        File tempFinal = opts.layout == Layout.SPARSE
-                ? new File(outParent, ".mp_pack_sparse_" + System.currentTimeMillis() + ".img.tmp")
-                : tempRaw;
+        if (control != null) control.checkpoint();
+        ImageOutput.requireNew(opts.outputFile);
+        File stage = new File(outParent, ".mp_pack_" + UUID.randomUUID());
+        if (needsRoot) {
+            String target = ShellQuote.quoteForSh(opts.outputFile.getAbsolutePath());
+            String cmd = "[ ! -e " + target + " ] && [ ! -L " + target + " ] && mkdir "
+                    + ShellQuote.quoteForSh(stage.getAbsolutePath());
+            if (!PrivilegeManager.Root.executeFs(context, cmd, 60).isSuccess()) {
+                throw new IOException("Cannot create new image: " + opts.outputFile);
+            }
+        } else if (!stage.mkdir()) {
+            throw new IOException("Cannot create staging directory: " + stage);
+        }
+        File tempRaw = new File(stage, "raw.img");
+        File tempFinal = opts.layout == Layout.SPARSE ? new File(stage, "sparse.img") : tempRaw;
 
         try {
             if (backend.method == Method.MAGISKBOOT) {
                 report(cb, "Repacking boot image with magiskboot...");
-                BootImageEngine.repack(context, opts.sourceDir, tempFinal, new BootImageEngine.EngineCallback() {
+                BootImageEngine.repack(context, opts.sourceDir, tempRaw, new BootImageEngine.EngineCallback() {
                     @Override
                     public void onProgress(String status, int percent) {
                         if (control != null) control.checkpoint();
@@ -203,23 +218,23 @@ public final class ImagePackEngine {
                 } else {
                     runDirect(cmd, opts.sourceDir, cb, control);
                 }
-
-                if (opts.layout == Layout.SPARSE) {
-                    if (control != null) control.checkpoint();
-                    convertToSparse(context, tempRaw, tempFinal, opts.blockSize, needsRoot, cb, control);
-                    deleteFileSafe(context, tempRaw, needsRoot);
-                }
             }
-
+            if (opts.layout == Layout.SPARSE) {
+                if (control != null) control.checkpoint();
+                convertToSparse(context, tempRaw, tempFinal, opts.blockSize, needsRoot, cb, control);
+            }
             if (control != null) control.checkpoint();
             commitOutput(context, tempFinal, opts.outputFile, needsRoot);
             return backend;
-        } catch (Exception e) {
+        } finally {
             deleteFileSafe(context, tempRaw, needsRoot);
-            if (!tempFinal.equals(tempRaw)) {
-                deleteFileSafe(context, tempFinal, needsRoot);
+            if (!tempFinal.equals(tempRaw)) deleteFileSafe(context, tempFinal, needsRoot);
+            if (needsRoot) {
+                PrivilegeManager.Root.executeFs(context, "rmdir " + ShellQuote.quoteForSh(stage.getAbsolutePath()), 60);
+            } else {
+                //noinspection ResultOfMethodCallIgnored
+                stage.delete();
             }
-            throw e;
         }
     }
 
@@ -298,7 +313,7 @@ public final class ImagePackEngine {
     private static void convertToSparse(Context context, File rawIn, File sparseOut, int blockSize,
                                         boolean needsRoot, StatusCallback cb,
                                         TransferControl control) throws IOException {
-        File img2simg = findBinary(context, "libimg2simg.so", "img2simg");
+        File img2simg = FilesystemUnpackEngine.findExecutable(context, "libimg2simg.so", "img2simg");
         if (img2simg != null) {
             report(cb, "Converting raw image to sparse with img2simg...");
             List<String> cmd = List.of(img2simg.getAbsolutePath(),
@@ -308,6 +323,7 @@ public final class ImagePackEngine {
             } else {
                 runDirect(cmd, rawIn.getParentFile(), cb, control);
             }
+            if (!needsRoot || sparseOut.canRead()) SystemImageEngine.validateSparseImage(sparseOut);
             return;
         }
         if (needsRoot) {
@@ -352,6 +368,7 @@ public final class ImagePackEngine {
         File[] list = dir.listFiles();
         if (list == null) return 0L;
         for (File f : list) {
+            if (java.nio.file.Files.isSymbolicLink(f.toPath())) continue;
             if (f.isDirectory()) total += measureLocalDirBytes(f);
             else total += f.length();
         }
@@ -360,41 +377,20 @@ public final class ImagePackEngine {
 
     private static void commitOutput(Context context, File tempFile, File target,
                                      boolean needsRoot) throws IOException {
-        File parent = target.getParentFile();
-        File bakFile = parent != null ? new File(parent, target.getName() + ".bak") : null;
-        if (needsRoot) {
-            StringBuilder cmd = new StringBuilder();
-            if (bakFile != null) {
-                cmd.append("if [ -e ").append(ShellQuote.quoteForSh(target.getAbsolutePath()))
-                        .append(" ] && [ ! -e ").append(ShellQuote.quoteForSh(bakFile.getAbsolutePath()))
-                        .append(" ]; then cp -pf ").append(ShellQuote.quoteForSh(target.getAbsolutePath()))
-                        .append(' ').append(ShellQuote.quoteForSh(bakFile.getAbsolutePath()))
-                        .append("; fi && ");
-            }
-            cmd.append("mv -f ").append(ShellQuote.quoteForSh(tempFile.getAbsolutePath()))
-                    .append(' ').append(ShellQuote.quoteForSh(target.getAbsolutePath()));
-            ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, cmd.toString(), 300);
-            if (!res.isSuccess()) {
-                throw new IOException("Failed to finalize image: " + tailText(res.error(), res.output()));
-            }
-            if (parent != null) {
-                PrivilegeManager.Root.invalidatePath(context, parent.getAbsolutePath());
-            }
+        if (!needsRoot) {
+            ImageOutput.publish(tempFile, target);
             return;
         }
-        if (bakFile != null && target.exists() && !bakFile.exists()) {
-            long mtime = target.lastModified();
-            if (!target.renameTo(bakFile)) {
-                FileUtils.copyFile(target, bakFile);
-                //noinspection ResultOfMethodCallIgnored
-                bakFile.setLastModified(mtime);
-            }
+        String src = ShellQuote.quoteForSh(tempFile.getAbsolutePath());
+        String dst = ShellQuote.quoteForSh(target.getAbsolutePath());
+        String cmd = "[ -f " + src + " ] && [ ! -L " + src + " ] && [ -s " + src
+                + " ] && [ ! -e " + dst + " ] && [ ! -L " + dst + " ] && mv -n " + src + " " + dst
+                + " && [ ! -e " + src + " ] && [ -f " + dst + " ]";
+        ShellSession.ShellResult res = PrivilegeManager.Root.executeFs(context, cmd, 300);
+        if (!res.isSuccess()) {
+            throw new IOException("Failed to finalize image: " + tailText(res.error(), res.output()));
         }
-        if (!tempFile.renameTo(target)) {
-            FileUtils.copyFile(tempFile, target);
-            //noinspection ResultOfMethodCallIgnored
-            tempFile.delete();
-        }
+        PrivilegeManager.Root.invalidatePath(context, target.getParentFile().getAbsolutePath());
     }
 
     private static void runDirect(List<String> cmd, File workDir,
@@ -467,32 +463,8 @@ public final class ImagePackEngine {
     }
 
     private static ResolvedBackend find(Context context, Method method, String jniName, String toolName) {
-        File bin = findBinary(context, jniName, toolName);
+        File bin = FilesystemUnpackEngine.findExecutable(context, jniName, toolName);
         return bin != null ? new ResolvedBackend(method, bin) : null;
-    }
-
-    private static File findBinary(Context context, String jniName, String toolName) {
-        ApplicationInfo info = context.getApplicationInfo();
-        if (info != null && info.nativeLibraryDir != null && !info.nativeLibraryDir.isEmpty()) {
-            File bundled = new File(info.nativeLibraryDir, jniName);
-            if (isExec(bundled)) return bundled;
-        }
-        File appTool = new File(new File(context.getFilesDir(), "tools"), toolName);
-        if (isExec(appTool)) return appTool;
-        String[] dirs = {"/system/bin", "/system/xbin", "/vendor/bin", "/apex/com.android.runtime/bin"};
-        for (String dir : dirs) {
-            File f = new File(dir, toolName);
-            if (isExec(f)) return f;
-        }
-        String path = System.getenv("PATH");
-        if (path != null && !path.isEmpty()) {
-            for (String dir : path.split(File.pathSeparator)) {
-                if (dir.isEmpty()) continue;
-                File f = new File(dir, toolName);
-                if (isExec(f)) return f;
-            }
-        }
-        return null;
     }
 
     private static boolean canReadDirDirectly(File dir) {
@@ -501,10 +473,6 @@ public final class ImagePackEngine {
 
     private static boolean canWriteDirDirectly(File dir) {
         return dir != null && dir.isDirectory() && dir.canWrite() && dir.canExecute();
-    }
-
-    private static boolean isExec(File f) {
-        return f != null && f.isFile() && f.canExecute();
     }
 
     private static long alignUp(long value, long alignment) {

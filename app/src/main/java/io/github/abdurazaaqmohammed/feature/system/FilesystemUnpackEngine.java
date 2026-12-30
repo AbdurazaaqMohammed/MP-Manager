@@ -11,12 +11,15 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
@@ -123,21 +126,51 @@ public final class FilesystemUnpackEngine {
                     + ". Install afsr (or erofs-utils for EROFS), or use Browse Files (root mount).");
         }
 
+        if (control != null) control.checkpoint();
+        ImageOutput.requireNew(outputDir);
         boolean directImage = imageFile.isFile() && imageFile.canRead();
         boolean directOut = canCreateDirDirectly(outputDir);
+        File stage = new File(outputDir.getAbsoluteFile().getParentFile(), ".mp_unpack_" + UUID.randomUUID());
         if (directImage && directOut) {
-            return unpackDirect(tool, imageFile, outputDir, preserveSymlinks, cb, control);
+            if (!stage.mkdirs()) throw new IOException("Cannot create staging directory: " + stage);
+            try {
+                unpackDirect(tool, imageFile, stage, preserveSymlinks, cb, control);
+                if (control != null) control.checkpoint();
+                Files.move(stage.toPath(), outputDir.toPath());
+                return tool;
+            } catch (IOException | RuntimeException e) {
+                FileUtils.deleteTree(stage, null);
+                throw e;
+            }
         }
-        return unpackWithRoot(context, tool, imageFile, outputDir, preserveSymlinks, cb, control);
+        if (!PrivilegeManager.Root.isRootAvailable(context)) {
+            throw new IOException("Cannot create output directory: " + outputDir
+                    + " (enable Root mode to unpack into protected paths)");
+        }
+        String src = ShellQuote.quoteForSh(stage.getAbsolutePath());
+        String dst = ShellQuote.quoteForSh(outputDir.getAbsolutePath());
+        String fresh = "[ ! -e " + dst + " ] && [ ! -L " + dst + " ] && ";
+        if (!PrivilegeManager.Root.executeFs(context, fresh + "mkdir " + src, 60).isSuccess()) {
+            throw new IOException("Cannot create output directory: " + outputDir);
+        }
+        try {
+            unpackWithRoot(context, tool, imageFile, stage, preserveSymlinks, cb, control);
+            if (control != null) control.checkpoint();
+            String move = fresh + "mv -n " + src + " " + dst + " && [ ! -e " + src + " ]";
+            if (!PrivilegeManager.Root.executeFs(context, move, 60).isSuccess()) {
+                throw new IOException("Cannot finalize output directory: " + outputDir);
+            }
+            PrivilegeManager.Root.invalidatePath(context, stage.getParent());
+            return tool;
+        } catch (IOException | RuntimeException e) {
+            PrivilegeManager.Root.executeFs(context, "rm -rf " + src, 300);
+            throw e;
+        }
     }
 
     private static ResolvedTool unpackDirect(ResolvedTool tool, File imageFile, File outputDir,
                                              boolean preserveSymlinks, LogCallback cb,
                                              TransferControl control) throws IOException {
-        if (!outputDir.exists() && !outputDir.mkdirs() && !outputDir.isDirectory()) {
-            throw new IOException("Cannot create output directory: " + outputDir);
-        }
-
         List<String> cmd = buildCommand(tool, imageFile, outputDir);
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(outputDir);
@@ -173,8 +206,14 @@ public final class FilesystemUnpackEngine {
             throw new IOException(tool.backend.displayName + " failed (exit " + exit + "): "
                     + String.join(" | ", tail));
         }
+        if (control != null) control.checkpoint();
         if (!preserveSymlinks) {
             deleteSymlinksDirect(outputDir);
+        }
+        String[] entries = outputDir.list();
+        if (entries == null || entries.length == 0
+                || (tool.backend == Backend.AFSR && !ImagePackEngine.isAfsrWorkspace(outputDir))) {
+            throw new IOException("Incomplete filesystem output: " + outputDir);
         }
         return tool;
     }
@@ -183,10 +222,6 @@ public final class FilesystemUnpackEngine {
                                                File outputDir, boolean preserveSymlinks, LogCallback cb,
                                                TransferControl control) throws IOException {
         if (control != null) control.checkpoint();
-        if (!PrivilegeManager.Root.isRootAvailable(context)) {
-            throw new IOException("Cannot create output directory: " + outputDir
-                    + " (enable Root mode to unpack into protected paths)");
-        }
         String imgPath = imageFile.getAbsolutePath();
         if (!imageFile.isFile() && !PrivilegeManager.Root.exists(context, imgPath)) {
             throw new IOException("Image file does not exist: " + imgPath);
@@ -196,8 +231,7 @@ public final class FilesystemUnpackEngine {
         String outPath = outputDir.getAbsolutePath();
         List<String> cmd = buildCommand(tool, imageFile, outputDir);
         StringBuilder shellCmd = new StringBuilder();
-        shellCmd.append("mkdir -p ").append(ShellQuote.quoteForSh(outPath))
-                .append(" && cd ").append(ShellQuote.quoteForSh(outPath))
+        shellCmd.append("cd ").append(ShellQuote.quoteForSh(outPath))
                 .append(" && ");
         for (int i = 0; i < cmd.size(); i++) {
             if (i > 0) shellCmd.append(' ');
@@ -213,11 +247,15 @@ public final class FilesystemUnpackEngine {
         }
         if (!preserveSymlinks) {
             String pruneCmd = "find " + ShellQuote.quoteForSh(outPath) + " -type l -delete";
-            PrivilegeManager.Root.executeFs(context, pruneCmd, 300);
+            if (!PrivilegeManager.Root.executeFs(context, pruneCmd, 300).isSuccess()) {
+                throw new IOException("Cannot remove symbolic links from " + outPath);
+            }
         }
-        File parent = outputDir.getParentFile();
-        if (parent != null) {
-            PrivilegeManager.Root.invalidatePath(context, parent.getAbsolutePath());
+        String check = "cd " + ShellQuote.quoteForSh(outPath) + " && "
+                + (tool.backend == Backend.AFSR ? "[ -d fs_tree ] && [ -f fs_metadata.toml ]"
+                : "[ -n \"$(ls -A | head -n 1)\" ]");
+        if (!PrivilegeManager.Root.executeFs(context, check, 60).isSuccess()) {
+            throw new IOException("Incomplete filesystem output: " + outputDir);
         }
         return tool;
     }
@@ -280,13 +318,13 @@ public final class FilesystemUnpackEngine {
             case FSCK_EROFS:
                 return List.of(bin, "--extract=" + out, img);
             case DEBUGFS:
-                return List.of(bin, "-R", "rdump / " + out, img);
+                return List.of(bin, "-R", "rdump / .", img);
             default:
                 throw new IllegalArgumentException("Unsupported backend: " + tool.backend);
         }
     }
 
-    private static File findExecutable(Context context, String jniLibName, String toolName) {
+    static File findExecutable(Context context, String jniLibName, String toolName) {
         ApplicationInfo info = context.getApplicationInfo();
         if (info != null && info.nativeLibraryDir != null && !info.nativeLibraryDir.isEmpty()) {
             File bundled = new File(info.nativeLibraryDir, jniLibName);

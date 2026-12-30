@@ -28,9 +28,9 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import java.io.File;
-import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.Map;
-import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -54,10 +54,6 @@ public class BootInspectManager {
         feedback(activity, activity.getString(resId));
     }
 
-    private static final Set<String> TRACKED_BOOT_COMPONENTS = Set.of(
-            "kernel", "kernel_dtb", "dtb", "second", "extra",
-            "recovery_dtbo", "bootconfig", "header");
-
     public static class Session {
         public final File originalImg;
         public final File inspectDir;
@@ -67,8 +63,8 @@ public class BootInspectManager {
         public final String returnZipPath;
         public final String returnZipEntryPath;
         public final File writeBackFile;
-        public long lastModifiedSnapshot;
-        public final Map<String, Long> fileSnapshots = new HashMap<>();
+        private volatile Map<String, String> fileSnapshots;
+        private final AtomicBoolean prompting = new AtomicBoolean();
 
         public Session(File originalImg, File inspectDir, File ramdiskDir) {
             this(originalImg, inspectDir, ramdiskDir, null, null, null, null, null);
@@ -90,67 +86,22 @@ public class BootInspectManager {
             this.returnZipPath = returnZipPath;
             this.returnZipEntryPath = returnZipEntryPath;
             this.writeBackFile = writeBackFile;
-            this.lastModifiedSnapshot = originalImg.lastModified();
             takeSnapshot();
         }
 
         public void takeSnapshot() {
-            fileSnapshots.clear();
-            File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
-            snapshotDirectory(target);
-            snapshotBootComponents(fileSnapshots);
-        }
-
-        private void snapshotBootComponents(Map<String, Long> out) {
-            if (inspectDir == null || !inspectDir.isDirectory()) return;
-            for (String component : TRACKED_BOOT_COMPONENTS) {
-                File f = new File(inspectDir, component);
-                if (f.isFile()) {
-                    out.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                }
-            }
-        }
-
-        private boolean shouldSkip(String name) {
-            return name.startsWith("temp_repack.")
-                    || name.equals("header_info.json")
-                    || name.equals("ramdisk_tree.json")
-                    || name.equals("magiskboot_state.json")
-                    || name.equals("ramdisk.cpio")
-                    || name.equals("vendor_ramdisk");
-        }
-
-        private void snapshotDirectory(File dir) {
-            if (dir == null || !dir.exists()) return;
-            File[] files = dir.listFiles();
-            if (files == null) return;
-            for (File f : files) {
-                if (shouldSkip(f.getName())) continue;
-                fileSnapshots.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (isRealDirectory(f)) {
-                    snapshotDirectory(f);
-                }
+            try {
+                fileSnapshots = BootImageEngine.snapshot(inspectDir, ramdiskDir);
+            } catch (Exception failure) {
+                fileSnapshots = null;
             }
         }
 
         public boolean isDirty() {
-            Map<String, Long> current = new HashMap<>();
-            File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
-            collectCurrent(target, current);
-            snapshotBootComponents(current);
-            return !fileSnapshots.equals(current);
-        }
-
-        private void collectCurrent(File dir, Map<String, Long> current) {
-            if (dir == null || !dir.exists()) return;
-            File[] files = dir.listFiles();
-            if (files == null) return;
-            for (File f : files) {
-                if (shouldSkip(f.getName())) continue;
-                current.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (isRealDirectory(f)) {
-                    collectCurrent(f, current);
-                }
+            try {
+                return !BootImageEngine.snapshot(inspectDir, ramdiskDir).equals(fileSnapshots);
+            } catch (Exception failure) {
+                return true;
             }
         }
     }
@@ -307,9 +258,8 @@ public class BootInspectManager {
             File cacheDir = null;
             try {
                 String hash = hashPath(imageFile.getAbsolutePath());
-                cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
-                cleanDirectory(cacheDir);
-                cacheDir.mkdirs();
+                cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash + "_" + UUID.randomUUID());
+                if (!cacheDir.mkdir()) throw new java.io.IOException("Cannot create " + cacheDir);
                 BootImageEngine.unpack(context, imageFile, cacheDir, preserveSymlinks,
                         new BootImageEngine.EngineCallback() {
                             @Override
@@ -362,8 +312,26 @@ public class BootInspectManager {
 
     public static void checkAndRepackIfNeeded(MainActivity context, File folder, boolean pane1) {
         Session session = getSessionForFolder(folder);
-        if (session == null || !session.originalImg.exists()) return;
-        if (!session.isDirty()) return;
+        if (session == null || !isInspectionRoot(folder, session) || !session.prompting.compareAndSet(false, true)) return;
+        AppExecutors.io().execute(() -> {
+            try {
+                Map<String, String> current = BootImageEngine.snapshot(session.inspectDir, session.ramdiskDir);
+                if (current.equals(session.fileSnapshots)) {
+                    session.prompting.set(false);
+                    return;
+                }
+                AppExecutors.mainHandler().post(() -> {
+                    if (context.isFinishing() || context.isDestroyed()) session.prompting.set(false);
+                    else showRepackPrompt(context, session, current);
+                });
+            } catch (Exception failure) {
+                session.prompting.set(false);
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(failure));
+            }
+        });
+    }
+
+    private static void showRepackPrompt(MainActivity context, Session session, Map<String, String> current) {
 
         String message;
         if (session.returnZipFile != null && session.returnZipEntryPath != null) {
@@ -373,15 +341,15 @@ public class BootInspectManager {
             String entryName = new File(session.returnZipEntryPath).getName();
             message = context.getString(R.string.boot_repack_zip_confirm, entryName, zipName);
         } else {
-            message = "Modifications were detected in the ramdisk. Do you want to repack and update '"
-                    + session.originalImg.getName() + "'?";
+            message = context.getString(R.string.boot_repack_confirm, session.originalImg.getName());
         }
 
         AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
-                .setTitle("Save Changes to Boot Image?")
+                .setTitle(R.string.boot_repack_title)
                 .setMessage(message)
                 .setPositiveButton(R.string.yes, (d, which) -> executeRepack(context, session))
-                .setNegativeButton(R.string.cancel, (d, which) -> session.takeSnapshot()));
+                .setNegativeButton(R.string.cancel, (d, which) -> session.fileSnapshots = current));
+        dialog.setOnDismissListener(d -> session.prompting.set(false));
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -399,9 +367,10 @@ public class BootInspectManager {
         pm.show();
 
         Future<?> future = AppExecutors.io().submit(() -> {
-            File tempOut = new File(context.getCacheDir(), "repack_" + System.currentTimeMillis() + ".img");
+            File tempOut = new File(context.getCacheDir(), "repack_" + UUID.randomUUID() + ".img");
             try {
                 pm.control().checkpoint();
+                Map<String, String> submitted = BootImageEngine.snapshot(session.inspectDir, session.ramdiskDir);
                 BootImageEngine.repack(context, session.inspectDir, tempOut, new BootImageEngine.EngineCallback() {
                     @Override
                     public void onProgress(String status, int percent) {
@@ -418,7 +387,7 @@ public class BootInspectManager {
                 pm.control().checkpoint();
                 if (tempOut.exists() && tempOut.length() > 0) {
                     BootRepackWriter.Result result = BootRepackWriter.commit(context, session, tempOut);
-                    session.takeSnapshot();
+                    session.fileSnapshots = submitted;
                     AppExecutors.mainHandler().post(() -> {
                         if (result.staged()) {
                             context.refreshPanesViewingArchive(result.stagedZip());
@@ -450,16 +419,6 @@ public class BootInspectManager {
     private static String hashPath(String path) {
         return HashPrefixRules.defaultInstance.hashPath(path);
     }
-    private static boolean isRealDirectory(File f) {
-        if (f == null) return false;
-        try {
-            StructStat st = Os.lstat(f.getAbsolutePath());
-            return OsConstants.S_ISDIR(st.st_mode);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     private static void cleanDirectory(File dir) {
         if (dir == null) return;
         try {

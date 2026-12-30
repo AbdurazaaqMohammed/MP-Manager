@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * Executes the bundled statically linked {@code libmagiskboot.so} binary
- * (arm64-v8a / armeabi-v7a) from {@code nativeLibraryDir}.
+ * (arm64-v8a / armeabi-v7a / x86 / x86_64) from {@code nativeLibraryDir}.
  *
  * <p>On unpack, each extracted CPIO archive stays beside its unpacked directory
  * so repack applies only added, modified, and deleted entries back into the
@@ -58,7 +58,7 @@ public final class MagiskBootRunner {
         File bin = findBinary(context);
         if (bin == null || !bin.isFile() || !bin.canExecute()) {
             throw new IOException("magiskboot is not bundled for this device ABI "
-                    + "(supported: arm64-v8a, armeabi-v7a)");
+                    + "(supported: arm64-v8a, armeabi-v7a, x86, x86_64)");
         }
         return bin;
     }
@@ -72,6 +72,10 @@ public final class MagiskBootRunner {
         File magiskboot = requireBinary(context);
         if (!outputDir.exists() && !outputDir.mkdirs()) {
             throw new IOException("Cannot create output directory: " + outputDir);
+        }
+        String[] existing = outputDir.list();
+        if (existing == null || existing.length != 0) {
+            throw new IOException("Expected an empty output directory: " + outputDir);
         }
 
         report(cb, "Unpacking boot image with magiskboot...", 10);
@@ -123,7 +127,7 @@ public final class MagiskBootRunner {
             // so original archive symlinks stay untouched during repack.
             Map<String, MagiskCpioSync.NodeSnapshot> baseline = MagiskCpioSync.scanDirectory(extractDir);
             if (!preserveSymlinks) {
-                MagiskCpioSync.stripExtractedSymlinks(extractDir);
+                MagiskCpioSync.stripExtractedSymlinks(extractDir, baseline);
             }
 
             JSONObject targetObj = new JSONObject();
@@ -169,53 +173,62 @@ public final class MagiskBootRunner {
         }
 
         boolean preserveSymlinks = meta.optBoolean("preserve_symlinks", true);
-        JSONArray targets = state.optJSONArray("cpio_targets");
-        if (targets != null) {
-            for (int i = 0; i < targets.length(); i++) {
-                checkInterrupted();
-                JSONObject target = targets.getJSONObject(i);
-                String cpioRel = target.getString("cpio_rel");
-                String extractRel = target.getString("extract_rel");
-                File cpioFile = new File(inputDir, cpioRel);
-                File extractDir = new File(inputDir, extractRel);
-                if (!cpioFile.isFile() || !extractDir.isDirectory()) continue;
-
-                int pct = 15 + ((i * 50) / Math.max(1, targets.length()));
-                report(cb, "Updating " + cpioRel + "...", pct);
-
-                MagiskCpioSync.syncDiff(
-                        magiskboot, inputDir, cpioFile, extractDir,
-                        MagiskCpioSync.jsonToSnapshot(target.optJSONObject("entries")),
-                        MagiskCpioSync.scanDirectory(extractDir),
-                        MagiskCpioSync.jsonToModes(target.optJSONObject("modes")),
-                        preserveSymlinks,
-                        cb);
+        if (outputImageFile.exists()) throw new IOException("Output already exists: " + outputImageFile);
+        JSONArray targets = state.getJSONArray("cpio_targets");
+        List<Map<String, MagiskCpioSync.NodeSnapshot>> scans = new ArrayList<>();
+        // Finish every scan before changing any archive.
+        for (int i = 0; i < targets.length(); i++) {
+            checkInterrupted();
+            JSONObject target = targets.getJSONObject(i);
+            File cpioFile = workspaceFile(inputDir, target.getString("cpio_rel"));
+            File extractDir = workspaceFile(inputDir, target.getString("extract_rel"));
+            String relative = target.getString("cpio_rel");
+            if (!cpioFile.isFile() || !(relative.equals("ramdisk.cpio")
+                    || relative.matches("vendor_ramdisk/[^/]+\\.cpio"))) {
+                throw new IOException("Invalid ramdisk archive: " + cpioFile);
             }
+            File root = inputDir.getCanonicalFile();
+            if (!extractDir.equals(resolveExtractDir(root, new File(root, "ramdisk"), targets.length(), cpioFile))) {
+                throw new IOException("Unexpected ramdisk directory: " + extractDir);
+            }
+            JSONObject entries = target.getJSONObject("entries");
+            target.getJSONObject("modes");
+            Map<String, MagiskCpioSync.NodeSnapshot> scan = MagiskCpioSync.scanDirectory(extractDir);
+            if (!preserveSymlinks) {
+                MagiskCpioSync.retainHiddenLinks(MagiskCpioSync.jsonToSnapshot(entries), scan);
+            }
+            scans.add(scan);
+        }
+        for (int i = 0; i < targets.length(); i++) {
+            JSONObject target = targets.getJSONObject(i);
+            String cpioRel = target.getString("cpio_rel");
+            report(cb, "Updating " + cpioRel + "...", 15 + i * 50 / targets.length());
+            MagiskCpioSync.syncDiff(magiskboot, inputDir, new File(inputDir, cpioRel),
+                    new File(inputDir, target.getString("extract_rel")),
+                    MagiskCpioSync.jsonToSnapshot(target.getJSONObject("entries")), scans.get(i),
+                    MagiskCpioSync.jsonToModes(target.getJSONObject("modes")), preserveSymlinks, cb);
+            // Record only the submitted snapshot. Later edits must stay dirty.
+            target.put("entries", MagiskCpioSync.snapshotToJson(scans.get(i)));
+            writeUtf8(stateFile, state.toString(2));
         }
 
         File parent = outputImageFile.getParentFile();
         if (parent != null && !parent.exists()) parent.mkdirs();
 
         report(cb, "Repacking boot image with magiskboot...", 75);
-        ExecResult repackRes = run(magiskboot, inputDir,
-                List.of(magiskboot.getAbsolutePath(), "repack",
-                        origImage.getAbsolutePath(), outputImageFile.getAbsolutePath()),
-                cb);
-        if (repackRes.exitCode != EXIT_VALID || !outputImageFile.isFile() || outputImageFile.length() == 0) {
-            throw new IOException("magiskboot repack failed (exit " + repackRes.exitCode + "): "
-                    + repackRes.summary());
-        }
-
-        // Refresh baseline snapshots so a subsequent repack does not re-apply old diffs.
-        if (targets != null) {
-            for (int i = 0; i < targets.length(); i++) {
-                JSONObject target = targets.getJSONObject(i);
-                File extractDir = new File(inputDir, target.getString("extract_rel"));
-                if (extractDir.isDirectory()) {
-                    target.put("entries", MagiskCpioSync.snapshotToJson(MagiskCpioSync.scanDirectory(extractDir)));
-                }
+        if (!outputImageFile.createNewFile()) throw new IOException("Cannot create " + outputImageFile);
+        try {
+            ExecResult repackRes = run(magiskboot, inputDir,
+                    List.of(magiskboot.getAbsolutePath(), "repack",
+                            origImage.getAbsolutePath(), outputImageFile.getAbsolutePath()),
+                    cb);
+            if (repackRes.exitCode != EXIT_VALID || !outputImageFile.isFile() || outputImageFile.length() == 0) {
+                throw new IOException("magiskboot repack failed (exit " + repackRes.exitCode + "): "
+                        + repackRes.summary());
             }
-            writeUtf8(stateFile, state.toString(2));
+        } catch (IOException | RuntimeException e) {
+            outputImageFile.delete();
+            throw e;
         }
 
         report(cb, "Repack finished", 100);
@@ -224,6 +237,14 @@ public final class MagiskBootRunner {
         result.put("output_image", outputImageFile.getAbsolutePath());
         result.put("image_size", outputImageFile.length());
         return result;
+    }
+
+    private static File workspaceFile(File root, String relative) throws IOException {
+        File file = new File(root.getCanonicalFile(), relative);
+        if (relative.isEmpty() || relative.startsWith("/") || !file.equals(file.getCanonicalFile())) {
+            throw new IOException("Invalid ramdisk path: " + relative);
+        }
+        return file;
     }
 
     static ExecResult run(File binary, File workDir, List<String> cmd,
@@ -259,21 +280,20 @@ public final class MagiskBootRunner {
         return new ExecResult(exit, lines);
     }
 
-    private static List<File> findCpioArchives(File outputDir) {
+    private static List<File> findCpioArchives(File outputDir) throws IOException {
         List<File> archives = new ArrayList<>();
         File main = new File(outputDir, "ramdisk.cpio");
         if (main.isFile()) archives.add(main);
         File vendorDir = new File(outputDir, "vendor_ramdisk");
         if (vendorDir.isDirectory()) {
             File[] children = vendorDir.listFiles();
-            if (children != null) {
-                List<File> vendorCpios = new ArrayList<>();
-                for (File child : children) {
-                    if (child.isFile() && child.getName().endsWith(".cpio")) vendorCpios.add(child);
-                }
-                vendorCpios.sort(Comparator.comparing(File::getName));
-                archives.addAll(vendorCpios);
+            if (children == null) throw new IOException("Cannot list " + vendorDir);
+            List<File> vendorCpios = new ArrayList<>();
+            for (File child : children) {
+                if (child.isFile() && child.getName().endsWith(".cpio")) vendorCpios.add(child);
             }
+            vendorCpios.sort(Comparator.comparing(File::getName));
+            archives.addAll(vendorCpios);
         }
         return archives;
     }
@@ -351,8 +371,14 @@ public final class MagiskBootRunner {
     }
 
     private static void writeUtf8(File file, String text) throws IOException {
-        try (FileOutputStream fos = new FileOutputStream(file)) {
-            fos.write(text.getBytes(StandardCharsets.UTF_8));
+        File temp = File.createTempFile("boot-state-", ".tmp", file.getParentFile());
+        try {
+            try (FileOutputStream fos = new FileOutputStream(temp)) {
+                fos.write(text.getBytes(StandardCharsets.UTF_8));
+            }
+            if (!temp.renameTo(file)) throw new IOException("Cannot update " + file);
+        } finally {
+            temp.delete();
         }
     }
 

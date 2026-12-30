@@ -172,7 +172,7 @@ public class SortFilterController {
             }
             MainFilesArrayAdapter filteredAdapter = new MainFilesArrayAdapter(activity,
                     filtered.toArray(new ZipEntryInfo[0]), null, isPane1, true,
-                    adapter.currentZipPath);
+                    adapter.currentZipPath, adapter.archiveMutable);
             pane.setAdapter(filteredAdapter);
             if (isPane1 == (activity.lastPaneSelected == 1)) {
                 activity.setCurrentArchiveFolder(isPane1, filteredAdapter.currentZipPath, filtered);

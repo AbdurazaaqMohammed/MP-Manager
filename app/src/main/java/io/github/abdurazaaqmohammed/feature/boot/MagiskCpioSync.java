@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.boot;
 
+import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructStat;
@@ -21,6 +22,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.util.hash.HashUtil;
+
 /**
  * Tracks extracted ramdisk trees and applies minimal diffs back into a CPIO
  * archive using {@code magiskboot cpio} so unmodified entries keep their exact
@@ -41,12 +44,14 @@ final class MagiskCpioSync {
         final long size;
         final long mtime;
         final String linkTarget;
+        final String digest;
 
-        NodeSnapshot(int kind, long size, long mtime, String linkTarget) {
+        NodeSnapshot(int kind, long size, long mtime, String linkTarget, String digest) {
             this.kind = kind;
             this.size = size;
             this.mtime = mtime;
             this.linkTarget = linkTarget;
+            this.digest = digest;
         }
 
         boolean sameAs(NodeSnapshot other) {
@@ -56,7 +61,28 @@ final class MagiskCpioSync {
                 return (linkTarget == null ? "" : linkTarget)
                         .equals(other.linkTarget == null ? "" : other.linkTarget);
             }
-            return size == other.size && mtime == other.mtime;
+            return size == other.size && digest != null && digest.equals(other.digest);
+        }
+    }
+
+    static void retainHiddenLinks(Map<String, NodeSnapshot> baseline,
+                                  Map<String, NodeSnapshot> current) throws IOException {
+        for (Map.Entry<String, NodeSnapshot> entry : current.entrySet()) {
+            if (entry.getValue().kind == KIND_SYMLINK) {
+                throw new IOException("Unexpected link in ramdisk: " + entry.getKey());
+            }
+        }
+        for (Map.Entry<String, NodeSnapshot> entry : baseline.entrySet()) {
+            if (entry.getValue().kind != KIND_SYMLINK) continue;
+            String path = entry.getKey();
+            int slash = path.lastIndexOf('/');
+            if (slash >= 0) {
+                NodeSnapshot parent = current.get(path.substring(0, slash));
+                if (parent == null || parent.kind != KIND_DIR) continue;
+            }
+            if (current.putIfAbsent(path, entry.getValue()) != null) {
+                throw new IOException("Ramdisk entry conflicts with hidden link: " + path);
+            }
         }
     }
 
@@ -167,48 +193,54 @@ final class MagiskCpioSync {
         return modes;
     }
 
-    static Map<String, NodeSnapshot> scanDirectory(File root) {
+    static Map<String, NodeSnapshot> scanDirectory(File root) throws IOException {
+        try {
+            if (!OsConstants.S_ISDIR(Os.lstat(root.getAbsolutePath()).st_mode)) {
+                throw new IOException("Not a ramdisk directory: " + root);
+            }
+        } catch (ErrnoException e) {
+            throw new IOException(e);
+        }
         Map<String, NodeSnapshot> out = new HashMap<>();
         scanRecursive(root, "", out);
         return out;
     }
 
     /** Removes extracted symlink entries without following targets outside {@code root}. */
-    static void stripExtractedSymlinks(File root) {
-        if (root == null || !root.isDirectory()) return;
-        File[] list = root.listFiles();
-        if (list == null) return;
-        for (File f : list) {
-            try {
-                StructStat st = Os.lstat(f.getAbsolutePath());
-                if (OsConstants.S_ISLNK(st.st_mode)) {
-                    //noinspection ResultOfMethodCallIgnored
-                    f.delete();
-                } else if (OsConstants.S_ISDIR(st.st_mode)) {
-                    stripExtractedSymlinks(f);
-                }
-            } catch (Exception ignored) {
+    static void stripExtractedSymlinks(File root, Map<String, NodeSnapshot> baseline) throws IOException {
+        for (Map.Entry<String, NodeSnapshot> entry : baseline.entrySet()) {
+            if (entry.getValue().kind != KIND_SYMLINK) continue;
+            File link = new File(root, entry.getKey());
+            if (!link.delete()) {
+                throw new IOException("Cannot remove extracted link: " + link);
             }
         }
     }
 
-    private static void scanRecursive(File dir, String prefix, Map<String, NodeSnapshot> out) {
+    private static void scanRecursive(File dir, String prefix, Map<String, NodeSnapshot> out) throws IOException {
         File[] list = dir.listFiles();
-        if (list == null) return;
+        if (list == null) throw new IOException("Cannot list ramdisk directory: " + dir);
         for (File f : list) {
+            MagiskBootRunner.checkInterrupted();
             String rel = prefix.isEmpty() ? f.getName() : prefix + "/" + f.getName();
             String path = f.getAbsolutePath();
             try {
                 StructStat st = Os.lstat(path);
                 if (OsConstants.S_ISLNK(st.st_mode)) {
-                    out.put(rel, new NodeSnapshot(KIND_SYMLINK, st.st_size, st.st_mtime, Os.readlink(path)));
+                    out.put(rel, new NodeSnapshot(KIND_SYMLINK, st.st_size, st.st_mtime, Os.readlink(path), null));
                 } else if (OsConstants.S_ISDIR(st.st_mode)) {
-                    out.put(rel, new NodeSnapshot(KIND_DIR, 0, st.st_mtime, null));
+                    out.put(rel, new NodeSnapshot(KIND_DIR, 0, st.st_mtime, null, null));
                     scanRecursive(f, rel, out);
                 } else if (OsConstants.S_ISREG(st.st_mode)) {
-                    out.put(rel, new NodeSnapshot(KIND_FILE, st.st_size, st.st_mtime, null));
+                    out.put(rel, new NodeSnapshot(KIND_FILE, st.st_size, st.st_mtime, null,
+                            HashUtil.hashFile(f, "SHA-256")));
+                } else {
+                    throw new IOException("Unsupported ramdisk entry: " + f);
                 }
-            } catch (Exception ignored) {
+            } catch (IOException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IOException("Cannot scan ramdisk entry: " + f, e);
             }
         }
     }
@@ -239,6 +271,7 @@ final class MagiskCpioSync {
             item.put("s", n.size);
             item.put("m", n.mtime);
             if (n.linkTarget != null) item.put("t", n.linkTarget);
+            if (n.digest != null) item.put("sha256", n.digest);
             obj.put(e.getKey(), item);
         }
         return obj;
@@ -256,7 +289,8 @@ final class MagiskCpioSync {
                     item.optInt("k", KIND_FILE),
                     item.optLong("s", 0L),
                     item.optLong("m", 0L),
-                    item.has("t") ? item.optString("t", "") : null));
+                    item.has("t") ? item.optString("t", "") : null,
+                    item.optString("sha256", null)));
         }
         return out;
     }

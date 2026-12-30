@@ -189,6 +189,10 @@ public final class PackImageDialog {
                     if (!name.endsWith(".img")) name += ".img";
                     File outParent = sourceDir.getParentFile();
                     if (outParent == null) return;
+                    if (!name.equals(new File(name).getName()) || name.contains("\\")) {
+                        feedback(context, context.getString(R.string.invalid_filename));
+                        return;
+                    }
                     File outFile = new File(outParent, name);
 
                     Compression comp = compressions[selComp[0]];

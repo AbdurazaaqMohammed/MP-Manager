@@ -3182,6 +3182,8 @@ Layout Inspector
     <string name="shizuku_root_data_unavailable">在此 Android 版本上，Shizuku 的 ADB shell 无法读取该系统目录。请以 root 启动 Shizuku，或切换到 root 模式后再浏览。</string>
     <string name="dex_editor">DEX 编辑器</string>
     <string name="boot_image_inspector">Boot 镜像查看器</string>
+    <string name="boot_repack_title">保存对启动镜像的更改？</string>
+    <string name="boot_repack_confirm">检测到内存盘更改。是否重新打包并更新“%1$s”？</string>
     <string name="boot_repacked_successfully">Boot 镜像重新打包并更新成功！</string>
     <string name="customize_open_with">打开方式排序</string>
     <string name="customize_open_with_hint">长按拖动条目；点击眼睛图标可隐藏或显示</string>

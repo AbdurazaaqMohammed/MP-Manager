@@ -47,6 +47,16 @@ public final class SparseEncoder {
             throw new IOException("Unsupported raw image size for sparse format: " + rawLen);
         }
 
+        try (ImageOutput output = new ImageOutput(sparseFile)) {
+            encode(rawFile, output.stage, blockSize, rawLen, totalBlocks, cb, control);
+            SystemImageEngine.validateSparseImage(output.stage);
+            if (control != null) control.checkpoint();
+            output.publish(sparseFile);
+        }
+    }
+
+    private static void encode(File rawFile, File sparseFile, int blockSize, long rawLen,
+                               long totalBlocks, ProgressCallback cb, TransferControl control) throws IOException {
         long maxRawBlocks = Math.max(1L, MAX_RAW_CHUNK_BYTES / blockSize);
         byte[] block = new byte[blockSize];
         ByteBuffer hdrBuf = ByteBuffer.allocate(CHUNK_HEADER_SIZE).order(ByteOrder.LITTLE_ENDIAN);
@@ -59,7 +69,6 @@ public final class SparseEncoder {
 
         try (RandomAccessFile src = new RandomAccessFile(rawFile, "r");
              RandomAccessFile dst = new RandomAccessFile(sparseFile, "rw")) {
-            dst.setLength(0L);
             dst.write(new byte[FILE_HEADER_SIZE]);
 
             for (long blk = 0; blk < totalBlocks; blk++) {
@@ -125,11 +134,7 @@ public final class SparseEncoder {
             fileHdr.putInt(0);
             dst.seek(0L);
             dst.write(fileHdr.array());
-            if (cb != null) cb.onProgress(rawLen, rawLen);
-        } catch (IOException | RuntimeException e) {
-            //noinspection ResultOfMethodCallIgnored
-            sparseFile.delete();
-            throw e;
+            if (src.length() != rawLen) throw new IOException("Raw image size changed during encoding");
         }
     }
 

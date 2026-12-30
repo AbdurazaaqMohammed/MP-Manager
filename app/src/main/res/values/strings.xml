@@ -3674,6 +3674,8 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="installed_theme_description">%1$s — %2$s</string>
     <string name="dex_editor">DEX editor</string>
     <string name="boot_image_inspector">Boot image inspector</string>
+    <string name="boot_repack_title">Save Changes to Boot Image?</string>
+    <string name="boot_repack_confirm">Modifications were detected in the ramdisk. Do you want to repack and update \'%1$s\'?</string>
     <string name="boot_repacked_successfully">Boot image repacked and updated successfully!</string>
     <string name="customize_open_with">Open with order</string>
     <string name="customize_open_with_hint">Tap to hide or show; long-press to drag anywhere</string>

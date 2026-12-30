@@ -125,6 +125,7 @@ final class BootRepackWriter {
                 }
             }
         }
+        backupLocalFileIfMissing(workingZip);
         staging.stageUpsertFile(entryPath, repackedTemp, existedInBase, storeOverride);
         replaceLocalFile(repackedTemp, session.originalImg, false);
         return new Result(workingZip.getName(), true, workingZip, staging.pendingCount());
@@ -179,36 +180,32 @@ final class BootRepackWriter {
         File parent = target.getParentFile();
         if (parent == null || !target.exists()) return;
         File bakFile = new File(parent, target.getName() + ".bak");
-        if (bakFile.exists()) return;
+        if (bakFile.isFile()) return;
+        if (!bakFile.createNewFile()) throw new IOException("Cannot create backup: " + bakFile);
         long mtime = target.lastModified();
-        FileUtils.copyFile(target, bakFile);
+        try {
+            FileUtils.copyFile(target, bakFile);
+        } catch (IOException e) {
+            bakFile.delete();
+            throw e;
+        }
         //noinspection ResultOfMethodCallIgnored
         bakFile.setLastModified(mtime);
     }
 
     private static void replaceLocalFile(File source, File dest, boolean createBackup) throws IOException {
-        if (createBackup) {
-            File parent = dest.getParentFile();
-            File bakFile = parent != null ? new File(parent, dest.getName() + ".bak") : null;
-            if (bakFile != null && !bakFile.exists() && dest.exists()) {
-                long origMtime = dest.lastModified();
-                if (!dest.renameTo(bakFile)) {
-                    FileUtils.copyFile(dest, bakFile);
-                    //noinspection ResultOfMethodCallIgnored
-                    bakFile.setLastModified(origMtime);
-                }
-            }
+        File parent = dest.getAbsoluteFile().getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Cannot create parent directory for " + dest);
         }
-        File parent = dest.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        if (createBackup) {
-            if (!source.renameTo(dest)) {
-                FileUtils.copyFile(source, dest);
-                //noinspection ResultOfMethodCallIgnored
-                source.delete();
-            }
-        } else {
-            FileUtils.copyFile(source, dest);
+        // Keep the source for the reference image. The caller removes it after both writes.
+        File pending = File.createTempFile(".boot-", ".tmp", parent);
+        try {
+            FileUtils.copyFile(source, pending);
+            if (createBackup) backupLocalFileIfMissing(dest);
+            if (!pending.renameTo(dest)) throw new IOException("Cannot replace " + dest);
+        } finally {
+            pending.delete();
         }
     }
 

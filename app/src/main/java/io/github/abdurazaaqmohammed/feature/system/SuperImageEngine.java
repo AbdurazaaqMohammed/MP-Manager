@@ -6,6 +6,8 @@ import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -176,11 +178,25 @@ public final class SuperImageEngine {
     /** Extracts one logical partition from a raw super image to {@code outFile}. */
     public static File extractPartition(File superFile, LogicalPartition partition, File outFile,
                                         ProgressCallback cb, TransferControl control) throws IOException {
-        File parent = outFile.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw new IOException("Cannot create output directory: " + parent);
+        if (!validName(partition.name) || partition.sizeBytes <= 0) {
+            throw new IOException("Invalid logical partition");
         }
+        try (ImageOutput output = new ImageOutput(outFile)) {
+            writePartition(superFile, partition, output.stage, cb, control);
+            if (output.stage.length() != partition.sizeBytes) throw new IOException("Incomplete partition image");
+            if (control != null) control.checkpoint();
+            output.publish(outFile);
+            return outFile;
+        }
+    }
 
+    private static boolean validName(String name) {
+        return name != null && !name.isEmpty() && name.indexOf('/') < 0 && name.indexOf('\\') < 0
+                && name.indexOf(':') < 0 && name.indexOf('\0') < 0;
+    }
+
+    private static void writePartition(File superFile, LogicalPartition partition, File stage,
+                                       ProgressCallback cb, TransferControl control) throws IOException {
         byte[] copyBuf = new byte[IO_BUFFER_SIZE];
         byte[] zeroBuf = new byte[IO_BUFFER_SIZE];
         long written = 0L;
@@ -188,11 +204,13 @@ public final class SuperImageEngine {
         long lastReport = 0L;
 
         try (RandomAccessFile src = new RandomAccessFile(superFile, "r");
-             RandomAccessFile dst = new RandomAccessFile(outFile, "rw")) {
-            dst.setLength(0L);
+             RandomAccessFile dst = new RandomAccessFile(stage, "rw")) {
             for (Extent ext : partition.extents) {
                 if (control != null) control.checkpoint();
-                long byteCount = Math.multiplyExact(ext.numSectors, LP_SECTOR_SIZE);
+                if (ext.numSectors < 0 || ext.numSectors > (total - written) / LP_SECTOR_SIZE) {
+                    throw new IOException("Invalid extent size for partition " + partition.name);
+                }
+                long byteCount = ext.numSectors * LP_SECTOR_SIZE;
                 if (ext.targetType == LP_TARGET_TYPE_ZERO) {
                     long rem = byteCount;
                     while (rem > 0L) {
@@ -211,8 +229,11 @@ public final class SuperImageEngine {
                         throw new IOException("Multi-device super images are not supported "
                                 + "(block device index " + ext.targetSource + ")");
                     }
-                    long srcOffset = Math.multiplyExact(ext.targetData, LP_SECTOR_SIZE);
-                    if (srcOffset < 0 || srcOffset + byteCount > src.length()) {
+                    if (ext.targetData < 0 || ext.targetData > Long.MAX_VALUE / LP_SECTOR_SIZE) {
+                        throw new IOException("Invalid extent offset");
+                    }
+                    long srcOffset = ext.targetData * LP_SECTOR_SIZE;
+                    if (srcOffset > src.length() - byteCount) {
                         throw new IOException("Extent out of bounds for partition " + partition.name);
                     }
                     src.seek(srcOffset);
@@ -236,12 +257,7 @@ public final class SuperImageEngine {
                     throw new IOException("Unknown liblp extent target type: " + ext.targetType);
                 }
             }
-            if (cb != null) cb.onProgress(written, total);
-            return outFile;
-        } catch (IOException | RuntimeException e) {
-            //noinspection ResultOfMethodCallIgnored
-            outFile.delete();
-            throw e;
+            if (written != total) throw new IOException("Incomplete partition image");
         }
     }
 
@@ -346,7 +362,7 @@ public final class SuperImageEngine {
             int firstExt = bb.getInt(pos + 40);
             int numExt = bb.getInt(pos + 44);
             int groupIndex = desc.entrySize >= 52 ? bb.getInt(pos + 48) : 0;
-            if (name.isEmpty() || firstExt < 0 || numExt < 0
+            if (!validName(name) || firstExt < 0 || numExt < 0
                     || (long) firstExt + numExt > allExtents.size()) {
                 continue;
             }
@@ -394,5 +410,42 @@ public final class SuperImageEngine {
     private static byte[] sha256(byte[] data) {
         MessageDigest md = HashUtil.newSha256();
         return md.digest(data);
+    }
+}
+
+/** Stage image data beside the destination. Never replace an existing directory entry. */
+final class ImageOutput implements AutoCloseable {
+    final File stage;
+    private boolean published;
+
+    ImageOutput(File target) throws IOException {
+        requireNew(target);
+        File parent = target.getAbsoluteFile().getParentFile();
+        if (parent == null || (!parent.isDirectory() && !parent.mkdirs())) {
+            throw new IOException("Cannot create output directory: " + parent);
+        }
+        stage = File.createTempFile(".mp_image_", ".tmp", parent);
+    }
+
+    static void requireNew(File target) throws IOException {
+        if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Output already exists: " + target);
+        }
+    }
+
+    void publish(File target) throws IOException {
+        publish(stage, target);
+        published = true;
+    }
+
+    static void publish(File file, File target) throws IOException {
+        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) || file.length() == 0) {
+            throw new IOException("Missing or empty image: " + file);
+        }
+        Files.move(file.toPath(), target.toPath());
+    }
+
+    @Override public void close() throws IOException {
+        if (!published) Files.deleteIfExists(stage.toPath());
     }
 }

@@ -570,13 +570,14 @@ public final class SystemImageEngine {
 
     public static void unsparseToFile(File sparseFile, File outputFile, ProgressCallback cb,
                                       TransferControl control) throws IOException {
-        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outputFile), 1024 * 1024)) {
-            unsparseToStream(sparseFile, bos, cb, control);
-            if (cb != null) {
-                cb.onSuccess(outputFile);
+        try (ImageOutput output = new ImageOutput(outputFile)) {
+            try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(output.stage), 1024 * 1024)) {
+                unsparseToStream(sparseFile, bos, cb, control);
             }
+            if (control != null) control.checkpoint();
+            output.publish(outputFile);
+            if (cb != null) cb.onSuccess(outputFile);
         } catch (Exception e) {
-            outputFile.delete();
             if (TransferCancelledException.isCancellation(e)) {
                 throw (e instanceof TransferCancelledException tce) ? tce : new TransferCancelledException("Unsparse cancelled");
             }
