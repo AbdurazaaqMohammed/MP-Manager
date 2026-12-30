@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 
 import io.github.rosemoe.sora.lang.analysis.AnalyzeManager;
+import io.github.rosemoe.sora.lang.analysis.SequenceUpdateRange;
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver;
 import io.github.rosemoe.sora.lang.styling.Span;
 import io.github.rosemoe.sora.lang.styling.SpanFactory;
@@ -22,7 +23,6 @@ import io.github.rosemoe.sora.lang.styling.Spans;
 import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.lang.styling.TextStyle;
 import io.github.rosemoe.sora.lang.styling.color.ConstColor;
-import io.github.rosemoe.sora.lang.styling.line.LineAnchorStyle;
 import io.github.rosemoe.sora.lang.styling.line.LineBackground;
 import io.github.rosemoe.sora.lang.styling.line.LineStyles;
 import io.github.rosemoe.sora.text.CharPosition;
@@ -70,12 +70,12 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
                 new InvocationHandler() {
                     @Override
                     public Object invoke(Object proxyObj, Method method, Object[] args) throws Throwable {
-                        String name = method.getName();
                         if (args != null) {
                             // Intercept setStyles / updateStyles calls to modify Styles
                             for (Object arg : args) {
                                 if (arg instanceof Styles) {
-                                    applyColorHighlights((Styles) arg);
+                                    applyColorHighlights((Styles) arg, args.length == 3
+                                            && args[2] instanceof SequenceUpdateRange range ? range : null);
                                 }
                             }
                             // Replace sourceManager parameter if passed
@@ -120,7 +120,7 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
         this.textReference = null;
     }
 
-    private void applyColorHighlights(@Nullable Styles styles) {
+    private void applyColorHighlights(@Nullable Styles styles, @Nullable SequenceUpdateRange range) {
         if (styles == null || styles.spans == null || textReference == null) return;
         Content content = textReference.getReference();
         if (content == null) return;
@@ -130,19 +130,23 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
             ColorPreviewHelper.initPredefinedColors(scheme);
         }
 
-        if (highlightSmaliMethods) {
-            applySmaliMethodHighlights(styles, content, scheme);
-        }
-
         Spans spans = styles.spans;
+        int start = range == null ? 0 : Math.max(0, range.getStartLine());
+        int end = Math.min(content.getLineCount(), spans.getLineCount()) - 1;
+        if (range != null) end = Math.min(end, range.getEndLine());
+        if (highlightSmaliMethods) {
+            applySmaliMethodHighlights(styles, content, scheme, start, end);
+        }
         if (!spans.supportsModify()) return;
         Spans.Modifier modifier = spans.modify();
         Spans.Reader reader = spans.read();
 
-        int lineCount = Math.min(content.getLineCount(), spans.getLineCount());
-        for (int lineIdx = 0; lineIdx < lineCount; lineIdx++) {
+        for (int lineIdx = start; lineIdx <= end; lineIdx++) {
             CharSequence lineSeq = content.getLine(lineIdx);
             if (lineSeq == null || lineSeq.length() == 0 || lineSeq.length() > MAX_COLOR_SCAN_LINE_LENGTH) continue;
+            int hash = 0;
+            while (hash < lineSeq.length() && lineSeq.charAt(hash) != '#') hash++;
+            if (hash == lineSeq.length()) continue;
             String lineStr = lineSeq.toString();
 
             Matcher matcher = ColorPreviewHelper.getHexColorPattern().matcher(lineStr);
@@ -244,20 +248,21 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
         return result;
     }
 
-    private static void applySmaliMethodHighlights(@NonNull Styles styles, @NonNull Content content, @Nullable EditorColorScheme scheme) {
+    private static void applySmaliMethodHighlights(@NonNull Styles styles, @NonNull Content content,
+                                                   @Nullable EditorColorScheme scheme, int start, int end) {
         if (styles.lineStyles != null && !styles.lineStyles.isEmpty()) {
             for (LineStyles ls : styles.lineStyles) {
-                ls.eraseStyle(LineBackground.class);
+                if (ls.getLine() >= start && ls.getLine() <= end) ls.eraseStyle(LineBackground.class);
             }
             styles.lineStyles.removeIf(ls -> ls.getElementCount() == 0);
         }
         ConstColor bgColor = new ConstColor(computeSmaliMethodBgColor(scheme));
-        int lineCount = content.getLineCount();
-        for (int line = 0; line < lineCount; line++) {
+        for (int line = start; line <= end; line++) {
             if (startsWithMethodDirective(content.getLine(line))) {
                 styles.addLineStyle(new LineBackground(line, bgColor));
             }
         }
+        if (styles.lineStyles != null) styles.lineStyles.sort(Comparator.comparingInt(LineStyles::getLine));
     }
 
     private static boolean startsWithMethodDirective(@Nullable CharSequence line) {

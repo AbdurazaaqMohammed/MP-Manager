@@ -17,19 +17,42 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
  * Exports compact built-in syntax specs ({@code assets/fast_syntaxes/*.json}) as minimal
  * TextMate JSON grammars or {@code .mtsx} definitions without bundling legacy grammar blobs.
  */
-final class BuiltInSyntaxExporter {
+public final class BuiltInSyntaxes {
 
     private static final String ASSET_DIR = "fast_syntaxes/";
 
-    private BuiltInSyntaxExporter() {
+    private static final ConcurrentHashMap<String, FastSyntaxSpec> CACHE = new ConcurrentHashMap<>();
+
+    private BuiltInSyntaxes() {
+    }
+
+    public static boolean supportsScope(@Nullable String scope) {
+        return assetFileForScope(scope) != null;
+    }
+
+    @Nullable
+    public static FastSyntaxSpec getSpec(@NonNull Context context, @Nullable String scope) throws IOException {
+        String file = assetFileForScope(scope);
+        if (file == null) return null;
+        FastSyntaxSpec cached = CACHE.get(file);
+        if (cached != null) return cached;
+        try (InputStream in = context.getAssets().open(ASSET_DIR + file)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream(2048);
+            FileUtils.copyFile(in, out);
+            FastSyntaxSpec parsed = FastSyntaxSpecParser.parse(out.toString(StandardCharsets.UTF_8.name()));
+            CACHE.put(file, parsed);
+            return parsed;
+        }
     }
 
     @Nullable
@@ -62,15 +85,10 @@ final class BuiltInSyntaxExporter {
             @NonNull String scopeName,
             @NonNull String displayName,
             boolean asMtsx) throws IOException, JSONException {
-        String file = assetFileForScope(scopeName);
-        if (file == null) {
+        FastSyntaxSpec spec = getSpec(context, scopeName);
+        if (spec == null) {
             throw new IllegalStateException("Built-in syntax asset not found: " + scopeName);
         }
-        String rawSpec;
-        try (InputStream in = context.getAssets().open(ASSET_DIR + file)) {
-            rawSpec = readUtf8(in);
-        }
-        FastSyntaxSpec spec = FastSyntaxSpecParser.parse(rawSpec);
         JSONObject grammar = toTextMateJson(spec, scopeName, displayName);
         if (!asMtsx) {
             return grammar.toString(2);
@@ -165,13 +183,4 @@ final class BuiltInSyntaxExporter {
         return sb.toString();
     }
 
-    private static String readUtf8(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream(1024);
-        byte[] buf = new byte[1024];
-        int n;
-        while ((n = in.read(buf)) != -1) {
-            out.write(buf, 0, n);
-        }
-        return out.toString(StandardCharsets.UTF_8.name());
-    }
 }

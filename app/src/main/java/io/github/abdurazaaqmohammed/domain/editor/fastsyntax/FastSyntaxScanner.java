@@ -2,6 +2,9 @@ package io.github.abdurazaaqmohammed.domain.editor.fastsyntax;
 
 import static io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastScanUtil.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+
 /**
  * Single-pass O(n) syntax scanner dispatcher driven by a {@link FastSyntaxSpec}.
  * Guarantees linear time (no regex backtracking) and bounds unclosed single-line
@@ -23,12 +26,30 @@ public final class FastSyntaxScanner {
     private static final int STATE_LUA_LONG_STR_BASE = 200;
     private static final int STATE_LUA_LONG_CMT_BASE = 300;
 
-    private FastSyntaxScanner() {
+    private static final int STATE_CPP_RAW_BASE = 600;
+    private final HashMap<String, Integer> cppRawStates = new HashMap<>();
+    private final ArrayList<String> cppRawDelims = new ArrayList<>();
+
+    public FastSyntaxScanner() {
     }
 
-    /** Scans one line starting at {@code inState} and returns the state exiting the line. */
-    public static int scanLine(FastSyntaxSpec spec, CharSequence line, int inState,
-                               int maxSpans, FastSyntaxStyle.SpanSink out) {
+    private synchronized int internCppRawDelim(String delim) {
+        Integer existing = cppRawStates.get(delim);
+        if (existing != null) return existing;
+        int state = STATE_CPP_RAW_BASE + cppRawDelims.size();
+        cppRawDelims.add(delim);
+        cppRawStates.put(delim, state);
+        return state;
+    }
+
+    private synchronized String cppRawDelimForState(int state) {
+        int index = state - STATE_CPP_RAW_BASE;
+        return index < cppRawDelims.size() ? cppRawDelims.get(index) : ")\"";
+    }
+
+    /** Use the same scanner for all lines that share a state. */
+    public int scanLine(FastSyntaxSpec spec, CharSequence line, int inState,
+                        int maxSpans, FastSyntaxStyle.SpanSink out) {
         EmittingSink sink = new EmittingSink(out, maxSpans);
         int len = line.length();
         if (len == 0) {
@@ -73,8 +94,8 @@ public final class FastSyntaxScanner {
         return state;
     }
 
-    private static int scanCodeLine(FastSyntaxSpec spec, CharSequence s, int n,
-                                    int inState, EmittingSink sink) {
+    private int scanCodeLine(FastSyntaxSpec spec, CharSequence s, int n,
+                             int inState, EmittingSink sink) {
         int i = 0;
         boolean canStartRegex = true;
         if (isBlockCommentState(inState)) {
@@ -190,7 +211,7 @@ public final class FastSyntaxScanner {
                 if (rawRes == -STATE_TRIPLE_DOUBLE || rawRes == -STATE_TRIPLE_SINGLE
                         || rawRes == -STATE_STRING_DOUBLE
                         || (rawRes <= -STATE_RUST_RAW_STR_BASE && rawRes > -STATE_RUST_RAW_STR_LIMIT)
-                        || (rawRes <= -STATE_CPP_RAW_BASE && rawRes > -STATE_CPP_RAW_LIMIT)) {
+                        || rawRes <= -STATE_CPP_RAW_BASE) {
                     return -rawRes;
                 }
                 if (rawRes > i) {
@@ -372,7 +393,7 @@ public final class FastSyntaxScanner {
         return false;
     }
 
-    private static int tryScanRawString(CharSequence s, int n, int start,
+    private int tryScanRawString(CharSequence s, int n, int start,
                                         FastSyntaxSpec spec, EmittingSink sink) {
         int i = start + 1;
         char first = s.charAt(start);
@@ -383,8 +404,8 @@ public final class FastSyntaxScanner {
             i++;
         }
         if (cppRaw && first == 'R' && i < n && s.charAt(i) == '"') {
-            int paren = indexOfChar(s, '(', i + 1);
-            if (paren > i && paren - i <= 17) {
+            int paren = indexOfCharRange(s, '(', i + 1, Math.min(n, i + 18));
+            if (paren >= 0) {
                 String delim = ")" + sub(s, i + 1, paren, false) + "\"";
                 int close = indexOf(s, delim, paren + 1);
                 sink.emit(start, FastSyntaxStyle.STRING, 0);
@@ -569,6 +590,6 @@ public final class FastSyntaxScanner {
     }
 
     private static boolean isCppRawStringState(int s) {
-        return s >= STATE_CPP_RAW_BASE && s < STATE_CPP_RAW_LIMIT;
+        return s >= STATE_CPP_RAW_BASE;
     }
 }

@@ -2,28 +2,21 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.res.AssetManager;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
-import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdurazaaqmohammed.feature.editor.BuiltInSyntaxes;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter;
@@ -40,54 +33,22 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
  */
 public final class FastSyntaxRegistry {
 
-    private static final String ASSET_DIR = "fast_syntaxes/";
-    private static final Map<String, String> SCOPE_TO_ASSET;
-    private static final Map<String, FastSyntaxSpec> CACHE = new ConcurrentHashMap<>();
     private static final List<Runnable> PRELOAD_LISTENERS = new ArrayList<>();
     private static boolean preloadInFlight;
-
-    static {
-        Map<String, String> map = new HashMap<>();
-        map.put("source.json", "json.json");
-        map.put("text.xml", "xml.json");
-        map.put("source.smali", "smali.json");
-        map.put("source.java", "java.json");
-        map.put("source.c", "c.json");
-        map.put("source.cpp", "cpp.json");
-        map.put("source.python", "python.json");
-        map.put("source.lua", "lua.json");
-        map.put("source.js", "js.json");
-        map.put("source.rust", "rust.json");
-        map.put("source.shell", "shell.json");
-        map.put("source.prop", "prop.json");
-        map.put("source.ini", "prop.json");
-        map.put("text.html.basic", "html.json");
-        map.put("source.css", "css.json");
-        map.put("text.html.markdown", "markdown.json");
-        SCOPE_TO_ASSET = Collections.unmodifiableMap(map);
-    }
 
     private FastSyntaxRegistry() {
     }
 
     /** Returns true when a built-in scope is served by the fast single-pass engine. */
     public static boolean supportsScope(@Nullable String scope) {
-        return scope != null && SCOPE_TO_ASSET.containsKey(scope);
+        return BuiltInSyntaxes.supportsScope(scope);
     }
 
     /** Loads and caches the spec for {@code scope}, or returns null if unsupported/missing. */
     @Nullable
     public static FastSyntaxSpec getSpec(@NonNull Context context, @Nullable String scope) {
-        if (scope == null) return null;
-        String file = SCOPE_TO_ASSET.get(scope);
-        if (file == null) return null;
-        FastSyntaxSpec cached = CACHE.get(scope);
-        if (cached != null) return cached;
-        AssetManager assets = context.getApplicationContext().getAssets();
-        try (InputStream is = assets.open(ASSET_DIR + file)) {
-            FastSyntaxSpec parsed = FastSyntaxSpecParser.parse(readUtf8(is));
-            CACHE.put(scope, parsed);
-            return parsed;
+        try {
+            return BuiltInSyntaxes.getSpec(context, scope);
         } catch (IOException | IllegalArgumentException ignored) {
             return null;
         }
@@ -197,25 +158,13 @@ public final class FastSyntaxRegistry {
                                    @Nullable String scope,
                                    @Nullable String[] smaliInstr,
                                    @NonNull Runnable applyScheme,
-                                   @NonNull Runnable recordThemeSignature) {
-        return tryApply(context, editor, policy, scope, smaliInstr,
-                applyScheme, recordThemeSignature, null);
-    }
-
-    /** Overload that notifies {@code onCustomLoaded} if a cold custom syntax cache loads non-empty. */
-    public static boolean tryApply(@NonNull Context context,
-                                   @NonNull CodeEditor editor,
-                                   @NonNull SyntaxApplyPolicy policy,
-                                   @Nullable String scope,
-                                   @Nullable String[] smaliInstr,
-                                   @NonNull Runnable applyScheme,
                                    @NonNull Runnable recordThemeSignature,
                                    @Nullable Runnable onCustomLoaded) {
         if (scope == null || !supportsScope(scope) || hasCustomSyntax(context, scope, onCustomLoaded)) {
             return false;
         }
         if (Objects.equals(scope, policy.requestedScope())
-                && policy.isAppliedToEditor(editor.getEditorLanguage())) {
+                && isFastLanguageActive(editor) && policy.isAppliedToEditor(editor.getEditorLanguage())) {
             applyScheme.run();
             applyActiveSpecColors(editor);
             return true;
@@ -302,13 +251,4 @@ public final class FastSyntaxRegistry {
         return scheme != null && scheme.isDark();
     }
 
-    private static String readUtf8(InputStream is) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream(2048);
-        byte[] buf = new byte[2048];
-        int n;
-        while ((n = is.read(buf)) != -1) {
-            out.write(buf, 0, n);
-        }
-        return out.toString(StandardCharsets.UTF_8.name());
-    }
 }

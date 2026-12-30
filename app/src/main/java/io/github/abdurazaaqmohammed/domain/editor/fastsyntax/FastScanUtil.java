@@ -8,30 +8,7 @@ import java.util.Locale;
  */
 final class FastScanUtil {
 
-    static final int STATE_CPP_RAW_BASE = 600;
-    static final int STATE_CPP_RAW_LIMIT = 632;
-    private static final String[] CPP_RAW_DELIMS = new String[STATE_CPP_RAW_LIMIT - STATE_CPP_RAW_BASE];
-    static { CPP_RAW_DELIMS[0] = ")\""; }
-
     private FastScanUtil() {
-    }
-
-    static synchronized int internCppRawDelim(String delim) {
-        if (")\"".equals(delim)) return STATE_CPP_RAW_BASE;
-        int emptySlot = -1;
-        for (int i = 1; i < CPP_RAW_DELIMS.length; i++) {
-            if (delim.equals(CPP_RAW_DELIMS[i])) return STATE_CPP_RAW_BASE + i;
-            if (emptySlot < 0 && CPP_RAW_DELIMS[i] == null) emptySlot = i;
-        }
-        int slot = emptySlot >= 0 ? emptySlot : (1 + ((delim.hashCode() & 0x7FFFFFFF) % (CPP_RAW_DELIMS.length - 1)));
-        CPP_RAW_DELIMS[slot] = delim;
-        return STATE_CPP_RAW_BASE + slot;
-    }
-
-    static synchronized String cppRawDelimForState(int state) {
-        int idx = state - STATE_CPP_RAW_BASE;
-        String d = (idx >= 0 && idx < CPP_RAW_DELIMS.length) ? CPP_RAW_DELIMS[idx] : null;
-        return d != null ? d : ")\"";
     }
 
     static boolean endsWithUnescapedBackslash(CharSequence s, int n) {
@@ -242,8 +219,9 @@ final class FastScanUtil {
             }
             if (style == lastStyle && flags == lastFlags) return;
             if (col == lastCol) return;
-            if (maxSpans > 0 && count >= maxSpans) {
-                if (lastStyle != FastSyntaxStyle.DEFAULT) {
+            // Reserve the last span for the default style.
+            if (maxSpans > 0 && count >= maxSpans - 1) {
+                if (count < maxSpans && (lastStyle != FastSyntaxStyle.DEFAULT || lastFlags != 0)) {
                     emitRaw(col, FastSyntaxStyle.DEFAULT, 0);
                 }
                 return;

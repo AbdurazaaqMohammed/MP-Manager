@@ -22,7 +22,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -123,15 +122,7 @@ public class TextEditorSyntaxRecreationTest {
             if (f == null || f.getEditor() == null) return;
             CodeEditor editor = f.getEditor();
             Language language = editor.getEditorLanguage();
-            Object delegate = null;
-            if (language instanceof ColorPreviewLanguageWrapper) {
-                try {
-                    Field field = ColorPreviewLanguageWrapper.class.getDeclaredField("delegate");
-                    field.setAccessible(true);
-                    delegate = field.get(language);
-                } catch (Exception ignored) {
-                }
-            }
+            Object delegate = language instanceof ColorPreviewLanguageWrapper wrapper ? wrapper.getDelegate() : null;
             int maxSpans = 0;
             int lines = editor.getText().getLineCount();
             for (int line = 0; line < Math.min(lines, 6); line++) {

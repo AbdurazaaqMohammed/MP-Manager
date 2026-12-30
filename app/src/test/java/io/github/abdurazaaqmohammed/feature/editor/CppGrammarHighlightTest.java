@@ -19,6 +19,7 @@ import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParse
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxStyle;
 
 public class CppGrammarHighlightTest {
+    private final FastSyntaxScanner scanner = new FastSyntaxScanner();
 
     private static FastSyntaxSpec loadSpec(String fileName) throws Exception {
         File specFile = new File("src/main/assets/fast_syntaxes/" + fileName);
@@ -30,9 +31,9 @@ public class CppGrammarHighlightTest {
         return spec;
     }
 
-    private static List<int[]> scan(FastSyntaxSpec spec, String line, int inState, int[] outState) {
+    private List<int[]> scan(FastSyntaxSpec spec, String line, int inState, int[] outState) {
         List<int[]> spans = new ArrayList<>();
-        outState[0] = FastSyntaxScanner.scanLine(spec, line, inState, 1024,
+        outState[0] = scanner.scanLine(spec, line, inState, 1024,
                 (col, styleId, flags) -> spans.add(new int[]{col, styleId}));
         return spans;
     }
@@ -247,6 +248,26 @@ public class CppGrammarHighlightTest {
                 }
                 default -> { }
             }
+        }
+    }
+
+    @Test
+    public void interleavedRawStringsKeepTheirOwnDelimiters() throws Exception {
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
+        int[] states = new int[64];
+        int[] out = new int[1];
+        for (int i = 0; i < states.length; i++) {
+            scan(cpp, "R\"tag" + i + "(", FastSyntaxScanner.STATE_NORMAL, out);
+            assertTrue(out[0] != FastSyntaxScanner.STATE_NORMAL);
+            states[i] = out[0];
+        }
+        for (int i = 0; i < states.length; i++) {
+            scan(cpp, ")tag" + ((i + 1) % states.length) + "\"", states[i], out);
+            assertEquals(states[i], out[0]);
+            scan(cpp, ")tag" + i + "\";", states[i], out);
+            assertEquals(FastSyntaxScanner.STATE_NORMAL, out[0]);
+            scan(cpp, "R\"tag" + i + "(", FastSyntaxScanner.STATE_NORMAL, out);
+            assertEquals(states[i], out[0]);
         }
     }
 

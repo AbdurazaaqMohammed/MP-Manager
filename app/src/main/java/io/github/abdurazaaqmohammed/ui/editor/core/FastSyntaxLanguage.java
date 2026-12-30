@@ -160,6 +160,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
         private volatile boolean destroyed;
         private volatile int[] lineStates = new int[0];
         private volatile Styles currentStyles;
+        private FastSyntaxScanner scanner;
         private volatile boolean pendingFullScan;
         private final AtomicInteger consecutiveFailures = new AtomicInteger();
 
@@ -222,6 +223,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
             receiver = null;
             contentRef = null;
             currentStyles = null;
+            scanner = null;
             lineStates = new int[0];
         }
 
@@ -248,7 +250,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
             }
             int inState = line > 0 ? states[line - 1] : FastSyntaxScanner.STATE_NORMAL;
             List<Span> lineSpans = new ArrayList<>();
-            int outState = FastSyntaxScanner.scanLine(spec, cl, inState, NORMAL_LINE_MAX_SPANS,
+            int outState = scanner.scanLine(spec, cl, inState, NORMAL_LINE_MAX_SPANS,
                     (col, styleId, flags) -> lineSpans.add(SpanFactory.obtainNoExt(
                             col, makeStyle(colorIds, extraFlags, styleId, flags))));
             if (outState != states[line]) {
@@ -286,17 +288,18 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
             }
             pendingFullScan = true;
             final int gen = generation.incrementAndGet();
-            AppExecutors.io().submit(() -> {
+            AppExecutors.cpu().execute(() -> {
                 if (destroyed || gen != generation.get()) return;
                 Content snapshot;
                 try {
                     snapshot = ref.getReference().copyText(false);
                 } catch (RuntimeException ignored) {
-                    if (gen == generation.get()) pendingFullScan = false;
+                    AppExecutors.mainHandler().post(() -> retryScan(gen));
                     return;
                 }
                 int lineCount = snapshot.getLineCount();
                 int[] nextStates = new int[lineCount];
+                FastSyntaxScanner nextScanner = new FastSyntaxScanner();
                 MappedSpans.Builder builder = new MappedSpans.Builder(lineCount);
                 int state = FastSyntaxScanner.STATE_NORMAL;
                 for (int line = 0; line < lineCount; line++) {
@@ -307,7 +310,7 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                             ? ULTRA_LONG_LINE_MAX_SPANS : NORMAL_LINE_MAX_SPANS;
                     final int lineIdx = line;
                     final int[] emitted = new int[1];
-                    state = FastSyntaxScanner.scanLine(spec, cl, state, maxSpans,
+                    state = nextScanner.scanLine(spec, cl, state, maxSpans,
                             (col, styleId, flags) -> {
                                 builder.add(lineIdx, SpanFactory.obtainNoExt(
                                         col, makeStyle(colorIds, extraFlags, styleId, flags)));
@@ -321,26 +324,29 @@ public final class FastSyntaxLanguage extends EmptyLanguage {
                 }
                 if (destroyed || gen != generation.get()) return;
                 Styles styles = new Styles(builder.build());
-                try {
-                    recv.setStyles(this, styles);
-                    if (!destroyed && gen == generation.get()) {
-                        this.lineStates = nextStates;
-                        this.currentStyles = styles;
-                        this.pendingFullScan = false;
-                        consecutiveFailures.set(0);
+                AppExecutors.mainHandler().post(() -> {
+                    if (destroyed || gen != generation.get() || receiver != recv) return;
+                    try {
+                        recv.setStyles(this, styles);
+                    } catch (IndexOutOfBoundsException | IllegalStateException ignored) {
+                        retryScan(gen);
+                        return;
                     }
-                } catch (IndexOutOfBoundsException | IllegalStateException ignored) {
-                    // Editor content changed concurrently; drop stale cache and retry boundedly.
-                    if (!destroyed && gen == generation.get()) {
-                        this.currentStyles = null;
-                        this.lineStates = new int[0];
-                        this.pendingFullScan = false;
-                        if (consecutiveFailures.incrementAndGet() <= 2) {
-                            scheduleFullScanDebounced();
-                        }
-                    }
-                }
+                    if (destroyed || gen != generation.get()) return;
+                    scanner = nextScanner;
+                    lineStates = nextStates;
+                    currentStyles = styles;
+                    pendingFullScan = false;
+                    consecutiveFailures.set(0);
+                });
             });
+        }
+
+        private void retryScan(int gen) {
+            if (destroyed || gen != generation.get()) return;
+            currentStyles = null;
+            pendingFullScan = false;
+            if (consecutiveFailures.incrementAndGet() <= 2) scheduleFullScanDebounced();
         }
     }
 }

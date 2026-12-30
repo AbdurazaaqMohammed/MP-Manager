@@ -496,6 +496,8 @@ final class FastStructuredScanners {
         }
         int i = 0;
         int plainStart = 0;
+        int rb = -1;
+        int rp = -1;
         while (i < n) {
             char c = s.charAt(i);
             if (c == '`') {
@@ -517,10 +519,17 @@ final class FastStructuredScanners {
                     continue;
                 }
             } else if (c == '[') {
-                int rb = indexOfChar(s, ']', i + 1);
-                if (rb > i && rb + 1 < n && s.charAt(rb + 1) == '(') {
-                    int rp = indexOfChar(s, ')', rb + 2);
-                    if (rp > rb + 1) {
+                // Do not search the same suffix for each unmatched bracket.
+                if (rb <= i) {
+                    rb = indexOfChar(s, ']', i + 1);
+                    if (rb < 0) rb = n;
+                }
+                if (rb + 1 < n && s.charAt(rb + 1) == '(') {
+                    if (rp < rb + 2) {
+                        rp = indexOfChar(s, ')', rb + 2);
+                        if (rp < 0) rp = n;
+                    }
+                    if (rp < n) {
                         if (i > plainStart) sink.emit(plainStart, FastSyntaxStyle.DEFAULT, 0);
                         sink.emit(i, FastSyntaxStyle.VARIABLE, 0);
                         sink.emit(rb + 1, FastSyntaxStyle.CONSTANT, 0);
@@ -553,7 +562,7 @@ final class FastStructuredScanners {
     }
 
     private static boolean looksLikeSmaliType(CharSequence s, int start) {
-        int semi = indexOfChar(s, ';', start + 1);
+        int semi = indexOfCharRange(s, ';', start + 1, Math.min(s.length(), start + 241));
         if (semi <= start + 1 || semi - start > 240) return false;
         for (int i = start + 1; i < semi; i++) {
             char c = s.charAt(i);

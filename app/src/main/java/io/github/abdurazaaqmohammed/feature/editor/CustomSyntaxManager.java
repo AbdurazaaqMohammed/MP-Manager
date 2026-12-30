@@ -792,7 +792,7 @@ public final class CustomSyntaxManager {
                 }
             }
         } else {
-            outputContent = BuiltInSyntaxExporter.exportBuiltIn(context, scopeName, displayName, asMtsx);
+            outputContent = BuiltInSyntaxes.exportBuiltIn(context, scopeName, displayName, asMtsx);
         }
 
         try (OutputStream out = context.getContentResolver().openOutputStream(destUri)) {

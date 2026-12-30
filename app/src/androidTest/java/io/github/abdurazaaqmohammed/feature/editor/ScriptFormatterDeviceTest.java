@@ -40,6 +40,16 @@ public class ScriptFormatterDeviceTest {
     }
 
     @Test
+    public void exportBuiltInLuaInBothFormats() throws Exception {
+        String json = BuiltInSyntaxes.exportBuiltIn(context(), "source.lua", "Lua", false);
+        org.json.JSONObject grammar = new org.json.JSONObject(json);
+        assertEquals("source.lua", grammar.getString("scopeName"));
+        assertTrue(grammar.getJSONArray("patterns").length() > 0);
+        String mtsx = BuiltInSyntaxes.exportBuiltIn(context(), "source.lua", "Lua", true);
+        assertTrue(mtsx.contains("function"));
+    }
+
+    @Test
     public void luaLanguageIsPackagedWithFastSpec() throws Exception {
         FastSyntaxSpec lua = FastSyntaxSpecParser.parse(readAsset("fast_syntaxes/lua.json"));
         assertNotNull(lua);
