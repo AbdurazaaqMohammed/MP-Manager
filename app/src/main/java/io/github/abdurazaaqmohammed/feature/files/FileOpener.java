@@ -22,7 +22,9 @@ import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
 import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
+import io.github.abdurazaaqmohammed.feature.system.SuperImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
+import io.github.abdurazaaqmohammed.ui.system.SuperImageDialog;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
@@ -2294,6 +2296,8 @@ public class FileOpener {
                 BootInspectManager.openBootImage(context, file, pane1);
             } else if (SystemImageEngine.isSparseImage(file)) {
                 promptUnsparseImage(file, fileName);
+            } else if (SuperImageEngine.isSuperImage(file)) {
+                SuperImageDialog.showForSuperImage(context, file);
             } else if (SystemImageMountManager.isMountableImage(file)) {
                 SystemImageMountManager.showImageOptionsDialog(context, this, file, fileName, pane1);
             } else {
@@ -2406,14 +2410,10 @@ public class FileOpener {
     }
 
     private void promptUnsparseImage(File file, String fileName) {
-        SystemImageEngine.SparseInfo sInfo =
-                SystemImageEngine.readSparseInfo(file);
+        SystemImageEngine.SparseInfo sInfo = SystemImageEngine.readSparseInfo(file);
         long uncompressedSize = (sInfo != null) ? sInfo.uncompressedSizeBytes : 0;
-        String sizeStr = uncompressedSize > 0 ? context.getString(R.string.unsparse_size_prefix,
-                FileSize.getHumanReadableFileSize(uncompressedSize)) : "";
-
+        String sizeStr = uncompressedSize > 0 ? context.getString(R.string.unsparse_size_prefix, FileSize.getHumanReadableFileSize(uncompressedSize)) : "";
         String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
-
         DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
@@ -2422,18 +2422,15 @@ public class FileOpener {
                     int dotIdx = baseName.lastIndexOf('.');
                     if (dotIdx > 0) baseName = baseName.substring(0, dotIdx);
                     File outRaw = new File(file.getParentFile(), baseName + "_raw.img");
-
                     ProgressManager pm = new ProgressManager(context, false)
                             .setOperation(R.string.unsparse_image_title)
                             .setText(context.getString(R.string.unsparsing_progress, fileName))
                             .setControllable(true)
                             .setHideable(false)
                             .show();
-
                     Future<?> future = AppExecutors.io().submit(() -> {
                         try {
-                            SystemImageEngine.unsparseToFile(file, outRaw,
-                                    new SystemImageEngine.ProgressCallback() {
+                            SystemImageEngine.unsparseToFile(file, outRaw, new SystemImageEngine.ProgressCallback() {
                                 @Override
                                 public void onProgress(String message, int percent) {
                                     pm.setText(message);

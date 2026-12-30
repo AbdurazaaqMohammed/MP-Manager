@@ -1,9 +1,16 @@
 package io.github.abdurazaaqmohammed.ui.system;
+import io.github.abdurazaaqmohammed.feature.system.FilesystemUnpackEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
+import android.content.Context;
+import android.widget.LinearLayout;
+
 import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 import java.util.Locale;
@@ -22,7 +29,9 @@ import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.HashPrefixRules;
 
@@ -203,7 +212,7 @@ public final class SystemImageMountManager {
 
         String msg = context.getString(R.string.image_options_message, desc, details);
 
-        AlertDialog options = DialogUtil.showHorizontal(BaseDialog.builder(context)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(context)
                 .setTitle(R.string.image_explorer_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.image_browse_files, (dialog, which) -> {
@@ -212,8 +221,88 @@ public final class SystemImageMountManager {
                 .setNeutralButton(R.string.open_with, (dialog, which) -> {
                     if (opener != null) opener.openWithDefaultOrDialog(file, fileName);
                 })
-                .setNegativeButton(android.R.string.cancel, null));
+                .setNegativeButton(android.R.string.cancel, null);
+
+        AlertDialog[] holder = new AlertDialog[1];
+        if (id != null && FilesystemUnpackEngine.isSupportedType(id.typeKey) && file.isFile()) {
+            Context dialogContext = builder.getContext();
+            LinearLayout unpackBox = new LinearLayout(dialogContext);
+            unpackBox.setOrientation(LinearLayout.VERTICAL);
+            int padH = UiButtons.dp(dialogContext, 20);
+            unpackBox.setPaddingRelative(padH, UiButtons.dp(dialogContext, 8), padH, 0);
+
+            FilesystemUnpackEngine.ResolvedTool resolved =
+                    FilesystemUnpackEngine.resolveTool(context, id.typeKey);
+            int labelRes = resolved != null
+                    ? R.string.image_unpack_btn
+                    : R.string.image_unpack_tool_info;
+            MaterialButton unpackBtn = UiButtons.create(dialogContext, labelRes, UiButtons.Variant.TONAL);
+            AppFont.applyTo(unpackBtn);
+            unpackBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            unpackBtn.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                if (resolved != null) {
+                    unpackFilesystemImage(context, file, id.typeKey);
+                } else {
+                    showMissingUnpackerDialog(context, id.typeKey);
+                }
+            });
+            unpackBox.addView(unpackBtn);
+            builder.setView(unpackBox);
+        }
+
+        AlertDialog options = DialogUtil.showHorizontal(builder);
+        holder[0] = options;
         DialogUtil.applyAppFont(options);
+    }
+
+    private static void showMissingUnpackerDialog(MainActivity context, String typeKey) {
+        AlertDialog info = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                .setTitle(R.string.image_unpack_btn)
+                .setMessage(context.getString(R.string.image_unpack_missing_tool, typeKey))
+                .setPositiveButton(android.R.string.ok, null));
+        DialogUtil.applyAppFont(info);
+    }
+
+    private static void unpackFilesystemImage(MainActivity context, File imageFile, String typeKey) {
+        File parent = imageFile.getParentFile();
+        if (parent == null) return;
+        String baseName = imageFile.getName();
+        int dot = baseName.lastIndexOf('.');
+        if (dot > 0) baseName = baseName.substring(0, dot);
+        File outDir = new File(parent, baseName + "_unpacked");
+
+        ProgressManager pm = new ProgressManager(context, true)
+                .setCancellable(true)
+                .setOperation(context.getString(R.string.extracting))
+                .setFile(imageFile.getName())
+                .show();
+        pm.setText(context.getString(R.string.image_unpacking_progress, imageFile.getName()));
+
+        Future<?> future = AppExecutors.io().submit(() -> {
+            try {
+                FilesystemUnpackEngine.ResolvedTool used = FilesystemUnpackEngine.unpack(
+                        context, imageFile, typeKey, outDir,
+                        line -> pm.setText(line), pm.control());
+                AppExecutors.runOnUiIfAlive(context, () -> {
+                    feedback(context, context.getString(
+                            R.string.image_unpacked_success, outDir.getName(), used.backend.displayName));
+                    context.reloadCurrentFolder();
+                });
+            } catch (TransferCancelledException ignored) {
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        feedback(context, context.getString(R.string.cancelled)));
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(context, () ->
+                        new ErrorUtil(context).showError(e));
+            } finally {
+                pm.onFinished();
+                pm.dismiss();
+            }
+        });
+        pm.bindFuture(future);
     }
 
     private static void feedback(MainActivity activity, CharSequence message) {

@@ -4620,4 +4620,12 @@ Layout Inspector
     <string name="reboot_failed_fmt">重启失败：%1$s</string>
     <string name="packs_item_djvu">DjVu 阅读器</string>
     <string name="packs_item_native_re">原生逆向分析（Capstone 和 Ghidra）</string>
+    <string name="image_unpack_btn">解包镜像</string>
+    <string name="image_unpack_tool_info">解包工具说明</string>
+    <string name="image_unpack_missing_tool">未安装用于 %1$s 镜像的用户态解包工具。\n\n请使用“浏览文件”进行免解包 Root 挂载，或在工具目录或 PATH 中提供 afsr（ext2/3/4、erofs）或 extract.erofs / fsck.erofs（erofs）。</string>
+    <string name="image_unpacking_progress">正在解包 %1$s…</string>
+    <string name="image_unpacked_success">已使用 %2$s 解包到 %1$s</string>
+    <string name="super_search_hint">筛选分区</string>
+    <string name="super_partitions_count">%1$d 个逻辑分区 • 共 %2$s • liblp v%3$s</string>
+    <string name="super_parse_failed">无法解析 super 镜像：%1$s</string>
 </resources>

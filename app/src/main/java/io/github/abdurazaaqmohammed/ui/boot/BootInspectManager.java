@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.boot;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -15,10 +16,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -42,6 +42,10 @@ public class BootInspectManager {
         feedback(activity, activity.getString(resId));
     }
 
+    private static final Set<String> TRACKED_BOOT_COMPONENTS = Set.of(
+            "kernel", "kernel_dtb", "dtb", "second", "extra",
+            "recovery_dtbo", "bootconfig", "header");
+
     public static class Session {
         public final File originalImg;
         public final File inspectDir;
@@ -61,6 +65,26 @@ public class BootInspectManager {
             fileSnapshots.clear();
             File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
             snapshotDirectory(target);
+            snapshotBootComponents(fileSnapshots);
+        }
+
+        private void snapshotBootComponents(Map<String, Long> out) {
+            if (inspectDir == null || !inspectDir.isDirectory()) return;
+            for (String component : TRACKED_BOOT_COMPONENTS) {
+                File f = new File(inspectDir, component);
+                if (f.isFile()) {
+                    out.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
+                }
+            }
+        }
+
+        private boolean shouldSkip(String name) {
+            return name.startsWith("temp_repack.")
+                    || name.equals("header_info.json")
+                    || name.equals("ramdisk_tree.json")
+                    || name.equals("magiskboot_state.json")
+                    || name.equals("ramdisk.cpio")
+                    || name.equals("vendor_ramdisk");
         }
 
         private void snapshotDirectory(File dir) {
@@ -68,10 +92,7 @@ public class BootInspectManager {
             File[] files = dir.listFiles();
             if (files == null) return;
             for (File f : files) {
-                String name = f.getName();
-                if (name.startsWith("temp_repack.") || name.equals("header_info.json") || name.equals("ramdisk_tree.json")) {
-                    continue;
-                }
+                if (shouldSkip(f.getName())) continue;
                 fileSnapshots.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
                 if (f.isDirectory()) {
                     snapshotDirectory(f);
@@ -83,6 +104,7 @@ public class BootInspectManager {
             Map<String, Long> current = new HashMap<>();
             File target = (ramdiskDir != null && ramdiskDir.exists()) ? ramdiskDir : inspectDir;
             collectCurrent(target, current);
+            snapshotBootComponents(current);
             return !fileSnapshots.equals(current);
         }
 
@@ -91,11 +113,7 @@ public class BootInspectManager {
             File[] files = dir.listFiles();
             if (files == null) return;
             for (File f : files) {
-                // Ignore temporary or tree metadata generated during pack/repack
-                String name = f.getName();
-                if (name.startsWith("temp_repack.") || name.equals("header_info.json") || name.equals("ramdisk_tree.json")) {
-                    continue;
-                }
+                if (shouldSkip(f.getName())) continue;
                 current.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
                 if (f.isDirectory()) {
                     collectCurrent(f, current);
@@ -158,8 +176,19 @@ public class BootInspectManager {
                 cacheDir = new File(context.getCacheDir(), "boot_inspect_" + hash);
                 cleanDirectory(cacheDir);
                 cacheDir.mkdirs();
-                // Unpack
-                BootImageEngine.unpack(imageFile, cacheDir, null);
+                // Unpack with bundled libmagiskboot.so
+                BootImageEngine.unpack(context, imageFile, cacheDir, new BootImageEngine.EngineCallback() {
+                    @Override
+                    public void onProgress(String status, int percent) {
+                        pm.control().checkpoint();
+                        pm.setText(status);
+                    }
+
+                    @Override
+                    public void onLog(String log) {
+                        pm.control().checkpoint();
+                    }
+                });
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
                     cleanDirectory(cacheDir);
                     return;
@@ -235,7 +264,7 @@ public class BootInspectManager {
             File tempOut = new File(context.getCacheDir(), "repack_" + System.currentTimeMillis() + ".img");
             try {
                 pm.control().checkpoint();
-                BootImageEngine.repack(session.inspectDir, tempOut, new BootImageEngine.EngineCallback() {
+                BootImageEngine.repack(context, session.inspectDir, tempOut, new BootImageEngine.EngineCallback() {
                     @Override
                     public void onProgress(String status, int percent) {
                         pm.control().checkpoint();
@@ -256,13 +285,7 @@ public class BootInspectManager {
                         long origMtime = session.originalImg.lastModified();
                         boolean renamed = session.originalImg.renameTo(bakFile);
                         if (!renamed) {
-                            // Fallback copy if rename across mount points fails
-                            try (FileInputStream fis = new FileInputStream(session.originalImg);
-                                 FileOutputStream fos = new FileOutputStream(bakFile)) {
-                                byte[] buf = new byte[65536];
-                                int r;
-                                while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
-                            }
+                            FileUtils.copyFile(session.originalImg, bakFile);
                             bakFile.setLastModified(origMtime);
                         }
                     }
@@ -270,12 +293,7 @@ public class BootInspectManager {
                     // Move or copy repacked temp image to original image path
                     boolean moved = tempOut.renameTo(session.originalImg);
                     if (!moved) {
-                        try (FileInputStream fis = new FileInputStream(tempOut);
-                             FileOutputStream fos = new FileOutputStream(session.originalImg)) {
-                            byte[] buf = new byte[65536];
-                            int r;
-                            while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
-                        }
+                        FileUtils.copyFile(tempOut, session.originalImg);
                         //noinspection ResultOfMethodCallIgnored
                         tempOut.delete();
                     }
