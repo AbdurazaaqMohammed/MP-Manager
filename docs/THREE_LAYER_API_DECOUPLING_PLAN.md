@@ -110,14 +110,20 @@ The order is fixed. Do not skip a gate.
 1. **Wave E (in progress).** Remove the `requireSigningAuth` edge. Split the
    UI parts from `JadxDecompileHelper`, `FridaGadgetPatcher`, and
    `FileOperationsHelper`.
-2. **Wave F.** Remove the ui and feature imports from the 23 data files
-   (26 apk, 17 network, 10 viewer edges). Remove the one `data` to `re` edge.
-   Counts dated 2026-12-30.
-3. **F3 gate.** Run a recursive scan over `feature/apk`. The non-api `re`
-   import count must equal zero. CAUTION: a top-level only scan undercounts.
-4. **F4.** Split `ApkInfoDialogs` (2635 lines) into family helpers.
-5. **W6.** Create `:feature-re-tools`. Lower impl visibility. Add `ReBinder`.
-   Extend the ArchRulesTest scan roots. Add `build-logic` convention plugins.
+2. **Wave E2.** Port the `JadxDecompileHelper` and `FridaGadgetPatcher` UI
+   flows through `re.api` ports. The dialogs leave `re/` for `ui/`.
+3. **Build logic.** Add `build-logic/` convention plugins: `android-application`,
+   `android-library`, `jvm-library`. Move the app module onto them.
+4. **Compile enforcement.** Lower `re/impl` class visibility to
+   package-private. Add the `ReBinder` entry. Route the 23 data files through
+   domain ports. Lower the data impl visibility. Fix the red call sites.
+5. **Violation store.** Replace the manual stale prune with an automatic
+   shrinking violation store.
+6. **W6.** Extract `:feature-re-tools` as one module. Verify the F3 recursive
+   zero count. Split `ApkInfoDialogs` (2635 lines). Then run the full unit
+   suite and the full instrumented suite once.
+7. **Deferred zero burn.** Lower RULE_A and RULE_B from the frozen values to
+   zero after W6.
 
 ## 9. Evidence and gates
 
@@ -127,9 +133,18 @@ The order is fixed. Do not skip a gate.
 - Run `DesignRulesComplianceTest` before each merge.
 - Run `tools/check-ste100.py` on every changed document.
 
-Allowlist cap targets, shrink only:
+Allowlist cap targets:
 
-- RULE1: 1 to 0.
-- RULE2: 1 to 0.
-- RULE_A: 33 to 0 (35 before Wave E).
-- RULE_B: 27 to 0.
+- RULE1: 1 to 0 during W6.
+- RULE2: 1 to 0 during W6.
+- RULE_A: freeze at 33 after Wave E. Block new entries. Burn to zero after W6.
+- RULE_B: freeze at 26 after Wave E. Block new entries. Burn to zero after W6.
+
+## 10. Cadence
+
+- Run one wave at a time: dispatch cards, verify them on disk, reconcile,
+  run the focused gates, then commit.
+- Give line-level mechanical cards to the local models. Give design cards to
+  GLM 5.3-flash. The integrator model only reconciles and owns the gates.
+- Record the exact command, the exit status, and the test count per wave.
+- Run the full unit and instrumented suites once, after W6 lands.
