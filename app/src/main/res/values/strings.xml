@@ -3628,7 +3628,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="packs_item_codec">Video codecs (LibVLC)</string>
     <string name="packs_item_djvu">DjVu Reader</string>
     <string name="packs_item_native_re">Native RE (Capstone &amp; Ghidra)</string>
-    <string name="packs_item_cortex">Cortex Linux (Ubuntu rootfs)</string>
     <string name="packs_select_title">Select packages to download</string>
     <string name="packs_section_tools">Packages</string>
     <string name="packs_section_languages">Languages</string>

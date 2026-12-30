@@ -4620,5 +4620,4 @@ Layout Inspector
     <string name="reboot_failed_fmt">重启失败：%1$s</string>
     <string name="packs_item_djvu">DjVu 阅读器</string>
     <string name="packs_item_native_re">原生逆向分析（Capstone 和 Ghidra）</string>
-    <string name="packs_item_cortex">Cortex Linux（Ubuntu 根文件系统）</string>
 </resources>

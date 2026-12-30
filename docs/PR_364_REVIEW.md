@@ -25,7 +25,7 @@ The pack download path checks HTTPS before each request and redirect.
 Activity destruction preserves pack and Cortex download directories.
 The settings interaction uses a domain interface and a file adapter.
 The settings interaction offers only DjVu and Native RE engine removal.
-The Simplified Chinese language pack includes the three new labels.
+The Simplified Chinese language pack includes the two retained engine labels.
 
 ### Expanded verification
 
@@ -72,6 +72,21 @@ This review does not establish successful remote pack provisioning or Cortex exe
 HTTPS downgrade redirects and simultaneous pack downloads have source review, but no dedicated executable transport fixture.
 The cancellation test does not establish prompt cancellation during DNS resolution.
 The initial editor verification below remains separate evidence.
+
+### Final string cleanup
+
+CI run `52738464249` found one unused default string: `packs_item_cortex`.
+The repair removes that string and its translations, then regenerates the language packs.
+The APK hashes above identify the builds before this resource-only cleanup.
+The cleanup does not change Java or native behavior.
+
+```powershell
+python tools/build_language_packs.py
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.res.StringGovernanceTest' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --console=plain
+```
+
+Both commands returned exit status 0.
+The test reports contain 11 tests, zero failures, zero errors, and zero skips.
 
 ## Repairs
 
