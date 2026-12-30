@@ -9,7 +9,6 @@ import android.os.Build;
 import android.os.PersistableBundle;
 import android.text.Editable;
 import android.text.InputType;
-import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;

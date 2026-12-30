@@ -18,7 +18,6 @@ import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;

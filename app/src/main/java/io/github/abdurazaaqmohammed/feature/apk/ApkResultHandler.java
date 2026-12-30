@@ -23,7 +23,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-import android.content.DialogInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Looper;

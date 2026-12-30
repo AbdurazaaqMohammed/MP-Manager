@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.privilege.internal;
 
 import io.github.abdurazaaqmohammed.util.io.DocumentReadCache;
-import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.SafFs;

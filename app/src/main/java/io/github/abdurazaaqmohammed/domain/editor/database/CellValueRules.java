@@ -1,9 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.editor.database;
 
-import java.sql.Date;
-import java.sql.Time;
-import java.sql.Timestamp;
-import java.util.Locale;
 
 public interface CellValueRules {
     int MODE_AUTO = 0;

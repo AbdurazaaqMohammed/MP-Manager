@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.tools.shell;
 
-import java.util.regex.Pattern;
 
 /**
  * Extracted shell output parsing rules from RootManager.

@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.domain.editor.organizer;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public interface OrganizerConditionMatcher {
     String DEFAULT_CATEGORY = "ALL";

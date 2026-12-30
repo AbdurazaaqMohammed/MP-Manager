@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import java.nio.file.Path;
 
 /**
  * Rules for resolving accessible storage paths.

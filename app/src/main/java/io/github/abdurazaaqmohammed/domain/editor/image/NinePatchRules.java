@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.editor.image;
 
-import java.util.Arrays;
 
 public interface NinePatchRules {
     boolean isBlackBorderPixel(int argb);

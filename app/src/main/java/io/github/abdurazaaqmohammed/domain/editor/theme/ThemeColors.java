@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.editor.theme;
 
-import java.util.Locale;
 
 public interface ThemeColors {
     int alpha(int argb);

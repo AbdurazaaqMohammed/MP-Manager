@@ -8,7 +8,6 @@ import android.util.TypedValue;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.ImageView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.recyclerview.widget.RecyclerView;

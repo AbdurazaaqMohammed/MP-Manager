@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.system.linux;
 
 import android.os.Bundle;
-import android.text.Editable;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.EditText;

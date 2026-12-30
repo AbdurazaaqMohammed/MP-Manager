@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.data.editor.dex;
 
 import java.io.File;
-import java.io.IOException;
 
 /**
  * File layout capability for one DEX workspace.

@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.util.misc;
 
 import android.content.Context;
 import android.os.Handler;
-import android.os.Looper;
 import android.util.LruCache;
 
 import java.io.BufferedReader;

@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-import android.content.res.Resources;
 import android.widget.EditText;
 
 import androidx.appcompat.app.AlertDialog;

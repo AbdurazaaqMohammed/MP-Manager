@@ -36,7 +36,6 @@
 
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
-import android.content.Context;
 import android.os.Bundle;
 
 import androidx.appcompat.widget.Toolbar;

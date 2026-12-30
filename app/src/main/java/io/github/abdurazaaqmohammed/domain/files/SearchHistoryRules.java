@@ -1,9 +1,6 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Pure string list rules for search hit and history entry handling.

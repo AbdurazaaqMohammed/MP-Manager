@@ -5,7 +5,6 @@ import android.content.Context;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolDefinition;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;

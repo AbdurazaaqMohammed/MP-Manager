@@ -21,7 +21,6 @@ import io.realm.RealmObjectSchema;
 import io.realm.RealmResults;
 import io.realm.RealmSchema;
 
-import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSave;
 
 /**
  * Dynamic access to a Realm file, so any app schema can be browsed without

@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.reader.office;
 
-import android.annotation.SuppressLint;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;

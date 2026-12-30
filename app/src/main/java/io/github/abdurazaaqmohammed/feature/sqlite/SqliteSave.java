@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.sqlite;
 
 import android.content.Context;
-import android.database.sqlite.SQLiteDatabase;
 
 import androidx.annotation.Nullable;
 

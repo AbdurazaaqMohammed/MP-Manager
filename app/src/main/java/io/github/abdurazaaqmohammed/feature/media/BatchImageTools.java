@@ -10,7 +10,6 @@ import android.graphics.BitmapFactory;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.exifinterface.media.ExifInterface;
@@ -20,10 +19,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
 import io.github.abdurazaaqmohammed.util.image.JpegLosslessTransformer;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
 import java.io.FileOutputStream;

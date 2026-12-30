@@ -9,7 +9,6 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

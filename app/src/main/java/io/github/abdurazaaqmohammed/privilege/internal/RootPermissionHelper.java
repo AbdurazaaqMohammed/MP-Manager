@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.privilege.internal.ShizukuManager;
 import io.github.abdurazaaqmohammed.util.net.DnsManager;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 
 import android.app.AppOpsManager;
 import android.content.ComponentName;

@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.editor.manifest;
 
-import java.util.Locale;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public interface ManifestRules {
     String DISABLED_PREFIX = "__DISABLED__";

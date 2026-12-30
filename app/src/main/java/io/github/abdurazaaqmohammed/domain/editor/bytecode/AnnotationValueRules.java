@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.domain.editor.bytecode;
 
 import org.objectweb.asm.Type;
 import java.io.IOException;
-import java.util.Locale;
 
 public interface AnnotationValueRules {
     boolean isScalar(Object value);

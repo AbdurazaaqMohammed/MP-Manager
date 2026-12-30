@@ -6,8 +6,6 @@ import io.github.abdurazaaqmohammed.feature.hardening.StringEncryptor;
 import io.github.abdurazaaqmohammed.feature.hardening.ManifestHardening;
 
 import android.content.Context;
-import android.view.View;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 

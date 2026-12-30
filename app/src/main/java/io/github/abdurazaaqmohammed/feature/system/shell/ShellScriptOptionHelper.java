@@ -11,10 +11,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
  * Parses shell script invocations with trailing menu/option tokens (e.g. {@code sh menu.sh 1rt}

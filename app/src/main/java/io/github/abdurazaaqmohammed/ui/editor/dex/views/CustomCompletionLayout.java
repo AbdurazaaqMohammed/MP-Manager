@@ -37,7 +37,6 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.views;
 
 import android.animation.LayoutTransition;
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
