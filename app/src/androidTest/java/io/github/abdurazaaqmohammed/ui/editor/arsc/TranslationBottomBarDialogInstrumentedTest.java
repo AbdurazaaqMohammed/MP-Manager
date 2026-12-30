@@ -47,7 +47,6 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
-import io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts;
 
 /**
  * TranslationMode bottom-bar customize dialogs (Wave E, guarded modder

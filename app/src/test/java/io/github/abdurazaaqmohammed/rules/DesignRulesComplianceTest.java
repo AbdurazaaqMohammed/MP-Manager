@@ -36,7 +36,7 @@ import java.util.stream.Stream;
  *
  * Exemption mechanism: a violation line is exempt when the same file holds
  * "// shortcut:" within 5 lines above it. The exemption budget is capped at
- * 20 lines so the marker cannot become a junk drawer.
+ * 24 lines so the marker cannot become a junk drawer.
  *
  * Allowed-file sets name rule owners, not a ratchet. They must never grow.
  *

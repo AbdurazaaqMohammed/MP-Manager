@@ -35,7 +35,6 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,6 +58,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 
 /** Content-first decryption and file analysis workspace. */
@@ -710,12 +710,9 @@ public class FileCryptoActivity extends BaseActivity {
         File dir = new File(getCacheDir(), "crypto_source");
         if (!dir.exists() && !dir.mkdirs()) throw new Exception(getString(R.string.crypto_temp_dir_failed));
         File out = new File(dir, name);
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             FileOutputStream fos = new FileOutputStream(out)) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
             if (in == null) throw new Exception(getString(R.string.crypto_source_unreadable));
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = in.read(buf)) > 0) fos.write(buf, 0, n);
+            FileUtils.copyFile(in, out);
         }
         return out;
     }

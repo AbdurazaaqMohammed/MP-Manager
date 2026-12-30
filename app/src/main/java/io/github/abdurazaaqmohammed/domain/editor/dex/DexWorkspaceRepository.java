@@ -26,6 +26,9 @@ public interface DexWorkspaceRepository {
     /** Claims the workspace that owns the given path, or claims nothing. */
     Lease retain(File path);
 
+    /** Claims the workspace that holds the given result, or claims nothing. */
+    Lease takeResult(File output);
+
     /** Returns the workspace directory that owns the given path, or null. */
     File workspaceFor(File path);
 
@@ -43,6 +46,18 @@ public interface DexWorkspaceRepository {
 
     /** Purges orphaned workspaces under the given roots. */
     void cleanup(File filesDir, File cacheDir);
+
+    /** True while any lease still claims the workspace that owns the path. */
+    boolean isInUse(File path);
+
+    /** Records the source archive path for a claimed workspace directory. */
+    void recordArchive(File directory, File archive) throws IOException;
+
+    /** Returns the recorded source archive for a staged file, or null. */
+    File archiveFor(File staged);
+
+    /** Workspace kind used for extraction scratch space. Matches the store constant. */
+    String EXTRACT_PREFIX = "extract_";
 
     /** Claim on one workspace directory. Close it to release the claim. */
     interface Lease extends AutoCloseable {

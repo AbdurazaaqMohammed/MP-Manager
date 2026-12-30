@@ -1,16 +1,16 @@
-package io.github.abdurazaaqmohammed.ui.editor.arsc;
+package io.github.abdurazaaqmohammed.domain.translation;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter.Mode;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationNoiseFilter.Mode;
 
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.List;
-import io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationNoiseFilter;
 
 /**
  * Pure-Java unit tests for TranslationNoiseFilter across DEX, ARSC, and JSON modes.

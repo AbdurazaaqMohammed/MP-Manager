@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.re.translation;
+package io.github.abdurazaaqmohammed.domain.translation;
 
 import java.util.ArrayList;
 import java.util.Collection;

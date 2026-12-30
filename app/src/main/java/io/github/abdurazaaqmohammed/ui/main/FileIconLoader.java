@@ -85,16 +85,16 @@ public class FileIconLoader {
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
     }
-    // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with
-    // the shell-spawning stat pool below, whose listings starved icon work before.
+    // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with the
+    // shell-spawning stat pool below. Upgrade when AppExecutors adds a dedicated small fixed pool.
     private static final ExecutorService iconLoaderService = Executors.newFixedThreadPool(4);
     /**
      * Backend (root/Shizuku) stat lookups run here instead of on the icon pool.
      * Each one may spawn a shell process, and sharing the pool let a listing of
      * stat requests starve real icon work.
      */
-    // shortcut: stays a private pool; mapping it onto the shared icon/io pool
-    // would reopen exactly the starvation this split fixed.
+    // shortcut: stays a private pool; mapping it onto the shared icon/io pool would reopen
+    // the starvation this split fixed. Upgrade when AppExecutors adds a backend-stat pool.
     private static final ExecutorService backendStatService = Executors.newFixedThreadPool(2);
     /**
      * Folder-size walks run alone, delayed and at minimum priority. A recursive

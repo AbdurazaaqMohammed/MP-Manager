@@ -30,6 +30,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
@@ -368,15 +369,15 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
             if (cmp > 0) {
                 // Extracted is newer: Up arrow (Yellow)
                 statusIcon.setImageResource(R.drawable.ic_arrow_up_mt);
-                statusIcon.setColorFilter(0xFFFFC107, PorterDuff.Mode.SRC_IN);
+                statusIcon.setColorFilter(ContextCompat.getColor(dialogContext, R.color.status_icon_amber), PorterDuff.Mode.SRC_IN);
             } else if (cmp < 0) {
                 // Extracted is older: Down arrow (Red)
                 statusIcon.setImageResource(R.drawable.ic_arrow_down_mt);
-                statusIcon.setColorFilter(0xFFF44336, PorterDuff.Mode.SRC_IN);
+                statusIcon.setColorFilter(ContextCompat.getColor(dialogContext, R.color.status_icon_red), PorterDuff.Mode.SRC_IN);
             } else {
                 // Same version: start with empty circle, then calculate hash
                 statusIcon.setImageResource(R.drawable.ic_circle_outline_24);
-                statusIcon.setColorFilter(0xFF888888, PorterDuff.Mode.SRC_IN);
+                statusIcon.setColorFilter(ContextCompat.getColor(dialogContext, R.color.status_icon_gray), PorterDuff.Mode.SRC_IN);
                 sameVersionStatusViews.add(statusIcon);
                 sameVersionFiles.add(file);
             }
@@ -443,7 +444,7 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
                                     iv.clearColorFilter();
                                 } else {
                                     iv.setImageResource(R.drawable.ic_circle_outline_24);
-                                    iv.setColorFilter(0xFF888888, PorterDuff.Mode.SRC_IN);
+                                    iv.setColorFilter(ContextCompat.getColor(dialogContext, R.color.status_icon_gray), PorterDuff.Mode.SRC_IN);
                                 }
                             });
                         } catch (Exception ignored) {}

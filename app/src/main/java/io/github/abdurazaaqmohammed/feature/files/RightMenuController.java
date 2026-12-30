@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 
-import io.github.abdurazaaqmohammed.data.prefs.DirSizeCache;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -395,7 +395,7 @@ public class RightMenuController {
             refreshBtn.setOnLongClickListener(v -> {
                 File currentFolder = activity.lastPaneSelected == 1 ? activity.pane1Folder : activity.pane2Folder;
                 if (currentFolder != null) {
-                    DirSizeCache.invalidatePrefix(currentFolder);
+                    ServiceLocator.get().dirSizeStore().invalidatePrefix(currentFolder);
                     feedback( activity.getString(R.string.folder_sizes_cache_reset));
                     activity.reloadCurrentFolder();
                 }

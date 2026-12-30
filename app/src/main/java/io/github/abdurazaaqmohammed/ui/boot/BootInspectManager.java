@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.boot;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -15,8 +16,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -253,29 +253,17 @@ public class BootInspectManager {
                     // Create .bak backup file if not already present by renaming original file to keep last modified time
                     File bakFile = new File(session.originalImg.getParentFile(), session.originalImg.getName() + ".bak");
                     if (!bakFile.exists() && session.originalImg.exists()) {
-                        long origMtime = session.originalImg.lastModified();
                         boolean renamed = session.originalImg.renameTo(bakFile);
                         if (!renamed) {
                             // Fallback copy if rename across mount points fails
-                            try (FileInputStream fis = new FileInputStream(session.originalImg);
-                                 FileOutputStream fos = new FileOutputStream(bakFile)) {
-                                byte[] buf = new byte[65536];
-                                int r;
-                                while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
-                            }
-                            bakFile.setLastModified(origMtime);
+                            FileUtils.backupCopy(session.originalImg, bakFile);
                         }
                     }
 
                     // Move or copy repacked temp image to original image path
                     boolean moved = tempOut.renameTo(session.originalImg);
                     if (!moved) {
-                        try (FileInputStream fis = new FileInputStream(tempOut);
-                             FileOutputStream fos = new FileOutputStream(session.originalImg)) {
-                            byte[] buf = new byte[65536];
-                            int r;
-                            while ((r = fis.read(buf)) > 0) fos.write(buf, 0, r);
-                        }
+                        FileUtils.copyFile(tempOut, session.originalImg);
                         //noinspection ResultOfMethodCallIgnored
                         tempOut.delete();
                     }

@@ -25,6 +25,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -166,7 +167,7 @@ final class FileSearchFilterDialogHelper {
                 iconParams.rightMargin = (int) (12 * host.activity.getResources().getDisplayMetrics().density + 0.5f);
                 icon.setLayoutParams(iconParams);
                 icon.setImageResource(R.drawable.code_24px);
-                icon.setColorFilter(0xFF3860AF);
+                icon.setColorFilter(ContextCompat.getColor(dialogContext, R.color.filter_icon_blue));
                 row.addView(icon);
 
                 LinearLayout textCol = new LinearLayout(dialogContext);

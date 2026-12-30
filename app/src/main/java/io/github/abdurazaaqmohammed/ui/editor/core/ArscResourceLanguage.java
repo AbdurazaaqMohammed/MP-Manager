@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import androidx.annotation.NonNull;
 
-import io.github.abdurazaaqmohammed.re.apk.ArscResourceText;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscResourceText;
 import io.github.rosemoe.sora.lang.EmptyLanguage;
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver;
 import io.github.rosemoe.sora.lang.styling.MappedSpans;

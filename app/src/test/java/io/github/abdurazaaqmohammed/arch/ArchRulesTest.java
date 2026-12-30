@@ -86,7 +86,6 @@ public class ArchRulesTest {
             "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
             "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscWriteBack",
             "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
             "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer",
             "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.ElfAnalysis",
             "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.FileFacts",
@@ -129,8 +128,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher",
             "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog",
             "io/github/abdurazaaqmohammed/ui/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog",
-            "io/github/abdurazaaqmohammed/ui/editor/core/ArscResourceLanguage.java -> io.github.abdurazaaqmohammed.re.apk.ArscResourceText",
-            "io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java -> io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter",
             "io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner",
             "io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/apk/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
@@ -140,11 +137,7 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.DictionaryUiHelper",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationBottomBarShortcuts",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationNoiseFilter",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker",
             "io/github/abdurazaaqmohammed/ui/editor/dex/smali/Smali2Java.java -> io.github.abdurazaaqmohammed.re.dex.JadxLoader",
             "io/github/abdurazaaqmohammed/ui/editor/dex/utils/DexBatchExporter.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper"
             );
@@ -215,8 +208,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/translation/DictionaryUiHelper.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/translation/DictionaryUiHelper.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AppCompatActivity",
@@ -1346,15 +1337,15 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 64 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 57 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 64);
+                RULE1_ALLOWED.size() <= 57);
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 53 (current "
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 51 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 53);
+                RULE_A_ALLOWED.size() <= 51);
         assertTrue("RULE_B_ALLOWED must not exceed frozen cap 27 (current "
                         + RULE_B_ALLOWED.size() + ")",
                 RULE_B_ALLOWED.size() <= 27);
@@ -1446,6 +1437,55 @@ public class ArchRulesTest {
         int files = countDistinctFiles(hits);
         assertTrue("data/ files referencing feature.* must stay <= 23 (current "
                 + files + "):\n  " + String.join("\n  ", hits), files <= 23);
+    }
+
+    /**
+     * Three-layer business-data gate (docs/THREE_LAYER_ARCHITECTURE.md
+     * section 4): {@code feature/}, {@code mcp/} and {@code re/} are business
+     * code. They must not reference {@code data.*} implementations. Cross-layer
+     * capability goes through a domain port wired at the composition root.
+     * Hard gate at zero; no allow-list. Fix a hit by routing through a port.
+     */
+    @Test
+    public void businessMayNotReferenceDataLayer() throws IOException {
+        Pattern dataRef = Pattern.compile(
+                "\\bio\\.github\\.abdurazaaqmohammed\\.data\\.");
+        List<String> hits = new ArrayList<>();
+        for (String dir : List.of("feature", "re", "mcp")) {
+            hits.addAll(scanLinePattern(
+                    SRC.resolve("io/github/abdurazaaqmohammed/" + dir), dataRef));
+        }
+        assertTrue("feature/, mcp/ and re/ must not reference data.*; route through"
+                + " a domain port at the composition root:\n  "
+                + String.join("\n  ", hits), hits.isEmpty());
+    }
+
+    /** Fixture proof for the business-data gate: clean file passes, data import fires. */
+    @Test
+    public void businessDataGateFixtureFires() throws IOException {
+        Path root = Files.createTempDirectory("archgate-bizdata");
+        try {
+            writeFixture(root, "Clean.java",
+                    "package io.github.abdurazaaqmohammed.feature.apk;",
+                    "import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;",
+                    "class Clean {",
+                    "    // data.DexWorkspaceStore in a comment stays masked",
+                    "    DexWorkspaceRepository workspace;",
+                    "}");
+            Pattern dataRef = Pattern.compile(
+                    "\\bio\\.github\\.abdurazaaqmohammed\\.data\\.");
+            assertTrue(scanLinePattern(root, dataRef).isEmpty());
+
+            writeFixture(root, "Dirty.java",
+                    "package io.github.abdurazaaqmohammed.feature.apk;",
+                    "import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;",
+                    "class Dirty { DexWorkspaceStore store; }");
+            List<String> violations = scanLinePattern(root, dataRef);
+            assertEquals(1, violations.size());
+            assertTrue(violations.get(0).startsWith("Dirty.java -> "));
+        } finally {
+            deleteRecursively(root);
+        }
     }
 
     /** Distinct source files behind scanLinePattern hits ("rel -> line" entries). */

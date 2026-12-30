@@ -2751,11 +2751,8 @@ public class FileSearchController {
                         cacheDir.mkdirs();
                         String entryFileName = new File(entryPath).getName();
                         File tempFile = new File(cacheDir, entryFileName);
-                        try (InputStream is = ZipCompat.openEntry(readableTarget, entryPath);
-                             FileOutputStream fos = new FileOutputStream(tempFile)) {
-                            byte[] buf = new byte[8192];
-                            int n;
-                            while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
+                        try (InputStream is = ZipCompat.openEntry(readableTarget, entryPath)) {
+                            FileUtils.copyFile(is, tempFile);
                         }
 
                         intent.putExtra("path", tempFile.getAbsolutePath());

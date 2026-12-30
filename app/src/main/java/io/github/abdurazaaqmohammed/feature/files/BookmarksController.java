@@ -2,7 +2,8 @@ package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 
-import io.github.abdurazaaqmohammed.data.prefs.FolderPins;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
@@ -921,7 +922,7 @@ public class BookmarksController {
             menu.add(0, 5, 4, R.string.delete).setIcon(R.drawable.baseline_delete_24);
             menu.add(0, 6, 5, R.string.batch_operations).setIcon(R.drawable.baseline_select_all_24);
             if (bookmark.isDirectory()) menu.add(0, 7, 6,
-                    FolderPins.isPinned(activity, bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
+                    ServiceLocator.get().folderPins().isPinned(bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
         }, item -> {
             if (position >= controller.items.size()) return false;
             Haptics.perform(anchor, Haptics.Event.ACTION);
@@ -933,10 +934,9 @@ public class BookmarksController {
                 case 5 -> confirmDeleteBookmark(controller, position);
                 case 6 -> enterBookmarkBatchMode(controller);
                 case 7 -> {
-                    FolderPins.set(activity, List.of(bookmark), !FolderPins.isPinned(activity, bookmark));
-                    activity.refreshAllPanes();
-                }
-                default -> { return false; }
+                    FolderPinsPort pins = ServiceLocator.get().folderPins();
+                    pins.set(List.of(bookmark), !pins.isPinned(bookmark));
+                    activity.refreshAllPanes(); }                default -> { return false; }
             }
             return true;
         });

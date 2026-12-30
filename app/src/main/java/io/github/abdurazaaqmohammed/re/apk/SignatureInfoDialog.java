@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import android.app.Activity;
 import android.content.Context;
@@ -388,7 +388,7 @@ public final class SignatureInfoDialog {
 
     private static String formatDate(long millis) {
         if (millis <= 0) return "—";
-        String formatted = UiPrefs.formatDate("yyyy-MM-dd HH:mm:ss", millis);
+        String formatted = ServiceLocator.get().formatDate("yyyy-MM-dd HH:mm:ss", millis);
         return TextUtils.isEmpty(formatted) ? "—" : formatted;
     }
 

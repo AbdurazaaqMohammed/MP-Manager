@@ -1,11 +1,9 @@
-package io.github.abdurazaaqmohammed.re.apk;
+package io.github.abdurazaaqmohammed.re.api;
 
 import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
 
 import java.util.ArrayList;
 import java.util.List;

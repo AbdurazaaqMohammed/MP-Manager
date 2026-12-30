@@ -25,7 +25,7 @@ import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
 import io.github.abdurazaaqmohammed.domain.compare.text.LoadedText;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.text.TextDiffHunk;
-import io.github.abdurazaaqmohammed.re.apk.ManifestPermissionCommenter;
+import io.github.abdurazaaqmohammed.re.api.ManifestPermissionCommenter;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;

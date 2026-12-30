@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.editor.arsc;
+package io.github.abdurazaaqmohammed.domain.translation;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -6,16 +6,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker.CheckReport;
-import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker.Issue;
-import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker.IssueKind;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationPlaceholderChecker.CheckReport;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationPlaceholderChecker.Issue;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationPlaceholderChecker.IssueKind;
 
 import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import io.github.abdurazaaqmohammed.re.translation.TranslationPlaceholderChecker;
+import io.github.abdurazaaqmohammed.domain.translation.TranslationPlaceholderChecker;
 
 /**
  * Pure-Java tests for TranslationPlaceholderChecker: printf specifier counting,

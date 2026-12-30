@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -98,8 +98,8 @@ public class ApkResultHandler {
 
     public void handleModifiedFileResult(Uri uri, String entryPath, String zipFileExtra) {
         File output = uri == null || uri.getPath() == null ? null : new File(uri.getPath());
-        DexWorkspaceStore.Lease resultLease = DexWorkspaceStore.takeResult(output);
-        try {
+        DexWorkspaceRepository.Lease resultLease =
+                ServiceLocator.get().dexWorkspaceRepository().takeResult(output);        try {
             offerModifiedFileResult(uri, entryPath, zipFileExtra, resultLease);
         } catch (RuntimeException e) {
             resultLease.close();
@@ -108,7 +108,7 @@ public class ApkResultHandler {
     }
 
     private void offerModifiedFileResult(Uri uri, String entryPath, String zipFileExtra,
-                                         DexWorkspaceStore.Lease resultLease) {
+                                         DexWorkspaceRepository.Lease resultLease) {
         boolean pane1 = activity.lastPaneSelected == 1;
         String path = uri == null ? null : uri.getPath();
         File resolvedZip = null;
@@ -123,7 +123,8 @@ public class ApkResultHandler {
             resultLease.close();
             return;
         }
-        boolean inAppPrivateDir = DexWorkspaceStore.workspaceFor(new File(path)) != null
+        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        boolean inAppPrivateDir = workspace.workspaceFor(new File(path)) != null
                 || path.startsWith(activity.getCacheDir().getPath());
         try {
             inAppPrivateDir = inAppPrivateDir || path.startsWith(activity.getFilesDir().getPath());
@@ -134,8 +135,7 @@ public class ApkResultHandler {
             Log.d(TAG, "not a staged file, no archive prompt: " + path);
             resultLease.close();
             return;
-        }
-        if (zipFile == null || !zipFile.isFile()) {
+        }        if (zipFile == null || !zipFile.isFile()) {
             Log.w(TAG, "no archive to write back to for " + path
                     + " (zip=" + (zipFile == null ? "null" : zipFile.getAbsolutePath()) + ")");
             feedback(R.string.archive_no_longer_open);
@@ -202,7 +202,7 @@ public class ApkResultHandler {
                                         .show();
                                 pm.setText(activity.rss.getString(R.string.adding, modifiedFileName));
                                 Future<?> future = AppExecutors.io().submit(() -> {
-                                    try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
+                                    try (DexWorkspaceRepository.Lease writeLease = ServiceLocator.get().dexWorkspaceRepository().retain(new File(path))) {
                                     pm.control().checkpoint();
                                     pm.setProgress(15, 100);
                                     List<String> addedNames = new ArrayList<>();
@@ -340,9 +340,9 @@ public class ApkResultHandler {
             @Nullable String entryName,
             String modifiedFileName,
             boolean pane1,
-            DexWorkspaceStore.Lease resultLease) {
+            DexWorkspaceRepository.Lease resultLease) {
         AppExecutors.io().execute(() -> {
-            try (DexWorkspaceStore.Lease writeLease = DexWorkspaceStore.retain(new File(path))) {
+            try (DexWorkspaceRepository.Lease writeLease = ServiceLocator.get().dexWorkspaceRepository().retain(new File(path))) {
                 File replacement = new File(path);
                 if (!zipFile.isFile() || !replacement.isFile()) {
                     activity.handler.post(() -> feedback(R.string.file_no_longer_available));

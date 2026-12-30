@@ -29,6 +29,11 @@ public final class DexWorkspaceStoreAdapter implements DexWorkspaceRepository {
     }
 
     @Override
+    public Lease takeResult(File output) {
+        return wrap(DexWorkspaceStore.takeResult(output));
+    }
+
+    @Override
     public File workspaceFor(File path) {
         return DexWorkspaceStore.workspaceFor(path);
     }
@@ -56,6 +61,21 @@ public final class DexWorkspaceStoreAdapter implements DexWorkspaceRepository {
     @Override
     public void cleanup(File filesDir, File cacheDir) {
         DexWorkspaceStore.cleanup(filesDir, cacheDir);
+    }
+
+    @Override
+    public boolean isInUse(File path) {
+        return DexWorkspaceStore.isInUse(path);
+    }
+
+    @Override
+    public void recordArchive(File directory, File archive) throws IOException {
+        DexWorkspaceStore.recordArchive(directory, archive);
+    }
+
+    @Override
+    public File archiveFor(File staged) {
+        return DexWorkspaceStore.archiveFor(staged);
     }
 
     private static Lease wrap(DexWorkspaceStore.Lease lease) {

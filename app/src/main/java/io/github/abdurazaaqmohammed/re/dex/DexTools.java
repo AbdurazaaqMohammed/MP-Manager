@@ -2,9 +2,9 @@ package io.github.abdurazaaqmohammed.re.dex;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.DexWorkspaceStore;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
@@ -377,13 +377,13 @@ public class DexTools {
     private void startDexActivity(Intent intent, List<String> paths) {
         // Android may create the editor after another pane starts staging an archive.
         // Keep its inputs leased through that handoff, then let the session own them.
-        for (String path : paths) DexWorkspaceStore.keepForResult(new File(path));
+        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        for (String path : paths) workspace.keepForResult(new File(path));
         try {
             context.startActivityForResult(intent, 757);
         } catch (RuntimeException e) {
-            for (String path : paths) DexWorkspaceStore.finishResult(new File(path));
-            throw e;
-        }
+            for (String path : paths) workspace.finishResult(new File(path));
+            throw e; }
     }
 
     private static final Map<String, DexPreExtract> dexPreExtracts = new LinkedHashMap<>();
@@ -426,7 +426,7 @@ public class DexTools {
             String dir = session.outputDir.getAbsolutePath();
             if (stagedPath.startsWith(dir + File.separator)) return session.zipFile;
         }
-        return DexWorkspaceStore.archiveFor(new File(stagedPath));
+        return ServiceLocator.get().dexWorkspaceRepository().archiveFor(new File(stagedPath));
     }
 
     public static synchronized DexPreExtract preExtractAllDex(Context ctx, File zipFile, boolean force) {
@@ -441,27 +441,26 @@ public class DexTools {
             dexPreExtracts.remove(key);
             retiredDexPreExtracts.add(existing);
         }
-        DexWorkspaceStore.Lease extraction;
+        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository.Lease extraction;
         try {
-            extraction = DexWorkspaceStore.create(ctx.getFilesDir(), DexWorkspaceStore.EXTRACT_PREFIX);
+            extraction = workspace.create(ctx.getFilesDir(), DexWorkspaceRepository.EXTRACT_PREFIX);
         } catch (IOException e) {
             DexPreExtract failed = new DexPreExtract(zipFile, new File(ctx.getFilesDir(), "unavailable_dex_workspace"), stagingRevision);
             failed.error = Log.getStackTraceString(e);
             failed.done.countDown();
-            return failed;
-        }
+            return failed; }
         try {
-            DexWorkspaceStore.recordArchive(extraction.directory, zipFile);
+            workspace.recordArchive(extraction.directory(), zipFile);
         } catch (IOException e) {
-            DexWorkspaceStore.deleteWhenUnused(extraction.directory);
+            workspace.deleteWhenUnused(extraction.directory());
             extraction.close();
-            DexPreExtract failed = new DexPreExtract(zipFile, extraction.directory, stagingRevision);
+            DexPreExtract failed = new DexPreExtract(zipFile, extraction.directory(), stagingRevision);
             failed.error = Log.getStackTraceString(e);
             failed.done.countDown();
-            return failed;
-        }
+            return failed; }
         // These bytes remain essential until the editor and archive update have both finished.
-        DexPreExtract session = new DexPreExtract(zipFile, extraction.directory, stagingRevision);
+        DexPreExtract session = new DexPreExtract(zipFile, extraction.directory(), stagingRevision);
         dexPreExtracts.put(key, session);
         pruneDexPreExtracts();
         AppExecutors.io().execute(() -> {
@@ -547,28 +546,29 @@ public class DexTools {
 
     static synchronized void cleanupDexWorkDirs(Context ctx) {
         pruneDexPreExtracts();
-        DexWorkspaceStore.cleanup(ctx.getFilesDir(), ctx.getCacheDir());
+        ServiceLocator.get().dexWorkspaceRepository().cleanup(ctx.getFilesDir(), ctx.getCacheDir());
         dexPreExtracts.values().removeIf(session -> session.done.getCount() == 0 && !session.outputDir.isDirectory());
     }
 
     private static void pruneDexPreExtracts() {
+        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
         Iterator<DexPreExtract> retired = retiredDexPreExtracts.iterator();
         while (retired.hasNext()) {
             DexPreExtract session = retired.next();
-            if (session.done.getCount() != 0 || DexWorkspaceStore.isInUse(session.outputDir)) continue;
-            DexWorkspaceStore.deleteWhenUnused(session.outputDir);
+            if (session.done.getCount() != 0 || workspace.isInUse(session.outputDir)) continue;
+            workspace.deleteWhenUnused(session.outputDir);
             retired.remove();
         }
         int unused = 0;
         for (DexPreExtract session : dexPreExtracts.values()) {
-            if (session.done.getCount() == 0 && !DexWorkspaceStore.isInUse(session.outputDir)) unused++;
+            if (session.done.getCount() == 0 && !workspace.isInUse(session.outputDir)) unused++;
         }
         Iterator<DexPreExtract> sessions = dexPreExtracts.values().iterator();
         while (unused > MAX_DEX_PRE_EXTRACTS && sessions.hasNext()) {
             DexPreExtract session = sessions.next();
-            if (session.done.getCount() != 0 || DexWorkspaceStore.isInUse(session.outputDir)) continue;
+            if (session.done.getCount() != 0 || workspace.isInUse(session.outputDir)) continue;
             sessions.remove();
-            DexWorkspaceStore.deleteWhenUnused(session.outputDir);
+            workspace.deleteWhenUnused(session.outputDir);
             unused--;
         }
     }
@@ -616,7 +616,7 @@ public class DexTools {
             if (initialIndex >= 0 && initialIndex < selectedItems.length) selectedItems[initialIndex] = true;
         } catch (NumberFormatException ignored) { }
 
-        DexWorkspaceStore.Lease selectionLease = DexWorkspaceStore.retain(session.outputDir);
+        DexWorkspaceRepository.Lease selectionLease = ServiceLocator.get().dexWorkspaceRepository().retain(session.outputDir);
         showMultiDexPickerDialog(dexNames, selectedItems, selectionLease::close, sel -> {
             List<String> selectedNames = new ArrayList<>();
             for (int k = 0; k < sel.length; k++) {
@@ -667,7 +667,7 @@ public class DexTools {
         }
         if (!allThere) useSession = preExtractAllDex(context.context(), zipFile, true);
         final DexPreExtract waitSession = useSession;
-        final DexWorkspaceStore.Lease launchLease = DexWorkspaceStore.retain(waitSession.outputDir);
+        final DexWorkspaceRepository.Lease launchLease = ServiceLocator.get().dexWorkspaceRepository().retain(waitSession.outputDir);
         if (waitSession.done.getCount() == 0 && waitSession.error == null) {
             try {
                 openExtractedDex(waitSession, selectedNames, openTab);
@@ -767,7 +767,7 @@ public class DexTools {
             try {
                 pm.control().checkpoint();
                 if (zipFile == null) {
-                    if (UiPrefs.genBackup(context.context())) FileUtils.backupOnce(dexFile);
+                    if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(dexFile);
                 }
                 // Pre-repair corrupted/zeroed headers and recalculate checksums if needed
                 DexRepairEngine.repairHeader(dexFile);
@@ -1278,7 +1278,7 @@ public class DexTools {
                     tmpOut.delete();
                     context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
                 } else {
-                    if (UiPrefs.genBackup(context.context())) FileUtils.backupOnce(dexFile);
+                    if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(dexFile);
                     if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
                     //noinspection ResultOfMethodCallIgnored
                     tmpOut.delete();

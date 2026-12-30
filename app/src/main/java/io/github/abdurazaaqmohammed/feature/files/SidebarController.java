@@ -50,7 +50,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -366,7 +365,7 @@ public class SidebarController {
 
         List<MinimizedEditors.Item> items = MinimizedEditors.getItems();
         minimizedMarqueeViews.clear();
-        if (!UiPrefs.isMinimizedProcessesInLeftMenu(activity) || items.isEmpty()) {
+        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().minimizedProcessesInLeftMenu() || items.isEmpty()) {
             container.removeAllViews();
             card.setVisibility(View.GONE);
             return;
@@ -386,7 +385,7 @@ public class SidebarController {
         TypedValue borderlessRipple = new TypedValue();
         activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessRipple, true);
 
-        if (!UiPrefs.isMinimizedProcessesIndividual(activity)) {
+        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().minimizedProcessesIndividual()) {
             LinearLayout row = new LinearLayout(activity);
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

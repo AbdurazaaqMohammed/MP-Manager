@@ -73,9 +73,7 @@ public final class ServiceLocator {
     public Context appContext() { return appContext; }
     public io.github.abdurazaaqmohammed.domain.system.linux.TerminalHistoryRepository terminalHistoryRepository() { return new io.github.abdurazaaqmohammed.data.system.linux.TerminalHistoryFileAdapter(appContext.getFilesDir()); }
     /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
-    public String fileIconStyle() {
-        return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
-    }
+    public String fileIconStyle() { return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext); }
 
     /** Tight-button font size preference read at composition root. */
     public boolean smallerFontInTightButtons() { return UiPrefs.smallerFontInTightButtons(appContext); }
@@ -86,12 +84,24 @@ public final class ServiceLocator {
     /** Backup preference read at composition root. */
     public boolean genBackup() { return UiPrefs.genBackup(appContext); }
 
-    /** Lazy editor workspace store. The adapter is stateless and thread-safe. */
+    /** Minimized-processes left-menu preference read at composition root. */
+    public boolean minimizedProcessesInLeftMenu() { return UiPrefs.isMinimizedProcessesInLeftMenu(appContext); }
+
+    /** Minimized-processes individual-rows preference read at composition root. */
+    public boolean minimizedProcessesIndividual() { return UiPrefs.isMinimizedProcessesIndividual(appContext); }
+
+    /** User app-data directory resolved at composition root. */
+    public String appPathDir() { return UiPrefs.appPathDir(appContext, UiPrefs.defaultAppDir()); }
+
+    /** Date formatting preference read at composition root. */
+    public String formatDate(String pattern, long millis) { return UiPrefs.formatDate(pattern, millis); }
+
     /** ARSC data loader port; backed by the registered ARSC engine loader. */
     public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader() {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().arscDataLoader();
     }
 
+    /** Lazy editor workspace store. The adapter is stateless and thread-safe. */
     public DexWorkspaceRepository dexWorkspaceRepository() {
         DexWorkspaceRepository repository = dexWorkspaceRepository;
         if (repository == null) {
@@ -119,25 +129,10 @@ public final class ServiceLocator {
                 store = searchHistoryStore;
                 if (store == null) {
                     store = new SearchHistoryStoreAdapter(new SearchHistoryStoreAdapter.Ops() {
-                        @Override
-                        public List<SearchHistoryHelper.Item> load(String key) {
-                            return SearchHistoryHelper.load(appContext, key);
-                        }
-
-                        @Override
-                        public void save(String key, List<SearchHistoryHelper.Item> items) {
-                            SearchHistoryHelper.save(appContext, key, items);
-                        }
-
-                        @Override
-                        public void push(String key, String query) {
-                            SearchHistoryHelper.push(appContext, key, query);
-                        }
-
-                        @Override
-                        public String lastQuery(String key) {
-                            return SearchHistoryHelper.lastQuery(appContext, key);
-                        }
+                        @Override public List<SearchHistoryHelper.Item> load(String key) { return SearchHistoryHelper.load(appContext, key); }
+                        @Override public void save(String key, List<SearchHistoryHelper.Item> items) { SearchHistoryHelper.save(appContext, key, items); }
+                        @Override public void push(String key, String query) { SearchHistoryHelper.push(appContext, key, query); }
+                        @Override public String lastQuery(String key) { return SearchHistoryHelper.lastQuery(appContext, key); }
                     });
                     searchHistoryStore = store;
                 }

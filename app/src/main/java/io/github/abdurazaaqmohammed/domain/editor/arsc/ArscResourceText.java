@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.re.apk;
+package io.github.abdurazaaqmohammed.domain.editor.arsc;
 
 import java.io.IOException;
 import java.util.ArrayList;

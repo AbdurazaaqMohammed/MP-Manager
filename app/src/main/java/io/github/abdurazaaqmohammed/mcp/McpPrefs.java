@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.mcp;
 
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 
 import android.content.Context;
@@ -37,7 +37,7 @@ public final class McpPrefs {
     /** Home folder: base for relative paths and default output location (MT-style). */
     public static File getHome(Context context) {
         String saved = prefs(context).getString("mcp_home", null);
-        return TextUtils.isEmpty(saved) ? new File(UiPrefs.appPathDir(context, UiPrefs.defaultAppDir()), "mcp") : new File(saved);
+        return TextUtils.isEmpty(saved) ? new File(ServiceLocator.get().appPathDir(), "mcp") : new File(saved);
     }
 
     public static void setHome(Context context, String path) {

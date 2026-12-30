@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.re.translation;
+package io.github.abdurazaaqmohammed.ui.editor.arsc;
 
 import android.content.Context;
 import android.content.SharedPreferences;
