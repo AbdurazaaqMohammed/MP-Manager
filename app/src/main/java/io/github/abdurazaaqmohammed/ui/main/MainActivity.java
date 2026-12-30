@@ -4119,7 +4119,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException {
         List<ZipEntryInfo> entries = new ArrayList<>();
         ZipEntryInfo parent = null;
-        String[] nested = ArchiveBrowseUtil.isZipLike(zipFile) ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
+        boolean isZipLike = ArchiveBrowseUtil.isZipLike(zipFile);
+        String[] nested = isZipLike ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
         if (nested != null) {
             String payloadZipPath = nested[0];
             String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
@@ -4148,7 +4149,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
                     if (isNotHidden(infoEntry)) entries.add(infoEntry);
                 }
-                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
+                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile), true);
             }
         }
 
@@ -4215,11 +4216,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (info2 != null) info2.setAggregated(e.getValue()[0], e.getValue()[1]);
             }
         }
-        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
+        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile), isZipLike);
     }
 
-    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected) {
-    }
+    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected, boolean archiveMutable) {}
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
     private void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
@@ -4244,7 +4244,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         RecyclerView pane = paneView(pane1);
         if (pane != null) {
             boolean isCurrentPane = pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2;
-            pane.setAdapter(new MainFilesArrayAdapter(this, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path));
+            pane.setAdapter(new MainFilesArrayAdapter(this, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path, read.archiveMutable));
             boolean hasRealEntry = false;
             for (ZipEntryInfo z : entries) {
                 if (z != null && z.getFullPath() != null) {
