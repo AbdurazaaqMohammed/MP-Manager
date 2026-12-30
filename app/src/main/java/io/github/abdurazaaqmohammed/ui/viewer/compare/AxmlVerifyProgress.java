@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.viewer.compare;
 
 import android.widget.TextView;
 
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.function.IntConsumer;
