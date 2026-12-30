@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
@@ -38,6 +39,22 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 public final class DefaultReGateway implements ReGateway {
 
     private volatile JasmTools jasmTools;
+    private volatile DexDecompiler dexDecompiler;
+
+    @Override
+    public DexDecompiler dexDecompiler() {
+        DexDecompiler d = dexDecompiler;
+        if (d == null) {
+            synchronized (this) {
+                d = dexDecompiler;
+                if (d == null) {
+                    d = new io.github.abdurazaaqmohammed.re.dex.DexDecompilerImpl();
+                    dexDecompiler = d;
+                }
+            }
+        }
+        return d;
+    }
 
     @Override
     public JasmTools jasmTools() {

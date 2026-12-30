@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
@@ -1389,9 +1390,7 @@ public class SharedEntryActivity extends BaseActivity {
     private static boolean copyStreamToFile(InputStream in, File dst) throws IOException {
         if (in == null) return false;
         try (OutputStream os = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int read;
-            while ((read = in.read(buf)) != -1) os.write(buf, 0, read);
+            FileUtils.copyFile(in, os);
         }
         return dst.isFile() && dst.length() > 0;
     }

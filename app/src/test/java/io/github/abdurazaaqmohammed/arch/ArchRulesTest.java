@@ -137,9 +137,7 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
             "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/smali/Smali2Java.java -> io.github.abdurazaaqmohammed.re.dex.JadxLoader",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/utils/DexBatchExporter.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper"
+            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine"
             );
 
     /**
@@ -1337,9 +1335,9 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 57 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 55 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 57);
+                RULE1_ALLOWED.size() <= 55);
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);

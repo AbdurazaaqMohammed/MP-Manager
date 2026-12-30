@@ -172,6 +172,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorPositionManager;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.Notify_MT;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.RegexGuard;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
@@ -4810,11 +4811,7 @@ public class DexEditorActivity extends BaseActivity {
                             if (parent != null && !parent.exists()) parent.mkdirs();
                             try (InputStream is = zf.getInputStream(ze);
                                  FileOutputStream fos = new FileOutputStream(target)) {
-                                byte[] buf = new byte[8192];
-                                int n;
-                                while ((n = is.read(buf)) != -1) {
-                                    fos.write(buf, 0, n);
-                                }
+                                FileUtils.copyFile(is, fos);
                             }
                             String smaliPath = entryName.substring(0, entryName.length() - 6);
                             out.add(new ImportItem(target, smaliPath));

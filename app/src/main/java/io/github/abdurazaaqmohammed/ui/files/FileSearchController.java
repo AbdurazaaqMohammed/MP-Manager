@@ -90,7 +90,6 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -2766,11 +2765,8 @@ public class FileSearchController {
                             intent.putExtra("axml", true);
                             try {
                                 File tmpRss = new File(cacheDir, "resources.arsc");
-                                try (InputStream ris = ZipCompat.openEntry(readableTarget, "resources.arsc");
-                                     FileOutputStream rfos = new FileOutputStream(tmpRss)) {
-                                    byte[] buf = new byte[8192];
-                                    int n;
-                                    while ((n = ris.read(buf)) != -1) rfos.write(buf, 0, n);
+                                try (InputStream ris = ZipCompat.openEntry(readableTarget, "resources.arsc")) {
+                                    FileUtils.copyFile(ris, tmpRss);
                                 }
                                 // rssPath alone is enough: the editor parses the
                                 // resource table and decodes the entry itself.

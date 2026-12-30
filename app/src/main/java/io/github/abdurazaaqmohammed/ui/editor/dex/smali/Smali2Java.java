@@ -55,9 +55,8 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.re.dex.JadxLoader;
-import jadx.api.JadxDecompiler;
-import jadx.api.JavaClass;
+import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 /*
  * Author @developer-krushna
@@ -83,11 +82,10 @@ public class Smali2Java {
             pool.writeTo(new FileDataStore(tmp));
 
             Throwable jadxFailure = null;
-            try (JadxDecompiler decompiler = openDecompiler(Collections.singletonList(tmp))) {
-                JavaClass match = findClass(decompiler, classDef.getType());
-                if (match != null) {
-                    return JadxLoader.decompileSource(match);
-                }
+            try {
+                String source = ReGatewayHolder.gateway().dexDecompiler()
+                        .decompileClass(Collections.singletonList(tmp), classDef.getType());
+                if (source != null) return source;
             } catch (Throwable t) {
                 jadxFailure = t;
             }
@@ -103,11 +101,10 @@ public class Smali2Java {
             throw new IOException("DEX file not found: " + dexFile);
         }
         Throwable jadxFailure = null;
-        try (JadxDecompiler decompiler = openDecompiler(Collections.singletonList(dexFile))) {
-            JavaClass match = findClass(decompiler, className);
-            if (match != null) {
-                return JadxLoader.decompileSource(match);
-            }
+        try {
+            String source = ReGatewayHolder.gateway().dexDecompiler()
+                    .decompileClass(Collections.singletonList(dexFile), className);
+            if (source != null) return source;
         } catch (Throwable t) {
             jadxFailure = t;
         }
@@ -125,14 +122,6 @@ public class Smali2Java {
             throw new IOException("JADX failed to decompile " + className + ": " + jadxFailure.getMessage(), jadxFailure);
         }
         return "// Class not found: " + className;
-    }
-
-    public static JadxDecompiler openDecompiler(List<File> inputFiles) {
-        return JadxLoader.openDecompiler(inputFiles);
-    }
-
-    private static JavaClass findClass(JadxDecompiler decompiler, String classNameOrDesc) {
-        return JadxLoader.findClass(decompiler, classNameOrDesc);
     }
 
     public static String buildPseudoJavaFallback(ClassDef classDef, Throwable cause) {
@@ -199,11 +188,11 @@ public class Smali2Java {
     }
 
     private static String toDotName(String name) {
-        return JadxLoader.toDotName(name);
+        return DexDecompiler.toDotName(name);
     }
 
     private static String toDescriptor(String name) {
-        return JadxLoader.toDescriptor(name);
+        return DexDecompiler.toDescriptor(name);
     }
 
     private static String formatTypeName(String descriptor) {

@@ -72,6 +72,9 @@ public interface ReGateway {
     /** Bytecode (jasm) editing API used by the bytecode editor screens. */
     JasmTools jasmTools();
 
+    /** Java decompilation API used by the dex editor screens. */
+    DexDecompiler dexDecompiler();
+
     /**
      * Pre-extracts every dex from {@code zipFile} into a work directory and
      * returns an awaitable handle, or {@code null} when the domain is

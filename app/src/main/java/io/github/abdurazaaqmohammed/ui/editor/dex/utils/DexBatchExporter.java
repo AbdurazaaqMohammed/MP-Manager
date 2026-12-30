@@ -22,7 +22,8 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
@@ -172,7 +173,7 @@ public final class DexBatchExporter {
             if (control != null) control.checkpoint();
             File out = unusedFile(destDir, baseName + "-sources.jar");
             Set<String> seenEntries = new HashSet<>();
-            JadxDecompileHelper.BatchResult result;
+            DexDecompiler.BatchResult result;
             boolean ok = false;
             try {
                 try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(out))) {
@@ -180,7 +181,7 @@ public final class DexBatchExporter {
                     zos.putNextEntry(man);
                     zos.write("Manifest-Version: 1.0\nCreated-By: MP Manager\n".getBytes(StandardCharsets.UTF_8));
                     zos.closeEntry();
-                    result = JadxDecompileHelper.decompileAllTo(Collections.singletonList(tmpDex), (entryName, code, completed, total) -> {
+                    result = ReGatewayHolder.gateway().dexDecompiler().decompileAll(Collections.singletonList(tmpDex), (entryName, code, completed, total) -> {
                         if (seenEntries.add(entryName)) {
                             ZipEntry ze = new ZipEntry(entryName);
                             zos.putNextEntry(ze);
