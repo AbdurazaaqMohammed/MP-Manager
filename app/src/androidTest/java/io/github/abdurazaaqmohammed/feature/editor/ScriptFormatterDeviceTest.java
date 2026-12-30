@@ -8,22 +8,18 @@ import android.content.Context;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-import org.eclipse.tm4e.languageconfiguration.internal.model.LanguageConfiguration;
 import org.junit.Test;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+
 /**
- * Device proof for the Python/Lua formatter slice: the Lua grammar/config are
- * actually packaged in the APK, TM4E can load the config from assets, and the
- * formatter runs under ART.
+ * Device proof for the Python/Lua formatter slice: the Lua fast syntax spec is
+ * packaged in the APK, parses cleanly from assets, and the formatter runs under ART.
  */
 public class ScriptFormatterDeviceTest {
 
@@ -44,28 +40,23 @@ public class ScriptFormatterDeviceTest {
     }
 
     @Test
-    public void luaLanguageIsPackagedWithGrammarAndConfig() throws Exception {
-        JsonObject root = JsonParser.parseString(readAsset("languages.json")).getAsJsonObject();
-        JsonArray languages = root.getAsJsonArray("languages");
-        JsonObject lua = null;
-        for (int i = 0; i < languages.size(); i++) {
-            JsonObject entry = languages.get(i).getAsJsonObject();
-            if ("source.lua".equals(entry.get("scopeName").getAsString())) lua = entry;
-        }
-        assertNotNull("source.lua missing from languages.json", lua);
+    public void exportBuiltInLuaInBothFormats() throws Exception {
+        String json = BuiltInSyntaxes.exportBuiltIn(context(), "source.lua", "Lua", false);
+        org.json.JSONObject grammar = new org.json.JSONObject(json);
+        assertEquals("source.lua", grammar.getString("scopeName"));
+        assertTrue(grammar.getJSONArray("patterns").length() > 0);
+        String mtsx = BuiltInSyntaxes.exportBuiltIn(context(), "source.lua", "Lua", true);
+        assertTrue(mtsx.contains("function"));
+    }
 
-        String grammarPath = lua.get("grammar").getAsString();
-        JsonObject grammar = JsonParser.parseString(readAsset(grammarPath)).getAsJsonObject();
-        assertEquals("source.lua", grammar.get("scopeName").getAsString());
-        assertTrue(grammar.has("patterns"));
-
-        String configPath = lua.get("languageConfiguration").getAsString();
-        try (InputStreamReader reader = new InputStreamReader(
-                context().getAssets().open(configPath), StandardCharsets.UTF_8)) {
-            LanguageConfiguration config = LanguageConfiguration.load(reader);
-            assertNotNull(config);
-            assertNotNull(config.getIndentationRules());
-        }
+    @Test
+    public void luaLanguageIsPackagedWithFastSpec() throws Exception {
+        FastSyntaxSpec lua = FastSyntaxSpecParser.parse(readAsset("fast_syntaxes/lua.json"));
+        assertNotNull(lua);
+        assertEquals("source.lua", lua.scopeName);
+        assertEquals("lua", lua.mode);
+        assertTrue(lua.luaLongBrackets);
+        assertTrue(!lua.keywords.isEmpty());
     }
 
     @Test

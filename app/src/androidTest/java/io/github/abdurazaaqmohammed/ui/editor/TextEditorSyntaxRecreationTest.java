@@ -22,7 +22,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -123,15 +122,7 @@ public class TextEditorSyntaxRecreationTest {
             if (f == null || f.getEditor() == null) return;
             CodeEditor editor = f.getEditor();
             Language language = editor.getEditorLanguage();
-            Object delegate = null;
-            if (language instanceof ColorPreviewLanguageWrapper) {
-                try {
-                    Field field = ColorPreviewLanguageWrapper.class.getDeclaredField("delegate");
-                    field.setAccessible(true);
-                    delegate = field.get(language);
-                } catch (Exception ignored) {
-                }
-            }
+            Object delegate = language instanceof ColorPreviewLanguageWrapper wrapper ? wrapper.getDelegate() : null;
             int maxSpans = 0;
             int lines = editor.getText().getLineCount();
             for (int line = 0; line < Math.min(lines, 6); line++) {
@@ -172,10 +163,11 @@ public class TextEditorSyntaxRecreationTest {
 
     private static boolean highlighted(Object[] snapshot, boolean requireText) {
         if (!(snapshot[1] instanceof ColorPreviewLanguageWrapper)) return false;
-        if (!(snapshot[2] instanceof TextMateLanguage)) return false;
+        if (!(snapshot[2] instanceof io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage)
+                && !(snapshot[2] instanceof TextMateLanguage)) return false;
         if (requireText && ((Integer) snapshot[3]) <= 0) return false;
-        // A plain language emits a single default span per line; TextMate XML
-        // styling yields several spans per manifest line (tag, attribute names,
+        // A plain language emits a single default span per line; XML styling
+        // yields several spans per manifest line (tag, attribute names,
         // values, text).
         return ((Integer) snapshot[4]) > 1;
     }
@@ -185,8 +177,9 @@ public class TextEditorSyntaxRecreationTest {
                         + " (expected a ColorPreviewLanguageWrapper)",
                 snapshot[1] instanceof ColorPreviewLanguageWrapper);
         assertTrue(stage + ": wrapper delegate is " + snapshot[2]
-                        + " (expected TextMateLanguage)",
-                snapshot[2] instanceof TextMateLanguage);
+                        + " (expected FastSyntaxLanguage or TextMateLanguage)",
+                snapshot[2] instanceof io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage
+                        || snapshot[2] instanceof TextMateLanguage);
         if (requireText) {
             assertTrue(stage + ": editor text is empty (" + snapshot[3] + ")",
                     ((Integer) snapshot[3]) > 0);
@@ -205,9 +198,10 @@ public class TextEditorSyntaxRecreationTest {
             writer.write(text);
         }
         launchEditor();
-        Object[] loaded = poll(state -> state[1] instanceof io.github.abdurazaaqmohammed.ui.editor.core.LargeJsonLanguage
+        Object[] loaded = poll(state -> state[1] instanceof ColorPreviewLanguageWrapper
+                && state[2] instanceof io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage
                 && (int) state[3] == text.length() && (int) state[4] >= 6 && (int) state[5] == text.length());
-        assertTrue("JSON language: " + loaded[1], loaded[1] instanceof io.github.abdurazaaqmohammed.ui.editor.core.LargeJsonLanguage);
+        assertTrue("JSON language: " + loaded[2], loaded[2] instanceof io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage);
         assertTrue("Missing JSON spans: " + loaded[4], (int) loaded[4] >= 6);
         org.junit.Assert.assertEquals("Final wrapped column", text.length(), loaded[5]);
     }

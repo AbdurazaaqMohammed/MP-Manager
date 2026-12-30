@@ -828,11 +828,8 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     private void initializeLogic() {
-        // Pre-initialize heavy components in background to avoid lag on first editor open
-        AppExecutors.io().execute(() -> {
-            SmaliInstructionHelper.init(getApplicationContext());
-            UnifiedEditorFragment.ensureLanguageInitialized(getApplicationContext());
-        });
+        // Pre-initialize Smali instructions in background; built-in syntax uses fast specs.
+        AppExecutors.io().execute(() -> SmaliInstructionHelper.init(getApplicationContext()));
 
         tabs.clear();
         tabNavigationHistory.clear();

@@ -1,0 +1,7 @@
+{
+  "name": "Prop",
+  "scopeName": "source.prop",
+  "mode": "prop",
+  "highlightFuncCalls": false,
+  "braceIndent": false
+}

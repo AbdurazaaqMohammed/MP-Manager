@@ -1,0 +1,10 @@
+{
+  "name": "CSS",
+  "scopeName": "source.css",
+  "mode": "css",
+  "hyphenIdent": true,
+  "highlightFuncCalls": false,
+  "braceIndent": true,
+  "blockComments": [{"start": "/*", "end": "*/"}],
+  "constants": "inherit initial unset revert auto none block inline inline-block inline-table table table-row table-cell flex inline-flex grid inline-grid flow-root contents list-item run-in static relative absolute fixed sticky left right both visible hidden scroll clip transparent currentcolor bold normal italic oblique center justify start end nowrap pre pre-wrap pre-line break-word pointer default text move wait crosshair not-allowed"
+}

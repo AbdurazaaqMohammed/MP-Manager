@@ -1,0 +1,15 @@
+{
+  "name": "Lua",
+  "scopeName": "source.lua",
+  "mode": "lua",
+  "doubleQuoteString": true,
+  "singleQuoteString": true,
+  "luaLongBrackets": true,
+  "braceIndent": true,
+  "lineComments": ["--"],
+  "numberSuffixes": "Ll",
+  "keywords": "break do else elseif end for function goto if local repeat return then until while",
+  "wordOperators": "and in not or",
+  "types": "boolean number string table thread userdata",
+  "constants": "true false nil"
+}

@@ -2289,7 +2289,7 @@ public class FileOpener {
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String lowerName = FileClickRules.defaultInstance.normalizeName(fileName);
-        String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
+        String ext = '.' + FilenameUtils.getExtension(FileClickRules.defaultInstance.stripDuplicateSuffix(fileName)).toLowerCase(Locale.ROOT);
         if (isOfficePreviewName(fileName)) {
             // First-party office preview: straight to the dedicated activity,
             // ahead of every legacy gate; saved defaults already ran earlier.

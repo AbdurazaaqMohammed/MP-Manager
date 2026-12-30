@@ -52,6 +52,7 @@ public final class CustomSyntaxManager {
     private static final String KEY_HIDDEN_BUILTINS = "hidden_builtin_syntaxes";
     private static final int MAX_SYNTAX_BYTES = 2 * 1024 * 1024;
 
+    private static final Object CACHE_LOCK = new Object();
     private static volatile List<CustomSyntaxInfo> cachedSyntaxes;
 
     public static final class CustomSyntaxInfo {
@@ -59,21 +60,16 @@ public final class CustomSyntaxManager {
         public final String scopeName;
         public final List<String> extensions;
         public final File file;
-
         CustomSyntaxInfo(String displayName, String scopeName, List<String> extensions, File file) {
-            this.displayName = displayName;
-            this.scopeName = scopeName;
-            this.extensions = extensions;
-            this.file = file;
+            this.displayName = displayName; this.scopeName = scopeName;
+            this.extensions = extensions; this.file = file;
         }
     }
 
-    private CustomSyntaxManager() {
-    }
-
-    public static void invalidateCache() {
-        cachedSyntaxes = null;
-    }
+    private CustomSyntaxManager() {}
+    public static void invalidateCache() { synchronized (CACHE_LOCK) { cachedSyntaxes = null; } }
+    /** Returns the cached custom syntaxes without touching disk, or null if not yet loaded. */
+    @Nullable public static List<CustomSyntaxInfo> getCachedSyntaxes() { return cachedSyntaxes; }
 
     @NonNull
     public static File getSyntaxDir(@NonNull Context context) {
@@ -151,28 +147,31 @@ public final class CustomSyntaxManager {
     public static List<CustomSyntaxInfo> listCustomSyntaxes(@NonNull Context context) {
         List<CustomSyntaxInfo> cached = cachedSyntaxes;
         if (cached != null) return cached;
-
-        File dir = getSyntaxDir(context);
-        File[] files = dir.listFiles((d, name) -> name.toLowerCase(java.util.Locale.ROOT).endsWith(".json"));
-        if (files == null || files.length == 0) {
-            cachedSyntaxes = Collections.emptyList();
+        synchronized (CACHE_LOCK) {
+            cached = cachedSyntaxes;
+            if (cached != null) return cached;
+            File dir = new File(context.getFilesDir(), SYNTAX_DIR_NAME);
+            File[] files = dir.isDirectory()
+                    ? dir.listFiles((d, name) -> name.toLowerCase(java.util.Locale.ROOT).endsWith(".json"))
+                    : null;
+            if (files == null || files.length == 0) {
+                cachedSyntaxes = Collections.emptyList();
+                return cachedSyntaxes;
+            }
+            List<CustomSyntaxInfo> result = new ArrayList<>();
+            for (File f : files) {
+                try {
+                    JSONObject obj = new JSONObject(readTextFromFile(f));
+                    String scopeName = obj.optString("scopeName", "");
+                    if (scopeName.isEmpty()) continue;
+                    String name = obj.optString("name", stripExtension(f.getName()));
+                    result.add(new CustomSyntaxInfo(name, scopeName, extractExtensions(obj), f));
+                } catch (Exception ignored) {
+                }
+            }
+            cachedSyntaxes = Collections.unmodifiableList(result);
             return cachedSyntaxes;
         }
-
-        List<CustomSyntaxInfo> result = new ArrayList<>();
-        for (File f : files) {
-            try {
-                String jsonStr = readTextFromFile(f);
-                JSONObject obj = new JSONObject(jsonStr);
-                String scopeName = obj.optString("scopeName", "");
-                if (scopeName.isEmpty()) continue;
-                String name = obj.optString("name", stripExtension(f.getName()));
-                result.add(new CustomSyntaxInfo(name, scopeName, extractExtensions(obj), f));
-            } catch (Exception ignored) {
-            }
-        }
-        cachedSyntaxes = Collections.unmodifiableList(result);
-        return cachedSyntaxes;
     }
 
     @Nullable
@@ -793,21 +792,7 @@ public final class CustomSyntaxManager {
                 }
             }
         } else {
-            String assetPath = findBuiltInGrammarAsset(context, scopeName);
-            if (assetPath == null) {
-                throw new IllegalStateException("Built-in grammar asset not found: " + scopeName);
-            }
-            String jsonStr;
-            try (InputStream in = context.getAssets().open(assetPath)) {
-                jsonStr = readAll(in);
-            }
-            if (!asMtsx) {
-                outputContent = jsonStr;
-            } else {
-                outputContent = convertTextMateToMtsx(
-                        new JSONObject(jsonStr), displayName,
-                        Collections.emptyMap(), Collections.emptyMap());
-            }
+            outputContent = BuiltInSyntaxes.exportBuiltIn(context, scopeName, displayName, asMtsx);
         }
 
         try (OutputStream out = context.getContentResolver().openOutputStream(destUri)) {
@@ -815,24 +800,6 @@ public final class CustomSyntaxManager {
             out.write(outputContent.getBytes(StandardCharsets.UTF_8));
             out.flush();
         }
-    }
-
-    @Nullable
-    private static String findBuiltInGrammarAsset(Context context, String scopeName) {
-        try (InputStream in = context.getAssets().open("languages.json")) {
-            JSONObject root = new JSONObject(readAll(in));
-            JSONArray langs = root.optJSONArray("languages");
-            if (langs == null) return null;
-            for (int i = 0; i < langs.length(); i++) {
-                JSONObject item = langs.optJSONObject(i);
-                if (item != null && scopeName.equals(item.optString("scopeName", ""))) {
-                    return item.optString("grammar", null);
-                }
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Failed reading languages.json", e);
-        }
-        return null;
     }
 
     @NonNull
