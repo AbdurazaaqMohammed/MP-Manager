@@ -89,6 +89,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -1970,17 +1971,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 }
             }
             List<ResourceEntry> out = new ArrayList<>(values.keySet());
-            out.sort((a, b) -> {
-                String va = values.get(a);
-                String vb = values.get(b);
-                int c = va.compareToIgnoreCase(vb);
-                if (c != 0) return c;
-                try {
-                    return a.getName().compareToIgnoreCase(b.getName());
-                } catch (Exception e) {
-                    return 0;
-                }
-            });
+            Map<ResourceEntry, String> keys = new HashMap<>();
+            for (ResourceEntry re : out) {
+                String v = values.get(re);
+                String n = ""; try { n = re.getName(); } catch (Exception ignored) { }
+                keys.put(re, (v == null ? "" : v.toLowerCase(Locale.US))
+                        + '\0' + (n == null ? "" : n.toLowerCase(Locale.US)));
+            }
+            out.sort((a, b) -> keys.get(a).compareTo(keys.get(b)));
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> stringsAdapter.setItems(out));
         });
     }
