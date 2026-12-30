@@ -1971,14 +1971,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 }
             }
             List<ResourceEntry> out = new ArrayList<>(values.keySet());
-            Map<ResourceEntry, String> keys = new HashMap<>();
+            Map<ResourceEntry, String[]> keys = new HashMap<>();
             for (ResourceEntry re : out) {
                 String v = values.get(re);
                 String n = ""; try { n = re.getName(); } catch (Exception ignored) { }
-                keys.put(re, (v == null ? "" : v.toLowerCase(Locale.US))
-                        + '\0' + (n == null ? "" : n.toLowerCase(Locale.US)));
+                keys.put(re, new String[]{v == null ? "" : v.toLowerCase(Locale.US),
+                        n == null ? "" : n.toLowerCase(Locale.US)});
             }
-            out.sort((a, b) -> keys.get(a).compareTo(keys.get(b)));
+            out.sort((a, b) -> { String[] ka = keys.get(a), kb = keys.get(b); int c = ka[0].compareTo(kb[0]); return c != 0 ? c : ka[1].compareTo(kb[1]); });
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> stringsAdapter.setItems(out));
         });
     }

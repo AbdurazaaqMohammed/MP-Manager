@@ -293,7 +293,8 @@ public final class ArscCompareEngine {
                     throw new IOException("No resources.arsc found in " + file.getName());
                 }
                 try (InputStream is = new BufferedInputStream(zf.getInputStream(entry))) {
-                    return TableBlock.load(is);
+                    long size = entry.getSize();
+                    return size >= 0 && size <= Integer.MAX_VALUE ? TableBlock.load(is, (int) size) : TableBlock.load(is);
                 }
             }
         }

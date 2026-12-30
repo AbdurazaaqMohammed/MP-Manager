@@ -11,11 +11,11 @@ import java.util.zip.ZipFile;
 /** Shared heap guard for full TableBlock parsing. */
 public final class ArscHeapGuard {
 
-    // EntryItemList now allocates Entry objects only for real entries; NO_ENTRY
-    // slots share one null placeholder. The measured amplification dropped from
-    // ~16x to ~8x for large framework tables.
+    // EntryItemList shares one null placeholder for NO_ENTRY slots and
+    // OffsetReferenceList stores large 32-bit offset tables in a compact int[].
+    // The measured amplification dropped from ~16x to ~4x.
     private static final long MAX_TABLE_BYTES = 64L * 1024 * 1024;
-    private static final long HEAP_AMPLIFICATION = 8L;
+    private static final long HEAP_AMPLIFICATION = 4L;
     private static final String RESOURCES_ARSC = "resources.arsc";
 
     private ArscHeapGuard() {

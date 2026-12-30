@@ -74,6 +74,7 @@ public class EntryItemOffsetList extends OffsetReferenceList<OffsetItem> {
         return TypeHeader.OFFSET_32;
     }
     public boolean setOffsetType(int offsetType, EntryItemList entryItemList) {
+        setCompactEncoding(offsetType);
         if (offsetType != getOffsetType()) {
             if (offsetType == TypeHeader.OFFSET_SPARSE) {
                 changeToSparse(entryItemList);

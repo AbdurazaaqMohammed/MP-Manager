@@ -26,6 +26,13 @@ public interface AxmlComparePort {
                                       List<AxmlFileChange> changes,
                                       BooleanSupplier cancelled);
 
+    default Set<String> verifyModifiedEntries(AxmlSourceSession left, AxmlSourceSession right,
+                                              List<AxmlFileChange> changes,
+                                              BooleanSupplier cancelled,
+                                              java.util.function.IntConsumer progress) {
+        return verifyModifiedEntries(left, right, changes, cancelled);
+    }
+
     AxmlDecodedTexts decodeEntry(AxmlSourceSession left, AxmlSourceSession right,
                                  AxmlFileChange change) throws Exception;
 

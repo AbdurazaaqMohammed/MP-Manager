@@ -11,6 +11,11 @@ public interface AxmlSourceSession extends Closeable {
 
     boolean isArscLib();
 
+    /** Returns the ZIP CRC32 of one entry, or -1 when unavailable. */
+    default long entryCrc(String entryName) {
+        return -1;
+    }
+
     @Override
     void close() throws IOException;
 }

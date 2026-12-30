@@ -120,6 +120,12 @@ final class LegacyAxmlTextSource implements AxmlTextSource {
     }
 
     @Override
+    public long entryCrc(String entryName) {
+        ZipEntry entry = zip.getEntry(entryName);
+        return entry == null ? -1 : entry.getCrc();
+    }
+
+    @Override
     public synchronized void close() throws IOException {
         if (closed) return;
         closed = true;

@@ -75,6 +75,20 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
         OffsetReferenceList<?> referenceList = getOffsetReferenceList();
         int size = referenceList.size();
         setSize(size, false, false, NULL_ENTRY);
+        if (referenceList.isCompact()) {
+            int[] offsets = referenceList.compactArray();
+            int base = reader.getPosition();
+            for (int i = 0; i < size; i++) {
+                int offset = offsets[i];
+                if (offset == OffsetItem.NO_ENTRY) continue;
+                Entry entry = Entry.CREATOR.newInstanceAt(i);
+                set(i, entry);
+                reader.seek(base + offset);
+                entry.readBytes(reader);
+                reader.seek(base);
+            }
+            return;
+        }
         for (int i = 0; i < size; i++) {
             OffsetItem offsetItem = referenceList.get(i);
             if (offsetItem.isNoEntry()) continue;

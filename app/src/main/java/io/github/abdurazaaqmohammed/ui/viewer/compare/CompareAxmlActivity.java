@@ -316,10 +316,9 @@ public class CompareAxmlActivity extends BaseActivity {
     }
 
     private void verify(List<AxmlFileChange> targets) {
-        AxmlSourceSession left = source1;
-        AxmlSourceSession right = source2;
-        if (left == null || right == null || destroyed) return;
-        Set<String> equal = axmlCompare.verifyModifiedEntries(left, right, targets, () -> destroyed);
+        if (source1 == null || source2 == null || destroyed) return;
+        Set<String> equal = axmlCompare.verifyModifiedEntries(source1, source2, targets, () -> destroyed,
+                AxmlVerifyProgress.callback(this, summaryDetailView, targets.size()));
         if (destroyed) return;
         // One update at the end: rebuilding the list every 50 files made rows
         // jump under the user's finger while they were reading or scrolling.

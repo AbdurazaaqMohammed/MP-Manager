@@ -122,6 +122,14 @@ public class AxmlCompareBridge implements AxmlComparePort {
     public Set<String> verifyModifiedEntries(AxmlSourceSession left, AxmlSourceSession right,
                                              List<AxmlFileChange> changes,
                                              BooleanSupplier cancelled) {
+        return verifyModifiedEntries(left, right, changes, cancelled, null);
+    }
+
+    @Override
+    public Set<String> verifyModifiedEntries(AxmlSourceSession left, AxmlSourceSession right,
+                                             List<AxmlFileChange> changes,
+                                             BooleanSupplier cancelled,
+                                             java.util.function.IntConsumer progress) {
         long started = SystemClock.elapsedRealtime();
         Set<String> equal = new LinkedHashSet<>();
         int processed = 0;
@@ -130,13 +138,22 @@ public class AxmlCompareBridge implements AxmlComparePort {
             if (cancelled != null && cancelled.getAsBoolean()) break;
             if (change == null || change.kind != AxmlFileChange.Kind.MODIFIED) continue;
             try {
-                String leftXml = left.read(change.path);
-                String rightXml = right.read(change.path);
-                if (leftXml != null && leftXml.equals(rightXml)) equal.add(change.path);
+                long leftCrc = left.entryCrc(change.path);
+                long rightCrc = right.entryCrc(change.path);
+                if (leftCrc >= 0 && leftCrc == rightCrc && change.oldSize == change.newSize) {
+                    equal.add(change.path);
+                } else {
+                    String leftXml = left.read(change.path);
+                    String rightXml = right.read(change.path);
+                    if (leftXml != null && leftXml.equals(rightXml)) equal.add(change.path);
+                }
             } catch (Throwable ignored) {
                 // Decode failure keeps the entry listed; it can still be opened.
             }
             processed++;
+            if (progress != null && (processed % 20 == 0 || processed == changes.size())) {
+                progress.accept(processed);
+            }
         }
         Log.d("AxmlDiffPerf", "verified " + processed + " files in "
                 + (SystemClock.elapsedRealtime() - started) + "ms text-identical="
@@ -416,6 +433,11 @@ public class AxmlCompareBridge implements AxmlComparePort {
         @Override
         public boolean isArscLib() {
             return delegate.isArscLib();
+        }
+
+        @Override
+        public long entryCrc(String entryName) {
+            return delegate.entryCrc(entryName);
         }
 
         @Override
