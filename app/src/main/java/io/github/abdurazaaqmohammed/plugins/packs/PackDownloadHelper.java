@@ -433,13 +433,14 @@ public final class PackDownloadHelper {
                                                     ProgressManager pm)
             throws TransferCancelledException {
         control.checkpoint();
-        File downloaded = PackManager.downloadToCacheBlocking(app, pack,
-                control::isCancelled, pm::setBytes);
-        if (control.isCancelled()) {
-            throw new TransferCancelledException();
+        File downloaded = PackManager.downloadWithControlBlocking(app, pack, control, pm::setBytes);
+        try {
+            control.checkpoint();
+            if (downloaded == null) return false;
+            return PackManager.installDownloadedPack(app, pack, downloaded) == null;
+        } finally {
+            if (downloaded != null) downloaded.delete();
         }
-        if (downloaded == null) return false;
-        return PackManager.installDownloadedPack(app, pack, downloaded) == null;
     }
 
     private static boolean downloadLanguagePackBlocking(Context app, String packName,

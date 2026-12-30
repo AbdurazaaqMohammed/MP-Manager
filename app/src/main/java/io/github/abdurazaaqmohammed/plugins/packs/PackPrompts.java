@@ -150,7 +150,7 @@ public final class PackPrompts {
         }
         MpFeedback.show(activity, "Downloading " + pack.title + "\u2026", null);
         AppExecutors.io().execute(() -> {
-            File downloaded = PackManager.downloadToCacheBlocking(appContext, pack, null, null);
+            File downloaded = PackManager.downloadWithControlBlocking(appContext, pack, null, null);
             if (downloaded == null) {
                 synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
                 AppExecutors.mainHandler().post(() -> {
@@ -162,6 +162,7 @@ public final class PackPrompts {
                 return;
             }
             String error = PackManager.installDownloadedPack(appContext, pack, downloaded);
+            downloaded.delete();
             synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
             AppExecutors.mainHandler().post(() -> {
                 if (error == null) {

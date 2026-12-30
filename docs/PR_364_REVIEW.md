@@ -5,6 +5,74 @@ PR: [#364](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/364).
 Original head: `d3e7abf3ce266ff3f8e9591268670831da5fe6c6`.
 Base: `79c63f0616f46fb474b721a250b3a1583ed70a0c`.
 
+The author added five commits through `8265223f84805135d467f380e4406b14321b7a64` after the initial verification.
+The user approved review of that expanded scope.
+The initial results below do not establish acceptance of those later commits.
+
+## Expanded add-on scope
+
+Cortex removal remains unavailable in Packs and downloads.
+Cortex contains user files and can retain running terminals.
+Add coordinated runtime ownership before enabling removal.
+Require explicit confirmation that removal deletes Linux files, installed packages, and the home directory.
+
+The expanded repairs retain the remote catalog outside disposable cache.
+Catalog access migrates legacy files before installed-pack discovery.
+Fresh catalog locations create their parent directory before the first write.
+Pack downloads use unique transfer files and the shared HTTP downloader.
+The HTTP downloader uses the existing OkHttp dependency for active-call cancellation.
+The pack download path checks HTTPS before each request and redirect.
+Activity destruction preserves pack and Cortex download directories.
+The settings interaction uses a domain interface and a file adapter.
+The settings interaction offers only DjVu and Native RE engine removal.
+The Simplified Chinese language pack includes the three new labels.
+
+### Expanded verification
+
+```powershell
+.\gradlew.bat :app:testFullDebugUnitTest --tests 'io.github.abdurazaaqmohammed.arch.*' --tests 'io.github.abdurazaaqmohammed.rules.DesignRulesComplianceTest' --tests '*Pack*Test' --tests '*Cortex*Test' --tests 'io.github.abdurazaaqmohammed.util.misc.AddonsDirTest' --tests 'io.github.abdurazaaqmohammed.util.io.CancellableHttpTest' --tests 'io.github.abdurazaaqmohammed.util.io.TransferControlTest' --console=plain
+$env:ANDROID_SERIAL='emulator-5556'
+.\gradlew.bat :app:connectedLiteDebugAndroidTest -PeditorRegressionBuild '-Pandroid.testInstrumentationRunnerArguments.class=io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksInstrumentedTest,io.github.abdurazaaqmohammed.plugins.packs.PackCatalogMigrationInstrumentedTest,io.github.abdurazaaqmohammed.ui.main.PackDownloadCacheLifecycleInstrumentedTest,io.github.abdurazaaqmohammed.util.io.CancellableHttpInstrumentedTest' --console=plain
+.\gradlew.bat :app:assembleLiteRelease --console=plain
+```
+
+Each command returned exit status 0.
+The JVM reports contain 203 tests, zero failures, zero errors, and zero skips.
+The device report contains 10 tests, zero failures, zero errors, and zero skips.
+The release build supplies no test count.
+These checks cover catalog migration, fresh catalog paths, engine removal, symlink safety, cache retention, and HTTP cancellation.
+The Android cancellation test holds the server response until cancellation returns and the download worker exits.
+The test also verifies cancellation classification and partial-file removal.
+The JVM tests select the existing OkHttp test platform hook and restore its previous value.
+The lifecycle test grants the isolated package its required storage app-op before launch.
+
+Initial expanded checks found an adapter dependency violation and an HTTP cancellation defect.
+The repairs removed the dependency and replaced blocking connection cancellation.
+Initial lifecycle runs also exposed a missing storage-permission prerequisite in the test.
+The final run above includes that prerequisite and retains every lifecycle assertion.
+
+| Final expanded artifact | SHA-256 |
+| --- | --- |
+| Debug APK | `3a27c637283c31acf7ddfdd248e0ec16c23f16d161970d841c19daf72c298d32` |
+| Test APK | `b74938e2290cae5b30b9e271c193ee71c09e346ba1ea874d84985ea5afc283b6` |
+| Unsigned Lite release APK | `7830917d84c6bcbe3ceaea3f4b18b3968cbe01633aae8dc4a79e84605c2d2724` |
+
+The local evidence root below contains these additional artifacts:
+
+| Artifact | Contents |
+| --- | --- |
+| `expanded-jvm-settled.log` | Passing 203-test JVM command output |
+| `expanded-jvm-reports/` | JVM XML reports |
+| `expanded-device-verified.log` | Passing 10-test emulator command output |
+| `expanded-device-reports/` | Emulator XML reports and logs |
+| `expanded-release.log` | Passing release build output |
+
+The UI scanner reported zero violations across four layouts and 81 Java files.
+This review does not establish successful remote pack provisioning or Cortex execution after migration.
+HTTPS downgrade redirects and simultaneous pack downloads have source review, but no dedicated executable transport fixture.
+The cancellation test does not establish prompt cancellation during DNS resolution.
+The initial editor verification below remains separate evidence.
+
 ## Repairs
 
 - Block charset changes and reload during progressive tail loading.

@@ -58,9 +58,21 @@ public final class AddonsDir {
         return dir;
     }
 
+    /** Retain the catalog and migrate both legacy locations before use. */
+    public static File catalogFile(Context context) {
+        return migrateCatalog(context.getFilesDir(), context.getCacheDir(), dir(context, "packs-catalog.json"));
+    }
+
+    static File migrateCatalog(File files, File cache, File target) {
+        ensureDir(target.getParentFile());
+        File cached = migrate(new File(cache, "packs-catalog.json"), target);
+        File legacy = migrate(new File(files, "packs-catalog.json"), target);
+        return cached.exists() ? cached : legacy;
+    }
+
     /**
-     * One-time eager migration sweep moving all legacy add-on folders into
-     * {@code no_backup/addons/} and legacy temp/catalog files into internal {@code cache/}.
+     * Move legacy add-on folders and catalogs into {@code no_backup/addons/}.
+     * Move legacy temporary downloads into internal {@code cache/}.
      * Safe to call repeatedly: each move is a zero-copy same-filesystem {@link File#renameTo(File)}
      * guarded by {@link #migrate(File, File)}.
      */
@@ -81,6 +93,6 @@ public final class AddonsDir {
         migrateDir(context, "native-re", new File(noBackup, "native-re"));
 
         migrate(new File(files, "cortex-download"), new File(cache, "cortex-download"));
-        migrate(new File(files, "packs-catalog.json"), new File(cache, "packs-catalog.json"));
+        catalogFile(context);
     }
 }
