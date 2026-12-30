@@ -289,9 +289,7 @@ public final class ArscCompareEngine {
         if (hasZipSignature(file)) {
             try (ZipFile zf = new ZipFile(file)) {
                 ZipEntry entry = findResourcesArscEntry(zf);
-                if (entry == null) {
-                    throw new IOException("No resources.arsc found in " + file.getName());
-                }
+                if (entry == null) throw new IOException("No resources.arsc found in " + file.getName());
                 try (InputStream is = new BufferedInputStream(zf.getInputStream(entry))) {
                     long size = entry.getSize();
                     return size >= 0 && size <= Integer.MAX_VALUE ? TableBlock.load(is, (int) size) : TableBlock.load(is);
