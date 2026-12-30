@@ -1,5 +1,7 @@
+// mp.android.application (build-logic) supplies compileSdk, Java 17,
+// the lint fast-build trio, and the unit test tuning.
 plugins {
-    id 'com.android.application'
+    id 'mp.android.application'
 }
 
 apply from: rootProject.file('gradle/optional-codecs.gradle')
@@ -18,13 +20,6 @@ def mpCcache = providers.gradleProperty('mp.ccache')
         .getOrElse(false)
 
 android {
-    compileSdk 37
-    lint {
-        // Release lintVital runs ~2.5m across library dependencies; keep regular APK builds fast.
-        checkReleaseBuilds = false
-        checkDependencies = false
-        abortOnError = false
-    }
     defaultConfig {
         applicationId "io.github.abdurazaaqmohammed.MPManager"
         minSdk 23
@@ -106,8 +101,6 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
         coreLibraryDesugaringEnabled true
     }
     namespace 'io.github.abdurazaaqmohammed.MPManager'
@@ -115,14 +108,6 @@ android {
     buildFeatures {
         aidl true
         buildConfig true
-    }
-
-    testOptions {
-        unitTests.all {
-            maxHeapSize = "2g"
-            // Use up to eight parallel forks on large hosts; small CI runners stay single-fork.
-            maxParallelForks = Math.max(1, Math.min(8, Runtime.runtime.availableProcessors().intdiv(4)))
-        }
     }
 
     // Common native build root (src/main/cpp/CMakeLists.txt) for every ABI:

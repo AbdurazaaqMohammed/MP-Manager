@@ -1,0 +1,29 @@
+// Convention plugins for the MP Manager build. The host settings.gradle
+// registers this build through includeBuild.
+
+plugins {
+    id 'groovy-gradle-plugin'
+}
+
+dependencies {
+    // AGP API for the Android convention plugins. The host buildscript pins
+    // the runtime version. Keep this dependency compileOnly.
+    compileOnly 'com.android.tools.build:gradle:9.2.1'
+}
+
+gradlePlugin {
+    plugins {
+        mpAndroidApplication {
+            id = 'mp.android.application'
+            implementationClass = 'mp.build.AndroidApplicationPlugin'
+        }
+        mpAndroidLibrary {
+            id = 'mp.android.library'
+            implementationClass = 'mp.build.AndroidLibraryPlugin'
+        }
+        mpJvmLibrary {
+            id = 'mp.jvm.library'
+            implementationClass = 'mp.build.JvmLibraryPlugin'
+        }
+    }
+}

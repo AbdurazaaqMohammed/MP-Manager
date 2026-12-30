@@ -1,0 +1,11 @@
+// Settings for the MP Manager convention plugin build. The host build includes
+// this build with includeBuild. These repositories serve build-logic only.
+
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'mp-build-logic'
