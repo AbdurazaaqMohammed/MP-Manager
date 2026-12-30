@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 import static android.app.Activity.RESULT_OK;
 
 
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

@@ -16,10 +16,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-
 /**
  * Discovers, ranks, and validates HTML entry points and referenced local dependencies.
  */

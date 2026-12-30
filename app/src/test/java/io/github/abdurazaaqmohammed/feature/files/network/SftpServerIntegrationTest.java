@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
 import com.jcraft.jsch.ChannelSftp;
+
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
 

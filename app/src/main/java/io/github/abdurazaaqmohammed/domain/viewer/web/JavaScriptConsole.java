@@ -7,8 +7,6 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
-
 /**
  * Thread-safe developer console store shared with WebViewEngine.
  * Captures console.log/warn/error, JS exceptions, rendering errors, and failed resource loads.

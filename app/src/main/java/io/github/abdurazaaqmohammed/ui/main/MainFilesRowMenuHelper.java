@@ -1,109 +1,43 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
-import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
-import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.domain.files.FileTypes;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.domain.settings.main.ListPrefsPort;
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
-import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
-import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFormat;
-import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
-import io.github.abdurazaaqmohammed.ui.files.BatchPermissionsDialog;
-import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
-import io.github.abdurazaaqmohammed.ui.files.SplitDialog;
-import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
-import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.FileMenuAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
-import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareArscDialog;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareAxmlActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexOptionsDialog;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareHexActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
-import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareZipDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
-import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
-import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.text.MimeUtil;
 
 
 
-import android.app.Activity;
-import android.content.ClipData;
-import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
-import androidx.annotation.NonNull;
-import androidx.core.content.FileProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.color.MaterialColors;
 
 import org.apache.commons.io.FilenameUtils;
 
 import java.io.File;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Objects;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
-import java.util.concurrent.Future;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter.MenuSelectionSnapshot;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter.RowMenuState;
 

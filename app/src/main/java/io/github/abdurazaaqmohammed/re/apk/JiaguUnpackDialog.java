@@ -38,9 +38,7 @@ public final class JiaguUnpackDialog {
     private JiaguUnpackDialog() {}
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder);
     }
 
 

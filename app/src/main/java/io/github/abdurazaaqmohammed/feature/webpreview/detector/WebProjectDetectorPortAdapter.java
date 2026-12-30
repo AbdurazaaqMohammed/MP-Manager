@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.feature.webpreview.detector;
 import java.io.File;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectDetectorPort;
 
 /**
@@ -14,7 +13,7 @@ public final class WebProjectDetectorPortAdapter implements WebProjectDetectorPo
 
     @Override
     public io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport detect(File target) {
-        return WebPreviewModelMapper.toDomainReport(WebProjectDetector.detectSync(target));
+        return WebProjectDetector.detectSync(target);
     }
 
     @Override

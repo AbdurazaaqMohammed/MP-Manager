@@ -33,7 +33,6 @@ import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
  * Default in-module gateway: the domain and the host ship in the same APK, so

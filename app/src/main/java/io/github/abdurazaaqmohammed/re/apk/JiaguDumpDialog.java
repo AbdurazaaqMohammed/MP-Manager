@@ -225,9 +225,7 @@ public final class JiaguDumpDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder);
     }
 
 

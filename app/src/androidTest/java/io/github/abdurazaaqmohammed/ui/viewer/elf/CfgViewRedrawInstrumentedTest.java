@@ -14,8 +14,13 @@ import java.util.Map;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
 import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 
-import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
-import static org.junit.Assert.*;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.INSTRUMENTATION;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.field;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import io.github.abdurazaaqmohammed.re.ui.CfgView;
 
 public class CfgViewRedrawInstrumentedTest {

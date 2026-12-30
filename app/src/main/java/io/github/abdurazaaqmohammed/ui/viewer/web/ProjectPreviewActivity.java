@@ -46,7 +46,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
  * Project File Explorer drawer, HTML entry switcher, structure inspection, and relative path navigation.
@@ -120,19 +119,19 @@ public class ProjectPreviewActivity extends BaseActivity {
                     return true;
                 }
                 case MENU_SWITCH_PROJECT -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(WebPreviewModelMapper.toDomainProject(p)));
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(p));
                     return true;
                 }
                 case MENU_LIVE_RELOAD -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, WebPreviewModelMapper.toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, currentProject);
                     return true;
                 }
                 case MENU_RESPONSIVE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, WebPreviewModelMapper.toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, currentProject);
                     return true;
                 }
                 case MENU_CONSOLE -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, WebPreviewModelMapper.toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, currentProject);
                     return true;
                 }
             }
@@ -205,7 +204,7 @@ public class ProjectPreviewActivity extends BaseActivity {
             if (currentProject == null) return;
             AppExecutors.io().execute(() -> {
                 ProjectStructureReport report = webPreviewPort.rescanProject(currentProject);
-                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, WebPreviewModelMapper.toFeatureReport(report), entry -> {
+                runOnUiThread(() -> WebPreviewUiHelper.showProjectStructureDialog(this, report, entry -> {
                     webPreviewPort.setProjectEntryPoint(currentProject.id, entry);
                     currentProject.entryPointRelativePath = entry;
                     engine.loadEntry(entry);
@@ -289,7 +288,7 @@ public class ProjectPreviewActivity extends BaseActivity {
                 List<String> files = webPreviewPort.listProjectFiles(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(WebPreviewModelMapper.toFeatureProject(project), root);
+                    engine.bindProject(project, root);
                     engine.loadEntry(project.safeEntryPath());
                     currentPageLabel.setText(getString(R.string.wp_pp_current_page, project.safeEntryPath()));
                     explorerAdapter.submit(files);

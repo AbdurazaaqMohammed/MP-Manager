@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import androidx.annotation.Nullable;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -15,14 +16,15 @@ import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.viewer.web.ProjectPreviewActivity;
 
 /**
@@ -274,13 +276,13 @@ public final class GlobalEditorPreviewHelper {
         String normEntry = HtmlEntryPointResolver.normalizeRelativePath(rawZipEntryPath);
         if (normEntry.isEmpty() || !HtmlEntryPointResolver.isHtmlFileName(normEntry)) return null;
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(zipFile);
         if (inspection == null || inspection.subProjects == null || inspection.subProjects.isEmpty()) {
             return null;
         }
-        ArchiveProjectAnalyzer.ArchiveSubProject matchedSub = null;
+        ArchiveSubProject matchedSub = null;
         String entryInsideSub = normEntry;
-        for (ArchiveProjectAnalyzer.ArchiveSubProject sub : inspection.subProjects) {
+        for (ArchiveSubProject sub : inspection.subProjects) {
             if (sub == null || sub.report == null || !sub.report.isPreviewable()) continue;
             String prefix = sub.subdirPrefix == null ? "" : HtmlEntryPointResolver.normalizeRelativePath(sub.subdirPrefix);
             if (!prefix.isEmpty() && !prefix.endsWith("/")) {

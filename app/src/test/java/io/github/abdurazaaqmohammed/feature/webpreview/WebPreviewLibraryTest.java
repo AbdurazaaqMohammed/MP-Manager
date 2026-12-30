@@ -14,9 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 
 public class WebPreviewLibraryTest {
 

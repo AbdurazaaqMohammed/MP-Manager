@@ -8,8 +8,8 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 
 /**
  * Determines whether a selected HTML file, folder, or ZIP archive contains a valid

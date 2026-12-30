@@ -1,15 +1,17 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.integration;
 
 import android.content.Context;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 
 import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 
 /**
  * Resolves entry points and WebProject descriptors for HTML files, folders, and ZIP archives
@@ -22,7 +24,7 @@ public final class WebProjectEntryResolver {
         public final boolean multiProject;
         public final boolean zipSlipBlocked;
         public final boolean corruptArchive;
-        public final List<ArchiveProjectAnalyzer.ArchiveSubProject> subProjects;
+        public final List<ArchiveSubProject> subProjects;
         public final WebProject singleProject;
         public final String errorMessage;
 
@@ -30,7 +32,7 @@ public final class WebProjectEntryResolver {
                                   boolean multiProject,
                                   boolean zipSlipBlocked,
                                   boolean corruptArchive,
-                                  List<ArchiveProjectAnalyzer.ArchiveSubProject> subProjects,
+                                  List<ArchiveSubProject> subProjects,
                                   WebProject singleProject,
                                   String errorMessage) {
             this.success = success;
@@ -42,7 +44,7 @@ public final class WebProjectEntryResolver {
             this.errorMessage = errorMessage;
         }
 
-        public static ArchiveResolution multi(List<ArchiveProjectAnalyzer.ArchiveSubProject> subs) {
+        public static ArchiveResolution multi(List<ArchiveSubProject> subs) {
             return new ArchiveResolution(true, true, false, false, subs, null, null);
         }
 
@@ -72,7 +74,7 @@ public final class WebProjectEntryResolver {
         if (context == null || archiveFile == null || !archiveFile.isFile()) {
             return ArchiveResolution.error(false, true, "Missing archive");
         }
-        ArchiveProjectAnalyzer.ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archiveFile);
+        ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archiveFile);
         if (inspection.errorMessage != null && !inspection.overallReport.isPreviewable()) {
             return ArchiveResolution.error(inspection.hasZipSlipViolation, true, inspection.errorMessage);
         }
@@ -93,7 +95,7 @@ public final class WebProjectEntryResolver {
 
     public static WebProject selectArchiveSubProject(Context context,
                                                      File archiveFile,
-                                                     ArchiveProjectAnalyzer.ArchiveSubProject sub,
+                                                     ArchiveSubProject sub,
                                                      String overrideEntry) {
         if (context == null || archiveFile == null || sub == null) return null;
         String resolvedEntry = normalizeEntryForSubProject(sub, overrideEntry);
@@ -118,7 +120,7 @@ public final class WebProjectEntryResolver {
      * {@code overallReport.selectedEntry}) into a path relative to {@code sub.subdirPrefix},
      * rejecting entries that belong to a different subproject or do not exist in {@code sub}.
      */
-    public static String normalizeEntryForSubProject(ArchiveProjectAnalyzer.ArchiveSubProject sub, String overrideEntry) {
+    public static String normalizeEntryForSubProject(ArchiveSubProject sub, String overrideEntry) {
         if (sub == null || sub.report == null || overrideEntry == null) return null;
         String normOverride = HtmlEntryPointResolver.normalizeRelativePath(overrideEntry);
         if (normOverride.isEmpty()) return null;

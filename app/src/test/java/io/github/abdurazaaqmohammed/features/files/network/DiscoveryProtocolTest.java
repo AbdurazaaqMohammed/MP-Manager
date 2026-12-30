@@ -13,7 +13,12 @@ import java.util.Arrays;
 
 import javax.net.SocketFactory;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 public class DiscoveryProtocolTest {
     private static final String ID = "urn:uuid:12345678-1234-1234-1234-123456789abc";

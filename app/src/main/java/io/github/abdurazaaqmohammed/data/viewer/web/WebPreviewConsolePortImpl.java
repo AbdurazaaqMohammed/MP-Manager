@@ -6,7 +6,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.domain.viewer.web.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewRecordMapper;
 
 /** Console store adapter delegating to the existing thread-safe JavaScriptConsole engine store. */
 public final class WebPreviewConsolePortImpl implements WebPreviewConsolePort {
@@ -53,13 +52,13 @@ public final class WebPreviewConsolePortImpl implements WebPreviewConsolePort {
     @Override
     public void append(ConsoleLogEntry.LogLevel level, String message, String sourceUrl,
                        int lineNumber, String stackTrace, String requestType, int httpStatus) {
-        delegate.append(WebPreviewRecordMapper.toFeatureLogLevel(level), message, sourceUrl,
+        delegate.append(level, message, sourceUrl,
                 lineNumber, stackTrace, requestType, httpStatus);
     }
 
     @Override
     public void restoreAll(List<ConsoleLogEntry> restored) {
-        delegate.restoreAll(WebPreviewRecordMapper.toFeatureConsoleList(restored));
+        delegate.restoreAll(restored);
     }
 
     @Override
@@ -69,12 +68,11 @@ public final class WebPreviewConsolePortImpl implements WebPreviewConsolePort {
 
     @Override
     public List<ConsoleLogEntry> snapshot() {
-        return WebPreviewRecordMapper.toDomainConsoleList(delegate.snapshot());
+        return delegate.snapshot();
     }
 
     @Override
     public List<ConsoleLogEntry> filter(ConsoleLogEntry.LogLevel levelFilter, String query) {
-        return WebPreviewRecordMapper.toDomainConsoleList(
-                delegate.filter(WebPreviewRecordMapper.toFeatureLogLevel(levelFilter), query));
+        return delegate.filter(levelFilter, query);
     }
 }

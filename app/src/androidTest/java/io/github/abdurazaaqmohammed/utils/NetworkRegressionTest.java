@@ -46,7 +46,7 @@ import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.main.FtpFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import com.lilincpp.github.libezftp.EZFtpFile;

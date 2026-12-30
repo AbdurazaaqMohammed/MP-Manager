@@ -28,16 +28,16 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.data.prefs.ExtractorCache;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInfoEnginePort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailConfigPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
+import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemSpec;
+import io.github.abdurazaaqmohammed.domain.apk.extract.AppReinstallerEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;
+import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageDiscoveryPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
-import io.github.abdurazaaqmohammed.feature.apk.AppDetailsConfig;
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
-import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
-import io.github.abdurazaaqmohammed.feature.apk.InstallPackageScanner;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
@@ -52,33 +52,32 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
             "io.github.abdurazaaqmohammed.MPManager.provider";
 
     private final Context appContext;
+    private final InstallPackageDiscoveryPort discovery;
+    private final ApkInfoEnginePort infoEngine;
+    private final AppDetailConfigPort detailConfig;
+    private final AppReinstallerEnginePort reinstallerEngine;
 
-    public PackageInstallQueryImpl(Context context) {
+    public PackageInstallQueryImpl(Context context, InstallPackageDiscoveryPort discovery,
+                                   ApkInfoEnginePort infoEngine, AppDetailConfigPort detailConfig,
+                                   AppReinstallerEnginePort reinstallerEngine) {
         Context app = context != null ? context.getApplicationContext() : null;
         this.appContext = app != null ? app : context;
+        this.discovery = discovery;
+        this.infoEngine = infoEngine;
+        this.detailConfig = detailConfig;
+        this.reinstallerEngine = reinstallerEngine;
     }
 
     // ---- Install package discovery ----
 
     @Override
     public List<InstallPackageInfo> scanInstallPackages() {
-        List<InstallPackage> found = InstallPackageScanner.scan();
-        List<InstallPackageInfo> out = new ArrayList<>(found != null ? found.size() : 0);
-        if (found != null) {
-            for (InstallPackage p : found) {
-                if (p == null) continue;
-                InstallPackageInfo.Format format = p.format != null
-                        ? InstallPackageInfo.Format.valueOf(p.format.name()) : null;
-                out.add(new InstallPackageInfo(p.file, format));
-            }
-        }
-        return out;
+        return discovery.scanInstallPackages();
     }
 
     @Override
     public InstallPackageInfo.Format detectPackageFormat(String fileName) {
-        InstallPackage.Format format = InstallPackageScanner.detectFormat(fileName);
-        return format != null ? InstallPackageInfo.Format.valueOf(format.name()) : null;
+        return discovery.detectPackageFormat(fileName);
     }
 
     @Override
@@ -193,7 +192,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public String getAndroidVersionName(int sdk) {
-        return ApkInfoUtil.getAndroidVersionName(sdk);
+        return infoEngine.androidVersionName(sdk);
     }
 
     @Override
@@ -215,7 +214,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public boolean isPackageInstalled(String packageName) {
-        return packageName != null && appContext != null && ApkInfoUtil.isInstalled(appContext, packageName);
+        return packageName != null && appContext != null && infoEngine.isInstalled(packageName);
     }
 
     @Override
@@ -502,11 +501,9 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     @Override
     public List<AppDetailItemInfo> getDetailItems() {
         List<AppDetailItemInfo> out = new ArrayList<>();
-        for (AppDetailsConfig.ConfigItem item : AppDetailsConfig.ALL_ITEMS) {
-            AppDetailItemInfo.Category category = item.category == AppDetailsConfig.ItemCategory.DETAIL
-                    ? AppDetailItemInfo.Category.DETAIL : AppDetailItemInfo.Category.ACTION;
-            out.add(new AppDetailItemInfo(item.id, category, item.isExpandablePath,
-                    AppDetailsConfig.DEFAULT_HIDDEN.contains(item.id), detailActionCode(item.id)));
+        for (AppDetailItemSpec item : detailConfig.detailItems()) {
+            out.add(new AppDetailItemInfo(item.id, item.category, item.isExpandablePath,
+                    detailConfig.defaultHiddenKeys().contains(item.id), detailActionCode(item.id)));
         }
         return out;
     }
@@ -566,37 +563,37 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public List<String> getDetailOrder() {
-        return AppDetailsConfig.getOrder(appContext);
+        return detailConfig.detailOrder();
     }
 
     @Override
     public void setDetailOrder(List<String> order) {
-        AppDetailsConfig.setOrder(appContext, order);
+        detailConfig.setDetailOrder(order);
     }
 
     @Override
     public Set<String> getHiddenDetailKeys() {
-        return AppDetailsConfig.getHiddenKeys(appContext);
+        return detailConfig.hiddenKeys();
     }
 
     @Override
     public void setHiddenDetailKeys(Set<String> hidden) {
-        AppDetailsConfig.setHiddenKeys(appContext, hidden != null ? hidden : new HashSet<String>());
+        detailConfig.setHiddenKeys(hidden != null ? hidden : new HashSet<String>());
     }
 
     @Override
     public boolean isDetailHidden(String id) {
-        return AppDetailsConfig.isHidden(appContext, id);
+        return detailConfig.isHidden(id);
     }
 
     @Override
     public void toggleDetailHidden(String id) {
-        AppDetailsConfig.toggleHidden(appContext, id);
+        detailConfig.toggleHidden(id);
     }
 
     @Override
     public Set<String> defaultHiddenDetailKeys() {
-        return new HashSet<>(AppDetailsConfig.DEFAULT_HIDDEN);
+        return new HashSet<>(detailConfig.defaultHiddenKeys());
     }
 
     // ---- System intents ----
@@ -700,7 +697,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public boolean canSaveAppData() {
-        return AppReinstaller.canSaveData(appContext);
+        return reinstallerEngine.canSaveData();
     }
 
     @Override
@@ -736,22 +733,22 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public String backupAppData(String packageName) throws IOException {
-        return AppReinstaller.backupDataOrThrow(appContext, packageName);
+        return reinstallerEngine.backupDataOrThrow(packageName);
     }
 
     @Override
     public String readAppDataOwner(String packageName) {
-        return AppReinstaller.readDataOwner(appContext, packageName);
+        return reinstallerEngine.readDataOwner(packageName);
     }
 
     @Override
     public void restoreAppData(String packageName, String archive, String owner) throws IOException {
-        AppReinstaller.restoreDataOrThrow(appContext, packageName, archive, owner);
+        reinstallerEngine.restoreDataOrThrow(packageName, archive, owner);
     }
 
     @Override
     public void deleteAppDataBackup(String archive) {
-        AppReinstaller.deleteBackup(appContext, archive);
+        reinstallerEngine.deleteBackup(archive);
     }
 
     @Override

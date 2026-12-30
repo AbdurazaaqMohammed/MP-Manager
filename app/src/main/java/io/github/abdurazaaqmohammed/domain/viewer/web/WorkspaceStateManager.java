@@ -8,10 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
-
 /**
  * Holds reactive workspace state for the Mobile Live Coding Workspace:
  * active project, open editor tabs, unsaved in-memory buffers, split ratio,

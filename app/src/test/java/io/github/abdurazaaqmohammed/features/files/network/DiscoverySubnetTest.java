@@ -3,7 +3,9 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 import org.junit.Test;
 import java.net.InetAddress;
 import java.util.List;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class DiscoverySubnetTest {
     @Test public void scanIsBoundedAndExcludesSelfNetworkAndBroadcast() throws Exception {

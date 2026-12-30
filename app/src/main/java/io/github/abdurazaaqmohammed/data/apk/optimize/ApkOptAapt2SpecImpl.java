@@ -19,8 +19,8 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSpecs;
 public final class ApkOptAapt2SpecImpl implements ApkOptAapt2SpecPort {
     private final ApkOptSpecQueryPort specQuery;
 
-    public ApkOptAapt2SpecImpl(Context context) {
-        this.specQuery = ApkOptSpecQueryPort.defaultInstance();
+    public ApkOptAapt2SpecImpl(Context context, ApkOptSpecQueryPort specQuery) {
+        this.specQuery = specQuery;
     }
 
     @Override

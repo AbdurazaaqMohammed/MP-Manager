@@ -27,7 +27,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 /** Exercises the real drawer and Back routing without stopping the instrumentation process. */
 public class NavigationRegressionTest {

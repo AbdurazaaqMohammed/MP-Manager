@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
 
 public class HtmlEntryPointResolverTest {
 

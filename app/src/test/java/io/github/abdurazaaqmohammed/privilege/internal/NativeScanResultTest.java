@@ -3,7 +3,9 @@ package io.github.abdurazaaqmohammed.privilege.internal;
 import io.github.abdurazaaqmohammed.privilege.internal.NativeScanResult;
 
 import org.junit.Test;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class NativeScanResultTest {
     @Test public void exactCountsIncludeDirectoriesAnd64BitBytes() {

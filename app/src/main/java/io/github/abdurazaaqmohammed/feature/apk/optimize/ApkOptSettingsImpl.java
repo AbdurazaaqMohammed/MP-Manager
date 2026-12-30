@@ -16,6 +16,7 @@ import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettingsRulePort;
+import io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
 
 /** SharedPreferences-backed settings adapter using the legacy key names and defaults. */
@@ -26,7 +27,7 @@ public final class ApkOptSettingsImpl implements ApkOptSettings {
     public ApkOptSettingsImpl(Context context) {
         Context app = context.getApplicationContext();
         this.prefs = PreferenceManager.getDefaultSharedPreferences(app != null ? app : context);
-        this.settingsRule = ApkOptSettingsRulePort.defaultInstance();
+        this.settingsRule = new ApkOptEngineBridge();
     }
 
     private boolean getBool(String key, boolean def) {

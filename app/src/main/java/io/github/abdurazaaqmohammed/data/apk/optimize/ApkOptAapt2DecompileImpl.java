@@ -7,23 +7,26 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2DecompilePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDecompileEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDecompileResult;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptResourceEntryPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2ResourceDecompiler;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** Resource-only AAPT2 decompile adapter. */
 public final class ApkOptAapt2DecompileImpl implements ApkOptAapt2DecompilePort {
     private final Context context;
     private final ApkOptResourceEntryPort entryHelper;
+    private final ApkOptDecompileEnginePort decompileEngine;
 
-    public ApkOptAapt2DecompileImpl(Context context) {
+    public ApkOptAapt2DecompileImpl(Context context, ApkOptResourceEntryPort entryHelper,
+                                    ApkOptDecompileEnginePort decompileEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
-        this.entryHelper = ApkOptResourceEntryPort.defaultInstance();
+        this.entryHelper = entryHelper;
+        this.decompileEngine = decompileEngine;
     }
 
     @Override
@@ -33,10 +36,9 @@ public final class ApkOptAapt2DecompileImpl implements ApkOptAapt2DecompilePort 
         TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, progress, transfer, control);
-        Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompile(
-                context, input, apkLogger, transfer);
+        ApkOptDecompileResult result = decompileEngine.decompileResources(input, apkLogger, transfer);
         ApkOptDataSupport.checkpoint(transfer, control);
-        return toDomain(result);
+        return result;
     }
 
     @Override
@@ -48,15 +50,10 @@ public final class ApkOptAapt2DecompileImpl implements ApkOptAapt2DecompilePort 
         TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, progress, transfer, control);
-        Aapt2ResourceDecompiler.Result result = Aapt2ResourceDecompiler.decompileInto(
-                context, input, decompiledFolder, apkLogger, transfer);
+        ApkOptDecompileResult result = decompileEngine.decompileResourcesInto(
+                input, decompiledFolder, apkLogger, transfer);
         ApkOptDataSupport.checkpoint(transfer, control);
-        return toDomain(result);
-    }
-
-    private static ApkOptDecompileResult toDomain(Aapt2ResourceDecompiler.Result result) {
-        return new ApkOptDecompileResult(result.dir, result.xmlFiles, result.copiedFiles,
-                result.failedXml);
+        return result;
     }
 
     @Override

@@ -2,16 +2,17 @@ package io.github.abdurazaaqmohammed.feature.webpreview.detector;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 
 /**
  * Abstraction for durable persistence of web project detection and ZIP archive inspection metadata
@@ -136,7 +137,7 @@ public interface DetectionCacheStore {
         public String subProjectsJson;
         public long updatedAt;
 
-        public ArchiveProjectAnalyzer.ArchiveInspectionResult toInspectionResult() {
+        public ArchiveInspectionResult toInspectionResult() {
             ProjectStructureReport overall = null;
             if (overallReportJson != null && !overallReportJson.isEmpty()) {
                 try {
@@ -153,7 +154,7 @@ public interface DetectionCacheStore {
             if (overall.missingDependencies == null) overall.missingDependencies = new ArrayList<>();
             if (overall.allFiles == null) overall.allFiles = new ArrayList<>();
 
-            List<ArchiveProjectAnalyzer.ArchiveSubProject> subs = new ArrayList<>();
+            List<ArchiveSubProject> subs = new ArrayList<>();
             if (subProjectsJson != null && !subProjectsJson.isEmpty()) {
                 try {
                     List<SerializedSubProject> parsed = GSON.fromJson(subProjectsJson, SUBPROJECT_LIST_TYPE);
@@ -163,7 +164,7 @@ public interface DetectionCacheStore {
                             if (sp.report.entryPoints == null) sp.report.entryPoints = new ArrayList<>();
                             if (sp.report.missingDependencies == null) sp.report.missingDependencies = new ArrayList<>();
                             if (sp.report.allFiles == null) sp.report.allFiles = new ArrayList<>();
-                            subs.add(new ArchiveProjectAnalyzer.ArchiveSubProject(
+                            subs.add(new ArchiveSubProject(
                                     sp.subdirPrefix != null ? sp.subdirPrefix : "",
                                     sp.displayName != null ? sp.displayName : "",
                                     sp.report));
@@ -172,7 +173,7 @@ public interface DetectionCacheStore {
                 } catch (Exception ignored) {
                 }
             }
-            return new ArchiveProjectAnalyzer.ArchiveInspectionResult(
+            return new ArchiveInspectionResult(
                     overall, subs, hasZipSlipViolation, errorMessage);
         }
 
@@ -180,7 +181,7 @@ public interface DetectionCacheStore {
                 String canonicalPath,
                 long fileSize,
                 long lastModified,
-                ArchiveProjectAnalyzer.ArchiveInspectionResult res) {
+                ArchiveInspectionResult res) {
             CachedArchiveRecord r = new CachedArchiveRecord();
             r.canonicalPath = canonicalPath;
             r.fileSize = fileSize;
@@ -191,7 +192,7 @@ public interface DetectionCacheStore {
                     ? GSON.toJson(res.overallReport) : "";
             List<SerializedSubProject> subs = new ArrayList<>();
             if (res != null && res.subProjects != null) {
-                for (ArchiveProjectAnalyzer.ArchiveSubProject sp : res.subProjects) {
+                for (ArchiveSubProject sp : res.subProjects) {
                     if (sp != null) {
                         subs.add(new SerializedSubProject(sp.subdirPrefix, sp.displayName, sp.report));
                     }

@@ -44,7 +44,7 @@ public class WebPreviewPortImplCacheCoherenceTest {
         portA.markProjectPreviewed("p-a");
         portA.renameProject("p-a", "Project A renamed");
 
-        List<io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject> persisted =
+        List<io.github.abdurazaaqmohammed.domain.viewer.web.WebProject> persisted =
                 new WebPreviewLibrary(store).getAllProjects();
         assertEquals("Both projects must remain in the persisted library", 2, persisted.size());
         assertTrue(new WebPreviewLibrary(store).findById("p-b") != null);

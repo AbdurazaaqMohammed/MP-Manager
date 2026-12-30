@@ -17,7 +17,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 
 public class ArchiveProjectAnalyzerTest {
 
@@ -41,7 +42,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "portfolio/css/site.css", "body { color: #333; }");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
         assertFalse(result.hasZipSlipViolation);
         assertEquals(DetectionStatus.SUPPORTED, result.overallReport.status);
         assertEquals(1, result.subProjects.size());
@@ -63,7 +64,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "site-b/main.htm", "<script src=\"missing.js\"></script>");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
         assertEquals(2, result.subProjects.size());
         assertEquals("site-a/", result.subProjects.get(0).subdirPrefix);
         assertEquals(DetectionStatus.SUPPORTED, result.subProjects.get(0).report.status);
@@ -90,7 +91,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "page_files/poster", "poster");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
 
         assertEquals(DetectionStatus.PARTIALLY_SUPPORTED, result.overallReport.status);
         assertEquals(Arrays.asList("page_files/app.js", "avatars/current", "runtime", "theme", "page_files/retina"),
@@ -116,7 +117,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "saved/Saved Page_files/avatar+icon", "image");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
 
         assertEquals(DetectionStatus.SUPPORTED, result.overallReport.status);
         assertTrue(result.overallReport.missingDependencies.isEmpty());
@@ -133,7 +134,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "../../pwned.html", "<script>alert(1)</script>");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
+        ArchiveInspectionResult result = ArchiveProjectAnalyzer.inspect(zipFile);
         assertTrue(result.hasZipSlipViolation);
 
         File ws = temp.newFolder("safe_ws");
@@ -156,7 +157,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "__MACOSX/._index.html", "junk");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult deepRes = ArchiveProjectAnalyzer.inspect(deepOnlyZip);
+        ArchiveInspectionResult deepRes = ArchiveProjectAnalyzer.inspect(deepOnlyZip);
         assertEquals(DetectionStatus.UNSUPPORTED, deepRes.overallReport.status);
         assertFalse(deepRes.overallReport.isPreviewable());
         assertTrue(deepRes.subProjects.isEmpty());
@@ -168,7 +169,7 @@ public class ArchiveProjectAnalyzerTest {
             writeEntry(zos, "css/app.css", "body {}");
         }
 
-        ArchiveProjectAnalyzer.ArchiveInspectionResult rootRes = ArchiveProjectAnalyzer.inspect(rootSiteZip);
+        ArchiveInspectionResult rootRes = ArchiveProjectAnalyzer.inspect(rootSiteZip);
         assertEquals(DetectionStatus.SUPPORTED, rootRes.overallReport.status);
         assertTrue(rootRes.overallReport.isPreviewable());
         assertEquals(1, rootRes.subProjects.size());

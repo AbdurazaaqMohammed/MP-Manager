@@ -4,54 +4,57 @@ import android.content.Context;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
+import io.github.abdurazaaqmohammed.util.io.TransferControlLink;
 
-/** Delegates on-demand AAPT2 binary management to {@link Aapt2BinaryManager}. */
+/** Delegates on-demand AAPT2 binary management through the binary engine port. */
 public final class ApkOptBinaryImpl implements ApkOptBinaryPort {
     private final Context context;
+    private final ApkOptBinaryEnginePort binaryEngine;
 
-    public ApkOptBinaryImpl(Context context) {
+    public ApkOptBinaryImpl(Context context, ApkOptBinaryEnginePort binaryEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
+        this.binaryEngine = binaryEngine;
     }
 
     @Override
     public boolean isReady() {
-        return Aapt2BinaryManager.isReady(context);
+        return binaryEngine.isReady();
     }
 
     @Override
     public boolean isDownloaded() {
-        return Aapt2BinaryManager.isDownloaded(context);
+        return binaryEngine.isDownloaded();
     }
 
     @Override
     public File binary() {
-        return Aapt2BinaryManager.binary(context);
+        return binaryEngine.binary();
     }
 
     @Override
     public long mainOffset() {
-        return Aapt2BinaryManager.mainOffset(context);
+        return binaryEngine.mainOffset();
     }
 
     @Override
     public String approximateSizeMb() {
-        return Aapt2BinaryManager.approximateSizeMb();
+        return binaryEngine.approximateSizeMb();
     }
 
     @Override
     public boolean is16KbPageDevice() {
-        return Aapt2BinaryManager.is16KbPageDevice();
+        return binaryEngine.is16KbPageDevice();
     }
 
     @Override
     public String defaultDownloadUrl() {
-        return Aapt2BinaryManager.DEFAULT_URL;
+        return binaryEngine.defaultDownloadUrl();
     }
 
     @Override
@@ -59,10 +62,9 @@ public final class ApkOptBinaryImpl implements ApkOptBinaryPort {
             throws Exception {
         final TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
-        try (io.github.abdurazaaqmohammed.util.io.TransferControlLink link =
-                     io.github.abdurazaaqmohammed.util.io.TransferControlLink.start(
-                             transfer, control == null ? null : control::isCancelled)) {
-            Aapt2BinaryManager.download(context, new Aapt2BinaryManager.Progress() {
+        try (TransferControlLink link = TransferControlLink.start(
+                transfer, control == null ? null : control::isCancelled)) {
+            binaryEngine.download(new ApkOptBinaryEnginePort.DownloadListener() {
                 @Override
                 public void onProgress(long done, long total) {
                     ApkOptDataSupport.checkpoint(transfer, control);

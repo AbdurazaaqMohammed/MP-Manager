@@ -18,12 +18,13 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionCachePort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
@@ -68,6 +69,10 @@ public final class WebProjectDetector {
     private static final AtomicBoolean PRELOAD_SCHEDULED = new AtomicBoolean(false);
 
     private WebProjectDetector() {}
+
+    static {
+        ArchiveInspectionCachePort.Holder.bind(new ArchiveInspectionCacheAdapter()); // startup bind
+    }
 
     /**
      * Initializes the SQLite persistent cache once per process and asynchronously preloads
@@ -290,9 +295,8 @@ public final class WebProjectDetector {
                 waiters.add(callback);
                 return;
             }
-            waiters = new ArrayList<>(2);
+            IN_FLIGHT.put(flightKey, waiters = new ArrayList<>(2));
             waiters.add(callback);
-            IN_FLIGHT.put(flightKey, waiters);
             isLeader = true;
         }
 
@@ -319,7 +323,6 @@ public final class WebProjectDetector {
             });
         }
     }
-
     public static ProjectStructureReport detectSync(File target) {
         if (target == null || !isTargetAccessible(target)) {
             if (target != null) {
@@ -370,8 +373,7 @@ public final class WebProjectDetector {
             }
         }
 
-        long entryMtime = 0L;
-        long entrySize = 0L;
+        long entryMtime = 0L, entrySize = 0L;
         if (target.isDirectory() && report.selectedEntry != null && !report.selectedEntry.isEmpty()) {
             File entryFile = new File(target, report.selectedEntry);
             if (entryFile.isFile()) {
@@ -462,8 +464,7 @@ public final class WebProjectDetector {
     }
 
     private static String buildFlightKey(File target) {
-        long mtime = target.lastModified();
-        long parentMtime = resolveParentMtime(target);
+        long mtime = target.lastModified(), parentMtime = resolveParentMtime(target);
         long len = target.isDirectory() ? 0L : target.length();
         return resolveCanonicalPath(target) + "|" + mtime + "|" + parentMtime + "|" + len;
     }
@@ -593,8 +594,7 @@ public final class WebProjectDetector {
         }
 
         List<String> relFiles = new ArrayList<>();
-        SafFile[] entryHolder = new SafFile[1];
-        scanSafRecursive(safDir, "", 0, relFiles, entryHolder);
+        scanSafRecursive(safDir, "", 0, relFiles);
         report.allFiles = relFiles;
         HtmlEntryPointResolver.populateAssetCounts(report, relFiles);
         report.entryPoints = HtmlEntryPointResolver.findAndRankEntries(relFiles);
@@ -615,7 +615,7 @@ public final class WebProjectDetector {
         return report;
     }
 
-    private static void scanSafRecursive(SafFile dir, String prefix, int depth, List<String> out, SafFile[] ignored) {
+    private static void scanSafRecursive(SafFile dir, String prefix, int depth, List<String> out) {
         if (depth > MAX_DIR_DEPTH || out.size() >= MAX_DIR_FILES) return;
         List<SafFile> kids = SafFs.children(dir);
         if (kids == null) return;
@@ -626,7 +626,7 @@ public final class WebProjectDetector {
             String rel = prefix.isEmpty() ? name : prefix + "/" + name;
             if (kid.isDirectory()) {
                 if ("node_modules".equals(name) || ".git".equals(name)) continue;
-                scanSafRecursive(kid, rel, depth + 1, out, ignored);
+                scanSafRecursive(kid, rel, depth + 1, out);
             } else {
                 out.add(rel);
             }

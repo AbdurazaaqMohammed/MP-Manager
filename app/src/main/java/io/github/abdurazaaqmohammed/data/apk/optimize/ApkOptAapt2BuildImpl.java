@@ -10,21 +10,24 @@ import java.io.IOException;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2BuildPort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBuildEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBuildHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** AAPT2 full-folder APK build adapter. */
 public final class ApkOptAapt2BuildImpl implements ApkOptAapt2BuildPort {
     private final Context context;
     private final ApkOptBuildHelperPort buildHelper;
+    private final ApkOptBuildEnginePort buildEngine;
 
-    public ApkOptAapt2BuildImpl(Context context) {
+    public ApkOptAapt2BuildImpl(Context context, ApkOptBuildHelperPort buildHelper,
+                                ApkOptBuildEnginePort buildEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
-        this.buildHelper = ApkOptBuildHelperPort.defaultInstance();
+        this.buildHelper = buildHelper;
+        this.buildEngine = buildEngine;
     }
 
     @Override
@@ -37,7 +40,7 @@ public final class ApkOptAapt2BuildImpl implements ApkOptAapt2BuildPort {
         TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, null, transfer, control);
-        return Aapt2ApkBuilder.build(context, options, apkLogger, transfer);
+        return buildEngine.buildApkEngine(options, apkLogger, transfer);
     }
 
     @Override

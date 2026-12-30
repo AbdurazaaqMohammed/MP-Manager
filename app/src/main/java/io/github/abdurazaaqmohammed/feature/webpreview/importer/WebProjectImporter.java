@@ -15,14 +15,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
@@ -72,7 +72,7 @@ public final class WebProjectImporter {
         return project;
     }
 
-    public static WebProject buildFromArchiveSubProject(File archiveFile, ArchiveProjectAnalyzer.ArchiveSubProject sub, String chosenEntry) {
+    public static WebProject buildFromArchiveSubProject(File archiveFile, ArchiveSubProject sub, String chosenEntry) {
         if (archiveFile == null || sub == null || sub.report == null || !sub.report.isPreviewable()) return null;
         WebProject project = new WebProject(
                 UUID.randomUUID().toString(),

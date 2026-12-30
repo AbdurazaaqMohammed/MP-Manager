@@ -12,8 +12,8 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileStore;
 public final class ApkOptProfileStoreImpl implements ApkOptProfileStore {
     private final ApkOptProfileBackendPort backend;
 
-    public ApkOptProfileStoreImpl(Context context) {
-        this.backend = ApkOptProfileBackendPort.defaultInstance();
+    public ApkOptProfileStoreImpl(Context context, ApkOptProfileBackendPort backend) {
+        this.backend = backend;
     }
 
     @Override

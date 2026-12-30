@@ -5,8 +5,6 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.os.Environment;
 
 import com.reandroid.apk.APKLogger;
@@ -33,7 +31,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,14 +43,13 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractedIndexPort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIconEnginePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkMergeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedApkEntry;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedVersionMatch;
 import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
-import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
-import io.github.abdurazaaqmohammed.re.api.DocumentsProviderInjector;
-import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
-import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ProviderInjectionPort;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
@@ -61,14 +57,21 @@ import io.github.abdurazaaqmohammed.utils.LegacyUtils;
 /** Data adapter implementing APK extraction, index, and icon cache operations. */
 public final class ApkExtractImpl implements ApkExtractPort {
 
-    /** Shared process-wide icon cache so separate port lookups share memory hits. */
-    private static final ExtractorIconCache ICON_CACHE = new ExtractorIconCache();
-
     private final Context appContext;
+    private final ApkMergeEnginePort mergeEngine;
+    private final ApkIconEnginePort iconEngine;
+    private final ApkExtractedIndexPort indexEngine;
+    private final ProviderInjectionPort providerEngine;
 
-    public ApkExtractImpl(Context context) {
+    public ApkExtractImpl(Context context, ApkMergeEnginePort mergeEngine,
+                          ApkIconEnginePort iconEngine, ApkExtractedIndexPort indexEngine,
+                          ProviderInjectionPort providerEngine) {
         Context app = context != null ? context.getApplicationContext() : null;
         this.appContext = app != null ? app : context;
+        this.mergeEngine = mergeEngine;
+        this.iconEngine = iconEngine;
+        this.indexEngine = indexEngine;
+        this.providerEngine = providerEngine;
     }
 
     @Override
@@ -132,9 +135,9 @@ public final class ApkExtractImpl implements ApkExtractPort {
                 checkpoint(progress);
                 try (ApkBundle bundle = new ApkBundle()) {
                     bundle.loadApkDirectory(apkDirectory, false);
-                    MergeUtil.applyPreferredCompression(bundle, appContext);
+                    mergeEngine.applyPreferredCompression(bundle);
                     if (progress != null) bundle.setAPKLogger(loggerFor(progress));
-                    File merged = MergeUtil.mergeBundle(bundle, appContext);
+                    File merged = mergeEngine.mergeBundle(bundle);
                     mergedOutput = merged;
                     checkpoint(progress);
                     if (isCancelled(progress)) throw new TransferCancelledException();
@@ -172,8 +175,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
                 // a compression level in settings.
                 boolean hasExplicitLevel = appContext != null
                         && PreferenceManager.getDefaultSharedPreferences(appContext)
-                        .contains(MergeUtil.APK_COMPRESS_LEVEL_KEY);
-                CompressionLevel level = MergeUtil.getPreferredCompressionLevel(appContext);
+                        .contains(mergeEngine.compressionLevelKey());
+                CompressionLevel level = mergeEngine.preferredCompressionLevel();
                 boolean useStored = !hasExplicitLevel || level == CompressionLevel.NO_COMPRESSION;
                 if (progress != null && totalBytes > 0L) progress.update(0L, totalBytes);
                 List<NamedFileSource> sources = new ArrayList<>(apkFiles.size());
@@ -183,7 +186,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
                 if (useStored && canWriteZip32Stored(sources)) {
                     writeStoredZip(sources, outputFile, totalBytes, progress);
                 } else {
-                    int deflaterLevel = useStored ? Deflater.NO_COMPRESSION : MergeUtil.toDeflaterLevel(level);
+                    int deflaterLevel = useStored ? Deflater.NO_COMPRESSION
+                            : mergeEngine.toDeflaterLevel(level);
                     writeDeflatedZip(sources, outputFile, totalBytes, deflaterLevel, progress);
                 }
             } catch (Exception e) {
@@ -243,8 +247,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
             // Re-deflation wastes time unless the user picked a level explicitly.
             boolean hasExplicitLevel = appContext != null
                     && PreferenceManager.getDefaultSharedPreferences(appContext)
-                    .contains(MergeUtil.APK_COMPRESS_LEVEL_KEY);
-            CompressionLevel level = MergeUtil.getPreferredCompressionLevel(appContext);
+                    .contains(mergeEngine.compressionLevelKey());
+            CompressionLevel level = mergeEngine.preferredCompressionLevel();
             boolean useStored = !hasExplicitLevel || level == CompressionLevel.NO_COMPRESSION;
             List<NamedFileSource> sources = new ArrayList<>(dexEntries.size());
             for (ZipEntry entry : dexEntries) {
@@ -253,7 +257,8 @@ public final class ApkExtractImpl implements ApkExtractPort {
             if (useStored && canWriteZip32Stored(sources)) {
                 writeStoredZip(sources, destZip, totalBytes, progress);
             } else {
-                int deflaterLevel = useStored ? Deflater.NO_COMPRESSION : MergeUtil.toDeflaterLevel(level);
+                int deflaterLevel = useStored ? Deflater.NO_COMPRESSION
+                        : mergeEngine.toDeflaterLevel(level);
                 writeDeflatedZip(sources, destZip, totalBytes, deflaterLevel, progress);
             }
             if (isCancelled(progress)) throw new TransferCancelledException();
@@ -510,9 +515,9 @@ public final class ApkExtractImpl implements ApkExtractPort {
             File merged = null;
             try (ApkBundle bundle = new ApkBundle()) {
                 bundle.loadApkDirectory(apkDir);
-                MergeUtil.applyPreferredCompression(bundle, appContext);
+                mergeEngine.applyPreferredCompression(bundle);
                 if (progress != null) bundle.setAPKLogger(loggerFor(progress));
-                merged = MergeUtil.mergeBundle(bundle, appContext);
+                merged = mergeEngine.mergeBundle(bundle);
                 if (isCancelled(progress)) {
                     if (merged != null) merged.delete();
                     throw new TransferCancelledException();
@@ -644,30 +649,17 @@ public final class ApkExtractImpl implements ApkExtractPort {
 
     @Override
     public String normalizeExtractKey(String raw) {
-        return ExtractedApksIndex.normalizeKey(raw);
+        return indexEngine.normalizeKey(raw);
     }
 
     @Override
     public int compareVersions(String v1, String v2) {
-        return ExtractedApksIndex.compareVersions(v1, v2);
+        return indexEngine.compareVersions(v1, v2);
     }
 
     @Override
     public Map<String, List<ExtractedApkEntry>> scanExtractedIndex() {
-        Map<String, List<ExtractedApksIndex.Entry>> raw = ExtractedApksIndex.scanExtractedFolder(appContext);
-        Map<String, List<ExtractedApkEntry>> out = new HashMap<>();
-        if (raw != null) {
-            for (Map.Entry<String, List<ExtractedApksIndex.Entry>> e : raw.entrySet()) {
-                List<ExtractedApkEntry> list = new ArrayList<>();
-                if (e.getValue() != null) {
-                    for (ExtractedApksIndex.Entry entry : e.getValue()) {
-                        if (entry != null) list.add(new ExtractedApkEntry(entry.file, entry.version));
-                    }
-                }
-                out.put(e.getKey(), list);
-            }
-        }
-        return out;
+        return indexEngine.scanExtractedFolder();
     }
 
     @Override
@@ -705,21 +697,17 @@ public final class ApkExtractImpl implements ApkExtractPort {
 
     @Override
     public Bitmap getMemoryIcon(String packageName, int versionCode) {
-        Drawable d = ICON_CACHE.getMemory(packageName, versionCode);
-        return d != null ? ExtractorIconCache.toBitmap(d) : null;
+        return iconEngine.getMemoryIcon(packageName, versionCode);
     }
 
     @Override
     public Bitmap getDiskIcon(String packageName, int versionCode) {
-        Drawable d = ICON_CACHE.getDisk(appContext, packageName, versionCode);
-        return d != null ? ExtractorIconCache.toBitmap(d) : null;
+        return iconEngine.getDiskIcon(packageName, versionCode);
     }
 
     @Override
     public void cacheIcon(String packageName, int versionCode, Bitmap icon) {
-        if (icon == null || packageName == null || appContext == null) return;
-        ICON_CACHE.put(appContext, packageName, versionCode,
-                new BitmapDrawable(appContext.getResources(), icon));
+        iconEngine.cacheIcon(packageName, versionCode, icon);
     }
 
     @Override
@@ -729,8 +717,7 @@ public final class ApkExtractImpl implements ApkExtractPort {
             PackageManager pm = appContext.getPackageManager();
             PackageInfo pi = pm.getPackageInfo(packageName, 0);
             if (pi == null || pi.applicationInfo == null) return null;
-            Drawable d = pi.applicationInfo.loadIcon(pm);
-            Bitmap bm = ExtractorIconCache.toBitmap(d);
+            Bitmap bm = iconEngine.toBitmap(pi.applicationInfo.loadIcon(pm));
             if (bm != null) cacheIcon(packageName, pi.versionCode, bm);
             return bm;
         } catch (Exception ignored) {
@@ -749,8 +736,7 @@ public final class ApkExtractImpl implements ApkExtractPort {
     @Override
     public Bitmap loadArchiveIcon(String path) {
         try {
-            Drawable d = ApkIconHelper.getApkIcon(appContext, path);
-            return d != null ? ExtractorIconCache.toBitmap(d) : null;
+            return iconEngine.getApkIconBitmap(path);
         } catch (Exception ignored) {
             return null;
         }
@@ -765,7 +751,7 @@ public final class ApkExtractImpl implements ApkExtractPort {
             PackageInfo pi = pm.getPackageInfo(packageName, 0);
             ApplicationInfo info = pi != null ? pi.applicationInfo : null;
             if (info == null) return false;
-            Bitmap bm = ExtractorIconCache.toBitmap(info.loadIcon(pm));
+            Bitmap bm = iconEngine.toBitmap(info.loadIcon(pm));
             if (bm == null) return false;
             try (OutputStream os = new FileOutputStream(outFile)) {
                 return bm.compress(Bitmap.CompressFormat.PNG, 100, os);
@@ -780,36 +766,36 @@ public final class ApkExtractImpl implements ApkExtractPort {
 
     @Override
     public String providerAuthorityFor(String packageName) {
-        return DocumentsProviderInjector.authorityFor(packageName);
+        return providerEngine.authorityFor(packageName);
     }
 
     @Override
     public boolean hasDocumentsProvider(File apkFile, String authority) {
-        return DocumentsProviderInjector.hasProvider(apkFile, authority);
+        return providerEngine.hasProvider(apkFile, authority);
     }
 
     @Override
     public File buildDocumentsProviderDex(File workDir) throws IOException {
-        return DocumentsProviderInjector.buildProviderDex(appContext, workDir);
+        return providerEngine.buildProviderDex(workDir);
     }
 
     @Override
     public File buildDocumentsProviderDexFrom(File sourceApk, File workDir) throws IOException {
-        return DocumentsProviderInjector.buildProviderDex(sourceApk, workDir);
+        return providerEngine.buildProviderDexFrom(sourceApk, workDir);
     }
 
     @Override
     public File patchDocumentsProviderManifest(File apkFile, String authority, File outFile) throws IOException {
-        return DocumentsProviderInjector.patchManifest(apkFile, authority, outFile);
+        return providerEngine.patchManifest(apkFile, authority, outFile);
     }
 
     @Override
     public String nextDexEntryName(File apkFile) throws IOException {
-        return DocumentsProviderInjector.nextDexName(apkFile);
+        return providerEngine.nextDexEntryName(apkFile);
     }
 
     @Override
     public String documentsProviderClassName() {
-        return DocumentsProviderInjector.PROVIDER_CLASS;
+        return providerEngine.providerClassName();
     }
 }

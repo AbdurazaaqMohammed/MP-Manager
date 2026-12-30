@@ -990,7 +990,7 @@ public final class LiveCodeEditor {
             if (active) {
                 holder.root.setBackgroundColor(resolveThemeColor(com.google.android.material.R.attr.colorPrimaryContainer));
                 holder.title.setTextColor(resolveThemeColor(com.google.android.material.R.attr.colorOnPrimaryContainer));
-                holder.title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(holder.title);
             } else {
                 holder.root.setBackgroundColor(Color.TRANSPARENT);
                 holder.title.setTextColor(resolveThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant));

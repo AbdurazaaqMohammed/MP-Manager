@@ -31,7 +31,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;

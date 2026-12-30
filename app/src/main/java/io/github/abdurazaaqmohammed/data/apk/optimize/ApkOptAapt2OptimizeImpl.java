@@ -7,25 +7,27 @@ import java.io.IOException;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2Filter;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2Optimizer;
 
 /** Delegates AAPT2 optimization and handles output signing file lifecycle. */
 public final class ApkOptAapt2OptimizeImpl implements ApkOptAapt2OptimizePort {
     private final Context context;
+    private final ApkOptAapt2OptimizeEnginePort optimizeEngine;
 
-    public ApkOptAapt2OptimizeImpl(Context context) {
+    public ApkOptAapt2OptimizeImpl(Context context, ApkOptAapt2OptimizeEnginePort optimizeEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
+        this.optimizeEngine = optimizeEngine;
     }
 
     @Override
     public void validateOptions(String densities, String configurations, String abis,
                                 String minSdk, String targetSdk) {
-        new Aapt2Optimizer.Options(densities, configurations, abis, minSdk, targetSdk);
+        optimizeEngine.validateOptions(densities, configurations, abis, minSdk, targetSdk);
     }
 
     @Override
@@ -34,13 +36,12 @@ public final class ApkOptAapt2OptimizeImpl implements ApkOptAapt2OptimizePort {
             throws Exception {
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
         ApkOptDataSupport.checkpoint(null, control);
-        Aapt2Optimizer.Options aaptOptions = new Aapt2Optimizer.Options(
-                options.getDensities(), options.getConfigurations(), options.getAbis(),
-                options.getMinSdk(), options.getTargetSdk());
+        optimizeEngine.validateOptions(options.getDensities(), options.getConfigurations(),
+                options.getAbis(), options.getMinSdk(), options.getTargetSdk());
         report(progress, 10, 100);
         File output = null;
         try {
-            output = Aapt2Optimizer.optimize(context, input, aaptOptions, new Aapt2Optimizer.Bridge() {
+            output = optimizeEngine.optimize(input, options, new ApkOptAapt2OptimizeEnginePort.OptimizeBridge() {
                 @Override public void checkpoint() {
                     ApkOptDataSupport.checkpoint(null, control);
                 }

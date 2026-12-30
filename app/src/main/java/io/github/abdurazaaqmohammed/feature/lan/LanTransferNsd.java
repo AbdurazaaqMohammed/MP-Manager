@@ -7,6 +7,7 @@ import android.net.nsd.NsdServiceInfo;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferProtocol;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 
 /** mDNS advertisement and peer discovery for the LAN transfer screen. */

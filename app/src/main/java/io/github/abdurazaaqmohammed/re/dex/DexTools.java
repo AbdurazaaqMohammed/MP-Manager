@@ -42,12 +42,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.Log;
 import android.graphics.Color;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -157,9 +155,7 @@ public class DexTools {
 
 
     private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder);
     }
 
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {

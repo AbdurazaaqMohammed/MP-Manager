@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewLibraryPort;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 
 /**
@@ -53,18 +52,18 @@ public final class WebPreviewLibraryPortAdapter implements WebPreviewLibraryPort
 
     @Override
     public WebProject findById(String id) {
-        return WebPreviewModelMapper.toDomainProject(library().findById(id));
+        return copyOf(library().findById(id));
     }
 
     @Override
     public WebProject findByOriginalPath(String path, String subdir) {
-        return WebPreviewModelMapper.toDomainProject(library().findByOriginalPath(path, subdir));
+        return copyOf(library().findByOriginalPath(path, subdir));
     }
 
     @Override
     public void addOrUpdate(WebProject project) {
         if (project == null) return;
-        library().addOrUpdate(WebPreviewModelMapper.toFeatureProject(project));
+        library().addOrUpdate(copyOf(project));
     }
 
     @Override
@@ -87,12 +86,37 @@ public final class WebPreviewLibraryPortAdapter implements WebPreviewLibraryPort
         library().markPreviewed(id);
     }
 
+    /**
+     * Defensive copy at the store boundary. The store returns its live cache
+     * records, so each read hands out a copy and each write stores a copy.
+     * Null list fields normalize to empty lists exactly as before.
+     */
+    private static WebProject copyOf(WebProject src) {
+        if (src == null) return null;
+        WebProject dst = new WebProject();
+        dst.id = src.id;
+        dst.displayName = src.displayName;
+        dst.type = src.type;
+        dst.originalPath = src.originalPath;
+        dst.safTreeUri = src.safTreeUri;
+        dst.entryPointRelativePath = src.entryPointRelativePath;
+        dst.workspaceCachePath = src.workspaceCachePath;
+        dst.archiveProjectSubdir = src.archiveProjectSubdir;
+        dst.importTimestamp = src.importTimestamp;
+        dst.lastPreviewedTimestamp = src.lastPreviewedTimestamp;
+        dst.detectionStatus = src.detectionStatus;
+        dst.missingDepsCount = src.missingDepsCount;
+        dst.availableEntries = src.availableEntries == null
+                ? new ArrayList<>() : new ArrayList<>(src.availableEntries);
+        return dst;
+    }
+
     private static List<WebProject> toDomainProjects(
-            List<io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject> src) {
+            List<WebProject> src) {
         List<WebProject> out = new ArrayList<>();
         if (src != null) {
-            for (io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject p : src) {
-                if (p != null) out.add(WebPreviewModelMapper.toDomainProject(p));
+            for (WebProject p : src) {
+                if (p != null) out.add(copyOf(p));
             }
         }
         return out;

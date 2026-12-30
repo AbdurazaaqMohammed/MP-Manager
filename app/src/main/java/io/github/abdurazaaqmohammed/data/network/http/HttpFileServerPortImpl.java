@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.data.network.http;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -17,10 +16,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerPort;
+import io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerRuntimePort;
+import io.github.abdurazaaqmohammed.domain.network.http.HttpServerConfig;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerSettings;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerStatus;
-import io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerService;
-import io.github.abdurazaaqmohammed.feature.httpserv.HttpServerConfig;
 
 /** Delegating adapter for HTTP file server settings, validation, and service state. */
 public final class HttpFileServerPortImpl implements HttpFileServerPort {
@@ -30,11 +29,13 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
     private static final String PREF_ROOT = "root";
 
     private final Context appContext;
+    private final HttpFileServerRuntimePort runtime;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
     private final SecureRandom random = new SecureRandom();
 
-    public HttpFileServerPortImpl(Context context) {
+    public HttpFileServerPortImpl(Context context, HttpFileServerRuntimePort runtime) {
         this.appContext = NetworkHostSupport.appContext(context);
+        this.runtime = runtime;
     }
 
     @Override
@@ -70,13 +71,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
 
     @Override
     public HttpServerStatus status() {
-        return new HttpServerStatus(
-                HttpFileServerService.isActive(),
-                HttpFileServerService.getState(),
-                HttpFileServerService.getLastError(),
-                HttpFileServerService.getActivePort(),
-                HttpFileServerService.getActiveRoot(),
-                HttpFileServerService.isWritable());
+        return runtime.status();
     }
 
     @Override
@@ -154,8 +149,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
             return rootError(settings.writable());
         }
         persist(config.port, config.pin, config.root.getAbsolutePath());
-        ContextCompat.startForegroundService(appContext,
-                HttpFileServerService.startIntent(appContext, config));
+        runtime.start(config);
         return ValidationResult.ok();
     }
 
@@ -171,7 +165,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
 
     @Override
     public void stop() {
-        appContext.stopService(new Intent(appContext, HttpFileServerService.class));
+        runtime.stop();
     }
 
     @Override

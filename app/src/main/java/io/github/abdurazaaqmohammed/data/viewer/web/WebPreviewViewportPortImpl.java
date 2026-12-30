@@ -1,10 +1,10 @@
 package io.github.abdurazaaqmohammed.data.viewer.web;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ViewportProfile;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewRecordMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort;
 
 /** Viewport state adapter delegating to the existing ResponsiveInspector state machine. */
@@ -16,12 +16,12 @@ public final class WebPreviewViewportPortImpl implements WebPreviewViewportPort 
 
     @Override
     public List<ViewportProfile> getPresets() {
-        return WebPreviewRecordMapper.toDomainPresets();
+        return new ArrayList<>(ResponsiveInspector.PRESETS);
     }
 
     @Override
     public void selectPreset(ViewportProfile profile) {
-        inspector.selectPreset(WebPreviewRecordMapper.toFeatureViewportProfile(profile));
+        inspector.selectPreset(profile);
     }
 
     @Override

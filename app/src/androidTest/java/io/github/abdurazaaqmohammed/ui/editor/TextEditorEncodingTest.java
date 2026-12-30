@@ -19,7 +19,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 /** Real Sora/Activity I/O; run with -PeditorRegressionBuild to isolate app data. */
 public class TextEditorEncodingTest {

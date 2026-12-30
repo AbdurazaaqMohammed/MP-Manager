@@ -16,17 +16,15 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -272,11 +270,11 @@ public final class WebPreviewActionHandler {
     }
 
     private static void showArchiveSubProjectChooser(Activity activity,
-                                                     List<ArchiveProjectAnalyzer.ArchiveSubProject> subs,
-                                                     Consumer<ArchiveProjectAnalyzer.ArchiveSubProject> onChosen) {
+                                                     List<ArchiveSubProject> subs,
+                                                     Consumer<ArchiveSubProject> onChosen) {
         String[] labels = new String[subs.size()];
         for (int i = 0; i < subs.size(); i++) {
-            ArchiveProjectAnalyzer.ArchiveSubProject s = subs.get(i);
+            ArchiveSubProject s = subs.get(i);
             labels[i] = (s.subdirPrefix == null || s.subdirPrefix.isEmpty() ? "/" : s.subdirPrefix)
                     + " (" + s.report.selectedEntry + ")";
         }

@@ -22,8 +22,16 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer;
 
-import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
-import static org.junit.Assert.*;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.INSTRUMENTATION;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.awaitMain;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.delete;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.elf;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.field;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.workspace;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.ElfCompareActivity;
 

@@ -3,8 +3,6 @@ package io.github.abdurazaaqmohammed.domain.viewer.web;
 import java.util.Arrays;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ViewportProfile;
-
 /**
  * Manages Responsive Inspector viewport dimensions, presets, orientation,
  * zoom percentage, and simulated device pixel ratio (DPR).

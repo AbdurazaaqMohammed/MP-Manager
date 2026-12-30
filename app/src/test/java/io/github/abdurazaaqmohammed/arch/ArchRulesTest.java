@@ -1357,14 +1357,14 @@ public class ArchRulesTest {
         List<String> hits = scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("data/ files referencing feature.* must stay <= 19 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 19);
+        assertTrue("data/ files referencing feature.* must stay <= 0 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 0);
     }
 
     /**
-     * Gate G4b: domain files referencing feature types shrink only.
-     * The count is transitional debt from the webpreview engine move.
-     * The next wave moves the model records into domain and burns it.
+     * Gate G4b: domain files importing feature types must stay at zero.
+     * The webpreview records move and the apk port inversion burned the
+     * last edges. Raise this only with an explicit architecture decision.
      */
     @Test
     public void domainFeatureRatchet() throws IOException {
@@ -1372,8 +1372,8 @@ public class ArchRulesTest {
                 SRC.resolve("io/github/abdurazaaqmohammed/domain"),
                 Pattern.compile("import io\\.github\\.abdurazaaqmohammed\\.feature\\."));
         int files = countDistinctFiles(hits);
-        assertTrue("domain/ files importing feature.* must stay <= 15 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 15);
+        assertTrue("domain/ files importing feature.* must stay <= 0 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 0);
     }
 
     /**

@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;

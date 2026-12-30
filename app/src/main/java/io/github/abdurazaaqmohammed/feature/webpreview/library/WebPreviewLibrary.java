@@ -20,8 +20,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 
 /**
  * Persistent JSON-backed Web Preview Library storing imported projects, metadata,

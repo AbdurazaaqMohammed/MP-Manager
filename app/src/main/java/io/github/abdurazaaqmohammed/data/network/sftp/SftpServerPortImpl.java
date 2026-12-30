@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.data.network.sftp;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -14,11 +13,11 @@ import java.io.File;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerRuntimePort;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerSettings;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerStatus;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
 
 /** Delegating adapter for SFTP server settings, shared-root confirmation, and service state. */
 public final class SftpServerPortImpl implements SftpServerPort {
@@ -30,10 +29,12 @@ public final class SftpServerPortImpl implements SftpServerPort {
     private static final String DEFAULT_USERNAME = "mpmanager";
 
     private final Context appContext;
+    private final SftpServerRuntimePort runtime;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
 
-    public SftpServerPortImpl(Context context) {
+    public SftpServerPortImpl(Context context, SftpServerRuntimePort runtime) {
         this.appContext = NetworkHostSupport.appContext(context);
+        this.runtime = runtime;
     }
 
     @Override
@@ -69,13 +70,7 @@ public final class SftpServerPortImpl implements SftpServerPort {
 
     @Override
     public SftpServerStatus status() {
-        return new SftpServerStatus(
-                SftpServerService.isActive(),
-                SftpServerService.getState(),
-                SftpServerService.getLastError(),
-                SftpServerService.getActivePort(),
-                SftpServerService.getActiveRoot(),
-                SftpServerService.getActiveUsername());
+        return runtime.status();
     }
 
     @Override
@@ -150,14 +145,13 @@ public final class SftpServerPortImpl implements SftpServerPort {
     @Override
     public boolean needsSharedRootConfirmation(String rootPath) {
         if (rootPath == null || rootPath.trim().isEmpty()) return false;
-        return SftpServerService.needsSharedRootConfirmation(
-                appContext, new File(rootPath.trim()));
+        return runtime.needsSharedRootConfirmation(new File(rootPath.trim()));
     }
 
     @Override
     public void markSharedRootConfirmed(String rootPath) {
         if (rootPath == null || rootPath.trim().isEmpty()) return;
-        SftpServerService.markSharedRootConfirmed(appContext, new File(rootPath.trim()));
+        runtime.markSharedRootConfirmed(new File(rootPath.trim()));
     }
 
     @Override
@@ -173,13 +167,12 @@ public final class SftpServerPortImpl implements SftpServerPort {
         } catch (IllegalArgumentException e) {
             return rootError();
         }
-        if (SftpServerService.needsSharedRootConfirmation(appContext, config.root)) {
+        if (runtime.needsSharedRootConfirmation(config.root)) {
             return ValidationResult.error("shared_root",
                     appContext.getString(R.string.sftp_server_share_all_message));
         }
         persist(config.port, config.username, config.root.getAbsolutePath());
-        ContextCompat.startForegroundService(appContext,
-                SftpServerService.startIntent(appContext, config));
+        runtime.start(config);
         return ValidationResult.ok();
     }
 
@@ -196,7 +189,7 @@ public final class SftpServerPortImpl implements SftpServerPort {
 
     @Override
     public void stop() {
-        appContext.stopService(new Intent(appContext, SftpServerService.class));
+        runtime.stop();
     }
 
     @Override

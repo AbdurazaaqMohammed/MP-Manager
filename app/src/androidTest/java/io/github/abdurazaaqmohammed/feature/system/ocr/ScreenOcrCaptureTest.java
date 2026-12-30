@@ -29,7 +29,10 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 /** Exercises genuine Android projection consent, repeat captures and service cleanup. */
 public class ScreenOcrCaptureTest {

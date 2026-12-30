@@ -44,7 +44,12 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
 import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 /** Checks the comparison screen's real filter menu and system-save intent. */
 public class TextComparisonRegressionTest {

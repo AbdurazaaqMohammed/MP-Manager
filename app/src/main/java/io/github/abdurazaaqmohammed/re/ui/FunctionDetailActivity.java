@@ -34,6 +34,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
+import android.graphics.Color;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
@@ -301,9 +302,9 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void buildUi() {
-        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -427,7 +428,7 @@ public class FunctionDetailActivity extends BaseActivity {
         bottomBar.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         backwardBtn = bottomActionButton(getString(R.string.so_editor_action_backward), false,
                 v -> navigateBackward(), onSurfaceVariant);
@@ -467,8 +468,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void addTabButton(int tabId, int titleRes, boolean selected) {
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout tab = new LinearLayout(this);
         tab.setOrientation(LinearLayout.VERTICAL);
@@ -494,7 +495,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
         View underline = new View(this);
         underline.setBackgroundColor(selected ? colorPrimary
-                : resolveColor(com.google.android.material.R.attr.colorSurface));
+                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT));
         underline.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
 
@@ -516,9 +517,9 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void refreshTabStrip() {
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
         for (int i = 0; i < tabStrip.getChildCount(); i++) {
             View child = tabStrip.getChildAt(i);
             Object tag = child.getTag();
@@ -570,8 +571,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void updateBottomBar() {
-        int colorPrimary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         boolean canBack = !backwardHistory.isEmpty();
         boolean canFwd = !forwardHistory.isEmpty();
@@ -1107,8 +1108,8 @@ public class FunctionDetailActivity extends BaseActivity {
     private void renderCurrentTab() {
         contentContainer.removeAllViews();
         renderedInstructionRows.clear();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         if (analyzing) {
             renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
@@ -1305,12 +1306,12 @@ public class FunctionDetailActivity extends BaseActivity {
         byte[] buf = window.data;
         int read = window.length;
 
-        int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
-        int dividerCol = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
-        int secondary = resolveColor(com.google.android.material.R.attr.colorSecondary);
-        int onSecondary = resolveColor(com.google.android.material.R.attr.colorOnSecondary);
-        int gutterCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x28);
-        int dimCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x33);
+        int surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+        int dividerCol = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT);
+        int secondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
+        int onSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondary, Color.TRANSPARENT);
+        int gutterCol = withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x28);
+        int dimCol = withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT), 0x33);
         int selBg = withAlpha(secondary, 0x99);
 
         // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
@@ -1615,12 +1616,12 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private RowPalette currentPalette() {
         RowPalette p = new RowPalette();
-        p.addr = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        p.branch = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        p.ret = resolveColor(com.google.android.material.R.attr.colorError);
-        p.load = resolveColor(com.google.android.material.R.attr.colorSecondary);
-        p.normal = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        p.hex = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        p.addr = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        p.branch = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        p.ret = MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, Color.TRANSPARENT);
+        p.load = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
+        p.normal = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        p.hex = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         return p;
     }
 
@@ -1665,12 +1666,12 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void addBoundaryHeaderRow(LinearLayout parent, String name, String lib,
                                       long sizeBytes, boolean active, View.OnClickListener onClick) {
-        int outline = resolveColor(com.google.android.material.R.attr.colorOutline);
-        int outlineVariant = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
-        int containerHigh = resolveColor(com.google.android.material.R.attr.colorSurfaceContainerHigh);
-        int containerLow = resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow);
-        int secondary = resolveColor(com.google.android.material.R.attr.colorSecondary);
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline, Color.TRANSPARENT);
+        int outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT);
+        int containerHigh = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT);
+        int containerLow = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT);
+        int secondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         View topRule = new View(this);
         topRule.setBackgroundColor(active ? outline : outlineVariant);
@@ -1726,7 +1727,7 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void renderDisassemblyTab(int onSurface, int onSurfaceVariant) {
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         // Header
         LinearLayout header = new LinearLayout(this);
@@ -1778,7 +1779,7 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(header);
 
         View div = new View(this);
-        div.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        div.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         div.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
@@ -2061,8 +2062,7 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private void applyInsnRowSelectionBg(View row, boolean selected) {
         if (selected) {
-            row.setBackgroundColor(resolveColor(
-                    com.google.android.material.R.attr.colorSecondaryContainer));
+            row.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.TRANSPARENT));
         } else {
             row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         }
@@ -2099,11 +2099,11 @@ public class FunctionDetailActivity extends BaseActivity {
     private SpannableStringBuilder highlightAsmSyntax(String text) {
         SpannableStringBuilder sb = new SpannableStringBuilder(text);
         if (text == null || text.isEmpty()) return sb;
-        int colorOpcode = resolveColor(com.google.android.material.R.attr.colorSecondary);  // cyan / light blue
-        int colorReg = resolveColor(com.google.android.material.R.attr.colorOnSurface);     // light grey / white
-        int colorHex = resolveColor(com.google.android.material.R.attr.colorTertiary);      // purple / lavender
-        int colorAnnot = resolveColor(com.google.android.material.R.attr.colorPrimary);     // green
-        int colorComment = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant); // muted grey
+        int colorOpcode = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT);  // cyan / light blue
+        int colorReg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);     // light grey / white
+        int colorHex = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT);      // purple / lavender
+        int colorAnnot = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);     // green
+        int colorComment = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT); // muted grey
 
         // Opcode (first token)
         int endOp = text.indexOf(' ');
@@ -2164,7 +2164,7 @@ public class FunctionDetailActivity extends BaseActivity {
         contentContainer.addView(sub);
 
         View div = new View(this);
-        div.setBackgroundColor(resolveColor(com.google.android.material.R.attr.colorOutlineVariant));
+        div.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         div.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         ((LinearLayout.LayoutParams) div.getLayoutParams()).setMargins(0, dp(4), 0, dp(8));
@@ -2175,9 +2175,8 @@ public class FunctionDetailActivity extends BaseActivity {
             FrameLayout graphCard = new FrameLayout(this);
             android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
             cardBg.setCornerRadius(dp(12));
-            cardBg.setColor(resolveColor(com.google.android.material.R.attr.colorSurfaceContainerLow));
-            cardBg.setStroke(dp(1), withAlpha(resolveColor(
-                    com.google.android.material.R.attr.colorSecondary), 0x33));
+            cardBg.setColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.TRANSPARENT));
+            cardBg.setStroke(dp(1), withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondary, Color.TRANSPARENT), 0x33));
             graphCard.setBackground(cardBg);
             graphCard.setClipToOutline(true);
             LinearLayout.LayoutParams gcLp = new LinearLayout.LayoutParams(
@@ -2196,11 +2195,10 @@ public class FunctionDetailActivity extends BaseActivity {
             expandBadge.setText("Tap for full screen ⤢");
             expandBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             expandBadge.setTypeface(null, Typeface.BOLD);
-            expandBadge.setTextColor(resolveColor(com.google.android.material.R.attr.colorOnSurface));
+            expandBadge.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT));
             android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
             badgeBg.setCornerRadius(dp(14));
-            badgeBg.setColor(withAlpha(resolveColor(
-                    com.google.android.material.R.attr.colorSurfaceContainerHigh), 0xB8));
+            badgeBg.setColor(withAlpha(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.TRANSPARENT), 0xB8));
             expandBadge.setBackground(badgeBg);
             expandBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
             AppFont.applyTo(expandBadge);
@@ -2309,7 +2307,7 @@ public class FunctionDetailActivity extends BaseActivity {
         header.setText(formatHex(block.start));
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         header.setTypeface(null, Typeface.BOLD);
-        header.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        header.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
         header.setPadding(0, 0, 0, dp(6));
         AppFont.applyTo(header);
         card.addView(header);
@@ -2369,7 +2367,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 int edgeColor;
                 if (edge.back) {
                     edgeLabel = "Jump → " + formatHex(edge.to.start) + " (loop)";
-                    edgeColor = resolveColor(com.google.android.material.R.attr.colorTertiary);
+                    edgeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT);
                 } else if (edge.kind == CfgEdgeKind.TRUE) {
                     edgeLabel = "Condition true → " + formatHex(edge.to.start);
                     edgeColor = palette.branch;
@@ -2405,7 +2403,7 @@ public class FunctionDetailActivity extends BaseActivity {
             retTv.setText("Return / Exit");
             retTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
             retTv.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            retTv.setTextColor(resolveColor(com.google.android.material.R.attr.colorTertiary));
+            retTv.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary, Color.TRANSPARENT));
             retTv.setPadding(dp(2), dp(6), dp(2), dp(2));
             AppFont.applyTo(retTv);
             card.addView(retTv);
@@ -2418,7 +2416,7 @@ public class FunctionDetailActivity extends BaseActivity {
         TextView next = new TextView(this);
         next.setText(R.string.so_editor_next_block);
         next.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        next.setTextColor(resolveColor(com.google.android.material.R.attr.colorPrimary));
+        next.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
         next.setMinHeight(dp(44));
         next.setGravity(Gravity.CENTER_VERTICAL);
         next.setPadding(dp(4), 0, dp(4), 0);
@@ -2478,9 +2476,9 @@ public class FunctionDetailActivity extends BaseActivity {
         container.setOrientation(LinearLayout.VERTICAL);
         container.setPadding(dp(16), dp(16), dp(16), dp(16));
 
-        int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         TextView sheetTitle = new TextView(this);
         sheetTitle.setText(getDisplayName());
@@ -2674,10 +2672,9 @@ public class FunctionDetailActivity extends BaseActivity {
         }
         body.addView(field);
 
-        final int normalHelpColor = resolveColor(
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
-        final int errorColor = resolveColor(com.google.android.material.R.attr.colorError);
-        final int okColor = resolveColor(com.google.android.material.R.attr.colorPrimary);
+        final int normalHelpColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
+        final int errorColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorError, Color.TRANSPARENT);
+        final int okColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
 
         // Plain-language semantic description, or a validation error.
         TextView helperTv = new TextView(dialogContext);
@@ -2940,8 +2937,8 @@ public class FunctionDetailActivity extends BaseActivity {
         saveBtn.setEnabled(enabled);
         saveBtn.setAlpha(enabled ? 1f : 0.6f);
         int tint = enabled
-                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
-                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
+                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         DrawableCompat.setTint(saveBtn.getDrawable(), tint);
     }
 
@@ -2951,8 +2948,8 @@ public class FunctionDetailActivity extends BaseActivity {
         overlaySaveBtn.setEnabled(enabled);
         overlaySaveBtn.setAlpha(enabled ? 1f : 0.6f);
         int tint = enabled
-                ? resolveColor(com.google.android.material.R.attr.colorPrimary)
-                : resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+                ? MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT)
+                : MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         DrawableCompat.setTint(overlaySaveBtn.getDrawable(), tint);
     }
 
@@ -3010,10 +3007,9 @@ public class FunctionDetailActivity extends BaseActivity {
 
     private LinearLayout createOverlayScaffold(String sectionTitle, boolean useChangesMenu) {
         closeOverlayScreen();
-        int bg = resolveColor(com.google.android.material.R.attr.colorSurface);
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int bg = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.TRANSPARENT);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -3090,8 +3086,7 @@ public class FunctionDetailActivity extends BaseActivity {
         screen.addView(bar);
 
         View topDiv = new View(this);
-        topDiv.setBackgroundColor(resolveColor(
-                com.google.android.material.R.attr.colorOutlineVariant));
+        topDiv.setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.TRANSPARENT));
         topDiv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         screen.addView(topDiv);
@@ -3114,9 +3109,8 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     private void openChangesScreen() {
-        int primary = resolveColor(com.google.android.material.R.attr.colorPrimary);
-        int onSurfaceVariant = resolveColor(
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         LinearLayout screen = createOverlayScaffold(
                 getString(R.string.so_editor_action_changes), true);
@@ -3153,9 +3147,8 @@ public class FunctionDetailActivity extends BaseActivity {
     private void renderChangesList() {
         if (changesListContainer == null) return;
         changesListContainer.removeAllViews();
-        int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
-        int onSurfaceVariant = resolveColor(
-                com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
+        int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
 
         List<ElfPatch> patches = patchQueue.all();
         if (patches.isEmpty()) {
@@ -3382,11 +3375,6 @@ public class FunctionDetailActivity extends BaseActivity {
         return InstructionFormatRules.defaultInstance.formatHex(v);
     }
 
-    private int resolveColor(int attr) {
-        TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(attr, tv, true);
-        return tv.data;
-    }
 
     private static int withAlpha(int color, int alpha) {
         return (color & 0xFFFFFF) | (alpha << 24);

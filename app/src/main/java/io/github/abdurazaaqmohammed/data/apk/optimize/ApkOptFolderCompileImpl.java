@@ -6,41 +6,41 @@ import com.reandroid.apk.APKLogger;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderCompileEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderCompilePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderKind;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /** Single-folder resource/smali compile adapter. */
 public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
     private final Context context;
     private final ApkOptFolderHelperPort folderHelper;
+    private final ApkOptFolderCompileEnginePort folderEngine;
 
-    public ApkOptFolderCompileImpl(Context context) {
+    public ApkOptFolderCompileImpl(Context context, ApkOptFolderHelperPort folderHelper,
+                                   ApkOptFolderCompileEnginePort folderEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
-        this.folderHelper = ApkOptFolderHelperPort.defaultInstance();
+        this.folderHelper = folderHelper;
+        this.folderEngine = folderEngine;
     }
 
     @Override
     public ApkOptFolderKind kindOf(File folder) {
-        FolderCompiler.Kind kind = FolderCompiler.kindOf(folder);
-        if (kind == FolderCompiler.Kind.RESOURCES) return ApkOptFolderKind.RESOURCES;
-        if (kind == FolderCompiler.Kind.SMALI) return ApkOptFolderKind.SMALI;
-        return null;
+        return folderEngine.kindOf(folder);
     }
 
     @Override
     public boolean isResourceFolder(File folder) {
-        return FolderCompiler.isResourceFolder(folder);
+        return folderEngine.isResourceFolder(folder);
     }
 
     @Override
     public boolean isSmaliFolder(File folder) {
-        return FolderCompiler.isSmaliFolder(folder);
+        return folderEngine.isSmaliFolder(folder);
     }
 
     @Override
@@ -64,7 +64,7 @@ public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
         TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, null, transfer, control);
-        File result = FolderCompiler.compileResources(context, resFolder, apkLogger, transfer);
+        File result = folderEngine.compileResources(resFolder, apkLogger, transfer);
         ApkOptDataSupport.checkpoint(transfer, control);
         return result;
     }
@@ -73,6 +73,6 @@ public final class ApkOptFolderCompileImpl implements ApkOptFolderCompilePort {
     public File compileSmali(File smaliDir, ApkOptLogCallback logger) throws Exception {
         TransferControl transfer = new TransferControl();
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, null, transfer, null);
-        return FolderCompiler.compileSmali(smaliDir, apkLogger);
+        return folderEngine.compileSmali(smaliDir, apkLogger);
     }
 }

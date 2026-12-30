@@ -17,6 +17,8 @@ import org.apache.sshd.sftp.server.SftpSubsystemProxy;
 import org.apache.sshd.sftp.server.SftpSubsystemFactory;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

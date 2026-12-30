@@ -6,23 +6,21 @@ import java.io.File;
 import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkNotDownloadedException;
+import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkEnginePort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkFiles;
 import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkResourcePort;
-import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkUnavailableException;
 import io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress;
-import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
-import io.github.abdurazaaqmohammed.feature.apk.FrameworkFiles;
-import io.github.abdurazaaqmohammed.feature.apk.FrameworkVersions;
-import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
-/** Storage/network adapter delegating framework resource helpers to the pinned engine. */
+/** Storage/network adapter delegating framework resource helpers through engine ports. */
 public final class FrameworkResourceImpl implements FrameworkResourcePort {
 
     private final Context appContext;
+    private final FrameworkEnginePort frameworkEngine;
 
-    public FrameworkResourceImpl(Context context) {
+    public FrameworkResourceImpl(Context context, FrameworkEnginePort frameworkEngine) {
         Context app = context != null ? context.getApplicationContext() : null;
         this.appContext = app != null ? app : context;
+        this.frameworkEngine = frameworkEngine;
     }
 
     @Override
@@ -37,7 +35,7 @@ public final class FrameworkResourceImpl implements FrameworkResourcePort {
 
     @Override
     public int defaultFrameworkApi() {
-        return FrameworkVersions.DEFAULT_FRAMEWORK_API;
+        return frameworkEngine.defaultFrameworkApi();
     }
 
     @Override
@@ -87,12 +85,12 @@ public final class FrameworkResourceImpl implements FrameworkResourcePort {
 
     @Override
     public int resolveFrameworkIndex(int[] versions, int savedVersion) {
-        return FrameworkVersions.resolveFrameworkIndex(versions, savedVersion);
+        return frameworkEngine.resolveFrameworkIndex(versions, savedVersion);
     }
 
     @Override
     public boolean isFrameworkAvailable(int apiLevel) {
-        return FrameworkExtractor.isFrameworkAvailable(appContext, apiLevel);
+        return frameworkEngine.isFrameworkAvailable(apiLevel);
     }
 
     @Override
@@ -102,33 +100,11 @@ public final class FrameworkResourceImpl implements FrameworkResourcePort {
 
     @Override
     public File ensureFrameworkExtracted(int apiLevel) throws IOException {
-        try {
-            return FrameworkExtractor.ensureFrameworkExtracted(appContext, apiLevel);
-        } catch (FrameworkExtractor.FrameworkNotDownloadedException e) {
-            throw new FrameworkNotDownloadedException(e.getMessage(), e);
-        }
+        return frameworkEngine.ensureFrameworkExtracted(apiLevel);
     }
 
     @Override
     public void downloadFrameworks(OperationProgress progress) throws IOException {
-        FrameworkExtractor.Progress bridgeProgress = progress == null ? null : new FrameworkExtractor.Progress() {
-            @Override
-            public void update(long done, long total) {
-                progress.update(done, total);
-            }
-
-            @Override
-            public void checkpoint() throws IOException {
-                if (progress.isCancelled() || Thread.currentThread().isInterrupted()) {
-                    throw new TransferCancelledException("Framework download cancelled");
-                }
-                progress.checkpoint();
-            }
-        };
-        try {
-            FrameworkExtractor.downloadFrameworks(appContext, bridgeProgress);
-        } catch (FrameworkExtractor.UnavailableException e) {
-            throw new FrameworkUnavailableException(e.getMessage(), e);
-        }
+        frameworkEngine.downloadFrameworks(progress);
     }
 }

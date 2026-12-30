@@ -5,8 +5,8 @@ import org.junit.Test;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 
 import static org.junit.Assert.*;
 

@@ -16,10 +16,10 @@ public final class ApkOptStagingImpl implements ApkOptStagingPort {
     private final Context context;
     private final ApkOptStagingEnginePort stagingEngine;
 
-    public ApkOptStagingImpl(Context context) {
+    public ApkOptStagingImpl(Context context, ApkOptStagingEnginePort stagingEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
-        this.stagingEngine = ApkOptStagingEnginePort.defaultInstance();
+        this.stagingEngine = stagingEngine;
     }
 
     @Override

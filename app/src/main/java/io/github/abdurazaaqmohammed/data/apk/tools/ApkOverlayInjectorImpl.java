@@ -5,11 +5,10 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkActivityEntry;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
+import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
 import io.github.abdurazaaqmohammed.util.misc.ToastInjectorUtil;
@@ -23,28 +22,24 @@ import java.util.List;
 public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
 
     private final Context appContext;
+    private final OverlayEnginePort overlayEngine;
 
-    public ApkOverlayInjectorImpl() {
-        this(null);
-    }
-
-    public ApkOverlayInjectorImpl(Context context) {
+    public ApkOverlayInjectorImpl(Context context, OverlayEnginePort overlayEngine) {
         this.appContext = context != null && context.getApplicationContext() != null
                 ? context.getApplicationContext() : context;
+        this.overlayEngine = overlayEngine;
     }
 
     @Override
     public OverlayWidgetSpec copyWidget(OverlayWidgetSpec widget) {
-        if (widget == null) return null;
-        return OverlaySpecMapper.fromWidget(
-                OverlayInjectorUtil.copyWidget(OverlaySpecMapper.toWidget(widget)));
+        return overlayEngine.copyWidget(widget);
     }
 
     @Override
     public File injectOverlays(File inputApk, List<String> activityClassNames,
                                OverlayToastSpec toast, OverlayDialogSpec dialog) throws Exception {
-        return OverlayInjectorUtil.addOverlayToActivities(appContext, inputApk, activityClassNames,
-                OverlaySpecMapper.toToast(toast), OverlaySpecMapper.toDialog(dialog), ApkToolLoggers.NOOP);
+        return overlayEngine.addOverlayToActivities(inputApk, activityClassNames, toast, dialog,
+                ApkToolLoggers.NOOP);
     }
 
     @Override
@@ -58,8 +53,8 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
     public File injectOverlays(File inputApk, List<String> activityClassNames,
                                OverlayToastSpec toast, OverlayDialogSpec dialog,
                                java.util.function.Consumer<String> log) throws Exception {
-        return OverlayInjectorUtil.addOverlayToActivities(appContext, inputApk, activityClassNames,
-                OverlaySpecMapper.toToast(toast), OverlaySpecMapper.toDialog(dialog), toLogger(log));
+        return overlayEngine.addOverlayToActivities(inputApk, activityClassNames, toast, dialog,
+                toLogger(log));
     }
 
     @Override
@@ -115,7 +110,7 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
     public String packageNameOf(String apkPath) {
         if (appContext == null || apkPath == null) return "";
         try {
-            PackageInfo pi = ApkInfoUtil.getPackageInfo(appContext, new File(apkPath));
+            PackageInfo pi = overlayEngine.packageInfo(new File(apkPath));
             if (pi == null) return "";
             if (pi.packageName != null) return pi.packageName;
             return pi.applicationInfo != null && pi.applicationInfo.packageName != null

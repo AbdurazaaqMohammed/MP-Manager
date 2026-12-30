@@ -21,9 +21,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewLibraryPort;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewRecordMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectDetectorPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectImporterPort;
@@ -235,12 +233,12 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
         } else if (project.type == WebProjectType.ARCHIVE) {
             File archive = new File(project.originalPath);
             detectorPort.invalidate(archive.getPath());
-            ArchiveProjectAnalyzer.ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archive);
-            report = WebPreviewModelMapper.toDomainReport(inspection.overallReport);
+            ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archive);
+            report = inspection.overallReport;
             if (project.archiveProjectSubdir != null && !project.archiveProjectSubdir.isEmpty()) {
-                for (ArchiveProjectAnalyzer.ArchiveSubProject sub : inspection.subProjects) {
+                for (ArchiveSubProject sub : inspection.subProjects) {
                     if (project.archiveProjectSubdir.equals(sub.subdirPrefix)) {
-                        report = WebPreviewModelMapper.toDomainReport(sub.report);
+                        report = sub.report;
                         break;
                     }
                 }
@@ -287,7 +285,7 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
 
     @Override
     public ArchiveInspectionResult inspectArchive(File zipFile) {
-        return WebPreviewRecordMapper.toDomainArchiveInspection(ArchiveProjectAnalyzer.inspect(zipFile));
+        return ArchiveProjectAnalyzer.inspect(zipFile);
     }
 
     @Override

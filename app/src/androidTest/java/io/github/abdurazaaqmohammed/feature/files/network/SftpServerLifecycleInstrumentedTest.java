@@ -14,6 +14,8 @@ import android.util.Log;
 import androidx.core.content.ContextCompat;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

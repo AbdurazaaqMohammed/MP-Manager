@@ -16,13 +16,11 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptEditorProtectOptio
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptPackSpec;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.DptShellPack;
-import io.github.abdurazaaqmohammed.feature.apk.DptShellProtector;
-import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -30,11 +28,14 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 public final class ApkOptProtectImpl implements ApkOptProtectPort {
     private final Context context;
     private final ApkOptProtectHelperPort protectHelper;
+    private final ApkOptProtectEnginePort protectEngine;
 
-    public ApkOptProtectImpl(Context context) {
+    public ApkOptProtectImpl(Context context, ApkOptProtectHelperPort protectHelper,
+                             ApkOptProtectEnginePort protectEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
-        this.protectHelper = ApkOptProtectHelperPort.defaultInstance();
+        this.protectHelper = protectHelper;
+        this.protectEngine = protectEngine;
     }
 
     @Override
@@ -89,7 +90,7 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
 
     @Override
     public File dptOutputFile(File input) {
-        return DptShellProtector.generateOutputFile(input);
+        return protectEngine.dptOutputFile(input);
     }
 
     @Override
@@ -104,18 +105,7 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
             throw new IOException("Missing signing key");
         }
         final TransferControl transfer = new TransferControl();
-        DptShellProtector.Options legacy = new DptShellProtector.Options();
-        legacy.inputFile = input;
-        legacy.outputFile = outputOrNull;
-        // Run dpt unsigned first, then sign the pre-aligned result via the domain signer.
-        legacy.sign = false;
-        legacy.keepClasses = opts.isKeepClasses();
-        legacy.smaller = opts.isSmaller();
-        legacy.debuggable = opts.isDebuggable();
-        legacy.force = opts.isForce();
-        legacy.riskCheckFlags = opts.getRiskCheckFlags();
-        legacy.progressManager = null;
-        legacy.progressListener = new ProgressListener() {
+        ProgressListener progressListener = new ProgressListener() {
             @Override
             public void onProgress(int percent, String message) {
                 ApkOptDataSupport.checkpoint(transfer, control);
@@ -128,7 +118,7 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
 
         File output;
         try {
-            output = DptShellProtector.protect(context, legacy);
+            output = protectEngine.protectWithDpt(input, outputOrNull, opts, progressListener);
         } catch (OutOfMemoryError oom) {
             System.gc();
             throw oom;
@@ -136,7 +126,7 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
             if (TransferCancelledException.isCancellation(e)
                     || ApkOptDataSupport.isCancelled(control)) {
                 File expected = outputOrNull != null ? outputOrNull
-                        : DptShellProtector.generateOutputFile(input);
+                        : protectEngine.dptOutputFile(input);
                 if (expected.exists()) {
                     //noinspection ResultOfMethodCallIgnored
                     expected.delete();
@@ -162,7 +152,7 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
                 output.delete();
                 throw new CancellationException("Operation cancelled");
             }
-            legacy.progressListener.onProgress(100, "Protected APK ready");
+            progressListener.onProgress(100, "Protected APK ready");
             return output;
         } catch (Exception e) {
             if (ApkOptDataSupport.isCancelled(control)
@@ -198,22 +188,22 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
 
     @Override
     public boolean isDptPackInstalled() {
-        return DptShellPack.isInstalled(context);
+        return protectEngine.isDptPackInstalled();
     }
 
     @Override
     public File dptRuntimeBaseDir() {
-        return DptShellPack.runtimeBase(context);
+        return protectEngine.dptRuntimeBaseDir();
     }
 
     @Override
     public File dptShellDir() {
-        return DptShellPack.shellDir(context);
+        return protectEngine.dptShellDir();
     }
 
     @Override
     public void installDptPack(File zipFile) throws IOException {
-        DptShellPack.install(context, zipFile);
+        protectEngine.installDptPack(zipFile);
     }
 
     @Override
@@ -226,17 +216,16 @@ public final class ApkOptProtectImpl implements ApkOptProtectPort {
             final String sha256 = pack.getSha256();
             final String cacheName = pack.getCacheName();
             ApkOptDataSupport.checkpoint(null, control);
-            ReaderPackDownloader.Progress rp = new ReaderPackDownloader.Progress() {
-                @Override
-                public void onProgress(long done, long total) {
-                    ApkOptDataSupport.checkpoint(null, control);
-                    if (progress != null) progress.onProgress(done, total);
-                }
-            };
-            File zip = ReaderPackDownloader.downloadAar(
-                    context, url, size, sha256, cacheName, rp, true);
+            File zip = protectEngine.downloadPack(url, size, sha256, cacheName,
+                    new ApkOptProtectEnginePort.PackDownloadListener() {
+                        @Override
+                        public void onProgress(long done, long total) {
+                            ApkOptDataSupport.checkpoint(null, control);
+                            if (progress != null) progress.onProgress(done, total);
+                        }
+                    });
             ApkOptDataSupport.checkpoint(null, control);
-            DptShellPack.install(context, zip);
+            protectEngine.installDptPack(zip);
             ApkOptDataSupport.checkpoint(null, control);
             if (progress != null) progress.onProgress(size, size);
         } catch (Exception e) {

@@ -19,10 +19,10 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptResult;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptEntryProgress;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOptimizer;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -30,10 +30,12 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 /** Fast repack and batch optimize orchestration delegating to existing engines. */
 public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
     private final Context context;
+    private final ApkOptOptimizeEnginePort optimizeEngine;
 
-    public ApkOptOptimizeImpl(Context context) {
+    public ApkOptOptimizeImpl(Context context, ApkOptOptimizeEnginePort optimizeEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
+        this.optimizeEngine = optimizeEngine;
     }
 
     @Override
@@ -54,7 +56,7 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
                 }
             };
         }
-        File result = ApkOptimizer.optimize(context, apk, deleteFiles, settings, apkLogger,
+        File result = optimizeEngine.optimize(apk, deleteFiles, settings, apkLogger,
                 transfer, entryProgress);
         ApkOptDataSupport.checkpoint(transfer, control);
         return result;
@@ -68,7 +70,7 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
         final List<File> list = targets == null ? new ArrayList<File>() : new ArrayList<>(targets);
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         List<String> filesToDelete = delFiles
-                ? new ArrayList<>(ApkOptimizer.resolveFilesToDelete(settings)) : null;
+                ? new ArrayList<>(optimizeEngine.resolveFilesToDelete(settings)) : null;
         final ApkOptLogCallback engineLog = callback == null ? null
                 : new ApkOptLogCallback() {
                     @Override
@@ -132,7 +134,7 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
                                         }
                                     }
                                 };
-                        opt = ApkOptimizer.optimize(context, apk, delFiles, settings, fastLogger,
+                        opt = optimizeEngine.optimize(apk, delFiles, settings, fastLogger,
                                 transfer, entryProgress);
                     }
                     if (willSign) {

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.feature.webpreview;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 
 import java.io.File;
 import java.io.IOException;
@@ -10,14 +11,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
@@ -131,10 +133,10 @@ public final class WebPreviewManager {
         } else if (project.type == WebProjectType.ARCHIVE) {
             File archive = new File(project.originalPath);
             WebProjectDetector.invalidate(archive.getPath());
-            ArchiveProjectAnalyzer.ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archive);
+            ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archive);
             report = inspection.overallReport;
             if (project.archiveProjectSubdir != null && !project.archiveProjectSubdir.isEmpty()) {
-                for (ArchiveProjectAnalyzer.ArchiveSubProject sub : inspection.subProjects) {
+                for (ArchiveSubProject sub : inspection.subProjects) {
                     if (project.archiveProjectSubdir.equals(sub.subdirPrefix)) {
                         report = sub.report;
                         break;

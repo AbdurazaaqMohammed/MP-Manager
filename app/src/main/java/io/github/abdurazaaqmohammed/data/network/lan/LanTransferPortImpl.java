@@ -27,6 +27,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdPort;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdRegistration;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanPeerInfo;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanProgressListener;
@@ -35,14 +36,13 @@ import io.github.abdurazaaqmohammed.domain.network.lan.LanReceiverSession;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanShare;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanSharedFile;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTarget;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferClient;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferControl;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPermission;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferProtocol;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferServer;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanUploadResult;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferClient;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferPermission;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferProtocol;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferServer;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -54,11 +54,13 @@ public final class LanTransferPortImpl implements LanTransferPort {
 
     private final Context appContext;
     private final LanTransferClient client = new LanTransferClient();
+    private final LanNsdPort nsd;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
     private final SecureRandom random = new SecureRandom();
 
-    public LanTransferPortImpl(Context context) {
+    public LanTransferPortImpl(Context context, LanNsdPort nsd) {
         this.appContext = NetworkHostSupport.appContext(context);
+        this.nsd = nsd;
     }
 
     @Override
@@ -333,23 +335,12 @@ public final class LanTransferPortImpl implements LanTransferPort {
 
     @Override
     public LanNsdRegistration advertise(String deviceName, int port) {
-        LanTransferNsd.Registration registration = LanTransferNsd.register(appContext, deviceName, port);
-        return registration::stop;
+        return nsd.register(deviceName, port);
     }
 
     @Override
     public LanNsdRegistration discoverPeers(LanDiscoveryListener listener) {
-        LanTransferNsd.Registration registration = LanTransferNsd.discover(
-                appContext, new LanTransferNsd.DiscoveryListener() {
-                    @Override public void onPeer(String name, String host, int port) {
-                        if (listener != null) listener.onPeer(name, host, port);
-                    }
-
-                    @Override public void onError(String message) {
-                        if (listener != null) listener.onError(message);
-                    }
-                });
-        return registration::stop;
+        return nsd.discover(listener);
     }
 
     private static LanPeerInfo toInfo(LanTransferClient.Info info) {

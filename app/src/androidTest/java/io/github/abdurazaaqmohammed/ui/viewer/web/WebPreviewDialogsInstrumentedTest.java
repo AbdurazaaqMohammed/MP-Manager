@@ -88,7 +88,7 @@ import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
@@ -97,12 +97,12 @@ import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveCodeEditor;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.ProjectFileExplorer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
@@ -1545,18 +1545,18 @@ public class WebPreviewDialogsInstrumentedTest {
         rootReport.selectedEntry = "index.html";
         ProjectStructureReport subReport = new ProjectStructureReport();
         subReport.selectedEntry = "home.html";
-        ArchiveProjectAnalyzer.ArchiveSubProject root = new ArchiveProjectAnalyzer.ArchiveSubProject(
+        ArchiveSubProject root = new ArchiveSubProject(
                 "", "Root fixture", rootReport);
-        ArchiveProjectAnalyzer.ArchiveSubProject sub = new ArchiveProjectAnalyzer.ArchiveSubProject(
+        ArchiveSubProject sub = new ArchiveSubProject(
                 "site-b/", "site-b", subReport);
-        List<ArchiveProjectAnalyzer.ArchiveSubProject> subs = List.of(root, sub);
-        List<ArchiveProjectAnalyzer.ArchiveSubProject> selected = new ArrayList<>();
+        List<ArchiveSubProject> subs = List.of(root, sub);
+        List<ArchiveSubProject> selected = new ArrayList<>();
         Runnable show = () -> {
             try {
                 Method chooser = WebPreviewActionHandler.class.getDeclaredMethod(
                         "showArchiveSubProjectChooser", Activity.class, List.class, Consumer.class);
                 chooser.setAccessible(true);
-                chooser.invoke(null, host, subs, (Consumer<ArchiveProjectAnalyzer.ArchiveSubProject>) selected::add);
+                chooser.invoke(null, host, subs, (Consumer<ArchiveSubProject>) selected::add);
             } catch (Exception error) {
                 throw new AssertionError("Archive sub-project chooser failed", error);
             }

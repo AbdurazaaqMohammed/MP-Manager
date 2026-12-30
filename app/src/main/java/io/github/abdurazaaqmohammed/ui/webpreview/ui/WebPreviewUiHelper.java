@@ -17,18 +17,17 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.text.DateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -36,7 +35,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /** Shared Material 3 dialog and formatting helpers across Web Preview Studio activities. */
 public final class WebPreviewUiHelper {
 
@@ -87,8 +85,7 @@ public final class WebPreviewUiHelper {
     }
 
     public static void showProjectSwitcher(Activity activity, Consumer<WebProject> onSelected) {
-        List<WebProject> projects = WebPreviewModelMapper.toFeatureProjects(
-                ServiceLocator.get().webPreviewPort().getAllProjects());
+        List<WebProject> projects = ServiceLocator.get().webPreviewPort().getAllProjects();
         if (projects.isEmpty()) {
             feedback(activity, R.string.wp_no_project_selected);
             return;
@@ -112,7 +109,7 @@ public final class WebPreviewUiHelper {
         if (domainRecent.isEmpty()) {
             domainRecent = ServiceLocator.get().webPreviewPort().getAllProjects();
         }
-        List<WebProject> recent = WebPreviewModelMapper.toFeatureProjects(domainRecent);
+        List<WebProject> recent = domainRecent;
         if (recent.isEmpty()) {
             feedback(activity, R.string.wp_lc_no_recent_projects);
             return;
@@ -133,7 +130,7 @@ public final class WebPreviewUiHelper {
                     title.setText(isActive
                             ? name + " · [" + activity.getString(R.string.wp_lc_active_project_badge) + "]"
                             : name);
-                    title.setTypeface(null, isActive ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                    AppFont.setBold(title, isActive);
                     AppFont.applyTo(title);
                     String loc = (p.originalPath != null && !p.originalPath.isEmpty())
                             ? p.originalPath

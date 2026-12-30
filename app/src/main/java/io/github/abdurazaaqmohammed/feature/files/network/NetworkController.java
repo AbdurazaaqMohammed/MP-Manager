@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.ui.network.NetworkConnectionsDialog;
 

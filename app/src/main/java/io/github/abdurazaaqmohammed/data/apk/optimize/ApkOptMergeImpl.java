@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkMergeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeOptions;
@@ -32,7 +33,6 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProgressCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -42,17 +42,20 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
     private final Context context;
     private final SharedPreferences prefs;
     private final ApkOptMergeHelperPort mergeHelper;
+    private final ApkMergeEnginePort mergeEngine;
 
-    public ApkOptMergeImpl(Context context) {
+    public ApkOptMergeImpl(Context context, ApkOptMergeHelperPort mergeHelper,
+                           ApkMergeEnginePort mergeEngine) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
         this.prefs = PreferenceManager.getDefaultSharedPreferences(this.context);
-        this.mergeHelper = ApkOptMergeHelperPort.defaultInstance();
+        this.mergeHelper = mergeHelper;
+        this.mergeEngine = mergeEngine;
     }
 
     @Override
     public String getPreferredCompressionLevel() {
-        return MergeUtil.getPreferredCompressionLevel(context).name();
+        return mergeEngine.preferredCompressionLevelName();
     }
 
     @Override
@@ -67,7 +70,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
         if (levelName == null) return;
         try {
             CompressionLevel.valueOf(levelName);
-            prefs.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levelName).apply();
+            prefs.edit().putString(mergeEngine.compressionLevelKey(), levelName).apply();
         } catch (Exception ignored) {
         }
     }
@@ -79,12 +82,12 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
             if (levelName != null) level = CompressionLevel.valueOf(levelName);
         } catch (Exception ignored) {
         }
-        return MergeUtil.toDeflaterLevel(level);
+        return mergeEngine.toDeflaterLevel(level);
     }
 
     @Override
     public int preferredDeflaterLevel() {
-        return MergeUtil.toDeflaterLevel(MergeUtil.getPreferredCompressionLevel(context));
+        return mergeEngine.preferredDeflaterLevel();
     }
 
     @Override
@@ -239,7 +242,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
             System.gc();
             try (ApkBundle bundle = new ApkBundle()) {
                 bundle.setAPKLogger(logger);
-                MergeUtil.applyPreferredCompression(bundle, context);
+                mergeEngine.applyPreferredCompression(bundle);
                 List<String> names = opts.getSplitNames();
                 if (names != null && !names.isEmpty()) {
                     if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {

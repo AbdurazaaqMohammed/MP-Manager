@@ -20,13 +20,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.DetectionCacheStore;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
-
 /**
  * Inspects ZIP archives without eager full extraction, detects single or multiple
  * embedded web projects using structural project rules, checks dependencies, and extracts
@@ -49,50 +42,19 @@ public final class ArchiveProjectAnalyzer {
         }
     };
 
-    public static final class ArchiveSubProject {
-        public final String subdirPrefix; // "" for archive root, or "site-a/"
-        public final String displayName;
-        public final ProjectStructureReport report;
-
-        public ArchiveSubProject(String subdirPrefix, String displayName, ProjectStructureReport report) {
-            this.subdirPrefix = subdirPrefix;
-            this.displayName = displayName;
-            this.report = report;
-        }
-    }
-
-    public static final class ArchiveInspectionResult {
-        public final ProjectStructureReport overallReport;
-        public final List<ArchiveSubProject> subProjects;
-        public final boolean hasZipSlipViolation;
-        public final String errorMessage;
-
-        public ArchiveInspectionResult(ProjectStructureReport overallReport,
-                                       List<ArchiveSubProject> subProjects,
-                                       boolean hasZipSlipViolation,
-                                       String errorMessage) {
-            this.overallReport = overallReport;
-            this.subProjects = subProjects;
-            this.hasZipSlipViolation = hasZipSlipViolation;
-            this.errorMessage = errorMessage;
-        }
-    }
-
     private ArchiveProjectAnalyzer() {}
 
     public static void invalidate(String path) {
         if (path == null) return;
-        String canonical = WebProjectDetector.resolveCanonicalPath(new File(path));
+        ArchiveInspectionCachePort cache = ArchiveInspectionCachePort.Holder.get();
+        String canonical = cache.canonicalPath(new File(path));
         synchronized (ARCHIVE_CACHE) {
             ARCHIVE_CACHE.remove(path);
             if (canonical != null) ARCHIVE_CACHE.remove(canonical);
         }
-        DetectionCacheStore store = WebProjectDetector.getPersistentStore();
-        if (store != null) {
-            store.deleteArchive(canonical != null ? canonical : path);
-            if (canonical != null && !canonical.equals(path)) {
-                store.deleteArchive(path);
-            }
+        cache.delete(canonical != null ? canonical : path);
+        if (canonical != null && !canonical.equals(path)) {
+            cache.delete(path);
         }
     }
 
@@ -100,10 +62,7 @@ public final class ArchiveProjectAnalyzer {
         synchronized (ARCHIVE_CACHE) {
             ARCHIVE_CACHE.clear();
         }
-        DetectionCacheStore store = WebProjectDetector.getPersistentStore();
-        if (store != null) {
-            store.clearArchives();
-        }
+        ArchiveInspectionCachePort.Holder.get().clearAll();
     }
 
     public static void clearMemoryCacheOnlyForTest() {
@@ -172,7 +131,7 @@ public final class ArchiveProjectAnalyzer {
             return new ArchiveInspectionResult(missing, new ArrayList<>(), false, "Archive not found");
         }
 
-        String cacheKey = WebProjectDetector.resolveCanonicalPath(archiveFile);
+        String cacheKey = ArchiveInspectionCachePort.Holder.get().canonicalPath(archiveFile);
         long mtime = archiveFile.lastModified();
         long len = archiveFile.length();
         synchronized (ARCHIVE_CACHE) {
@@ -182,20 +141,13 @@ public final class ArchiveProjectAnalyzer {
             }
         }
 
-        DetectionCacheStore store = WebProjectDetector.getPersistentStore();
-        if (store != null) {
-            DetectionCacheStore.CachedArchiveRecord persisted = store.getArchive(cacheKey);
-            if (persisted != null) {
-                if (persisted.lastModified == mtime && persisted.fileSize == len) {
-                    ArchiveInspectionResult restored = persisted.toInspectionResult();
-                    synchronized (ARCHIVE_CACHE) {
-                        ARCHIVE_CACHE.put(cacheKey, new CacheEntry(mtime, len, restored));
-                    }
-                    return restored;
-                } else {
-                    store.deleteArchive(cacheKey);
-                }
+        ArchiveInspectionCachePort cache = ArchiveInspectionCachePort.Holder.get();
+        ArchiveInspectionResult restored = cache.loadMatching(cacheKey, len, mtime);
+        if (restored != null) {
+            synchronized (ARCHIVE_CACHE) {
+                ARCHIVE_CACHE.put(cacheKey, new CacheEntry(mtime, len, restored));
             }
+            return restored;
         }
 
         ProjectStructureReport overall = new ProjectStructureReport();
@@ -258,10 +210,7 @@ public final class ArchiveProjectAnalyzer {
             synchronized (ARCHIVE_CACHE) {
                 ARCHIVE_CACHE.put(cacheKey, new CacheEntry(mtime, len, result));
             }
-            if (store != null) {
-                store.upsertArchive(DetectionCacheStore.CachedArchiveRecord
-                        .fromInspectionResult(cacheKey, len, mtime, result));
-            }
+            cache.put(cacheKey, len, mtime, result);
             return result;
         } catch (Exception e) {
             overall.status = DetectionStatus.UNSUPPORTED;
@@ -269,10 +218,7 @@ public final class ArchiveProjectAnalyzer {
             synchronized (ARCHIVE_CACHE) {
                 ARCHIVE_CACHE.put(cacheKey, new CacheEntry(mtime, len, err));
             }
-            if (store != null) {
-                store.upsertArchive(DetectionCacheStore.CachedArchiveRecord
-                        .fromInspectionResult(cacheKey, len, mtime, err));
-            }
+            cache.put(cacheKey, len, mtime, err);
             return err;
         }
     }

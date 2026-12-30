@@ -10,22 +10,24 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpConnectionProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
-import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfileStorePort;
 
 /** Adapts the existing FTP profile store and sidebar pins to the domain port. */
 public final class FtpProfilePortImpl implements FtpProfilePort {
     private final Context appContext;
+    private final FtpProfileStorePort ftpProfiles;
 
-    public FtpProfilePortImpl(Context context) {
+    public FtpProfilePortImpl(Context context, FtpProfileStorePort ftpProfiles) {
         this.appContext = NetworkHostSupport.appContext(context);
+        this.ftpProfiles = ftpProfiles;
     }
 
     @Override
     public List<FtpConnectionProfile> loadFtpProfiles(boolean serverProfile) {
         List<FtpConnectionProfile> out = new ArrayList<>();
-        for (FtpProfile profile : new ProfileManager(appContext).getProfiles()) {
+        for (FtpProfile profile : ftpProfiles.getProfiles()) {
             if (profile.isServerProfile() == serverProfile) out.add(toDto(profile));
         }
         return out;
@@ -34,7 +36,7 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
     @Override
     public List<FtpConnectionProfile> loadAllFtpProfiles() {
         List<FtpConnectionProfile> out = new ArrayList<>();
-        for (FtpProfile profile : new ProfileManager(appContext).getProfiles()) {
+        for (FtpProfile profile : ftpProfiles.getProfiles()) {
             out.add(toDto(profile));
         }
         return out;
@@ -42,7 +44,7 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
 
     @Override
     public FtpConnectionProfile findFtpProfile(String name, boolean serverProfile) {
-        for (FtpProfile profile : new ProfileManager(appContext).getProfiles()) {
+        for (FtpProfile profile : ftpProfiles.getProfiles()) {
             if (profile.isServerProfile() == serverProfile
                     && (name == null ? profile.getName() == null : name.equals(profile.getName()))) {
                 return toDto(profile);
@@ -54,8 +56,7 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
     @Override
     public void saveFtpProfile(FtpConnectionProfile profile, String previousName, boolean pinSidebar) {
         if (profile == null) throw new IllegalArgumentException("profile is required");
-        ProfileManager store = new ProfileManager(appContext);
-        List<FtpProfile> all = store.getProfiles();
+        List<FtpProfile> all = ftpProfiles.getProfiles();
         boolean serverFlag = profile.isServerProfile();
         String newName = profile.getName();
         int index = -1;
@@ -69,8 +70,8 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
             }
         }
         FtpProfile fp = toFeature(profile);
-        if (index >= 0) store.updateProfile(index, fp);
-        else store.addProfile(fp);
+        if (index >= 0) ftpProfiles.updateProfile(index, fp);
+        else ftpProfiles.addProfile(fp);
         if (!serverFlag) {
             String id = SidebarPins.FTP_PREFIX + fp.getName();
             if (pinSidebar) SidebarPins.add(appContext, id);
@@ -80,13 +81,12 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
 
     @Override
     public void deleteFtpProfile(String name, boolean serverProfile) {
-        ProfileManager store = new ProfileManager(appContext);
-        List<FtpProfile> all = store.getProfiles();
+        List<FtpProfile> all = ftpProfiles.getProfiles();
         for (int i = 0; i < all.size(); i++) {
             FtpProfile p = all.get(i);
             if (p.isServerProfile() == serverProfile
                     && (name == null ? p.getName() == null : name.equals(p.getName()))) {
-                store.deleteProfile(i);
+                ftpProfiles.deleteProfile(i);
                 break;
             }
         }
@@ -95,14 +95,13 @@ public final class FtpProfilePortImpl implements FtpProfilePort {
     @Override
     public void updateFtpProfileAtIndex(int index, FtpConnectionProfile profile) {
         if (profile == null) throw new IllegalArgumentException("profile is required");
-        new ProfileManager(appContext).updateProfile(index, toFeature(profile));
+        ftpProfiles.updateProfile(index, toFeature(profile));
     }
 
     @Override
     public void deleteFtpProfileAtIndex(int index) {
-        ProfileManager store = new ProfileManager(appContext);
-        if (index < 0 || index >= store.getProfiles().size()) return;
-        store.deleteProfile(index);
+        if (index < 0 || index >= ftpProfiles.getProfiles().size()) return;
+        ftpProfiles.deleteProfile(index);
     }
 
     @Override

@@ -8,7 +8,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootManager;
@@ -1247,7 +1247,7 @@ public class SharedEntryActivity extends BaseActivity {
                 } else if (kind == SharedWebPreviewHelper.CandidateKind.FOLDER) {
                     File dir = usableReadableDirectory(item);
                     if (dir != null && !WebPreviewEligibilityChecker.isProtectedStorageRoot(dir)) {
-                        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport report =
+                        io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport report =
                                 io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector.detectSync(dir);
                         eligible = report != null && report.isPreviewable();
                         if (eligible && report.status == DetectionStatus.PARTIALLY_SUPPORTED) {
@@ -1257,7 +1257,7 @@ public class SharedEntryActivity extends BaseActivity {
                 } else if (kind == SharedWebPreviewHelper.CandidateKind.ZIP_ARCHIVE) {
                     File readableZip = usableReadableFile(item);
                     if (readableZip != null) {
-                        ArchiveProjectAnalyzer.ArchiveInspectionResult inspection =
+                        io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult inspection =
                                 ArchiveProjectAnalyzer.inspect(readableZip);
                         if (inspection.errorMessage != null && !inspection.overallReport.isPreviewable()) {
                             corrupt = true;

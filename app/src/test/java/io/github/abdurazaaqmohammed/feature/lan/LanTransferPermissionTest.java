@@ -1,8 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.lan;
 
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPermission;
+
 import org.junit.Test;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class LanTransferPermissionTest {
     @Test public void runtimePermissionStartsAtDeviceAndTarget37() {

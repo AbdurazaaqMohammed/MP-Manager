@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.iface.ClassDef;
 import com.android.tools.smali.dexlib2.iface.Method;
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference;
 import com.reandroid.apk.ApkModule;
-import com.reandroid.apk.DexFileInputSource;
 import com.reandroid.archive.InputSource;
 import com.reandroid.arsc.array.ResValueMapArray;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;

@@ -36,7 +36,6 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -47,7 +46,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
+import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -62,7 +61,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Dedicated Web Preview Studio landing activity inside MP Manager's Tools ecosystem.
  * Houses the Add Web Project import workflow, 4 independent Studio tool entries,
@@ -90,7 +88,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                 if (uri == null) return;
                 AppExecutors.io().execute(() -> {
                     WebProject project = webPreviewPort.importFromSafTree(uri.toString());
-                    runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(project)));
+                    runOnUiThread(() -> handleImportedProject(project));
                 });
             });
 
@@ -101,7 +99,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
                 AppExecutors.io().execute(() -> {
                     File staged = webPreviewPort.resolveOrCopyUriToCache(uri.toString(), "index.html");
                     WebProject project = staged != null ? webPreviewPort.importFromLocalTarget(staged) : null;
-                    runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(project)));
+                    runOnUiThread(() -> handleImportedProject(project));
                 });
             });
 
@@ -135,16 +133,16 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
         findViewById(R.id.card_tool_live_reload).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD,
-                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
+                        resolveLaunchProject()));
         findViewById(R.id.card_tool_responsive).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR,
-                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
+                        resolveLaunchProject()));
         findViewById(R.id.card_tool_js_console).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE,
-                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
+                        resolveLaunchProject()));
         findViewById(R.id.card_tool_project_preview).setOnClickListener(v ->
                 WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW,
-                        WebPreviewModelMapper.toFeatureProject(resolveLaunchProject())));
+                        resolveLaunchProject()));
         AnimatedBadgeViewHelper.bindGlobeOnlyIcon(
                 findViewById(R.id.icon_tool_project_preview),
                 28,
@@ -290,7 +288,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
             AppExecutors.io().execute(() -> {
                 WebProject p = webPreviewPort.importFromLocalTarget(f);
-                runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(p)));
+                runOnUiThread(() -> handleImportedProject(p));
             });
         });
         picker.show();
@@ -326,7 +324,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             File dir = new File(files[0]);
             AppExecutors.io().execute(() -> {
                 WebProject p = webPreviewPort.importFromLocalTarget(dir);
-                runOnUiThread(() -> handleImportedProject(WebPreviewModelMapper.toFeatureProject(p)));
+                runOnUiThread(() -> handleImportedProject(p));
             });
         });
         picker.show();
@@ -390,11 +388,11 @@ public class WebPreviewStudioActivity extends BaseActivity {
         if (entries.size() > 1) {
             WebPreviewUiHelper.showEntryPointChooser(this, entries, sub.report.selectedEntry, chosen -> {
                 WebProject p = webPreviewPort.buildFromArchiveSubProject(zipFile, sub, chosen);
-                handleImportedProject(WebPreviewModelMapper.toFeatureProject(p));
+                handleImportedProject(p);
             });
         } else {
             WebProject p = webPreviewPort.buildFromArchiveSubProject(zipFile, sub, sub.report.selectedEntry);
-            handleImportedProject(WebPreviewModelMapper.toFeatureProject(p));
+            handleImportedProject(p);
         }
     }
 
@@ -422,13 +420,13 @@ public class WebPreviewStudioActivity extends BaseActivity {
     }
 
     private void handleImportedProject(
-            @Nullable io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject project) {
+            @Nullable io.github.abdurazaaqmohammed.domain.viewer.web.WebProject project) {
         if (isFinishing() || isDestroyed()) return;
         if (project == null) {
             feedback(R.string.wp_unsupported_project_error);
             return;
         }
-        webPreviewPort.addOrUpdateProject(WebPreviewModelMapper.toDomainProject(project));
+        webPreviewPort.addOrUpdateProject(project);
         refreshLibraryLists();
         feedback(getString(R.string.wp_added_to_library, project.displayName));
         WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
@@ -447,10 +445,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
             menu.add(0, 9, 8, R.string.wp_action_remove);
         }, item -> {
             switch (item.getItemId()) {
-                case 1 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(project));
-                case 2 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, WebPreviewModelMapper.toFeatureProject(project));
-                case 3 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, WebPreviewModelMapper.toFeatureProject(project));
-                case 4 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, WebPreviewModelMapper.toFeatureProject(project));
+                case 1 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
+                case 2 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.LIVE_RELOAD, project);
+                case 3 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.RESPONSIVE_INSPECTOR, project);
+                case 4 -> WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.JS_CONSOLE, project);
                 case 5 -> WebPreviewUiHelper.showEntryPointChooser(this, project.availableEntries, project.safeEntryPath(), entry -> {
                     webPreviewPort.setProjectEntryPoint(project.id, entry);
                     project.entryPointRelativePath = entry;
@@ -460,10 +458,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
                     ProjectStructureReport report = webPreviewPort.rescanProject(project);
                     runOnUiThread(() -> {
                         refreshLibraryLists();
-                        WebPreviewUiHelper.showProjectStructureDialog(this, WebPreviewModelMapper.toFeatureReport(report), entry -> {
+                        WebPreviewUiHelper.showProjectStructureDialog(this, report, entry -> {
                             webPreviewPort.setProjectEntryPoint(project.id, entry);
                             project.entryPointRelativePath = entry;
-                            WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(project));
+                            WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.PROJECT_PREVIEW, project);
                         });
                     });
                 });
@@ -472,10 +470,10 @@ public class WebPreviewStudioActivity extends BaseActivity {
                     runOnUiThread(() -> {
                         refreshLibraryLists();
                         feedback(getString(R.string.wp_rescan_done,
-                                WebPreviewUiHelper.statusLabel(this, WebPreviewModelMapper.toFeatureStatus(report.status))));
+                                WebPreviewUiHelper.statusLabel(this, report.status)));
                     });
                 });
-                case 8 -> WebPreviewUiHelper.showRenameDialog(this, WebPreviewModelMapper.toFeatureProject(project), this::refreshLibraryLists);
+                case 8 -> WebPreviewUiHelper.showRenameDialog(this, project, this::refreshLibraryLists);
                 case 9 -> {
                     webPreviewPort.removeProject(project.id);
                     refreshLibraryLists();
@@ -525,7 +523,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
             h.label.setText(p.displayName + " · " + p.safeEntryPath());
             h.itemView.setOnClickListener(v ->
                     WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
-                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(p)));
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, p));
         }
 
         @Override
@@ -578,12 +576,12 @@ public class WebPreviewStudioActivity extends BaseActivity {
             }
 
             h.title.setText(p.displayName);
-            String typeStr = WebPreviewUiHelper.typeLabel(WebPreviewStudioActivity.this, WebPreviewModelMapper.toFeatureType(p.type));
+            String typeStr = WebPreviewUiHelper.typeLabel(WebPreviewStudioActivity.this, p.type);
             String entryStr = getString(R.string.wp_entry_point, p.safeEntryPath());
             h.meta.setText(typeStr + "  ·  " + entryStr);
 
-            h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, WebPreviewModelMapper.toFeatureStatus(p.detectionStatus)));
-            h.status.setTextColor(statusTextColor(h.itemView.getContext(), WebPreviewModelMapper.toFeatureStatus(p.detectionStatus)));
+            h.status.setText(WebPreviewUiHelper.statusLabel(WebPreviewStudioActivity.this, p.detectionStatus));
+            h.status.setTextColor(statusTextColor(h.itemView.getContext(), p.detectionStatus));
 
             h.path.setText(p.originalPath != null ? p.originalPath : "");
             String imported = getString(R.string.wp_imported_at, WebPreviewUiHelper.formatDateTime(p.importTimestamp));
@@ -594,7 +592,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
 
             h.itemView.setOnClickListener(v ->
                     WebPreviewManager.launchTool(WebPreviewStudioActivity.this,
-                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, WebPreviewModelMapper.toFeatureProject(p)));
+                            WebPreviewManager.ToolTarget.PROJECT_PREVIEW, p));
             h.itemView.setOnLongClickListener(v -> {
                 showProjectActionsMenu(h.moreBtn, p);
                 return true;

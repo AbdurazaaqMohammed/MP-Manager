@@ -5,7 +5,8 @@ import io.github.abdurazaaqmohammed.privilege.internal.NativeProcess;
 import org.junit.Test;
 import java.io.InputStream;
 import java.io.OutputStream;
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class NativeProcessTest {
     @Test public void portableLivenessAndTimedWaitDoNotUseApi26Methods() throws Exception {

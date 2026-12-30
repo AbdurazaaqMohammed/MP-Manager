@@ -54,7 +54,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
  * JS exceptions, rendering errors, and failed resource requests with filtering, search,
@@ -147,11 +146,11 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                     return true;
                 }
                 case 3 -> {
-                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(WebPreviewModelMapper.toDomainProject(p)));
+                    WebPreviewUiHelper.showProjectSwitcher(this, p -> loadProject(p));
                     return true;
                 }
                 case 4 -> {
-                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, WebPreviewModelMapper.toFeatureProject(currentProject));
+                    WebPreviewManager.launchTool(this, WebPreviewManager.ToolTarget.STUDIO, currentProject);
                     return true;
                 }
                 case 5 -> {
@@ -394,7 +393,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
                 File root = webPreviewPort.prepareWorkspaceRoot(project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    engine.bindProject(WebPreviewModelMapper.toFeatureProject(project), root);
+                    engine.bindProject(project, root);
                     engine.loadEntry(project.safeEntryPath());
                 });
             } catch (Exception e) {
