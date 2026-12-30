@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aapt2_abis">Архітектури нативних бібліотек</string>
+    <string name="aapt2_abis_help">Позначте ABI, присутні в цьому APK. Порожньо — залишити всі.</string>
+    <string name="aapt2_clear_all">Очистити все</string>
+    <string name="aapt2_configurations">Мови</string>
+    <string name="aapt2_configurations_help">Позначте мови, присутні в цьому APK. Порожньо — залишити всі мови.</string>
+    <string name="aapt2_densities">Густини екрана</string>
+    <string name="aapt2_densities_help">Позначте густини, присутні в цьому APK. Порожньо — залишити всі густини.</string>
+    <string name="aapt2_install_done">AAPT2 встановлено</string>
+    <string name="aapt2_install_failed">Не вдалося встановити AAPT2: %1$s</string>
+    <string name="aapt2_install_message">AAPT2 не вбудовано, щоб застосунок лишався малим. Завантажити інструмент %1$s один раз? Його перевіряють, потім він працює всередині застосунку без root і без додаткового встановлення.</string>
+    <string name="aapt2_install_title">Потрібен інструмент AAPT2</string>
+    <string name="aapt2_installing">Завантаження AAPT2</string>
+    <string name="aapt2_min_sdk">Мінімальний SDK</string>
+    <string name="aapt2_none_in_apk">Немає в цьому APK</string>
+    <string name="aapt2_opt_done">Створено оптимізований APK: %1$s</string>
+    <string name="aapt2_opt_warning">Буде створено новий APK. Видалення ресурсів або бібліотек і зміна рівнів SDK можуть зламати сумісність. Вихідний підпис анульовано; підпишіть результат сумісним ключем перед встановленням. Збережені нативні бібліотеки вирівнюються до 4 КБ, що може не спрацювати на пристроях із вимогою вирівнювання 16 КБ.</string>
+    <string name="aapt2_optimize">Оптимізувати ресурси (AAPT2)</string>
+    <string name="aapt2_profile">Профіль</string>
+    <string name="aapt2_profile_add">Додати профіль</string>
+    <string name="aapt2_profile_delete">Видалити профіль</string>
+    <string name="aapt2_profile_delete_confirm">Видалити профіль «%1$s»?</string>
+    <string name="aapt2_profile_edit">Редагувати профіль</string>
+    <string name="aapt2_profile_last_used">Востаннє використано</string>
+    <string name="aapt2_profile_manage">Керувати профілями</string>
+    <string name="aapt2_profile_mismatch">Цих вибраних значень немає в APK:\n%1$s\n\nВони не матимуть ефекту. Продовжити попри це?</string>
+    <string name="aapt2_profile_mismatch_title">Профіль не відповідає цьому APK</string>
+    <string name="aapt2_profile_name">Назва профілю</string>
+    <string name="aapt2_profile_saved">Профіль збережено</string>
+    <string name="aapt2_profile_this_device">Цей пристрій</string>
+    <string name="aapt2_profile_warning">Немає в цьому APK (проігноровано): %1$s</string>
+    <string name="aapt2_scanning">Читання ресурсів APK…</string>
+    <string name="aapt2_sdk_help">Залиште порожнім, щоб зберегти значення з APK.</string>
+    <string name="aapt2_select_all">Вибрати все</string>
+    <string name="aapt2_target_sdk">Цільовий SDK</string>
+</resources>

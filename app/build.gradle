@@ -111,6 +111,8 @@ android {
         coreLibraryDesugaringEnabled true
     }
     namespace 'io.github.abdurazaaqmohammed.MPManager'
+    // Test the published packs without adding them to the app APK.
+    sourceSets.androidTest.assets.srcDir rootProject.file('language-packs')
 
     buildFeatures {
         aidl true

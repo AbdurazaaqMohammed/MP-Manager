@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">ส่ง</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">กำลังเปิดเทอร์มินัล</string>
+    <string name="cortex_term_closed">เทอร์มินัลปิดอยู่ ส่งไลน์มาเปิดใหม่ครับ</string>
+    <string name="cortex_term_paste">วาง</string>
+    <string name="cortex_term_no_clipboard">คลิปบอร์ดไม่มีข้อความ</string>
+    <string name="cortex_term_paste_confirm">คลิปบอร์ดเก็บเส้น %1$d ส่งพวกเขาเหมือนเดิมเหรอ?</string>
+    <string name="cortex_term_silent">เชลล์เข้าบรรทัดแต่ไม่ได้เขียนอะไรกลับ — มันอาจจะจบลงแล้ว กด Ctrl-C หรือเปิดเทอร์มินัลอีกครั้ง</string>
+    <string name="cortex_term_write_failed">เทอร์มินัลปฏิเสธอินพุต เปลือกอาจจะสิ้นสุดแล้ว</string>
+    <string name="cortex_term_need_install">ยังไม่ได้ติดตั้ง Linux</string>
+    <string name="cortex_term_menu_new">เซสชันใหม่</string>
+    <string name="cortex_term_menu_bottom">เลื่อนไปที่ด้านล่าง</string>
+    <string name="cortex_term_menu_clear_screen">ล้างหน้าจอ</string>
+    <string name="cortex_term_font_smaller">A− · ข้อความที่เล็กลง</string>
+    <string name="cortex_term_font_larger">A+ · ข้อความขนาดใหญ่ขึ้น</string>
+    <string name="cortex_term_cursor_back">เลื่อนเคอร์เซอร์ไปข้างหลัง</string>
+    <string name="cortex_term_cursor_forward">เลื่อนเคอร์เซอร์ไปข้างหน้า</string>
+    <string name="cortex_term_history_previous">คำสั่งก่อนหน้า</string>
+    <string name="cortex_term_history_next">คำสั่งถัดไป</string>
+</resources>

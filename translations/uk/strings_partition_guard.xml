@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="partition_guard_countdown_hint">Зачекайте %1$d секунд, доки перевіряться цілі розділів, перш ніж продовжити.</string>
+    <string name="partition_guard_critical_banner">КРИТИЧНО: прямий доступ до необроблених розділів /dev/block/ або образів boot/system може спричинити незворотну помилку завантаження.</string>
+    <string name="partition_guard_flash_proceed">Прошити розділ</string>
+    <string name="partition_guard_mount_proceed">Змонтувати образ</string>
+    <string name="partition_guard_title">Захист критичних розділів і монтування</string>
+    <string name="partition_guard_wait">Зачекати (%1$d с)</string>
+</resources>

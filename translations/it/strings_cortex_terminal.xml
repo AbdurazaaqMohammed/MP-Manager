@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Inviare</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Apertura del terminale</string>
+    <string name="cortex_term_closed">Il terminale è chiuso. Invia una riga per riaprirlo.</string>
+    <string name="cortex_term_paste">Incolla</string>
+    <string name="cortex_term_no_clipboard">Gli appunti non contengono testo</string>
+    <string name="cortex_term_paste_confirm">Gli appunti contengono righe %1$d. Li mandi così come sono?</string>
+    <string name="cortex_term_silent">La shell ha preso la riga ma non ha risposto nulla: potrebbe essere finita. Premi Ctrl-C o riapri il terminale.</string>
+    <string name="cortex_term_write_failed">Il terminale ha rifiutato l\'input; il guscio potrebbe essere finito</string>
+    <string name="cortex_term_need_install">Linux non è ancora installato</string>
+    <string name="cortex_term_menu_new">Nuova sessione</string>
+    <string name="cortex_term_menu_bottom">Scorri fino in fondo</string>
+    <string name="cortex_term_menu_clear_screen">Schermo chiaro</string>
+    <string name="cortex_term_font_smaller">A− · Testo più piccolo</string>
+    <string name="cortex_term_font_larger">A+ · Testo più grande</string>
+    <string name="cortex_term_cursor_back">Sposta il cursore indietro</string>
+    <string name="cortex_term_cursor_forward">Sposta il cursore in avanti</string>
+    <string name="cortex_term_history_previous">Comando precedente</string>
+    <string name="cortex_term_history_next">Comando successivo</string>
+</resources>

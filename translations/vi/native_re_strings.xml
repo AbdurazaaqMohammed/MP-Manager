@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">Lặp lại các khối %1$d · %2$d</string>
+    <string name="native_re_cfg_find">Tìm</string>
+    <string name="native_re_cfg_find_title">Tìm khối</string>
+    <string name="native_re_cfg_find_hint">Địa chỉ, nhãn hoặc hướng dẫn</string>
+    <string name="native_re_cfg_find_go">Đi</string>
+    <string name="native_re_cfg_find_not_found">Không tìm thấy khối</string>
+</resources>

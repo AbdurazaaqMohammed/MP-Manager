@@ -20,7 +20,7 @@ public class LanguagePackFilesTest {
 
     private static final Set<String> PACKS = new HashSet<>(Arrays.asList(
             "ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt",
-            "ru", "th", "tr", "vi", "zh-rCN"));
+            "ru", "th", "tr", "uk", "vi", "zh-rCN"));
 
     private static Path repoRoot() {
         Path dir = Paths.get(System.getProperty("user.dir")).toAbsolutePath();
@@ -67,9 +67,12 @@ public class LanguagePackFilesTest {
     public void packsParseAndMatchTheirLocale() throws IOException {
         Path dir = repoRoot().resolve("language-packs");
         assertTrue("language-packs directory is missing", Files.isDirectory(dir));
+        assertEquals(PACKS, new HashSet<>(LanguagePacks.availablePackNames()));
         for (String name : PACKS) {
+            assertEquals(name, LanguagePacks.packNameForTag(LanguagePacks.tagForPackName(name)));
             Path file = dir.resolve(name + ".json");
             assertTrue("missing language pack " + name, Files.isRegularFile(file));
+            assertTrue("pack exceeds download limit: " + name, Files.size(file) <= 2L * 1024 * 1024);
             String json = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
             LanguagePack pack = LanguagePack.parse(json);
             assertEquals(name, pack.locale());

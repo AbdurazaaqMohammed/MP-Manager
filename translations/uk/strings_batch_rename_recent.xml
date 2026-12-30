@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_rename_drag_handle">Ручка перетягування</string>
+    <string name="batch_rename_drag_hint">Перетягуйте рядки, щоб задати порядок для токенів нумерації. Прапорець природного порядку один раз пересортовує список; після перетягування зберігається ваш порядок.</string>
+    <string name="batch_rename_natural_sort">Природний числовий порядок (1, 2, …, 10)</string>
+    <string name="batch_rename_reorder_item">Змінити порядок: %1$s, елемент %2$d із %3$d</string>
+</resources>

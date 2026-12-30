@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="axml_replace">Заміна в AXML</string>
+    <string name="axml_replace_apply">Замінити</string>
+    <string name="axml_replace_cancelled">Заміну в AXML скасовано</string>
+    <string name="axml_replace_confirm">Замін: %1$d у бінарних XML-файлах: %2$d. Архів переписується, підписані APK потрібно буде перепідписати.</string>
+    <string name="axml_replace_confirm_title">Підтвердити заміну в AXML</string>
+    <string name="axml_replace_done">Замінено значень: %1$d у XML-файлах: %2$d</string>
+    <string name="axml_replace_empty_find">Введіть значення для пошуку</string>
+    <string name="axml_replace_failed">Заміна в AXML не вдалася: %1$s</string>
+    <string name="axml_replace_failed_generic">Заміна в AXML не вдалася</string>
+    <string name="axml_replace_find">Знайти</string>
+    <string name="axml_replace_find_color">Колір, наприклад #FF0000</string>
+    <string name="axml_replace_find_res_id">ID ресурсу, наприклад 0x7f010001</string>
+    <string name="axml_replace_invalid_color">Введіть колір на кшталт #FF0000 або #80AABBCC</string>
+    <string name="axml_replace_invalid_replacement">Неприпустима заміна для бінарного XML: перевірте посилання на групи, як-от $1, і уникайте кінцевої зворотної риски</string>
+    <string name="axml_replace_invalid_res_id">Введіть шістнадцятковий ID ресурсу</string>
+    <string name="axml_replace_mode">Режим заміни</string>
+    <string name="axml_replace_mode_color">Кольори</string>
+    <string name="axml_replace_mode_color_help">Збігаються лише рядки пулу та типові значення атрибутів, що розпізнаються як кольори; #RGB, #ARGB, #RRGGBB і #AARRGGBB порівнюються за значенням.</string>
+    <string name="axml_replace_mode_res_id">ID ресурсів</string>
+    <string name="axml_replace_mode_res_id_help">Збігаються лише рядки пулу та типові значення атрибутів, що розпізнаються як числові ID на кшталт 0x7f010001; перезапис зберігає префікс @ або ?.</string>
+    <string name="axml_replace_mode_string">Цілі рядки пулу</string>
+    <string name="axml_replace_mode_string_help">Збігає цілі рядки в пулі рядків бінарного XML (імена тегів, імена атрибутів, значення атрибутів і текст) та замінює рядок цілком.</string>
+    <string name="axml_replace_mode_text">Рядки пулу</string>
+    <string name="axml_replace_mode_text_help">Шукає та замінює всередині кожного рядка пулу рядків бінарного XML, включно з іменами тегів, іменами атрибутів, значеннями атрибутів і текстом.</string>
+    <string name="axml_replace_no_change">Збіги знайдено, але заміна не змінює документи</string>
+    <string name="axml_replace_no_matches">Жоден бінарний XML не відповідає</string>
+    <string name="axml_replace_no_target">Спочатку відкрийте архів</string>
+    <string name="axml_replace_scanning">Сканування бінарного XML…</string>
+    <string name="axml_replace_target">Архів: %1$s</string>
+    <string name="axml_replace_with">Замінити на</string>
+    <string name="axml_replace_with_color">Новий колір</string>
+    <string name="axml_replace_with_res_id">Новий ID ресурсу</string>
+</resources>

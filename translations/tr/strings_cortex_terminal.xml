@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Göndermek</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Terminalin açılması</string>
+    <string name="cortex_term_closed">Terminal kapalı. Tekrar açmak için bir satır gönderin.</string>
+    <string name="cortex_term_paste">Yapıştır</string>
+    <string name="cortex_term_no_clipboard">Panoda metin yok</string>
+    <string name="cortex_term_paste_confirm">Panoda %1$d satırlar bulunur. Onları oldukları gibi gönderelim mi?</string>
+    <string name="cortex_term_silent">Kabuk bu satırı aldı ancak yanıt vermedi; sona ermiş olabilir. Ctrl-C tuşlarına basın veya terminali yeniden açın.</string>
+    <string name="cortex_term_write_failed">Terminal girişi reddetti; kabuk bitmiş olabilir</string>
+    <string name="cortex_term_need_install">Linux henüz kurulmadı</string>
+    <string name="cortex_term_menu_new">Yeni oturum</string>
+    <string name="cortex_term_menu_bottom">Aşağıya doğru kaydır</string>
+    <string name="cortex_term_menu_clear_screen">Ekranı temizle</string>
+    <string name="cortex_term_font_smaller">A− · Daha küçük metin</string>
+    <string name="cortex_term_font_larger">A+ · Daha büyük metin</string>
+    <string name="cortex_term_cursor_back">İmleci geriye taşı</string>
+    <string name="cortex_term_cursor_forward">İmleci ileri taşı</string>
+    <string name="cortex_term_history_previous">Önceki komut</string>
+    <string name="cortex_term_history_next">Sonraki komut</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_analysis_favorites">المفضلة</string>
+    <string name="ui_analysis_add_favorite">أضف %1$s الى المفضلة</string>
+    <string name="ui_analysis_remove_favorite">احذف %1$s من المفضلة</string>
+    <string name="ui_analysis_selector_error">خطأ في المحدد: %1$s</string>
+    <string name="ui_analysis_group_measurements">القياسات</string>
+    <string name="ui_analysis_attr_screen_margins">هوامش للشاشة</string>
+    <string name="ui_analysis_attr_parent_gaps">الفجوات إلى الوالدين</string>
+    <string name="ui_analysis_attr_prev_gap">الفجوة من الأخوة السابقة</string>
+    <string name="ui_analysis_attr_next_gap">الفجوة إلى الأخ التالي</string>
+    <string name="ui_analysis_measure_edges_px_format">L %1$d · T %2$d · R %3$d · B %4$d بكسل</string>
+    <string name="ui_analysis_measure_edges_dp_format">L %1$d · T %2$d · R %3$d · B %4$d dp</string>
+    <string name="ui_analysis_measure_gap_px_format">أفقي %1$d · عمودي %2$d بكسل</string>
+    <string name="ui_analysis_measure_gap_dp_format">أفقي %1$d · عمودي %2$d dp</string>
+    <string name="ui_analysis_issue_image_label">لا تحتوي عقدة الصورة على نص أو وصف أو تلميح</string>
+    <string name="ui_analysis_issue_editable_hint">الحقل القابل للتحرير لا يحتوي على تلميح أو نص</string>
+    <string name="ui_analysis_issue_duplicate_id">%1$d العقد المرئية تشارك هذا المورد ID</string>
+    <string name="ui_analysis_copy_xpath">انسخ XPath</string>
+    <string name="ui_analysis_copy_appium_python">انسخ Appium Python</string>
+    <string name="ui_analysis_copied_xpath">تم نسخ XPath إلى الحافظة</string>
+    <string name="ui_analysis_copied_appium_python">تم نسخ Appium Python إلى الحافظة</string>
+    <string name="ui_analysis_share_html">مشاركة تقرير HTML.</string>
+    <string name="ui_analysis_sharing_html">جارٍ إعداد تقرير HTML…</string>
+    <string name="ui_analysis_share_subject_format">تقرير تحليل واجهة المستخدم - %1$s</string>
+    <string name="ui_analysis_share_failed">تعذرت مشاركة تقرير HTML.</string>
+    <string name="ui_analysis_section_announcements">إعلانات إمكانية الوصول</string>
+    <string name="ui_analysis_announcements_empty">لم يتم التقاط أي إعلانات حتى الآن</string>
+    <string name="ui_analysis_copy_announcements">نسخ الإعلانات</string>
+    <string name="ui_analysis_announcement_format">%1$s · %2$s · %3$s</string>
+    <string name="ui_analysis_announcements_more">… و%1$d أقدم</string>
+    <string name="ui_analysis_copied_announcements">نسخ الإعلانات إلى الحافظة</string>
+    <string name="ui_analysis_panel_failed">تعذر فتح لوحة التحليل. أغلق المفتش.</string>
+    <string name="ui_lens_id">المعرف %1$s</string>
+    <string name="ui_lens_text">النص: %1$s</string>
+    <string name="ui_lens_bounds">%1$d × %2$d بكسل · %3$d × %4$d موانئ دبي</string>
+</resources>

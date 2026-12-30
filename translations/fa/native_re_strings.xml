@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">حلقه %1$d · %2$d بلوک</string>
+    <string name="native_re_cfg_find">پیدا کردن</string>
+    <string name="native_re_cfg_find_title">بلوک را پیدا کنید</string>
+    <string name="native_re_cfg_find_hint">آدرس، برچسب یا دستورالعمل</string>
+    <string name="native_re_cfg_find_go">رفتن</string>
+    <string name="native_re_cfg_find_not_found">بلوک پیدا نشد</string>
+</resources>

@@ -26,13 +26,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
+import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+
 /**
  * Resources wrapper that serves translated strings from the active language
  * pack and delegates every other lookup to the base resources.
  */
 public class LocalizedResources extends Resources {
 
-    private static final String APP_PACKAGE = "io.github.abdurazaaqmohammed.MPManager";
+    private static final String APP_PACKAGE = BuildConfig.APPLICATION_ID;
     private static final String NO_KEY = "";
 
     private final Resources base;

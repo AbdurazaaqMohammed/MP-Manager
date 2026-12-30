@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Schicken</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Öffnen des Terminals</string>
+    <string name="cortex_term_closed">Das Terminal ist geschlossen. Senden Sie eine Zeile, um es erneut zu öffnen.</string>
+    <string name="cortex_term_paste">Einfügen</string>
+    <string name="cortex_term_no_clipboard">Die Zwischenablage enthält keinen Text</string>
+    <string name="cortex_term_paste_confirm">Die Zwischenablage enthält %1$d Zeilen. Senden Sie sie so, wie sie sind?</string>
+    <string name="cortex_term_silent">Die Shell hat die Zeile übernommen, aber nichts zurückgeschrieben – möglicherweise ist sie zu Ende. Drücken Sie Strg-C oder öffnen Sie das Terminal erneut.</string>
+    <string name="cortex_term_write_failed">Das Terminal verweigerte die Eingabe; Möglicherweise ist die Hülle zu Ende</string>
+    <string name="cortex_term_need_install">Linux ist noch nicht installiert</string>
+    <string name="cortex_term_menu_new">Neue Sitzung</string>
+    <string name="cortex_term_menu_bottom">Scrollen Sie nach unten</string>
+    <string name="cortex_term_menu_clear_screen">Klarer Bildschirm</string>
+    <string name="cortex_term_font_smaller">A− · Kleinerer Text</string>
+    <string name="cortex_term_font_larger">A+ · Größerer Text</string>
+    <string name="cortex_term_cursor_back">Cursor nach hinten bewegen</string>
+    <string name="cortex_term_cursor_forward">Cursor nach vorne bewegen</string>
+    <string name="cortex_term_history_previous">Vorheriger Befehl</string>
+    <string name="cortex_term_history_next">Nächster Befehl</string>
+</resources>

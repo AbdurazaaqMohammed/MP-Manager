@@ -48,7 +48,7 @@ def main():
     base = {k: v[0] for k, v in base_meta.items()}
     untranslatable = set()
     for (tag, name), (_, _, el) in base_meta.items():
-        if el.get(ANDROID_NS + "translatable") == "false":
+        if el.get("translatable") == "false" or el.get(ANDROID_NS + "translatable") == "false":
             untranslatable.add(name)
 
     app_version = read_version_code()

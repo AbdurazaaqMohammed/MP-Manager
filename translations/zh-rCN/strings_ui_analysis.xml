@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_analysis_favorites">收藏</string>
+    <string name="ui_analysis_add_favorite">将 %1$s 添加到收藏夹</string>
+    <string name="ui_analysis_remove_favorite">从收藏夹中删除 %1$s</string>
+</resources>

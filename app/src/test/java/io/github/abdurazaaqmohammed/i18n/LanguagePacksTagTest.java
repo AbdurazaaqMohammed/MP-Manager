@@ -11,6 +11,15 @@ import org.junit.Test;
 public class LanguagePacksTagTest {
 
     @Test
+    public void ukrainianTagsResolveToTheDownloadablePack() {
+        assertEquals("uk", LanguagePacks.normalizeTag("uk-UA"));
+        assertEquals("uk", LanguagePacks.packNameForTag("uk_UA"));
+        assertEquals("uk", LanguagePacks.normalizePackName("uk"));
+        assertEquals("uk", LanguagePacks.tagForPackName("uk"));
+        assertNull(LanguagePacks.normalizeTag("ua"));
+    }
+
+    @Test
     public void traditionalChineseTagsUseTheSimplifiedPack() {
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-TW"));
         assertEquals("zh-CN", LanguagePacks.normalizeTag("zh-Hant-TW"));

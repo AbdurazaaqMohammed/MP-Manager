@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Mengirim</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Membuka terminal</string>
+    <string name="cortex_term_closed">Terminal ditutup. Kirim baris untuk membukanya lagi.</string>
+    <string name="cortex_term_paste">Tempel</string>
+    <string name="cortex_term_no_clipboard">Papan klip tidak memuat teks</string>
+    <string name="cortex_term_paste_confirm">Papan klip menampung garis %1$d. Kirimkan apa adanya?</string>
+    <string name="cortex_term_silent">Shell mengambil garis itu tetapi tidak membalas apa pun - itu mungkin telah berakhir. Tekan Ctrl-C atau buka kembali terminal.</string>
+    <string name="cortex_term_write_failed">Terminal menolak masukan; cangkangnya mungkin telah berakhir</string>
+    <string name="cortex_term_need_install">Linux belum diinstal</string>
+    <string name="cortex_term_menu_new">Sesi baru</string>
+    <string name="cortex_term_menu_bottom">Gulir ke bawah</string>
+    <string name="cortex_term_menu_clear_screen">Layar jernih</string>
+    <string name="cortex_term_font_smaller">A− · Teks lebih kecil</string>
+    <string name="cortex_term_font_larger">A+ · Teks lebih besar</string>
+    <string name="cortex_term_cursor_back">Pindahkan kursor ke belakang</string>
+    <string name="cortex_term_cursor_forward">Pindahkan kursor ke depan</string>
+    <string name="cortex_term_history_previous">Perintah sebelumnya</string>
+    <string name="cortex_term_history_next">Perintah selanjutnya</string>
+</resources>

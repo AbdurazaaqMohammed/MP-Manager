@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">Loop de blocos %1$d · %2$d</string>
+    <string name="native_re_cfg_find">Localizar</string>
+    <string name="native_re_cfg_find_title">Encontrar bloco</string>
+    <string name="native_re_cfg_find_hint">Endereço, etiqueta ou instrução</string>
+    <string name="native_re_cfg_find_go">Ir</string>
+    <string name="native_re_cfg_find_not_found">Bloco não encontrado</string>
+</resources>

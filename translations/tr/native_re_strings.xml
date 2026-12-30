@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">Döngü %1$d · %2$d blokları</string>
+    <string name="native_re_cfg_find">Bul</string>
+    <string name="native_re_cfg_find_title">Blok bul</string>
+    <string name="native_re_cfg_find_hint">Adres, etiket veya talimat</string>
+    <string name="native_re_cfg_find_go">Git</string>
+    <string name="native_re_cfg_find_not_found">Blok bulunamadı</string>
+</resources>

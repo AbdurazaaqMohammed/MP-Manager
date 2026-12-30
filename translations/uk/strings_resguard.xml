@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="refactor_mode_obfuscate">Обфусувати імена ресурсів (оборотне)</string>
+    <string name="refactor_mode_repair">Відремонтувати згенеровані імена ресурсів</string>
+    <string name="refactor_mode_restore">Відновити імена з mapping.txt</string>
+    <string name="resguard_mapping_missing">Виберіть mapping.txt, експортований під час попередньої обфускації</string>
+    <string name="resguard_mapping_pick">Виберіть mapping.txt</string>
+    <string name="resguard_obfuscated">Обфусовано %1$s: записів: %2$d, шляхів: %3$d. Мапінг: %4$s</string>
+    <string name="resguard_prefix_hint">Префікс шляху ресурсу (типово r)</string>
+    <string name="resguard_restored">Відновлено імена ресурсів у %1$s (записів: %2$d)</string>
+</resources>
