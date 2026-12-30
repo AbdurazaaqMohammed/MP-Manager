@@ -46,7 +46,7 @@ import io.github.abdurazaaqmohammed.domain.apk.extract.SignatureVerifyStatus;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.re.apk.SecurityScanReport;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.util.hash.PasswordEncryptor;

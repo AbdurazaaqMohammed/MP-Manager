@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.re.impl.apktools.misc;
 import android.content.Context;
 
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkFridaTools;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
 
 import java.io.File;

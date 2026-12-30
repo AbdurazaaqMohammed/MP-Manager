@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk.frida;
 
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
@@ -335,7 +336,6 @@ public final class FridaGadgetPatcher {
         DialogUtil.applyAppFont(dialog);
         return dialog;
     }
-
 
     /**
      * Makes sure the frida-inject binary and the engine agent script are

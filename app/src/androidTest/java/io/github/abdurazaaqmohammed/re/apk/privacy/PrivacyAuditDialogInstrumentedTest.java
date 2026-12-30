@@ -47,6 +47,9 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.domain.privacy.DetectedThreat;
+import io.github.abdurazaaqmohammed.domain.privacy.PrivacyAuditReport;
+import io.github.abdurazaaqmohammed.domain.privacy.SanitizationMode;
 
 /**
  * Privacy audit dialog (Wave C #244): audit-dialog construction scope only —

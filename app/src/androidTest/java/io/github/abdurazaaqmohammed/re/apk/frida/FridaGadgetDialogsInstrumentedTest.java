@@ -65,6 +65,7 @@ import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;

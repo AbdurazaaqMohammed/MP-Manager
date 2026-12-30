@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
 
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;

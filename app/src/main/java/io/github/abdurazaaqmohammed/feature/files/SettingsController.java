@@ -33,7 +33,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
-import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.util.ConfirmingSwitch;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -61,7 +60,6 @@ import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -155,6 +153,8 @@ public class SettingsController {
     private static final String ICON_STYLE_CLASSIC = "classic";
     private static final String ICON_STYLE_MODERN = "modern";
     private static final String ICON_STYLE_3D = "3d";
+    // android.app.Activity.RESULT_OK
+    static final int RESULT_OK = -1;
     private TextView autoBackupPathText;
 
     public SettingsController(MainActivity activity) {
@@ -234,7 +234,7 @@ public class SettingsController {
                         return row;
                     }
                 };
-                AlertDialog themesDialog = DialogUtil.showHorizontal(dialog.setAdapter(adapter, (d, index) -> {
+                var themesDialog = DialogUtil.showHorizontal(dialog.setAdapter(adapter, (d, index) -> {
                     button.setEnabled(false);
                     builtIns.setSelectionRequired(false);
                     for (int i = 0; i < builtIns.getChildCount(); i++) builtIns.getChildAt(i).setEnabled(false);
@@ -530,7 +530,7 @@ public class SettingsController {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+            var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                     row.title.getText(), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.onChanged(which);
@@ -547,7 +547,7 @@ public class SettingsController {
      * dropdown had.
      */
     private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
-        AlertDialog dialog = SettingsPrefDialogHelper.buildDatePatternDialog(
+        var dialog = SettingsPrefDialogHelper.buildDatePatternDialog(
                 activity, appPrefs().datePattern(), value -> {
                     saveDateFormat(value);
                     dateRow.valueView.setText(appPrefs().datePattern());
@@ -861,7 +861,7 @@ public class SettingsController {
         int[] current = {selectedIndex >= 0 && selectedIndex < options.length ? selectedIndex : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+            var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                     activity.getString(titleRes), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.accept(which);
@@ -1159,7 +1159,7 @@ public class SettingsController {
 
         if (resetButton != null) {
             resetButton.setOnClickListener(v -> {
-                AlertDialog resetDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                var resetDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
@@ -1707,7 +1707,7 @@ public class SettingsController {
             PluginTrust.ensureTrusted(activity, e.plugin, () ->
                     externalSettingLauncher.launch(intent, result -> {
                         try {
-                            if (result.getResultCode() != Activity.RESULT_OK
+                            if (result.getResultCode() != RESULT_OK
                                     || result.getData() == null) return;
                             io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests
                                     .handle(activity, e, result.getData());
@@ -1743,7 +1743,7 @@ public class SettingsController {
             int[] currentIndex = {selected >= 0 ? selected : 0};
             languageRow.valueView.setText(langLabels[currentIndex[0]]);
             languageRow.root.setOnClickListener(v -> {
-                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                         languageRow.title.getText(), options, currentIndex[0], (d, which) -> {
                             if (which == langLabels.length) {
                                 pickLanguagePack(root);
@@ -1837,7 +1837,7 @@ public class SettingsController {
         String activeTag = LanguagePacks.activeTag(activity);
         String packName = LanguagePacks.customPackForTag(activity, activeTag);
         if (packName == null) return;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        var dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(R.string.language_pack_remove_imported)
                 .setMessage(R.string.language_pack_remove_imported_confirm)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -1860,7 +1860,7 @@ public class SettingsController {
     }
 
     private void downloadLanguagePackAndApply(String targetTag, String packTag) {
-        AlertDialog progress = BaseDialog.builder(activity)
+        var progress = BaseDialog.builder(activity)
                 .setMessage(R.string.language_pack_downloading)
                 .setCancelable(false)
                 .create();
@@ -2234,7 +2234,7 @@ public class SettingsController {
             dateRow.root.setOnClickListener(v -> {
                 String currentPattern = appPrefs().datePattern();
                 int checked = SettingsOptionsRules.defaultInstance.indexOfValue(presets, currentPattern, presets.length);
-                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                         dateRow.title.getText(), options, checked, (d, which) -> {
                             if (which == presets.length) {
                                 showDatePatternDialog(dateRow, updatePreview);
@@ -2316,7 +2316,7 @@ public class SettingsController {
                 options[labels.size()] = activity.getString(R.string.font_pick);
                 String currentFont = settings.appFont();
                 int checked = values.indexOf(currentFont);
-                AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+                var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                         fontRow.title.getText(), options, OtherPageRules.defaultInstance.fontIndexOrFirst(checked), (d, which) -> {
                             if (which == labels.size()) {
                                 pickCustomFont(settings);
@@ -2654,7 +2654,7 @@ public class SettingsController {
         int[] current = {selected >= 0 && selected < options.length ? selected : 0};
         row.valueView.setText(options[current[0]]);
         row.root.setOnClickListener(v -> {
-            AlertDialog dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
+            var dialog = SettingsPrefDialogHelper.buildSingleChoiceDialog(activity,
                     row.title.getText(), options, current[0], (d, which) -> {
                         current[0] = which;
                         onPick.onChanged(which);
@@ -3758,7 +3758,7 @@ public class SettingsController {
 
         String[] options = {activity.getString(R.string.reboot), activity.getString(R.string.reboot_recovery), activity.getString(R.string.reboot_bootloader), activity.getString(R.string.power_off)};
 
-        AlertDialog rebootDialog = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        var rebootDialog = SettingsPrefDialogHelper.buildItemsDialog(activity,
                 R.string.reboot_options, options, (dialog, which) -> {
                     String message;
                     switch (which) {
@@ -3790,7 +3790,7 @@ public class SettingsController {
                         DeadManWarningDialog.confirmReport(activity, report,
                                 activity.getString(R.string.confirm), doReboot, null);
                     } else {
-                        AlertDialog confirmDialog = SettingsPrefDialogHelper.buildConfirmDialog(
+                        var confirmDialog = SettingsPrefDialogHelper.buildConfirmDialog(
                                 activity, options[which], message,
                                 activity.getString(R.string.confirm), doReboot);
                         DialogUtil.applyAppFont(confirmDialog);
@@ -3810,7 +3810,7 @@ public class SettingsController {
                 activity.getString(R.string.cloud_backup_upload_remote),
                 activity.getString(R.string.cloud_backup_restore_remote)
         };
-        AlertDialog chooser = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        var chooser = SettingsPrefDialogHelper.buildItemsDialog(activity,
                 R.string.cloud_backup_now, options, (d, which) -> {
                     if (which == 0) {
                         performBmgrCloudBackupNow(button);
@@ -3827,7 +3827,7 @@ public class SettingsController {
             NetworkProfile p = profiles.get(i);
             names[i] = p.name + " (" + p.protocol + ")";
         }
-        AlertDialog picker = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        var picker = SettingsPrefDialogHelper.buildItemsDialog(activity,
                 upload ? R.string.cloud_backup_upload_title : R.string.cloud_backup_restore_title,
                 names, (d, idx) -> {
                     NetworkProfile chosen = profiles.get(idx);
@@ -3837,7 +3837,7 @@ public class SettingsController {
                         // Restore replaces every preference. A profile tap
                         // must never do that without explicit confirmation,
                         // unlike the deliberate local file pick below.
-                        AlertDialog confirm = SettingsPrefDialogHelper.buildConfirmDialog(activity,
+                        var confirm = SettingsPrefDialogHelper.buildConfirmDialog(activity,
                                 activity.getString(R.string.cloud_backup_restore_title),
                                 activity.getString(R.string.cloud_backup_restore_confirm),
                                 activity.getString(android.R.string.ok),
@@ -4064,7 +4064,7 @@ public class SettingsController {
                         return;
                     }
                     String formatted = FileSize.getHumanReadableFileSize(totalBytes);
-                    AlertDialog cacheDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    var cacheDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                             .setTitle(R.string.clear_cache_confirm_title)
                             .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
                             .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))

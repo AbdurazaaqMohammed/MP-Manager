@@ -263,7 +263,7 @@ public final class FlutterToolsDialog {
     }
 
     private static void performSslBypassApk(Activity context, File apkFile) {
-        ReGatewayHolder.gateway().requireSigningAuth((androidx.appcompat.app.AppCompatActivity) context, session -> {
+        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context, session -> {
             ProgressManager pm = new ProgressManager(context, false)
                     .setOperation(R.string.flutter_ssl_unpin)
                     .setFile(apkFile.getName())

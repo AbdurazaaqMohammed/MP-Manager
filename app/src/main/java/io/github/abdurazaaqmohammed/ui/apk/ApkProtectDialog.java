@@ -29,7 +29,7 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -303,7 +303,7 @@ public final class ApkProtectDialog {
         File output = protectPort.dptOutputFile(file);
 
         if (options.isSign()) {
-            ReGatewayHolder.gateway().requireSigningAuth(context, session ->
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, session ->
                     runDptProtect(context, protectPort, file, output, options, session));
         } else {
             runDptProtect(context, protectPort, file, output, options, null);
@@ -312,7 +312,7 @@ public final class ApkProtectDialog {
 
     private static void runDptProtect(MainActivity context, ApkOptProtectPort protectPort,
                                       File file, File output, ApkOptDptProtectOptions options,
-                                      ReGateway.SigningSession session) {
+                                      ApkSigningApi.SigningKey session) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.dpt_protecting)
                 .setFile(file.getName())

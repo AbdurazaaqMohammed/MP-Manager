@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.re.translation;
 
+import io.github.abdurazaaqmohammed.re.api.TranslationExportService.ExportResult;
+import io.github.abdurazaaqmohammed.re.api.TranslationExportService.StringEntry;
+
 import android.content.Context;
 
 import com.apk.axml.ResourceTableParser;
@@ -42,44 +45,6 @@ public class TranslationExporter {
 
     private static final String ARSC = "resources.arsc";
     private static final String STRING_TYPE_PREFIX = "@string/";
-
-    /**
-     * Represents a single string entry for translation.
-     */
-    public static class StringEntry {
-        public final String name;       // resource name, e.g. "app_name"
-        public final String value;      // source text, e.g. "My App"
-        public final int resId;         // resource id, 0 when unknown
-        public final String translation; // existing translation, or "" for the translator
-
-        public StringEntry(String name, String value, int resId) {
-            this(name, value, resId, "");
-        }
-
-        public StringEntry(String name, String value, int resId, String translation) {
-            this.name = name;
-            this.value = value;
-            this.resId = resId;
-            this.translation = translation == null ? "" : translation;
-        }
-    }
-
-    /**
-     * Result of a translation export operation.
-     */
-    public static class ExportResult {
-        public final boolean success;
-        public final File exportedFile;
-        public final String errorMessage;
-        public final int stringCount;
-
-        public ExportResult(boolean success, File file, String error, int count) {
-            this.success = success;
-            this.exportedFile = file;
-            this.errorMessage = error;
-            this.stringCount = count;
-        }
-    }
 
     /**
      * Extracts every {@code @string} resource from an APK and exports them to a file.

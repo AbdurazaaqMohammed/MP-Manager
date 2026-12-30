@@ -8,7 +8,7 @@ import org.junit.Test;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjector;
+import io.github.abdurazaaqmohammed.domain.loginjection.LogInjector;
 
 /**
  * Verifies cooperative cancellation for {@link TransferControl} and

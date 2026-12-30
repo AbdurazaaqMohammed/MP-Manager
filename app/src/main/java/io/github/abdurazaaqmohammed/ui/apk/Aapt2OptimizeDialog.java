@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSpecs;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -453,7 +453,7 @@ public class Aapt2OptimizeDialog {
     private static void requestSignAndStart(MainActivity activity, File input,
                                             ApkOptAapt2Filter options, boolean shouldSign) {
         if (shouldSign) {
-            ReGatewayHolder.gateway().requireSigningAuth(activity,
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(activity,
                     session -> start(activity, input, options, session));
         } else {
             start(activity, input, options, null);
@@ -531,7 +531,7 @@ public class Aapt2OptimizeDialog {
     }
 
     private static void start(MainActivity activity, File input,
-                              ApkOptAapt2Filter options, ReGateway.SigningSession session) {
+                              ApkOptAapt2Filter options, ApkSigningApi.SigningKey session) {
         ProgressManager progress = new ProgressManager(activity, false)
                 .setCancellable(true)
                 .setHideable(true)

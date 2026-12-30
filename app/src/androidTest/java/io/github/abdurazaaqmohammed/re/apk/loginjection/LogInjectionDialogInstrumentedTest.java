@@ -66,6 +66,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
+import io.github.abdurazaaqmohammed.domain.loginjection.LogInjector;
 
 /**
  * #213: real MainActivity and attached AppCompat options window, with deterministic

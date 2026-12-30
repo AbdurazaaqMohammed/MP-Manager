@@ -9,7 +9,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.UiFields;
@@ -3064,7 +3064,7 @@ public class ApkOverlayTools {
     private void runAddOverlay(File file, List<String> selectedActivities,
                                OverlayInjectorUtil.ToastOptions toast,
                                OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
-        ReGateway.SigningSession[] signer = new ReGateway.SigningSession[1];
+        ApkSigningApi.SigningKey[] signer = new ApkSigningApi.SigningKey[1];
         Runnable doAdd = () -> {
             ProgressManager pm = new ProgressManager(context, false)
                     .setOperation(R.string.saving)
@@ -3109,7 +3109,7 @@ public class ApkOverlayTools {
             });
             pm.bindFuture(future);
         };
-        if (sign) ReGatewayHolder.gateway().requireSigningAuth(context, sw -> {
+        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
             signer[0] = sw;
             doAdd.run();
         }); else doAdd.run();
@@ -3147,7 +3147,7 @@ public class ApkOverlayTools {
     }
 
     private void runRemoveAllToasts(File file, boolean sign) {
-        ReGateway.SigningSession[] signer = new ReGateway.SigningSession[1];
+        ApkSigningApi.SigningKey[] signer = new ApkSigningApi.SigningKey[1];
         Runnable doRemove = () -> {
             ProgressManager pm = new ProgressManager(context, false)
                     .setOperation(R.string.remove_all_toasts)
@@ -3190,7 +3190,7 @@ public class ApkOverlayTools {
             });
             pm.bindFuture(future);
         };
-        if (sign) ReGatewayHolder.gateway().requireSigningAuth(context, sw -> {
+        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
             signer[0] = sw;
             doRemove.run();
         }); else doRemove.run();

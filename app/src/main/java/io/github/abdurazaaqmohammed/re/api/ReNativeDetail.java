@@ -29,18 +29,6 @@ public interface ReNativeDetail {
      */
     void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed);
 
-    /**
-     * Shows the function inspector dialog for the given function.
-     *
-     * @param cfg decoded block snapshot, or null when decoding failed; the
-     *            dialog then shows the function metadata only.
-     * @param elf source ELF file, or null when unavailable; the decompile
-     *            tab appears only for a supported ELF file.
-     */
-    void showFunctionDetail(android.app.Activity activity, NativeFunctionInfo function,
-                            @Nullable CfgSnapshot cfg, @Nullable File elf,
-                            @Nullable Runnable openDisassembler, @Nullable Runnable openHex);
-
     /** Renders the disassembly text with basic-block labels for the function. */
     String renderDisassembly(NativeFunctionInfo function, @Nullable CfgSnapshot cfg);
 

@@ -7,9 +7,9 @@ import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.re.api.ReToolActions;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog;
+import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
 
 /**
  * Adapts {@link ReToolActions} to the Frida engine and the Jiagu dumper.

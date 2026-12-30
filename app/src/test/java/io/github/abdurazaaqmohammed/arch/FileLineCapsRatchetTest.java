@@ -109,11 +109,11 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/SignWrapper.java", 773);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/deepopt/DeepOptimizer.java", 829);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java", 789);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/frida/FridaModuleDialog.java", 731);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjectionDialog.java", 670);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjector.java", 2393);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java", 651);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyBytecodeEngine.java", 1196);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/frida/FridaModuleDialog.java", 732);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/loginjection/LogInjectionDialog.java", 671);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/loginjection/LogInjector.java", 2393);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/privacy/PrivacyAuditDialog.java", 659);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/domain/privacy/PrivacyBytecodeEngine.java", 1196);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/Arm64Assembler.java", 1859);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/ArmFunctionDiscovery.java", 824);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/arm64/decoder/Arm32DisasmDecoder.java", 832);

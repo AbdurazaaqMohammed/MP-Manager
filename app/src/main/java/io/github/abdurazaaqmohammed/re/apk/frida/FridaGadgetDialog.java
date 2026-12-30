@@ -4,6 +4,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
+import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
 
 
 import android.content.Context;

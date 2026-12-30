@@ -9,9 +9,7 @@ import java.io.File;
 import java.io.IOException;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
-import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 /**
  * The seam between the host application (file manager shell) and the
@@ -84,6 +82,12 @@ public interface ReGateway {
     /** ARSC write-back API used by translation screens. */
     ArscWriteBackService arscWriteBackService();
 
+    /** APK string export API used by the translation export screen. */
+    TranslationExportService translationExportService();
+
+    /** Low-level DEX sanitization API used by the business engines. */
+    DexSanitizeService dexSanitizeService();
+
     /** APK signing and keystore API. */
     ApkSigningApi apkSigningApi();
 
@@ -120,11 +124,6 @@ public interface ReGateway {
      */
     void discardMinimizedSession(Intent intent);
 
-    /**
-     * Starts the signing-key authentication flow. The callback receives a
-     * ready signing session after the user authenticates.
-     */
-    void requireSigningAuth(AppCompatActivity activity, SigningCallback callback);
 
     /** Awaitable result of {@link #preExtractAllDex}. */
     interface DexPreExtractHandle {
@@ -155,29 +154,9 @@ public interface ReGateway {
         File outputDir();
     }
 
-    /** A ready APK signing session after key authentication. */
-    interface SigningSession {
-        /** Signs an aligned APK without a new alignment pass. */
-        void signApkPreAligned(File inputApk, File output) throws Exception;
-
-        /** Signs an aligned APK and reports progress from startPct to endPct. */
-        void signApkPreAligned(File inputApk, File output, ProgressManager pm,
-                               int startPct, int endPct) throws Exception;
-
-        /** Signs an APK and reports progress from startPct to endPct. */
-        void signApk(File inputApk, File output, ProgressManager pm,
-                     int startPct, int endPct) throws Exception;
-    }
-
     /** Domain facade for native ELF / Dart AOT / CFG / decompiler analysis. */
     NativeReFacade nativeRe();
 
-    /** Receives the signing session after authentication succeeds. */
-    interface SigningCallback {
-        /** Delivers the ready signing session. */
-        void onAuthenticated(SigningSession session);
-    }
-    /** Loader port for ARSC data sessions. */
     io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader();
 
     io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort apkExtractInstallAnalysisPort(android.content.Context context);

@@ -4,10 +4,10 @@ import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
-import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
+import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
-import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog;
-import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
+import io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialog;
+import io.github.abdurazaaqmohammed.ui.apk.privacy.PrivacyAuditDialog;
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 
 import java.io.File;

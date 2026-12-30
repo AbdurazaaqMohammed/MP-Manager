@@ -30,7 +30,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.view.GravityCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -566,7 +565,7 @@ public class RightMenuController {
                 };
                 int currentMode = uiPrefs().folderSizeMode();
                 if (currentMode < 0 || currentMode > 2) currentMode = UiPrefsPort.FOLDER_SIZE_NONE;
-                AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                var dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
                             appSettings().setFolderSizeMode(which);

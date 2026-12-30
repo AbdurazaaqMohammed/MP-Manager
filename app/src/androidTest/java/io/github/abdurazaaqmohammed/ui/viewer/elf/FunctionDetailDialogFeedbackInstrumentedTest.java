@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.FunctionDetailDialog;
 
 /**
  * FunctionDetailDialog feedback routing (Wave F): the single raw `Toast.makeText`

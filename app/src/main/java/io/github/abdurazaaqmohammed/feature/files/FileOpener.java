@@ -54,7 +54,6 @@ import io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.image.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
-import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -181,13 +180,13 @@ public class FileOpener {
     private final boolean pane1;
     private final ApkToolsHandler apkTools;
     private final ChecksumDialogs checksumDialogs;
-    private final FileOperationsHelper fileOps;
+    private final FileOpsPort fileOps;
 
     public FileOpener(MainActivity context,
                       DialogUtil dialogUtil, boolean pane1,
                       ApkToolsHandler apkTools,
                       ChecksumDialogs checksumDialogs,
-                      FileOperationsHelper fileOps) {
+                      FileOpsPort fileOps) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.pane1 = pane1;
@@ -550,7 +549,7 @@ public class FileOpener {
             });
         });
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        var dialog = DialogUtil.showHorizontal(builder
                 .setCustomTitle(header)
                 .setView(content)
                 .setNeutralButton(context.rss.getString(R.string.more), (d, w) -> withReadableCopy(file,
@@ -1202,7 +1201,7 @@ public class FileOpener {
         list.setVisibility(View.GONE);
         wrapper.addView(list);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        var dialog = DialogUtil.showHorizontal(builder
                 .setTitle(context.rss.getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null));
@@ -1599,7 +1598,7 @@ public class FileOpener {
                 "Native",
                 context.getString(R.string.hex_editor)
         };
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        var dialog = dialogUtil.getDialogBuilder()
                 .setTitle(fileName != null && !fileName.isEmpty()
                         ? context.getString(R.string.elf_file_title, fileName)
                         : "Open SO File")
@@ -1658,7 +1657,7 @@ public class FileOpener {
         ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
                 context, android.R.layout.simple_list_item_1, optionsList);
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        var dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
                     if (PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
@@ -1905,7 +1904,7 @@ public class FileOpener {
                 context.getString(R.string.open_with)
         };
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        var dialog = dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.kernel_file_title, fileName))
                 .setItems(options, (d, which) -> {
                     switch (which) {
@@ -2672,7 +2671,7 @@ public class FileOpener {
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                AlertDialog d = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                var d = DialogUtil.showHorizontal(BaseDialog.builder(context)
                         .setTitle(R.string.share_zip)
                         .setMessage(context.getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
@@ -2697,7 +2696,7 @@ public class FileOpener {
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                             .setNegativeButton(android.R.string.cancel, null)));
                 } else {
-                    AlertDialog d = dialogRef.get();
+                    var d = dialogRef.get();
                     if (d != null && d.isShowing()) {
                         d.setMessage(context.getString(R.string.confirm_share_zip, nameWithSize));
                     }
@@ -3048,7 +3047,7 @@ public class FileOpener {
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                AlertDialog d = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                var d = DialogUtil.showHorizontal(BaseDialog.builder(context)
                         .setTitle(R.string.share_zip)
                         .setMessage(context.getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
@@ -3073,7 +3072,7 @@ public class FileOpener {
                             .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
                             .setNegativeButton(android.R.string.cancel, null)));
                 } else {
-                    AlertDialog d = dialogRef.get();
+                    var d = dialogRef.get();
                     if (d != null && d.isShowing()) {
                         d.setMessage(context.getString(R.string.confirm_share_zip, nameWithSize));
                     }

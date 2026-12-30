@@ -10,7 +10,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpApkSignaturePort;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpCertificateInfo;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpSignatureInfo;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 /** Gateway bridge exposing APK signature inspection to MCP domain callers. */

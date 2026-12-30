@@ -12,10 +12,10 @@ import java.util.List;
 
 public class SecurityScanReportTest {
 
-    private static final int OK_SIG = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_VERIFIED;
-    private static final int NO_SIG = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_NOT_SIGNED;
-    private static final int BAD_SIG = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_INVALID;
-    private static final int UNKNOWN_SIG = io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.STATUS_UNKNOWN;
+    private static final int OK_SIG = io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.STATUS_VERIFIED;
+    private static final int NO_SIG = io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.STATUS_NOT_SIGNED;
+    private static final int BAD_SIG = io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.STATUS_INVALID;
+    private static final int UNKNOWN_SIG = io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.STATUS_UNKNOWN;
     private static final int SAME_SIGNER = ApkInstallAnalysis.SIGNER_SAME;
     private static final int OTHER_SIGNER = ApkInstallAnalysis.SIGNER_DIFFERENT;
     private static final int UNKNOWN_SIGNER = ApkInstallAnalysis.SIGNER_UNKNOWN;

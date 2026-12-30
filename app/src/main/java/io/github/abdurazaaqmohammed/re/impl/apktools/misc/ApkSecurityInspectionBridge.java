@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.re.impl.apktools.misc;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSecurityInspection;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkSignatureDetails;
 import io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
 import io.github.abdurazaaqmohammed.re.apk.SignatureStripUtil;
 

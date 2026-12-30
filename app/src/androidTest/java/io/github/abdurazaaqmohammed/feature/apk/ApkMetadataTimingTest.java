@@ -309,7 +309,7 @@ public class ApkMetadataTimingTest {
         copyFile(own, baseline);
         ApkInfoCache.clearForTest();
         assertNull("fresh path must have no signature cache entry",
-                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.getCached(baseline));
+                io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.getCached(baseline));
 
         // Old chain, in original sequential order, each stage timed separately.
         long chainStart = System.nanoTime();
@@ -330,8 +330,8 @@ public class ApkMetadataTimingTest {
         long flutterMs = elapsedMs(t);
 
         t = System.nanoTime();
-        io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo sig =
-                io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo.analyze(baseline);
+        io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo sig =
+                io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo.analyze(baseline);
         long signatureMs = elapsedMs(t);
         assertNotNull("old-chain signature analysis", sig);
 

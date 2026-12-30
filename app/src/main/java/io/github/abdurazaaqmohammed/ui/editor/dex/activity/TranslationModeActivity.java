@@ -50,7 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.api.ApkXmlTranslationDoc;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.TextTranslationDocument;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
@@ -1522,7 +1522,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setTitle(R.string.xml_translation_mode)
                 .setMessage(getString(R.string.apk_xml_translation_save_prompt, outName))
                 .setPositiveButton(R.string.apk_xml_translation_save_and_sign,
-                        (d, w) -> ReGatewayHolder.gateway().requireSigningAuth(
+                        (d, w) -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(
                                 this, session -> runApkXmlSave(changes, outFile, session)))
                 .setNeutralButton(R.string.apk_xml_translation_save_unsigned,
                         (d, w) -> runApkXmlSave(changes, outFile, null))
@@ -1531,7 +1531,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void runApkXmlSave(Map<String, String> changes, File outFile,
-                               ReGateway.SigningSession signer) {
+                               ApkSigningApi.SigningKey signer) {
         ProgressManager pm = new ProgressManager(this, false)
                 .setOperation(R.string.saving)
                 .setText(getString(R.string.saving))

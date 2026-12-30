@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectResult;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectScan;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkLogInjectTools;
-import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjector;
+import io.github.abdurazaaqmohammed.domain.loginjection.LogInjector;
 
 import java.io.File;
 import java.io.IOException;

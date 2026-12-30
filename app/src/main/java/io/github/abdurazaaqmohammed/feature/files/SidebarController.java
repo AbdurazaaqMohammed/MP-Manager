@@ -1688,7 +1688,7 @@ public class SidebarController {
         details.append(activity.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
         details.append(activity.getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        AlertDialog itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        var itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
                 .setTitle(entry.displayName())
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
@@ -1909,7 +1909,7 @@ public class SidebarController {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(layout);
-        AlertDialog optionsDialog = DialogUtil.showHorizontal(builder
+        var optionsDialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.recycle_bin_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));

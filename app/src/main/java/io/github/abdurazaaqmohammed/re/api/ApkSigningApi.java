@@ -118,5 +118,12 @@ public interface ApkSigningApi {
         /** Signs inputApk into outputApk over the full progress range. */
         void signApk(File inputApk, File outputApk, @Nullable ProgressManager pm)
                 throws IOException;
+
+        /** Signs an aligned APK without a new alignment pass. */
+        void signApkPreAligned(File inputApk, File output) throws Exception;
+
+        /** Signs an aligned APK and reports progress from startPct to endPct. */
+        void signApkPreAligned(File inputApk, File output, @Nullable ProgressManager pm,
+                               int startPct, int endPct) throws Exception;
     }
 }

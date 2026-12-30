@@ -1303,7 +1303,7 @@ public class NativeReActivity extends BaseActivity {
             final CfgSnapshot snapshot = cfg;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (isFinishing() || isDestroyed()) return;
-                ReNativeDetailHolder.detail().showFunctionDetail(
+                FunctionDetailDialog.show(
                         this, function, snapshot, targetFile, disassembler, hex);
             });
         });

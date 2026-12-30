@@ -91,6 +91,17 @@ public final class ApkSigningApiImpl implements ApkSigningApi {
         }
 
         @Override
+        public void signApkPreAligned(File inputApk, File output) throws Exception {
+            wrapper.signApkPreAligned(inputApk, output);
+        }
+
+        @Override
+        public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
+                                      int startPct, int endPct) throws Exception {
+            wrapper.signApkPreAligned(inputApk, output, pm, startPct, endPct);
+        }
+
+        @Override
         public void setControl(@Nullable TransferControl control) {
             wrapper.setControl(control);
         }

@@ -21,7 +21,6 @@ import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
 import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
-import io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 
 /**
@@ -34,15 +33,6 @@ public final class ReNativeDetailImpl implements ReNativeDetail {
     @Override
     public void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed) {
         NativeReLibraries.ensureAtEntry(activity, proceed);
-    }
-
-    @Override
-    public void showFunctionDetail(android.app.Activity activity, NativeFunctionInfo function,
-                                   @Nullable CfgSnapshot cfg, @Nullable File elf,
-                                   @Nullable Runnable openDisassembler,
-                                   @Nullable Runnable openHex) {
-        FunctionDetailDialog.show(activity, function, cfg, elf,
-                openDisassembler, openHex);
     }
 
     @Override

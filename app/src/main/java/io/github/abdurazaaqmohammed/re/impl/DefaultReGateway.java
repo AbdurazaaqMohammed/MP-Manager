@@ -10,12 +10,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
 import io.github.abdurazaaqmohammed.re.api.ArscWriteBackService;
+import io.github.abdurazaaqmohammed.re.api.DexSanitizeService;
+import io.github.abdurazaaqmohammed.re.api.TranslationExportService;
 import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
@@ -28,7 +29,6 @@ import io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity;
 import io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
@@ -48,6 +48,8 @@ public final class DefaultReGateway implements ReGateway {
     private volatile ArscTranslationService arscTranslationService;
     private volatile JsonTranslationService jsonTranslationService;
     private volatile ArscWriteBackService arscWriteBackService;
+    private volatile DexSanitizeService dexSanitizeService;
+    private volatile TranslationExportService translationExportService;
     private volatile ApkSigningApi apkSigningApi;
     private volatile ApkInspectionApi apkInspectionApi;
 
@@ -79,6 +81,18 @@ public final class DefaultReGateway implements ReGateway {
     public ArscWriteBackService arscWriteBackService() {
         if (arscWriteBackService == null) arscWriteBackService = new ArscWriteBackServiceImpl();
         return arscWriteBackService;
+    }
+
+    public TranslationExportService translationExportService() {
+        if (translationExportService == null) {
+            translationExportService = new TranslationExportServiceImpl();
+        }
+        return translationExportService;
+    }
+
+    public DexSanitizeService dexSanitizeService() {
+        if (dexSanitizeService == null) dexSanitizeService = new DexSanitizeServiceImpl();
+        return dexSanitizeService;
     }
 
     @Override
@@ -324,27 +338,6 @@ public final class DefaultReGateway implements ReGateway {
         return nativeReFacade;
     }
 
-    @Override
-    public void requireSigningAuth(AppCompatActivity activity, SigningCallback callback) {
-        SignWrapper.requireAuth(activity, wrapper -> callback.onAuthenticated(new SigningSession() {
-            @Override
-            public void signApkPreAligned(File inputApk, File output) throws Exception {
-                wrapper.signApkPreAligned(inputApk, output);
-            }
-
-            @Override
-            public void signApkPreAligned(File inputApk, File output, ProgressManager pm,
-                                          int startPct, int endPct) throws Exception {
-                wrapper.signApkPreAligned(inputApk, output, pm, startPct, endPct);
-            }
-
-            @Override
-            public void signApk(File inputApk, File output, ProgressManager pm,
-                                int startPct, int endPct) throws Exception {
-                wrapper.signApk(inputApk, output, pm, startPct, endPct);
-            }
-        }));
-    }
     @Override
     public io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader arscDataLoader() {
         return new io.github.abdurazaaqmohammed.re.apk.ArscData.ArscDataLoaderImpl();

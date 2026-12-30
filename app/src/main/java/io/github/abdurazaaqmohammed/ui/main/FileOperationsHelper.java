@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
+import io.github.abdurazaaqmohammed.feature.files.FileOpsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
@@ -39,7 +40,6 @@ import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -65,7 +65,6 @@ import net.lingala.zip4j.model.enums.EncryptionMethod;
 
 import org.apache.commons.io.FilenameUtils;
 
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -85,7 +84,7 @@ import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
-public class FileOperationsHelper {
+public class FileOperationsHelper implements FileOpsPort {
 
     public static final int UPDATE_MODE_REPLACE_ALL = 0;
     public static final int UPDATE_MODE_UPDATE_AND_REPLACE = 1;
@@ -136,6 +135,7 @@ public class FileOperationsHelper {
         feedback(context.getString(resId));
     }
 
+    @Override
     public void showDexOptionsDialog(File dexFile, File zipFile, String entryPath, String displayName) {
         dex.showDexOptionsDialog(dexFile, zipFile, entryPath, displayName);
     }

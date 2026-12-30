@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.domain.apk.ApkSignerRelation;
 
 import java.util.ArrayList;

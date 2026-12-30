@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.re.impl;
 
 import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
 import io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureInfo;
 import io.github.abdurazaaqmohammed.re.apk.SecurityScanReport;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 

@@ -43,7 +43,7 @@ import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSettings;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptSigner;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptTaskControl;
-import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -192,12 +192,12 @@ public final class ApkOptimizeDialog {
                 .setView(KeyboardUtil.boundedScroll(dialogContext, ll))
                 .setNegativeButton(context.rss.getString(android.R.string.cancel), null)
                 .setPositiveButton(context.rss.getString(R.string.opt), (dialog, which) -> {
-                    ReGateway.SigningSession[] session = new ReGateway.SigningSession[1];
+                    ApkSigningApi.SigningKey[] session = new ApkSigningApi.SigningKey[1];
                     Runnable doOpt = () -> runOptimize(context, targets, deepOpt[0], delFiles[0],
                             sign[0], session[0]);
                     Runnable startOpt = () -> {
                         if (sign[0]) {
-                            ReGatewayHolder.gateway().requireSigningAuth(context, s -> {
+                            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, s -> {
                                 session[0] = s;
                                 doOpt.run();
                             });
@@ -417,7 +417,7 @@ public final class ApkOptimizeDialog {
 
     private static void runOptimize(MainActivity context, List<File> targets,
                                     boolean deepOpt, boolean delFiles, boolean sign,
-                                    ReGateway.SigningSession session) {
+                                    ApkSigningApi.SigningKey session) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setOperation(R.string.opt)
                 .setFile(targets.get(0))

@@ -83,8 +83,7 @@ public class ArchRulesTest {
      * classes. Each entry must disappear in the batch named in its comment.
      */
     private static final List<String> RULE1_ALLOWED = List.of(
-            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog"
+            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway"
             );
 
     /**
@@ -119,16 +118,12 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> androidx.appcompat.app.AlertDialog",
+            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/api/ReGateway.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> androidx.appcompat.app.AlertDialog",
@@ -140,30 +135,17 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/SignatureInfoDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/apk/frida/FridaGadgetPatcher.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaModuleDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/frida/FridaModuleDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/loginjection/LogInjectionDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/privacy/PrivacyAuditDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/dex/JadxDecompileHelper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/impl/DefaultReGateway.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/translation/TranslationExportDialog.java -> androidx.appcompat.app.AppCompatActivity",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Activity",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Dialog",
             "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> com.google.android.material.bottomsheet.BottomSheetDialog",
             "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailDialog.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> androidx.appcompat.app.AlertDialog",
             "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
             "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity"
@@ -184,7 +166,6 @@ public class ArchRulesTest {
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
             "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
             "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
             "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
@@ -1199,7 +1180,7 @@ public class ArchRulesTest {
     @Test
     public void domainMayNotDependOnUiOrAndroidViews() throws IOException {
         List<String> hits = scanLinePattern(
-                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_UI_REF);
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"), DOMAIN_UI_REF, true);
         assertTrue("domain/ must not reference app UI or Android UI types:\n  "
                 + String.join("\n  ", hits), hits.isEmpty());
     }
@@ -1282,18 +1263,18 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 2 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 2);
+                RULE1_ALLOWED.size() <= 1);
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 51 (current "
+        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 34 (current "
                         + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 51);
-        assertTrue("RULE_B_ALLOWED must not exceed frozen cap 27 (current "
+                RULE_A_ALLOWED.size() <= 34);
+        assertTrue("RULE_B_ALLOWED must not exceed frozen cap 26 (current "
                         + RULE_B_ALLOWED.size() + ")",
-                RULE_B_ALLOWED.size() <= 27);
+                RULE_B_ALLOWED.size() <= 26);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
@@ -1525,10 +1506,29 @@ public class ArchRulesTest {
     /** Line-based masked scanner shared by G1, G2 and their fixture. */
     private static List<String> scanLinePattern(Path root, Pattern pattern)
             throws IOException {
+        return scanLinePattern(root, pattern, false);
+    }
+
+    /** Masks quoted string literals so payload text cannot match a rule. */
+    private static String maskStrings(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        boolean in = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '"' && (i == 0 || text.charAt(i - 1) != '\\')) in = !in;
+            out.append(in && c != '"' ? ' ' : c);
+        }
+        return out.toString();
+    }
+
+    private static List<String> scanLinePattern(Path root, Pattern pattern,
+            boolean maskLiterals) throws IOException {
         List<String> hits = new ArrayList<>();
         walk(root, path -> {
             String rel = root.relativize(path).toString().replace('\\', '/');
-            for (String line : maskComments(read(path)).split("\n")) {
+            String text = maskComments(read(path));
+            if (maskLiterals) text = maskStrings(text);
+            for (String line : text.split("\n")) {
                 if (pattern.matcher(line).find()) hits.add(rel + " -> " + line.trim());
             }
         });
