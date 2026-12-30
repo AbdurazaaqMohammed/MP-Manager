@@ -325,10 +325,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Registry backing the currently live TextMate language (null = global). */
     private ThemeRegistry lastTextMateRegistry;
 
-    // TextMate syntax highlighting for regular text files. Grammars are bundled under
-    // assets/syntaxes and registered from assets/languages.json. They are loaded lazily on
-    // a worker thread the first time highlighting is requested and then cached per scope.
-    private static boolean syntaxGrammarsLoaded = false;
+    // Built-in scopes use assets/fast_syntaxes; TextMate initializes lazily only for user custom syntaxes.
     private static final String[] SYNTAX_LABELS = {
             "Plain Text", "Smali", "XML", "AXML", "Java", "C", "C++", "Python", "Lua", "JavaScript",
             "HTML", "CSS", "Markdown", "JSON", "Rust", "Shell", "Prop"
@@ -3557,13 +3554,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public static synchronized void ensureLanguageInitialized(Context context) {
         String themeName = currentEditorThemeName(context);
-        if (syntaxGrammarsLoaded && themeName.equals(cachedThemeName)) return;
+        if (tmRegistered && themeName.equals(cachedThemeName)) return;
         try {
             initTMStatic(context);
-            if (!syntaxGrammarsLoaded) {
-                GrammarRegistry.getInstance().loadGrammars("languages.json");
-                syntaxGrammarsLoaded = true;
-            }
             ThemeRegistry registry = ThemeRegistry.getInstance();
             cachedThemeName = themeName;
             IThemeSource themeSource;
