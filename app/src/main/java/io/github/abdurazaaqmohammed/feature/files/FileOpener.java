@@ -2143,7 +2143,7 @@ public class FileOpener {
                     context.handler.post(() -> feedback(R.string.cancelled));
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
             } finally {
                 if (!keepOut) //noinspection ResultOfMethodCallIgnored
                     out.delete();

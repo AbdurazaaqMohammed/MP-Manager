@@ -109,11 +109,14 @@ final class BootRepackWriter {
     private static Result stageIntoZip(MainActivity context, File workingZip, String entryPath,
                                        BootInspectManager.Session session, File repackedTemp) throws IOException {
         MainActivity.ArchiveParent parent = context.archiveParentOf(workingZip.getAbsolutePath());
+        String outerPath = parent != null && parent.outerZip() != null
+                && !parent.outerZip().getAbsolutePath().equals(workingZip.getAbsolutePath())
+                ? parent.outerZip().getAbsolutePath() : null;
         ArchiveStagingSession staging = ArchiveStagingStore.getOrCreateSession(
                 context.getCacheDir(),
                 workingZip,
-                parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
-                parent != null ? parent.entryPath() : null);
+                outerPath,
+                outerPath != null ? parent.entryPath() : null);
         boolean existedInBase = false;
         Boolean storeOverride = null;
         try (ZipFile zf = ZipCompat.openZip(workingZip, ArchiveBrowseUtil.getCachedPassword(workingZip))) {

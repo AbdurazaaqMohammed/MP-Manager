@@ -239,6 +239,12 @@ public class BootInspectManager {
             if (capturedZipFile == null) capturedZipFile = currentPane;
             capturedZipPath = adapter.currentZipPath != null ? adapter.currentZipPath : "";
         }
+        if (capturedZipFile != null && (capturedZipPath == null || capturedZipPath.isEmpty()) && capturedZipEntryPath != null) {
+            String cleanEntry = capturedZipEntryPath.endsWith("/")
+                    ? capturedZipEntryPath.substring(0, capturedZipEntryPath.length() - 1) : capturedZipEntryPath;
+            int slash = cleanEntry.lastIndexOf('/');
+            capturedZipPath = slash >= 0 ? cleanEntry.substring(0, slash) : "";
+        }
         final File returnZipFile = capturedZipFile;
         final String returnZipPath = capturedZipPath;
         final String returnZipEntryPath = capturedZipEntryPath;
@@ -287,7 +293,7 @@ public class BootInspectManager {
                 activeSessions.put(cacheDir.getAbsolutePath(), session);
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 
-                AppExecutors.mainHandler().post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!pm.isCancelling()) context.loadFolderInPane(openTarget, pane1, true);
                 });
             } catch (Exception e) {
@@ -300,7 +306,7 @@ public class BootInspectManager {
                         || TransferCancelledException.isCancellation(e)) {
                     return;
                 }
-                AppExecutors.mainHandler().post(() ->
+                AppExecutors.runOnUiIfAlive(context, () ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 pm.onFinished();
@@ -388,7 +394,7 @@ public class BootInspectManager {
                 if (tempOut.exists() && tempOut.length() > 0) {
                     BootRepackWriter.Result result = BootRepackWriter.commit(context, session, tempOut);
                     session.fileSnapshots = submitted;
-                    AppExecutors.mainHandler().post(() -> {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
                         if (result.staged()) {
                             context.refreshPanesViewingArchive(result.stagedZip());
                             feedback(context, context.getString(R.string.archive_staged_notice, result.pendingCount()));
@@ -400,11 +406,11 @@ public class BootInspectManager {
                 }
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    AppExecutors.mainHandler().post(() ->
+                    AppExecutors.runOnUiIfAlive(context, () ->
                             feedback(context, R.string.cancelled));
                     return;
                 }
-                AppExecutors.mainHandler().post(() ->
+                AppExecutors.runOnUiIfAlive(context, () ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 if (tempOut.exists()) //noinspection ResultOfMethodCallIgnored

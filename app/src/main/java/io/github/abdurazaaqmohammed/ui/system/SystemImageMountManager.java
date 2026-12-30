@@ -335,7 +335,9 @@ public final class SystemImageMountManager {
     }
 
     private static void unpackFilesystemImage(MainActivity context, File imageFile, String typeKey) {
-        File parent = imageFile.getParentFile();
+        MainActivity.ArchiveParent ap = context.archiveParentOf(imageFile.getAbsolutePath());
+        File parent = (ap != null && ap.outerZip() != null && ap.outerZip().getParentFile() != null)
+                ? ap.outerZip().getParentFile() : imageFile.getParentFile();
         if (parent == null) return;
         String baseName = imageFile.getName();
         int dot = baseName.lastIndexOf('.');
@@ -392,7 +394,7 @@ public final class SystemImageMountManager {
                     String baseName = fileName;
                     int dotIdx = baseName.lastIndexOf('.');
                     if (dotIdx > 0) baseName = baseName.substring(0, dotIdx);
-                    File outParent = resolveUnsparseParent(file, zipFile);
+                    File outParent = resolveUnsparseParent(context, file, zipFile);
                     File outRaw = new File(outParent, baseName + "_raw.img");
                     ProgressManager pm = new ProgressManager(context, false)
                             .setOperation(R.string.unsparse_image_title)
@@ -443,8 +445,12 @@ public final class SystemImageMountManager {
                 })));
     }
 
-    private static File resolveUnsparseParent(File file, File zipFile) {
+    private static File resolveUnsparseParent(MainActivity context, File file, File zipFile) {
         if (zipFile != null && zipFile.getParentFile() != null) return zipFile.getParentFile();
+        MainActivity.ArchiveParent ap = context.archiveParentOf(file.getAbsolutePath());
+        if (ap != null && ap.outerZip() != null && ap.outerZip().getParentFile() != null) {
+            return ap.outerZip().getParentFile();
+        }
         String origin = PrivilegeManager.Staging.originOf(file);
         if (origin != null && !origin.isEmpty()) {
             File originParent = new File(origin).getParentFile();
