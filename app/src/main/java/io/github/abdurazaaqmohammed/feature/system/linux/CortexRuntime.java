@@ -102,7 +102,7 @@ public final class CortexRuntime {
     }
 
     public static File downloadDir(Context context) {
-        return new File(context.getFilesDir(), "cortex-download");
+        return new File(context.getCacheDir(), "cortex-download");
     }
 
     public static File aptStampFile(Context context) {

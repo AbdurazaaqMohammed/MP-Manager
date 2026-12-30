@@ -163,7 +163,7 @@ public final class PackCatalog {
     }
 
     private static File cachedFile(Context context) {
-        return new File(context.getFilesDir(), CACHE_NAME);
+        return new File(context.getCacheDir(), CACHE_NAME);
     }
 
     private static List<PackDescriptor> loadFile(File f) {
