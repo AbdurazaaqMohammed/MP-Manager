@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 
 public class ArchiveProjectAnalyzerTest {

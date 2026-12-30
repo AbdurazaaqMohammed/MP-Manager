@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.impl.ReNativeDetailImpl;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /**
  * Static access point for the native RE function-detail port. The
@@ -23,7 +23,7 @@ public final class ReNativeDetailHolder {
         ReNativeDetail detail = instance;
         if (detail != null) return detail;
         synchronized (ReNativeDetailHolder.class) {
-            if (instance == null) instance = new ReNativeDetailImpl();
+            if (instance == null) instance = ReBinder.newReNativeDetail();
             return instance;
         }
     }

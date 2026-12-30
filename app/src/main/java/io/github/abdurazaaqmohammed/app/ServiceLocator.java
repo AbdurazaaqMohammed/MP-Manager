@@ -169,8 +169,7 @@ public final class ServiceLocator {
      * Creates a plain text document repository for one target file.
      * Callers run saves on a background executor. Callers keep elevated fallbacks.
      */
-    public DocumentRepository textDocumentRepository(Path target, Supplier<TextFileEncoding> encoding,
-                                                     BooleanSupplier genBackup, TransferControl control) {
+    public DocumentRepository textDocumentRepository(Path target, Supplier<TextFileEncoding> encoding, BooleanSupplier genBackup, TransferControl control) {
         return new TextFileDocumentRepository(target, encoding, genBackup, control, null);
     }
 
@@ -288,8 +287,7 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory dexTreeFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.dex.DexTreeFactory() {
             @Override
-            public io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort create(
-                    java.util.List<String> dexPaths, String cacheDir) throws Exception {
+            public io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort create( java.util.List<String> dexPaths, String cacheDir) throws Exception {
                 return new io.github.abdurazaaqmohammed.ui.editor.dex.utils.ClassTree(dexPaths, cacheDir);
             }
         };
@@ -741,7 +739,8 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort webPreviewPort() {
-        return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewPortImpl(appContext);
+        return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewPortImpl(appContext, new io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibraryPortAdapter(appContext),
+                new io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporterPortAdapter(appContext), new io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetectorPortAdapter());
     }
 
     public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort webPreviewViewportPort() {

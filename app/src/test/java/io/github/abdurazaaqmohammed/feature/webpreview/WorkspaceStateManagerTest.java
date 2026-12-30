@@ -4,7 +4,7 @@ import org.junit.Test;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 

@@ -13,6 +13,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
+import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibraryPortAdapter;
 
 /** Guards WebPreviewPortImpl against stale instance-level library caches overwriting cross-instance writes. */
 public class WebPreviewPortImplCacheCoherenceTest {
@@ -30,8 +31,8 @@ public class WebPreviewPortImplCacheCoherenceTest {
     @Test
     public void stalePortWriteDoesNotWipeProjectsPersistedByAnotherPortInstance() throws Exception {
         File store = new File(temp.getRoot(), "web_preview_library.json");
-        WebPreviewPortImpl portA = new WebPreviewPortImpl(store);
-        WebPreviewPortImpl portB = new WebPreviewPortImpl(store);
+        WebPreviewPortImpl portA = new WebPreviewPortImpl(new WebPreviewLibraryPortAdapter(store));
+        WebPreviewPortImpl portB = new WebPreviewPortImpl(new WebPreviewLibraryPortAdapter(store));
 
         portA.addOrUpdateProject(project("p-a", "Project A", temp.getRoot()));
         // Warm portA's internal handle before portB writes.
@@ -53,10 +54,10 @@ public class WebPreviewPortImplCacheCoherenceTest {
     @Test
     public void cachedPortReadsObserveExternalLibraryUpdates() throws Exception {
         File store = new File(temp.getRoot(), "web_preview_library.json");
-        WebPreviewPortImpl portA = new WebPreviewPortImpl(store);
+        WebPreviewPortImpl portA = new WebPreviewPortImpl(new WebPreviewLibraryPortAdapter(store));
         assertTrue(portA.getAllProjects().isEmpty());
 
-        WebPreviewPortImpl portB = new WebPreviewPortImpl(store);
+        WebPreviewPortImpl portB = new WebPreviewPortImpl(new WebPreviewLibraryPortAdapter(store));
         portB.addOrUpdateProject(project("p-ext", "External", temp.getRoot()));
 
         List<WebProject> seenByA = portA.getAllProjects();

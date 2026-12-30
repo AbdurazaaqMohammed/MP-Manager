@@ -20,7 +20,7 @@ import java.io.File;
 
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.re.impl.DefaultReGateway;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 public class Smali2JavaTest {
 
@@ -29,7 +29,7 @@ public class Smali2JavaTest {
 
     @Before
     public void bindGateway() {
-        ReGatewayHolder.bind(new DefaultReGateway());
+        ReGatewayHolder.bind(ReBinder.newGateway());
     }
 
     private static final String CALC_SMALI =

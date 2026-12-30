@@ -13,7 +13,8 @@ import androidx.core.widget.ImageViewCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.domain.viewer.web.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 /**
  * Manages the Live Web Preview panel inside Live Reload: WebView engine lifecycle,

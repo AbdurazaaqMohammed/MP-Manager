@@ -16,7 +16,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /** Adapter over AbiFilter, RepackUtil, and ApkProtectionDetector. See RepackOptimizeBridge. */
-public final class RepackOptimizeBridgeImpl implements RepackOptimizeBridge {
+final class RepackOptimizeBridgeImpl implements RepackOptimizeBridge {
 
     @Override
     public Set<String> availableAbis(File apk) throws IOException {

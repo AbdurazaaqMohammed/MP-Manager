@@ -39,7 +39,7 @@ import java.nio.channels.FileChannel;
  * {@code re.impl} so callers outside the {@code re/} domain depend only on
  * {@code re.api.*}.
  */
-public final class DefaultNativeReFacade implements NativeReFacade {
+final class DefaultNativeReFacade implements NativeReFacade {
 
     @Override
     public void addInspectAnalysis(File file, ElfParser elf, JsonObject result) {

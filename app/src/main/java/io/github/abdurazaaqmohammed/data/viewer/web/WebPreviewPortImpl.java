@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.data.viewer.web;
 
 import android.content.Context;
-import android.net.Uri;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -17,154 +16,144 @@ import java.util.List;
 
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewLibraryPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewRecordMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectDetectorPort;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectImporterPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
-import io.github.abdurazaaqmohammed.feature.webpreview.importer.WebProjectImporter;
-import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
 /**
- * Storage and project-management adapter for web preview screens. Delegates to the
- * existing library, importer, detector, and archive helpers without touching view classes.
+ * Storage and project-management adapter for web preview screens.
+ * Delegates to injected library, importer, and detector ports. Touches no view classes.
  */
 public final class WebPreviewPortImpl implements WebPreviewPort {
 
     private final Context appContext;
-    private final java.io.File storeFileOverride;
+    private final WebPreviewLibraryPort libraryPort;
+    private final WebProjectImporterPort importerPort;
+    private final WebProjectDetectorPort detectorPort;
 
-    public WebPreviewPortImpl(Context context) {
+    public WebPreviewPortImpl(Context context, WebPreviewLibraryPort libraryPort,
+                              WebProjectImporterPort importerPort, WebProjectDetectorPort detectorPort) {
         this.appContext = context.getApplicationContext();
-        this.storeFileOverride = null;
+        this.libraryPort = libraryPort;
+        this.importerPort = importerPort;
+        this.detectorPort = detectorPort;
     }
 
-    /** Package-private JVM test seam: binds every fresh handle to one explicit store file. */
-    WebPreviewPortImpl(java.io.File storeFile) {
+    /** Package-private JVM test seam: libraryPort binds one explicit store file. */
+    WebPreviewPortImpl(WebPreviewLibraryPort libraryPort) {
         this.appContext = null;
-        this.storeFileOverride = storeFile;
-    }
-
-    /** Fresh per-call library handle so cross-instance writes are never overwritten by a stale cache,
-     * matching baseline WebPreviewManager.library(context) semantics. */
-    private WebPreviewLibrary library() {
-        return storeFileOverride != null
-                ? new WebPreviewLibrary(storeFileOverride)
-                : new WebPreviewLibrary(appContext);
+        this.libraryPort = libraryPort;
+        this.importerPort = null;
+        this.detectorPort = null;
     }
 
     @Override
     public List<WebProject> getAllProjects() {
-        return WebPreviewDataMapper.toDomainProjectList(library().getAllProjects());
+        return libraryPort.getAllProjects();
     }
 
     @Override
     public List<WebProject> getRecentProjects() {
-        return WebPreviewDataMapper.toDomainProjectList(library().getRecentProjects());
+        return libraryPort.getRecentProjects();
     }
 
     @Override
     public List<WebProject> searchProjects(String query) {
-        return WebPreviewDataMapper.toDomainProjectList(library().search(query));
+        return libraryPort.search(query);
     }
 
     @Override
     public WebProject findProjectById(String id) {
-        return WebPreviewDataMapper.toDomainProject(library().findById(id));
+        return libraryPort.findById(id);
     }
 
     @Override
     public WebProject findProjectByOriginalPath(String path, String subdir) {
-        return WebPreviewDataMapper.toDomainProject(library().findByOriginalPath(path, subdir));
+        return libraryPort.findByOriginalPath(path, subdir);
     }
 
     @Override
     public void addOrUpdateProject(WebProject project) {
         if (project == null) return;
-        library().addOrUpdate(WebPreviewDataMapper.toFeatureProject(project));
+        libraryPort.addOrUpdate(project);
     }
 
     @Override
     public boolean removeProject(String id) {
-        return library().remove(id);
+        return libraryPort.remove(id);
     }
 
     @Override
     public void renameProject(String id, String newName) {
-        library().rename(id, newName);
+        libraryPort.rename(id, newName);
     }
 
     @Override
     public void setProjectEntryPoint(String projectId, String relativeEntryPath) {
-        library().setEntryPoint(projectId, relativeEntryPath);
+        libraryPort.setEntryPoint(projectId, relativeEntryPath);
     }
 
     @Override
     public void markProjectPreviewed(String projectId) {
-        library().markPreviewed(projectId);
+        libraryPort.markPreviewed(projectId);
     }
 
     @Override
     public WebProject resolveInitialProject(String projectId) {
-        WebPreviewLibrary freshLibrary = new WebPreviewLibrary(appContext);
         if (projectId != null && !projectId.isEmpty()) {
-            io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject p = freshLibrary.findById(projectId);
-            if (p != null) return WebPreviewDataMapper.toDomainProject(p);
+            WebProject p = libraryPort.findById(projectId);
+            if (p != null) return p;
         }
-        List<io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject> recent =
-                freshLibrary.getRecentProjects();
-        if (!recent.isEmpty()) return WebPreviewDataMapper.toDomainProject(recent.get(0));
-        List<io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject> all =
-                freshLibrary.getAllProjects();
-        return all.isEmpty() ? null : WebPreviewDataMapper.toDomainProject(all.get(0));
+        List<WebProject> recent = libraryPort.getRecentProjects();
+        if (!recent.isEmpty()) return recent.get(0);
+        List<WebProject> all = libraryPort.getAllProjects();
+        return all.isEmpty() ? null : all.get(0);
     }
 
     @Override
     public WebProject addOrGetFromFile(File target) {
         if (target == null) return null;
-        WebPreviewLibrary freshLibrary = new WebPreviewLibrary(appContext);
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject existing =
-                freshLibrary.findByOriginalPath(target.getPath(), "");
+        WebProject existing = libraryPort.findByOriginalPath(target.getPath(), "");
         if (existing != null) {
-            rescanFeatureProject(freshLibrary, existing);
-            return WebPreviewDataMapper.toDomainProject(existing);
+            rescanAndUpdate(existing);
+            return existing;
         }
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject created =
-                WebProjectImporter.buildFromLocalTarget(target);
-        if (created != null) freshLibrary.addOrUpdate(created);
-        return WebPreviewDataMapper.toDomainProject(created);
+        WebProject created = importerPort.buildFromLocalTarget(target);
+        if (created != null) libraryPort.addOrUpdate(created);
+        return created;
     }
 
     @Override
     public File prepareWorkspaceRoot(WebProject project) throws IOException {
         if (project == null) return null;
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject fp =
-                WebPreviewDataMapper.toFeatureProject(project);
-        File root = prepareWorkspaceRootInternal(fp);
-        WebPreviewDataMapper.copyWorkspaceState(fp, project);
-        return root;
+        return prepareWorkspaceRootInternal(project);
     }
 
-    private File prepareWorkspaceRootInternal(io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject project)
-            throws IOException {
+    private File prepareWorkspaceRootInternal(WebProject project) throws IOException {
         if (project == null) return null;
-        if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.SAF_TREE) {
+        if (project.type == WebProjectType.SAF_TREE) {
             return null;
         }
-        if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.HTML_FILE) {
+        if (project.type == WebProjectType.HTML_FILE) {
             File f = new File(project.originalPath);
             return f.getParentFile() != null ? f.getParentFile() : f;
         }
-        if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.FOLDER) {
+        if (project.type == WebProjectType.FOLDER) {
             return new File(project.originalPath);
         }
-        if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.ARCHIVE) {
+        if (project.type == WebProjectType.ARCHIVE) {
             File wsDir = getOrCreateWorkspaceDirInternal(project);
             File entryCheck = new File(wsDir, project.safeEntryPath());
             if (!wsDir.isDirectory() || !entryCheck.exists()) {
@@ -172,15 +161,14 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
                 ArchiveProjectAnalyzer.extractProjectWorkspace(
                         archiveFile, project.archiveProjectSubdir, wsDir);
                 project.workspaceCachePath = wsDir.getAbsolutePath();
-                library().addOrUpdate(project);
+                libraryPort.addOrUpdate(project);
             }
             return wsDir;
         }
         return null;
     }
 
-    private File getOrCreateWorkspaceDirInternal(
-            io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject project) {
+    private File getOrCreateWorkspaceDirInternal(WebProject project) {
         if (project.workspaceCachePath != null && !project.workspaceCachePath.isEmpty()) {
             return new File(project.workspaceCachePath);
         }
@@ -199,18 +187,17 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
         try {
             if (project.type == WebProjectType.SAF_TREE) {
                 if (project.safTreeUri != null && !project.safTreeUri.isEmpty()) {
-                    List<String> files = WebProjectImporter.inspectSafTree(
-                            appContext, Uri.parse(project.safTreeUri)).allFiles;
+                    List<String> files = importerPort.inspectSafTree(project.safTreeUri).allFiles;
                     return files != null ? new ArrayList<>(files) : new ArrayList<>();
                 }
                 SafFs.init(appContext);
                 File f = SafFs.wrap(new File(project.originalPath));
-                List<String> files = WebProjectDetector.detectSync(f).allFiles;
+                List<String> files = detectorPort.detect(f).allFiles;
                 return files != null ? new ArrayList<>(files) : new ArrayList<>();
             }
             File root = prepareWorkspaceRoot(project);
             if (root != null && root.isDirectory()) {
-                List<String> files = WebProjectDetector.scanLocalFilesBounded(root, 6, 1500);
+                List<String> files = detectorPort.scanLocalFilesBounded(root, 6, 1500);
                 List<String> sorted = new ArrayList<>(files);
                 sorted.sort(String.CASE_INSENSITIVE_ORDER);
                 return sorted;
@@ -223,40 +210,37 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
     @Override
     public ProjectStructureReport rescanProject(WebProject project) {
         if (project == null) return new ProjectStructureReport();
-        io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject fp =
-                WebPreviewDataMapper.toFeatureProject(project);
-        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport report =
-                rescanFeatureProject(library(), fp);
-        WebPreviewDataMapper.copyWorkspaceState(fp, project);
-        return WebPreviewDataMapper.toDomainReport(report);
+        return rescanAndUpdate(project);
     }
 
-    private io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport rescanFeatureProject(
-            WebPreviewLibrary targetLibrary,
-            io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject project) {
-        io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport report;
-        if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.SAF_TREE) {
+    /**
+     * Re-evaluates structure and entry points, updates the project record,
+     * and persists it through the library port. Returns the fresh report.
+     */
+    private ProjectStructureReport rescanAndUpdate(WebProject project) {
+        ProjectStructureReport report;
+        if (project.type == WebProjectType.SAF_TREE) {
             if (project.safTreeUri != null && !project.safTreeUri.isEmpty()) {
-                report = WebProjectImporter.inspectSafTree(appContext, Uri.parse(project.safTreeUri));
+                report = importerPort.inspectSafTree(project.safTreeUri);
             } else {
                 SafFs.init(appContext);
                 File f = SafFs.wrap(new File(project.originalPath));
                 if (f instanceof SafFile sf) {
-                    WebProjectDetector.invalidate(sf.getPath());
-                    report = WebProjectDetector.detectSync(sf);
+                    detectorPort.invalidate(sf.getPath());
+                    report = detectorPort.detect(sf);
                 } else {
-                    report = new io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport();
+                    report = new ProjectStructureReport();
                 }
             }
-        } else if (project.type == io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType.ARCHIVE) {
+        } else if (project.type == WebProjectType.ARCHIVE) {
             File archive = new File(project.originalPath);
-            WebProjectDetector.invalidate(archive.getPath());
+            detectorPort.invalidate(archive.getPath());
             ArchiveProjectAnalyzer.ArchiveInspectionResult inspection = ArchiveProjectAnalyzer.inspect(archive);
-            report = inspection.overallReport;
+            report = WebPreviewModelMapper.toDomainReport(inspection.overallReport);
             if (project.archiveProjectSubdir != null && !project.archiveProjectSubdir.isEmpty()) {
                 for (ArchiveProjectAnalyzer.ArchiveSubProject sub : inspection.subProjects) {
                     if (project.archiveProjectSubdir.equals(sub.subdirPrefix)) {
-                        report = sub.report;
+                        report = WebPreviewModelMapper.toDomainReport(sub.report);
                         break;
                     }
                 }
@@ -270,8 +254,8 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
             }
         } else {
             File target = new File(project.originalPath);
-            WebProjectDetector.invalidate(target.getPath());
-            report = WebProjectDetector.detectSync(target);
+            detectorPort.invalidate(target.getPath());
+            report = detectorPort.detect(target);
         }
 
         project.detectionStatus = report.status;
@@ -280,38 +264,36 @@ public final class WebPreviewPortImpl implements WebPreviewPort {
         if (!project.availableEntries.isEmpty() && !project.availableEntries.contains(project.entryPointRelativePath)) {
             project.entryPointRelativePath = report.selectedEntry;
         }
-        targetLibrary.addOrUpdate(project);
+        libraryPort.addOrUpdate(project);
         return report;
     }
 
     @Override
     public WebProject importFromLocalTarget(File target) {
-        return WebPreviewDataMapper.toDomainProject(WebProjectImporter.buildFromLocalTarget(target));
+        return importerPort.buildFromLocalTarget(target);
     }
 
     @Override
     public WebProject importFromSafTree(String treeUri) {
         if (treeUri == null) return null;
-        return WebPreviewDataMapper.toDomainProject(
-                WebProjectImporter.buildFromSafTree(appContext, Uri.parse(treeUri)));
+        return importerPort.buildFromSafTree(treeUri);
     }
 
     @Override
     public File resolveOrCopyUriToCache(String uriString, String fallbackName) {
         if (uriString == null) return null;
-        return WebProjectImporter.resolveOrCopyUriToCache(appContext, Uri.parse(uriString), fallbackName);
+        return importerPort.resolveOrCopyUriToCache(uriString, fallbackName);
     }
 
     @Override
     public ArchiveInspectionResult inspectArchive(File zipFile) {
-        return WebPreviewDataMapper.toDomainArchiveInspection(ArchiveProjectAnalyzer.inspect(zipFile));
+        return WebPreviewRecordMapper.toDomainArchiveInspection(ArchiveProjectAnalyzer.inspect(zipFile));
     }
 
     @Override
     public WebProject buildFromArchiveSubProject(File archiveFile, ArchiveSubProject subProject, String chosenEntry) {
         if (subProject == null) return null;
-        return WebPreviewDataMapper.toDomainProject(WebProjectImporter.buildFromArchiveSubProject(
-                archiveFile, WebPreviewDataMapper.toFeatureSubProject(subProject), chosenEntry));
+        return importerPort.buildFromArchiveSubProject(archiveFile, subProject, chosenEntry);
     }
 
     @Override

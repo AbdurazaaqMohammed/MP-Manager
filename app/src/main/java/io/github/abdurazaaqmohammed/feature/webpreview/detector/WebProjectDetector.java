@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
@@ -46,16 +48,11 @@ public final class WebProjectDetector {
 
     private static final Set<String> EXCLUDED_ARCHIVE_EXTENSIONS = Set.of(
             "apk", "apks", "xapk", "apkm", "aab", "jar", "war", "ear",
-            "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "epub", "cbz",
-            "docx", "xlsx", "pptx", "odt", "ods", "odp"
+            "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "epub", "cbz", "docx", "xlsx", "pptx", "odt", "ods", "odp"
     );
 
     private record CacheRecord(
-            long mtime,
-            long parentMtime,
-            long length,
-            long entryMtime,
-            long entrySize,
+            long mtime, long parentMtime, long length, long entryMtime, long entrySize,
             ProjectStructureReport report) {}
 
     private static final Map<String, CacheRecord> CACHE = new LinkedHashMap<>(64, 0.75f, true) {

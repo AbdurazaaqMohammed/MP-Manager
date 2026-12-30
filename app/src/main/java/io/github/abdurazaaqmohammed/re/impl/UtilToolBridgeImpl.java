@@ -21,7 +21,7 @@ import java.util.Set;
  * ARSC editor screens. Reads the screen names from the activity classes, so
  * classification stays in sync with the manifest components.
  */
-public final class UtilToolBridgeImpl implements UtilToolBridge {
+final class UtilToolBridgeImpl implements UtilToolBridge {
 
     /** Same names the ARSC editor intents use as manifest components. */
     private static final String ARSC_EDITOR_CLASS = ArscEditorActivity.class.getName();

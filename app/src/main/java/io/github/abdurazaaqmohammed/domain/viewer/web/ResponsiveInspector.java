@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.tools;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import java.util.Arrays;
 import java.util.List;

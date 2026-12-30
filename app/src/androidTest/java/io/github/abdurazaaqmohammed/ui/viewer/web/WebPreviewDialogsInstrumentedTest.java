@@ -88,7 +88,7 @@ import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
@@ -96,7 +96,7 @@ import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewOpeningD
 import io.github.abdurazaaqmohammed.feature.webpreview.library.WebPreviewLibrary;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveCodeEditor;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.ProjectFileExplorer;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;

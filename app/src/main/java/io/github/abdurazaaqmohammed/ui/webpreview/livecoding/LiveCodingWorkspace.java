@@ -3,7 +3,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.CodePreviewMap
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LivePreviewSyncEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveWebPreview;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspacePanelController;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 import android.content.Context;
 import android.content.Intent;
@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;

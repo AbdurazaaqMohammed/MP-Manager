@@ -7,7 +7,7 @@ import java.io.File;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
 /**

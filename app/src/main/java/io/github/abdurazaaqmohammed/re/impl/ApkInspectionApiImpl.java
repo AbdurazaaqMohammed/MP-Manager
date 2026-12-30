@@ -21,7 +21,7 @@ import java.util.List;
  * slice, dialog helper, ui helper, and pane flag that ApkSignatureTools
  * received.
  */
-public final class ApkInspectionApiImpl implements ApkInspectionApi {
+final class ApkInspectionApiImpl implements ApkInspectionApi {
 
     public ApkInspectionApiImpl() {
     }

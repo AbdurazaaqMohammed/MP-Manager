@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.api;
 
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
+
 /**
  * Binding point for the dex editor resource-id port. No shell binding step
  * is needed: the default implementation is created lazily on first use.
@@ -16,6 +18,6 @@ public final class DexResourceResolveHolder {
     /** Classic holder idiom: lazy and thread-safe without locking. */
     private static final class LazyHolder {
         private static final DexResourceResolveApi DEFAULT =
-                new io.github.abdurazaaqmohammed.re.impl.DexResourceResolveApiImpl();
+                ReBinder.newDexResourceResolveApi();
     }
 }

@@ -117,7 +117,7 @@ public class App extends Application {
         // Reverse-engineering domain: bind the in-module gateway before any
         // activity can route a file open into the domain.
         io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.bind(
-                new io.github.abdurazaaqmohammed.re.impl.DefaultReGateway());
+                io.github.abdurazaaqmohammed.re.impl.ReBinder.newGateway());
         EditorNavigationHolder.bind(new DefaultEditorNavigation());
         bindMinimizedEditorsHost();
         // APK tools can be opened directly without starting MainActivity first.

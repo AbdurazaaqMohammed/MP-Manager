@@ -83,7 +83,7 @@ public class ArchRulesTest {
      * classes. Each entry must disappear in the batch named in its comment.
      */
     private static final List<String> RULE1_ALLOWED = List.of(
-            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway"
+            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.ReBinder"
             );
 
     /**
@@ -1357,8 +1357,23 @@ public class ArchRulesTest {
         List<String> hits = scanLinePattern(
                 SRC.resolve("io/github/abdurazaaqmohammed/data"), DATA_FEATURE_RX);
         int files = countDistinctFiles(hits);
-        assertTrue("data/ files referencing feature.* must stay <= 23 (current "
-                + files + "):\n  " + String.join("\n  ", hits), files <= 23);
+        assertTrue("data/ files referencing feature.* must stay <= 19 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 19);
+    }
+
+    /**
+     * Gate G4b: domain files referencing feature types shrink only.
+     * The count is transitional debt from the webpreview engine move.
+     * The next wave moves the model records into domain and burns it.
+     */
+    @Test
+    public void domainFeatureRatchet() throws IOException {
+        List<String> hits = scanLinePattern(
+                SRC.resolve("io/github/abdurazaaqmohammed/domain"),
+                Pattern.compile("import io\\.github\\.abdurazaaqmohammed\\.feature\\."));
+        int files = countDistinctFiles(hits);
+        assertTrue("domain/ files importing feature.* must stay <= 15 (current "
+                + files + "):\n  " + String.join("\n  ", hits), files <= 15);
     }
 
     /**

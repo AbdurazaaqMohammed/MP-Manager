@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.impl.UtilToolBridgeImpl;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /**
  * Static access point for the utility tool bridge. The application shell may
@@ -23,7 +23,7 @@ public final class UtilToolBridgeHolder {
         UtilToolBridge bridge = instance;
         if (bridge != null) return bridge;
         synchronized (UtilToolBridgeHolder.class) {
-            if (instance == null) instance = new UtilToolBridgeImpl();
+            if (instance == null) instance = ReBinder.newUtilToolBridge();
             return instance;
         }
     }

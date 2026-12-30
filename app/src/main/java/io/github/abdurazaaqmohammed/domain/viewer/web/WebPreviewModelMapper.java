@@ -1,7 +1,10 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.model;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
+import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;

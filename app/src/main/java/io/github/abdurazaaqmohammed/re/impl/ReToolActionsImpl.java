@@ -17,7 +17,7 @@ import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
  * Adapts {@link ReToolActions} to the Frida engine and the Jiagu dumper.
  * Each method delegates to the same engine class the UI called before.
  */
-public final class ReToolActionsImpl implements ReToolActions {
+final class ReToolActionsImpl implements ReToolActions {
 
     /** Wraps the engine configuration that the module dialog edits. */
     private static final class ConfigHandle implements FridaConfigHandle {

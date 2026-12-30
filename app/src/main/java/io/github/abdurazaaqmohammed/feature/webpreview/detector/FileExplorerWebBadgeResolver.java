@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 
 /**
  * Provides lightweight folder classification helpers for event-driven web project detection.

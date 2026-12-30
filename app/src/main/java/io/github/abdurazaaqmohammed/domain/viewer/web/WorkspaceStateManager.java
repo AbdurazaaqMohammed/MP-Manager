@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.livecoding;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProjectType;
 

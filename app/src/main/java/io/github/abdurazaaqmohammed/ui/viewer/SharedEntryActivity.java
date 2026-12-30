@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;

@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.impl.ReToolActionsImpl;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /**
  * Static access point for the reverse-engineering tool actions. The
@@ -23,7 +23,7 @@ public final class ReToolActionsHolder {
         ReToolActions actions = instance;
         if (actions != null) return actions;
         synchronized (ReToolActionsHolder.class) {
-            if (instance == null) instance = new ReToolActionsImpl();
+            if (instance == null) instance = ReBinder.newReToolActions();
             return instance;
         }
     }

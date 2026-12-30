@@ -11,7 +11,7 @@ import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
 import io.github.abdurazaaqmohammed.re.api.FridaGadgetApi;
 
 /** Adapter over the Frida gadget engine bundle steps. */
-public final class FridaGadgetApiImpl implements FridaGadgetApi {
+final class FridaGadgetApiImpl implements FridaGadgetApi {
 
     @Override
     public String bundleUrl() {

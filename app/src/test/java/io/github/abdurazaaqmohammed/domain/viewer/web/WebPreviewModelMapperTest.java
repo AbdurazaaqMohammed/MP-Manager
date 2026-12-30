@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.model;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotSame;
@@ -11,11 +11,6 @@ import java.util.List;
 
 import org.junit.Test;
 
-import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
-import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
-import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
-import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 
 public class WebPreviewModelMapperTest {
 

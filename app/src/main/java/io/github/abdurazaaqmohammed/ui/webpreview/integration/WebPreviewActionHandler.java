@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject;

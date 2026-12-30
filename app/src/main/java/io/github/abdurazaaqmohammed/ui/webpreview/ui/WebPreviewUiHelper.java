@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /** Shared Material 3 dialog and formatting helpers across Web Preview Studio activities. */
 public final class WebPreviewUiHelper {
 

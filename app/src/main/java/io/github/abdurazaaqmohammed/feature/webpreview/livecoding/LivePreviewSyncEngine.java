@@ -13,10 +13,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ConsoleLogEntry;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.domain.viewer.web.JavaScriptConsole;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.tools.LiveReloadController;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

@@ -10,7 +10,7 @@ import io.github.abdurazaaqmohammed.re.api.DexSanitizeService;
 import java.io.File;
 
 /** Adapter over the dex patch engines. */
-public final class DexSanitizeServiceImpl implements DexSanitizeService {
+final class DexSanitizeServiceImpl implements DexSanitizeService {
 
     @Override
     public int detectDexApi(byte[] magic, int length) {

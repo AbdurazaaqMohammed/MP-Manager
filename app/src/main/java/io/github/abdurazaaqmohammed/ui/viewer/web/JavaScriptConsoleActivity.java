@@ -54,7 +54,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Tool C: JavaScript Console — independent developer console capturing console.log/warn/error,
  * JS exceptions, rendering errors, and failed resource requests with filtering, search,

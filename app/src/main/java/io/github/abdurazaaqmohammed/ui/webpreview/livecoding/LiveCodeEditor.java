@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspaceStateManager;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 import android.app.Activity;
 import android.content.Context;

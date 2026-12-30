@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.impl.RepackOptimizeBridgeImpl;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /**
  * Static access point for the repack and ABI pruning bridge. The
@@ -23,7 +23,7 @@ public final class RepackOptimizeBridgeHolder {
         RepackOptimizeBridge bridge = instance;
         if (bridge != null) return bridge;
         synchronized (RepackOptimizeBridgeHolder.class) {
-            if (instance == null) instance = new RepackOptimizeBridgeImpl();
+            if (instance == null) instance = ReBinder.newRepackOptimizeBridge();
             return instance;
         }
     }

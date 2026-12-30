@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
-import io.github.abdurazaaqmohammed.re.impl.ApkToolsDialogApiImpl;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /**
  * Static access point for the APK tool dialog launches. The application
@@ -23,7 +23,7 @@ public final class ApkToolsDialogHolder {
         ApkToolsDialogApi api = instance;
         if (api != null) return api;
         synchronized (ApkToolsDialogHolder.class) {
-            if (instance == null) instance = new ApkToolsDialogApiImpl();
+            if (instance == null) instance = ReBinder.newApkToolsDialogApi();
             return instance;
         }
     }

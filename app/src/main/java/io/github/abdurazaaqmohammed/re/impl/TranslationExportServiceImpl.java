@@ -9,7 +9,7 @@ import java.io.File;
 import java.util.List;
 
 /** Adapter over the string extraction engine. */
-public final class TranslationExportServiceImpl implements TranslationExportService {
+final class TranslationExportServiceImpl implements TranslationExportService {
 
     @Override
     public ExportResult exportStrings(Context context, File apkFile, String format,

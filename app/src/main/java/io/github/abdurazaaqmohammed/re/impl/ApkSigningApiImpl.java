@@ -20,7 +20,7 @@ import java.util.List;
  * Every other checked exception arrives wrapped in IOException with the
  * original message and cause.
  */
-public final class ApkSigningApiImpl implements ApkSigningApi {
+final class ApkSigningApiImpl implements ApkSigningApi {
 
     @Override
     public boolean requiresPassword(File keyFile) {

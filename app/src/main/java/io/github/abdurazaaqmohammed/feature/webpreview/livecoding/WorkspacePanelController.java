@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 import io.github.rosemoe.sora.widget.CodeEditor;
 
 /**

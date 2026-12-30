@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.detector;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -20,6 +20,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.DetectionCacheStore;
+import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.DetectionStatus;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.feature.webpreview.model.ProjectStructureReport;
@@ -104,7 +106,7 @@ public final class ArchiveProjectAnalyzer {
         }
     }
 
-    static void clearMemoryCacheOnlyForTest() {
+    public static void clearMemoryCacheOnlyForTest() {
         synchronized (ARCHIVE_CACHE) {
             ARCHIVE_CACHE.clear();
         }

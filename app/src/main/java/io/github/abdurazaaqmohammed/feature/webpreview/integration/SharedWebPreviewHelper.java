@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.InputStream;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.detector.ArchiveProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
 /**

@@ -62,7 +62,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Dedicated Web Preview Studio landing activity inside MP Manager's Tools ecosystem.
  * Houses the Add Web Project import workflow, 4 independent Studio tool entries,

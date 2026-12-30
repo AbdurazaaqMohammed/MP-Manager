@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.domain.editor.text.CodePreviewMapperRules;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 /**
  * Pure, dependency-free mapper between source code positions (HTML, CSS, inline styles, JS DOM queries)
@@ -83,8 +84,7 @@ public final class CodePreviewMapper {
     }
 
     private static final Set<String> VOID_TAGS = new HashSet<>(Arrays.asList(
-            "area", "base", "br", "col", "embed", "hr", "img", "input",
-            "link", "meta", "param", "source", "track", "wbr", "!doctype"
+            "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr", "!doctype"
     ));
 
     private static final Set<String> NON_VISUAL_HTML_TAGS = new HashSet<>(Arrays.asList(
@@ -206,8 +206,7 @@ public final class CodePreviewMapper {
         if ("style".equals(deepest.tag)) {
             int bodyStart = html.indexOf('>', deepest.startOffset);
             if (bodyStart >= 0 && offset > bodyStart) {
-                String cssChunk = html.substring(bodyStart + 1,
-                        deepest.endOffset > bodyStart ? Math.min(html.length(), deepest.endOffset) : html.length());
+                String cssChunk = html.substring(bodyStart + 1, deepest.endOffset > bodyStart ? Math.min(html.length(), deepest.endOffset) : html.length());
                 MappingResult cssRes = mapCssCursor(cssChunk, offset - (bodyStart + 1), line1Based);
                 if (cssRes.visualMappable) return cssRes;
             }

@@ -46,7 +46,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewModelMapper;
 /**
  * Tool D: Project Preview — dedicated multi-page project previewer with an integrated
  * Project File Explorer drawer, HTML entry switcher, structure inspection, and relative path navigation.

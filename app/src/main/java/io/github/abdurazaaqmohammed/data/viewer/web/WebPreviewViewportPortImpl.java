@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.data.viewer.web;
 
-import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.viewer.web.ResponsiveInspector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ViewportProfile;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewRecordMapper;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.ResponsiveInspector;
 
 /** Viewport state adapter delegating to the existing ResponsiveInspector state machine. */
 public final class WebPreviewViewportPortImpl implements WebPreviewViewportPort {
@@ -16,16 +16,12 @@ public final class WebPreviewViewportPortImpl implements WebPreviewViewportPort 
 
     @Override
     public List<ViewportProfile> getPresets() {
-        List<ViewportProfile> out = new ArrayList<>();
-        for (io.github.abdurazaaqmohammed.feature.webpreview.model.ViewportProfile p : ResponsiveInspector.PRESETS) {
-            out.add(WebPreviewDataMapper.toDomainViewportProfile(p));
-        }
-        return out;
+        return WebPreviewRecordMapper.toDomainPresets();
     }
 
     @Override
     public void selectPreset(ViewportProfile profile) {
-        inspector.selectPreset(WebPreviewDataMapper.toFeatureViewportProfile(profile));
+        inspector.selectPreset(WebPreviewRecordMapper.toFeatureViewportProfile(profile));
     }
 
     @Override

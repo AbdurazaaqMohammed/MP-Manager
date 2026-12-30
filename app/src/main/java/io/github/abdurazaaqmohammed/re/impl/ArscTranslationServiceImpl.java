@@ -13,7 +13,7 @@ import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
 import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
 
 /** Default {@link ArscTranslationService} backed by the re.translation engine. */
-public final class ArscTranslationServiceImpl implements ArscTranslationService {
+final class ArscTranslationServiceImpl implements ArscTranslationService {
 
     private static TableBlock table(Object handle) {
         return (TableBlock) handle;

@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Delegates the dex editor resource-id port to the resolver engine. */
-public class DexResourceResolveApiImpl implements DexResourceResolveApi {
+class DexResourceResolveApiImpl implements DexResourceResolveApi {
 
     @Override
     public File findCandidateArscOrApk(List<String> dexPaths, String explicitApk) {

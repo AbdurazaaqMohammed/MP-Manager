@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
  * boundary, only this class changes — the host call-sites and the interface do
  * not.
  */
-public final class DefaultReGateway implements ReGateway {
+final class DefaultReGateway implements ReGateway {
 
     private volatile JasmTools jasmTools;
     private volatile DexDecompiler dexDecompiler;

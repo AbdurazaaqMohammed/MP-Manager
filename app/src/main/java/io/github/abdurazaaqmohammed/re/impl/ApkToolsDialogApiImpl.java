@@ -17,7 +17,7 @@ import java.util.List;
  * Delegates each APK info dialog launch to its engine class. The engine
  * classes stay unchanged; only this adapter exposes them through the api.
  */
-public final class ApkToolsDialogApiImpl implements ApkToolsDialogApi {
+final class ApkToolsDialogApiImpl implements ApkToolsDialogApi {
 
     @Override
     public void showLogInjection(ReHost context, File file) {

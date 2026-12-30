@@ -28,7 +28,7 @@ import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
  * and CFG engines. Domain snapshots convert to the legacy analyzer models at
  * this boundary only. Text output matches the previous dialog rendering.
  */
-public final class ReNativeDetailImpl implements ReNativeDetail {
+final class ReNativeDetailImpl implements ReNativeDetail {
 
     @Override
     public void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed) {

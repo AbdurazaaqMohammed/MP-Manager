@@ -29,7 +29,7 @@ import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
-import io.github.abdurazaaqmohammed.re.impl.DefaultReGateway;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.DexBatchExporter;
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 
@@ -40,7 +40,7 @@ public class JadxDecompileHelperTest {
 
     @Before
     public void bindGateway() {
-        ReGatewayHolder.bind(new DefaultReGateway());
+        ReGatewayHolder.bind(ReBinder.newGateway());
     }
 
     private static final String SMALI_ONE =

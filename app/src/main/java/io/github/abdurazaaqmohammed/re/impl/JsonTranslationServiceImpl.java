@@ -10,7 +10,7 @@ import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
  * <p>The engine document type implements {@link TextTranslationDocument}
  * directly. The parse call returns it without any wrapper.
  */
-public final class JsonTranslationServiceImpl implements JsonTranslationService {
+final class JsonTranslationServiceImpl implements JsonTranslationService {
 
     @Override
     public TextTranslationDocument parse(String rawJson) {

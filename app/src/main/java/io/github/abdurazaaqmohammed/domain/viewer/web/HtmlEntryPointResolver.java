@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.webpreview.detector;
+package io.github.abdurazaaqmohammed.domain.viewer.web;
 
 import java.io.File;
 import java.io.FileInputStream;
