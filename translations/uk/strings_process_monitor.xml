@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="process_app_info_unavailable">Інформація про застосунок недоступна на цьому пристрої.</string>
+    <string name="process_cannot_stop_self">Не можна примусово зупинити MP Manager із самого MP Manager</string>
+    <string name="process_filter_all">Видимі</string>
+    <string name="process_filter_system">Системні</string>
+    <string name="process_filter_user">Користувацькі</string>
+    <string name="process_force_stop_btn">Зупинити примусово</string>
+    <string name="process_force_stop_confirm">Зупинити пакет %1$s (PID %2$d) із підвищеними привілеями?</string>
+    <string name="process_force_stop_title">Примусово зупинити %1$s?</string>
+    <string name="process_force_stop_unprivileged_msg">Для прямого примусового зупинення потрібен root або Shizuku. Відкрити інформацію про застосунок у Android, щоб зупинити вручну?</string>
+    <string name="process_heap_summary">Купа Java застосунку: %1$s / %2$s • Процесів: %3$d</string>
+    <string name="process_monitor_auto_refresh">Автооновлення</string>
+    <string name="process_monitor_subtitle">PSS, VmRSS, купа Java та елементи керування примусовим зупиненням для процесів, які показує Android</string>
+    <string name="process_monitor_title">Монітор RAM і процесів</string>
+    <string name="process_open_app_info">Інформація про застосунок</string>
+    <string name="process_priv_root">Root готовий</string>
+    <string name="process_priv_shizuku">Shizuku готовий</string>
+    <string name="process_priv_standard">Стандартний режим</string>
+    <string name="process_ram_summary">RAM: %1$s / %2$s (%3$d%%)</string>
+    <string name="process_refresh">Оновити</string>
+    <string name="process_stopped_fail">Не вдалося зупинити %1$s</string>
+    <string name="process_stopped_ok">Зупинено %1$s</string>
+    <string name="process_visibility_notice">Стандартний режим показує лише MP Manager. Root або Shizuku розширює повний список запущених процесів і вмикає примусове зупинення.</string>
+</resources>

@@ -60,7 +60,7 @@ public final class LanguagePacks {
     private static final Map<String, String> TAG_TO_PACK = new HashMap<>();
     private static final String[] PACK_LOCALES = {
             "ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt",
-            "ru", "th", "tr", "vi", "zh-rCN"
+            "ru", "th", "tr", "uk", "vi", "zh-rCN"
     };
 
     static {
@@ -78,6 +78,7 @@ public final class LanguagePacks {
         TAG_TO_PACK.put("ru", "ru");
         TAG_TO_PACK.put("th", "th");
         TAG_TO_PACK.put("tr", "tr");
+        TAG_TO_PACK.put("uk", "uk");
         TAG_TO_PACK.put("vi", "vi");
         // Every zh tag normalizes to zh-CN, including Traditional Chinese,
         // which uses the Simplified Chinese pack.

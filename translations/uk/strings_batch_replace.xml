@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_replace">Пакетна заміна</string>
+    <string name="batch_replace_apply">Замінити</string>
+    <string name="batch_replace_archive_note">Архів переписується на місці; підписані APK потрібно буде перепідписати.</string>
+    <string name="batch_replace_cancelled">Пакетну заміну скасовано</string>
+    <string name="batch_replace_confirm">Буде замінено входжень: %1$d у файлах: %2$d. Дію не можна скасувати.</string>
+    <string name="batch_replace_confirm_title">Підтвердити заміну</string>
+    <string name="batch_replace_done">Замінено входжень: %1$d у файлах: %2$d</string>
+    <string name="batch_replace_empty_find">Введіть текст для пошуку та заміни</string>
+    <string name="batch_replace_failed">Пакетна заміна не вдалася: %1$s</string>
+    <string name="batch_replace_failed_generic">Пакетна заміна не вдалася</string>
+    <string name="batch_replace_find">Знайти</string>
+    <string name="batch_replace_invalid_replacement">Неприпустима заміна: перевірте посилання на групи, як-от $1, і уникайте кінцевої зворотної риски</string>
+    <string name="batch_replace_no_change">Збіги знайдено, але заміна не змінює файли</string>
+    <string name="batch_replace_no_matches">У переглянутих файлах збігів не знайдено</string>
+    <string name="batch_replace_no_target">Спочатку відкрийте папку або архів</string>
+    <string name="batch_replace_scanning">Пошук збігів…</string>
+    <string name="batch_replace_subfolders">Включно з підпапками</string>
+    <string name="batch_replace_target_archive">Архів: %1$s</string>
+    <string name="batch_replace_target_folder">Папка: %1$s</string>
+    <string name="batch_replace_with">Замінити на</string>
+</resources>

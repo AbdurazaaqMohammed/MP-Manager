@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_closed">Термінал закрито. Надішліть рядок, щоб відкрити його знову.</string>
+    <string name="cortex_term_no_clipboard">Буфер обміну не містить тексту</string>
+    <string name="cortex_term_opening">Відкриття термінала</string>
+    <string name="cortex_term_paste">Вставити з буфера обміну</string>
+    <string name="cortex_term_send">Надіслати</string>
+    <string name="cortex_term_silent">Shell прийняв рядок, але нічого не відповів — можливо, він завершився. Натисніть Ctrl-C або відкрийте термінал знову.</string>
+    <string name="cortex_term_tab">Клавіша Tab</string>
+    <string name="cortex_term_write_failed">Термінал відхилив ввід; можливо, shell завершився</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+</resources>

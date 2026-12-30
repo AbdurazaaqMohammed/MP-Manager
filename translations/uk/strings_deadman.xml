@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dead_man_countdown_hint">Зачекайте %1$d секунд, переглядаючи цільові шляхи та ризики, перш ніж підтвердити.</string>
+    <string name="dead_man_critical_banner">КРИТИЧНО: зміна захищених системних розділів або необроблених блокових пристроїв може перетворити пристрій на «цеглу» (захист DFRoot / DirtyFlag).</string>
+    <string name="dead_man_disable_confirm">Вимкнути захист</string>
+    <string name="dead_man_disable_warning_reason">Ремантування високого ризику, записи в /dev/block/ і деструктивні системні команди виконуватимуться без 5-секундного запобіжника.</string>
+    <string name="dead_man_disable_warning_summary">Вимкнення захисту Dead Man / DFRoot прибирає запобіжні відліки перед виконанням.</string>
+    <string name="dead_man_proceed">Продовжити попри попередження</string>
+    <string name="dead_man_protection_desc">Перехоплює shell-команди високого ризику, ремантування, необроблені записи в /dev/block/ і деструктивні зміни системних розділів із 5-секундним запобіжним відліком.</string>
+    <string name="dead_man_protection_title">Захист DFRoot / Dead Man</string>
+    <string name="dead_man_protection_toggle">Увімкнути системний захист Dead Man</string>
+    <string name="dead_man_rules_button">Захищені правила</string>
+    <string name="dead_man_rules_heading">Захищені розділи, шляхи та shell-шаблони</string>
+    <string name="dead_man_rules_title">Захищені розділи та правила команд</string>
+    <string name="dead_man_script_audit_toggle">Перевіряти shell-команди та скрипти</string>
+    <string name="dead_man_status_disabled">Вимкнено — критичні операції не показуватимуть попереджень із відліком</string>
+    <string name="dead_man_status_enabled">Активно — системні розділи та shell-скрипти захищено</string>
+    <string name="dead_man_status_enabled_dfroot">Активно — попередження DFRoot: виявлено заблоковане/перевірене завантаження з root</string>
+    <string name="dead_man_title">Попередження безпеки Dead Man</string>
+    <string name="dead_man_title_critical">Критичний системний захист DFRoot</string>
+    <string name="dead_man_wait_seconds">Зачекати (%1$d с)</string>
+</resources>
