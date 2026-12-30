@@ -14,6 +14,33 @@ import static org.junit.Assert.assertTrue;
 /** Round-trip and matching tests for {@link TranslationEntriesCodec} and {@link TranslationEntriesMatcher}. */
 public class TranslationEntriesCodecTest {
 
+    @Test(timeout = 1000)
+    public void malformedJsonClosingDelimiterTerminates() {
+        assertTrue(TranslationEntriesCodec.decodeJson("[}").isEmpty());
+        assertTrue(TranslationEntriesCodec.decodeJson("[,,}}").isEmpty());
+    }
+
+    @Test
+    public void explicitEmptyTranslationIsNotUntranslated() {
+        List<TranslationEntriesCodec.Entry> entries = Arrays.asList(
+                new TranslationEntriesCodec.Entry("1", "Clear", "", "modified"),
+                new TranslationEntriesCodec.Entry("2", "Missing", "", "untranslated"));
+        assertEquals("Clear", TranslationEntriesMatcher.filterForExport(entries, false, false).get(0).source);
+        assertEquals("Missing", TranslationEntriesMatcher.filterForExport(entries, true, true).get(0).source);
+    }
+
+    @Test
+    public void fillEmptyUsesLatestValuesAtMatchingTime() {
+        Map<String, String> current = new HashMap<>();
+        current.put("Hello", "New edit");
+        TranslationEntriesMatcher.ImportResult result = TranslationEntriesMatcher.matchEntriesWithStats(
+                Collections.singletonList("Hello"), current,
+                Collections.singletonList(new TranslationEntriesCodec.Entry("1", "Hello", "Imported", "translated")),
+                new TranslationEntriesMatcher.ImportOptions(false, true));
+        assertTrue(result.updates.isEmpty());
+        assertEquals(1, result.skippedCount);
+    }
+
     private static List<TranslationEntriesCodec.Entry> sampleEntries() {
         return Arrays.asList(
                 new TranslationEntriesCodec.Entry("1", "Hello, \"world\"\nLine 2", "مرحبا، \"العالم\"\nسطر 2",

@@ -222,8 +222,8 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             });
         });
 
-        // Never lock touch/scroll with layoutBusy; getRowAt safely clamps fallback rows.
-        host.setLayoutBusy(false);
+        // Keep navigation and editing blocked until the row table covers the complete document.
+        host.setLayoutBusy(true);
         for (int i = 0; i < taskCount; i++) {
             int chunkStart = startLine + i * linesPerTask;
             int chunkEnd = (i + 1 == taskCount) ? (lineCount - 1) : (startLine + (i + 1) * linesPerTask - 1);

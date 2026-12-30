@@ -2328,6 +2328,10 @@
     <string name="translation_dictionary_saved">تم حفظ القاموس: %1$s</string>
     <string name="translation_dictionary_manager">مدير القاموس</string>
     <string name="translation_export_entries">تصدير جميع المدخلات</string>
+    <string name="translation_entries_format_mtd">MTD (*.mtd)</string>
+    <string name="translation_entries_format_json">JSON (*.json)</string>
+    <string name="translation_entries_format_csv">CSV (*.csv)</string>
+    <string name="translation_entries_format_txt">TXT (*.txt)</string>
     <string name="translation_import_entries">استيراد المدخلات</string>
     <string name="translation_export_format">تنسيق التصدير</string>
     <string name="translation_export_include_untranslated">تضمين المدخلات غير المترجمة</string>

@@ -123,7 +123,9 @@ public final class TranslationEntriesMatcher {
         if (entries == null || entries.isEmpty()) return out;
         for (TranslationEntriesCodec.Entry entry : entries) {
             if (entry == null) continue;
-            boolean empty = entry.translation.isEmpty();
+            boolean empty = entry.translation.isEmpty()
+                    && !TranslationEntriesCodec.STATUS_MODIFIED.equals(entry.status)
+                    && !TranslationEntriesCodec.STATUS_TRANSLATED.equals(entry.status);
             if (onlyUntranslated) {
                 if (empty) out.add(entry);
             } else if (includeUntranslated || !empty) {

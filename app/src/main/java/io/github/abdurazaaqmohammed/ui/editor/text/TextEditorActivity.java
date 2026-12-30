@@ -2119,7 +2119,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void reloadCurrentTab() {
         EditorTab t = getCurrentTab();
-        if (t == null || (t.file == null && t.fileUri == null)) return;
+        if (t == null || t.tailLoading || (t.file == null && t.fileUri == null)) return;
         Runnable perform = () -> {
             t.loaded = false;
             t.content = null;
@@ -2163,12 +2163,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     @Nullable
     public TextFileEncoding getTextFileEncoding() {
         EditorTab tab = getCurrentTab();
-        return tab == null || tab.axml || tab.abx || tab.loading ? null : tab.textEncoding;
+        return tab == null || tab.axml || tab.abx || tab.loading || isCurrentTabTailPending() ? null : tab.textEncoding;
     }
 
     public void changeTextFileEncoding(TextFileEncoding encoding, boolean reload) {
         EditorTab tab = getCurrentTab();
-        if (tab == null || tab.axml || tab.abx || tab.loading) return;
+        if (tab == null || tab.axml || tab.abx || tab.loading || isCurrentTabTailPending()) return;
         if (!reload) {
             if (!tab.loaded || encoding.equals(tab.textEncoding)) return;
             tab.textEncoding = encoding;
@@ -2196,7 +2196,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private void reloadWithEncoding(EditorTab tab, TextFileEncoding encoding) {
-        if (!tabs.contains(tab) || tab.loading) return;
+        if (!tabs.contains(tab) || tab.loading || tab.tailLoading || tab.tailIncomplete) return;
         TextFileEncoding previous = tab.textEncoding;
         tab.loading = true;
         int token = ++tab.loadToken;
@@ -2307,13 +2307,12 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         UnifiedEditorFragment f = getFragment();
         if (f != null && f.getEditor() != null) {
             EditorTab t = getCurrentTab();
-            if (!manualFinish && !wasMinimizedFinish() && t != null && t.modified && t.exportedCopyPath == null) {
+            if (!manualFinish && !wasMinimizedFinish() && t != null && t.modified && t.exportedCopyPath == null
+                    && !t.tailLoading && !t.tailIncomplete) {
                 boolean isFromFile = currentFile != null;
                 if (isFromFile) {
-                    // Write to a temporary first and only then rename: the cache
-                    // is offered as a restore candidate on the next open, and a
-                    // write interrupted midway must not leave a truncated copy
-                    // that could later replace the real file's content.
+                    // Write a temporary file before replacing the recovery cache.
+                    // Do not let an interrupted write truncate the recovery cache.
                     File cache = new File(getCacheDir(),
                             TextLineRules.defaultInstance.pathToDotNotation(currentFile.getPath()));
                     File temporary = new File(cache.getPath() + ".tmp");

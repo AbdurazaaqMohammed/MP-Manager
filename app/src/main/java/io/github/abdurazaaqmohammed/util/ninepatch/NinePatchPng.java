@@ -100,19 +100,13 @@ public final class NinePatchPng {
     }
 
     private static void skipFully(InputStream in, long count) throws IOException {
-        byte[] scratch = null;
+        byte[] scratch = new byte[4096];
         long remaining = count;
         while (remaining > 0) {
-            long skipped = in.skip(remaining);
-            if (skipped > 0) {
-                remaining -= skipped;
-            } else {
-                if (scratch == null) scratch = new byte[4096];
-                int want = (int) Math.min(scratch.length, remaining);
-                int read = in.read(scratch, 0, want);
-                if (read < 0) throw new EOFException("Truncated PNG chunk");
-                remaining -= read;
-            }
+            // Read the bytes because skip() can seek past the end of a file.
+            int want = (int) Math.min(scratch.length, remaining);
+            readFully(in, scratch, want);
+            remaining -= want;
         }
     }
 

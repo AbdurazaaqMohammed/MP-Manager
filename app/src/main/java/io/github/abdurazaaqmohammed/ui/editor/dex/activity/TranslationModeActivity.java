@@ -282,8 +282,10 @@ public class TranslationModeActivity extends BaseActivity {
                             : getString(R.string.translation_showing_all), null);
                 });
 
+        if (savedInstanceState != null) entriesHelper().restoreState(savedInstanceState);
         if (parked != null && parked.loaded) {
             restoreParkedState(parked);
+            entriesHelper().restoreDialogWhenReady();
         } else {
             loadStrings();
         }
@@ -592,7 +594,7 @@ public class TranslationModeActivity extends BaseActivity {
                     adapter::getBaselineTranslations, adapter::getModifiedStrings,
                     this::dictionaryDir, this::dictionaryBase, () -> language,
                     u -> { adapter.applyTranslations(u); dirty = true; },
-                    this::onSurfaceColor, this::toast, this::showError);
+                    () -> !isArscMode(), this::toast, this::showError);
         }
         return entriesHelper;
     }
@@ -644,6 +646,7 @@ public class TranslationModeActivity extends BaseActivity {
     protected void onSaveInstanceState(Bundle state) {
         retainTranslations();
         if (session != null) session.saveWorkspace(state);
+        if (entriesHelper != null) entriesHelper.saveState(state);
         super.onSaveInstanceState(state);
     }
 
@@ -960,6 +963,7 @@ public class TranslationModeActivity extends BaseActivity {
         }
         rebuildFilteredOriginals();
         loaded = !allLoadedOriginals.isEmpty();
+        if (entriesHelper != null) entriesHelper.restoreDialogWhenReady();
         if (retainedView != null && retainedView.filterSpec != null && retainedView.filterSpec.active) {
             adapter.applyFilter(copyFilterSpec(retainedView.filterSpec));
         }
@@ -1327,7 +1331,9 @@ public class TranslationModeActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (entriesHelper != null && entriesHelper.onActivityResult(requestCode, resultCode, data)) return;
+        if ((requestCode == TranslationEntriesUiHelper.REQUEST_EXPORT_ENTRIES
+                || requestCode == TranslationEntriesUiHelper.REQUEST_IMPORT_ENTRIES)
+                && entriesHelper().onActivityResult(requestCode, resultCode, data)) return;
         if (requestCode == REQUEST_AUTO_TRANSLATE) autoTranslateActive = false;
     }
 

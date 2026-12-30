@@ -509,9 +509,13 @@ public final class TranslationEntriesCodec {
             }
             return;
         }
+        int start = pos[0];
         while (pos[0] < len) {
             char c = s.charAt(pos[0]);
-            if (c == ',' || c == '}' || c == ']') return;
+            if (c == ',' || c == '}' || c == ']') {
+                if (pos[0] == start) pos[0]++;
+                return;
+            }
             pos[0]++;
         }
     }

@@ -87,6 +87,7 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Terminal history storage | `ServiceLocator.terminalHistoryRepository()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistoryRepository.java` | Load and save history for `CortexTerminalStore` | UI-owned history files | `data/system/linux/TerminalHistoryFileAdapter` |
 | Terminal transcript rules | `TerminalTranscript` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java` | Bound and render output for `CortexTerminalSession` | A second transcript engine | `TerminalTranscript` with its JUnit tests |
 | Terminal history rules | `TerminalHistory` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistory.java` | Merge and recall commands for `CortexTerminalStore` | A second command history | `TerminalHistory` with its JUnit tests |
+| Translation entry storage | `ServiceLocator.translationEntriesStore()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/editor/text/TranslationEntriesStore.java` | Read and write entries for `TranslationEntriesIoHelper` | UI-owned streams and provider access | `data/editor/text/TranslationEntriesStoreAdapter` |
 
 ## Shared utilities — util
 

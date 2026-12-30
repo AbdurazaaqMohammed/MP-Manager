@@ -1549,6 +1549,10 @@ Layout Inspector
     <string name="translation_export_entries">Export all entries</string>
     <string name="translation_import_entries">Import entries</string>
     <string name="translation_export_format">Export format</string>
+    <string name="translation_entries_format_mtd">MTD (*.mtd)</string>
+    <string name="translation_entries_format_json">JSON (*.json)</string>
+    <string name="translation_entries_format_csv">CSV (*.csv)</string>
+    <string name="translation_entries_format_txt">TXT (*.txt)</string>
     <string name="translation_export_include_untranslated">Include untranslated entries</string>
     <string name="translation_export_only_untranslated">Only export untranslated entries</string>
     <string name="translation_export_action">Export</string>

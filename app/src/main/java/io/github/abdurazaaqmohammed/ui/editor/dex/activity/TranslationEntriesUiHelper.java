@@ -5,33 +5,32 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
-import android.util.TypedValue;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -45,7 +44,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Export and import dialog controller for {@link TranslationModeActivity}.
@@ -64,7 +62,7 @@ final class TranslationEntriesUiHelper {
     private final Supplier<String> baseNameSupplier;
     private final Supplier<String> languageSupplier;
     private final Consumer<Map<String, String>> applyUpdates;
-    private final IntSupplier onSurfaceColor;
+    private final BooleanSupplier countEmptyAsTranslated;
     private final IntConsumer toastRes;
     private final Consumer<String> showError;
 
@@ -77,6 +75,72 @@ final class TranslationEntriesUiHelper {
     private AlertDialog activeImportDialog;
     private TextView activeImportFileNameView;
     private TextView activeImportFormatView;
+    private boolean importOverwrite;
+    private boolean importSkipEmpty = true;
+    private boolean restoreImportDialog;
+    private AlertDialog activeExportDialog;
+    private String exportPathDraft;
+    private boolean restoreExportDialog;
+    private Uri pendingExportUri;
+
+    void saveState(Bundle out) {
+        Bundle state = new Bundle();
+        state.putString("format", pendingExportFormat.name());
+        state.putBoolean("include", pendingExportIncludeUntranslated);
+        state.putBoolean("only", pendingExportOnlyUntranslated);
+        state.putParcelable("uri", pendingImportUri);
+        state.putString("name", pendingImportFileName);
+        state.putBoolean("picker", launchingImportPicker);
+        state.putBoolean("overwrite", importOverwrite);
+        state.putBoolean("skip", importSkipEmpty);
+        state.putBoolean("dialog", activeImportDialog != null || restoreImportDialog);
+        state.putString("export_path", exportPathDraft);
+        state.putBoolean("export_dialog", activeExportDialog != null || restoreExportDialog);
+        state.putParcelable("export_uri", pendingExportUri);
+        out.putBundle("translation_entries", state);
+    }
+
+    void restoreState(Bundle in) {
+        Bundle state = in.getBundle("translation_entries");
+        if (state == null) return;
+        try { pendingExportFormat = TranslationEntriesCodec.Format.valueOf(state.getString("format", "MTD")); }
+        catch (IllegalArgumentException ignored) { }
+        pendingExportIncludeUntranslated = state.getBoolean("include", true);
+        pendingExportOnlyUntranslated = state.getBoolean("only");
+        pendingImportUri = state.getParcelable("uri");
+        pendingImportFileName = state.getString("name");
+        launchingImportPicker = state.getBoolean("picker");
+        importOverwrite = state.getBoolean("overwrite");
+        importSkipEmpty = state.getBoolean("skip", true);
+        restoreImportDialog = state.getBoolean("dialog");
+        exportPathDraft = state.getString("export_path");
+        restoreExportDialog = state.getBoolean("export_dialog");
+        pendingExportUri = state.getParcelable("export_uri");
+    }
+
+    void restoreDialogWhenReady() {
+        if (originalsSupplier.get().isEmpty()) return;
+        if (pendingExportUri != null) {
+            Uri uri = pendingExportUri;
+            pendingExportUri = null;
+            restoreExportDialog = false;
+            if (activeExportDialog != null) activeExportDialog.dismiss();
+            List<TranslationEntriesCodec.Entry> filtered = snapshotFiltered(
+                    pendingExportIncludeUntranslated, pendingExportOnlyUntranslated);
+            if (filtered.isEmpty()) toastRes.accept(R.string.translation_nothing_to_save);
+            else TranslationEntriesIoHelper.exportToUri(activity, uri,
+                    defaultBaseName() + pendingExportFormat.extension, pendingExportFormat, filtered, showError);
+            return;
+        }
+        if (restoreImportDialog && !launchingImportPicker) {
+            restoreImportDialog = false;
+            showImportDialog();
+        }
+        if (restoreExportDialog && !launchingImportPicker && activeImportDialog == null) {
+            restoreExportDialog = false;
+            showExportDialog();
+        }
+    }
 
     TranslationEntriesUiHelper(AppCompatActivity activity,
                                Supplier<List<String>> originalsSupplier,
@@ -86,7 +150,7 @@ final class TranslationEntriesUiHelper {
                                Supplier<String> baseNameSupplier,
                                Supplier<String> languageSupplier,
                                Consumer<Map<String, String>> applyUpdates,
-                               IntSupplier onSurfaceColor,
+                               BooleanSupplier countEmptyAsTranslated,
                                IntConsumer toastRes,
                                Consumer<String> showError) {
         this.activity = activity;
@@ -97,7 +161,7 @@ final class TranslationEntriesUiHelper {
         this.baseNameSupplier = baseNameSupplier;
         this.languageSupplier = languageSupplier;
         this.applyUpdates = applyUpdates;
-        this.onSurfaceColor = onSurfaceColor;
+        this.countEmptyAsTranslated = countEmptyAsTranslated;
         this.toastRes = toastRes;
         this.showError = showError;
     }
@@ -105,15 +169,9 @@ final class TranslationEntriesUiHelper {
     boolean onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQUEST_EXPORT_ENTRIES) {
             if (resultCode == AppCompatActivity.RESULT_OK && data != null && data.getData() != null) {
-                List<TranslationEntriesCodec.Entry> filtered = snapshotFiltered(
-                        pendingExportIncludeUntranslated, pendingExportOnlyUntranslated);
-                if (filtered.isEmpty()) {
-                    toastRes.accept(R.string.translation_nothing_to_save);
-                } else {
-                    String defName = defaultBaseName() + pendingExportFormat.extension;
-                    TranslationEntriesIoHelper.exportToUri(
-                            activity, data.getData(), defName, pendingExportFormat, filtered, showError);
-                }
+                pendingExportUri = data.getData();
+                restoreExportDialog = false;
+                restoreDialogWhenReady();
             }
             return true;
         }
@@ -121,6 +179,8 @@ final class TranslationEntriesUiHelper {
             launchingImportPicker = false;
             if (resultCode == AppCompatActivity.RESULT_OK && data != null && data.getData() != null) {
                 onImportFileSelected(data.getData());
+            } else {
+                restoreDialogWhenReady();
             }
             return true;
         }
@@ -128,6 +188,7 @@ final class TranslationEntriesUiHelper {
     }
 
     void onDestroy() {
+        activeExportDialog = null;
         activeImportDialog = null;
         activeImportFileNameView = null;
         activeImportFormatView = null;
@@ -171,7 +232,7 @@ final class TranslationEntriesUiHelper {
 
     private List<TranslationEntriesCodec.Entry> snapshotAll() {
         return TranslationEntriesIoHelper.snapshotAllEntries(
-                originalsSupplier.get(), baselineSupplier.get(), modifiedSupplier.get());
+                originalsSupplier.get(), baselineSupplier.get(), modifiedSupplier.get(), countEmptyAsTranslated.getAsBoolean());
     }
 
     private List<TranslationEntriesCodec.Entry> snapshotFiltered(boolean inc, boolean only) {
@@ -198,61 +259,50 @@ final class TranslationEntriesUiHelper {
                 TranslationEntriesCodec.Format.CSV,
                 TranslationEntriesCodec.Format.TXT
         };
-        String[] labels = {"MTD (*.mtd)", "JSON (*.json)", "CSV (*.csv)", "TXT (*.txt)"};
         final String defaultDir = defaultExportDir().getAbsolutePath();
         final String defaultBase = defaultBaseName();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context ctx = builder.getContext();
-        int pad = Extensions.dp2px(ctx, 16);
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, Extensions.dp2px(ctx, 8), pad, 0);
-
-        TextView formatLabel = new TextView(ctx);
-        formatLabel.setText(R.string.translation_export_format);
-        formatLabel.setTextColor(onSurfaceColor.getAsInt());
+        View root = LayoutInflater.from(ctx).inflate(
+                R.layout.editor_translation_entries_export, null, false);
+        TextView formatLabel = root.findViewById(R.id.entries_export_format_label);
         AppFont.applyTo(formatLabel);
-        root.addView(formatLabel);
-
-        RadioGroup radioGroup = new RadioGroup(ctx);
-        radioGroup.setOrientation(LinearLayout.VERTICAL);
+        RadioGroup radioGroup = root.findViewById(R.id.entries_export_formats);
         int selectedIdx = 0;
         for (int i = 0; i < formats.length; i++) {
-            RadioButton rb = new RadioButton(ctx);
-            rb.setId(View.generateViewId());
-            rb.setText(labels[i]);
-            rb.setTextColor(onSurfaceColor.getAsInt());
+            RadioButton rb = (RadioButton) radioGroup.getChildAt(i);
             AppFont.applyTo(rb);
-            radioGroup.addView(rb);
             if (formats[i] == pendingExportFormat) selectedIdx = i;
         }
         ((RadioButton) radioGroup.getChildAt(selectedIdx)).setChecked(true);
-        root.addView(radioGroup);
 
         TextInputLayout pathLayout = MpFields.outlinedText(
                 ctx, activity.getString(R.string.translation_export_path_hint), null, false);
         TextInputEditText pathInput = (TextInputEditText) pathLayout.getEditText();
         pathInput.setSingleLine(true);
-        pathInput.setText(TranslationEntriesMatcher.resolveExportPath(
-                "", defaultDir, defaultBase, pendingExportFormat, false));
+        pathInput.setText(exportPathDraft != null ? exportPathDraft
+                : TranslationEntriesMatcher.resolveExportPath(
+                        "", defaultDir, defaultBase, pendingExportFormat, false));
+        exportPathDraft = pathInput.getText().toString();
+        pathInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                exportPathDraft = s.toString();
+            }
+            @Override public void afterTextChanged(Editable value) { }
+        });
         AppFont.applyTo(pathInput);
-        LinearLayout.LayoutParams pathLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pathLp.topMargin = Extensions.dp2px(ctx, 8);
-        root.addView(pathLayout, pathLp);
+        bindControl(root, R.id.entries_export_path_host, pathLayout);
 
         MaterialButton chooseFolderBtn = UiButtons.create(
                 ctx, R.string.translation_export_choose_folder, UiButtons.Variant.OUTLINED);
         AppFont.applyTo(chooseFolderBtn);
-        LinearLayout.LayoutParams chooseFolderLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chooseFolderLp.topMargin = Extensions.dp2px(ctx, 6);
-        chooseFolderLp.bottomMargin = Extensions.dp2px(ctx, 4);
-        root.addView(chooseFolderBtn, chooseFolderLp);
+        bindControl(root, R.id.entries_export_folder_host, chooseFolderBtn);
 
         radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
             TranslationEntriesCodec.Format chosen = selectedFormat(group, formats);
+            pendingExportFormat = chosen;
             String currentRaw = pathInput.getText() == null ? "" : pathInput.getText().toString();
             String updated = resolveExportPathInput(currentRaw, defaultDir, defaultBase, chosen);
             pathInput.setText(updated);
@@ -262,33 +312,31 @@ final class TranslationEntriesUiHelper {
         chooseFolderBtn.setOnClickListener(v -> showFolderPicker(
                 radioGroup, formats, pathInput, defaultDir, defaultBase));
 
-        MaterialCheckBox includeUntranslated = new MaterialCheckBox(ctx);
-        includeUntranslated.setText(R.string.translation_export_include_untranslated);
-        includeUntranslated.setChecked(pendingExportIncludeUntranslated);
-        AppFont.applyTo(includeUntranslated);
-        root.addView(includeUntranslated);
+        MaterialCheckBox includeUntranslated = MpFields.checkBox(ctx,
+                ctx.getString(R.string.translation_export_include_untranslated),
+                pendingExportIncludeUntranslated, null);
+        bindControl(root, R.id.entries_export_include_host, includeUntranslated);
 
-        MaterialCheckBox onlyUntranslated = new MaterialCheckBox(ctx);
-        onlyUntranslated.setText(R.string.translation_export_only_untranslated);
-        onlyUntranslated.setChecked(pendingExportOnlyUntranslated);
-        AppFont.applyTo(onlyUntranslated);
-        root.addView(onlyUntranslated);
+        MaterialCheckBox onlyUntranslated = MpFields.checkBox(ctx,
+                ctx.getString(R.string.translation_export_only_untranslated),
+                pendingExportOnlyUntranslated, null);
+        bindControl(root, R.id.entries_export_only_host, onlyUntranslated);
 
         if (onlyUntranslated.isChecked()) {
             includeUntranslated.setChecked(true);
             includeUntranslated.setEnabled(false);
         }
+        includeUntranslated.setOnCheckedChangeListener((buttonView, checked) ->
+                pendingExportIncludeUntranslated = checked);
         onlyUntranslated.setOnCheckedChangeListener((buttonView, checked) -> {
+            pendingExportOnlyUntranslated = checked;
             if (checked) includeUntranslated.setChecked(true);
             includeUntranslated.setEnabled(!checked);
         });
 
-        NestedScrollView scroll = new NestedScrollView(ctx);
-        scroll.addView(root);
-
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.translation_export_entries)
-                .setView(scroll)
+                .setView(root)
                 .setPositiveButton(R.string.translation_export_action, (d, w) -> {
                     TranslationEntriesCodec.Format chosen = selectedFormat(radioGroup, formats);
                     boolean inc = includeUntranslated.isChecked();
@@ -307,6 +355,13 @@ final class TranslationEntriesUiHelper {
                 })
                 .setNegativeButton(android.R.string.cancel, null));
         DialogUtil.applyAppFont(dialog);
+        activeExportDialog = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (activeExportDialog == dialog) {
+                activeExportDialog = null;
+                if (!activity.isChangingConfigurations()) exportPathDraft = null;
+            }
+        });
     }
 
     private void showFolderPicker(RadioGroup radioGroup,
@@ -374,70 +429,45 @@ final class TranslationEntriesUiHelper {
         }
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context ctx = builder.getContext();
-        int pad = Extensions.dp2px(ctx, 16);
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, Extensions.dp2px(ctx, 8), pad, 0);
-
-        TextView fileNameView = new TextView(ctx);
-        fileNameView.setTextColor(onSurfaceColor.getAsInt());
-        fileNameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        View root = LayoutInflater.from(ctx).inflate(
+                R.layout.editor_translation_entries_import, null, false);
+        TextView fileNameView = root.findViewById(R.id.entries_import_file_name);
         AppFont.applyTo(fileNameView);
-        root.addView(fileNameView);
-
-        TextView formatView = new TextView(ctx);
-        formatView.setTextColor(MaterialColors.getColor(
-                ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF666666));
-        formatView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        TextView formatView = root.findViewById(R.id.entries_import_format);
         AppFont.applyTo(formatView);
-        LinearLayout.LayoutParams formatLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        formatLp.topMargin = Extensions.dp2px(ctx, 2);
-        root.addView(formatView, formatLp);
 
         MaterialButton chooseFileBtn = UiButtons.create(ctx, R.string.translation_import_choose_file,
                 R.drawable.ic_so_import, UiButtons.Variant.TONAL);
         AppFont.applyTo(chooseFileBtn);
-        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        chooseLp.topMargin = Extensions.dp2px(ctx, 8);
-        chooseLp.bottomMargin = Extensions.dp2px(ctx, 8);
         chooseFileBtn.setOnClickListener(v -> startImportEntriesPicker());
-        root.addView(chooseFileBtn, chooseLp);
+        bindControl(root, R.id.entries_import_file_host, chooseFileBtn);
 
-        MaterialCheckBox onlyFillEmpty = new MaterialCheckBox(ctx);
-        onlyFillEmpty.setText(R.string.translation_import_only_fill_empty);
-        onlyFillEmpty.setChecked(true);
-        AppFont.applyTo(onlyFillEmpty);
-        root.addView(onlyFillEmpty);
+        MaterialCheckBox onlyFillEmpty = MpFields.checkBox(ctx,
+                ctx.getString(R.string.translation_import_only_fill_empty), !importOverwrite, null);
+        bindControl(root, R.id.entries_import_fill_host, onlyFillEmpty);
 
-        MaterialCheckBox overwriteExisting = new MaterialCheckBox(ctx);
-        overwriteExisting.setText(R.string.translation_import_overwrite_existing);
-        overwriteExisting.setChecked(false);
-        AppFont.applyTo(overwriteExisting);
-        root.addView(overwriteExisting);
+        MaterialCheckBox overwriteExisting = MpFields.checkBox(ctx,
+                ctx.getString(R.string.translation_import_overwrite_existing), importOverwrite, null);
+        bindControl(root, R.id.entries_import_overwrite_host, overwriteExisting);
 
-        MaterialCheckBox skipEmpty = new MaterialCheckBox(ctx);
-        skipEmpty.setText(R.string.translation_import_skip_empty);
-        skipEmpty.setChecked(true);
-        AppFont.applyTo(skipEmpty);
-        root.addView(skipEmpty);
+        MaterialCheckBox skipEmpty = MpFields.checkBox(ctx,
+                ctx.getString(R.string.translation_import_skip_empty), importSkipEmpty,
+                checked -> importSkipEmpty = checked);
+        bindControl(root, R.id.entries_import_skip_host, skipEmpty);
 
         onlyFillEmpty.setOnCheckedChangeListener((btn, checked) -> {
             if (checked && overwriteExisting.isChecked()) overwriteExisting.setChecked(false);
             else if (!checked && !overwriteExisting.isChecked()) overwriteExisting.setChecked(true);
         });
         overwriteExisting.setOnCheckedChangeListener((btn, checked) -> {
+            importOverwrite = checked;
             if (checked && onlyFillEmpty.isChecked()) onlyFillEmpty.setChecked(false);
             else if (!checked && !onlyFillEmpty.isChecked()) onlyFillEmpty.setChecked(true);
         });
 
-        NestedScrollView scroll = new NestedScrollView(ctx);
-        scroll.addView(root);
-
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.translation_import_entries)
-                .setView(scroll)
+                .setView(root)
                 .setPositiveButton(R.string.translation_import_action, (d, w) -> {
                     Uri chosenUri = pendingImportUri;
                     if (chosenUri == null) return;
@@ -446,7 +476,7 @@ final class TranslationEntriesUiHelper {
                                     overwriteExisting.isChecked(), skipEmpty.isChecked());
                     TranslationEntriesIoHelper.importFromUri(
                             activity, chosenUri, pendingImportFileName,
-                            new ArrayList<>(originalsSupplier.get()), snapshotAll(),
+                            originalsSupplier, this::snapshotAll,
                             options, applyUpdates, showError);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
@@ -469,9 +499,20 @@ final class TranslationEntriesUiHelper {
         });
     }
 
+    private static void bindControl(View root, int hostId, View control) {
+        ViewGroup host = root.findViewById(hostId);
+        host.addView(control, new ViewGroup.LayoutParams(
+                host.getLayoutParams().width, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
     private void onImportFileSelected(Uri uri) {
         pendingImportUri = uri;
         pendingImportFileName = TranslationEntriesIoHelper.queryDisplayName(activity, uri);
+        if (originalsSupplier.get().isEmpty()) {
+            restoreImportDialog = true;
+            return;
+        }
+        restoreImportDialog = false;
         if (activeImportDialog != null && activeImportDialog.isShowing()) {
             updateImportDialogFileUi();
         } else {

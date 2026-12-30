@@ -1,27 +1,22 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
 import android.content.Context;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -35,8 +30,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 final class TranslationEntriesIoHelper {
 
-    private static final int MAX_IMPORT_BYTES = 32 * 1024 * 1024;
-
     private TranslationEntriesIoHelper() {
     }
 
@@ -44,6 +37,12 @@ final class TranslationEntriesIoHelper {
             List<String> originals,
             Map<String, String> baseline,
             Map<String, String> modified) {
+        return snapshotAllEntries(originals, baseline, modified, true);
+    }
+
+    static List<TranslationEntriesCodec.Entry> snapshotAllEntries(
+            List<String> originals, Map<String, String> baseline,
+            Map<String, String> modified, boolean countEmptyAsTranslated) {
         List<TranslationEntriesCodec.Entry> list = new ArrayList<>(originals.size());
         for (int i = 0; i < originals.size(); i++) {
             String src = originals.get(i);
@@ -53,9 +52,8 @@ final class TranslationEntriesIoHelper {
             if (modified.containsKey(src)) {
                 String val = modified.get(src);
                 tr = val == null ? "" : val;
-                status = tr.isEmpty()
-                        ? TranslationEntriesCodec.STATUS_UNTRANSLATED
-                        : TranslationEntriesCodec.STATUS_MODIFIED;
+                status = tr.isEmpty() && !countEmptyAsTranslated
+                        ? TranslationEntriesCodec.STATUS_UNTRANSLATED : TranslationEntriesCodec.STATUS_MODIFIED;
             } else {
                 String base = baseline.get(src);
                 if (base != null && !base.isEmpty()) {
@@ -103,14 +101,8 @@ final class TranslationEntriesIoHelper {
         AppExecutors.io().execute(() -> {
             try {
                 File parent = outFile.getParentFile();
-                if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
-                    throw new IOException("Cannot create folder: " + parent.getAbsolutePath());
-                }
                 String payload = encodeEntriesPayload(snapshot, format);
-                try (OutputStream out = new FileOutputStream(outFile)) {
-                    out.write(payload.getBytes(StandardCharsets.UTF_8));
-                    out.flush();
-                }
+                ServiceLocator.get().translationEntriesStore().writeFile(outFile.getAbsolutePath(), payload);
                 rememberDir.accept(parent);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -140,15 +132,11 @@ final class TranslationEntriesIoHelper {
                             TranslationEntriesCodec.Format format,
                             List<TranslationEntriesCodec.Entry> snapshot,
                             Consumer<String> showError) {
-        final String displayName = queryDisplayName(activity, uri);
         AppExecutors.io().execute(() -> {
             try {
+                String displayName = queryDisplayName(activity, uri);
                 String payload = encodeEntriesPayload(snapshot, format);
-                try (OutputStream out = activity.getContentResolver().openOutputStream(uri, "wt")) {
-                    if (out == null) throw new IOException("Output stream unavailable");
-                    out.write(payload.getBytes(StandardCharsets.UTF_8));
-                    out.flush();
-                }
+                ServiceLocator.get().translationEntriesStore().writeUri(uri.toString(), payload);
                 String fileLabel = displayName != null && !displayName.isEmpty() ? displayName : defaultFileName;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -167,19 +155,15 @@ final class TranslationEntriesIoHelper {
     static void importFromUri(AppCompatActivity activity,
                               Uri uri,
                               String chosenName,
-                              List<String> originalsSnapshot,
-                              List<TranslationEntriesCodec.Entry> currentSnapshot,
+                              Supplier<List<String>> originalsSupplier,
+                              Supplier<List<TranslationEntriesCodec.Entry>> currentSupplier,
                               TranslationEntriesMatcher.ImportOptions options,
                               Consumer<Map<String, String>> onApplyUpdates,
                               Consumer<String> showError) {
-        final Map<String, String> existingValues = new LinkedHashMap<>(currentSnapshot.size());
-        for (TranslationEntriesCodec.Entry entry : currentSnapshot) {
-            existingValues.put(entry.source, entry.translation);
-        }
-        final String displayName = chosenName != null ? chosenName : queryDisplayName(activity, uri);
         AppExecutors.io().execute(() -> {
             try {
-                String content = readUriUtf8(activity, uri);
+                String displayName = chosenName != null ? chosenName : queryDisplayName(activity, uri);
+                String content = ServiceLocator.get().translationEntriesStore().readUri(uri.toString());
                 TranslationEntriesCodec.Format format =
                         TranslationEntriesCodec.detectFormat(displayName, content);
                 List<TranslationEntriesCodec.Entry> parsed;
@@ -202,10 +186,14 @@ final class TranslationEntriesIoHelper {
                             showError.accept(activity.getString(R.string.translation_import_invalid_file)));
                     return;
                 }
-                TranslationEntriesMatcher.ImportResult result =
-                        TranslationEntriesMatcher.matchEntriesWithStats(
-                                originalsSnapshot, existingValues, parsed, options);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
+                    Map<String, String> existingValues = new LinkedHashMap<>();
+                    for (TranslationEntriesCodec.Entry entry : currentSupplier.get()) {
+                        existingValues.put(entry.source, entry.translation);
+                    }
+                    TranslationEntriesMatcher.ImportResult result =
+                            TranslationEntriesMatcher.matchEntriesWithStats(
+                                    originalsSupplier.get(), existingValues, parsed, options);
                     if (!result.updates.isEmpty()) {
                         onApplyUpdates.accept(result.updates);
                     }
@@ -224,32 +212,6 @@ final class TranslationEntriesIoHelper {
     }
 
     static String queryDisplayName(Context context, Uri uri) {
-        try (Cursor cursor = context.getContentResolver().query(
-                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) {
-                int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                if (idx >= 0) return cursor.getString(idx);
-            }
-        } catch (Exception ignored) {
-        }
-        return uri.getLastPathSegment();
-    }
-
-    private static String readUriUtf8(Context context, Uri uri) throws IOException {
-        try (InputStream in = context.getContentResolver().openInputStream(uri);
-             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            if (in == null) throw new IOException("Input stream unavailable");
-            byte[] buf = new byte[8192];
-            int n;
-            int total = 0;
-            while ((n = in.read(buf)) != -1) {
-                total += n;
-                if (total > MAX_IMPORT_BYTES) {
-                    throw new IOException("File exceeds maximum import size (32 MB)");
-                }
-                out.write(buf, 0, n);
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
-        }
+        return ServiceLocator.get().translationEntriesStore().displayName(uri.toString());
     }
 }
