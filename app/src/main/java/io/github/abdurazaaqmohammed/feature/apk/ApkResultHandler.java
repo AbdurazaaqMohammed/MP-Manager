@@ -1,10 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -188,7 +188,7 @@ public class ApkResultHandler {
                         .setView(ll)
                         .setPositiveButton(activity.getString(R.string.yes), (dialog, which) -> {
                             dialog.dismiss();
-                            SignWrapper[] wrapper = new SignWrapper[1];
+                            SigningKey[] wrapper = new SigningKey[1];
                             Runnable doWork = () -> {
                                 if (!zipFile.isFile() || !new File(path).isFile()) {
                                     feedback(R.string.file_no_longer_available);
@@ -326,7 +326,7 @@ public class ApkResultHandler {
                                 });
                                 pm.bindFuture(future);
                             };
-                            if (sign[0]) SignWrapper.requireAuth(activity, sw -> {
+                            if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(activity, sw -> {
                                 wrapper[0] = sw;
                                 doWork.run();
                             }, resultLease::close); else doWork.run();
@@ -483,7 +483,7 @@ public class ApkResultHandler {
                 .setPositiveButton(R.string.archive_exit_save, (dialog, which) -> {
                     dialog.dismiss();
                     if (sign[0]) {
-                        SignWrapper.requireAuth(activity, sw ->
+                        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(activity, sw ->
                                 executeStagedCommit(session, true, sw, pane1, onCommitted), null);
                     } else {
                         executeStagedCommit(session, false, null, pane1, onCommitted);
@@ -495,7 +495,7 @@ public class ApkResultHandler {
     private void executeStagedCommit(
             ArchiveStagingSession session,
             boolean sign,
-            @Nullable SignWrapper signer,
+            @Nullable SigningKey signer,
             boolean pane1,
             @Nullable Runnable onCommitted) {
         File zipFile = session.archiveFile();
@@ -585,7 +585,7 @@ public class ApkResultHandler {
                     if (onCommitted != null) {
                         onCommitted.run();
                     } else if (finalPromptOuter != null) {
-                        chainUpdateOuter(zipFile, new SignWrapper[]{signer}, signedNow[0], pane1, 0);
+                        chainUpdateOuter(zipFile, new SigningKey[]{signer}, signedNow[0], pane1, 0);
                     }
                 });
             } catch (Exception e) {
@@ -613,10 +613,10 @@ public class ApkResultHandler {
             sign = ServiceLocator.get().apkToolsSigning().defaultAutoSign();
         } catch (Exception ignored) {
         }
-        chainUpdateOuter(innerZip, new SignWrapper[1], sign, pane1, 0);
+        chainUpdateOuter(innerZip, new SigningKey[1], sign, pane1, 0);
     }
 
-    private void chainUpdateOuter(File innerZip, SignWrapper[] wrapper, boolean sign, boolean pane1, int depth) {
+    private void chainUpdateOuter(File innerZip, SigningKey[] wrapper, boolean sign, boolean pane1, int depth) {
         if (depth > 5 || innerZip == null) return;
         MainActivity.ArchiveParent parent;
         try {
@@ -719,7 +719,7 @@ public class ApkResultHandler {
                         pm.bindFuture(future);
                     };
                     if (sign && outerApk && wrapper[0] == null) {
-                        SignWrapper.requireAuth(activity, sw -> {
+                        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(activity, sw -> {
                             wrapper[0] = sw;
                             apply.run();
                         });

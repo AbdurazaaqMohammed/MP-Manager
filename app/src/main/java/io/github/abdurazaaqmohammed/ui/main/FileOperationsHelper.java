@@ -12,7 +12,8 @@ import io.github.abdurazaaqmohammed.privilege.api.FileOpsSession.CopyOp;
 import io.github.abdurazaaqmohammed.privilege.api.NativeCopyException;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -37,7 +38,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
 
 
 import android.text.TextUtils;
@@ -503,7 +503,7 @@ public class FileOperationsHelper {
         }
     }
 
-    public void moveZipEntryWithSigning(Object item, File zipFile, boolean autoSign, SignWrapper sw) {
+    public void moveZipEntryWithSigning(Object item, File zipFile, boolean autoSign, SigningKey sw) {
         List<Object> items = (adapter.isMultiSelectMode() && !adapter.getSelectedFiles().isEmpty())
                 ? new ArrayList<>(adapter.getSelectedFiles())
                 : (item != null ? Collections.singletonList(item) : Collections.emptyList());
@@ -1704,7 +1704,7 @@ public class FileOperationsHelper {
 
         // Authorize before editing so abandoning APK signing cancels creation
         // without leaving an unsigned change in the original archive.
-        SignWrapper signer = isApk && autosign[0] ? requireZipSigner() : null;
+        SigningKey signer = isApk && autosign[0] ? requireZipSigner() : null;
         try {
             ArchivePasswordPrompt.runWithPassword(context, zipFile, true, this::dismissActiveProgress, password -> {
                 // Adding a new encrypted entry does not read old payloads.
@@ -1977,15 +1977,15 @@ public class FileOperationsHelper {
         return true;
     }
 
-    private SignWrapper requireZipSigner() throws IOException {
-        SignWrapper[] signer = new SignWrapper[1];
+    private SigningKey requireZipSigner() throws IOException {
+        SigningKey[] signer = new SigningKey[1];
         CountDownLatch ready = new CountDownLatch(1);
         context.handler.post(() -> {
             if (context.isFinishing() || context.isDestroyed()) {
                 ready.countDown();
                 return;
             }
-            SignWrapper.requireAuth(context, sw -> {
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                 signer[0] = sw;
                 ready.countDown();
             }, ready::countDown);

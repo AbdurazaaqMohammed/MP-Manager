@@ -42,10 +42,9 @@ import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
-import io.github.abdurazaaqmohammed.re.apk.ArscWriteBack;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.AddConfigResult;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine.ConfigEntry;
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.AddConfigResult;
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.ConfigEntry;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.DictionaryUiHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -249,7 +248,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arscFile, apkFile, zipEntryPath);
                 pm.control().checkpoint();
                 pm.setProgress(70, 100);
-                List<ConfigEntry> entries = ArscTranslationEngine.listStringConfigs(loaded.table());
+                List<ConfigEntry> entries = ReGatewayHolder.gateway().arscTranslationService().listStringConfigs(loaded.table());
                 pm.setProgress(100, 100);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     data = loaded;
@@ -287,7 +286,7 @@ public class ArscTranslationActivity extends BaseActivity {
 
     private void refreshConfigList() {
         if (data == null || data.table() == null) return;
-        List<ConfigEntry> updated = ArscTranslationEngine.listStringConfigs(data.table());
+        List<ConfigEntry> updated = ReGatewayHolder.gateway().arscTranslationService().listStringConfigs(data.table());
         configs.clear();
         configs.addAll(updated);
         adapter.notifyDataSetChanged();
@@ -363,7 +362,7 @@ public class ArscTranslationActivity extends BaseActivity {
         for (int i = 0; i < configs.size(); i++) {
             labels[i] = configs.get(i).listTitle;
         }
-        final String[] format = {ArscTranslationEngine.FORMAT_MTD};
+        final String[] format = {ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD};
 
         AlertDialog dialog = BaseDialog.builder(this)
                 .setTitle(R.string.arsc_generate_dictionary)
@@ -377,8 +376,8 @@ public class ArscTranslationActivity extends BaseActivity {
         DialogUtil.applyAppFont(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            boolean toJson = ArscTranslationEngine.FORMAT_MTD.equals(format[0]);
-            format[0] = toJson ? ArscTranslationEngine.FORMAT_JSON : ArscTranslationEngine.FORMAT_MTD;
+            boolean toJson = ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD.equals(format[0]);
+            format[0] = toJson ? ReGatewayHolder.gateway().arscTranslationService().FORMAT_JSON : ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD;
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setText(
                     toJson ? R.string.arsc_dict_format_json : R.string.arsc_dict_format_mtd);
         });
@@ -471,7 +470,7 @@ public class ArscTranslationActivity extends BaseActivity {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.setProgress(10, 100);
-                File out = ArscTranslationEngine.generateDictionaryFile(
+                File out = ReGatewayHolder.gateway().arscTranslationService().generateDictionaryFile(
                         data.table(),
                         pkgName,
                         dictionaryBaseName(),
@@ -533,7 +532,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 Extensions.showMessage(dialog, getString(R.string.arsc_add_language_hint));
                 return;
             }
-            AddConfigResult res = ArscTranslationEngine.createConfig(data.table(), targetPkg, raw);
+            AddConfigResult res = ReGatewayHolder.gateway().arscTranslationService().createConfig(data.table(), targetPkg, raw);
             if (!res.success) {
                 Extensions.showMessage(dialog, res.errorMessage);
                 return;
@@ -620,7 +619,7 @@ public class ArscTranslationActivity extends BaseActivity {
                 // On failure stay open so the user can retry exiting.
                 AppExecutors.io().execute(() -> {
                     try {
-                        ArscWriteBack.writeBack(this, data.arscFile(), sourceFilePath);
+                        ReGatewayHolder.gateway().arscWriteBackService().writeBack(this, data.arscFile(), sourceFilePath);
                         AppExecutors.runOnUiIfAlive(this, this::finish);
                     } catch (Exception e) {
                         AppExecutors.runOnUiIfAlive(this, () -> new ErrorUtil(this).showError(e));

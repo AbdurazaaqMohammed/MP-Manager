@@ -4,8 +4,8 @@ import java.io.File;
 import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportFallback;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort;
-import io.github.abdurazaaqmohammed.re.impl.compare.DexExportBridge;
 
 /** Helpers coordinating background cache export and atomic move for CompareDexActivity. */
 public final class CompareDexExportSupport {
@@ -17,7 +17,7 @@ public final class CompareDexExportSupport {
             return ServiceLocator.get().compareDexExport();
         } catch (IllegalStateException notInitialized) {
             // Pure JVM unit tests call these frozen helpers before App.onCreate binds ServiceLocator.
-            return new DexExportBridge();
+            return new DexExportFallback();
         }
     }
 

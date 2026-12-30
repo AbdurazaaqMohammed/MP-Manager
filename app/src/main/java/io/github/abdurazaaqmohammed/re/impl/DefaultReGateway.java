@@ -12,9 +12,14 @@ import java.util.ArrayList;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
+import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
+import io.github.abdurazaaqmohammed.re.api.ArscWriteBackService;
 import io.github.abdurazaaqmohammed.re.api.DexDecompiler;
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
+import io.github.abdurazaaqmohammed.re.api.JsonTranslationService;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
@@ -40,6 +45,41 @@ public final class DefaultReGateway implements ReGateway {
 
     private volatile JasmTools jasmTools;
     private volatile DexDecompiler dexDecompiler;
+    private volatile ArscTranslationService arscTranslationService;
+    private volatile JsonTranslationService jsonTranslationService;
+    private volatile ArscWriteBackService arscWriteBackService;
+    private volatile ApkSigningApi apkSigningApi;
+    private volatile ApkInspectionApi apkInspectionApi;
+
+    @Override
+    public ApkSigningApi apkSigningApi() {
+        if (apkSigningApi == null) apkSigningApi = new ApkSigningApiImpl();
+        return apkSigningApi;
+    }
+
+    @Override
+    public ApkInspectionApi apkInspectionApi() {
+        if (apkInspectionApi == null) apkInspectionApi = new ApkInspectionApiImpl();
+        return apkInspectionApi;
+    }
+
+    @Override
+    public ArscTranslationService arscTranslationService() {
+        if (arscTranslationService == null) arscTranslationService = new ArscTranslationServiceImpl();
+        return arscTranslationService;
+    }
+
+    @Override
+    public JsonTranslationService jsonTranslationService() {
+        if (jsonTranslationService == null) jsonTranslationService = new JsonTranslationServiceImpl();
+        return jsonTranslationService;
+    }
+
+    @Override
+    public ArscWriteBackService arscWriteBackService() {
+        if (arscWriteBackService == null) arscWriteBackService = new ArscWriteBackServiceImpl();
+        return arscWriteBackService;
+    }
 
     @Override
     public DexDecompiler dexDecompiler() {

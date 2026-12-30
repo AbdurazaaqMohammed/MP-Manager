@@ -9,7 +9,8 @@ import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -39,7 +40,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.io.ZipTransferControl;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
 
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -232,7 +232,7 @@ public class EntryDialogs {
                         if (signIt) {
                             // The rename rewrites the archive; sign it afterwards
                             // so the APK stays installable.
-                            SignWrapper.requireAuth(context, sw -> {
+                            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                                 RenameUtil.renameZipEntry(context, entry, target,
                                         state.currentZipPath(), pane1,
                                         () -> {
@@ -387,7 +387,7 @@ public class EntryDialogs {
             deleteDialog.setMessage(context.rss.getString(R.string.confirm_delete_f, filesToDisplay));
         }
         DialogInterface.OnClickListener performDelete = (dialog3, which) -> {
-            SignWrapper[] wrapper = new SignWrapper[1];
+            SigningKey[] wrapper = new SigningKey[1];
             final boolean targetInsideBin = isTargetInsideBin;
             Runnable doDelete = () -> {
                 // Recycle bin covers plain-file deletes (root/Shizuku
@@ -556,7 +556,7 @@ public class EntryDialogs {
                 pm.bindFuture(future);
             };
             Runnable proceedWithAuth = () -> {
-                if (!deferStage && sign[0]) SignWrapper.requireAuth(context, sw -> {
+                if (!deferStage && sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                     wrapper[0] = sw;
                     doDelete.run();
                 });
@@ -953,13 +953,13 @@ public class EntryDialogs {
 
         moveDialog.setTitle(context.rss.getString(R.string.warning))
                 .setPositiveButton(context.rss.getString(R.string.yes), (dialog, which) -> {
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     Runnable doMove = () -> {
                         Object item = multi ? null : (values != null && position >= 0 && position < values.length ? values[position] : entry);
                         fileOps.moveZipEntryWithSigning(item, targetZip, isApk && sign[0], wrapper[0]);
                     };
                     if (isApk && sign[0]) {
-                        SignWrapper.requireAuth(context, sw -> {
+                        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                             wrapper[0] = sw;
                             doMove.run();
                         });

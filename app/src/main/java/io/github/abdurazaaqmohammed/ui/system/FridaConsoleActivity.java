@@ -2,9 +2,8 @@ package io.github.abdurazaaqmohammed.ui.system;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog;
+import io.github.abdurazaaqmohammed.re.api.ReToolActions;
+import io.github.abdurazaaqmohammed.re.api.ReToolActionsHolder;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -92,7 +91,7 @@ public class FridaConsoleActivity extends BaseActivity {
     private MaterialButton startButton;
     private MaterialButton stopButton;
 
-    private FridaConfig config;
+    private ReToolActions.FridaConfigHandle config;
     private Process process;
     private String pendingPackageText;
     private Boolean pendingLaunch;
@@ -120,7 +119,7 @@ public class FridaConsoleActivity extends BaseActivity {
             finish();
             return;
         }
-        config = FridaConfig.load(this);
+        config = ReToolActionsHolder.actions().loadFridaConfig(this);
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
         LinearLayout root = new LinearLayout(this);
@@ -161,7 +160,7 @@ public class FridaConsoleActivity extends BaseActivity {
         configRow.addView(moduleSummary);
         MaterialButton modulesButton = UiButtons.create(this, R.string.frida_modules_label, UiButtons.Variant.OUTLINED);
         UiButtons.configureCompactPill(modulesButton);
-        modulesButton.setOnClickListener(v -> FridaModuleDialog.show(this, config, this::updateSummary));
+        modulesButton.setOnClickListener(v -> ReToolActionsHolder.actions().showFridaModuleDialog(this, config, this::updateSummary));
         configRow.addView(modulesButton);
         root.addView(configRow);
         updateSummary();
@@ -283,7 +282,7 @@ public class FridaConsoleActivity extends BaseActivity {
 
     private void updateSummary() {
         moduleSummary.setText(getString(R.string.frida_modules_summary,
-                config.enabledModuleCount(), FridaConfig.MODULES.length));
+                config.enabledModuleCount(), config.totalModuleCount()));
     }
 
     // ------------------------------------------------------------------
@@ -531,7 +530,7 @@ public class FridaConsoleActivity extends BaseActivity {
             feedback(getString(R.string.frida_console_pick_package));
             return;
         }
-        FridaGadgetPatcher.ensureInject(this, () -> {
+        ReToolActionsHolder.actions().ensureFridaInjectReady(this, () -> {
             config.save(this);
             try {
                 runInjection(pkg);
@@ -578,17 +577,17 @@ public class FridaConsoleActivity extends BaseActivity {
 
     /** engine agent (raw code, java bridge included) + our init() call. */
     private File buildScriptFile() throws Exception {
-        File agent = FridaGadgetPatcher.agentScriptFile(this);
+        File agent = ReToolActionsHolder.actions().fridaAgentScriptFile(this);
         if (!agent.isFile()) throw new IllegalStateException("Engine bundle is not downloaded");
         File script = new File(getFilesDir(), "frida/inject-script.js");
         new File(getFilesDir(), "frida").mkdirs();
         // The bundle ships with a frida-compile header + source map wrapped
         // around the code; Gadget strips that itself, but frida-inject only
         // accepts the raw script.
-        byte[] plain = FridaGadgetPatcher.plainAgentScript(agent);
+        byte[] plain = ReToolActionsHolder.actions().plainFridaAgentScript(agent);
         try (FileOutputStream fos = new FileOutputStream(script)) {
             fos.write(plain);
-            fos.write(FridaConfig.buildInitCall(config.params()).getBytes(StandardCharsets.UTF_8));
+            fos.write(ReToolActionsHolder.actions().buildFridaInitCall(config).getBytes(StandardCharsets.UTF_8));
         }
         return script;
     }
@@ -601,7 +600,7 @@ public class FridaConsoleActivity extends BaseActivity {
         sb.append("#!/system/bin/sh\n")
                 .append("mkdir -p ").append(REMOTE_DIR).append('\n')
                 .append("cp ").append(ShellQuote.quoteForSh(
-                        FridaGadgetPatcher.injectBinary(this).getAbsolutePath()))
+                        ReToolActionsHolder.actions().fridaInjectBinary(this).getAbsolutePath()))
                 .append(' ').append(REMOTE_DIR).append("/inject\n")
                 .append("chmod 755 ").append(REMOTE_DIR).append("/inject\n")
                 .append("cp ").append(ShellQuote.quoteForSh(script.getAbsolutePath()))

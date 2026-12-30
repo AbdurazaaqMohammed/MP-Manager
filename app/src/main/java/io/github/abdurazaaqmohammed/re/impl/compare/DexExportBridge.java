@@ -4,15 +4,12 @@ import android.content.Context;
 
 import org.json.JSONObject;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Enumeration;
@@ -31,10 +28,12 @@ import io.github.abdurazaaqmohammed.domain.compare.arsc.ArscCompareOptions;
 import io.github.abdurazaaqmohammed.domain.compare.core.CompareProgress;
 import io.github.abdurazaaqmohammed.domain.compare.core.EntryTextSource;
 import io.github.abdurazaaqmohammed.domain.compare.dex.ComparedClass;
+import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportFileOps;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort;
 import io.github.abdurazaaqmohammed.domain.compare.dex.MtcrExportRequest;
 import io.github.abdurazaaqmohammed.domain.compare.dex.MtcrSession;
 import io.github.abdurazaaqmohammed.domain.compare.dex.PendingSaveExport;
+import io.github.abdurazaaqmohammed.domain.compare.dex.PendingSaveHandle;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -42,9 +41,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** Bridge implementing export coordination, atomic moves, and MTCR archive IO. */
 public class DexExportBridge implements DexExportPort {
-
-    private static final int IO_BUFFER_SIZE = 131072;
-    private static final long STALE_CACHE_MAX_AGE_MS = 3600_000L;
 
     public DexExportBridge() {
     }
@@ -54,54 +50,17 @@ public class DexExportBridge implements DexExportPort {
 
     @Override
     public void moveExportFile(File cacheFile, File targetFile) throws IOException {
-        if (cacheFile == null || targetFile == null) {
-            throw new IOException("Missing export path");
-        }
-        if (cacheFile.getAbsolutePath().equals(targetFile.getAbsolutePath())) return;
-        File parent = targetFile.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        if (!targetFile.exists() && cacheFile.renameTo(targetFile)) return;
-
-        File staging = new File(parent != null ? parent : cacheFile.getParentFile(),
-                "." + targetFile.getName() + "." + System.nanoTime() + ".tmp");
-        try (InputStream in = new BufferedInputStream(new FileInputStream(cacheFile), IO_BUFFER_SIZE);
-             OutputStream out = new BufferedOutputStream(new FileOutputStream(staging), IO_BUFFER_SIZE)) {
-            FileUtils.copyFile(in, out);
-            out.flush();
-        } catch (IOException e) {
-            deleteQuietly(staging);
-            throw e;
-        }
-        if (targetFile.exists() && !targetFile.delete()) {
-            deleteQuietly(staging);
-            throw new IOException("Cannot replace existing file: " + targetFile.getAbsolutePath());
-        }
-        if (!staging.renameTo(targetFile)) {
-            deleteQuietly(staging);
-            throw new IOException("Failed to finalize file: " + targetFile.getAbsolutePath());
-        }
-        deleteQuietly(cacheFile);
+        DexExportFileOps.moveExportFile(cacheFile, targetFile);
     }
 
     @Override
     public void cleanupStaleExportCache(File cacheDir) {
-        if (cacheDir == null || !cacheDir.isDirectory()) return;
-        File[] children = cacheDir.listFiles();
-        if (children == null) return;
-        long cutoff = System.currentTimeMillis() - STALE_CACHE_MAX_AGE_MS;
-        for (File child : children) {
-            if (child.isFile() && child.lastModified() < cutoff) {
-                deleteQuietly(child);
-            }
-        }
+        DexExportFileOps.cleanupStaleExportCache(cacheDir);
     }
 
     @Override
     public void deleteQuietly(File f) {
-        if (f != null && f.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
-        }
+        DexExportFileOps.deleteQuietly(f);
     }
 
     @Override
@@ -316,108 +275,6 @@ public class DexExportBridge implements DexExportPort {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         FileUtils.copyFile(in, out);
         return out.toByteArray();
-    }
-
-    private static final class PendingSaveHandle implements PendingSaveExport {
-        private final File cacheFile;
-        private boolean generationDone;
-        private boolean cancelled;
-        private boolean finalized;
-        private File chosenTarget;
-        private Throwable error;
-        private Runnable dismissWaitingUi;
-
-        PendingSaveHandle(File cacheFile) {
-            this.cacheFile = cacheFile;
-        }
-
-        @Override
-        public File getCacheFile() {
-            return cacheFile;
-        }
-
-        @Override
-        public synchronized boolean isCancelled() {
-            return cancelled;
-        }
-
-        @Override
-        public synchronized Action onCacheGenerated(Throwable error) {
-            this.generationDone = true;
-            this.error = error;
-            if (cancelled) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            if (finalized || chosenTarget == null) return Action.NONE;
-            finalized = true;
-            return error != null ? Action.SHOW_ERROR : Action.MOVE_TO_TARGET;
-        }
-
-        @Override
-        public synchronized Action onTargetChosen(File target) {
-            if (cancelled) return Action.NONE;
-            this.chosenTarget = target;
-            if (!generationDone) return Action.WAIT_FOR_CACHE;
-            if (finalized) return Action.NONE;
-            finalized = true;
-            return error != null ? Action.SHOW_ERROR : Action.MOVE_TO_TARGET;
-        }
-
-        @Override
-        public synchronized Action onUserCancelled() {
-            if (cancelled || chosenTarget != null || finalized) return Action.NONE;
-            cancelled = true;
-            if (generationDone) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            return Action.NONE;
-        }
-
-        @Override
-        public synchronized Action onWaitingCancelled() {
-            if (cancelled || finalized) return Action.NONE;
-            cancelled = true;
-            dismissWaitingUi = null;
-            if (generationDone) {
-                finalized = true;
-                return Action.CLEANUP_CACHE;
-            }
-            return Action.NONE;
-        }
-
-        @Override
-        public synchronized boolean attachWaitingDismiss(Runnable dismissCallback) {
-            if (generationDone || cancelled || finalized) return false;
-            this.dismissWaitingUi = dismissCallback;
-            return true;
-        }
-
-        @Override
-        public void dismissWaiting() {
-            Runnable callback;
-            synchronized (this) {
-                callback = dismissWaitingUi;
-                dismissWaitingUi = null;
-            }
-            if (callback != null) {
-                try {
-                    callback.run();
-                } catch (Exception ignored) {
-                }
-            }
-        }
-
-        @Override
-        public synchronized File getChosenTarget() {
-            return chosenTarget;
-        }
-
-        @Override
-        public synchronized Throwable getError() {
-            return error;
-        }
     }
 
     private static final class MtcrSessionHandle implements MtcrSession {

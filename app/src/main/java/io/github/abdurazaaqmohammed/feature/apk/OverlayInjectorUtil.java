@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -244,23 +243,23 @@ public class OverlayInjectorUtil {
                     }
                 }
                 BaksmaliOptions baksmaliOptions =
-                        FastDexPatch.defaultBaksmaliOptions();
+                        io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().defaultBaksmaliOptions();
                 for (String entry : targetEntries) {
-                    byte[] origBytes = FastDexPatch.readDexBytes(inputApk, entry);
+                    byte[] origBytes = io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().readDexBytes(inputApk, entry);
                     DexBackedDexFile dex =
                             new DexBackedDexFile(
                                     Opcodes.getDefault(), origBytes);
                     int api = detectDexApi(inputApk, entry);
                     File patchDir = new File(workDir, "patch_" + entry.replace('/', '_').replace('.', '_'));
                     Map<String, File> smaliFiles =
-                            FastDexPatch.disassembleClasses(context, dex, descriptors, patchDir, baksmaliOptions, logger);
+                            io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().disassembleClasses(context, dex, descriptors, patchDir, baksmaliOptions, logger);
                     if (smaliFiles.isEmpty()) continue;
                     ProtectSpec ps = shared != null ? ProtectSpec.create(shared) : null;
                     boolean[] helperEmitted = new boolean[1];
                     List<File> touched = new ArrayList<>();
                     boolean changed = false;
                     for (Map.Entry<String, File> se : smaliFiles.entrySet()) {
-                        String className = FastDexPatch.descriptorToClassName(se.getKey());
+                        String className = io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().descriptorToClassName(se.getKey());
                         try {
                             if (patchOneSmali(context, se.getValue(), patchDir, className, toast, dialog, fontAssets, ps, helperEmitted, logger, touched)) {
                                 changed = true;
@@ -272,8 +271,8 @@ public class OverlayInjectorUtil {
                         }
                     }
                     if (!changed) continue;
-                    File miniDex = FastDexPatch.assembleMiniDex(context, patchDir, api, logger);
-                    byte[] merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                    File miniDex = io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().assembleMiniDex(context, patchDir, api, logger);
+                    byte[] merged = io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder.bridge().mergeDex(dex, miniDex, api);
                     // entry can contain '/' (assets/lspatch/*.dex) - flatten
                     // so workDir/<entry>.merged is writable.
                     File mergedFile = new File(workDir, entry.replaceAll("[^A-Za-z0-9]", "_") + ".merged");

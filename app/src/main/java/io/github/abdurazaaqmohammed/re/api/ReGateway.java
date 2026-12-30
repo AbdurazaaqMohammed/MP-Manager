@@ -75,6 +75,21 @@ public interface ReGateway {
     /** Java decompilation API used by the dex editor screens. */
     DexDecompiler dexDecompiler();
 
+    /** ARSC config translation API used by translation screens. */
+    ArscTranslationService arscTranslationService();
+
+    /** JSON translation document parser used by translation screens. */
+    JsonTranslationService jsonTranslationService();
+
+    /** ARSC write-back API used by translation screens. */
+    ArscWriteBackService arscWriteBackService();
+
+    /** APK signing and keystore API. */
+    ApkSigningApi apkSigningApi();
+
+    /** APK signature verification and protection inspection API. */
+    ApkInspectionApi apkInspectionApi();
+
     /**
      * Pre-extracts every dex from {@code zipFile} into a work directory and
      * returns an awaitable handle, or {@code null} when the domain is

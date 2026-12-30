@@ -37,7 +37,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  * APK signature workflows: kill verification, strip, health report,
  * certificate viewer, batch signing. Extracted from ApkToolsHandler.
  */
-public class ApkSignatureTools {
+public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogsApi {
 
     private final ReHost context;
     private final DialogUtil dialogUtil;
@@ -194,6 +194,7 @@ public class ApkSignatureTools {
         pm.bindFuture(future);
     }
 
+    @Override
     public void showSignatureHealthDialog(File apk) {
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
                 .setOperation(R.string.signature_health)

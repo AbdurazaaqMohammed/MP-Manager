@@ -5,7 +5,8 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo;
+import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 
 import android.content.Context;
@@ -73,14 +74,14 @@ public final class ApkInstallAnalysis {
     public final String signerCertSha256;
     public final String installedSignerCertSha256;
     public final int candidateSignatureStatus;
-    public final io.github.abdurazaaqmohammed.re.apk.SecurityScanReport securityScan;
+    public final ApkInspectionApi.SecurityScan securityScan;
 
     private ApkInstallAnalysis(boolean installed, String packageName, String versionName, long versionCode,
                               String installedVersionName, long installedVersionCode, int versionRelation,
                               int signerRelation, boolean sameBytes, String checksum, String installedChecksum,
                               String signerSubject, String installedSignerSubject,
                               String signerCertSha256, String installedSignerCertSha256,
-                              int candidateSignatureStatus, io.github.abdurazaaqmohammed.re.apk.SecurityScanReport securityScan) {
+                              int candidateSignatureStatus, ApkInspectionApi.SecurityScan securityScan) {
         this.installed = installed;
         this.packageName = packageName;
         this.versionName = versionName;
@@ -183,6 +184,11 @@ public final class ApkInstallAnalysis {
         return name.isEmpty() ? String.valueOf(versionCode) : name + " (" + versionCode + ")";
     }
 
+    /** APK inspection operations, obtained through the bound RE gateway. */
+    private static ApkInspectionApi inspection() {
+        return ReGatewayHolder.gateway().apkInspectionApi();
+    }
+
     public static ApkInstallAnalysis analyze(Context context, File apk) {
         return analyze(context, apk, null);
     }
@@ -267,17 +273,17 @@ public final class ApkInstallAnalysis {
 
             String infoMode = ServiceLocator.get().apkExtractInstallAnalysis().getInstallInfoMode();
 
-            ApkSignatureInfo archiveSig = null;
+            ApkInspectionApi.SignatureInfo archiveSig = null;
             try {
-                archiveSig = ApkSignatureInfo.analyze(effectiveApk);
+                archiveSig = inspection().analyzeSignature(effectiveApk);
             } catch (Throwable ignored) {
             }
-            String archiveCert = archiveSig == null ? null : sha256(archiveSig.getPrimaryCertificate());
-            String archiveSubject = archiveSig == null ? null : subjectOf(archiveSig.getPrimaryCertificate());
+            String archiveCert = archiveSig == null ? null : archiveSig.primaryCertSha256;
+            String archiveSubject = archiveSig == null ? null : truncateDn(archiveSig.primaryCertSubject);
 
-            int candidateSigStatus = archiveSig == null ? ApkSignatureInfo.STATUS_UNKNOWN : archiveSig.getStatus();
+            int candidateSigStatus = archiveSig == null ? ApkInspectionApi.STATUS_UNKNOWN : archiveSig.status;
             boolean debugCert = ApkSignatureRules.defaultInstance.isDebugCert(archiveSubject);
-            boolean v1Only = ApkSignatureRules.defaultInstance.isV1Only(archiveSig == null ? null : archiveSig.getSchemes());
+            boolean v1Only = ApkSignatureRules.defaultInstance.isV1Only(archiveSig == null ? null : archiveSig.schemes);
 
             // Aggregate the scan over every split in the bundle, not just the
             // base: bundle archives materialize all splits above; callers that
@@ -308,7 +314,7 @@ public final class ApkInstallAnalysis {
 
             List<String> detectedProtections = collectProtections(splitFiles);
             int[] permRisk = permissionRiskCounts(context, splitFiles, effectiveApk, archive, fetchedByPath);
-            io.github.abdurazaaqmohammed.re.apk.SecurityScanReport unsignedScan = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(candidateSigStatus,
+            ApkInspectionApi.SecurityScan unsignedScan = inspection().buildSecurityScan(candidateSigStatus,
                     SIGNER_UNKNOWN, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
 
             if (pkg == null) {
@@ -354,7 +360,7 @@ public final class ApkInstallAnalysis {
 
             String installedSubject = subjectOf(installedSignerCert(installedInfo));
 
-            io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan = io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.build(candidateSigStatus,
+            ApkInspectionApi.SecurityScan scan = inspection().buildSecurityScan(candidateSigStatus,
                     signerRelation, detectedProtections, permRisk[0], permRisk[1], debugCert, v1Only);
 
             String checksum = "";
@@ -395,11 +401,10 @@ public final class ApkInstallAnalysis {
 
     private static boolean shouldComputeChecksums(String infoMode, boolean installed,
                                                   int signerRelation, int versionRelation,
-                                                  io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan) {
+                                                  ApkInspectionApi.SecurityScan scan) {
         if (ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(infoMode)) return true;
         if (!ApkInstallAnalysisPort.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode)) return false;
-        boolean highRisk = scan != null
-                && scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH;
+        boolean highRisk = scan != null && scan.level == ApkInspectionApi.Level.HIGH;
         return signerRelation == SIGNER_DIFFERENT || highRisk
                 || (installed && versionRelation == VERSION_OLDER);
     }
@@ -415,8 +420,7 @@ public final class ApkInstallAnalysis {
         if (apks != null) {
             for (File apk : apks) {
                 try {
-                    io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result r = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(apk);
-                    if (r != null && r.protections != null) union.addAll(r.protections);
+                    union.addAll(inspection().detectProtections(apk));
                 } catch (Throwable ignored) {
                     // Fail open: one unreadable split must not lose the rest.
                 }
@@ -561,12 +565,17 @@ public final class ApkInstallAnalysis {
     private static String subjectOf(@Nullable X509Certificate cert) {
         if (cert == null) return null;
         try {
-            String dn = CertUtil.formatPrincipal(cert.getSubjectX500Principal());
-            if (dn != null && dn.length() > 120) dn = dn.substring(0, 120) + "…";
-            return dn;
+            return truncateDn(CertUtil.formatPrincipal(cert.getSubjectX500Principal()));
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** The inspection API returns the full DN; keep the 120-character display cap. */
+    @Nullable
+    private static String truncateDn(String dn) {
+        if (dn == null) return null;
+        return dn.length() > 120 ? dn.substring(0, 120) + "…" : dn;
     }
 
     private static X509Certificate installedSignerCert(PackageInfo info) {
@@ -584,15 +593,6 @@ public final class ApkInstallAnalysis {
         try (InputStream in = new ByteArrayInputStream(signatures[0].toByteArray())) {
             return (X509Certificate) CertificateFactory.getInstance("X.509")
                     .generateCertificate(in);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    private static String sha256(X509Certificate cert) {
-        if (cert == null) return null;
-        try {
-            return CertUtil.getSha256(cert);
         } catch (Throwable t) {
             return null;
         }

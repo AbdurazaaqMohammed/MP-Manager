@@ -26,15 +26,11 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInjectionTarget;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkResObfuscateResult;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
-import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
-import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
-import io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog;
-import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
-import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
+import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogsApi;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogApi;
+import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogHolder;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 
 import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
@@ -136,8 +132,9 @@ public class ApkInfoDialogs {
     private final UIHelper uiHelper;
     final boolean pane1;
     private final ApkManifestEditor manifestEditor;
-    private final ApkSignatureTools signatures;
+    private final ApkSignatureDialogsApi signatures;
     private final ApkOverlayTools overlay;
+    private final ApkToolsDialogApi dialogs = ApkToolsDialogHolder.dialogs();
     /** file identity + availability triple shared by the info loader and More menu. */
     private File nativeScanFile;
     private long nativeScanSize;
@@ -148,7 +145,7 @@ public class ApkInfoDialogs {
                           DialogUtil dialogUtil,
                           UIHelper uiHelper, boolean pane1,
                           ApkManifestEditor manifestEditor,
-                          ApkSignatureTools signatures, ApkOverlayTools overlay) {
+                          ApkSignatureDialogsApi signatures, ApkOverlayTools overlay) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
@@ -320,7 +317,7 @@ public class ApkInfoDialogs {
                         return;
                     }
                     boolean injectProvider = providerBox.isChecked();
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     Runnable doPatch = () -> {
                         ProgressManager pm = new ProgressManager(context, false) .setOperation(R.string.loading)
                                 .setFile(file.getName()) .setProgress(0, 100) .setCancellable(true) .setHideable(true)
@@ -363,7 +360,7 @@ public class ApkInfoDialogs {
                         });
                         pm.bindFuture(future);
                     };
-                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                    if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                         wrapper[0] = sw;
                         doPatch.run();
                     }); else doPatch.run();
@@ -417,7 +414,7 @@ public class ApkInfoDialogs {
         ll.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
 
         final Map<String, TextInputEditText> offsetInputs = new LinkedHashMap<>();
-        for (String type : NativeLibPatcher.PATCH_TYPES) {
+        for (String type : dialogs.nativeLibPatchTypes()) {
             TextInputLayout box = UiFields.box(context, context.getString(patchTypeLabel(type)));
             TextInputEditText edit = UiFields.field(box, InputType.TYPE_CLASS_TEXT);
             edit.setText(settings.getString("libpatcher_" + type, ""));
@@ -473,7 +470,7 @@ public class ApkInfoDialogs {
                         return;
                     }
                     Map<String, String> raw = new LinkedHashMap<>();
-                    for (String type : NativeLibPatcher.PATCH_TYPES) {
+                    for (String type : dialogs.nativeLibPatchTypes()) {
                         CharSequence text = offsetInputs.get(type).getText();
                         String value = text == null ? "" : text.toString().trim();
                         if (!value.isEmpty()) raw.put(type, value);
@@ -488,7 +485,7 @@ public class ApkInfoDialogs {
                         feedback(context.getString(R.string.libpatcher_invalid_offsets));
                         return;
                     }
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     Runnable doPatch = () -> {
                         ProgressManager pm = new ProgressManager(context, false)
                                 .setOperation(R.string.loading)
@@ -558,7 +555,7 @@ public class ApkInfoDialogs {
                         });
                         pm.bindFuture(future);
                     };
-                    if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                    if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                         wrapper[0] = sw;
                         doPatch.run();
                     }); else doPatch.run();
@@ -899,7 +896,7 @@ public class ApkInfoDialogs {
                                     context.findViewById(R.id.bottomBar));
                             return;
                         }
-                        SignWrapper[] wrapper = new SignWrapper[1];
+                        SigningKey[] wrapper = new SigningKey[1];
                         Runnable doClone = () -> {
                             ProgressManager pm = new ProgressManager(context, false)
                                     .setOperation(R.string.clone)
@@ -958,7 +955,7 @@ public class ApkInfoDialogs {
                             });
                             pm.bindFuture(future);
                         };
-                        if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                        if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                             wrapper[0] = sw;
                             doClone.run();
                         }); else doClone.run();
@@ -973,7 +970,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
             overlay.showRemoveAllToastsDialog(file);
         } else if (ApkMoreMenuOrder.LOG_INJECT.equals(actionId)) {
-            LogInjectionDialog.show(context, file);
+            dialogs.showLogInjection(context, file);
         } else if (ApkMoreMenuOrder.SIG_HEALTH.equals(actionId)) {
             signatures.showSignatureHealthDialog(file);
         } else if (ApkMoreMenuOrder.MANIFEST_TOGGLES.equals(actionId)) {
@@ -993,13 +990,13 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.FLUTTER.equals(actionId)) {
             FlutterToolsDialog.showForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.FRIDA.equals(actionId)) {
-            FridaGadgetDialog.showForApk(context, file, fileName);
+            dialogs.showFridaGadgetForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.PATCH_LIBS.equals(actionId)) {
             showLibPatcherDialog(file, fileName);
         } else if (ApkMoreMenuOrder.JIAGU.equals(actionId)) {
-            JiaguUnpackDialog.show(context, file);
+            dialogs.showJiaguUnpack(context, file);
         } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
-            PrivacyAuditDialog.showForApk(context, file, fileName);
+            dialogs.showPrivacyAuditForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.XML_TRANSLATION.equals(actionId)) {
             Intent intent = io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder.gateway()
                     .apkXmlTranslationIntent(context, file);
@@ -1106,7 +1103,7 @@ public class ApkInfoDialogs {
                                                 if (selectedSign[0]) {
                                                     final String m = msg;
                                                     File finalOutFile = outFile;
-                                                    SignWrapper.requireAuth(context, sw -> {
+                                                    ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                                                         ProgressManager pm = new ProgressManager(context, false)
                                                                 .setOperation(R.string.signing_card)
                                                                 .setFile(finalOutFile.getName())
@@ -1258,7 +1255,7 @@ public class ApkInfoDialogs {
                 }
 
                 if (pm.isCancelling()) return;
-                AppExecutors.runOnUiIfAlive(context, () -> JadxDecompileHelper.promptDecompileAction(
+                AppExecutors.runOnUiIfAlive(context, () -> dialogs.promptDecompileAction(
                         context, dexFiles, file, baseName,
                         () -> {
                             io.github.abdurazaaqmohammed.re.api.DexToolsFacade dexTools = io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway()
@@ -1629,7 +1626,7 @@ public class ApkInfoDialogs {
         signaturesInApk.setOnClickListener(v -> {
             if (sigClickable[0]) {
                 ad.dismiss();
-                SignatureInfoDialog.show(context, dialogUtil, file);
+                dialogs.showSignatureInfo(context, file);
             }
         });
         View.OnLongClickListener lcl = v -> {

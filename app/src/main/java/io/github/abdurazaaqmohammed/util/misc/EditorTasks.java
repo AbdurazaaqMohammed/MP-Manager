@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
@@ -211,8 +212,7 @@ public final class EditorTasks {
                 || (HEX_EDITOR_PKG + ".HexEditorActivity").equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity".equals(cls)
                 || "io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity".equals(cls)
-                || "io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity".equals(name)
-                || "io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity".equals(name)
+                || UtilToolBridgeHolder.bridge().isArscEditorClassName(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity".equals(name)
                 || "io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity".equals(name)

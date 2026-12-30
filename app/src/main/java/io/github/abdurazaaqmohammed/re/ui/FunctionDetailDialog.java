@@ -25,16 +25,15 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
+import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
+import io.github.abdurazaaqmohammed.re.api.ReNativeDetailHolder;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
  * Function inspector dialog: disassembly with basic-block labels plus the
@@ -46,21 +45,18 @@ public final class FunctionDetailDialog {
     private FunctionDetailDialog() {
     }
 
-    public static void show(Activity activity, NativeAnalyzer.Function function,
-                            NativeAnalyzer.Result result, Runnable openDisassembler,
-                            Runnable openHex) {
-        show(activity, function, result, null, openDisassembler, openHex);
-    }
-
     /**
+     * @param cfg decoded block snapshot, or null when decoding failed; the
+     *            dialog then shows the function metadata only.
      * @param elf source ELF file, or null when only the in-memory analysis is
      *            available; the native decompiler tab is offered only when the
      *            file is an AArch64 ELF and the native core loaded.
      */
-    public static void show(Activity activity, NativeAnalyzer.Function function,
-                            NativeAnalyzer.Result result, File elf,
+    public static void show(Activity activity, NativeFunctionInfo function,
+                            CfgSnapshot cfg, File elf,
                             Runnable openDisassembler, Runnable openHex) {
         if (activity == null || function == null) return;
+        ReNativeDetail detail = ReNativeDetailHolder.detail();
         float density = activity.getResources().getDisplayMetrics().density;
         int pad = dp(density, 18);
 
@@ -81,7 +77,7 @@ public final class FunctionDetailDialog {
 
         TextView meta = new TextView(dialogContext);
         meta.setText(activity.getString(R.string.native_re_function_meta,
-                function.address, function.size, function.blocks.size(),
+                function.address, function.size, cfg == null ? 0 : cfg.nodes.size(),
                 function.instructionCount,
                 function.jni ? activity.getString(R.string.native_re_jni_suffix) : ""));
         meta.setTextSize(11);
@@ -89,10 +85,9 @@ public final class FunctionDetailDialog {
         meta.setTextColor(MaterialColors.getColor(meta, android.R.attr.textColorSecondary, 0xFF9E9E9E));
         root.addView(meta);
 
-        String disassembly = renderDisassembly(function, result);
-        String pseudocode = Pseudocode.render(function, result == null ? null : result.byAddress);
-        final boolean canDecompile = elf != null && GhidraDecompiler.isAvailable()
-                && GhidraDecompiler.supportsFile(elf);
+        String disassembly = detail.renderDisassembly(function, cfg);
+        String pseudocode = detail.renderPseudocode(function, cfg);
+        final boolean canDecompile = detail.canDecompile(elf);
 
         LinearLayout tabs = new LinearLayout(dialogContext);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
@@ -164,7 +159,7 @@ public final class FunctionDetailDialog {
         actions.setPadding(0, dp(density, 4), 0, 0);
         if (openHex != null) actions.addView(action(dialogContext, activity.getString(R.string.native_re_hex), openHex));
         actions.addView(action(dialogContext, activity.getString(R.string.native_re_cfg),
-                () -> CfgDialog.show(activity, function)));
+                () -> detail.showCfg(activity, function, cfg)));
         if (openDisassembler != null) {
             actions.addView(action(dialogContext, activity.getString(R.string.native_re_disassembler), openDisassembler));
         }
@@ -201,7 +196,7 @@ public final class FunctionDetailDialog {
                 code.setText(decompiled[0] != null ? decompiled[0]
                         : activity.getString(R.string.native_re_decompiling));
                 note.setText(activity.getString(R.string.native_re_decompile_note,
-                        GhidraDecompiler.GHIDRA_VERSION));
+                        detail.decompilerVersion()));
                 note.setVisibility(View.VISIBLE);
                 styleTab(dialogContext, disasmTab, false);
                 styleTab(dialogContext, pseudoTab, false);
@@ -213,7 +208,7 @@ public final class FunctionDetailDialog {
                 AppExecutors.io().execute(() -> {
                     String text;
                     try {
-                        text = GhidraDecompiler.decompile(activity, elf, label, address);
+                        text = detail.decompile(activity, elf, label, address);
                     } catch (Throwable t) {
                         text = activity.getString(R.string.native_re_decompile_failed,
                                 Exceptions.briefMessage(t));
@@ -234,32 +229,6 @@ public final class FunctionDetailDialog {
                 .setView(root)
                 .setPositiveButton(R.string.native_re_close, null));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-    }
-
-    private static String renderDisassembly(NativeAnalyzer.Function function,
-                                            NativeAnalyzer.Result result) {
-        StringBuilder sb = new StringBuilder(4096);
-        sb.append(String.format(Locale.US, "0x%x  %s\n", function.address, function.displayName));
-        sb.append('\n');
-        Map<Long, NativeAnalyzer.Function> byAddress = result == null ? null : result.byAddress;
-        List<NativeAnalyzer.BasicBlock> blocks = function.blocks;
-        for (NativeAnalyzer.BasicBlock block : blocks) {
-            sb.append(String.format(Locale.US, "L_%x:\n", block.start));
-            for (io.github.abdurazaaqmohammed.re.disasm.DisasmInsn insn : block.instructions) {
-                sb.append("  ").append(String.format(Locale.US, "%08x  ", insn.address))
-                        .append(insn.text.replace('\t', ' '));
-                String mnemonic = NativeAnalyzer.mnemonic(insn.text);
-                if (NativeAnalyzer.isCall(mnemonic) || "b".equals(mnemonic)) {
-                    long target = NativeAnalyzer.branchTarget(insn.text);
-                    NativeAnalyzer.Function callee = target > 0 && byAddress != null
-                            ? byAddress.get(target) : null;
-                    if (callee != null) sb.append("  ; ").append(callee.displayName);
-                }
-                sb.append('\n');
-            }
-            sb.append('\n');
-        }
-        return sb.toString();
     }
 
     private static MaterialButton tab(Context context, String text) {

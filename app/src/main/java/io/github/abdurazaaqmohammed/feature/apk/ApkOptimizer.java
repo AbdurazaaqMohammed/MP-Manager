@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil;
+import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -72,7 +72,7 @@ public class ApkOptimizer {
         String base = apk.getName().replaceFirst("(?i)\\.apk$", "");
         if (base.equals(apk.getName())) base = apk.getName();
         File optFile = FileUtils.getUnusedFile(new File(apk.getParentFile(), base + "_opt.apk"));
-        RepackUtil.repack(apk, optFile, filesToDelete, logger, control, progress);
+        RepackOptimizeBridgeHolder.bridge().repack(apk, optFile, filesToDelete, logger, control, progress);
         return optFile;
     }
 }

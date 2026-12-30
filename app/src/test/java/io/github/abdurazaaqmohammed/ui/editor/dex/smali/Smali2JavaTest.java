@@ -11,16 +11,26 @@ import com.android.tools.smali.dexlib2.writer.io.FileDataStore;
 import com.android.tools.smali.dexlib2.writer.pool.DexPool;
 import com.android.tools.smali.smali2.Smali;
 
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 
+import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.impl.DefaultReGateway;
+
 public class Smali2JavaTest {
 
     @Rule
     public TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @Before
+    public void bindGateway() {
+        ReGatewayHolder.bind(new DefaultReGateway());
+    }
 
     private static final String CALC_SMALI =
             ".class public Lcom/example/Calc;\n"

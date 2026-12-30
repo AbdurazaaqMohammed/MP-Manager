@@ -53,9 +53,8 @@ import io.github.abdurazaaqmohammed.re.api.ApkXmlTranslationDoc;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.TextTranslationDocument;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.DictionaryUiHelper;
-import io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.TranslationBottomBarShortcuts;
 import io.github.abdurazaaqmohammed.domain.translation.TranslationNoiseFilter;
 import io.github.abdurazaaqmohammed.domain.translation.TranslationPlaceholderChecker;
@@ -196,7 +195,7 @@ public class TranslationModeActivity extends BaseActivity {
         ParkedTranslationModeState parked = takeParkedState(ParkedTranslationModeState.class);
         if (isArscMode()) {
             language = parked != null && parked.language != null
-                    ? parked.language : ArscTranslationEngine.toTranslationLanguageCode(arscQualifiers);
+                    ? parked.language : ReGatewayHolder.gateway().arscTranslationService().toTranslationLanguageCode(arscQualifiers);
         } else if (!isJsonMode() && !isApkXmlMode()) {
             session = new ViewModelProvider(this).get(DexEditorSession.class);
             if (parked != null && parked.dexSession != null) {
@@ -788,7 +787,7 @@ public class TranslationModeActivity extends BaseActivity {
                 boolean xmlMode = isXmlMode();
                 TextTranslationDocument doc = xmlMode
                         ? ReGatewayHolder.gateway().parseXmlTranslation(raw)
-                        : JsonTranslationEngine.parse(raw);
+                        : ReGatewayHolder.gateway().jsonTranslationService().parse(raw);
                 pm.control().checkpoint();
                 pm.setProgress(80, 100);
                 List<String> strings = new ArrayList<>(doc.getUniqueStrings());
@@ -886,8 +885,8 @@ public class TranslationModeActivity extends BaseActivity {
                 }
                 pm.control().checkpoint();
                 pm.setProgress(50, 100);
-                ArscTranslationEngine.ConfigStrings configStrings =
-                        ArscTranslationEngine.loadStringsForConfig(
+                ArscTranslationService.ConfigStrings configStrings =
+                        ReGatewayHolder.gateway().arscTranslationService().loadStringsForConfig(
                                 targetData.table(), arscPackage, arscQualifiers);
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);
@@ -1350,7 +1349,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void saveTranslations(boolean exitIfEmpty) {
         boolean keepIdentical = isArscMode()
-                && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
+                && !ReGatewayHolder.gateway().arscTranslationService().normalizeRawQualifiers(arscQualifiers).isEmpty();
         Map<String, String> changes = TranslationModeMergeRules.defaultInstance
                 .collectSaveChanges(adapter.getModifiedStrings(), keepIdentical);
         if (changes.isEmpty()) {
@@ -1705,7 +1704,7 @@ public class TranslationModeActivity extends BaseActivity {
                 }
                 pm.control().checkpoint();
                 pm.setProgress(35, 100);
-                int applied = ArscTranslationEngine.applyTranslations(
+                int applied = ReGatewayHolder.gateway().arscTranslationService().applyTranslations(
                         targetData.table(), arscPackage, arscQualifiers, changes);
                 pm.control().checkpoint();
                 pm.setProgress(75, 100);
@@ -1880,7 +1879,7 @@ public class TranslationModeActivity extends BaseActivity {
                                 boolean regex, boolean exact, Pattern pattern) {
         int changed = 0;
         boolean skipUntranslatedArsc = isArscMode()
-                && !ArscTranslationEngine.normalizeRawQualifiers(arscQualifiers).isEmpty();
+                && !ReGatewayHolder.gateway().arscTranslationService().normalizeRawQualifiers(arscQualifiers).isEmpty();
         try {
             for (String original : originals) {
                 if (skipUntranslatedArsc && !adapter.hasTranslation(original)) continue;

@@ -6,8 +6,8 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
-import io.github.abdurazaaqmohammed.re.apk.KeystoreInspector;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.SigningProfilesDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -364,9 +364,9 @@ public class SignatureKeyDialog {
         boolean savePass = cbSavePassword.isChecked();
         prefs.putBoolean("save_password", savePass);
 
-        if (SignWrapper.requiresPassword(selectedFile)) {
+        if (ReGatewayHolder.gateway().apkSigningApi().requiresPassword(selectedFile)) {
             if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
-                String verified = SignWrapper.resolveVerifiedPassword(selectedFile, resolvedPassword);
+                String verified = ReGatewayHolder.gateway().apkSigningApi().resolveVerifiedPassword(selectedFile, resolvedPassword);
                 if (verified == null) {
                     feedback(activity, activity.getString(R.string.sig_invalid_password));
                     return false;
@@ -437,7 +437,7 @@ public class SignatureKeyDialog {
                     File singleSignedOut = null;
                     try {
                         pm.control().checkpoint();
-                        SignWrapper signWrapper = new SignWrapper(
+                        ApkSigningApi.SigningKey signWrapper = ReGatewayHolder.gateway().apkSigningApi().createSigningKey(
                                 new File(prefs.getString("keyPath", FileUtils.getDebugKeystore(activity).getPath())),
                                 signingPass, v1, v2, v3, v4, signedByS, zipalign, prefs.getString("keyAlias", null));
                         signWrapper.setControl(pm.control());
@@ -1028,7 +1028,7 @@ public class SignatureKeyDialog {
         String path = text(pathActv).trim();
         File keyFile = new File(path);
         boolean debugKey = path.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
-        if (path.isEmpty() || !keyFile.isFile() || !KeystoreInspector.isKeystore(keyFile)) {
+        if (path.isEmpty() || !keyFile.isFile() || !ReGatewayHolder.gateway().apkSigningApi().isKeystore(keyFile)) {
             aliasLayout.setHelperText(null);
             aliasActv.setAdapter(null);
             return;
@@ -1038,14 +1038,14 @@ public class SignatureKeyDialog {
         String effective = passphrase.isEmpty() ? "android" : passphrase;
 
         AppExecutors.io().execute(() -> {
-            List<KeystoreInspector.KeyAlias> aliases = null;
+            List<String> aliases = null;
             String error = null;
             try {
-                aliases = KeystoreInspector.listKeyAliases(keyFile, effective);
+                aliases = ReGatewayHolder.gateway().apkSigningApi().listKeyAliases(keyFile, effective);
             } catch (Exception e) {
                 error = Exceptions.briefMessage(e);
             }
-            final List<KeystoreInspector.KeyAlias> found = aliases;
+            final List<String> found = aliases;
             final String failure = error;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 // Drop stale results: path or password changed while loading.
@@ -1054,8 +1054,7 @@ public class SignatureKeyDialog {
                     aliasLayout.setHelperText(activity.getString(R.string.key_alias_unreadable, failure));
                     return;
                 }
-                List<String> names = new ArrayList<>();
-                for (KeystoreInspector.KeyAlias alias : found) names.add(alias.alias);
+                List<String> names = new ArrayList<>(found);
                 aliasActv.setAdapter(new ArrayAdapter<>(activity,
                         android.R.layout.simple_dropdown_item_1line, names));
                 // A saved alias the probed keystore no longer contains is stale:
@@ -1067,7 +1066,7 @@ public class SignatureKeyDialog {
                     ServiceLocator.get().appSettingsPrefs().remove("keyAlias");
                 }
                 if (text(aliasActv).trim().isEmpty() && found.size() == 1) {
-                    aliasActv.setText(found.get(0).alias, false);
+                    aliasActv.setText(found.get(0), false);
                 }
                 aliasLayout.setHelperText(found.isEmpty()
                         ? activity.getString(R.string.key_alias_empty) : null);
@@ -1091,7 +1090,7 @@ public class SignatureKeyDialog {
         }
         final String targetPath = keyPath;
         AppExecutors.io().execute(() -> {
-            boolean usePass = SignWrapper.requiresPassword(new File(targetPath));
+            boolean usePass = ReGatewayHolder.gateway().apkSigningApi().requiresPassword(new File(targetPath));
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 CharSequence current = actv.getText();
                 if (current != null && !TextUtils.isEmpty(current) && !TextUtils.equals(current.toString(), targetPath)) {
@@ -1104,7 +1103,7 @@ public class SignatureKeyDialog {
     }
 
     private static boolean verifyKeystorePassword(File keyFile, String password) {
-        return SignWrapper.verifySigningKeyPassword(keyFile, password);
+        return ReGatewayHolder.gateway().apkSigningApi().verifyKeyPassword(keyFile, password);
     }
 
     private static UiPrefsPort uiPrefs() {

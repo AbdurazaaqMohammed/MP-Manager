@@ -36,9 +36,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
-import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgBlock;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
-import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DisasmLine;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfJniSymbolInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfProbeInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfRelocationInfo;
@@ -55,11 +53,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFileFacts;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeInspectPort;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeXrefInfo;
-import io.github.abdurazaaqmohammed.re.NativeReLibraries;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
+import io.github.abdurazaaqmohammed.re.api.ReNativeDetailHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -641,7 +635,7 @@ public class NativeReActivity extends BaseActivity {
             openPathNow(file);
             return;
         }
-        NativeReLibraries.ensureAtEntry(this, () -> {
+        ReNativeDetailHolder.detail().ensureLibrariesAtEntry(this, () -> {
             reLibrariesChecked = true;
             openPathNow(file);
         });
@@ -1289,14 +1283,10 @@ public class NativeReActivity extends BaseActivity {
         boolean armMachine = elf != null && (elf.machine() == 0xB7 || elf.machine() == 0x28);
         Runnable disassembler = armMachine ? () -> openFunction(function.address) : null;
         Runnable hex = () -> openHexAt(function.address);
-        // FunctionDetailDialog still takes legacy NativeAnalyzer models; decode the
-        // selected function through the inspection port off the UI thread and adapt
-        // only at this dialog boundary (legacy Result is package-private to construct).
+        // Decode the selected function through the inspection port off the UI
+        // thread. The domain detail port adapts the snapshot at its boundary.
         AppExecutors.io().execute(() -> {
-            NativeAnalyzer.Function dialogFunction = new NativeAnalyzer.Function(
-                    function.address, function.size, function.rawName, function.displayName,
-                    function.exported, function.jni);
-            dialogFunction.instructionCount = function.instructionCount;
+            CfgSnapshot cfg = null;
             try {
                 NativeInspectPort inspectPort = port();
                 ElfProbeInfo probe = inspectPort.probeElf(targetFile);
@@ -1306,24 +1296,15 @@ public class NativeReActivity extends BaseActivity {
                         function.address, offset, function.size, null,
                         function.exported, !probe.arm64, thumb, true, false);
                 FunctionCode code = inspectPort.decodeFunction(targetFile, target, probe.arm64);
-                CfgSnapshot cfg = inspectPort.buildCfg(function.address, code.model);
-                for (CfgBlock block : cfg.nodes) {
-                    NativeAnalyzer.BasicBlock legacyBlock =
-                            new NativeAnalyzer.BasicBlock(block.start);
-                    legacyBlock.end = block.end;
-                    for (DisasmLine line : block.instructions) {
-                        legacyBlock.instructions.add(
-                                new DisasmInsn(line.address, line.size, line.text));
-                    }
-                    dialogFunction.blocks.add(legacyBlock);
-                }
+                cfg = inspectPort.buildCfg(function.address, code.model);
             } catch (Exception ignored) {
                 // Dialog still opens with function metadata if block decoding fails.
             }
+            final CfgSnapshot snapshot = cfg;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (isFinishing() || isDestroyed()) return;
-                FunctionDetailDialog.show(this, dialogFunction, null, targetFile,
-                        disassembler, hex);
+                ReNativeDetailHolder.detail().showFunctionDetail(
+                        this, function, snapshot, targetFile, disassembler, hex);
             });
         });
     }
@@ -1385,12 +1366,9 @@ public class NativeReActivity extends BaseActivity {
 
     private void openFunction(long address) {
         if (workFile == null) return;
-        Intent intent = new Intent(this, SOEditorActivity.class)
-                .putExtra(SOEditorActivity.EXTRA_SO_PATH, workFile.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_ORIGINAL_PATH,
-                        originalPath != null ? originalPath : workFile.getAbsolutePath())
-                .putExtra(SOEditorActivity.EXTRA_FUNCTION_ADDRESS, address);
-        putWritebackMetadata(intent);
+        Intent intent = ReNativeDetailHolder.detail().soEditorIntent(
+                this, workFile, originalPath, address, zipFilePath, zipEntryPath);
+        if (intent == null) return;
         startActivityForResult(intent, REQ_EDIT_FILE);
     }
 

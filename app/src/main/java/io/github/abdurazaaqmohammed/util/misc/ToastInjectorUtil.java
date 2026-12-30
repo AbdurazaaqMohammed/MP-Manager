@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
@@ -287,19 +287,19 @@ public class ToastInjectorUtil {
                     DexFileFactory.loadDexContainer(inputApk, opcodes);
             Set<String> toastMethods = new LinkedHashSet<>(Arrays.asList("makeText", "show"));
             BaksmaliOptions baksmaliOptions =
-                    FastDexPatch.defaultBaksmaliOptions();
+                    UtilToolBridgeHolder.bridge().defaultBaksmaliOptions();
             Map<String, File> replacements = new LinkedHashMap<>();
             for (String entryName : container.getDexEntryNames()) {
                 MultiDexContainer.DexEntry<? extends DexBackedDexFile> dexEntry = container.getEntry(entryName);
                 if (dexEntry == null) continue;
                 DexBackedDexFile dex = dexEntry.getDexFile();
-                Set<String> candidates = FastDexPatch.findClassesWithMethodCalls(
+                Set<String> candidates = UtilToolBridgeHolder.bridge().findClassesWithMethodCalls(
                         dex, "Landroid/widget/Toast;", toastMethods);
                 if (candidates.isEmpty()) continue;
-                int api = FastDexPatch.detectDexApi(inputApk, entryName);
+                int api = UtilToolBridgeHolder.bridge().detectDexApi(inputApk, entryName);
                 File patchDir = new File(workDir,
                         "notoast_" + entryName.replaceAll("[^A-Za-z0-9]", "_"));
-                Map<String, File> smaliFiles = FastDexPatch.disassembleClasses(
+                Map<String, File> smaliFiles = UtilToolBridgeHolder.bridge().disassembleClasses(
                         context, dex, candidates, patchDir, baksmaliOptions, logger);
                 boolean changed = false;
                 for (File smaliFile : smaliFiles.values()) {
@@ -314,8 +314,8 @@ public class ToastInjectorUtil {
                     }
                 }
                 if (!changed) continue;
-                File miniDex = FastDexPatch.assembleMiniDex(context, patchDir, api, logger);
-                byte[] merged = FastDexPatch.mergeDex(dex, miniDex, api);
+                File miniDex = UtilToolBridgeHolder.bridge().assembleMiniDex(context, patchDir, api, logger);
+                byte[] merged = UtilToolBridgeHolder.bridge().mergeDex(dex, miniDex, api);
                 // entryName can contain '/' (e.g. assets/lspatch/loader.dex in
                 // this app's own APK) - File(..., entryName) then points into a
                 // non-existent subdirectory. Flatten like patchDir above.

@@ -6,7 +6,8 @@ import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
 import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -54,7 +55,6 @@ import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
 import com.apk.axml.serializableItems.XMLEntry;
-
 import android.os.Environment;
 import com.google.android.material.checkbox.MaterialCheckBox;
 
@@ -544,7 +544,7 @@ public class ApkManifestEditor {
                     if(minSdkVersionChanged) sb.append(options[6]).append(", ");
                     if(targetSdkVersionChanged) sb.append(options[7]);
                     sb.append(rss.getString(R.string.me_updated));
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     Runnable doEdit = () -> {
                         ProgressManager pm = new ProgressManager(context, false)
                                 .setOperation(R.string.saving)
@@ -673,7 +673,7 @@ public class ApkManifestEditor {
                                 });
                         pm.bindFuture(future);
                     };
-                    if(sign[0]) SignWrapper.requireAuth(context, sw -> {
+                    if(sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                         wrapper[0] = sw;
                         doEdit.run();
                     }); else doEdit.run();
@@ -702,7 +702,7 @@ public class ApkManifestEditor {
             String selectedIconPath = files[0];
             boolean doSign = ServiceLocator.get().uiStore()
                     .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
-            SignWrapper[] wrapper = new SignWrapper[1];
+            SigningKey[] wrapper = new SigningKey[1];
             Runnable runIcon = () -> {
                 ProgressManager pm = new ProgressManager(context, false)
                         .setOperation(R.string.saving)
@@ -774,7 +774,7 @@ public class ApkManifestEditor {
                 pm.bindFuture(future);
             };
             if (doSign) {
-                SignWrapper.requireAuth(context, sw -> {
+                ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                     wrapper[0] = sw;
                     runIcon.run();
                 });
@@ -1257,7 +1257,7 @@ public class ApkManifestEditor {
                 .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
                     boolean doSign = ServiceLocator.get().uiStore()
                     .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     Runnable saveTask = () -> {
                         ProgressManager pm = new ProgressManager(context, false)
                                 .setOperation(R.string.saving)
@@ -1300,7 +1300,7 @@ public class ApkManifestEditor {
                         pm.bindFuture(future);
                     };
                     if (doSign) {
-                        SignWrapper.requireAuth(context, sw -> {
+                        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                             wrapper[0] = sw;
                             saveTask.run();
                         });
@@ -1571,7 +1571,7 @@ public class ApkManifestEditor {
     }
 
     private void runPermissionOp(File apkFile, PermissionOp op, int doneMsgRes,
-                                 boolean[] sign, SignWrapper[] wrapper) {
+                                 boolean[] sign, SigningKey[] wrapper) {
         Runnable doEdit = () -> {
             ProgressManager pm2 = new ProgressManager(context, false)
                     .setOperation(R.string.saving)
@@ -1619,7 +1619,7 @@ public class ApkManifestEditor {
             });
             pm2.bindFuture(future);
         };
-        if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+        if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
             wrapper[0] = sw;
             doEdit.run();
         });
@@ -1748,7 +1748,7 @@ public class ApkManifestEditor {
                         .setView(permDialog)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(rss.getString(R.string.apply), (d, which) -> {
-                            SignWrapper[] wrapper = new SignWrapper[1];
+                            SigningKey[] wrapper = new SigningKey[1];
                             List<String> toDisable = new ArrayList<>();
                             List<String> toEnable = new ArrayList<>();
                             for (PermEditItem item : items) {
@@ -1775,7 +1775,7 @@ public class ApkManifestEditor {
                                     .setMessage(rss.getString(R.string.me_confirm_remove, count))
                                     .setNegativeButton(android.R.string.cancel, null)
                                     .setPositiveButton(android.R.string.ok, (dd, ww) -> {
-                                        SignWrapper[] wrapper = new SignWrapper[1];
+                                        SigningKey[] wrapper = new SigningKey[1];
                                         runPermissionOp(apkFile,
                                                 () -> removeManifestPermissions(apkFile, toRemove),
                                                 R.string.me_perms_updated, sign, wrapper);
@@ -1845,7 +1845,7 @@ public class ApkManifestEditor {
                         .setView(root)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(rss.getString(R.string.apply), (dialog, which) -> {
-                            SignWrapper[] wrapper = new SignWrapper[1];
+                            SigningKey[] wrapper = new SigningKey[1];
                             Runnable doEdit = () -> {
                                 ProgressManager pm2 = new ProgressManager(context, false)
                                         .setOperation(R.string.saving)
@@ -1902,7 +1902,7 @@ public class ApkManifestEditor {
                                 });
                                 pm2.bindFuture(saveFuture);
                             };
-                            if (sign[0]) SignWrapper.requireAuth(context, sw -> {
+                            if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
                                 wrapper[0] = sw;
                                 doEdit.run();
                             });

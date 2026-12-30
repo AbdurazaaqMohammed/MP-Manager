@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.feature.apk.ApkBatchTools;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
+import io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
@@ -19,7 +19,7 @@ public class ApkToolsHandler {
     private final UIHelper uiHelper;
     private final boolean pane1;
     private final ApkManifestEditor manifestEditor;
-    private final ApkSignatureTools signatures;
+    private final ApkSignatureToolsBridge signatures;
     private final ApkBatchTools batch;
     private final ApkOverlayTools overlay;
     private final ApkInfoDialogs info;
@@ -31,7 +31,7 @@ public class ApkToolsHandler {
         this.uiHelper = uiHelper;
         this.pane1 = pane1;
         this.manifestEditor = manifestEditor;
-        this.signatures = new ApkSignatureTools(context, dialogUtil, uiHelper, pane1);
+        this.signatures = new ApkSignatureToolsBridge(context, dialogUtil, uiHelper, pane1);
         this.batch = new ApkBatchTools(context, dialogUtil, uiHelper, pane1);
         this.overlay = new ApkOverlayTools(context, dialogUtil, uiHelper, pane1);
         this.info = new ApkInfoDialogs(context, dialogUtil, uiHelper, pane1, manifestEditor, signatures, overlay);

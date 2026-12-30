@@ -32,18 +32,20 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgBlock;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DisasmLine;
+import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
 import io.github.abdurazaaqmohammed.re.NativeReFiles;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
 import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
@@ -386,11 +388,11 @@ public class NativeReChromeInstrumentedTest {
     @Test public void functionDetailDialogChromeTabsCopyAndBounds() throws Exception {
         enableAppFont();
         NativeReActivity activity = launchAndAwaitLoaded();
-        NativeAnalyzer.Function function = syntheticBigFunction();
-        NativeAnalyzer.Result result = syntheticResult(function, function.instructionCount);
+        NativeFunctionInfo function = syntheticBigFunction();
+        CfgSnapshot cfg = syntheticBigCfg();
 
         INSTRUMENTATION.runOnMainSync(() ->
-                FunctionDetailDialog.show(activity, function, result, null, null));
+                FunctionDetailDialog.show(activity, function, cfg, null, null, null));
         View dialog = pollSecondaryDialog(activity, 10_000);
         assertNotNull("FunctionDetail dialog shown; windows=" + dumpDialogWindows(activity),
                 dialog);
@@ -400,7 +402,7 @@ public class NativeReChromeInstrumentedTest {
 
         // Meta line carries the app font; title and code stay monospace.
         String expectedMeta = activity.getString(R.string.native_re_function_meta,
-                function.address, function.size, function.blocks.size(),
+                function.address, function.size, cfg.nodes.size(),
                 function.instructionCount, "");
         awaitMain("FunctionDetail meta measured", () -> {
             TextView meta = findTextViewByExactText(dialog, expectedMeta);
@@ -918,18 +920,20 @@ public class NativeReChromeInstrumentedTest {
     }
 
     /** One 240-insn nop block at 0x1000, enough to overflow the scroll body. */
-    private static NativeAnalyzer.Function syntheticBigFunction() {
-        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
-                0x1000L, 240L * 4, "synth_big", "synth_big", false, false);
-        NativeAnalyzer.BasicBlock block = new NativeAnalyzer.BasicBlock(0x1000L);
+    private static NativeFunctionInfo syntheticBigFunction() {
+        return new NativeFunctionInfo(0x1000L, 240L * 4, "synth_big", "synth_big",
+                false, false, 1, 240);
+    }
+
+    /** Domain snapshot of the synthetic big function: one 240-nop block. */
+    private static CfgSnapshot syntheticBigCfg() {
+        List<DisasmLine> instructions = new ArrayList<>();
         for (int i = 0; i < 240; i++) {
-            long address = 0x1000L + (long) i * 4;
-            block.instructions.add(new DisasmInsn(address, 4, "nop"));
-            block.end = address + 4;
+            instructions.add(new DisasmLine(0x1000L + (long) i * 4, 4, "nop"));
         }
-        function.blocks.add(block);
-        function.instructionCount = block.instructions.size();
-        return function;
+        CfgBlock block = new CfgBlock(0x1000L, 0x1000L + 240L * 4,
+                instructions, List.of(), List.of());
+        return new CfgSnapshot(List.of(block), 0, 0, 0x1000L);
     }
 
     /** Four blocks of nop/nop/ret; CfgGraph leaders follow each ret. */
@@ -947,22 +951,6 @@ public class NativeReChromeInstrumentedTest {
             function.instructionCount += block.instructions.size();
         }
         return function;
-    }
-
-    /**
-     * Result's constructor is package-private to the disasm package, so the
-     * fixture builds it reflectively; byAddress carries the synthetic
-     * function exactly as the analyzer would publish it.
-     */
-    private static NativeAnalyzer.Result syntheticResult(NativeAnalyzer.Function function,
-                                                         int instructionCount) throws Exception {
-        Constructor<NativeAnalyzer.Result> constructor = NativeAnalyzer.Result.class
-                .getDeclaredConstructor(List.class, List.class, Map.class,
-                        int.class, int.class, boolean.class, List.class);
-        constructor.setAccessible(true);
-        return constructor.newInstance(List.of(function), List.<NativeAnalyzer.Xref>of(),
-                Map.of(function.address, function), instructionCount,
-                instructionCount * 4, false, List.<String>of());
     }
 
     private static TextView findTextViewByExactText(View root, String text) {

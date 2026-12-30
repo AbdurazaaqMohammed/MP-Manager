@@ -100,8 +100,6 @@ import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareSession;
 import io.github.abdurazaaqmohammed.domain.compare.dex.MtcrExportRequest;
 import io.github.abdurazaaqmohammed.domain.compare.dex.MtcrSession;
 import io.github.abdurazaaqmohammed.domain.compare.dex.PendingSaveExport;
-import io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine;
-import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -257,11 +255,8 @@ public class CompareDexActivity extends BaseActivity {
 
     /** Same as {@link #intent(Context, List, List)} plus the ignore options. */
     public static Intent intent(Context context, List<File> files1, List<File> files2,
-                                DexCompareEngine.Options options) {
-        DexCompareOptions domainOptions = options == null ? null : new DexCompareOptions(
-                options.ignoreDebugInfo, options.ignoreOptimizations,
-                options.ignoreRegisterCount, options.ignoreNopInstructions);
-        return intentWithOptions(context, files1, files2, domainOptions);
+                                DexCompareOptions options) {
+        return intentWithOptions(context, files1, files2, options);
     }
 
     public static Intent intentWithOptions(Context context, List<File> files1, List<File> files2,
@@ -279,7 +274,7 @@ public class CompareDexActivity extends BaseActivity {
     /** Launches the comparator in ARSC mode for two compiled {@code .arsc} or APK/ZIP files. */
     public static Intent intentForArsc(Context context, File file1, File file2,
                                        @Nullable String label1, @Nullable String label2,
-                                       @Nullable ArscCompareEngine.Options options) {
+                                       @Nullable ArscCompareOptions options) {
         ArrayList<String> paths1 = new ArrayList<>();
         ArrayList<String> paths2 = new ArrayList<>();
         ArrayList<String> names1 = new ArrayList<>();

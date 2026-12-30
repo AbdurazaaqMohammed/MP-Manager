@@ -23,7 +23,7 @@ import io.github.abdurazaaqmohammed.ui.system.appops.AppOpsActivity;
 import io.github.abdurazaaqmohammed.ui.system.linux.CortexShellActivity;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
+import io.github.abdurazaaqmohammed.re.api.ReToolActionsHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
@@ -73,7 +73,7 @@ public final class ToolLauncher {
                 return true;
             }
             if ("jiagu_dumper".equals(id)) {
-                JiaguDumpDialog.show(host);
+                ReToolActionsHolder.actions().showJiaguDumpDialog(host);
                 return true;
             }
         }

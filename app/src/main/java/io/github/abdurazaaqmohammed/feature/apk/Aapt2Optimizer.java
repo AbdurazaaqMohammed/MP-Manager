@@ -23,7 +23,8 @@ import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-import io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
+import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.util.archive.Aapt2Jni;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -132,7 +133,7 @@ public final class Aapt2Optimizer {
         if (input == null || !input.isFile()) throw new IOException("Input APK is unavailable");
         if (binary == null || !binary.isFile()) throw new IOException("AAPT2 is unavailable for this device");
         if (options == null) throw new IllegalArgumentException("Missing optimization options");
-        Set<String> availableAbis = AbiFilter.getAvailableAbis(input);
+        Set<String> availableAbis = RepackOptimizeBridgeHolder.bridge().availableAbis(input);
         if (!options.abis.isEmpty() && !availableAbis.isEmpty()
                 && Collections.disjoint(availableAbis, options.abis)) {
             throw new IOException("None of the selected architectures is present in the APK: " + availableAbis);
@@ -202,11 +203,11 @@ public final class Aapt2Optimizer {
     }
 
     /** Signs an optimizer-owned output without overwriting unrelated .tmp or .idsig files. */
-    static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer) throws Exception {
+    static void signOutput(Context context, File output, ApkSigningApi.SigningKey signer) throws Exception {
         signOutput(context, output, signer, null);
     }
 
-    static void signOutput(Context context, File output, io.github.abdurazaaqmohammed.re.apk.SignWrapper signer,
+    static void signOutput(Context context, File output, ApkSigningApi.SigningKey signer,
                            ProgressManager pm) throws Exception {
         if (pm != null) pm.control().checkpoint();
         File dir = new File(context.getCacheDir(), "aapt2-sign-" + UUID.randomUUID());
@@ -275,7 +276,7 @@ public final class Aapt2Optimizer {
                 String upper = name.toUpperCase(Locale.ROOT);
                 if ((upper.startsWith("META-INF/") && (upper.endsWith(".SF") || upper.endsWith(".RSA")
                         || upper.endsWith(".DSA") || upper.endsWith(".EC") || upper.equals("META-INF/MANIFEST.MF")))
-                        || AbiFilter.shouldPruneAbi(name, abis)) skip.add(name);
+                        || RepackOptimizeBridgeHolder.bridge().shouldPruneAbi(name, abis)) skip.add(name);
             }
         }
         return skip;

@@ -9,6 +9,7 @@ import io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -231,12 +232,12 @@ public final class InstallInfoDialog {
             root.addView(buildWarningCard(activity, analysis), matchWrap());
         }
 
-        io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan = analysis.securityScan;
+        ApkInspectionApi.SecurityScan scan = analysis.securityScan;
         // HIGH always gets a card when this dialog is shown; MEDIUM only in
         // ALWAYS mode (WHEN_SIGNATURE_DIFFERS adds HIGH only - see shouldShow).
         boolean showScanCard = scan != null
-                && (scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH
-                || (scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.MEDIUM
+                && (scan.level == ApkInspectionApi.Level.HIGH
+                || (scan.level == ApkInspectionApi.Level.MEDIUM
                 && ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(
                         installAnalysis().getInstallInfoMode())));
         if (showScanCard) {
@@ -467,16 +468,14 @@ public final class InstallInfoDialog {
     }
 
     private static boolean isHighRiskScan(ApkInstallAnalysis analysis) {
-        return analysis.securityScan != null
-                && analysis.securityScan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH;
+        return analysis.securityScan != null && analysis.securityScan.level == ApkInspectionApi.Level.HIGH;
     }
 
-    private static View buildScanCard(Context activity, io.github.abdurazaaqmohammed.re.apk.SecurityScanReport scan,
+    private static View buildScanCard(Context activity, ApkInspectionApi.SecurityScan scan,
                                       boolean omitDifferentSigner) {
         List<String> lines = new ArrayList<>();
-        for (io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Reason reason : scan.reasons) {
-            if (omitDifferentSigner
-                    && reason.code == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.ReasonCode.DIFFERENT_SIGNER) {
+        for (ApkInspectionApi.ScanReason reason : scan.reasons) {
+            if (omitDifferentSigner && reason.code == ApkInspectionApi.ReasonCode.DIFFERENT_SIGNER) {
                 continue;
             }
             lines.add(scanReasonText(activity, reason));
@@ -490,7 +489,7 @@ public final class InstallInfoDialog {
         content.setPadding(dp(activity, 16), dp(activity, 8), dp(activity, 16), dp(activity, 8));
 
         TextView title = new TextView(activity);
-        title.setText(scan.level == io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Level.HIGH
+        title.setText(scan.level == ApkInspectionApi.Level.HIGH
                 ? R.string.install_security_scan_high_title
                 : R.string.install_security_scan);
         title.setTextColor(errorColor(activity));
@@ -513,7 +512,7 @@ public final class InstallInfoDialog {
         return card;
     }
 
-    private static String scanReasonText(Context activity, io.github.abdurazaaqmohammed.re.apk.SecurityScanReport.Reason reason) {
+    private static String scanReasonText(Context activity, ApkInspectionApi.ScanReason reason) {
         switch (reason.code) {
             case UNSIGNED:
                 return activity.getString(R.string.install_security_scan_unsigned);

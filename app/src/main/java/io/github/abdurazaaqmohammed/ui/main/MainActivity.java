@@ -45,7 +45,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -86,7 +87,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
-
 
 import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
@@ -3776,7 +3776,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setTitle(getString(R.string.build_options))
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    SignWrapper[] wrapper = new SignWrapper[1];
+                    SigningKey[] wrapper = new SigningKey[1];
                     boolean useAapt2 = "aapt2".equals(resEngineHolder[0]);
                     Runnable doBuild = () -> {
                         ProgressManager pm = new ProgressManager(this, false)
@@ -3865,7 +3865,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         pm.bindFuture(future);
                     };
                     Runnable afterGates = () -> {
-                        if (sign[0]) SignWrapper.requireAuth(this, sw -> {
+                        if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(this, sw -> {
                             wrapper[0] = sw;
                             doBuild.run();
                         }); else doBuild.run();

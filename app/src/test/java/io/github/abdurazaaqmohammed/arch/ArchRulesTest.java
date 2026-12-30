@@ -84,60 +84,7 @@ public class ArchRulesTest {
      */
     private static final List<String> RULE1_ALLOWED = List.of(
             "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.DefaultReGateway",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscWriteBack",
-            "io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.ElfAnalysis",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/ElfComparer.java -> io.github.abdurazaaqmohammed.re.elf.FileFacts",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexActivity.java -> io.github.abdurazaaqmohammed.re.apk.ArscCompareEngine",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexCompareEngine",
-            "io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexExportSupport.java -> io.github.abdurazaaqmohammed.re.impl.compare.DexExportBridge",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.NativeReLibraries",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.disasm.DisasmInsn",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.ui.FunctionDetailDialog",
-            "io/github/abdurazaaqmohammed/ui/viewer/elf/NativeReActivity.java -> io.github.abdurazaaqmohammed.re.ui.SOEditorActivity",
-            "io/github/abdurazaaqmohammed/util/io/RenameUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/util/misc/ToastInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity",
-            "io/github/abdurazaaqmohammed/util/misc/EditorTasks.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
-            "io/github/abdurazaaqmohammed/ui/main/MainActivity.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/Aapt2Optimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.AbiFilter",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkEditorSwitcher.java -> io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.loginjection.LogInjectionDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java -> io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureInfo",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkInstallAnalysis.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOptimizer.java -> io.github.abdurazaaqmohammed.re.apk.deepopt.RepackUtil",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog",
-            "io/github/abdurazaaqmohammed/ui/apk/InstallInfoDialog.java -> io.github.abdurazaaqmohammed.re.apk.SecurityScanReport",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java -> io.github.abdurazaaqmohammed.re.apk.FastDexPatch",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaConfig",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher",
-            "io/github/abdurazaaqmohammed/ui/system/FridaConsoleActivity.java -> io.github.abdurazaaqmohammed.re.apk.frida.FridaModuleDialog",
-            "io/github/abdurazaaqmohammed/ui/system/ToolLauncher.java -> io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog",
-            "io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java -> io.github.abdurazaaqmohammed.re.dex.DexControlFlowCleaner",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkManifestEditor.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/apk/ApkToolsHandler.java -> io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools",
-            "io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.KeystoreInspector",
-            "io/github/abdurazaaqmohammed/ui/signing/SignatureKeyDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java -> io.github.abdurazaaqmohammed.re.apk.SignWrapper",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java -> io.github.abdurazaaqmohammed.re.dex.DexResourceIdResolver",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine",
-            "io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java -> io.github.abdurazaaqmohammed.re.translation.JsonTranslationEngine"
+            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.re.apk.SignatureInfoDialog"
             );
 
     /**
@@ -1335,9 +1282,9 @@ public class ArchRulesTest {
      */
     @Test
     public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 55 (current "
+        assertTrue("RULE1_ALLOWED must not exceed frozen cap 2 (current "
                         + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 55);
+                RULE1_ALLOWED.size() <= 2);
         assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
                         + RULE2_ALLOWED.size() + ")",
                 RULE2_ALLOWED.size() <= 1);

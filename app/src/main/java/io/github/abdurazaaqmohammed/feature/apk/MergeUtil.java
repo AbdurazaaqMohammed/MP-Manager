@@ -2,8 +2,10 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -81,7 +83,6 @@ public class MergeUtil {
         MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
     }
 
-
     private static void feedback(MainActivity activity, @androidx.annotation.StringRes int resId) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         feedback(activity, activity.getString(resId));
@@ -127,7 +128,6 @@ public class MergeUtil {
             bundle.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context)));
         } catch (Exception ignored) { }
     }
-
 
     public static TextInputLayout createCompressionDropdown(Context context) {
         String hint;
@@ -214,16 +214,16 @@ public class MergeUtil {
                 return;
             }
             String baseName = findBaseSplit(splits);
-            io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(file);
+            String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
             context.handler.post(() -> {
-                if (prot.isProtected) {
+                if (!protectionSummary.isEmpty()) {
                     DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
                             .setTitle(R.string.protected_app_warning_title)
-                            .setMessage(context.getString(R.string.antisplit_protected_warning_msg, prot.getSummary()))
+                            .setMessage(context.getString(R.string.antisplit_protected_warning_msg, protectionSummary))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
                             .setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
-                                    showAntisplitDialogInner(file, context, splits, baseName, prot.getSummary()))));
+                                    showAntisplitDialogInner(file, context, splits, baseName, protectionSummary))));
                 } else {
                     showAntisplitDialogInner(file, context, splits, baseName, null);
                 }
@@ -446,7 +446,7 @@ public class MergeUtil {
                 })));
     }
 
-    private static void signMergedOutput(MainActivity context, File outputFile, SignWrapper sw) {
+    private static void signMergedOutput(MainActivity context, File outputFile, ApkSigningApi.SigningKey sw) {
         ProgressManager signPm = new ProgressManager(context, false)
                 .setProgress(0, 100)
                 .setCancellable(true)
@@ -483,13 +483,13 @@ public class MergeUtil {
         // only after the merged APK is written left the user watching a
         // finished job suddenly block on a password (or abandon signing).
         if (options.autosign) {
-            SignWrapper.requireAuth(context, sw -> startMergeSplitApk(file, context, options, sw));
+            ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> startMergeSplitApk(file, context, options, sw));
         } else {
             startMergeSplitApk(file, context, options, null);
         }
     }
 
-    private static void startMergeSplitApk(File file, MainActivity context, Options options, SignWrapper preAuth) {
+    private static void startMergeSplitApk(File file, MainActivity context, Options options, ApkSigningApi.SigningKey preAuth) {
         ProgressManager pm = new ProgressManager(context, false)
                 .setFile(file.getName())
                 .setProgress(0, 100)
@@ -536,9 +536,9 @@ public class MergeUtil {
                         }
                     }
                     pm.control().checkpoint();
-                    io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.Result prot = io.github.abdurazaaqmohammed.re.apk.ApkProtectionDetector.detect(bundle);
-                    if (prot.isProtected) {
-                        logger.logMessage("⚠️ Protected APK: " + prot.getSummary());
+                    List<String> bundleProtections = RepackOptimizeBridgeHolder.bridge().detectProtections(bundle);
+                    if (!bundleProtections.isEmpty()) {
+                        logger.logMessage("⚠️ Protected APK: " + String.join(" + ", bundleProtections));
                     }
                     System.gc();
                     try(ApkModule mergedModule = bundle.mergeModules(false)) {
@@ -564,7 +564,7 @@ public class MergeUtil {
                         if (options.autosign && preAuth != null) {
                             context.handler.post(() -> signMergedOutput(context, mergedOut, preAuth));
                         } else if (options.autosign) {
-                            context.handler.post(() -> SignWrapper.requireAuth(context,
+                            context.handler.post(() -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context,
                                     sw -> signMergedOutput(context, mergedOut, sw)));
                         } else {
                             context.handler.post(() -> {

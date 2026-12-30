@@ -54,10 +54,12 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
+import io.github.abdurazaaqmohammed.re.api.ReContract;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 /**
  * Coordinates fast, state-preserving switching between {@code DexEditorActivity}
- * and {@link ArscEditorPlusActivity} for the same APK or extracted directory.
+ * and {@code ArscEditorPlusActivity} for the same APK or extracted directory.
  */
 public final class ApkEditorSwitcher {
 
@@ -161,12 +163,8 @@ public final class ApkEditorSwitcher {
         if (archive != null && archive.isFile() && archive.canRead()) {
             try (ZipFile zf = new ZipFile(archive)) {
                 if (zf.getEntry("resources.arsc") != null) {
-                    return new Target(
-                            archive,
-                            null,
-                            Collections.emptyList(),
-                            "apk:" + canonicalPath(archive),
-                            archive.getName());
+                    return new Target(archive, null, Collections.emptyList(),
+                            "apk:" + canonicalPath(archive), archive.getName());
                 }
             } catch (Exception ignored) {
             }
@@ -175,9 +173,7 @@ public final class ApkEditorSwitcher {
 
         if (!TextUtils.isEmpty(firstDexPath)) {
             File dexFile = new File(firstDexPath);
-            if (ServiceLocator.get().dexWorkspaceRepository().workspaceFor(dexFile) != null) {
-                return null;
-            }
+            if (ServiceLocator.get().dexWorkspaceRepository().workspaceFor(dexFile) != null) return null;
             File parent = dexFile.getParentFile();
             if (parent != null) {
                 File arsc = findLocalArscCandidate(parent);
@@ -186,12 +182,8 @@ public final class ApkEditorSwitcher {
                 }
                 if (arsc != null && arsc.getParentFile() != null) {
                     File scopeDir = arsc.getParentFile();
-                    return new Target(
-                            null,
-                            arsc,
-                            Collections.emptyList(),
-                            "dir:" + canonicalPath(scopeDir),
-                            scopeDir.getName());
+                    return new Target(null, arsc, Collections.emptyList(),
+                            "dir:" + canonicalPath(scopeDir), scopeDir.getName());
                 }
             }
         }
@@ -199,7 +191,7 @@ public final class ApkEditorSwitcher {
     }
 
     /**
-     * Resolves companion DEX entries/files for an {@link ArscEditorPlusActivity} session,
+     * Resolves companion DEX entries/files for an {@code ArscEditorPlusActivity} session,
      * or {@code null} when no companion DEX files exist.
      */
     public static Target resolveDexFromArsc(Intent arscIntent, File arscFile, File apkFile) {
@@ -226,19 +218,13 @@ public final class ApkEditorSwitcher {
             }
             if (dexEntries.isEmpty()) return null;
             dexEntries.sort(Comparator.comparingInt(ApkEditorSwitcher::dexOrderIndex));
-            return new Target(
-                    archive,
-                    null,
-                    dexEntries,
-                    "apk:" + canonicalPath(archive),
-                    archive.getName());
+            return new Target(archive, null, dexEntries,
+                    "apk:" + canonicalPath(archive), archive.getName());
         }
 
         if (arscFile != null && arscFile.getParentFile() != null) {
             File parent = arscFile.getParentFile();
-            if (parent.getName().startsWith(ARSC_SWITCH_CACHE_PREFIX)) {
-                return null;
-            }
+            if (parent.getName().startsWith(ARSC_SWITCH_CACHE_PREFIX)) return null;
             List<File> localDex = new ArrayList<>();
             collectLocalDexFiles(parent, localDex);
             File dexSubdir = new File(parent, "dex");
@@ -251,12 +237,8 @@ public final class ApkEditorSwitcher {
                 for (File f : localDex) {
                     dexPaths.add(f.getAbsolutePath());
                 }
-                return new Target(
-                        null,
-                        parent,
-                        dexPaths,
-                        "dir:" + canonicalPath(parent),
-                        parent.getName());
+                return new Target(null, parent, dexPaths,
+                        "dir:" + canonicalPath(parent), parent.getName());
             }
         }
         return null;
@@ -270,8 +252,9 @@ public final class ApkEditorSwitcher {
         }
         if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
 
-        MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
-                io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class, target.scopeKey);
+        Class<?> arscEditorClass = arscEditorPlusActivityClass(dexActivity, target);
+        MinimizedEditors.CompanionRestore restore = arscEditorClass == null ? null
+                : MinimizedEditors.takeCompanionRestore(arscEditorClass, target.scopeKey);
         if (restore != null) {
             try {
                 performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);
@@ -283,10 +266,11 @@ public final class ApkEditorSwitcher {
 
         if (target.directSiblingFile != null) {
             try {
-                Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
-                        .putExtra("path", target.directSiblingFile.getAbsolutePath())
-                        .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
-                        .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
+                Intent arscIntent = ReGatewayHolder.gateway().arscEditorIntent(
+                        dexActivity, ReContract.ARSC_MODE_PLUS, target.directSiblingFile,
+                        null, null, null);
+                if (arscIntent == null) return; // finally resets the switch flag
+                arscIntent.putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                 performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
             } finally {
                 SWITCH_IN_FLIGHT.set(false);
@@ -317,12 +301,11 @@ public final class ApkEditorSwitcher {
                         if (dexActivity.isFinishing() || dexActivity.isDestroyed()) {
                             return;
                         }
-                        Intent arscIntent = new Intent(dexActivity, io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class)
-                                .putExtra("path", outFile.getAbsolutePath())
-                                .putExtra("apkPath", target.archiveFile.getAbsolutePath())
-                                .putExtra("zipEntryPath", "resources.arsc")
-                                .putExtra("arscMode", io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.MODE_PLUS)
-                                .putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
+                        Intent arscIntent = ReGatewayHolder.gateway().arscEditorIntent(
+                                dexActivity, ReContract.ARSC_MODE_PLUS, outFile,
+                                target.archiveFile, "resources.arsc", null);
+                        if (arscIntent == null) return; // finally resets the switch flag
+                        arscIntent.putExtra(MinimizedEditors.EXTRA_SWITCH_SCOPE_KEY, target.scopeKey);
                         performCompanionLaunch(dexActivity, arscIntent, target.scopeKey, null, null);
                     } finally {
                         SWITCH_IN_FLIGHT.set(false);
@@ -473,6 +456,25 @@ public final class ApkEditorSwitcher {
                 }
             }
         });
+    }
+
+    /**
+     * Class token of the companion ARSC editor for restore lookups. The
+     * gateway builds a probe intent and this method loads the class of its
+     * component, because the screen type must stay inside the re domain.
+     * Returns {@code null} when the domain is unavailable.
+     */
+    private static Class<?> arscEditorPlusActivityClass(Context context, Target target) {
+        File file = target.directSiblingFile != null ? target.directSiblingFile : target.archiveFile;
+        Intent probe = file == null ? null : ReGatewayHolder.gateway().arscEditorIntent(
+                context, ReContract.ARSC_MODE_PLUS, file, null, null, null);
+        if (probe == null || probe.getComponent() == null) return null;
+        try {
+            return Class.forName(probe.getComponent().getClassName(), false,
+                    context.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
     }
 
     private static void feedback(Activity activity, CharSequence message) {

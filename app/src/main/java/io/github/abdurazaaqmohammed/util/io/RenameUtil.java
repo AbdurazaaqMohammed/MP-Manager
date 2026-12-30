@@ -5,7 +5,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.util.io.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -20,7 +21,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -509,7 +509,7 @@ public class RenameUtil {
             executeRenameZip(context, plans, currentZipPath, pane1, afterRename);
             return;
         }
-        SignWrapper.requireAuth(context, sw ->
+        ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw ->
                 executeRenameZip(context, plans, currentZipPath, pane1, () ->
                         signArchiveAfterEdit(context, zipFile, sw, currentZipPath, pane1, afterRename)));
     }
@@ -518,7 +518,7 @@ public class RenameUtil {
      * Re-signs an APK that was just edited inside the file manager, showing the
      * signing progress and reloading the pane when done.
      */
-    public static void signArchiveAfterEdit(MainActivity context, File zipFile, SignWrapper wrapper,
+    public static void signArchiveAfterEdit(MainActivity context, File zipFile, SigningKey wrapper,
                                             String currentZipPath, boolean pane1, Runnable onDone) {
         if (context == null || zipFile == null || wrapper == null) return;
         ProgressManager pm = new ProgressManager(context, false)

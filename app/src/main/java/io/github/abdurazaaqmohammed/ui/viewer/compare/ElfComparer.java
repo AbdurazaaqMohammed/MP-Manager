@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -9,11 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-
-import io.github.abdurazaaqmohammed.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
-import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
-import io.github.abdurazaaqmohammed.re.elf.FileFacts;
 
 /**
  * Structural comparison of two analysed ELF files. Matching is by section
@@ -85,7 +78,7 @@ public final class ElfComparer {
         }
     }
 
-    /** Plain data carrier; the UI fills it from an analysis pass. */
+    /** Plain data carrier; the compare bridge fills it from an analysis pass. */
     public static final class Snapshot {
         public String label = "";
         public String path = "";
@@ -216,57 +209,6 @@ public final class ElfComparer {
     }
 
     private ElfComparer() {
-    }
-
-    /** Captures everything the comparer needs from one loaded analysis. */
-    public static Snapshot snapshot(String label, File file, ElfAnalysis analysis,
-                                    NativeAnalyzer.Result result, FileFacts facts)
-            throws IOException {
-        Snapshot snap = new Snapshot();
-        snap.label = label == null ? "" : label;
-        snap.path = file == null ? "" : file.getAbsolutePath();
-        snap.fileSize = file == null ? 0 : file.length();
-        ElfParser parser = analysis.parser();
-        snap.arch = analysis.archName();
-        snap.abi = analysis.abiName();
-        snap.is64 = parser.is64;
-        snap.entry = parser.entry;
-        snap.buildId = safeBuildId(analysis);
-        snap.sha256 = facts == null ? "" : facts.sha256;
-        snap.functionCount = result.functions.size();
-        snap.instructionCount = result.instructionCount;
-
-        for (ElfParser.Section section : parser.sections()) {
-            snap.sections.add(new SectionInfo(section.name, section.index, section.type,
-                    section.flagsToString(), section.addr, section.size));
-        }
-        for (ElfParser.Symbol symbol : analysis.importedSymbols()) {
-            addSymbol(snap, symbol, SymbolInfo.IMPORT);
-        }
-        for (ElfParser.Symbol symbol : analysis.exportedSymbols()) {
-            addSymbol(snap, symbol, SymbolInfo.EXPORT);
-        }
-        for (NativeAnalyzer.Function function : result.functions) {
-            snap.functions.add(new FunctionInfo(function.rawName, function.displayName,
-                    function.address, function.size, function.blocks.size(),
-                    function.instructionCount, function.jni));
-        }
-        return snap;
-    }
-
-    private static void addSymbol(Snapshot snap, ElfParser.Symbol symbol, String kind) {
-        if (symbol == null || symbol.name == null || symbol.name.isEmpty()) return;
-        snap.symbols.add(new SymbolInfo(symbol.name, kind, symbol.typeName(),
-                symbol.bindName(), symbol.value, symbol.size));
-    }
-
-    private static String safeBuildId(ElfAnalysis analysis) {
-        try {
-            String id = analysis.buildId();
-            return id == null ? "" : id;
-        } catch (IOException e) {
-            return "";
-        }
     }
 
     /** Compares two snapshots. Never throws; malformed snapshots simply diff as empty. */

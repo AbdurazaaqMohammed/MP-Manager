@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.impl.compare;
 import android.content.Context;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfChange;
@@ -17,6 +18,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 import io.github.abdurazaaqmohammed.re.elf.ElfAnalysis;
 import io.github.abdurazaaqmohammed.re.elf.FileFacts;
+import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 
 /** Bridge from {@link ElfComparePort} to {@link ElfComparer} and ELF analysis engines. */
 public class ElfCompareBridge implements ElfComparePort {
@@ -39,7 +41,7 @@ public class ElfCompareBridge implements ElfComparePort {
                 // Hashes are informative; comparison continues without them.
             }
             NativeAnalyzer.Result result = NativeAnalyzer.analyze(analysis, null, null);
-            return toDomainSnapshot(ElfComparer.snapshot(label, file, analysis, result, facts));
+            return toDomainSnapshot(snapshot(label, file, analysis, result, facts));
         } finally {
             if (analysis != null) {
                 try {
@@ -147,6 +149,57 @@ public class ElfCompareBridge implements ElfComparePort {
                     ? ElfChange.Kind.ADDED
                     : change.kind == ElfComparer.Kind.REMOVED ? ElfChange.Kind.REMOVED : ElfChange.Kind.CHANGED;
             target.add(new ElfChange(kind, change.key, change.left, change.right, change.detail));
+        }
+    }
+
+    /** Captures everything the comparer needs from one loaded analysis. */
+    private static ElfComparer.Snapshot snapshot(String label, File file, ElfAnalysis analysis,
+                                                 NativeAnalyzer.Result result, FileFacts facts)
+            throws IOException {
+        ElfComparer.Snapshot snap = new ElfComparer.Snapshot();
+        snap.label = label == null ? "" : label;
+        snap.path = file == null ? "" : file.getAbsolutePath();
+        snap.fileSize = file == null ? 0 : file.length();
+        ElfParser parser = analysis.parser();
+        snap.arch = analysis.archName();
+        snap.abi = analysis.abiName();
+        snap.is64 = parser.is64;
+        snap.entry = parser.entry;
+        snap.buildId = safeBuildId(analysis);
+        snap.sha256 = facts == null ? "" : facts.sha256;
+        snap.functionCount = result.functions.size();
+        snap.instructionCount = result.instructionCount;
+
+        for (ElfParser.Section section : parser.sections()) {
+            snap.sections.add(new ElfComparer.SectionInfo(section.name, section.index, section.type,
+                    section.flagsToString(), section.addr, section.size));
+        }
+        for (ElfParser.Symbol symbol : analysis.importedSymbols()) {
+            addSymbol(snap, symbol, ElfComparer.SymbolInfo.IMPORT);
+        }
+        for (ElfParser.Symbol symbol : analysis.exportedSymbols()) {
+            addSymbol(snap, symbol, ElfComparer.SymbolInfo.EXPORT);
+        }
+        for (NativeAnalyzer.Function function : result.functions) {
+            snap.functions.add(new ElfComparer.FunctionInfo(function.rawName, function.displayName,
+                    function.address, function.size, function.blocks.size(),
+                    function.instructionCount, function.jni));
+        }
+        return snap;
+    }
+
+    private static void addSymbol(ElfComparer.Snapshot snap, ElfParser.Symbol symbol, String kind) {
+        if (symbol == null || symbol.name == null || symbol.name.isEmpty()) return;
+        snap.symbols.add(new ElfComparer.SymbolInfo(symbol.name, kind, symbol.typeName(),
+                symbol.bindName(), symbol.value, symbol.size));
+    }
+
+    private static String safeBuildId(ElfAnalysis analysis) {
+        try {
+            String id = analysis.buildId();
+            return id == null ? "" : id;
+        } catch (IOException e) {
+            return "";
         }
     }
 }
