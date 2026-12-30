@@ -181,6 +181,10 @@ The scan enforces section 3 and section 5 mechanically.
 Do not add code that the scan forbids.
 If a real need breaks a rule, add a `// shortcut:` comment.
 State the limit in that comment and state when to upgrade.
+The scan also holds composition ratchets for hand-built buttons, field rows, and bold typeface overrides.
+A ratchet constant shrinks only.
+Lower a constant in the same commit that removes sites.
+Never raise a constant.
 
 ## 8. Agent Collaboration
 

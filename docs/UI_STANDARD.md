@@ -411,6 +411,9 @@ Do not do these things:
 - Do not copy a shared helper into a feature class.
 - Do not restyle a screen in a verbatim move change.
 - Do not claim device coverage that you did not execute.
+- Do not construct `Button` or `MaterialButton` outside `UiButtons` and the theme previews.
+- Do not construct `TextInputLayout` or `TextInputEditText` outside `MpFields`.
+- Do not set a bold typeface override outside `AppFont`, the canvas art owners, and the theme previews.
 
 ## 17. Central UI Ownership
 
@@ -430,3 +433,24 @@ The component catalog lives in `docs/PUBLIC_APIS.md`.
 Legacy screens in feature-owned homes move to `ui/` verbatim.
 Rebuild a moved screen in a separate later slice.
 Relocation is not migration. See section 13.
+
+### Composition Enforcement
+
+The scan enforces page composition mechanically. See AGENTS.md section 7.
+`DesignRulesComplianceTest` holds three shrink-only ratchets:
+
+- `rawButtonRatchet` at 11. Build buttons with `UiButtons`.
+- `rawFieldRowRatchet` at 8. Build field rows with `MpFields`.
+- `boldOverrideRatchet` at 110. Apply fonts with `AppFont.applyTo`.
+
+A ratchet counts hand-built sites outside the exempt owners.
+The owners are the theme previews, the canvas art classes, and `AppFont` internals.
+Lower a ratchet constant in the same commit that removes sites.
+Never raise a ratchet constant.
+
+Add a button in one of two ways:
+
+1. Call a `UiButtons` factory. Extend `UiButtons` with a new factory when you need a new shape. A factory call never enters the count.
+2. Put a `// shortcut:` marker within 5 lines above a raw construction. State the limit and the upgrade path in the marker. The `shortcutExemptionBudget` test caps all markers at 24 lines.
+
+Use path 1 as the default. Path 2 is a recorded escape hatch with a budget.
