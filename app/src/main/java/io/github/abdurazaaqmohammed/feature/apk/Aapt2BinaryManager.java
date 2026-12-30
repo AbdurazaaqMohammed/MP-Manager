@@ -110,8 +110,13 @@ public final class Aapt2BinaryManager {
         return DEFAULT_URL;
     }
 
+    public static File baseDir(Context context) {
+        return io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(
+                context, "aapt2", new File(context.getNoBackupFilesDir(), "aapt2"));
+    }
+
     private static File cacheFile(Context context, Abi abi) {
-        return new File(new File(context.getNoBackupFilesDir(), "aapt2/" + abi.abi), BINARY_NAME);
+        return new File(new File(baseDir(context), abi.abi), BINARY_NAME);
     }
 
     public static boolean isReady(Context context) {

@@ -691,7 +691,7 @@ public final class NativeReLibraries {
     // ------------------------------------------------------------ helpers
 
     public static File installDirectory(Context context, String abi) {
-        return new File(new File(context.getNoBackupFilesDir(), "native-re"), abi);
+        return new File(io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(context, "native-re", new File(context.getNoBackupFilesDir(), "native-re")), abi);
     }
 
     public static File capstoneLibraryFile(Context context, String abi) {

@@ -17,6 +17,7 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.res.PackRes;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AddonsDir;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
@@ -63,9 +64,8 @@ public final class PackManager {
     }
 
     public static File packsDir(Context context) {
-        File dir = new File(context.getFilesDir(), "packs");
-        if (!dir.exists()) dir.mkdirs();
-        return dir;
+        return AddonsDir.ensureDir(AddonsDir.migrateDir(
+                context, "tools", new File(context.getFilesDir(), "packs")));
     }
 
     public static File codeCacheDir(Context context) {

@@ -32,7 +32,8 @@ public final class ReaderPackDownloader {
     private ReaderPackDownloader() {}
 
     public static File packsDir(Context context) {
-        return new File(context.getFilesDir(), "reader-packs");
+        return io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(
+                context, "reader-packs", new File(context.getFilesDir(), "reader-packs"));
     }
 
     public static boolean verify(File file, long expectedSize, String expectedSha256) {

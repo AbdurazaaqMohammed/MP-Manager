@@ -1465,7 +1465,7 @@ public class SettingsController {
             deleteFileOrDir(bin.getParentFile());
         } else {
             // Fallback: remove the whole aapt2 cache dir.
-            deleteFileOrDir(new java.io.File(app.getNoBackupFilesDir(), "aapt2"));
+            deleteFileOrDir(io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.baseDir(app));
         }
     }
 

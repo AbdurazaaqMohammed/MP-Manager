@@ -1,0 +1,60 @@
+package io.github.abdurazaaqmohammed.util.misc;
+
+import android.content.Context;
+
+import java.io.File;
+
+/**
+ * Single app-private, non-backed-up root for all downloaded optional add-ons
+ * ({@code no_backup/addons/}), with one-time zero-copy migration from legacy paths.
+ */
+public final class AddonsDir {
+
+    public static final String ROOT_NAME = "addons";
+
+    private AddonsDir() {
+    }
+
+    /** Returns {@code no_backup/addons} without creating it on disk. */
+    public static File root(Context context) {
+        return new File(context.getNoBackupFilesDir(), ROOT_NAME);
+    }
+
+    /** Returns {@code no_backup/addons/<name>} without creating it on disk. */
+    public static File dir(Context context, String name) {
+        return new File(root(context), name);
+    }
+
+    /**
+     * Migrates {@code legacy} to {@code no_backup/addons/<name>} via {@link File#renameTo(File)}
+     * when the legacy location exists and the new one does not. Falls back to {@code legacy} if
+     * the move fails so existing installs remain usable.
+     */
+    public static File migrateDir(Context context, String name, File legacy) {
+        return migrate(legacy, dir(context, name));
+    }
+
+    /** Same-filesystem zero-copy migration for a single file or directory. */
+    public static synchronized File migrate(File legacy, File target) {
+        if (legacy != null && legacy.exists() && !target.exists()) {
+            File parent = target.getParentFile();
+            if (parent != null && !parent.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                parent.mkdirs();
+            }
+            if (!legacy.renameTo(target)) {
+                return legacy;
+            }
+        }
+        return target;
+    }
+
+    /** Ensures {@code dir} exists and returns it. */
+    public static File ensureDir(File dir) {
+        if (dir != null && !dir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+        }
+        return dir;
+    }
+}
