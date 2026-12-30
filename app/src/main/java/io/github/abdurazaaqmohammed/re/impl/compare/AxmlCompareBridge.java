@@ -138,16 +138,11 @@ public class AxmlCompareBridge implements AxmlComparePort {
             if (cancelled != null && cancelled.getAsBoolean()) break;
             if (change == null || change.kind != AxmlFileChange.Kind.MODIFIED) continue;
             try {
-                long leftCrc = left.entryCrc(change.path);
-                long rightCrc = right.entryCrc(change.path);
-                if (leftCrc >= 0 && leftCrc == rightCrc && change.oldSize == change.newSize) {
-                    equal.add(change.path);
-                } else {
-                    String leftXml = left.read(change.path);
-                    if (cancelled != null && cancelled.getAsBoolean()) break;
-                    String rightXml = right.read(change.path);
-                    if (leftXml != null && leftXml.equals(rightXml)) equal.add(change.path);
-                }
+                // The same binary XML can resolve to different text in different resource tables.
+                String leftXml = left.read(change.path);
+                if (cancelled != null && cancelled.getAsBoolean()) break;
+                String rightXml = right.read(change.path);
+                if (leftXml != null && leftXml.equals(rightXml)) equal.add(change.path);
             } catch (OutOfMemoryError oom) {
                 Log.w("AxmlDiffPerf", "stopping verification after OOM at " + change.path, oom);
                 break;
@@ -437,11 +432,6 @@ public class AxmlCompareBridge implements AxmlComparePort {
         @Override
         public boolean isArscLib() {
             return delegate.isArscLib();
-        }
-
-        @Override
-        public long entryCrc(String entryName) {
-            return delegate.entryCrc(entryName);
         }
 
         @Override

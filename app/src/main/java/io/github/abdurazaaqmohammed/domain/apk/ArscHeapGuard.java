@@ -11,9 +11,7 @@ import java.util.zip.ZipFile;
 /** Shared heap guard for full TableBlock parsing. */
 public final class ArscHeapGuard {
 
-    // EntryItemList shares one null placeholder for NO_ENTRY slots and
-    // OffsetReferenceList stores large 32-bit offset tables in a compact int[].
-    // The measured amplification dropped from ~16x to ~4x.
+    // Estimate heap use for compact offsets and lazy entries. Dense tables can use more memory.
     private static final long MAX_TABLE_BYTES = 64L * 1024 * 1024;
     private static final long HEAP_AMPLIFICATION = 4L;
     private static final String RESOURCES_ARSC = "resources.arsc";

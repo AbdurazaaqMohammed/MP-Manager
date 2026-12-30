@@ -83,9 +83,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
                 return null;
             }
             try (InputStream in = zip.getInputStream(entry)) {
-                TableBlock table = new TableBlock();
-                table.readBytes(in);
-                frameworkTable = table;
+                frameworkTable = TableBlock.load(in, (int) tableBytes);
             }
             android.util.Log.d("AxmlDiffPerf", "framework table loaded in "
                     + (android.os.SystemClock.elapsedRealtime() - started) + "ms pkgs="

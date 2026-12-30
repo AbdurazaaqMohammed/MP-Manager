@@ -19,7 +19,6 @@ import com.reandroid.arsc.base.BlockCounter;
 import com.reandroid.arsc.base.Creator;
 import com.reandroid.arsc.base.DirectStreamReader;
 import com.reandroid.arsc.container.BlockList;
-import com.reandroid.arsc.header.TypeHeader;
 import com.reandroid.arsc.io.BlockReader;
 import com.reandroid.arsc.item.IntegerReference;
 import com.reandroid.arsc.item.OffsetItem;
@@ -32,12 +31,11 @@ import java.util.Iterator;
 
 public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> implements DirectStreamReader {
 
-    /** Slot counts above this threshold use a compact int[] instead of one OffsetItem per slot. */
-    private static final int COMPACT_THRESHOLD = 200000;
+    // Each configuration has its own offset array. Framework tables have thousands of small arrays.
+    private static final int COMPACT_THRESHOLD = 128;
 
     private final IntegerReference countReference;
     private int[] mCompact;
-    private int mCompactEncoding = TypeHeader.OFFSET_32;
 
     public OffsetReferenceList(IntegerReference countReference, Creator<? extends T> creator) {
         super(creator);
@@ -60,21 +58,26 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
 
     @Override
     public void setCreator(Creator<? extends T> creator) {
-        if (mCompact != null && creator != getCreator()) {
-            materializeCompact();
+        if (creator == getCreator()) return;
+        int size = size();
+        int[] offsets = mCompact;
+        if (offsets == null) {
+            offsets = new int[size];
+            for (int i = 0; i < size; i++) {
+                offsets[i] = super.get(i).getOffset();
+            }
         }
+        clearChildes();
         super.setCreator(creator);
-    }
-
-    void setCompactEncoding(int encoding) {
-        if (mCompact != null && encoding != TypeHeader.OFFSET_32) {
-            materializeCompact();
+        if (size == 0) return;
+        if (creator == OffsetItem.CREATOR_OFFSET32 && size >= COMPACT_THRESHOLD) {
+            mCompact = offsets;
+        } else {
+            super.setSize(size, false, true, null);
+            for (int i = 0; i < size; i++) {
+                super.get(i).setOffset(offsets[i]);
+            }
         }
-        mCompactEncoding = encoding;
-    }
-
-    boolean isCompact() {
-        return mCompact != null;
     }
 
     int compactOffset(int index) {
@@ -83,19 +86,6 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
 
     int[] compactArray() {
         return mCompact;
-    }
-
-    /** Converts the compact array back to regular OffsetItem objects. */
-    private void materializeCompact() {
-        if (mCompact == null) {
-            return;
-        }
-        int[] source = mCompact;
-        mCompact = null;
-        super.setSize(source.length);
-        for (int i = 0; i < source.length; i++) {
-            super.get(i).setOffset(source[i]);
-        }
     }
 
     @Override
@@ -119,13 +109,17 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void setSize(int size, boolean notify, boolean createElements, T placeholder) {
-        if (mCompact != null || (size >= COMPACT_THRESHOLD && mCompactEncoding == TypeHeader.OFFSET_32)) {
+        if (mCompact != null || (size >= COMPACT_THRESHOLD && getCreator() == OffsetItem.CREATOR_OFFSET32)) {
             if (mCompact == null) {
-                mCompact = new int[size];
-                Arrays.fill(mCompact, OffsetItem.NO_ENTRY);
+                int[] offsets = new int[size];
+                int previous = super.size();
+                for (int i = 0; i < previous; i++) {
+                    offsets[i] = super.get(i).getOffset();
+                }
+                Arrays.fill(offsets, previous, size, OffsetItem.NO_ENTRY);
                 super.clearChildes();
+                mCompact = offsets;
             } else if (mCompact.length != size) {
                 int oldLength = mCompact.length;
                 mCompact = Arrays.copyOf(mCompact, size);
@@ -144,7 +138,7 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
     @SuppressWarnings("unchecked")
     public T get(int i) {
         if (mCompact != null) {
-            return (T) new CompactOffsetItem(this, i);
+            return i < 0 || i >= size() ? null : (T) new CompactOffsetItem(this, i);
         }
         return super.get(i);
     }
@@ -202,7 +196,12 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
     @Override
     public void onCountUpTo(BlockCounter counter) {
         if (mCompact != null) {
+            if (counter.FOUND) return;
             counter.setCurrent(this);
+            if (counter.END == this) {
+                counter.FOUND = true;
+                return;
+            }
             counter.addCount(countBytes());
             return;
         }
@@ -221,13 +220,18 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
     @Override
     protected void onReadBytes(BlockReader reader) throws IOException {
         int size = getCountReference().get();
+        int width = getCreator() == OffsetItem.CREATOR_OFFSET16 ? 2 : 4;
+        if (size < 0 || size > reader.available() / width) {
+            throw new IOException("Invalid offset count: " + size);
+        }
         setSize(size);
         if (mCompact != null) {
-            byte[] bytes = new byte[size * 4];
-            reader.readFully(bytes);
+            byte[] bytes = reader.getBuffer();
+            int start = reader.getActualPosition();
             for (int i = 0; i < size; i++) {
-                mCompact[i] = getLeInt(bytes, i * 4);
+                mCompact[i] = getLeInt(bytes, start + i * 4);
             }
+            reader.offset(size * 4);
             return;
         }
         for (int i = 0; i < size; i++) {
@@ -238,27 +242,15 @@ public class OffsetReferenceList<T extends OffsetItem> extends BlockList<T> impl
     @Override
     public int readBytes(InputStream inputStream) throws IOException {
         int size = getCountReference().get();
-        setSize(size);
-        if (mCompact != null) {
-            byte[] bytes = new byte[size * 4];
-            int total = 0;
-            while (total < bytes.length) {
-                int read = inputStream.read(bytes, total, bytes.length - total);
-                if (read < 0) {
-                    break;
-                }
-                total += read;
-            }
-            for (int i = 0; i < size; i++) {
-                mCompact[i] = getLeInt(bytes, i * 4);
-            }
-            return total;
+        int width = getCreator() == OffsetItem.CREATOR_OFFSET16 ? 2 : 4;
+        if (size < 0 || size > Integer.MAX_VALUE / width) {
+            throw new IOException("Invalid offset count: " + size);
         }
-        int count = 0;
-        for (int i = 0; i < size; i++) {
-            count += get(i).readBytes(inputStream);
+        int length = size * width;
+        try (BlockReader reader = new BlockReader(inputStream, length)) {
+            onReadBytes(reader);
         }
-        return count;
+        return length;
     }
 
     private static int getLeInt(byte[] bytes, int offset) {

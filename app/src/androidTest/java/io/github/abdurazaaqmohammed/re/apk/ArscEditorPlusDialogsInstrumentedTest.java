@@ -118,7 +118,10 @@ public class ArscEditorPlusDialogsInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
-        if (probeArsc != null) probeArsc.delete();
+        if (probeArsc != null) {
+            new File(probeArsc.getPath() + ".bak").delete();
+            probeArsc.delete();
+        }
     }
 
     @Test public void stringsFilterStaysOpenOnBadRegex() throws Exception {
@@ -527,7 +530,7 @@ public class ArscEditorPlusDialogsInstrumentedTest {
     }
 
     private File extractRealArsc() throws Exception {
-        File out = new File(context.getCacheDir(), "probe-resources.arsc");
+        File out = File.createTempFile("probe-resources-", ".arsc", context.getFilesDir());
         try (ZipFile zip = new ZipFile(new File(context.getApplicationInfo().sourceDir))) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {

@@ -177,24 +177,13 @@ public class BlockReader extends InputStream {
         if(mIsClosed){
             throw new IOException("Stream is closed");
         }
-        if(mPosition >= mLength){
-            throw new EOFException("Finished reading: "+mPosition);
-        }
-        if(length > bytes.length){
-            length = bytes.length;
-        }
-        synchronized (mLock){
-            int actualPosition = mStart + mPosition;
-            int i;
-            for(i = 0; i < length; i++){
-                bytes[start + i] = BUFFER[actualPosition + i];
-                mPosition ++;
-                if(mPosition >= mLength){
-                    i++;
-                    break;
-                }
+        synchronized (mLock) {
+            if (length > mLength - mPosition) {
+                throw new EOFException("Insufficient bytes at " + mPosition);
             }
-            return i;
+            System.arraycopy(BUFFER, mStart + mPosition, bytes, start, length);
+            mPosition += length;
+            return length;
         }
     }
     public int getPosition(){
@@ -280,21 +269,9 @@ public class BlockReader extends InputStream {
         if (length > Integer.MAX_VALUE - 8) {
             throw new IOException("File too large: " + length);
         }
-        byte[] result = new byte[(int) length];
         try (FileInputStream in = new FileInputStream(file)) {
-            int offset = 0;
-            while (offset < result.length) {
-                int read = in.read(result, offset, result.length - offset);
-                if (read < 0) {
-                    break;
-                }
-                offset += read;
-            }
-            if (offset != result.length) {
-                throw new IOException("Unexpected EOF: " + offset + " / " + result.length);
-            }
+            return loadBuffer(in, (int) length);
         }
-        return result;
     }
     private static byte[] loadBuffer(InputStream in) throws IOException {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
@@ -311,14 +288,7 @@ public class BlockReader extends InputStream {
     }
     private static byte[] loadBuffer(InputStream in, int length) throws IOException {
         byte[] buff=new byte[length];
-        if(length==0){
-            return buff;
-        }
-        int readLength = in.read(buff, 0, length);
-        if(readLength < length){
-            throw new IOException("Read length is less than expected: length="
-                    +length+", read="+readLength);
-        }
+        new DataInputStream(in).readFully(buff);
         return buff;
     }
     public static InfoHeader readHeaderBlock(File file) throws IOException{

@@ -487,7 +487,7 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         List<T> items = this.getChildes();
         for (int i = start; i < end; i++) {
             T item = items.get(i);
-            if (item.getIndex() != i) {
+            if (item != null && item.getIndex() != i) {
                 item.setIndex(i);
                 changed = true;
             }
@@ -505,6 +505,9 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         boolean result = mItems.add(item);
         onChanged();
         return result;
+    }
+    protected T getStored(int i) {
+        return get(i);
     }
     public T get(int i) {
         if (i >= mItems.size() || i < 0) {
@@ -628,7 +631,7 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
                 result = size * get(0).countBytes();
             } else {
                 for (int i = 0; i < size; i++) {
-                    T item = get(i);
+                    T item = getStored(i);
                     if (item != null) {
                         result += item.countBytes();
                     }
@@ -654,7 +657,7 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         }
         int size = size();
         for (int i = 0; i < size && !counter.FOUND; i++) {
-            T item = get(i);
+            T item = getStored(i);
             if (item == null) {
                 continue;
             }
@@ -693,7 +696,7 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         int result = 0;
         int size = size();
         for (int i = 0; i < size; i++) {
-            T item = get(i);
+            T item = getStored(i);
             if (item == null) {
                 continue;
             }

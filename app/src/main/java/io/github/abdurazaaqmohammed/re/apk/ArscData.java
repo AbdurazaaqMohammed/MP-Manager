@@ -108,7 +108,7 @@ public class ArscData implements ArscDataPort {
                         if (tb == null) continue;
                         Node cfgNode = new Node();
                         int count = 0;
-                        try { count = tb.getEntryArray().size(); } catch (Exception ignored) { }
+                        try { count = tb.realSize(); } catch (Exception ignored) { }
                         cfgNode.label = configLabel(tb) + "  (" + count + ")";
                         cfgNode.key = pkg.getName() + "/" + spec.getTypeName();
                         cfgNode.depth = 2;

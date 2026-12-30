@@ -76,7 +76,7 @@ public final class AttrValueResolver {
 			String attr = entry.getKey();
 			if (attr == null || entry.getValue() == null || entry.getValue().isEmpty()) continue;
 			Table existing = next.get(attr);
-			Map<String, Integer> merged = new HashMap<>();
+			Map<String, Integer> merged = new java.util.LinkedHashMap<>();
 			boolean flags = false;
 			if (existing != null) {
 				flags = existing.flags;
