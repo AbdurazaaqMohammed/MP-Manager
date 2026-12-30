@@ -792,21 +792,7 @@ public final class CustomSyntaxManager {
                 }
             }
         } else {
-            String assetPath = findBuiltInGrammarAsset(context, scopeName);
-            if (assetPath == null) {
-                throw new IllegalStateException("Built-in grammar asset not found: " + scopeName);
-            }
-            String jsonStr;
-            try (InputStream in = context.getAssets().open(assetPath)) {
-                jsonStr = readAll(in);
-            }
-            if (!asMtsx) {
-                outputContent = jsonStr;
-            } else {
-                outputContent = convertTextMateToMtsx(
-                        new JSONObject(jsonStr), displayName,
-                        Collections.emptyMap(), Collections.emptyMap());
-            }
+            outputContent = BuiltInSyntaxExporter.exportBuiltIn(context, scopeName, displayName, asMtsx);
         }
 
         try (OutputStream out = context.getContentResolver().openOutputStream(destUri)) {
@@ -814,24 +800,6 @@ public final class CustomSyntaxManager {
             out.write(outputContent.getBytes(StandardCharsets.UTF_8));
             out.flush();
         }
-    }
-
-    @Nullable
-    private static String findBuiltInGrammarAsset(Context context, String scopeName) {
-        try (InputStream in = context.getAssets().open("languages.json")) {
-            JSONObject root = new JSONObject(readAll(in));
-            JSONArray langs = root.optJSONArray("languages");
-            if (langs == null) return null;
-            for (int i = 0; i < langs.length(); i++) {
-                JSONObject item = langs.optJSONObject(i);
-                if (item != null && scopeName.equals(item.optString("scopeName", ""))) {
-                    return item.optString("grammar", null);
-                }
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Failed reading languages.json", e);
-        }
-        return null;
     }
 
     @NonNull
