@@ -73,8 +73,8 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
         try (ZipFile zip = new ZipFile(file)) {
             ZipEntry entry = zip.getEntry("resources.arsc");
             if (entry == null) return null;
-            // ARSCLib creates one OffsetItem per offset. Large framework tables
-            // exhaust a 512 MB Android heap and crash the process.
+            // Full ARSCLib parsing still amplifies large framework tables;
+            // fall back to the attr-only source when the heap budget is exceeded.
             long tableBytes = entry.getSize();
             if (!ArscHeapGuard.canLoadFullTable(tableBytes)) {
                 android.util.Log.d("AxmlDiffPerf", "framework table too large for heap: "
