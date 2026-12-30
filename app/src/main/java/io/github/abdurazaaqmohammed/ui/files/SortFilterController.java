@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -338,7 +337,7 @@ public class SortFilterController {
         button.setStrokeColor(ColorStateList.valueOf(outlineColor));
         button.setTextColor(selected ? onSurfaceColor : onSurfaceVariantColor);
         button.setIconTint(ColorStateList.valueOf(selected ? primaryColor : onSurfaceVariantColor));
-        button.setTypeface(button.getTypeface(), selected ? Typeface.BOLD : Typeface.NORMAL);
+        AppFont.setBold(button, selected);
         button.setAlpha(1f);
         AppFont.applyTo(button);
     }

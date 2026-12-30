@@ -516,7 +516,7 @@ public class H2ViewerActivity extends BaseActivity {
         for (int i = 0; i < loaded.columnNames.size(); i++) {
             TextView cell = new TextView(this);
             cell.setText(loaded.columnNames.get(i));
-            cell.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(cell);
             AppFont.applyTo(cell);
             cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
             cell.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -837,7 +837,7 @@ public class H2ViewerActivity extends BaseActivity {
             for (String column : result.columns) {
                 TextView cell = new TextView(dialogContext);
                 cell.setText(column);
-                cell.setTypeface(Typeface.DEFAULT_BOLD);
+                AppFont.bold(cell);
                 AppFont.applyTo(cell);
                 cell.setPadding(dp(10), dp(8), dp(10), dp(8));
                 cell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);

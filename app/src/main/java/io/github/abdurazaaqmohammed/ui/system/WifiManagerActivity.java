@@ -44,7 +44,6 @@ import android.widget.TextView;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 
-import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -151,7 +150,7 @@ public class WifiManagerActivity extends BaseActivity {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(18);
-        t.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(t);
         t.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(0, dp(16), 0, dp(8));
@@ -489,7 +488,7 @@ public class WifiManagerActivity extends BaseActivity {
                     int cp = (int) (12 * density);
                     inner.setPadding(cp, cp, cp, cp);
                     TextView ssid = new TextView(WifiManagerActivity.this);
-                    ssid.setTypeface(null, Typeface.BOLD);
+                    AppFont.bold(ssid);
                     ssid.setTextColor(onSurface);
                     inner.addView(ssid);
                     TextView pass = new TextView(WifiManagerActivity.this);
@@ -625,7 +624,7 @@ public class WifiManagerActivity extends BaseActivity {
             TextView ssidView = new TextView(dialogContext);
             ssidView.setText(e.ssid);
             ssidView.setTextSize(18);
-            ssidView.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(ssidView);
             AppFont.applyTo(ssidView);
             ssidView.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams ssidParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);

@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.PrivateKeyImporter;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;

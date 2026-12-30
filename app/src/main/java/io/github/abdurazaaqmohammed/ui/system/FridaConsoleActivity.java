@@ -368,7 +368,7 @@ public class FridaConsoleActivity extends BaseActivity {
                     LinearLayout col = new LinearLayout(dialogContext);
                     col.setOrientation(LinearLayout.VERTICAL);
                     holder.label = new TextView(dialogContext);
-                    holder.label.setTypeface(null, Typeface.BOLD);
+                    AppFont.bold(holder.label);
                     holder.label.setTextSize(15f);
                     AppFont.applyTo(holder.label);
                     col.addView(holder.label);

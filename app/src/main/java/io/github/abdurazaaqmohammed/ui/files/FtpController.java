@@ -29,9 +29,9 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpServerConfig;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import io.github.abdurazaaqmohammed.feature.files.network.SftpServerService;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
 import com.lilincpp.github.libezftp.EZFtpClient;
 import com.lilincpp.github.libezftp.EZFtpFile;

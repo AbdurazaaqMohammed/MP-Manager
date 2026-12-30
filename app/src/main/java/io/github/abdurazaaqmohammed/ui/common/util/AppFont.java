@@ -67,6 +67,28 @@ public final class AppFont {
         view.setTypeface(Typeface.create(font, style));
     }
 
+    /**
+     * Applies the active app font in bold to a TextView created in Java.
+     * Keeps the current family when no custom font is set.
+     */
+    public static void bold(TextView view) {
+        if (view == null) return;
+        Typeface font = typeface(view.getContext());
+        Typeface base = font != null ? font : view.getTypeface();
+        view.setTypeface(Typeface.create(base, Typeface.BOLD));
+    }
+
+    /**
+     * Applies the active app font with a bold or normal style. Use this for
+     * selection toggles. Keeps the current family when no custom font is set.
+     */
+    public static void setBold(TextView view, boolean bold) {
+        if (view == null) return;
+        Typeface font = typeface(view.getContext());
+        Typeface base = font != null ? font : view.getTypeface();
+        view.setTypeface(Typeface.create(base, bold ? Typeface.BOLD : Typeface.NORMAL));
+    }
+
     /** Active font, or null when the system default should be used. */
     public static Typeface typeface(Context context) {
         String path = io.github.abdurazaaqmohammed.app.ServiceLocator.get().themePrefs().fontPath();

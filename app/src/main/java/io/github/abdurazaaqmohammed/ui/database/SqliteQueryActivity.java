@@ -360,7 +360,7 @@ public class SqliteQueryActivity extends BaseActivity {
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         view.setTextColor(textColor);
         if (header) {
-            view.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(view);
             AppFont.applyTo(view);
             view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         }

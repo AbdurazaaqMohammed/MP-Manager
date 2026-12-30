@@ -138,7 +138,7 @@ public final class SettingsPrefDialogHelper {
         TextView title = new TextView(activity);
         title.setText(name);
         title.setTextAppearance(R.style.TextAppearance_MPManager_TitleSmall);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        AppFont.bold(title);
         AppFont.applyTo(title);
         int headerPadH = UiButtons.dimen(activity, R.dimen.mp_space_md);
         title.setPaddingRelative(headerPadH, 0, headerPadH, 0);

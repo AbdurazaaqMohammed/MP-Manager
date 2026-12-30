@@ -65,9 +65,10 @@ import io.github.rosemoe.sora.text.Content;
 import io.github.rosemoe.sora.text.ContentReference;
 import io.github.rosemoe.sora.widget.SymbolPairMatch;
 
-import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.*;
+import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.CustomCompletionItemAdapter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment;
-import io.github.abdurazaaqmohammed.ui.editor.dex.views.*;
+import io.github.abdurazaaqmohammed.ui.editor.dex.views.CustomCompletionLayout;
+import io.github.abdurazaaqmohammed.ui.editor.dex.views.ImeAwareCompletion;
 
 /*
 Author @developer-krushna

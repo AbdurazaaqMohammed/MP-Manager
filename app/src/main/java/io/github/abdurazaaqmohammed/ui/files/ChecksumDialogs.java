@@ -4,13 +4,13 @@ import android.app.Activity;
 
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 
 import android.content.Context;
 import android.graphics.Color;
@@ -128,7 +128,7 @@ public class ChecksumDialogs {
         TextView header = new TextView(context);
         header.setText(fileName);
         header.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
-        header.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(header);
         header.setTextColor(MaterialColors.getColor(context, android.R.attr.colorPrimary, Color.WHITE));
         header.setPadding(0, dp(10), 0, dp(4));
         container.addView(header);
@@ -538,7 +538,7 @@ public class ChecksumDialogs {
         TextView nameView = new TextView(context);
         nameView.setText(r.fileName);
         nameView.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-        nameView.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(nameView);
         info.addView(nameView);
 
         if (r.valid) {
@@ -732,9 +732,8 @@ public class ChecksumDialogs {
             TextView summary = new TextView(context);
             summary.setText(context.getString(R.string.checksum_verify_summary, valid, changed, other));
             summary.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-            summary.setTypeface(null, Typeface.BOLD);
-            summary.setPadding(0, dp(8), 0, dp(2));
-            container.addView(summary);
+            AppFont.bold(summary);
+            summary.setPadding(0, dp(8), 0, dp(2)); container.addView(summary);
         }
         dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
                 .setTitle(context.getString(R.string.verify_checksum_title, name))
@@ -789,7 +788,7 @@ public class ChecksumDialogs {
                         TextView algoView = new TextView(context);
                         algoView.setText(algo + " · " + (same ? context.getString(R.string.hash_equal) : context.getString(R.string.hash_not_equal)));
                         algoView.setTextAppearance(context, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-                        algoView.setTypeface(null, Typeface.BOLD);
+                        AppFont.bold(algoView);
                         algoView.setTextColor(color);
                         info.addView(algoView);
 

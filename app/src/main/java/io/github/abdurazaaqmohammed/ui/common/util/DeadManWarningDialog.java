@@ -286,7 +286,7 @@ public final class DeadManWarningDialog {
             TextView banner = new TextView(dialogContext);
             banner.setPadding(dp(dialogContext, 12), dp(dialogContext, 10), dp(dialogContext, 12), dp(dialogContext, 10));
             banner.setTextSize(12.5f);
-            banner.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(banner);
             AppFont.applyTo(banner);
             banner.setTextColor(errorFg);
             GradientDrawable bg = new GradientDrawable();

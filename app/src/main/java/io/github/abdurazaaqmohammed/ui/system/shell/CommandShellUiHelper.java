@@ -15,6 +15,7 @@ import io.github.abdurazaaqmohammed.domain.tools.shell.TerminalKey;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -226,9 +227,7 @@ final class CommandShellUiHelper {
         for (Object[] spec : keySpecs) {
             String label = (String) spec[0];
             TerminalKey key = (TerminalKey) spec[1];
-            MaterialButton btn = new MaterialButton(host, null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            btn.setText(label);
+            MaterialButton btn = UiButtons.create(host, label, UiButtons.Variant.OUTLINED);
             btn.setTextSize(11f);
             btn.setAllCaps(false);
             btn.setMinWidth(0);

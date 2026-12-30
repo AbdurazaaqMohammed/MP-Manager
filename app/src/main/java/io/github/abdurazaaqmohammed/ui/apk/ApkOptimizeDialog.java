@@ -53,6 +53,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -256,9 +257,7 @@ public final class ApkOptimizeDialog {
         LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
 
-        MaterialButton resetBtn = new MaterialButton(dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        resetBtn.setText(R.string.reset);
-        resetBtn.setMinimumHeight(dp(dialogContext, 48));
+        MaterialButton resetBtn = UiButtons.create(dialogContext, R.string.reset, UiButtons.Variant.OUTLINED);
         AppFont.applyTo(resetBtn);
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

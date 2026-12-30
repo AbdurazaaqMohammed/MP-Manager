@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.text.TextUtils;
@@ -201,14 +200,14 @@ public final class OperationTasksDialog {
 
             operationLabel = new TextView(context);
             operationLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-            operationLabel.setTypeface(operationLabel.getTypeface(), Typeface.BOLD);
+            AppFont.bold(operationLabel);
             operationLabel.setTextColor(primary);
             AppFont.applyTo(operationLabel);
             row.addView(operationLabel, lineParams());
 
             title = new TextView(context);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            title.setTypeface(title.getTypeface(), Typeface.BOLD);
+            AppFont.bold(title);
             title.setTextColor(onSurface);
             title.setMaxLines(2);
             AppFont.applyTo(title);

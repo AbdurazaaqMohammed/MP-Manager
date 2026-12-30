@@ -3,25 +3,31 @@ package io.github.abdurazaaqmohammed.ui.common.util;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.content.Context;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.TextView;
 import android.view.ViewGroup;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.ButtonBarLayout;
+import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.util.ArrayList;
@@ -214,6 +220,125 @@ public class DialogUtil {
             ad.show();
             keepButtonsHorizontal(ad);
         });
+    }
+
+    /**
+     * Shows the dialog with horizontal buttons and the app font. Pass true
+     * for resizeForIme when the dialog holds an input field. Use it under
+     * an open keyboard.
+     */
+    public static AlertDialog showStyled(MaterialAlertDialogBuilder builder, boolean resizeForIme) {
+        AlertDialog dialog = builder.show();
+        keepButtonsHorizontal(dialog);
+        if (resizeForIme) {
+            KeyboardUtil.resizeForIme(dialog);
+        }
+        applyAppFont(dialog);
+        return dialog;
+    }
+
+    /** Shows the dialog with horizontal buttons and the app font, without keyboard resize. */
+    public static AlertDialog showStyled(MaterialAlertDialogBuilder builder) {
+        return showStyled(builder, false);
+    }
+
+    /**
+     * Shows a confirm dialog built by the caller. The builder carries the
+     * title, the message, and the buttons. Applies horizontal buttons and
+     * the app font.
+     */
+    public static AlertDialog confirm(MaterialAlertDialogBuilder builder) {
+        return showStyled(builder);
+    }
+
+    /** Avoid depending on java.util.function at the app's minSdk. */
+    public interface NumberInputOkHandler {
+        void onOk(TextInputEditText input);
+    }
+
+    /** Views of a number input dialog that a caller needs for its own validation. */
+    public static final class NumberInputHandles {
+        public final AlertDialog dialog;
+        public final TextInputLayout field;
+        public final TextInputEditText input;
+
+        NumberInputHandles(AlertDialog dialog, TextInputLayout field, TextInputEditText input) {
+            this.dialog = dialog;
+            this.field = field;
+            this.input = input;
+        }
+    }
+
+    /**
+     * Shows a jump dialog with one numeric input field. The field label and
+     * the optional placeholder text come as explicit parameters. Pass
+     * initialText to prefill the field. Pass selectAllOnFocus to select the
+     * text on entry. Set styleChrome to apply the app font to the dialog
+     * title and buttons. Pass a null onPositive to attach a custom positive
+     * button handler later through the returned handles. The negative button
+     * is always Cancel and does nothing.
+     */
+    public static NumberInputHandles numberInputDialog(Activity activity, CharSequence title,
+            CharSequence fieldLabel, CharSequence fieldPlaceholder, String initialText,
+            boolean selectAllOnFocus, boolean styleChrome,
+            NumberInputOkHandler onPositive) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextInputLayout field = MpFields.outlinedText(dialogContext, fieldLabel, fieldPlaceholder, false);
+        final TextInputEditText input = (TextInputEditText) field.getEditText();
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        if (initialText != null) {
+            input.setText(initialText);
+        }
+        if (selectAllOnFocus) {
+            input.setSelectAllOnFocus(true);
+        }
+        AppFont.applyTo(input);
+        int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(dialogContext);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(field, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        builder.setTitle(title)
+                .setView(container)
+                .setPositiveButton(android.R.string.ok,
+                        onPositive == null ? null : (d, w) -> onPositive.onOk(input))
+                .setNegativeButton(android.R.string.cancel, null);
+        AlertDialog dialog = showHorizontal(builder);
+        if (styleChrome) {
+            applyAppFont(dialog);
+        }
+        return new NumberInputHandles(dialog, field, input);
+    }
+
+    /**
+     * Shows a source preview dialog in monospace data text. The body is
+     * selectable and scroll-bounded. The title and the buttons get the app
+     * font. Returns the shown dialog.
+     */
+    public static AlertDialog monospacePreviewDialog(Activity activity, CharSequence title,
+            String source) {
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        Context dialogContext = builder.getContext();
+        TextView body = new TextView(dialogContext);
+        body.setText(source);
+        body.setTextIsSelectable(true);
+        body.setTypeface(Typeface.MONOSPACE);
+        body.setTextSize(12);
+        // Keep the legacy dpPx rounding of the source activities.
+        int pad = (int) (16 * dialogContext.getResources().getDisplayMetrics().density + 0.5f);
+        body.setPadding(pad, pad, pad, pad);
+        // AppCompat replaces custom-view LayoutParams during attachment. Bound
+        // the measurement instead of trusting custom LayoutParams.
+        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, body);
+        int backgroundInset = dp(dialogContext, 24);
+        builder.setBackgroundInsetTop(backgroundInset)
+                .setBackgroundInsetBottom(backgroundInset)
+                .setTitle(title)
+                .setView(scroll)
+                .setPositiveButton(android.R.string.ok, null);
+        return showStyled(builder);
     }
 
     /**

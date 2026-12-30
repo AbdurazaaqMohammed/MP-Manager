@@ -39,7 +39,7 @@ public final class StringAdapterCapHelper {
             int padV = Math.round(6 * parent.getResources().getDisplayMetrics().density);
             header.setPadding(padH, padV, padH, padV);
             header.setTextSize(12f);
-            header.setTypeface(header.getTypeface(), android.graphics.Typeface.BOLD);
+            AppFont.bold(header);
             header.setSingleLine(true);
             header.setEllipsize(android.text.TextUtils.TruncateAt.START);
             header.setTextColor(MaterialColors.getColor(parent.getContext(),

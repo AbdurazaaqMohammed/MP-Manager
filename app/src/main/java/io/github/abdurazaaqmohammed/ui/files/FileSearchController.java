@@ -21,7 +21,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Parcelable;
@@ -1085,7 +1084,7 @@ public class FileSearchController {
         TextView countView = new TextView(dialogContext);
         countView.setText(activity.getString(R.string.search_found_count, 0));
         countView.setTextSize(14);
-        countView.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(countView);
         AppFont.applyTo(countView);
         layout.addView(countView);
 
@@ -1412,7 +1411,7 @@ public class FileSearchController {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -1530,7 +1529,7 @@ public class FileSearchController {
 
                 FileNameTextView title = new FileNameTextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.END);
@@ -2105,7 +2104,7 @@ public class FileSearchController {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(activity.getString(R.string.search_results_count, filteredResults.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -2210,7 +2209,7 @@ public class FileSearchController {
 
                 TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.START);

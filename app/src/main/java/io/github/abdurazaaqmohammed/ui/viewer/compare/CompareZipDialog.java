@@ -3,7 +3,6 @@ package io.github.abdurazaaqmohammed.ui.viewer.compare;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -184,7 +183,7 @@ public class CompareZipDialog {
         TextView summaryView = new TextView(dlgCtx);
         summaryView.setText(context.getString(R.string.zip_diff_summary, modCount, addCount, remCount));
         summaryView.setTextSize(13f);
-        summaryView.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(summaryView);
         summaryView.setPadding(0, Extensions.dp2px(dlgCtx, 4), 0, Extensions.dp2px(dlgCtx, 8));
         AppFont.applyTo(summaryView);
         root.addView(summaryView);
@@ -530,7 +529,7 @@ public class CompareZipDialog {
             badgeLp.setMarginEnd(Extensions.dp2px(context, 10));
             badge.setGravity(Gravity.CENTER);
             badge.setTextSize(12f);
-            badge.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(badge);
             AppFont.applyTo(badge);
             row.addView(badge, badgeLp);
 

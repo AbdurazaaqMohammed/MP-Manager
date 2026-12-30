@@ -51,11 +51,9 @@ import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 
 import androidx.appcompat.app.AlertDialog;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -1018,9 +1016,6 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
 
     private void showDeleteDialog(TreeNode node, int position) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        builder.setTitle(R.string.delete);
-
-
         builder.setMessage(context.getString(R.string.confirm_delete_f, context.getString(node.isDirectory() ? R.string.folder : R.string.class_label) + ": " + node.getName()));
         builder.setPositiveButton(R.string.delete, (dialog, which) -> {
             if (listener != null) {
@@ -1029,7 +1024,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
             }
         });
         builder.setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.confirm(builder);
     }
 
 

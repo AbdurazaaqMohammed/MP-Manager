@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -94,7 +93,7 @@ final class DexRenameDialogController {
 
         TextView helpBtn = new TextView(dialogContext);
         helpBtn.setText("?");
-        helpBtn.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(helpBtn);
         AppFont.applyTo(helpBtn);
         helpBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         helpBtn.setTextColor(activity.onSurfaceColor());

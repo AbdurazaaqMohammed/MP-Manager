@@ -9,7 +9,6 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Bundle;
@@ -465,7 +464,7 @@ public class ImageEditActivity extends BaseActivity {
         TextView colon = new TextView(dialogContext);
         colon.setText(" : ");
         colon.setTextSize(16);
-        colon.setTypeface(colon.getTypeface(), Typeface.BOLD);
+        AppFont.bold(colon);
         colon.setPadding(dp(8), 0, dp(8), 0);
         AppFont.applyTo(colon);
         inputRow.addView(colon);

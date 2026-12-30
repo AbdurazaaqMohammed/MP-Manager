@@ -27,7 +27,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.FormPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
-import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher;
 import io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 

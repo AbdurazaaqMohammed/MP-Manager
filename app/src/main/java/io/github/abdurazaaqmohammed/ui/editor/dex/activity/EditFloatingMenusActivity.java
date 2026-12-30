@@ -101,7 +101,7 @@ public class EditFloatingMenusActivity extends BaseActivity implements StartDrag
     private void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
         io.github.abdurazaaqmohammed.ui.common.components.MpFeedback.show(
-                this, message, findViewById(R.id.bottomBar));
+                this, message, null);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {

@@ -19,7 +19,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.text.InputType;
+import android.text.TextUtils;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -35,7 +35,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -50,9 +49,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.github.difflib.text.DiffRow;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -72,9 +68,6 @@ import io.github.abdurazaaqmohammed.ui.editor.diff.DiffHorizontalScrollControlle
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffMinimapScrollerView;
 import io.github.abdurazaaqmohammed.ui.editor.diff.DiffSelectionOverlayView;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
@@ -1096,41 +1089,23 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void showJumpDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
+        DialogUtil.NumberInputHandles handles = DialogUtil.numberInputDialog(this,
+                getString(R.string.jump_to_line),
                 getString(R.string.enter_line_to_jump_to),
-                "1…" + diffLines.size(), false);
-        final TextInputEditText input = (TextInputEditText) field.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        AppFont.applyTo(input);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(field, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        builder.setTitle(R.string.jump_to_line)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            CharSequence text = input.getText();
+                "1…" + diffLines.size(), null, false, true, null);
+        handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = handles.input.getText();
             if (TextUtils.isEmpty(text)) {
-                field.setError(getString(R.string.enter_line_to_jump_to));
+                handles.field.setError(getString(R.string.enter_line_to_jump_to));
                 return;
             }
             try {
                 int line = Integer.parseInt(text.toString().trim());
                 if (line < 1 || line > diffLines.size()) throw new NumberFormatException();
                 scrollToLineDiff(line - 1);
-                dialog.dismiss();
+                handles.dialog.dismiss();
             } catch (NumberFormatException e) {
-                field.setError(getString(R.string.value_is_out_of_range));
+                handles.field.setError(getString(R.string.value_is_out_of_range));
             }
         });
     }

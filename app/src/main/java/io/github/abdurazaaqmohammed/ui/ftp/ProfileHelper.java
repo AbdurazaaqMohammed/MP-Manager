@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.ftp;
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
 
 import io.github.abdurazaaqmohammed.ui.network.ftp.ProfileAdapter;

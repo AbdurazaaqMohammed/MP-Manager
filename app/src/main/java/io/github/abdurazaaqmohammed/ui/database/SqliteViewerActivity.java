@@ -542,9 +542,7 @@ public class SqliteViewerActivity extends BaseActivity {
     }
 
     private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        applyDialogChrome(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder);
     }
 
     void applyDialogChrome(AlertDialog dialog) {
@@ -670,7 +668,7 @@ public class SqliteViewerActivity extends BaseActivity {
         view.setText(label);
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         view.setTextColor(textColor);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(view);
         AppFont.applyTo(view);
         view.setPadding(dp(6), dp(8), dp(6), dp(8));
         view.setLayoutParams(new TableRow.LayoutParams(0, wrap(), 1f));
@@ -1228,7 +1226,7 @@ public class SqliteViewerActivity extends BaseActivity {
             TextView title = new TextView(this);
             title.setText(name);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-            title.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(title);
             AppFont.applyTo(title);
             title.setTextColor(textColor);
             title.setSingleLine(true);
@@ -1265,7 +1263,7 @@ public class SqliteViewerActivity extends BaseActivity {
         index.setText("#");
         index.setGravity(Gravity.CENTER);
         index.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-        index.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(index);
         AppFont.applyTo(index);
         index.setMinimumHeight(dp(48));
         index.setTextColor(textColor);

@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
 import android.text.InputType;
@@ -239,7 +238,7 @@ public final class SplitDialog {
         TextView fileInfo = new TextView(context);
         fileInfo.setText(fileName + " (" + FileSize.getHumanReadableFileSize(totalLength) + ")");
         fileInfo.setTextSize(15f);
-        fileInfo.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(fileInfo);
         AppFont.applyTo(fileInfo);
         root.addView(fileInfo);
 
@@ -509,7 +508,7 @@ public final class SplitDialog {
 
         TextView partsInfo = new TextView(context);
         partsInfo.setText(context.getString(R.string.merge_split_files) + ": " + parts.size() + " (" + FileSize.getHumanReadableFileSize(totalSize) + ")");
-        partsInfo.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(partsInfo);
         AppFont.applyTo(partsInfo);
         root.addView(partsInfo);
 

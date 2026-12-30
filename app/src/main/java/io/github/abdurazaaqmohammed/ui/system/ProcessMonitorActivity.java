@@ -48,7 +48,9 @@ import io.github.abdurazaaqmohammed.domain.tools.process.ProcessSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -131,7 +133,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         ramSummaryText = new TextView(this);
         ramSummaryText.setTextSize(15f);
-        ramSummaryText.setTypeface(null, android.graphics.Typeface.BOLD);
+        AppFont.bold(ramSummaryText);
         LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         headerRow.addView(ramSummaryText, sumLp);
@@ -169,9 +171,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         controlsRow.addView(autoRefreshSwitch, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        MaterialButton refreshBtn = new MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        refreshBtn.setText(R.string.process_refresh);
+        MaterialButton refreshBtn = UiButtons.create(this, R.string.process_refresh, UiButtons.Variant.OUTLINED);
         refreshBtn.setOnClickListener(v -> refreshProcesses());
         controlsRow.addView(refreshBtn);
         summaryBox.addView(controlsRow, ctrlLp);
@@ -447,9 +447,7 @@ public class ProcessMonitorActivity extends BaseActivity {
             box.addView(textCol, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            MaterialButton stopBtn = new MaterialButton(parent.getContext(), null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            stopBtn.setText(R.string.process_force_stop_btn);
+            MaterialButton stopBtn = UiButtons.create(parent.getContext(), R.string.process_force_stop_btn, UiButtons.Variant.OUTLINED);
             box.addView(stopBtn);
 
             card.addView(box);

@@ -5,7 +5,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,10 +27,8 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
-import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.color.MaterialColors;
 
@@ -43,19 +40,15 @@ import java.nio.charset.StandardCharsets;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.text.MarkdownHtmlRenderer;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
  * Offline-rendered Markdown preview backed by a hardened system {@link WebView}.
@@ -454,31 +447,14 @@ public class MarkdownPreviewActivity extends BaseActivity {
         String source = cachedTruncated
                 ? cachedSource + "\n\n[… " + getString(R.string.html_source_truncated) + " …]"
                 : cachedSource;
-        var builder = BaseDialog.builder(this);
-        android.content.Context dialogContext = builder.getContext();
-        TextView tv = new TextView(dialogContext);
-        tv.setText(source);
-        tv.setTextIsSelectable(true);
-        tv.setTypeface(Typeface.MONOSPACE);
-        tv.setTextSize(12);
-        int pad = dpPx(16);
-        tv.setPadding(pad, pad, pad, pad);
-        NestedScrollView sv = KeyboardUtil.boundedScroll(dialogContext, tv);
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset)
-                .setTitle(getString(R.string.html_menu_view_source) + ": " + displayName)
-                .setView(sv)
-                .setPositiveButton(android.R.string.ok, null);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        DialogUtil.monospacePreviewDialog(this,
+                getString(R.string.html_menu_view_source) + ": " + displayName, source);
     }
 
 
     private void feedback(CharSequence message) {
         if (isFinishing() || isDestroyed()) return;
-        MpFeedback.show(this, message, findViewById(R.id.bottomBar));
+        MpFeedback.show(this, message, null);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {

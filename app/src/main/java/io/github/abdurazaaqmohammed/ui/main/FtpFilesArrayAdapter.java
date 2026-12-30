@@ -239,8 +239,8 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     }
 
     private void showDeleteDialog(FTPFileWrapper file) {
-        dialogUtil.getDialogBuilder()
-                .setTitle(context.rss.getString(R.string.delete_confirm, file.getName()))
+        MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
+        builder.setTitle(context.rss.getString(R.string.delete_confirm, file.getName()))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     String path = file.remotePath();
                     OnEZFtpCallBack<Void> callback = new OnEZFtpCallBack<>() {
@@ -257,15 +257,15 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                             feedback(context.rss.getString(R.string.delete_failed, msg));
                         }
                     };
-                    
+
                     if (file.isDirectory()) {
                         ftpClient.deleteDirectory(path, callback);
                     } else {
                         ftpClient.deleteFile(path, callback);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null);
+        DialogUtil.confirm(builder);
     }
 
     private void showPropertiesDialog(FTPFileWrapper file) {

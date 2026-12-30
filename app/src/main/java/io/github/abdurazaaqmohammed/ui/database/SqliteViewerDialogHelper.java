@@ -94,7 +94,7 @@ final class SqliteViewerDialogHelper {
         label.setText(R.string.sqlite_table_definition);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         label.setTextColor(textColor);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(label);
         AppFont.applyTo(label);
         definitionHead.addView(label, new LinearLayout.LayoutParams(0, host.wrap(), 1f));
         MaterialButton copy = UiButtons.create(host, host.getString(R.string.sqlite_copy_sql),

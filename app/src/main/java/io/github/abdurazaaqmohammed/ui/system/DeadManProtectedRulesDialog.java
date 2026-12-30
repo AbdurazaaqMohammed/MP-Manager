@@ -77,7 +77,7 @@ public final class DeadManProtectedRulesDialog {
         cardBg.setColor(bgColor);
         statusCard.setBackground(cardBg);
         statusCard.setTextColor(fgColor);
-        statusCard.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(statusCard);
         AppFont.applyTo(statusCard);
         statusCard.setText(env.summary);
         root.addView(statusCard);
@@ -91,7 +91,7 @@ public final class DeadManProtectedRulesDialog {
         TextView header = new TextView(dialogContext);
         header.setPadding(0, dp(dialogContext, 14), 0, dp(dialogContext, 6));
         header.setTextSize(13f);
-        header.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(header);
         header.setTextColor(textColor);
         AppFont.applyTo(header);
         header.setText(activity.getString(R.string.dead_man_rules_heading));

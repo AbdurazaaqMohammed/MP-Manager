@@ -773,10 +773,8 @@ public class ApkInfoDialogs {
             modeGroup.addView(obfuscateMode);
             modeGroup.addView(restoreMode);
 
-            MaterialButton publicXmlInputView = new MaterialButton(
-                    dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String publiXmlText = context.rss.getString(R.string.public_xml);
-            publicXmlInputView.setText(publiXmlText);
+            MaterialButton publicXmlInputView = UiButtons.create(dialogContext, publiXmlText, UiButtons.Variant.OUTLINED);
             publicXmlInputView.setOnClickListener(v5 -> {
                 FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
                 properties.selection_mode = FilePickerDialog.SINGLE_MODE;
@@ -802,10 +800,8 @@ public class ApkInfoDialogs {
                     (TextInputEditText) prefixLayout.getEditText();
             prefixInput.setText(settings.getString("resguardPrefix", "r"));
 
-            MaterialButton mappingInputView = new MaterialButton(
-                    dialogContext, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
             String mappingPickText = context.getString(R.string.resguard_mapping_pick);
-            mappingInputView.setText(mappingPickText);
+            MaterialButton mappingInputView = UiButtons.create(dialogContext, mappingPickText, UiButtons.Variant.OUTLINED);
             mappingInputView.setOnClickListener(v5 -> {
                 FilePickerDialog.Properties properties = new FilePickerDialog.Properties();
                 properties.selection_mode = FilePickerDialog.SINGLE_MODE;

@@ -42,13 +42,11 @@ import android.app.Dialog;
 
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 
 import android.content.Context;
 import android.content.Intent;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import android.widget.ScrollView;
 import androidx.appcompat.widget.SwitchCompat;
 import java.util.LinkedHashMap;
 import java.util.concurrent.Future;
@@ -82,7 +80,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.DialogFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -578,7 +575,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
     private void addNavSectionHeader(LinearLayout root, String title) {
         TextView tv = new TextView(root.getContext());
         tv.setText(title);
-        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(tv);
         tv.setTextSize(15);
         AppFont.applyTo(tv);
         int primary = themeColor(com.google.android.material.R.attr.colorPrimary, 0xFF3860AF);

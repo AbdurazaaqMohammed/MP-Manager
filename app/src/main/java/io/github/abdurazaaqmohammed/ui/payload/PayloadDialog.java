@@ -103,9 +103,7 @@ public final class PayloadDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder);
     }
 
 
@@ -189,7 +187,7 @@ public final class PayloadDialog {
                 TextView t1 = new TextView(dialogContext);
                 t1.setId(android.R.id.text1);
                 t1.setTextSize(14f);
-                t1.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(t1);
                 AppFont.applyTo(t1);
                 t1.setTextColor(MaterialColors.getColor(dialogContext,
                         com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK));

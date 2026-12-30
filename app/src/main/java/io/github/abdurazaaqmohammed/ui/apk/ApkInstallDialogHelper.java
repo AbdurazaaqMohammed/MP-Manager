@@ -35,7 +35,6 @@ import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
@@ -116,7 +115,7 @@ public class ApkInstallDialogHelper {
 
         TextView intro = new TextView(dlgCtx);
         intro.setText(activity.getString(R.string.batch_install_confirm_msg, valid.size()));
-        intro.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(intro);
         intro.setPadding(0, 0, 0, dp(8));
         AppFont.applyTo(intro);
         root.addView(intro);

@@ -41,12 +41,13 @@ import io.github.abdurazaaqmohammed.domain.network.lan.LanSharedFile;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanUploadResult;
 import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
-import io.github.abdurazaaqmohammed.feature.lan.LanTransferServer;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferServer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.ByteUnitFormatRules;
@@ -412,9 +413,7 @@ public class LanTransferActivity extends BaseActivity {
             label.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
             row.addView(label, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            MaterialButton remove = new MaterialButton(this, null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            remove.setText(R.string.lan_remove_share);
+            MaterialButton remove = UiButtons.create(this, R.string.lan_remove_share, UiButtons.Variant.OUTLINED);
             remove.setOnClickListener(v -> removeShare(file));
             row.addView(remove, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));

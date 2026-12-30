@@ -7,7 +7,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,14 +23,11 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.FileProvider;
-import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.color.MaterialColors;
 
@@ -46,13 +42,10 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
@@ -405,29 +398,8 @@ public class HtmlViewerActivity extends BaseActivity {
             if (truncated) text = text + "\n\n[… " + getString(R.string.html_source_truncated) + " …]";
             final String source = text;
             AppExecutors.runOnUiIfAlive(HtmlViewerActivity.this, () -> {
-                var builder = BaseDialog.builder(this);
-                android.content.Context dialogContext = builder.getContext();
-                TextView tv = new TextView(dialogContext);
-                tv.setText(source);
-                tv.setTextIsSelectable(true);
-                tv.setTypeface(Typeface.MONOSPACE);
-                tv.setTextSize(12);
-                int pad = dpPx(16);
-                tv.setPadding(pad, pad, pad, pad);
-                // AppCompat replaces custom-view LayoutParams during attachment.
-                // Bound measurement instead (55% cap, 48dp minimum viewport,
-                // button-panel aware), as in HardeningDialog.
-                NestedScrollView sv = KeyboardUtil.boundedScroll(dialogContext, tv);
-                int backgroundInset = Extensions.dp2px(dialogContext, 24);
-                builder.setBackgroundInsetTop(backgroundInset)
-                        .setBackgroundInsetBottom(backgroundInset)
-                        .setTitle(getString(R.string.html_menu_view_source) + ": " + displayName)
-                        .setView(sv)
-                        .setPositiveButton(android.R.string.ok, null);
-                AlertDialog dialog = DialogUtil.showHorizontal(builder);
-                TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
-                if (title != null) AppFont.applyTo(title);
-                AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                DialogUtil.monospacePreviewDialog(this,
+                        getString(R.string.html_menu_view_source) + ": " + displayName, source);
             });
         });
     }

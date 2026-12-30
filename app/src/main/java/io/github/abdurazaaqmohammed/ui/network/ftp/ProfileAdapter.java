@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.network.ftp;
 
-import io.github.abdurazaaqmohammed.feature.ftp.FtpProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;

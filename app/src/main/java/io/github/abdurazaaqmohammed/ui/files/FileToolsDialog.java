@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -124,7 +123,7 @@ public final class FileToolsDialog {
         TextView heading = new TextView(context);
         heading.setText(label);
         heading.setTextSize(12);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        AppFont.bold(heading);
         heading.setAllCaps(true);
         heading.setLetterSpacing(0.06f);
         heading.setTextColor(MaterialColors.getColor(heading, com.google.android.material.R.attr.colorPrimary));

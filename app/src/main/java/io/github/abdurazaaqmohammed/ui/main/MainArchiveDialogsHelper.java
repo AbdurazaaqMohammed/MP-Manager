@@ -15,7 +15,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -87,7 +86,7 @@ final class MainArchiveDialogsHelper {
 
         TextView titleText = new TextView(dialogContext);
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setMaxLines(2);
         titleText.setEllipsize(TextUtils.TruncateAt.END);
@@ -349,7 +348,7 @@ final class MainArchiveDialogsHelper {
                 title.setLayoutParams(new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(false);
                 title.setMaxLines(3);

@@ -10,7 +10,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -74,7 +73,7 @@ final class FileSearchFilterDialogHelper {
         TextView titleText = new TextView(dialogContext);
         titleText.setText(host.activity.getString(R.string.search_results_count, filteredGroups.size()));
         titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleText);
         AppFont.applyTo(titleText);
         titleText.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         header.addView(titleText);
@@ -177,7 +176,7 @@ final class FileSearchFilterDialogHelper {
 
                 TextView title = new TextView(dialogContext);
                 title.setTextSize(14);
-                title.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(title);
                 AppFont.applyTo(title);
                 title.setSingleLine(true);
                 title.setEllipsize(TextUtils.TruncateAt.START);

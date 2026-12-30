@@ -248,7 +248,7 @@ public final class FunctionDetailDialog {
                         : android.R.attr.textColorSecondary,
                 selected ? 0xFF22C55E : 0xFF9E9E9E);
         button.setTextColor(color);
-        button.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
+        AppFont.setBold(button, selected);
         button.setSelected(selected);
         AppFont.applyTo(button);
     }

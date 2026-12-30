@@ -33,12 +33,21 @@ import java.util.stream.Stream;
  * 5. noHardcodedColorsNoRtlAttrs: no hardcoded color literals in Java
  *    outside the theme/preview and markup-embedding owners; no hardcoded
  *    android color attributes in layouts; no left/right attributes.
+ * 6. rawButtonRatchet: buttons come from UiButtons. Shrink-only ratchet
+ *    frozen at the current hand-rolled count. Target 0.
+ * 7. rawFieldRowRatchet: field rows come from MpFields. Shrink-only
+ *    ratchet frozen at the current count. Target 0.
+ * 8. boldOverrideRatchet: text fonts come from AppFont.applyTo. Manual
+ *    Typeface.BOLD overrides are shrink-only. Data text and canvas art
+ *    are exempt owners.
  *
  * Exemption mechanism: a violation line is exempt when the same file holds
  * "// shortcut:" within 5 lines above it. The exemption budget is capped at
  * 24 lines so the marker cannot become a junk drawer.
  *
  * Allowed-file sets name rule owners, not a ratchet. They must never grow.
+ * Ratchet constants shrink only. Lower one in the same commit that removes
+ * sites. Never raise one.
  *
  * Pure JVM: walks the repo source tree from the module working directory.
  */
@@ -96,6 +105,32 @@ public class DesignRulesComplianceTest {
             "app/src/main/res/layout-v21/method_list.xml",
             "app/src/main/res/layout-v21/string_list.xml");
 
+    /**
+     * Composition ratchets (rules 6-8): shrink-only counts of hand-rolled
+     * widget construction outside the sanctioned compositions. Lower a
+     * constant in the same commit that removes sites. Target 0.
+     */
+    private static final int RAW_BUTTON_RATCHET = 0;
+    private static final int RAW_FIELD_ROW_RATCHET = 8;
+    private static final int BOLD_OVERRIDE_RATCHET = 14;
+
+    /** Theme preview machinery may build preview buttons directly. */
+    private static final Set<String> BUTTON_OWNERS = Set.of(
+            "ui/common/theme/ColorSchemeDialog.java",
+            "ui/common/theme/ThemeEditorDialog.java");
+
+    /** No file builds field rows outside MpFields today. */
+    private static final Set<String> FIELD_ROW_OWNERS = Set.of();
+
+    /** Font owners: AppFont internals, canvas art, theme font previews. */
+    private static final Set<String> BOLD_OWNERS = Set.of(
+            "ui/common/util/AppFont.java",
+            "ui/common/icon/FileIconArt.java",
+            "ui/common/icon/FileIconModernArt.java",
+            "ui/common/util/PdfIconDrawable.java",
+            "ui/common/theme/ColorSchemeDialog.java",
+            "ui/common/theme/ThemeEditorDialog.java");
+
     private static final Pattern TOAST_RX = Pattern.compile("Toast\\.makeText");
     private static final Pattern DIALOG_RX = Pattern.compile(
             "new AlertDialog\\.Builder\\(|new MaterialAlertDialogBuilder\\("
@@ -113,6 +148,12 @@ public class DesignRulesComplianceTest {
             "gravity=\"[^\"]*\\b(left|right)\\b"
                     + "|padding(Left|Right)=\""
                     + "|layout_margin(Left|Right)=\"");
+    private static final Pattern BUTTON_RX = Pattern.compile(
+            "new Button\\(|new MaterialButton\\(");
+    private static final Pattern FIELD_ROW_RX = Pattern.compile(
+            "new TextInputLayout\\(|new TextInputEditText\\(");
+    private static final Pattern BOLD_OVERRIDE_RX = Pattern.compile(
+            "Typeface\\.(DEFAULT_BOLD|BOLD|BOLD_ITALIC)");
 
     /** One scan result shared by all tests. */
     private static Scan scan;
@@ -216,6 +257,11 @@ public class DesignRulesComplianceTest {
                         collect(s.su, SU_RX, codeLines[i], rel, lineNo);
                         collect(s.conc, CONC_RX, line, rel, lineNo);
                         collect(s.colorJava, COLOR_JAVA_RX, line, rel, lineNo);
+                        if (rel.startsWith("ui/")) {
+                            collect(s.buttons, BUTTON_RX, line, rel, lineNo);
+                            collect(s.fieldRows, FIELD_ROW_RX, line, rel, lineNo);
+                            collect(s.boldOverrides, BOLD_OVERRIDE_RX, line, rel, lineNo);
+                        }
                     } else {
                         // Count only lines that would violate without the
                         // marker; markers inside allowed owner files are free.
@@ -287,6 +333,17 @@ public class DesignRulesComplianceTest {
         if (CONC_RX.matcher(line).find() && !concAllowed(rel)) return "[conc]";
         if (COLOR_JAVA_RX.matcher(line).find() && !colorJavaAllowed(rel)) {
             return "[colors]";
+        }
+        if (rel.startsWith("ui/")) {
+            if (BUTTON_RX.matcher(line).find() && !BUTTON_OWNERS.contains(rel)) {
+                return "[buttons]";
+            }
+            if (FIELD_ROW_RX.matcher(line).find() && !FIELD_ROW_OWNERS.contains(rel)) {
+                return "[fields]";
+            }
+            if (BOLD_OVERRIDE_RX.matcher(line).find() && !BOLD_OWNERS.contains(rel)) {
+                return "[bold]";
+            }
         }
         return null;
     }
@@ -372,6 +429,43 @@ public class DesignRulesComplianceTest {
                 withoutFiles(s.colorLayout, COLOR_LAYOUT_ALLOWED_FILES));
     }
 
+    /** Shrink-only count of hand-rolled button builds (rule 6). */
+    @Test
+    public void rawButtonRatchet() throws IOException {
+        Scan s = scan();
+        // Scanner sanity. Relax this check when the ratchet burns to zero.
+        assertFalse("scanner found no button hits", s.buttons.isEmpty());
+        assertRatchet("rawButtonRatchet (build buttons with UiButtons)",
+                RAW_BUTTON_RATCHET, withoutFiles(s.buttons, BUTTON_OWNERS));
+    }
+
+    /** Shrink-only count of hand-rolled field rows (rule 7). */
+    @Test
+    public void rawFieldRowRatchet() throws IOException {
+        Scan s = scan();
+        // Scanner sanity. Relax this check when the ratchet burns to zero.
+        assertFalse("scanner found no field-row hits", s.fieldRows.isEmpty());
+        assertRatchet("rawFieldRowRatchet (build field rows with MpFields)",
+                RAW_FIELD_ROW_RATCHET, withoutFiles(s.fieldRows, FIELD_ROW_OWNERS));
+    }
+
+    /** Shrink-only count of manual bold typeface overrides (rule 8). */
+    @Test
+    public void boldOverrideRatchet() throws IOException {
+        Scan s = scan();
+        // Scanner sanity. Relax this check when the ratchet burns to zero.
+        assertFalse("scanner found no bold-override hits", s.boldOverrides.isEmpty());
+        assertRatchet("boldOverrideRatchet (apply fonts with AppFont.applyTo)",
+                BOLD_OVERRIDE_RATCHET, withoutFiles(s.boldOverrides, BOLD_OWNERS));
+    }
+
+    private static void assertRatchet(String rule, int frozen, List<String> hits) {
+        assertTrue(rule + ": " + hits.size() + " sites > frozen cap " + frozen
+                + ". Ratchets shrink only. Consolidate the sites into the"
+                + " sanctioned composition, then lower the constant:\n"
+                + String.join("\n", hits), hits.size() <= frozen);
+    }
+
     @Test
     public void shortcutExemptionBudget() throws IOException {
         Scan s = scan();
@@ -394,6 +488,9 @@ public class DesignRulesComplianceTest {
         final List<String> colorJava = new ArrayList<>();
         final List<String> colorLayout = new ArrayList<>();
         final List<String> rtl = new ArrayList<>();
+        final List<String> buttons = new ArrayList<>();
+        final List<String> fieldRows = new ArrayList<>();
+        final List<String> boldOverrides = new ArrayList<>();
         final List<String> shortcutExempted = new ArrayList<>();
     }
 }

@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.network.lan;
 
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -38,6 +37,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -91,7 +91,7 @@ public final class QuickTransferDialog {
         TextView count = new TextView(dialogContext);
         count.setText(activity.getString(R.string.quick_transfer_items, files.size()));
         count.setTextSize(16);
-        count.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        AppFont.bold(count);
         count.setTextColor(MaterialColors.getColor(count, com.google.android.material.R.attr.colorOnSurface));
         AppFont.applyTo(count);
         column.addView(count);
@@ -118,8 +118,7 @@ public final class QuickTransferDialog {
         peerList.setPadding(0, dp(8), 0, dp(8));
         column.addView(peerList);
 
-        MaterialButton manual = new MaterialButton(dialogContext);
-        manual.setText(R.string.quick_transfer_connect_manually);
+        MaterialButton manual = UiButtons.create(dialogContext, R.string.quick_transfer_connect_manually, UiButtons.Variant.PRIMARY);
         manual.setGravity(Gravity.CENTER);
         manual.setMinimumHeight(dp(48));
         AppFont.applyTo(manual);
@@ -237,7 +236,7 @@ public final class QuickTransferDialog {
         TextView action = new TextView(dialogContext);
         action.setText(R.string.quick_transfer_send);
         action.setTextSize(13);
-        action.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        AppFont.bold(action);
         action.setTextColor(MaterialColors.getColor(action,
                 com.google.android.material.R.attr.colorPrimary));
         AppFont.applyTo(action);

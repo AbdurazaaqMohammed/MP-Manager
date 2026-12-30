@@ -24,7 +24,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -182,11 +181,7 @@ public final class InstallInfoDialog {
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
@@ -217,7 +212,7 @@ public final class InstallInfoDialog {
             summary.setText(summaryText);
         }
         summary.setTextSize(15f);
-        summary.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(summary);
         AppFont.applyTo(summary);
         root.addView(summary, matchWrap());
 
@@ -291,7 +286,7 @@ public final class InstallInfoDialog {
         TextView label = new TextView(activity);
         label.setText(activity.getString(R.string.signature) + ": ");
         label.setTextSize(14f);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(label);
         AppFont.applyTo(label);
         row.addView(label);
 
@@ -299,7 +294,7 @@ public final class InstallInfoDialog {
         TextView status = new TextView(activity);
         status.setText(isDiff ? R.string.signature_different : R.string.signature_identical);
         status.setTextSize(14f);
-        status.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(status);
         AppFont.applyTo(status);
         status.setTextColor(isDiff ? 0xFFE53935 : 0xFF43A047);
         status.setClickable(true);
@@ -319,7 +314,7 @@ public final class InstallInfoDialog {
             TextView verText = new TextView(activity);
             verText.setText(" (" + activity.getString(isVer ? R.string.sig_status_verified : R.string.sig_status_failed) + ")");
             verText.setTextSize(13f);
-            verText.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(verText);
             AppFont.applyTo(verText);
             verText.setTextColor(isVer ? 0xFF43A047 : 0xFFE53935);
             verText.setPadding(0, dp(activity, 2), dp(activity, 4), dp(activity, 2));
@@ -338,7 +333,7 @@ public final class InstallInfoDialog {
         TextView label = new TextView(activity);
         label.setText("Hash: ");
         label.setTextSize(14f);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(label);
         AppFont.applyTo(label);
         row.addView(label);
 
@@ -346,7 +341,7 @@ public final class InstallInfoDialog {
         TextView status = new TextView(activity);
         status.setText(same ? R.string.apk_compare_same_file : R.string.apk_compare_different_file);
         status.setTextSize(14f);
-        status.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(status);
         AppFont.applyTo(status);
         status.setTextColor(same ? 0xFF43A047 : 0xFFE53935);
         status.setClickable(true);
@@ -374,7 +369,7 @@ public final class InstallInfoDialog {
 
         TextView candidateTitle = new TextView(dialogContext);
         candidateTitle.setText(dialogContext.getString(R.string.apk_compare_title_candidate));
-        candidateTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(candidateTitle);
         AppFont.applyTo(candidateTitle);
         candidateTitle.setTextSize(14f);
         candidateTitle.setTextColor(colorPrimary(dialogContext));
@@ -389,7 +384,7 @@ public final class InstallInfoDialog {
 
         TextView installedTitle = new TextView(dialogContext);
         installedTitle.setText(dialogContext.getString(R.string.apk_compare_title_installed));
-        installedTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(installedTitle);
         AppFont.applyTo(installedTitle);
         installedTitle.setTextSize(14f);
         installedTitle.setTextColor(colorPrimary(dialogContext));
@@ -426,7 +421,7 @@ public final class InstallInfoDialog {
 
         TextView candidateTitle = new TextView(dialogContext);
         candidateTitle.setText(dialogContext.getString(R.string.apk_compare_title_candidate));
-        candidateTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(candidateTitle);
         AppFont.applyTo(candidateTitle);
         candidateTitle.setTextSize(14f);
         candidateTitle.setTextColor(colorPrimary(dialogContext));
@@ -439,7 +434,7 @@ public final class InstallInfoDialog {
 
         TextView installedTitle = new TextView(dialogContext);
         installedTitle.setText(dialogContext.getString(R.string.apk_compare_title_installed));
-        installedTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(installedTitle);
         AppFont.applyTo(installedTitle);
         installedTitle.setTextSize(14f);
         installedTitle.setTextColor(colorPrimary(dialogContext));
@@ -493,7 +488,7 @@ public final class InstallInfoDialog {
                 ? R.string.install_security_scan_high_title
                 : R.string.install_security_scan);
         title.setTextColor(errorColor(activity));
-        title.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(title);
         title.setTextSize(13f);
         AppFont.applyTo(title);
         content.addView(title, matchWrap());
@@ -558,7 +553,7 @@ public final class InstallInfoDialog {
         corePatch.setText(R.string.install_core_patch);
         corePatch.setTextColor(colorPrimary(activity));
         corePatch.setTextSize(13f);
-        corePatch.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(corePatch);
         AppFont.applyTo(corePatch);
         corePatch.setClickable(true);
         corePatch.setFocusable(true);
@@ -592,7 +587,7 @@ public final class InstallInfoDialog {
         TextView labelView = new TextView(context);
         labelView.setText(label);
         labelView.setTextSize(13f);
-        labelView.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(labelView);
         AppFont.applyTo(labelView);
         int minWidth = dp(context, 130);
         labelView.setMinWidth(minWidth);

@@ -484,7 +484,7 @@ public class StorageManagerActivity extends BaseActivity {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextSize(18);
-        t.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(t);
         AppFont.applyTo(t);
         t.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -509,7 +509,7 @@ public class StorageManagerActivity extends BaseActivity {
                     inner.setPadding(dp(12), dp(12), dp(12), dp(12));
                     TextView name = new TextView(this);
                     name.setText(si.name + "  " + si.path);
-                    name.setTypeface(null, Typeface.BOLD);
+                    AppFont.bold(name);
                     AppFont.applyTo(name);
                     name.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
                     inner.addView(name);
@@ -688,7 +688,7 @@ public class StorageManagerActivity extends BaseActivity {
         label.setTextSize(14);
         label.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         if (name.equals(typeFilter)) {
-            label.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(label);
             label.setTextColor(MaterialColors.getColor(this, android.R.attr.colorPrimary, Color.BLUE));
         }
         AppFont.applyTo(label);
@@ -797,7 +797,7 @@ public class StorageManagerActivity extends BaseActivity {
                     tp.setMargins(cp, 0, cp, 0);
                     text.setLayoutParams(tp);
                     TextView name = new TextView(StorageManagerActivity.this);
-                    name.setTypeface(null, Typeface.BOLD);
+                    AppFont.bold(name);
                     AppFont.applyTo(name);
                     name.setTextColor(onSurface);
                     text.addView(name);

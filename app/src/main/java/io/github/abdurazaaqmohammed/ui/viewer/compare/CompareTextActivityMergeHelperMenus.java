@@ -1,21 +1,14 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
 
 import android.content.Context;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.textfield.TextInputEditText;
-import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.List;
 import java.util.Locale;
@@ -26,9 +19,6 @@ import io.github.abdurazaaqmohammed.domain.compare.CompareTextViewMath;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity.ViewMode;
@@ -176,41 +166,23 @@ public final class CompareTextActivityMergeHelperMenus {
     }
 
     public static void showJumpDialog(CompareTextActivity host) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(host);
-        Context dialogContext = builder.getContext();
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
+        DialogUtil.NumberInputHandles handles = DialogUtil.numberInputDialog(host,
+                host.getString(R.string.jump_to_line),
                 host.getString(R.string.enter_line_to_jump_to),
-                "1…" + host.visibleLines.size(), false);
-        final TextInputEditText input = (TextInputEditText) field.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        AppFont.applyTo(input);
-        int pad = (int) (20 * host.getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(field, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        builder.setTitle(R.string.jump_to_line)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            CharSequence text = input.getText();
+                "1…" + host.visibleLines.size(), null, false, true, null);
+        handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = handles.input.getText();
             if (TextUtils.isEmpty(text)) {
-                field.setError(host.getString(R.string.enter_line_to_jump_to));
+                handles.field.setError(host.getString(R.string.enter_line_to_jump_to));
                 return;
             }
             try {
                 int index = CompareTextViewMath.defaultInstance.parseJumpLineIndex(
                         text, host.visibleLines.size());
                 host.scrollToDiffLine(index);
-                dialog.dismiss();
+                handles.dialog.dismiss();
             } catch (NumberFormatException e) {
-                field.setError(host.getString(R.string.value_is_out_of_range));
+                handles.field.setError(host.getString(R.string.value_is_out_of_range));
             }
         });
     }

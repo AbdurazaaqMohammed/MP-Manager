@@ -20,7 +20,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -552,7 +551,7 @@ public class SetEditActivity extends BaseActivity {
         TextView tvBadge = new TextView(dialogContext);
         tvBadge.setText(entry.type.displayName);
         tvBadge.setTextSize(11);
-        tvBadge.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(tvBadge);
         AppFont.applyTo(tvBadge);
         tvBadge.setPadding(UiButtons.dp(dialogContext, 8), UiButtons.dp(dialogContext, 3),
                 UiButtons.dp(dialogContext, 8), UiButtons.dp(dialogContext, 3));

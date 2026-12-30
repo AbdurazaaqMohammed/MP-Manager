@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -33,6 +32,7 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog.ActionItem;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -228,7 +228,7 @@ public final class BottomBarShortcutPickerDialog {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 tv.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (4 * d));
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                tv.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(tv);
                 TypedValue color = new TypedValue();
                 activity.getTheme().resolveAttribute(com.google.android.material.R.attr.colorPrimary, color, true);
                 tv.setTextColor(color.data);
@@ -252,7 +252,7 @@ public final class BottomBarShortcutPickerDialog {
             ih.icon.setImageResource(item.iconRes());
             boolean isSelected = selectedEncoded != null && !selectedEncoded.isEmpty()
                     && selectedEncoded.equals(item.encodedValue());
-            ih.title.setTypeface(null, isSelected ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.setBold(ih.title, isSelected);
             ih.selectedIcon.setVisibility(isSelected ? View.VISIBLE : View.GONE);
             ih.itemView.setOnClickListener(v -> listener.onActionSelected(item));
         }

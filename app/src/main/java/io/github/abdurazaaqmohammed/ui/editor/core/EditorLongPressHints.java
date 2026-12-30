@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -196,7 +195,7 @@ public final class EditorLongPressHints {
             TextView target = new TextView(dialogContext);
             target.setText(activity.getString(item.targetRes));
             target.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            target.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(target);
             target.setTextColor(onSurface);
             AppFont.applyTo(target);
             row.addView(target);

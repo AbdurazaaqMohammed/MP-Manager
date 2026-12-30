@@ -129,10 +129,7 @@ public final class PartitionDumperDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        KeyboardUtil.resizeForIme(dialog);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder, true);
     }
 
 
@@ -206,7 +203,7 @@ public final class PartitionDumperDialog {
         pill.setText(label);
         pill.setTextSize(11.5f);
         pill.setTextColor(textColor);
-        pill.setTypeface(bold ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        AppFont.setBold(pill, bold);
         AppFont.applyTo(pill);
         pill.setMaxLines(1);
         pill.setEllipsize(TextUtils.TruncateAt.END);
@@ -263,7 +260,7 @@ public final class PartitionDumperDialog {
         TextView modelView = new TextView(context);
         modelView.setText(Build.MODEL);
         modelView.setTextSize(14f);
-        modelView.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(modelView);
         AppFont.applyTo(modelView);
         modelView.setTextColor(onSurface);
         modelView.setMaxLines(1);
@@ -339,7 +336,7 @@ public final class PartitionDumperDialog {
         TextView count = new TextView(dialogContext);
         count.setText(activity.getString(R.string.partition_count_summary, partitions.size()));
         count.setTextSize(12f);
-        count.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(count);
         AppFont.applyTo(count);
         count.setTextColor(onSurfaceVariant);
         count.setPaddingRelative(Extensions.dp2px(activity, 4), Extensions.dp2px(activity, 10),

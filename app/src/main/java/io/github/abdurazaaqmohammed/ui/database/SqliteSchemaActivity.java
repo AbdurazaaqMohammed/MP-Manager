@@ -326,7 +326,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         TextView name = new TextView(this);
         name.setText(object.name);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(name);
         AppFont.applyTo(name);
         name.setTextColor(textColor);
         text.addView(name, matchWrap());
@@ -459,7 +459,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         heading.setText(R.string.sqlite_table_definition);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         heading.setTextColor(accent);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        AppFont.bold(heading);
         AppFont.applyTo(heading);
         LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(match(), wrap());
         headingLp.topMargin = dp(12);

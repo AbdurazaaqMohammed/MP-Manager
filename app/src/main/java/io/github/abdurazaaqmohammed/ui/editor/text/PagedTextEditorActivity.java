@@ -5,7 +5,6 @@ import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -899,25 +898,10 @@ public class PagedTextEditorActivity extends BaseActivity
     private void showJumpDialog() {
         if (paged == null || busy) return;
         final int pages = paged.pageCount();
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
+        DialogUtil.numberInputDialog(this, getString(R.string.paged_editor_jump),
                 getString(R.string.paged_editor_jump),
-                getString(R.string.paged_editor_jump_hint, pages), false);
-        final TextInputEditText input = (TextInputEditText) field.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setText(Integer.toString(currentPage + 1));
-        input.setSelectAllOnFocus(true);
-        AppFont.applyTo(input);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(field, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        builder.setTitle(R.string.paged_editor_jump)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                getString(R.string.paged_editor_jump_hint, pages),
+                Integer.toString(currentPage + 1), true, false, input -> {
                     int page = parsePage(input.getText() == null ? "" : input.getText().toString(),
                             pages);
                     if (page < 1) {
@@ -926,9 +910,7 @@ public class PagedTextEditorActivity extends BaseActivity
                         return;
                     }
                     switchToPage(page - 1);
-                })
-                .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+                });
     }
 
     private static int parsePage(String value, int pages) {

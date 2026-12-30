@@ -102,7 +102,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         TextView profilesTitle = new TextView(dialogContext);
         profilesTitle.setText(R.string.profiles);
         profilesTitle.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
-        profilesTitle.setTypeface(profilesTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        AppFont.bold(profilesTitle);
         AppFont.applyTo(profilesTitle);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -21,7 +21,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -63,10 +62,7 @@ public final class FlutterToolsDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        KeyboardUtil.resizeForIme(dialog);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder, true);
     }
 
     private static void feedback(Activity activity, CharSequence message) {
@@ -141,7 +137,7 @@ public final class FlutterToolsDialog {
         TextView title = new TextView(dialogContext);
         title.setText(fileName + " (" + FileSize.getHumanReadableFileSize(apkFile.length()) + ")");
         title.setTextSize(15f);
-        title.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(title);
         AppFont.applyTo(title);
         title.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
@@ -214,7 +210,7 @@ public final class FlutterToolsDialog {
         TextView title = new TextView(dialogContext);
         title.setText(fileName + " (" + FileSize.getHumanReadableFileSize(libFile.length()) + ")");
         title.setTextSize(15f);
-        title.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(title);
         AppFont.applyTo(title);
         title.setTextColor(MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurface, Color.BLACK));

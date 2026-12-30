@@ -79,7 +79,8 @@ import java.util.concurrent.Future;
 import java.util.zip.CRC32;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import com.google.android.material.textfield.TextInputLayout;
 import io.github.abdurazaaqmohammed.util.hash.BytePatternSearch;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -1538,14 +1539,13 @@ public class HexEditorActivity extends BaseActivity {
         String[] formats = {"hex", "decimal", "binary", "ASCII", "Base64"};
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dc = builder.getContext();
-        EditText input = new EditText(dc);
-        input.setMinLines(3);
-        input.setGravity(Gravity.TOP);
+        TextInputLayout pasteField = MpFields.outlinedText(dc,
+                getString(R.string.hex_paste_bytes), null, true);
+        EditText input = pasteField.findViewById(R.id.mp_field_input);
         input.setText(getClipboardText());
-        AppFont.applyTo(input);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.hex_paste_from_x, formats[formatIndex]))
-                .setView(UiFields.wrap(dc, input, getString(R.string.hex_paste_bytes), 16))
+                .setView(pasteField)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     try {
                         CharSequence pastedCs = input.getText();
@@ -1561,7 +1561,6 @@ public class HexEditorActivity extends BaseActivity {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyDialogChrome(dialog);
     }
 
     private String getClipboardText() {
@@ -1790,13 +1789,13 @@ public class HexEditorActivity extends BaseActivity {
     private void showGotoDialog() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
-        EditText input = new EditText(dialogContext);
-        input.setHint(getString(R.string.hex_offset_hint));
+        TextInputLayout gotoField = MpFields.outlinedText(dialogContext,
+                getString(R.string.hex_offset_hint), null, false);
+        EditText input = gotoField.findViewById(R.id.mp_field_input);
         input.setText(String.format(Locale.US, "%X", cursorPos));
-        AppFont.applyTo(input);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.hex_go_offset))
-                .setView(UiFields.wrap(dialogContext, input, null, 16))
+                .setView(gotoField)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     try {
@@ -1806,7 +1805,6 @@ public class HexEditorActivity extends BaseActivity {
                         feedback(getString(R.string.hex_invalid_offset));
                     }
                 }));
-        applyDialogChrome(dialog);
     }
 
     private void confirmDiscardAndFinish() {

@@ -20,6 +20,7 @@ import com.google.android.material.color.MaterialColors;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 public class SortDirectionToggle extends MaterialButtonToggleGroup {
 
@@ -66,8 +67,7 @@ public class SortDirectionToggle extends MaterialButtonToggleGroup {
 
     private MaterialButton createSegmentButton(
             @NonNull Context context, @StringRes int labelRes, @DrawableRes int iconRes) {
-        MaterialButton button = new MaterialButton(
-                context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        MaterialButton button = UiButtons.create(context, labelRes, iconRes, UiButtons.Variant.OUTLINED);
         float density = context.getResources().getDisplayMetrics().density;
         int minTouch = getResources().getDimensionPixelSize(R.dimen.mp_touch_target);
         int iconSize = getResources().getDimensionPixelSize(R.dimen.mp_icon_sm);

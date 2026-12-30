@@ -9,7 +9,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -98,11 +97,7 @@ public final class SignatureInfoDialog {
 
     private static AlertDialog showDialog(com.google.android.material.dialog.MaterialAlertDialogBuilder builder) {
         AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
+        DialogUtil.applyAppFont(dialog);
         return dialog;
     }
 
@@ -153,7 +148,7 @@ public final class SignatureInfoDialog {
                 if (certs.size() > 1) {
                     TextView header = new TextView(context);
                     header.setText(context.getString(R.string.cert, i + 1));
-                    header.setTypeface(Typeface.DEFAULT_BOLD);
+                    AppFont.bold(header);
                     AppFont.applyTo(header);
                     header.setTextSize(14f);
                     block.addView(header);
@@ -339,7 +334,7 @@ public final class SignatureInfoDialog {
         valueView.setTextSize(13f);
         valueView.setTextIsSelectable(false);
         if (emphasize) {
-            valueView.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(valueView);
             AppFont.applyTo(valueView);
             valueView.setTextColor(errorColor(context));
         }

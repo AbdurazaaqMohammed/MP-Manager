@@ -43,7 +43,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexDiffResult;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexRun;
 import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
-import io.github.abdurazaaqmohammed.ui.UiFields;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -452,19 +452,16 @@ public class CompareHexActivity extends BaseActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, 0);
 
-        EditText leftInput = new EditText(dialogContext);
-        leftInput.setHint(R.string.hex_diff_offset_left);
-        leftInput.setSingleLine(true);
+        // Standard outlined fields, matching the hex editor's goto dialog.
+        TextInputLayout leftField = MpFields.outlinedText(dialogContext,
+                getString(R.string.hex_diff_offset_left), null, false);
+        EditText leftInput = leftField.findViewById(R.id.mp_field_input);
         leftInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        EditText rightInput = new EditText(dialogContext);
-        rightInput.setHint(R.string.hex_diff_offset_right);
-        rightInput.setSingleLine(true);
+        TextInputLayout rightField = MpFields.outlinedText(dialogContext,
+                getString(R.string.hex_diff_offset_right), null, false);
+        EditText rightInput = rightField.findViewById(R.id.mp_field_input);
         rightInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        // Shared outlined fields and horizontal dialog buttons, matching the
-        // hex editor's goto dialog instead of bare EditTexts.
-        box.addView(UiFields.wrap(dialogContext, leftInput, getString(R.string.hex_diff_offset_left), 0));
-        TextInputLayout rightField =
-                UiFields.wrap(dialogContext, rightInput, getString(R.string.hex_diff_offset_right), 0);
+        box.addView(leftField);
         LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rightParams.topMargin = pad / 2;

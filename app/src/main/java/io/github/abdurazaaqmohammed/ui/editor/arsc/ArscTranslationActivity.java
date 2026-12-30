@@ -40,7 +40,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigation;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.AddConfigResult;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.ConfigEntry;

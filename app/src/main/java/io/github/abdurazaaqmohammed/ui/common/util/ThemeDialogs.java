@@ -199,8 +199,7 @@ public final class ThemeDialogs {
                 label.setTextColor(MaterialColors.getColor(themed,
                         com.google.android.material.R.attr.colorOnSurface, 0));
                 label.setText(text);
-                label.setTypeface(Typeface.DEFAULT,
-                        position == selectedIndex ? Typeface.BOLD : Typeface.NORMAL);
+                AppFont.setBold(label, position == selectedIndex);
                 AppFont.applyTo(label);
                 cell.setContentDescription(text);
             }

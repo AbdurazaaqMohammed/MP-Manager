@@ -61,10 +61,7 @@ public final class FridaModuleDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        KeyboardUtil.resizeForIme(dialog);
-        DialogUtil.applyAppFont(dialog);
-        return dialog;
+        return DialogUtil.showStyled(builder, true);
     }
 
     private static Activity findActivity(Context context) {

@@ -3,7 +3,6 @@ import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -41,6 +40,7 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.ButtonAction;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -412,7 +412,7 @@ public final class BottomBarButtonPickerDialog {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 tv.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (4 * d));
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                tv.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(tv);
                 TypedValue color = new TypedValue();
                 activity.getTheme().resolveAttribute(
                         com.google.android.material.R.attr.colorPrimary, color, true);
@@ -438,7 +438,7 @@ public final class BottomBarButtonPickerDialog {
             ih.subtitle.setText(action.subtitle());
             ih.icon.setImageResource(action.iconRes());
             ih.selectedIcon.setVisibility(isSelected ? View.VISIBLE : View.GONE);
-            ih.title.setTypeface(null, isSelected ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.setBold(ih.title, isSelected);
             ih.itemView.setOnClickListener(v -> listener.onActionSelected(action));
         }
 

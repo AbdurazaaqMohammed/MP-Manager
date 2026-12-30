@@ -6,13 +6,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
+
+import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.util.concurrent.Executor;
@@ -24,6 +25,7 @@ import io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity;
 
@@ -61,8 +63,8 @@ public class EpubReaderActivity extends BaseActivity {
     private WebView webView;
     private ProgressBar progressBar;
     private TextView chapterLabel;
-    private Button prevButton;
-    private Button nextButton;
+    private MaterialButton prevButton;
+    private MaterialButton nextButton;
     private final KeyValuePrefs prefs = ServiceLocator.get().readerKeyValuePrefs();
 
     @Override
@@ -102,18 +104,14 @@ public class EpubReaderActivity extends BaseActivity {
         int pad = dp(12);
         nav.setPadding(pad, dp(4), pad, dp(4));
 
-        prevButton = new Button(this);
-        prevButton.setText(R.string.epub_previous);
-        prevButton.setAllCaps(false);
+        prevButton = UiButtons.create(this, R.string.epub_previous, UiButtons.Variant.PRIMARY);
         prevButton.setOnClickListener(v -> goToChapter(chapterIndex - 1));
 
         chapterLabel = new TextView(this);
         chapterLabel.setGravity(android.view.Gravity.CENTER);
         chapterLabel.setTextSize(13f);
 
-        nextButton = new Button(this);
-        nextButton.setText(R.string.epub_next);
-        nextButton.setAllCaps(false);
+        nextButton = UiButtons.create(this, R.string.epub_next, UiButtons.Variant.PRIMARY);
         nextButton.setOnClickListener(v -> goToChapter(chapterIndex + 1));
 
         nav.addView(prevButton, new LinearLayout.LayoutParams(0,

@@ -475,7 +475,7 @@ public class RealmViewerActivity extends BaseActivity {
         for (int i = 0; i < loaded.fieldNames.size(); i++) {
             TextView cell = new TextView(this);
             cell.setText(loaded.fieldNames.get(i));
-            cell.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(cell);
             AppFont.applyTo(cell);
             cell.setTextColor(color(android.R.attr.textColorPrimary, Color.WHITE));
             cell.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -858,7 +858,7 @@ public class RealmViewerActivity extends BaseActivity {
             inner.setPadding(dp(14), dp(10), dp(14), dp(10));
             TextView title = new TextView(dialogContext);
             title.setText(info.name + (info.primaryKey == null ? "" : " · PK " + info.primaryKey));
-            title.setTypeface(Typeface.DEFAULT_BOLD);
+            AppFont.bold(title);
             AppFont.applyTo(title);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             inner.addView(title);
