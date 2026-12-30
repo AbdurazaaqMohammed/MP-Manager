@@ -169,7 +169,6 @@ public final class ArchiveStagingStore {
     }
 
     public static boolean hasAnyDirtySession() {
-        pruneMissingFromDisk();
         for (ArchiveStagingSession s : SESSIONS.values()) {
             if (!s.isEmpty()) return true;
         }
@@ -245,7 +244,13 @@ public final class ArchiveStagingStore {
         File[] children = root.listFiles();
         if (children == null) return Collections.emptyList();
         for (File child : children) {
-            if (!child.isDirectory()) continue;
+            if (!child.isDirectory()) {
+                if (child.getName().startsWith(".stage_") && child.getName().endsWith(".tmp")) {
+                    //noinspection ResultOfMethodCallIgnored
+                    child.delete();
+                }
+                continue;
+            }
             ArchiveStagingSession session = ArchiveStagingSession.readManifest(child);
             if (session == null || session.isEmpty() || !session.verifyPayloadsExist()) {
                 ArchiveStagingSession.deleteRecursive(child);
@@ -268,20 +273,22 @@ public final class ArchiveStagingStore {
             @Nullable File pane2Archive,
             @Nullable String pane2ZipPath,
             int activePane) {
-        File root = rootFor(cacheDir);
-        stagingRootDir = root;
-        boolean p1Dirty = pane1Archive != null && hasPendingChanges(pane1Archive);
-        boolean p2Dirty = pane2Archive != null && hasPendingChanges(pane2Archive);
-        if (!p1Dirty && !p2Dirty) {
-            ArchiveStagingSession.deleteOpenPanesFile(root);
-            return;
+        synchronized (ArchiveStagingStore.class) {
+            File root = rootFor(cacheDir);
+            stagingRootDir = root;
+            boolean p1Dirty = pane1Archive != null && hasPendingChanges(pane1Archive);
+            boolean p2Dirty = pane2Archive != null && hasPendingChanges(pane2Archive);
+            if (!p1Dirty && !p2Dirty) {
+                ArchiveStagingSession.deleteOpenPanesFile(root);
+                return;
+            }
+            ArchiveStagingSession.writeOpenPanes(root, new OpenPanesSnapshot(
+                    p1Dirty ? canonicalKey(pane1Archive) : null,
+                    p1Dirty && pane1ZipPath != null ? pane1ZipPath : "",
+                    p2Dirty ? canonicalKey(pane2Archive) : null,
+                    p2Dirty && pane2ZipPath != null ? pane2ZipPath : "",
+                    activePane));
         }
-        ArchiveStagingSession.writeOpenPanes(root, new OpenPanesSnapshot(
-                p1Dirty ? canonicalKey(pane1Archive) : null,
-                p1Dirty && pane1ZipPath != null ? pane1ZipPath : "",
-                p2Dirty ? canonicalKey(pane2Archive) : null,
-                p2Dirty && pane2ZipPath != null ? pane2ZipPath : "",
-                activePane));
     }
 
     @Nullable

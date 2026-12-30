@@ -3522,13 +3522,13 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
                     ? pane1Folder : null;
             String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
-
             MainFilesArrayAdapter a2 = paneFilesAdapter(false);
             File p2Zip = (a2 != null && a2.isInZip && ArchiveStagingStore.hasPendingChanges(pane2Folder))
                     ? pane2Folder : null;
             String p2Sub = p2Zip != null ? (a2.currentZipPath == null ? "" : a2.currentZipPath) : null;
-
-            ArchiveStagingStore.persistOpenPanes(getCacheDir(), p1Zip, p1Sub, p2Zip, p2Sub, lastPaneSelected);
+            File cacheDir = getCacheDir();
+            int active = lastPaneSelected;
+            AppExecutors.io().execute(() -> ArchiveStagingStore.persistOpenPanes(cacheDir, p1Zip, p1Sub, p2Zip, p2Sub, active));
         } catch (Exception ignored) {
         }
     }
