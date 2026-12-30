@@ -172,10 +172,10 @@ public class FileUtils {
             ".mtz", ".obb", ".pak", ".unitypackage", ".squashfs"
     };
     public static final String[] TEXT_EXTS = {
-            ".txt", ".log", ".xml", ".json", ".html", ".css", ".js", ".mjs", ".ts", ".jsx", ".tsx",
+            ".txt", ".log", ".xml", ".json", ".html", ".xhtml", ".css", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx",
             ".java", ".kt", ".kts", ".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn", ".smali", ".pro", ".gradle", ".properties", ".prop",
-            ".conf", ".cfg", ".ini", ".yaml", ".yml", ".toml", ".rc", ".csv", ".tsv",
-            ".py", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".rs", ".go",
+            ".conf", ".cfg", ".ini", ".yaml", ".yml", ".toml", ".rc", ".csv", ".tsv", ".bash", ".zsh",
+            ".py", ".pyw", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".hh", ".rs", ".go",
             ".swift", ".dart", ".lua", ".php", ".rb", ".pl", ".sql", ".scss", ".sass", ".less",
             ".vue", ".svelte", ".twig", ".hbs", ".liquid", ".srt", ".vtt", ".ass", ".lrc",
             ".env", ".diff", ".patch", ".service", ".graphql", ".proto", ".pbtxt", ".lock",
