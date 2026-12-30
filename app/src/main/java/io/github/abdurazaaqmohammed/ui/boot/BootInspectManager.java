@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.boot;
 import android.content.Context;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
@@ -124,7 +127,7 @@ public class BootInspectManager {
             for (File f : files) {
                 if (shouldSkip(f.getName())) continue;
                 fileSnapshots.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (f.isDirectory()) {
+                if (isRealDirectory(f)) {
                     snapshotDirectory(f);
                 }
             }
@@ -145,7 +148,7 @@ public class BootInspectManager {
             for (File f : files) {
                 if (shouldSkip(f.getName())) continue;
                 current.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (f.isDirectory()) {
+                if (isRealDirectory(f)) {
                     collectCurrent(f, current);
                 }
             }
@@ -414,11 +417,16 @@ public class BootInspectManager {
                 });
                 pm.control().checkpoint();
                 if (tempOut.exists() && tempOut.length() > 0) {
-                    BootRepackWriter.commit(context, session, tempOut);
+                    BootRepackWriter.Result result = BootRepackWriter.commit(context, session, tempOut);
                     session.takeSnapshot();
                     AppExecutors.mainHandler().post(() -> {
-                        feedback(context, R.string.boot_repacked_successfully);
-                        context.refreshAllPanes();
+                        if (result.staged()) {
+                            context.refreshPanesViewingArchive(result.stagedZip());
+                            feedback(context, context.getString(R.string.archive_staged_notice, result.pendingCount()));
+                        } else {
+                            feedback(context, R.string.boot_repacked_successfully);
+                            context.refreshAllPanes();
+                        }
                     });
                 }
             } catch (Exception e) {
@@ -442,15 +450,32 @@ public class BootInspectManager {
     private static String hashPath(String path) {
         return HashPrefixRules.defaultInstance.hashPath(path);
     }
-    private static void cleanDirectory(File dir) {
-        if (dir == null || !dir.exists()) return;
-        File[] files = dir.listFiles();
-        if (files != null) {
-            for (File f : files) {
-                if (f.isDirectory()) cleanDirectory(f);
-                f.delete();
-            }
+    private static boolean isRealDirectory(File f) {
+        if (f == null) return false;
+        try {
+            StructStat st = Os.lstat(f.getAbsolutePath());
+            return OsConstants.S_ISDIR(st.st_mode);
+        } catch (Exception e) {
+            return false;
         }
-        dir.delete();
+    }
+
+    private static void cleanDirectory(File dir) {
+        if (dir == null) return;
+        try {
+            StructStat st = Os.lstat(dir.getAbsolutePath());
+            if (OsConstants.S_ISDIR(st.st_mode)) {
+                File[] files = dir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        cleanDirectory(f);
+                    }
+                }
+            }
+            //noinspection ResultOfMethodCallIgnored
+            dir.delete();
+        } catch (Exception ignored) {
+            // Entry may not exist or may already be removed.
+        }
     }
 }

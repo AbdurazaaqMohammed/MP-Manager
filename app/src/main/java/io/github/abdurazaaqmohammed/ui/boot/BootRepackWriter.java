@@ -12,20 +12,31 @@ import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
+import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /**
- * Commits a repacked boot image back to its source file or archive while
- * creating a {@code .bak} image or {@code .bak} ZIP before the first overwrite.
+ * Commits a repacked boot image back to its source file or archive.
+ * Stages updates for writable ZIPs via {@link ArchiveStagingStore} and keeps
+ * direct {@code .bak} write-back for standalone files and root-staged archives.
  */
 final class BootRepackWriter {
+
+    record Result(String targetName, boolean staged, File stagedZip, int pendingCount) {
+        static Result direct(String targetName) {
+            return new Result(targetName, false, null, 0);
+        }
+    }
 
     private BootRepackWriter() {
     }
 
-    static String commit(Context context, BootInspectManager.Session session,
+    static Result commit(MainActivity context, BootInspectManager.Session session,
                          File repackedTemp) throws IOException {
         if (session.returnZipFile != null && session.returnZipEntryPath != null
                 && !session.returnZipEntryPath.isEmpty()) {
@@ -38,14 +49,14 @@ final class BootRepackWriter {
             commitToProtectedFile(context, new File(realOrigin), repackedTemp);
             // Keep the staged reference image in sync for subsequent repacks.
             replaceLocalFile(repackedTemp, session.originalImg, false);
-            return new File(realOrigin).getName();
+            return Result.direct(new File(realOrigin).getName());
         }
         if (target != null && !canWriteDirectly(target)) {
             commitToProtectedFile(context, target, repackedTemp);
             if (!target.equals(session.originalImg)) {
                 replaceLocalFile(repackedTemp, session.originalImg, false);
             }
-            return target.getName();
+            return Result.direct(target.getName());
         }
 
         File dest = target != null ? target : session.originalImg;
@@ -53,10 +64,10 @@ final class BootRepackWriter {
         if (!dest.equals(session.originalImg)) {
             replaceLocalFile(repackedTemp, session.originalImg, false);
         }
-        return dest.getName();
+        return Result.direct(dest.getName());
     }
 
-    private static String commitIntoZip(Context context, BootInspectManager.Session session,
+    private static Result commitIntoZip(MainActivity context, BootInspectManager.Session session,
                                         File repackedTemp) throws IOException {
         File workingZip = session.returnZipFile;
         String entryPath = session.returnZipEntryPath.replace('\\', '/');
@@ -68,7 +79,7 @@ final class BootRepackWriter {
             replaceZipEntry(workingZip, entryPath, repackedTemp);
             PrivilegeManager.Staging.writeBack(context, workingZip, realZipOrigin);
             replaceLocalFile(repackedTemp, session.originalImg, false);
-            return new File(realZipOrigin).getName();
+            return Result.direct(new File(realZipOrigin).getName());
         }
 
         if (!canWriteDirectly(workingZip)) {
@@ -82,13 +93,41 @@ final class BootRepackWriter {
                 stagedZip.delete();
             }
             replaceLocalFile(repackedTemp, session.originalImg, false);
-            return workingZip.getName();
+            return Result.direct(workingZip.getName());
+        }
+
+        if (ArchiveStagingStore.isWritableEditableArchive(workingZip)) {
+            return stageIntoZip(context, workingZip, entryPath, session, repackedTemp);
         }
 
         backupLocalFileIfMissing(workingZip);
         replaceZipEntry(workingZip, entryPath, repackedTemp);
         replaceLocalFile(repackedTemp, session.originalImg, false);
-        return workingZip.getName();
+        return Result.direct(workingZip.getName());
+    }
+
+    private static Result stageIntoZip(MainActivity context, File workingZip, String entryPath,
+                                       BootInspectManager.Session session, File repackedTemp) throws IOException {
+        MainActivity.ArchiveParent parent = context.archiveParentOf(workingZip.getAbsolutePath());
+        ArchiveStagingSession staging = ArchiveStagingStore.getOrCreateSession(
+                context.getCacheDir(),
+                workingZip,
+                parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
+                parent != null ? parent.entryPath() : null);
+        boolean existedInBase = false;
+        Boolean storeOverride = null;
+        try (ZipFile zf = ZipCompat.openZip(workingZip, ArchiveBrowseUtil.getCachedPassword(workingZip))) {
+            FileHeader existing = zf.getFileHeader(entryPath);
+            if (existing != null) {
+                existedInBase = true;
+                if (existing.getCompressionMethod() == CompressionMethod.STORE) {
+                    storeOverride = Boolean.TRUE;
+                }
+            }
+        }
+        staging.stageUpsertFile(entryPath, repackedTemp, existedInBase, storeOverride);
+        replaceLocalFile(repackedTemp, session.originalImg, false);
+        return new Result(workingZip.getName(), true, workingZip, staging.pendingCount());
     }
 
     private static void replaceZipEntry(File zipFile, String entryPath, File newEntryFile) throws IOException {

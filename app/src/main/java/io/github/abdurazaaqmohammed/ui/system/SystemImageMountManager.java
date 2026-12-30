@@ -8,6 +8,7 @@ import android.content.Context;
 import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -19,9 +20,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.dumper.PartitionSafetyGuard;
+import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
@@ -52,18 +55,28 @@ public final class SystemImageMountManager {
         public final String fsType;
         public final boolean isBlockDevice;
         public final File returnFolder;
+        public final File returnZipFile;
+        public final String returnZipPath;
 
         public MountSession(File sourceFile, File mountPoint, String fsType, boolean isBlockDevice) {
-            this(sourceFile, mountPoint, fsType, isBlockDevice, null);
+            this(sourceFile, mountPoint, fsType, isBlockDevice, null, null, null);
         }
 
         public MountSession(File sourceFile, File mountPoint, String fsType,
                             boolean isBlockDevice, File returnFolder) {
+            this(sourceFile, mountPoint, fsType, isBlockDevice, returnFolder, null, null);
+        }
+
+        public MountSession(File sourceFile, File mountPoint, String fsType,
+                            boolean isBlockDevice, File returnFolder,
+                            File returnZipFile, String returnZipPath) {
             this.sourceFile = sourceFile;
             this.mountPoint = mountPoint;
             this.fsType = fsType;
             this.isBlockDevice = isBlockDevice;
             this.returnFolder = returnFolder;
+            this.returnZipFile = returnZipFile;
+            this.returnZipPath = returnZipPath;
         }
     }
 
@@ -104,6 +117,19 @@ public final class SystemImageMountManager {
         return folder.getParentFile();
     }
 
+    /** Navigates back into the originating archive folder when exiting a mounted image root. */
+    public static boolean navigateExitIfRoot(MainActivity context, File folder, boolean pane1) {
+        MountSession session = getSessionForFolder(folder);
+        if (session == null || !folder.equals(session.mountPoint)) return false;
+        if (session.returnZipFile != null && session.returnZipFile.exists()) {
+            checkUnmountOnExit(context, folder);
+            context.loadZipFolderInPane(session.returnZipFile,
+                    session.returnZipPath != null ? session.returnZipPath : "", pane1, true);
+            return true;
+        }
+        return false;
+    }
+
     /**
      * Checks if a file or block partition is a mountable filesystem image.
      */
@@ -125,18 +151,33 @@ public final class SystemImageMountManager {
         }
 
         File currentPane = context.paneFolder(pane1);
-        File returnFolder = (currentPane != null && !isMountedFolder(currentPane)
-                && !PrivilegeManager.Staging.isStagingFile(context, currentPane))
-                ? currentPane : null;
+        File capturedZipFile = null;
+        String capturedZipPath = null;
+        RecyclerView paneView = context.paneView(pane1);
+        if (paneView != null && paneView.getAdapter() instanceof MainFilesArrayAdapter adapter && adapter.isInZip) {
+            capturedZipFile = currentPane;
+            capturedZipPath = adapter.currentZipPath != null ? adapter.currentZipPath : "";
+        }
+        File returnFolder = null;
+        if (currentPane != null && !isMountedFolder(currentPane)
+                && !PrivilegeManager.Staging.isStagingFile(context, currentPane)) {
+            returnFolder = currentPane.isDirectory() ? currentPane : currentPane.getParentFile();
+        }
+        final File finalReturnFolder = returnFolder;
+        final File finalZipFile = capturedZipFile;
+        final String finalZipPath = capturedZipPath;
         PartitionSafetyGuard.confirmMount(context, imageFile,
-                () -> performOpenFilesystemImage(context, imageFile, id, pane1, returnFolder), null);
+                () -> performOpenFilesystemImage(context, imageFile, id, pane1,
+                        finalReturnFolder, finalZipFile, finalZipPath), null);
     }
 
     private static void performOpenFilesystemImage(MainActivity context,
                                                    File imageFile,
                                                    SystemImageEngine.ImageIdentity id,
                                                    boolean pane1,
-                                                   File returnFolder) {
+                                                   File returnFolder,
+                                                   File returnZipFile,
+                                                   String returnZipPath) {
         ProgressManager pm = new ProgressManager(context, true)
                 .setCancellable(true)
                 .setFile(imageFile.getName());
@@ -193,7 +234,8 @@ public final class SystemImageMountManager {
                 mounted = true;
                 pm.control().checkpoint();
 
-                MountSession session = new MountSession(imageFile, mountPoint, fsType, isBlockDev, returnFolder);
+                MountSession session = new MountSession(imageFile, mountPoint, fsType, isBlockDev,
+                        returnFolder, returnZipFile, returnZipPath);
                 activeSessions.put(mountPoint.getAbsolutePath(), session);
 
                 File targetDir = mountPoint;
@@ -330,6 +372,85 @@ public final class SystemImageMountManager {
             }
         });
         pm.bindFuture(future);
+    }
+
+    /**
+     * Prompts to unsparse a sparse Android image next to its source archive or file.
+     */
+    public static void promptUnsparseImage(MainActivity context, File file, String fileName,
+                                           File zipFile, Runnable onOpenWith) {
+        SystemImageEngine.SparseInfo sInfo = SystemImageEngine.readSparseInfo(file);
+        long uncompressedSize = (sInfo != null) ? sInfo.uncompressedSizeBytes : 0;
+        String sizeStr = uncompressedSize > 0
+                ? context.getString(R.string.unsparse_size_prefix, FileSize.getHumanReadableFileSize(uncompressedSize))
+                : "";
+        String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
+        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                .setTitle(R.string.unsparse_image_title)
+                .setMessage(msg)
+                .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
+                    String baseName = fileName;
+                    int dotIdx = baseName.lastIndexOf('.');
+                    if (dotIdx > 0) baseName = baseName.substring(0, dotIdx);
+                    File outParent = resolveUnsparseParent(file, zipFile);
+                    File outRaw = new File(outParent, baseName + "_raw.img");
+                    ProgressManager pm = new ProgressManager(context, false)
+                            .setOperation(R.string.unsparse_image_title)
+                            .setText(context.getString(R.string.unsparsing_progress, fileName))
+                            .setControllable(true)
+                            .setHideable(false)
+                            .show();
+                    Future<?> future = AppExecutors.io().submit(() -> {
+                        try {
+                            SystemImageEngine.unsparseToFile(file, outRaw, new SystemImageEngine.ProgressCallback() {
+                                @Override
+                                public void onProgress(String message, int percent) {
+                                    pm.setText(message);
+                                    pm.setProgress(percent, 100);
+                                }
+
+                                @Override
+                                public void onError(String error) {
+                                    AppExecutors.runOnUiIfAlive(context, () ->
+                                            feedback(context, context.getString(R.string.fileopener_error, error)));
+                                }
+
+                                @Override
+                                public void onSuccess(File result) {
+                                    AppExecutors.runOnUiIfAlive(context, () -> {
+                                        feedback(context, context.getString(
+                                                R.string.unsparsed_success, result.getName()));
+                                        context.reloadCurrentFolder();
+                                    });
+                                }
+                            }, pm.control());
+                        } catch (TransferCancelledException ignored) {
+                            AppExecutors.runOnUiIfAlive(context, () ->
+                                    feedback(context, context.getString(R.string.op_cancelled)));
+                        } catch (Exception e) {
+                            AppExecutors.runOnUiIfAlive(context, () ->
+                                    feedback(context, context.getString(R.string.unsparse_failed, e.getMessage())));
+                        } finally {
+                            pm.onFinished();
+                            pm.dismiss();
+                        }
+                    });
+                    pm.bindFuture(future);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.open_with, (d, w) -> {
+                    if (onOpenWith != null) onOpenWith.run();
+                })));
+    }
+
+    private static File resolveUnsparseParent(File file, File zipFile) {
+        if (zipFile != null && zipFile.getParentFile() != null) return zipFile.getParentFile();
+        String origin = PrivilegeManager.Staging.originOf(file);
+        if (origin != null && !origin.isEmpty()) {
+            File originParent = new File(origin).getParentFile();
+            if (originParent != null) return originParent;
+        }
+        return file.getParentFile();
     }
 
     private static void feedback(MainActivity activity, CharSequence message) {
