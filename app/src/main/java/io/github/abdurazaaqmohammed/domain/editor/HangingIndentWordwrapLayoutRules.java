@@ -26,7 +26,7 @@ public final class HangingIndentWordwrapLayoutRules {
 
     /** True for fullwidth ASCII/punctuation glyphs sharing a uniform advance width. */
     public boolean isFullwidthUniformChar(char ch) {
-        return (ch >= 0x3000 && ch <= 0x303F) || (ch >= 0xFF01 && ch <= 0xFF60);
+        return (ch >= 0x3000 && ch <= 0x3029) || (ch >= 0xFF01 && ch <= 0xFF60);
     }
 
     public boolean isBreakableWordChar(char c) {

@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession.CommitPlan;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession.EntrySnapshot;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession.OpenPanesSnapshot;
@@ -37,6 +38,7 @@ public final class ArchiveStagingStore {
     public static final String STAGING_DIR_NAME = "archive_staging";
     private static final Map<String, ArchiveStagingSession> SESSIONS = new ConcurrentHashMap<>();
     private static volatile File stagingRootDir;
+    private static final java.util.concurrent.Executor PANE_WRITES = AppExecutors.dedicatedWorker();
 
     private ArchiveStagingStore() {
     }
@@ -153,18 +155,24 @@ public final class ArchiveStagingStore {
         });
     }
 
+    private static ArchiveStagingSession lookup(@Nullable File file) {
+        if (file == null) return null;
+        ArchiveStagingSession exact = SESSIONS.get(file.getAbsolutePath());
+        return exact != null || SESSIONS.isEmpty() ? exact : SESSIONS.get(canonicalKey(file));
+    }
+
     public static boolean hasPendingChanges(@Nullable File zipFile) {
-        ArchiveStagingSession s = getSession(zipFile);
+        ArchiveStagingSession s = lookup(zipFile);
         return s != null && !s.isEmpty();
     }
 
     public static int pendingCount(@Nullable File zipFile) {
-        ArchiveStagingSession s = getSession(zipFile);
+        ArchiveStagingSession s = lookup(zipFile);
         return s == null ? 0 : s.pendingCount();
     }
 
     public static long revisionOf(@Nullable File zipFile) {
-        ArchiveStagingSession s = getSession(zipFile);
+        ArchiveStagingSession s = lookup(zipFile);
         return s == null ? 0L : s.revision();
     }
 
@@ -237,15 +245,22 @@ public final class ArchiveStagingStore {
         File root = rootFor(cacheDir);
         stagingRootDir = root;
         if (!root.isDirectory()) {
-            SESSIONS.clear();
             return Collections.emptyList();
         }
         List<ArchiveStagingSession> restored = new ArrayList<>();
         File[] children = root.listFiles();
         if (children == null) return Collections.emptyList();
+        Map<File, ArchiveStagingSession> live = new java.util.HashMap<>();
+        for (ArchiveStagingSession session : SESSIONS.values()) live.put(session.sessionDir(), session);
         for (File child : children) {
+            ArchiveStagingSession existing = live.get(child);
+            if (existing != null) {
+                if (!existing.isEmpty()) restored.add(existing);
+                continue;
+            }
             if (!child.isDirectory()) {
-                if (child.getName().startsWith(".stage_") && child.getName().endsWith(".tmp")) {
+                if (child.getName().startsWith(".stage_") && child.getName().endsWith(".tmp")
+                        && !child.getName().startsWith(ArchiveStagingIoHelper.COPY_PREFIX)) {
                     //noinspection ResultOfMethodCallIgnored
                     child.delete();
                 }
@@ -264,6 +279,11 @@ public final class ArchiveStagingStore {
             ArchiveStagingSession.deleteOpenPanesFile(root);
         }
         return restored;
+    }
+
+    public static void scheduleOpenPanes(File cache, File first, String firstPath, File second,
+                                         String secondPath, int active) {
+        PANE_WRITES.execute(() -> persistOpenPanes(cache, first, firstPath, second, secondPath, active));
     }
 
     public static void persistOpenPanes(

@@ -245,21 +245,6 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
             }
             return true;
         }
-        // A single ultra-long line (a one-line multi-megabyte token blob, for example) must also
-        // build here. The chunked builder can lose the race with the first render, and when its
-        // callback never lands getRowAt() and HangingRowIterator fall back to MAX_FALLBACK_COLS,
-        // which silently hides everything past the first 512 columns. breakSingleLine() sends
-        // such a line through breakLongLtrLine(), which walks it once with cached glyph widths,
-        // so the synchronous build stays bounded and every column becomes addressable.
-        if (lineCount == 1 && totalLen <= SINGLE_LINE_SYNC_MAX_CHARS) {
-            ContentLine line = content.getLine(0);
-            if (!line.mayNeedBidi()) {
-                List<InlayHint> hints = getInlayHints(0);
-                if (hints == null || hints.isEmpty()) {
-                    return true;
-                }
-            }
-        }
         return false;
     }
 
@@ -373,7 +358,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
         List<InlayHint> lineHints = getInlayHints(lineNumber);
         if (lineLen > FAST_BREAK_LINE_THRESHOLD && (lineHints == null || lineHints.isEmpty())) {
-            return breakLongLtrLine(lineNumber, line, lineLen, paint, host, displayFromRight);
+            return breakLongLine(lineNumber, line, lineLen, paint, host, displayFromRight);
         }
 
         EditorRenderer renderer = host.getRenderer();
@@ -462,7 +447,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     }
 
     @NonNull
-    private List<WrappedRowRegion> breakLongLtrLine(
+    private List<WrappedRowRegion> breakLongLine(
             int lineNumber,
             @NonNull ContentLine line,
             int lineLen,

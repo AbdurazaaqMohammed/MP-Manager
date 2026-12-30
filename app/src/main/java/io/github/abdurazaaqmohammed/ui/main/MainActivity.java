@@ -2010,7 +2010,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     final File finalTarget = target;
                     if (finalTarget == null) return;
                     final String finalArchiveName = archiveName;
-                    final File destZip = finalTarget != null && ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
+                    final File destZip = ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
                             ? finalTarget : null;
                     guardPaneArchiveExit(destPane1, destZip, () -> loadFolderInPaneAsyncUnchecked(finalTarget, destPane1, true, () -> {
                         restorePaneScroll(destPane1, saved);
@@ -3519,16 +3519,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
         try {
             MainFilesArrayAdapter a1 = paneFilesAdapter(true);
-            File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
+            File p1Zip = (a1 != null && a1.isInZip)
                     ? pane1Folder : null;
             String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
             MainFilesArrayAdapter a2 = paneFilesAdapter(false);
-            File p2Zip = (a2 != null && a2.isInZip && ArchiveStagingStore.hasPendingChanges(pane2Folder))
+            File p2Zip = (a2 != null && a2.isInZip)
                     ? pane2Folder : null;
             String p2Sub = p2Zip != null ? (a2.currentZipPath == null ? "" : a2.currentZipPath) : null;
             File cacheDir = getCacheDir();
             int active = lastPaneSelected;
-            AppExecutors.io().execute(() -> ArchiveStagingStore.persistOpenPanes(cacheDir, p1Zip, p1Sub, p2Zip, p2Sub, active));
+            ArchiveStagingStore.scheduleOpenPanes(cacheDir, p1Zip, p1Sub, p2Zip, p2Sub, active);
         } catch (Exception ignored) {
         }
     }

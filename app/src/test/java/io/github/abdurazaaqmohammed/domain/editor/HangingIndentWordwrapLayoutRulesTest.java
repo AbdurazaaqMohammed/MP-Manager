@@ -9,6 +9,16 @@ public class HangingIndentWordwrapLayoutRulesTest {
     private final HangingIndentWordwrapLayoutRules r = HangingIndentWordwrapLayoutRules.defaultInstance;
 
     @Test
+    public void combiningMarksAndSurrogatesNeedShaping() {
+        assertTrue(r.isCjkIdeograph('\u4e2d'));
+        assertTrue(r.isFullwidthUniformChar('\uff0c'));
+        assertFalse(r.isFullwidthUniformChar('\u302a'));
+        assertTrue(r.isComplexBreakChar('\u302a'));
+        assertTrue(r.isComplexBreakChar('\u0639'));
+        assertTrue(r.isComplexBreakChar('\ud83d'));
+    }
+
+    @Test
     public void isComplexBreakCharCases0() {
         assertFalse(r.isComplexBreakChar('a'));
         assertFalse(r.isComplexBreakChar('0'));

@@ -216,7 +216,7 @@ public final class ArchiveStagingSession {
         }
 
         // Copy payload outside the session monitor so UI-thread reads never stall on large files.
-        File tmp = new File(tmpParent, ".stage_" + UUID.randomUUID() + ".tmp");
+        File tmp = new File(tmpParent, ArchiveStagingIoHelper.COPY_PREFIX + UUID.randomUUID() + ".tmp");
         boolean finalized = false;
         try {
             copyFile(sourceFile, tmp);
@@ -233,11 +233,9 @@ public final class ArchiveStagingSession {
                 Boolean effectiveStore = storeOverride != null ? storeOverride
                         : (replaceIndex >= 0 ? ops.get(replaceIndex).storeOverride() : null);
 
-                String relPath = FILES_DIR + "/" + id + ".bin";
+                // Keep the old payload until the manifest points to the new payload.
+                String relPath = FILES_DIR + "/" + nextId() + ".bin";
                 File dest = new File(sessionDir, relPath);
-                if (dest.exists() && !dest.delete()) {
-                    throw new IOException("Could not replace staged payload: " + dest);
-                }
                 if (!tmp.renameTo(dest)) {
                     throw new IOException("Could not finalize staged payload: " + dest);
                 }
@@ -256,14 +254,20 @@ public final class ArchiveStagingSession {
                         effectiveStore,
                         System.currentTimeMillis());
 
-                if (replaceIndex >= 0) {
-                    ops.set(replaceIndex, op);
-                } else {
-                    ops.add(op);
+                StagedOp previous = replaceIndex >= 0 ? ops.set(replaceIndex, op) : null;
+                if (previous == null) ops.add(op);
+                revision++;
+                try {
+                    writeManifestLocked();
+                } catch (IOException failure) {
+                    revision--;
+                    if (previous == null) ops.remove(ops.size() - 1);
+                    else ops.set(replaceIndex, previous);
+                    deleteUnusedPayloadLocked(op);
+                    throw failure;
                 }
                 pendingCount = ops.size();
-                revision++;
-                writeManifestLocked();
+                if (previous != null) deleteUnusedPayloadLocked(previous);
                 return op;
             }
         } finally {
@@ -716,10 +720,7 @@ public final class ArchiveStagingSession {
                 w.newLine();
             }
         }
-        if (target.exists() && !target.delete()) {
-            throw new IOException("Could not replace session manifest: " + target);
-        }
-        if (!tmp.renameTo(target)) {
+        if (!ArchiveStagingIoHelper.replace(tmp, target)) {
             throw new IOException("Could not finalize session manifest: " + target);
         }
     }
@@ -809,12 +810,7 @@ public final class ArchiveStagingSession {
             tmp.delete();
             return;
         }
-        if (stateFile.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            stateFile.delete();
-        }
-        //noinspection ResultOfMethodCallIgnored
-        tmp.renameTo(stateFile);
+        ArchiveStagingIoHelper.replace(tmp, stateFile);
     }
 
     public static OpenPanesSnapshot readOpenPanes(File rootDir) {

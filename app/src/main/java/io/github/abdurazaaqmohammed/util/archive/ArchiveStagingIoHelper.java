@@ -8,11 +8,15 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.UUID;
 
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
+
 /**
  * Shared path escaping, normalization, tab splitting, and file I/O helpers
  * for {@link ArchiveStagingSession}.
  */
 final class ArchiveStagingIoHelper {
+
+    static final String COPY_PREFIX = ".stage_" + UUID.randomUUID() + "_";
 
     private ArchiveStagingIoHelper() {
     }
@@ -89,11 +93,18 @@ final class ArchiveStagingIoHelper {
         }
         try (InputStream in = new FileInputStream(src);
              OutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
+            FileUtils.copyFile(in, out);
+        }
+    }
+
+    static boolean replace(File temp, File target) {
+        // Android uses rename(2). Windows needs an explicit replacement option in JVM tests.
+        if (File.separatorChar != '\\') return temp.renameTo(target);
+        try {
+            java.nio.file.Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException failure) {
+            return false;
         }
     }
 
