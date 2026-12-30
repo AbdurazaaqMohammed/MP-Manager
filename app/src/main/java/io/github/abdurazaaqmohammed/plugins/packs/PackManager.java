@@ -1,10 +1,7 @@
 package io.github.abdurazaaqmohammed.plugins.packs;
 
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Environment;
 import android.os.Build;
 import android.os.Process;
 import android.system.Os;
@@ -20,6 +17,7 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.res.PackRes;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AddonsDir;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
@@ -32,6 +30,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import io.github.abdurazaaqmohammed.util.io.CancellableHttp;
+import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Installs, verifies, loads and removes downloadable tool packs.
@@ -62,9 +62,8 @@ public final class PackManager {
     }
 
     public static File packsDir(Context context) {
-        File dir = new File(context.getFilesDir(), "packs");
-        if (!dir.exists()) dir.mkdirs();
-        return dir;
+        return AddonsDir.ensureDir(AddonsDir.migrateDir(
+                context, "tools", new File(context.getFilesDir(), "packs")));
     }
 
     public static File codeCacheDir(Context context) {
@@ -232,31 +231,36 @@ public final class PackManager {
 
     // ---------- download / install / remove ----------
 
-    /**
-     * Enqueue a pack download with the system DownloadManager.
-     * Returns the download id, or -1 when the URL is empty.
-     */
-    public static long enqueueDownload(Context context, PackDescriptor pack) {
-        if (pack == null || pack.download().url().isEmpty()) return -1;
+    /** Receives download byte progress on the worker thread. */
+    public interface ProgressListener {
+        void onProgress(long done, long total);
+    }
+
+    /** Download into a private staging file with active connection cancellation. */
+    public static File downloadWithControlBlocking(Context context, PackDescriptor pack,
+                                                   TransferControl control,
+                                                   ProgressListener progress) {
+        if (pack == null || pack.download().url().isEmpty()) return null;
+        File staging = null;
+        boolean complete = false;
         try {
-            // A failed previous download must not make DownloadManager fail with
-            // ERROR_FILE_ALREADY_EXISTS on the next explicit retry.
-            downloadOutput(context, pack.id).delete();
-            DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(pack.download().url()));
-            req.setTitle(pack.title);
-            req.setDescription("Tool pack download");
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS,
-                    "pack-" + pack.id + ".apk");
-            return dm.enqueue(req);
-        } catch (Exception e) {
-            return -1;
+            File dir = downloadOutput(context, pack.id).getParentFile();
+            if (dir == null || (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())) return null;
+            staging = File.createTempFile("pack-transfer-", ".apk", dir);
+            CancellableHttp.downloadHttps(pack.download().url(), staging, control,
+                    progress == null ? null : progress::onProgress);
+            if (control != null) control.checkpoint();
+            complete = true;
+            return staging;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (!complete && staging != null) staging.delete();
         }
     }
 
     public static File downloadOutput(Context context, String packId) {
-        return new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+        return new File(new File(context.getCacheDir(), "pack-downloads"),
                 "pack-" + packId + ".apk");
     }
 

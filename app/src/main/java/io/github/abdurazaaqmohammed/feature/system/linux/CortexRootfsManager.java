@@ -233,9 +233,13 @@ public final class CortexRootfsManager {
             throw new IOException("SHA-256 mismatch for " + archive.getName() + ": " + actual);
         }
 
+        File cortexDir = CortexRuntime.cortexDir(context);
+        if (!cortexDir.isDirectory() && !cortexDir.mkdirs() && !cortexDir.isDirectory()) {
+            throw new IOException("cannot create " + cortexDir);
+        }
         File staging = CortexRootfsPaths.resolveInside(
-                context.getFilesDir(), CortexRootfsPaths.STAGING_DIR_NAME);
-        requireFreeSpace(context.getFilesDir(), UNPACK_HEADROOM + archive.length());
+                cortexDir, CortexRootfsPaths.STAGING_DIR_NAME);
+        requireFreeSpace(cortexDir, UNPACK_HEADROOM + archive.length());
         unpack(archive, staging);
         verify(staging);
 
@@ -243,7 +247,7 @@ public final class CortexRootfsManager {
         // without any rootfs at all, so the old tree is parked and restored on failure.
         File target = CortexRuntime.rootfsDir(context);
         File previous = CortexRootfsPaths.resolveInside(
-                context.getFilesDir(), CortexRootfsPaths.PREVIOUS_DIR_NAME);
+                cortexDir, CortexRootfsPaths.PREVIOUS_DIR_NAME);
         deleteTree(previous);
         if (target.exists() || CortexRuntime.isSymlink(target)) {
             if (!target.renameTo(previous)) {

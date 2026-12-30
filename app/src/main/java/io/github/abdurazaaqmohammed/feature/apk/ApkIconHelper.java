@@ -17,12 +17,19 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 public final class ApkIconHelper {
+    private static final int MAX_DISK_CACHE_FILES = 400;
+    private static final int PRUNE_EVERY_WRITES = 32;
+    private static final AtomicInteger sDiskWrites = new AtomicInteger();
     private static final int LOCK_STRIPES = 32;
     private static final Object[] CACHE_LOCKS = new Object[LOCK_STRIPES];
     static {
@@ -107,7 +114,7 @@ public final class ApkIconHelper {
     private static Drawable loadFromPlainApk(Context context, String path) {
         try {
             PackageManager pm = context.getPackageManager();
-            PackageInfo pi = pm.getPackageArchiveInfo(path, PackageManager.GET_ACTIVITIES);
+            PackageInfo pi = pm.getPackageArchiveInfo(path, 0);
             if (pi == null || pi.applicationInfo == null) return null;
             ApplicationInfo ai = pi.applicationInfo;
             if (TextUtils.isEmpty(ai.sourceDir) || TextUtils.isEmpty(ai.publicSourceDir)) {
@@ -199,13 +206,27 @@ public final class ApkIconHelper {
         try {
             File dir = new File(context.getCacheDir(), "apk_icon_cache");
             dir.mkdirs();
-            int h = (path + "|" + mtime + "|" + size).hashCode();
-            String name = Integer.toHexString(h) + ".png";
-            return new File(dir, name);
+            String key = path + "|" + mtime + "|" + size;
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(32);
+            for (int i = 0; i < 16; i++) {
+                int b = digest[i] & 0xFF;
+                hex.append(Character.forDigit(b >>> 4, 16));
+                hex.append(Character.forDigit(b & 0x0F, 16));
+            }
+            return new File(dir, hex + ".png");
         } catch (Exception ignored) { return null; }
     }
 
-    private static void saveBitmapAtomically(Bitmap bm, File out) {
+    /** Writes a PNG atomically via temp file + rename so crashes never leave truncated icons. */
+    public static void saveBitmapAtomically(Bitmap bm, File out) {
+        if (bm == null || out == null) return;
+        saveBitmapAtomically(bm, out, MAX_DISK_CACHE_FILES, sDiskWrites);
+    }
+
+    /** Writes a PNG atomically and runs throttled LRU-by-mtime pruning on the cache directory. */
+    public static void saveBitmapAtomically(Bitmap bm, File out, int maxFiles, AtomicInteger counter) {
         if (bm == null || out == null) return;
         File parent = out.getParentFile();
         if (parent == null) return;
@@ -233,6 +254,23 @@ public final class ApkIconHelper {
                 try { tmp.delete(); } catch (Exception ignored) {}
             }
         }
+        if (committed && maxFiles > 0 && counter != null) {
+            pruneDiskCache(parent, maxFiles, counter);
+        }
+    }
+
+    /** Deletes oldest cache files only every {@link #PRUNE_EVERY_WRITES} writes to avoid per-icon sorts. */
+    public static void pruneDiskCache(File dir, int maxFiles, AtomicInteger counter) {
+        if (dir == null || maxFiles <= 0 || counter == null) return;
+        if ((counter.incrementAndGet() & (PRUNE_EVERY_WRITES - 1)) != 0) return;
+        try {
+            File[] files = dir.listFiles();
+            if (files == null || files.length <= maxFiles) return;
+            Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+            for (int i = 0; i < files.length - maxFiles; i++) {
+                try { files[i].delete(); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
     }
 
     private static Bitmap drawableToBitmap(Drawable d) {

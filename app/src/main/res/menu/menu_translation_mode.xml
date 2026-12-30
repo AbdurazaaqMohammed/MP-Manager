@@ -21,6 +21,18 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_export_entries"
+        android:icon="@drawable/save_24px"
+        android:title="@string/translation_export_entries"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_import_entries"
+        android:icon="@drawable/ic_so_import"
+        android:title="@string/translation_import_entries"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_filter"
         android:icon="@drawable/baseline_filter_list_24"
         android:title="@string/filter"

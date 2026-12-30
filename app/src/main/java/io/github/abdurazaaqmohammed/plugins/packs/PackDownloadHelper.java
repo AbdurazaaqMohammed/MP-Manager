@@ -1,9 +1,7 @@
 package io.github.abdurazaaqmohammed.plugins.packs;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.Context;
-import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.util.TypedValue;
@@ -49,7 +47,6 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
  */
 public final class PackDownloadHelper {
 
-    private static final long TOOL_PACK_TIMEOUT_MS = 5L * 60L * 1000L;
     private static final long LANG_PACK_TIMEOUT_MS = 2L * 60L * 1000L;
 
     private static final AtomicBoolean DOWNLOAD_RUNNING = new AtomicBoolean(false);
@@ -436,58 +433,14 @@ public final class PackDownloadHelper {
                                                     ProgressManager pm)
             throws TransferCancelledException {
         control.checkpoint();
-        long downloadId = PackManager.enqueueDownload(app, pack);
-        if (downloadId < 0) return false;
-        DownloadManager manager =
-                (DownloadManager) app.getSystemService(Context.DOWNLOAD_SERVICE);
-        if (manager == null) return false;
-        long deadline = System.currentTimeMillis() + TOOL_PACK_TIMEOUT_MS;
-        while (System.currentTimeMillis() < deadline) {
-            if (control.isCancelled()) {
-                try { manager.remove(downloadId); } catch (Exception ignored) {}
-                throw new TransferCancelledException();
-            }
-            boolean done = false;
-            boolean successful = false;
-            Cursor cursor = null;
-            try {
-                cursor = manager.query(new DownloadManager.Query().setFilterById(downloadId));
-                if (cursor != null && cursor.moveToFirst()) {
-                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                    int soFarIdx = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-                    int totalIdx = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
-                    long soFar = soFarIdx >= 0 ? cursor.getLong(soFarIdx) : -1L;
-                    long total = totalIdx >= 0 ? cursor.getLong(totalIdx) : -1L;
-                    if (soFar >= 0) {
-                        pm.setBytes(soFar, total > 0 ? total : -1L);
-                    }
-                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                        done = true;
-                        successful = true;
-                    } else if (status == DownloadManager.STATUS_FAILED) {
-                        done = true;
-                    }
-                }
-            } catch (Exception e) {
-                return false;
-            } finally {
-                if (cursor != null) cursor.close();
-            }
-            if (done) {
-                if (!successful) return false;
-                File downloaded = PackManager.downloadOutput(app, pack.id);
-                return PackManager.installDownloadedPack(app, pack, downloaded) == null;
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                try { manager.remove(downloadId); } catch (Exception ignored) {}
-                throw new TransferCancelledException();
-            }
+        File downloaded = PackManager.downloadWithControlBlocking(app, pack, control, pm::setBytes);
+        try {
+            control.checkpoint();
+            if (downloaded == null) return false;
+            return PackManager.installDownloadedPack(app, pack, downloaded) == null;
+        } finally {
+            if (downloaded != null) downloaded.delete();
         }
-        try { manager.remove(downloadId); } catch (Exception ignored) {}
-        return false;
     }
 
     private static boolean downloadLanguagePackBlocking(Context app, String packName,

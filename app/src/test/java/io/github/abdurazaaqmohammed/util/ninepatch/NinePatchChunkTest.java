@@ -1,10 +1,16 @@
 package io.github.abdurazaaqmohammed.util.ninepatch;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.zip.CRC32;
 
@@ -18,6 +24,9 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class NinePatchChunkTest {
+
+    @Rule
+    public final TemporaryFolder temporaryFolder = new TemporaryFolder();
 
     @Test
     public void encodeAndParseRoundTrip() throws Exception {
@@ -135,6 +144,56 @@ public class NinePatchChunkTest {
         assertFalse(NinePatchPng.isNinePatch(plainPng));
         assertFalse(NinePatchPng.isPng(new byte[]{1, 2, 3, 4, 5, 6, 7, 8}));
         assertThrows(IOException.class, () -> NinePatchPng.chunkOf(new byte[]{1, 2, 3}));
+    }
+
+    @Test
+    public void streamDetectionMatchesCompletePngs() throws Exception {
+        assertDetectorParity(png(REAL_AAPT_PAYLOAD), true);
+        assertDetectorParity(png(null), false);
+    }
+
+    @Test
+    public void streamDetectionRejectsTruncatedNinePatchPayloadAndCrc() throws Exception {
+        byte[] png = png(REAL_AAPT_PAYLOAD);
+        assertTruncatedChunkRejected(png, 8 + 12 + 13, 12 + REAL_AAPT_PAYLOAD.length);
+    }
+
+    @Test
+    public void streamDetectionRejectsTruncatedImagePayloadAndCrc() throws Exception {
+        byte[] png = png(REAL_AAPT_PAYLOAD);
+        assertTruncatedChunkRejected(png, png.length - 12 - 15, 15);
+    }
+
+    @Test
+    public void streamDetectionRejectsTruncatedIend() throws Exception {
+        byte[] png = png(REAL_AAPT_PAYLOAD);
+        assertTruncatedChunkRejected(png, png.length - 12, 12);
+    }
+
+    private void assertTruncatedChunkRejected(byte[] png, int offset, int length) throws Exception {
+        for (int retained = 1; retained < length; retained++) {
+            assertDetectorParity(Arrays.copyOf(png, offset + retained), false);
+        }
+    }
+
+    private void assertDetectorParity(byte[] png, boolean expected) throws Exception {
+        assertEquals("byte array, length " + png.length, expected, NinePatchPng.isNinePatch(png));
+        assertEquals("byte stream, length " + png.length, expected,
+                NinePatchPng.isNinePatch(new ByteArrayInputStream(png)));
+        ByteArrayInputStream overskip = new ByteArrayInputStream(png) {
+            @Override
+            public synchronized long skip(long count) {
+                super.skip(count);
+                return count;
+            }
+        };
+        assertEquals("overskip stream, length " + png.length, expected,
+                NinePatchPng.isNinePatch(overskip));
+        File file = temporaryFolder.newFile();
+        Files.write(file.toPath(), png);
+        try (FileInputStream in = new FileInputStream(file)) {
+            assertEquals("file stream, length " + png.length, expected, NinePatchPng.isNinePatch(in));
+        }
     }
 
     @Test

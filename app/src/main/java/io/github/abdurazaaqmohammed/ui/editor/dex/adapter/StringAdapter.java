@@ -243,7 +243,8 @@
             } else {
                 modifiedStrings.put(original, newValue);
             }
-            notifyDataSetChanged();
+            int idx = displayedIndexOf(original);
+            if (idx >= 0) notifyItemChanged(idx); else notifyDataSetChanged();
             notifyCountChanged();
         }
 
@@ -366,7 +367,8 @@
             } else {
                 selected.add(original);
             }
-            notifyDataSetChanged();
+            int idx = displayedIndexOf(original);
+            if (idx >= 0) notifyItemChanged(idx); else notifyDataSetChanged();
             notifySelectionChanged();
         }
 
@@ -398,25 +400,20 @@
             notifySelectionChanged();
         }
 
+        public boolean selectRange(String fromOriginal, String toOriginal) {
+            if (!StringAdapterCapHelper.selectRange(displayedStrings, selected, fromOriginal, toOriginal)) return false;
+            selectionMode = true;
+            notifyDataSetChanged();
+            notifySelectionChanged();
+            return true;
+        }
         public void clearSelection() {
             selected.clear();
             if (selectionMode) exitSelectionMode();
         }
-
         private void notifySelectionChanged() {
-            if (selectionListener != null) {
-                selectionListener.onSelectionChanged(selectionMode, selected.size());
-            }
+            if (selectionListener != null) selectionListener.onSelectionChanged(selectionMode, selected.size());
         }
-
-        // ------------------------------------------------------------------
-        // filtering
-        // ------------------------------------------------------------------
-
-        /**
-         * Re-applies the current dataset/filter. Call this after the backing list content
-         * has changed (e.g. after a reload) if the list reference itself was swapped.
-         */
         public void refresh() {
             applyCurrentFilter();
         }

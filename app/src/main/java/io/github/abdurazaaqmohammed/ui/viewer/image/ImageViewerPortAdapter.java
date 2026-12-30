@@ -8,7 +8,9 @@ import android.graphics.drawable.BitmapDrawable;
 
 import androidx.exifinterface.media.ExifInterface;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -118,7 +120,9 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     @Override
     public boolean isNinePatchPng(File file) throws IOException {
         if (file == null) return false;
-        return isNinePatchPng(Files.readAllBytes(file.toPath()));
+        try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
+            return NinePatchPng.isNinePatch(in);
+        }
     }
 
     // ------------------------------------------------------- size and metadata

@@ -9,13 +9,12 @@ import android.graphics.drawable.Drawable;
 import android.util.LruCache;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
-import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class ExtractorIconCache {
 
     private static final int MAX_FILES = 1000;
+    private final AtomicInteger writeCount = new AtomicInteger();
 
     private final LruCache<String, Drawable> memory = new LruCache<>(512) {
         @Override
@@ -74,21 +73,7 @@ public final class ExtractorIconCache {
             if (f.isFile()) return;
             Bitmap bm = toBitmap(icon);
             if (bm == null) return;
-            try (OutputStream os = new FileOutputStream(f)) {
-                bm.compress(Bitmap.CompressFormat.PNG, 100, os);
-            }
-            prune(d);
-        } catch (Exception ignored) {}
-    }
-
-    private void prune(File d) {
-        try {
-            File[] files = d.listFiles();
-            if (files == null || files.length <= MAX_FILES) return;
-            Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
-            for (int i = 0; i < files.length - MAX_FILES; i++) {
-                try { files[i].delete(); } catch (Exception ignored) {}
-            }
+            ApkIconHelper.saveBitmapAtomically(bm, f, MAX_FILES, writeCount);
         } catch (Exception ignored) {}
     }
 

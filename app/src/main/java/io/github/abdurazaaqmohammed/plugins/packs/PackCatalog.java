@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.util.misc.AddonsDir;
 
 /**
  * Pack catalog: bundled assets/packs.json, optionally refreshed from the
@@ -46,8 +47,6 @@ public final class PackCatalog {
      */
     private static final String CATALOG_PUBLIC_KEY_B64 =
             "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1Pn0LrDvw7GAo9Rfulmw4cxAcv4hVPWyPYF/ZBFYVFUJP1jlgLnVx4E1+nz4dMyogz9awEI7pvFi5C63XMBEAxqJ1H4fA/tw+DrGKu/02ZU9ww85AItsbNOE8sVIKOPyEMujuarNbJx0VVV8yRBDYKA5oWBfHEqzZwFRzF/ni+s3HAVg8En0St3lry0gZsvQjDMmLFGm9ogyKcg6X/+B5rwVaVdi27XTz7EB/GfSs0zQOGWVkGllt1h0VJ+NmR8kvDDPs3sjbUum4QsODD6Llg5PkdmsjIs2hyQMUpJCfThh+0zyJD9Yr2k8FjLkQcCyh9fk9nMe4KnjBA6k9cxXlQIDAQAB";
-
-    private static final String CACHE_NAME = "packs-catalog.json";
 
     private PackCatalog() {
     }
@@ -163,7 +162,7 @@ public final class PackCatalog {
     }
 
     private static File cachedFile(Context context) {
-        return new File(context.getFilesDir(), CACHE_NAME);
+        return AddonsDir.catalogFile(context);
     }
 
     private static List<PackDescriptor> loadFile(File f) {

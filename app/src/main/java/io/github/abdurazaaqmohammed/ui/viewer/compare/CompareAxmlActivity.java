@@ -114,8 +114,9 @@ public class CompareAxmlActivity extends BaseActivity {
     /** IO actions currently using source1/source2; guarded by sourceLock. */
     private int sourceUses;
     private volatile boolean destroyed;
+    private volatile boolean verifyAborted;
     private boolean decoding;
-    private boolean verifying;
+    private volatile boolean verifying;
     private final Set<String> textIdentical = new LinkedHashSet<>();
 
     // Structure mode
@@ -227,27 +228,29 @@ public class CompareAxmlActivity extends BaseActivity {
 
     private void applyResult(AxmlArchiveResult compared) {
         archiveResult = compared;
-        progressBar.setVisibility(View.GONE);
+        if (!decoding) progressBar.setVisibility(View.GONE);
         int changed = compared.files.size();
         summaryView.setText(changed == 1
                 ? getString(R.string.axml_file_summary_one)
                 : getString(R.string.axml_file_summary, changed));
-        summaryDetailView.setText(getString(R.string.axml_file_summary_detail,
-                compared.added, compared.removed, compared.modified, compared.unchanged));
         buildRows(compared);
         emptyView.setText(R.string.axml_no_xml_changes);
         emptyView.setVisibility(compared.hasChanges() ? View.GONE : View.VISIBLE);
-        if (compared.hasChanges()) {
-            summaryDetailView.append("\n" + getString(R.string.axml_file_hint));
-        }
-        int identical = textIdentical.size();
-        if (verifying) {
-            summaryDetailView.append("\n" + getString(R.string.axml_verifying));
-        } else if (identical > 0) {
-            summaryDetailView.append("\n" + getString(R.string.axml_verified, identical));
-        }
+        updateSummaryDetail(compared);
         invalidateOptionsMenu();
         applyRestoredScroll();
+    }
+
+    private void updateSummaryDetail(AxmlArchiveResult compared) {
+        CompareAxmlVerifyHelper.updateSummaryDetail(
+                this, summaryDetailView, compared, verifying, textIdentical.size());
+    }
+
+    private void clearVerifyingUi() {
+        AppExecutors.runOnUiIfAlive(this, () -> {
+            verifying = false;
+            if (!isFinishing() && !isDestroyed() && archiveResult != null) updateSummaryDetail(archiveResult);
+        });
     }
 
     // Consumed-once: the adapter is installed asynchronously (archive/file
@@ -304,31 +307,26 @@ public class CompareAxmlActivity extends BaseActivity {
             if (change.kind == AxmlFileChange.Kind.MODIFIED) targets.add(change);
         }
         if (targets.isEmpty()) return;
+        verifyAborted = false;
         verifying = true;
         applyResult(compared);
-        runWithSources(() -> verify(targets), error -> {
-            verifying = false;
+        runWithSources(() -> CompareAxmlVerifyHelper.verify(
+                axmlCompare, source1, source2, targets,
+                () -> destroyed, () -> verifyAborted,
+                this::clearVerifyingUi, this::publish, AxmlVerifyProgress.callback(this, summaryDetailView, targets.size())), error -> {
             android.util.Log.d("AxmlDiffPerf", "verification unavailable: " + error);
-            AppExecutors.runOnUiIfAlive(this, () -> {
-                if (!isFinishing() && !isDestroyed() && archiveResult != null) applyResult(archiveResult);
-            });
+            clearVerifyingUi();
         });
-    }
-
-    private void verify(List<AxmlFileChange> targets) {
-        if (source1 == null || source2 == null || destroyed) return;
-        Set<String> equal = axmlCompare.verifyModifiedEntries(source1, source2, targets, () -> destroyed,
-                AxmlVerifyProgress.callback(this, summaryDetailView, targets.size()));
-        if (destroyed) return;
-        // One update at the end: rebuilding the list every 50 files made rows
-        // jump under the user's finger while they were reading or scrolling.
-        publish(equal);
     }
 
     private void publish(Set<String> equal) {
         final Set<String> snapshot = new LinkedHashSet<>(equal);
         AppExecutors.runOnUiIfAlive(this, () -> {
-            if (isFinishing() || isDestroyed()) return;
+            if (isFinishing() || isDestroyed() || verifyAborted) {
+                verifying = false;
+                if (!isFinishing() && !isDestroyed() && archiveResult != null) updateSummaryDetail(archiveResult);
+                return;
+            }
             synchronized (textIdentical) {
                 textIdentical.clear();
                 textIdentical.addAll(snapshot);
@@ -342,6 +340,8 @@ public class CompareAxmlActivity extends BaseActivity {
 
     private void requestOpenFile(AxmlFileChange change) {
         if (change == null || decoding) return;
+        // Abort verification so the tapped entry decodes without contention.
+        verifyAborted = true;
         decoding = true;
         setDecodeBusy(true);
         runWithSources(() -> decodeAndOpen(change), this::showDecodeFailure);
@@ -349,24 +349,20 @@ public class CompareAxmlActivity extends BaseActivity {
 
     private void decodeAndOpen(AxmlFileChange change) {
         try {
-            // Archive-name prefixes in the cache pair keep CompareTextActivity's
-            // toolbar labels meaningful when both entries share a file name.
-            FilePair pair = axmlCompare.decodeEntryToTempFiles(
-                    getCacheDir(), source1, source2, change, name1, name2);
+            FilePair pair = CompareAxmlVerifyHelper.decodePair(
+                    axmlCompare, getCacheDir(), source1, source2, change, name1, name2);
             if (destroyed) return;
-            File leftFile = pair.leftFile;
-            File rightFile = pair.rightFile;
             AppExecutors.runOnUiIfAlive(this, () -> {
                 decoding = false;
                 setDecodeBusy(false);
                 startActivity(new Intent(this, CompareTextActivity.class)
-                        .putExtra("file1", leftFile.getAbsolutePath())
-                        .putExtra("file2", rightFile.getAbsolutePath())
-                        // Short labels keep both sides visible in the
-                        // comparator's toolbar subtitle.
+                        .putExtra("file1", pair.leftFile.getAbsolutePath())
+                        .putExtra("file2", pair.rightFile.getAbsolutePath())
                         .putExtra("label1", name1)
                         .putExtra("label2", name2));
             });
+        } catch (OutOfMemoryError oom) {
+            showDecodeFailure(new java.io.IOException("Out of memory decoding " + change.path, oom));
         } catch (Throwable error) {
             showDecodeFailure(error);
         }
@@ -687,6 +683,7 @@ public class CompareAxmlActivity extends BaseActivity {
     protected void onDestroy() {
         synchronized (sourceLock) {
             destroyed = true;
+            verifyAborted = true;
             sourceWaiters.clear();
             // Sources still in use by a dispatched worker are closed by
             // releaseSources() when that worker finishes; closing them here
