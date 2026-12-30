@@ -2,8 +2,8 @@
 <resources>
     <string-array name="install_locations">
         <item>Автоматично</item>
-        <item>Лише внутрішня</item>
-        <item>Віддавати перевагу зовнішній</item>
+        <item>Лише внутрішнє сховище</item>
+        <item>Віддавати перевагу зовнішньому сховищу</item>
         <item>Типово</item>
     </string-array>
 
