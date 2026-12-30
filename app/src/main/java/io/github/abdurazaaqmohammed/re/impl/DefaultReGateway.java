@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.re.api.DexToolsFacade;
+import io.github.abdurazaaqmohammed.re.api.JasmTools;
 import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
@@ -35,6 +36,23 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
  * not.
  */
 public final class DefaultReGateway implements ReGateway {
+
+    private volatile JasmTools jasmTools;
+
+    @Override
+    public JasmTools jasmTools() {
+        JasmTools tools = jasmTools;
+        if (tools == null) {
+            synchronized (this) {
+                tools = jasmTools;
+                if (tools == null) {
+                    tools = new io.github.abdurazaaqmohammed.re.jasm.JasmToolsImpl();
+                    jasmTools = tools;
+                }
+            }
+        }
+        return tools;
+    }
 
     @Override
     @Nullable

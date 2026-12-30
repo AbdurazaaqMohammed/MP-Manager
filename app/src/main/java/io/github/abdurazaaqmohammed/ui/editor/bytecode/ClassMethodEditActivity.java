@@ -32,6 +32,7 @@ import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -85,7 +86,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             AppExecutors.io().execute(() -> {
                 List<JasmTools.MethodInfo> loaded = new ArrayList<>();
                 String failure = null;
-                try { loaded = JasmTools.listMethods(file); }
+                try { loaded = ReGatewayHolder.gateway().jasmTools().listMethods(file); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 List<JasmTools.MethodInfo> result = loaded;
                 String finalFailure = failure;
@@ -120,14 +121,14 @@ public class ClassMethodEditActivity extends BaseActivity {
             AppExecutors.io().execute(() -> {
                 String body = null;
                 String failure = null;
-                try { body = JasmTools.readMethodBody(file, entry.name, entry.descriptor); }
+                try { body = ReGatewayHolder.gateway().jasmTools().readMethodBody(file, entry.name, entry.descriptor); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String result = body;
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
                     loading = false;
                     error = finalFailure;
-                    if (result != null) draft = new JasmTools.MethodDraft(result);
+                    if (result != null) draft = ReGatewayHolder.gateway().jasmTools().newDraft(result);
                     changed();
                 });
             });
@@ -143,7 +144,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             changed();
             AppExecutors.io().execute(() -> {
                 String failure = null;
-                try { JasmTools.saveMethodBody(file, entry.name, entry.descriptor, snapshot); }
+                try { ReGatewayHolder.gateway().jasmTools().saveMethodBody(file, entry.name, entry.descriptor, snapshot); }
                 catch (Exception e) { failure = Exceptions.briefMessage(e); }
                 String finalFailure = failure;
                 AppExecutors.mainHandler().post(() -> {
@@ -178,7 +179,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             state.restoreSignature = savedInstanceState.getString(STATE_METHOD);
             if (draftFile.isFile()) {
                 try {
-                    state.restoredDraft = JasmTools.MethodDraft.readFrom(draftFile);
+                    state.restoredDraft = ReGatewayHolder.gateway().jasmTools().readDraft(draftFile);
                 } catch (IOException e) {
                     MpFeedback.show(this, Exceptions.briefMessage(e), null);
                 }

@@ -10,8 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
+import io.github.abdurazaaqmohammed.re.api.JasmTools;
+
 /** Baseline and draft are separate so selection, failed save and discard are lossless. */
-public final class ClassMethodDraft {
+public final class ClassMethodDraft implements JasmTools.MethodDraft {
     private String baseline;
     private String text;
 

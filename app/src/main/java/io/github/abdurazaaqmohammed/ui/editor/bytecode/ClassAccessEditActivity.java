@@ -27,6 +27,7 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules;
 import io.github.abdurazaaqmohammed.re.api.JasmTools;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -98,7 +99,7 @@ public class ClassAccessEditActivity extends BaseActivity {
             List<JasmTools.AccessEntry> entries = null;
             String failure = null;
             try {
-                entries = JasmTools.listAccess(file);
+                entries = ReGatewayHolder.gateway().jasmTools().listAccess(file);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }
@@ -250,7 +251,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String failure = null;
             try {
-                JasmTools.saveAccess(file, entry.target, entry.name, entry.descriptor, requested);
+                ReGatewayHolder.gateway().jasmTools().saveAccess(file, entry.target, entry.name, entry.descriptor, requested);
             } catch (Exception e) {
                 failure = Exceptions.briefMessage(e);
             }

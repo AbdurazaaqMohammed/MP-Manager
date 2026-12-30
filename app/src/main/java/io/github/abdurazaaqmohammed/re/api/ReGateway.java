@@ -69,6 +69,9 @@ public interface ReGateway {
     @Nullable
     File archiveForStagedFile(String stagedPath);
 
+    /** Bytecode (jasm) editing API used by the bytecode editor screens. */
+    JasmTools jasmTools();
+
     /**
      * Pre-extracts every dex from {@code zipFile} into a work directory and
      * returns an awaitable handle, or {@code null} when the domain is
