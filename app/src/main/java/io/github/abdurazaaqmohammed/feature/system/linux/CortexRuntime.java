@@ -96,17 +96,26 @@ public final class CortexRuntime {
         return true;
     }
 
+    /** Base folder inside {@code no_backup/addons/cortex} holding rootfs and state stamp. */
+    public static File cortexDir(Context context) {
+        return io.github.abdurazaaqmohammed.util.misc.AddonsDir.dir(context, "cortex");
+    }
+
     /** The rootfs. Cortex refuses one on /sdcard: it has to be app-private storage. */
     public static File rootfsDir(Context context) {
-        return new File(context.getFilesDir(), "rootfs");
+        return io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrate(
+                new File(context.getFilesDir(), "rootfs"),
+                new File(cortexDir(context), "rootfs"));
     }
 
     public static File downloadDir(Context context) {
-        return new File(context.getFilesDir(), "cortex-download");
+        return new File(context.getCacheDir(), "cortex-download");
     }
 
     public static File aptStampFile(Context context) {
-        return new File(context.getFilesDir(), "cortex-apt.stamp");
+        return io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrate(
+                new File(context.getFilesDir(), "cortex-apt.stamp"),
+                new File(cortexDir(context), "cortex-apt.stamp"));
     }
 
     /** True when a usable glibc system is unpacked and its package manager is present. */
@@ -380,7 +389,7 @@ public final class CortexRuntime {
         }
     }
 
-    static boolean isSymlink(File file) {
+    public static boolean isSymlink(File file) {
         try {
             StructStat stat = Os.lstat(file.getAbsolutePath());
             return (stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK;

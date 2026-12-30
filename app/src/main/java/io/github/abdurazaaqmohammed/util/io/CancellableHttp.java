@@ -7,12 +7,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import okhttp3.Call;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
  * Shared HTTP file downloader with instant {@link TransferControl} cancellation,
@@ -28,6 +32,11 @@ public final class CancellableHttp {
     private static final int READ_TIMEOUT_MS = 60_000;
     private static final int BUFFER_SIZE = 65_536;
     private static final int MAX_REDIRECTS = 5;
+    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            .followRedirects(false).followSslRedirects(false)
+            .retryOnConnectionFailure(false).build();
 
     private CancellableHttp() {
     }
@@ -35,6 +44,12 @@ public final class CancellableHttp {
     public static void download(String url, File destination,
                                 TransferControl control, Progress progress) throws Exception {
         downloadOnce(url, destination, -1L, control, progress);
+    }
+
+    /** Require HTTPS for the initial URL and every redirect. */
+    public static void downloadHttps(String url, File destination,
+                                     TransferControl control, Progress progress) throws Exception {
+        downloadOnce(url, destination, -1L, control, progress, true);
     }
 
     public static void download(String url, File destination, long maxBytes,
@@ -86,94 +101,94 @@ public final class CancellableHttp {
 
     private static void downloadOnce(String startUrl, File destination, long maxBytes,
                                      TransferControl control, Progress progress) throws IOException {
+        downloadOnce(startUrl, destination, maxBytes, control, progress, false);
+    }
+
+    private static void downloadOnce(String startUrl, File destination, long maxBytes,
+                                     TransferControl control, Progress progress,
+                                     boolean httpsOnly) throws IOException {
         checkCancelled(control);
-        final AtomicReference<HttpURLConnection> activeConn = new AtomicReference<>();
+        final AtomicReference<Call> activeCall = new AtomicReference<>();
         TransferControl.Listener cancelListener = new TransferControl.Listener() {
             @Override
             public void onCancel() {
-                HttpURLConnection conn = activeConn.get();
-                if (conn != null) {
-                    try {
-                        conn.disconnect();
-                    } catch (Exception ignored) {
-                    }
-                }
+                Call call = activeCall.get();
+                if (call != null) call.cancel();
             }
         };
         if (control != null) control.addListener(cancelListener);
         boolean success = false;
         try {
             URL currentUrl = new URL(startUrl);
-            HttpURLConnection conn = null;
             for (int redirect = 0; redirect <= MAX_REDIRECTS; redirect++) {
                 checkCancelled(control);
-                conn = (HttpURLConnection) currentUrl.openConnection();
-                activeConn.set(conn);
-                conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                conn.setReadTimeout(READ_TIMEOUT_MS);
-                conn.setInstanceFollowRedirects(false);
-                int code = conn.getResponseCode();
-                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                    String location = conn.getHeaderField("Location");
-                    conn.disconnect();
-                    activeConn.set(null);
-                    if (location == null || redirect == MAX_REDIRECTS) {
-                        throw new IOException("Too many redirects for " + startUrl);
+                if (httpsOnly && !"https".equalsIgnoreCase(currentUrl.getProtocol())) {
+                    throw new IOException("Pack downloads require HTTPS");
+                }
+                Call call = HTTP.newCall(new Request.Builder().url(currentUrl).build());
+                activeCall.set(call);
+                if (control != null && control.isCancelled()) call.cancel();
+                checkCancelled(control);
+                try (Response response = call.execute()) {
+                    int code = response.code();
+                    if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                        String location = response.header("Location");
+                        if (location == null || redirect == MAX_REDIRECTS) {
+                            throw new IOException("Too many redirects for " + startUrl);
+                        }
+                        currentUrl = new URL(currentUrl, location);
+                        continue;
                     }
-                    currentUrl = new URL(currentUrl, location);
-                    continue;
-                }
-                if (code < 200 || code >= 300) {
-                    throw new IOException("HTTP " + code + " for " + currentUrl);
-                }
-                break;
-            }
-            if (conn == null) throw new IOException("No connection opened for " + startUrl);
-            long total = conn.getContentLengthLong();
-            if (maxBytes > 0 && total > maxBytes) {
-                throw new IOException("Downloaded file is too large");
-            }
-            File parent = destination.getParentFile();
-            if (parent != null && !parent.isDirectory()) {
-                //noinspection ResultOfMethodCallIgnored
-                parent.mkdirs();
-            }
-            try (InputStream in = new BufferedInputStream(conn.getInputStream());
-                 OutputStream os = new FileOutputStream(destination)) {
-                byte[] buf = new byte[BUFFER_SIZE];
-                long done = 0L;
-                long lastReport = 0L;
-                int n;
-                while ((n = in.read(buf)) != -1) {
-                    checkCancelled(control);
-                    done += n;
-                    if (maxBytes > 0 && done > maxBytes) {
+                    if (code < 200 || code >= 300) {
+                        throw new IOException("HTTP " + code + " for " + currentUrl);
+                    }
+                    ResponseBody body = response.body();
+                    if (body == null) throw new IOException("Empty response for " + currentUrl);
+                    long total = body.contentLength();
+                    if (maxBytes > 0 && total > maxBytes) {
                         throw new IOException("Downloaded file is too large");
                     }
-                    os.write(buf, 0, n);
-                    if (progress != null && done - lastReport >= BUFFER_SIZE) {
-                        lastReport = done;
-                        progress.onProgress(done, total);
+                    File parent = destination.getParentFile();
+                    if (parent != null && !parent.isDirectory()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        parent.mkdirs();
                     }
+                    try (InputStream in = new BufferedInputStream(body.byteStream());
+                         OutputStream os = new FileOutputStream(destination)) {
+                        byte[] buf = new byte[BUFFER_SIZE];
+                        long done = 0L;
+                        long lastReport = 0L;
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            checkCancelled(control);
+                            done += n;
+                            if (maxBytes > 0 && done > maxBytes) {
+                                throw new IOException("Downloaded file is too large");
+                            }
+                            os.write(buf, 0, n);
+                            if (progress != null && done - lastReport >= BUFFER_SIZE) {
+                                lastReport = done;
+                                progress.onProgress(done, total);
+                            }
+                        }
+                        checkCancelled(control);
+                        if (progress != null) progress.onProgress(done, total);
+                    }
+                    success = true;
+                    return;
+                } finally {
+                    activeCall.compareAndSet(call, null);
                 }
-                checkCancelled(control);
-                if (progress != null) progress.onProgress(done, total);
             }
-            success = true;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             if (isCancelled(control, e)) {
                 throw new TransferCancelledException("Download cancelled");
             }
             throw e;
         } finally {
             if (control != null) control.removeListener(cancelListener);
-            HttpURLConnection conn = activeConn.getAndSet(null);
-            if (conn != null) {
-                try {
-                    conn.disconnect();
-                } catch (Exception ignored) {
-                }
-            }
+            Call call = activeCall.getAndSet(null);
+            if (call != null) call.cancel();
             if (!success && destination.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 destination.delete();

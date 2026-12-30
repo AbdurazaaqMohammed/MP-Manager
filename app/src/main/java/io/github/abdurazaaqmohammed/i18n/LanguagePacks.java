@@ -239,7 +239,7 @@ public final class LanguagePacks {
     }
 
     public static File packsDir(Context context) {
-        File dir = new File(context.getFilesDir(), "language-packs");
+        File dir = io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(context, "languages", new File(context.getFilesDir(), "language-packs"));
         if (!dir.isDirectory()) dir.mkdirs();
         return dir;
     }

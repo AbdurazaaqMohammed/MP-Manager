@@ -8,9 +8,9 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules;
@@ -192,8 +192,14 @@ public final class FileSorting {
         System.arraycopy(sorted, 0, files, 0, n);
     }
 
-    private static final ConcurrentHashMap<String, Long> DIR_SIZE_CACHE =
-            new ConcurrentHashMap<>();
+    private static final int MAX_DIR_SIZE_CACHE = 1024;
+    private static final Map<String, Long> DIR_SIZE_CACHE = Collections.synchronizedMap(
+            new LinkedHashMap<String, Long>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Long> eldest) {
+                    return size() > MAX_DIR_SIZE_CACHE;
+                }
+            });
     private static final ExecutorService SIZE_POOL = AppExecutors.cpu();
 
     private static boolean isVirtualOrSpecialFs(String path) {

@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class PackageMetaCache {
 
     private static final long PACKAGE_LIST_TTL_MS = 60_000L;
-    private static final int ICON_CACHE_SIZE = 128;
+    private static final int ICON_CACHE_SIZE = 256;
     private static final int LABEL_CACHE_SIZE = 256;
 
     private static final AtomicInteger PACKAGE_EPOCH = new AtomicInteger(0);

@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -57,7 +56,6 @@ import io.github.abdurazaaqmohammed.utils.CertUtil;
 /** Bridges pre-install analysis, signature/protection checks, and signing to RE engines. */
 public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
 
-    private static final Map<String, String> SIG_LABEL_CACHE = new ConcurrentHashMap<>();
     private static final String DEFAULT_SIGNED_BY = "Android Gradle 8.0.2";
 
     private final Context appContext;
@@ -476,13 +474,9 @@ public final class ApkInstallAnalysisBridge implements ApkInstallAnalysisPort {
     @Override
     public String resolveSignatureLabel(File apk) {
         if (apk == null) return "Unknown";
-        String cacheKey = apk.getAbsolutePath() + "_" + apk.lastModified();
-        String cached = SIG_LABEL_CACHE.get(cacheKey);
-        if (cached != null) return cached;
         try {
             ApkSignatureInfo info = ApkSignatureInfo.analyze(apk);
             String label = info != null ? info.getStatusLabel() : null;
-            if (label != null) SIG_LABEL_CACHE.put(cacheKey, label);
             return label != null ? label : "Unknown";
         } catch (Exception e) {
             return "Unknown";

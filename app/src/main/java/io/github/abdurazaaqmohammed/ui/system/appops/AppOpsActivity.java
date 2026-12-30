@@ -1,14 +1,12 @@
 package io.github.abdurazaaqmohammed.ui.system.appops;
 
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.LruCache;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,16 +31,14 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
+import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 public class AppOpsActivity extends BaseActivity {
 
-    private static final int MAX_ICON_CACHE = 150;
-
     private final Handler mainHandler = AppExecutors.mainHandler();
     private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
-    private final LruCache<String, Drawable> iconCache = new LruCache<>(MAX_ICON_CACHE);
 
     private MaterialToolbar toolbar;
     private ChipGroup chipGroup;
@@ -242,17 +238,16 @@ public class AppOpsActivity extends BaseActivity {
             holder.tagDisabled.setVisibility(item.isEnabled ? View.GONE : View.VISIBLE);
             holder.tagHidden.setVisibility(item.isHidden ? View.VISIBLE : View.GONE);
 
-            // Lazy icon loading with cache
-            Drawable cached = iconCache.get(item.packageName);
+            // Lazy icon loading via shared PackageMetaCache
+            Drawable cached = PackageMetaCache.peekIcon(item.packageName);
             if (cached != null) {
                 holder.iconView.setImageDrawable(cached);
             } else {
                 holder.iconView.setImageResource(R.drawable.ic_android_24);
                 AppExecutors.io().execute(() -> {
                     try {
-                        PackageManager pm = getPackageManager();
-                        Drawable icon = pm.getApplicationIcon(item.packageName);
-                        iconCache.put(item.packageName, icon);
+                        Drawable icon = PackageMetaCache.getOrLoadIcon(getPackageManager(), item.packageName);
+                        if (icon == null) return;
                         mainHandler.post(() -> {
                             if (holder.getBindingAdapterPosition() == position) {
                                 holder.iconView.setImageDrawable(icon);

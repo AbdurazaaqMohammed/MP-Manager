@@ -39,7 +39,9 @@ public final class CodecPackManager {
     static String abi() { return CodecPackFiles.chooseAbi(Build.SUPPORTED_ABIS, Process.is64Bit()); }
 
     public static File directory(Context context) {
-        return new File(context.getNoBackupFilesDir(), "codecs/libvlc-" + CodecPackFiles.VERSION + "/" + abi());
+        return new File(io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(
+                context, "codecs", new File(context.getNoBackupFilesDir(), "codecs")),
+                "libvlc-" + CodecPackFiles.VERSION + "/" + abi());
     }
 
     public static boolean isLoaded() { return loaded; }

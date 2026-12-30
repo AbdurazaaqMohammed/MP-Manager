@@ -98,7 +98,7 @@ public class ImageViewerActivity extends BaseActivity {
     private boolean livePhotoPreparing;
     private File extractedLiveVideo;
     private static final LivePhotoInfo NOT_LIVE_PHOTO = new LivePhotoInfo(-1L, null, null);
-    private final Map<String, LivePhotoInfo> livePhotoCache = new ConcurrentHashMap<>();
+    private final LruCache<String, LivePhotoInfo> livePhotoCache = new LruCache<>(128);
 
     private static ImageViewerPort imagePort() {
         return ServiceLocator.get().imageViewerPort();

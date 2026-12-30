@@ -6089,7 +6089,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File[] kids = cache.listFiles();
             if (kids != null) {
                 for (File k : kids) {
-                    if (k.getName().equals("root_staging")
+                    if (java.util.Arrays.asList("root_staging", "pack-downloads", "cortex-download").contains(k.getName())
                             || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
                                     && (ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
                         continue;

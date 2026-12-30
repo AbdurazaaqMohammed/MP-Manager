@@ -15,10 +15,10 @@ import java.security.MessageDigest;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.zip.CRC32;
 
@@ -105,7 +105,14 @@ public final class ApkSignatureInfo {
         }
     }
 
-    private static final Map<String, ApkSignatureInfo> sigInfoCache = new ConcurrentHashMap<>();
+    private static final int MAX_SIG_CACHE = 128;
+    private static final Map<String, ApkSignatureInfo> sigInfoCache = Collections.synchronizedMap(
+            new LinkedHashMap<String, ApkSignatureInfo>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, ApkSignatureInfo> eldest) {
+                    return size() > MAX_SIG_CACHE;
+                }
+            });
 
     public static ApkSignatureInfo getCached(File apk) {
         if (apk == null) return null;

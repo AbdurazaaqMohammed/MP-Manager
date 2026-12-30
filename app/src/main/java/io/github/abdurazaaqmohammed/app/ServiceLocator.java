@@ -41,7 +41,6 @@ import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
 public final class ServiceLocator {
 
     private static volatile ServiceLocator instance;
-
     private final Context appContext;
     private volatile DexWorkspaceRepository dexWorkspaceRepository;
     private volatile SearchHistoryStore searchHistoryStore;
@@ -71,12 +70,13 @@ public final class ServiceLocator {
     }
 
     public Context appContext() { return appContext; }
+    public io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks installedExtraPacks() { return new io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter(() -> io.github.abdurazaaqmohammed.feature.reader.DjvuPack.libdjvuFile(appContext).getParentFile(), () -> io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(appContext, "native-re", new java.io.File(appContext.getNoBackupFilesDir(), "native-re")), io.github.abdurazaaqmohammed.feature.reader.DjvuPack.LIBDJVU_NAME, io.github.abdurazaaqmohammed.feature.reader.DjvuPack.JNI_NAME); }
+    public io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesStore translationEntriesStore() { return new io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapter(appContext.getContentResolver()); }
     public io.github.abdurazaaqmohammed.domain.system.linux.TerminalHistoryRepository terminalHistoryRepository() { return new io.github.abdurazaaqmohammed.data.system.linux.TerminalHistoryFileAdapter(appContext.getFilesDir()); }
-    /** Icon style preference read at composition root; avoids ui -> data.prefs edges. */
+    /** Reads the icon style preference at the composition root. */
     public String fileIconStyle() {
         return io.github.abdurazaaqmohammed.data.prefs.UiPrefs.fileIconStyle(appContext);
     }
-
     /** Tight-button font size preference read at composition root. */
     public boolean smallerFontInTightButtons() { return UiPrefs.smallerFontInTightButtons(appContext); }
 

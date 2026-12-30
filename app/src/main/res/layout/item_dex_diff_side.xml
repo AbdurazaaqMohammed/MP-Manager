@@ -2,17 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layoutDirection="ltr"
     android:orientation="horizontal">
-
-    <TextView
-        android:id="@+id/side_num_old"
-        android:layout_width="34dp"
-        android:layout_height="wrap_content"
-        android:gravity="top|end"
-        android:paddingTop="2dp"
-        android:paddingEnd="4dp"
-        android:textSize="10sp"
-        android:textColor="?android:attr/textColorSecondary" />
 
     <TextView
         android:id="@+id/side_old"
@@ -28,6 +19,17 @@
         android:textColor="?android:attr/textColorPrimary"
         android:textIsSelectable="false" />
 
+    <TextView
+        android:id="@+id/side_num_old"
+        android:layout_width="34dp"
+        android:layout_height="wrap_content"
+        android:gravity="top|end"
+        android:paddingStart="2dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="4dp"
+        android:textSize="10sp"
+        android:textColor="?android:attr/textColorSecondary" />
+
     <View
         android:layout_width="1dp"
         android:layout_height="match_parent"
@@ -38,9 +40,10 @@
         android:id="@+id/side_num_new"
         android:layout_width="34dp"
         android:layout_height="wrap_content"
-        android:gravity="top|end"
+        android:gravity="top|start"
+        android:paddingStart="4dp"
         android:paddingTop="2dp"
-        android:paddingEnd="4dp"
+        android:paddingEnd="2dp"
         android:textSize="10sp"
         android:textColor="?android:attr/textColorSecondary" />
 

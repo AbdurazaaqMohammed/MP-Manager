@@ -154,8 +154,9 @@ public class FunctionDetailActivity extends BaseActivity {
     private boolean pendingOpenXrefs;
     private long selectedInstructionVa = -1L;
     private final Map<Long, DecompileResult> decompileCache = new HashMap<>();
-    private static final Map<String, Map<Long, String>> DART_POOL_NOTES_CACHE = new HashMap<>();
-    private static final Map<String, Map<Long, String>> DART_FUNC_NAMES_CACHE = new HashMap<>();
+    private static final Map<String, List<Map<Long, String>>> DART_CACHE = Collections.synchronizedMap(
+            new java.util.LinkedHashMap<String, List<Map<Long, String>>>(8, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, List<Map<Long, String>>> e) { return size() > 4; } });
     private volatile Map<Long, String> dartPoolNotes = Collections.emptyMap();
     private volatile Map<Long, String> dartFuncNames = Collections.emptyMap();
 
@@ -852,19 +853,18 @@ public class FunctionDetailActivity extends BaseActivity {
             }
 
             if (functionIsDart && soPath != null) {
-                Map<Long, String> cachedPool = DART_POOL_NOTES_CACHE.get(soPath);
-                Map<Long, String> cachedNames = DART_FUNC_NAMES_CACHE.get(soPath);
-                if (cachedPool == null || cachedNames == null) {
-                    DartMetadata dm = port().loadDartMetadata(new File(soPath));
+                File soFile = new File(soPath);
+                String dartKey = soPath + ":" + soFile.length() + ":" + soFile.lastModified();
+                List<Map<Long, String>> cached = DART_CACHE.get(dartKey);
+                if (cached == null) {
+                    DartMetadata dm = port().loadDartMetadata(soFile);
                     if (dm != null && dm.supported) {
-                        cachedPool = new HashMap<>(dm.poolAnnotations);
-                        cachedNames = new HashMap<>(dm.functionNames);
-                        DART_POOL_NOTES_CACHE.put(soPath, cachedPool);
-                        DART_FUNC_NAMES_CACHE.put(soPath, cachedNames);
+                        DART_CACHE.put(dartKey, cached = Arrays.asList(
+                                Collections.unmodifiableMap(new HashMap<>(dm.poolAnnotations)),
+                                Collections.unmodifiableMap(new HashMap<>(dm.functionNames))));
                     }
                 }
-                if (cachedPool != null) dartPoolNotes = cachedPool;
-                if (cachedNames != null) dartFuncNames = cachedNames;
+                if (cached != null) { dartPoolNotes = cached.get(0); dartFuncNames = cached.get(1); }
             }
             final List<ArmFunction> finalFound = found;
             final Map<Long, ArmFunction> finalByVa = foundByVa;

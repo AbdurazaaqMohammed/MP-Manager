@@ -2202,6 +2202,33 @@ Layout Inspector
     <string name="translation_save_dictionary">保存到词典</string>
     <string name="translation_dictionary_saved">词典已保存：%1$s</string>
     <string name="translation_dictionary_manager">词典管理器</string>
+    <string name="translation_export_entries">导出所有条目</string>
+    <string name="translation_import_entries">导入条目</string>
+    <string name="translation_export_format">导出格式</string>
+    <string name="translation_entries_format_mtd">MTD (*.mtd)</string>
+    <string name="translation_entries_format_json">JSON (*.json)</string>
+    <string name="translation_entries_format_csv">CSV (*.csv)</string>
+    <string name="translation_entries_format_txt">TXT (*.txt)</string>
+    <string name="translation_export_include_untranslated">包含未翻译的条目</string>
+    <string name="translation_export_only_untranslated">仅导出未翻译的条目</string>
+    <string name="translation_export_action">导出</string>
+    <string name="translation_export_path_hint">保存路径</string>
+    <string name="translation_export_choose_folder">选择文件夹…</string>
+    <string name="translation_export_overwrite_title">替换现有文件？</string>
+    <string name="translation_export_overwrite_msg">%1$s 已存在。是否替换？</string>
+    <string name="translation_export_fallback_picker">使用系统选择器</string>
+    <string name="translation_export_complete_title">导出完成</string>
+    <string name="translation_export_complete_msg">格式：%1$s\n已导出：%2$d\n文件：%3$s</string>
+    <string name="translation_import_action">导入</string>
+    <string name="translation_import_choose_file">选择文件…</string>
+    <string name="translation_import_supported_hint">支持 .mtd、.json、.csv、.txt</string>
+    <string name="translation_import_detected_format">检测到的格式：%1$s</string>
+    <string name="translation_import_only_fill_empty">仅填充空翻译</string>
+    <string name="translation_import_overwrite_existing">覆盖现有翻译</string>
+    <string name="translation_import_skip_empty">跳过空翻译值</string>
+    <string name="translation_import_complete_title">导入完成</string>
+    <string name="translation_import_complete_msg">格式：%1$s\n已匹配：%2$d\n已更新：%3$d\n已跳过：%4$d</string>
+    <string name="translation_import_invalid_file">所选文件中没有有效的翻译条目</string>
     <string name="translation_dictionary_applied">已应用 %1$d 条翻译</string>
     
     <string name="translation_delete_dictionary">删除 %1$s？</string>
@@ -4591,4 +4618,6 @@ Layout Inspector
     <string name="invalid_su_command_kept">su 命令无效，保留原设置</string>
     <string name="rebooting">正在重启…</string>
     <string name="reboot_failed_fmt">重启失败：%1$s</string>
+    <string name="packs_item_djvu">DjVu 阅读器</string>
+    <string name="packs_item_native_re">原生逆向分析（Capstone 和 Ghidra）</string>
 </resources>

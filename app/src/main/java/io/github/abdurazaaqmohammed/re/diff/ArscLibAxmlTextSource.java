@@ -23,6 +23,7 @@ import java.util.zip.ZipFile;
 final class ArscLibAxmlTextSource implements AxmlTextSource {
 
     private static final String FRAMEWORK_APK = "/system/framework/framework-res.apk";
+    private static final Object FRAMEWORK_LOCK = new Object();
 
     private static boolean frameworkAttempted;
     private static TableBlock frameworkTable;
@@ -90,9 +91,13 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     @Override
     public synchronized String read(String entryName) throws Exception {
         if (closed) throw new IOException("AXML text source is closed");
-        ResXmlDocument document = module.loadResXmlDocument(entryName);
-        if (document == null) throw new IOException("Entry not found: " + entryName);
-        return document.serializeToXml();
+        // Serialize decoding because both ApkModule instances share the static framework TableBlock.
+        synchronized (FRAMEWORK_LOCK) {
+            if (closed) throw new IOException("AXML text source is closed");
+            ResXmlDocument document = module.loadResXmlDocument(entryName);
+            if (document == null) throw new IOException("Entry not found: " + entryName);
+            return document.serializeToXml();
+        }
     }
 
     @Override

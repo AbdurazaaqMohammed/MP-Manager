@@ -2,13 +2,7 @@ package io.github.abdurazaaqmohammed.plugins.packs;
 
 import android.R;
 import android.app.Activity;
-import android.app.DownloadManager;
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.database.Cursor;
-import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -148,79 +142,40 @@ public final class PackPrompts {
         Context appContext = activity.getApplicationContext();
         WeakReference<Activity> owner = new WeakReference<>(activity);
         WeakReference<View> actionView = new WeakReference<>(action);
-        long downloadId = PackManager.enqueueDownload(activity, pack);
-        if (downloadId < 0) {
+        if (pack.download().url().isEmpty()) {
             synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
             MpFeedback.show(activity, "Download URL is missing", null);
             if (action != null) action.setEnabled(true);
             return;
         }
         MpFeedback.show(activity, "Downloading " + pack.title + "\u2026", null);
-        BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-                if (id != downloadId) return;
-                try {
-                    context.unregisterReceiver(this);
-                } catch (Exception ignored) {
-                }
-                DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-                boolean ok = false;
-                try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                    if (c.moveToFirst()) {
-                        int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
-                        ok = status == DownloadManager.STATUS_SUCCESSFUL;
-                    }
-                } catch (Exception ignored) {
-                }
-                if (!ok) {
-                    synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
+        AppExecutors.io().execute(() -> {
+            File downloaded = PackManager.downloadWithControlBlocking(appContext, pack, null, null);
+            if (downloaded == null) {
+                synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
+                AppExecutors.mainHandler().post(() -> {
                     Activity live = owner.get();
                     if (live != null) MpFeedback.show(live, "Download failed", null);
                     View button = actionView.get();
                     if (button != null) button.setEnabled(true);
-                    return;
-                }
-                File downloaded = PackManager.downloadOutput(appContext, pack.id);
-                AppExecutors.io().execute(() -> {
-                    String error = PackManager.installDownloadedPack(appContext, pack, downloaded);
-                    synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-                    AppExecutors.mainHandler().post(() -> {
-                        if (error == null) {
-                            Activity live = owner.get();
-                            if (live != null) MpFeedback.show(live, pack.title + " installed", null);
-                            if (live != null && !live.isFinishing() && !live.isDestroyed() && onInstalled != null) onInstalled.run();
-                        } else {
-                            Activity live = owner.get();
-                            if (live != null) MpFeedback.show(live, error, null);
-                            View button = actionView.get();
-                            if (button != null) button.setEnabled(true);
-                        }
-                    });
                 });
+                return;
             }
-        };
-        try {
-            // ACTION_DOWNLOAD_COMPLETE is a protected broadcast sent by the
-            // DownloadProvider (another UID), so the receiver MUST be
-            // exported: RECEIVER_NOT_EXPORTED drops it silently and the pack
-            // is never installed. Only the system can send a protected
-            // broadcast, so exporting it exposes nothing.
-            if (Build.VERSION.SDK_INT > 32) {
-                appContext.registerReceiver(receiver,
-                        new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-                        Context.RECEIVER_EXPORTED);
-            } else {
-                appContext.registerReceiver(receiver,
-                        new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));
-            }
-        } catch (Exception error) {
+            String error = PackManager.installDownloadedPack(appContext, pack, downloaded);
+            downloaded.delete();
             synchronized (PackPrompts.class) { DOWNLOADING.remove(pack.id); }
-            DownloadManager manager = (DownloadManager) appContext.getSystemService(Context.DOWNLOAD_SERVICE);
-            if (manager != null) manager.remove(downloadId);
-            MpFeedback.show(activity, "Could not start pack download", null);
-            if (action != null) action.setEnabled(true);
-        }
+            AppExecutors.mainHandler().post(() -> {
+                if (error == null) {
+                    Activity live = owner.get();
+                    if (live != null) MpFeedback.show(live, pack.title + " installed", null);
+                    if (live != null && !live.isFinishing() && !live.isDestroyed() && onInstalled != null) onInstalled.run();
+                } else {
+                    Activity live = owner.get();
+                    if (live != null) MpFeedback.show(live, error, null);
+                    View button = actionView.get();
+                    if (button != null) button.setEnabled(true);
+                }
+            });
+        });
     }
 }
