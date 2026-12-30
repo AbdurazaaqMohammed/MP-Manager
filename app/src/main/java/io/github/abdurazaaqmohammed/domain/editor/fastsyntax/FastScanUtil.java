@@ -8,7 +8,38 @@ import java.util.Locale;
  */
 final class FastScanUtil {
 
+    static final int STATE_CPP_RAW_BASE = 600;
+    static final int STATE_CPP_RAW_LIMIT = 632;
+    private static final String[] CPP_RAW_DELIMS = new String[STATE_CPP_RAW_LIMIT - STATE_CPP_RAW_BASE];
+    static { CPP_RAW_DELIMS[0] = ")\""; }
+
     private FastScanUtil() {
+    }
+
+    static synchronized int internCppRawDelim(String delim) {
+        if (")\"".equals(delim)) return STATE_CPP_RAW_BASE;
+        int emptySlot = -1;
+        for (int i = 1; i < CPP_RAW_DELIMS.length; i++) {
+            if (delim.equals(CPP_RAW_DELIMS[i])) return STATE_CPP_RAW_BASE + i;
+            if (emptySlot < 0 && CPP_RAW_DELIMS[i] == null) emptySlot = i;
+        }
+        int slot = emptySlot >= 0 ? emptySlot : (1 + ((delim.hashCode() & 0x7FFFFFFF) % (CPP_RAW_DELIMS.length - 1)));
+        CPP_RAW_DELIMS[slot] = delim;
+        return STATE_CPP_RAW_BASE + slot;
+    }
+
+    static synchronized String cppRawDelimForState(int state) {
+        int idx = state - STATE_CPP_RAW_BASE;
+        String d = (idx >= 0 && idx < CPP_RAW_DELIMS.length) ? CPP_RAW_DELIMS[idx] : null;
+        return d != null ? d : ")\"";
+    }
+
+    static boolean endsWithUnescapedBackslash(CharSequence s, int n) {
+        int end = n;
+        while (end > 0 && s.charAt(end - 1) == '\r') end--;
+        int count = 0;
+        for (int i = end - 1; i >= 0 && s.charAt(i) == '\\'; i--) count++;
+        return (count & 1) == 1;
     }
 
     static int skipWs(CharSequence s, int n, int pos) {
@@ -24,25 +55,33 @@ final class FastScanUtil {
     }
 
     static int scanNumberEnd(CharSequence s, int n, int start, String suffixes) {
+        return scanNumberEnd(s, n, start, suffixes, false);
+    }
+
+    static int scanNumberEnd(CharSequence s, int n, int start, String suffixes, boolean digitSep) {
         int i = start;
         if (s.charAt(i) == '-') i++;
         if (i + 1 < n && s.charAt(i) == '0') {
             char next = s.charAt(i + 1);
             if (next == 'x' || next == 'X') {
                 i += 2;
-                while (i < n && (isHex(s.charAt(i)) || s.charAt(i) == '_')) i++;
+                while (i < n && (isHex(s.charAt(i)) || s.charAt(i) == '_'
+                        || (digitSep && s.charAt(i) == '\'' && i + 1 < n && isHex(s.charAt(i + 1))))) i++;
                 return consumeSuffix(s, n, i, suffixes);
             }
             if (next == 'b' || next == 'B' || next == 'o' || next == 'O') {
                 i += 2;
-                while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_')) i++;
+                while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_'
+                        || (digitSep && s.charAt(i) == '\'' && i + 1 < n && isDigit(s.charAt(i + 1))))) i++;
                 return consumeSuffix(s, n, i, suffixes);
             }
         }
-        while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_')) i++;
+        while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_'
+                || (digitSep && s.charAt(i) == '\'' && i + 1 < n && isDigit(s.charAt(i + 1))))) i++;
         if (i < n && s.charAt(i) == '.' && i + 1 < n && isDigit(s.charAt(i + 1))) {
             i++;
-            while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_')) i++;
+            while (i < n && (isDigit(s.charAt(i)) || s.charAt(i) == '_'
+                    || (digitSep && s.charAt(i) == '\'' && i + 1 < n && isDigit(s.charAt(i + 1))))) i++;
         }
         if (i < n && (s.charAt(i) == 'e' || s.charAt(i) == 'E')) {
             int e = i + 1;

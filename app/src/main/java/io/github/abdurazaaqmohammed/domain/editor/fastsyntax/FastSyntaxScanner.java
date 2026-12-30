@@ -59,7 +59,7 @@ public final class FastSyntaxScanner {
         if (state == STATE_STRING_DOUBLE || state == STATE_STRING_SINGLE
                 || state == STATE_STRING_BACKTICK || state == STATE_TRIPLE_DOUBLE
                 || state == STATE_TRIPLE_SINGLE || isRustRawStringState(state)
-                || isLuaLongStringState(state)
+                || isLuaLongStringState(state) || isCppRawStringState(state)
                 || state == FastStructuredScanners.STATE_MD_FENCE) {
             return FastSyntaxStyle.STRING;
         }
@@ -101,6 +101,13 @@ public final class FastSyntaxScanner {
             if (end < 0) return inState;
             i = end;
             canStartRegex = false;
+        } else if (isCppRawStringState(inState)) {
+            String delim = cppRawDelimForState(inState);
+            sink.emit(0, FastSyntaxStyle.STRING, 0);
+            int close = indexOf(s, delim, 0);
+            if (close < 0) return inState;
+            i = close + delim.length();
+            canStartRegex = false;
         } else if (inState == STATE_TRIPLE_DOUBLE || inState == STATE_TRIPLE_SINGLE) {
             char q = inState == STATE_TRIPLE_DOUBLE ? '"' : '\'';
             int end = consumeTripleString(s, n, 0, q);
@@ -111,7 +118,8 @@ public final class FastSyntaxScanner {
         } else if (inState == STATE_STRING_DOUBLE || inState == STATE_STRING_SINGLE
                 || inState == STATE_STRING_BACKTICK) {
             char q = inState == STATE_STRING_DOUBLE ? '"' : (inState == STATE_STRING_SINGLE ? '\'' : '`');
-            boolean allowMulti = inState == STATE_STRING_BACKTICK || spec.multilineStrings;
+            boolean allowMulti = inState == STATE_STRING_BACKTICK || spec.multilineStrings
+                    || (inState == STATE_STRING_DOUBLE && ("c".equals(spec.mode) || "cpp".equals(spec.mode)) && endsWithUnescapedBackslash(s, n));
             int end = consumeQuoted(s, n, 0, q, true, allowMulti);
             emitQuotedRange(s, 0, end < 0 ? n : end, FastSyntaxStyle.STRING, false, sink);
             if (end < 0) return inState;
@@ -180,7 +188,9 @@ public final class FastSyntaxScanner {
             if (spec.rawStrings && isRawStringStart(s, n, i)) {
                 int rawRes = tryScanRawString(s, n, i, spec, sink);
                 if (rawRes == -STATE_TRIPLE_DOUBLE || rawRes == -STATE_TRIPLE_SINGLE
-                        || (rawRes <= -STATE_RUST_RAW_STR_BASE && rawRes > -STATE_RUST_RAW_STR_LIMIT)) {
+                        || rawRes == -STATE_STRING_DOUBLE
+                        || (rawRes <= -STATE_RUST_RAW_STR_BASE && rawRes > -STATE_RUST_RAW_STR_LIMIT)
+                        || (rawRes <= -STATE_CPP_RAW_BASE && rawRes > -STATE_CPP_RAW_LIMIT)) {
                     return -rawRes;
                 }
                 if (rawRes > i) {
@@ -201,7 +211,9 @@ public final class FastSyntaxScanner {
                 }
             }
             if (spec.doubleQuoteString && c == '"') {
-                int end = consumeQuoted(s, n, i + 1, '"', true, spec.multilineStrings);
+                boolean allowCont = spec.multilineStrings
+                        || (("c".equals(spec.mode) || "cpp".equals(spec.mode)) && endsWithUnescapedBackslash(s, n));
+                int end = consumeQuoted(s, n, i + 1, '"', true, allowCont);
                 emitQuotedRange(s, i, end < 0 ? n : end, FastSyntaxStyle.STRING, true, sink);
                 if (end < 0) return STATE_STRING_DOUBLE;
                 i = end;
@@ -264,7 +276,7 @@ public final class FastSyntaxScanner {
                 }
             }
             if (isDigit(c) || (c == '.' && i + 1 < n && isDigit(s.charAt(i + 1)))) {
-                int j = scanNumberEnd(s, n, i, spec.numberSuffixes);
+                int j = scanNumberEnd(s, n, i, spec.numberSuffixes, "cpp".equals(spec.mode));
                 sink.emit(i, FastSyntaxStyle.NUMBER, 0);
                 i = j;
                 canStartRegex = false;
@@ -376,7 +388,7 @@ public final class FastSyntaxScanner {
                 String delim = ")" + sub(s, i + 1, paren, false) + "\"";
                 int close = indexOf(s, delim, paren + 1);
                 sink.emit(start, FastSyntaxStyle.STRING, 0);
-                return close >= 0 ? close + delim.length() : n;
+                return close >= 0 ? close + delim.length() : -internCppRawDelim(delim);
             }
         }
         int hashes = 0;
@@ -403,12 +415,13 @@ public final class FastSyntaxScanner {
             }
             return close;
         }
-        int end = consumeQuoted(s, n, i, q, true, false);
+        boolean allowCont = q == '"' && (("c".equals(spec.mode) || cppRaw) && endsWithUnescapedBackslash(s, n));
+        int end = consumeQuoted(s, n, i, q, true, allowCont);
         int finalEnd = end < 0 ? n : end;
         if (first != 'r' && first != 'R') {
             emitQuotedRange(s, i - 1, finalEnd, FastSyntaxStyle.STRING, true, sink);
         }
-        return finalEnd;
+        return end < 0 ? -STATE_STRING_DOUBLE : finalEnd;
     }
 
     private static int findHashQuoteClose(CharSequence s, int n, int start, char q, int hashes) {
@@ -553,5 +566,9 @@ public final class FastSyntaxScanner {
 
     private static boolean isLuaLongCommentState(int s) {
         return s >= STATE_LUA_LONG_CMT_BASE && s < FastStructuredScanners.STATE_MD_FENCE;
+    }
+
+    private static boolean isCppRawStringState(int s) {
+        return s >= STATE_CPP_RAW_BASE && s < STATE_CPP_RAW_LIMIT;
     }
 }
