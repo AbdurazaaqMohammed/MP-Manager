@@ -979,7 +979,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                                 EditorLongPressHints.hint(R.string.lp_target_arsc_plus_item, R.string.lp_action_arsc_plus_item));
                     }
                 });
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                     new ErrorUtil(this).showError(e);
                     finish();

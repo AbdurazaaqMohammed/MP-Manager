@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.diff;
 
 import com.reandroid.apk.ApkModule;
+import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 
@@ -31,6 +32,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     private boolean closed;
 
     ArscLibAxmlTextSource(File apk) throws IOException {
+        ArscHeapGuard.ensureLoadable(apk);
         TableBlock table = framework();
         if (table == null) throw new IOException("Framework resources unavailable");
         ApkModule loaded = ApkModule.loadApkFile(apk);
@@ -74,7 +76,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
             // ARSCLib creates one OffsetItem per offset. Large framework tables
             // exhaust a 512 MB Android heap and crash the process.
             long tableBytes = entry.getSize();
-            if (tableBytes > 20L * 1024 * 1024 || tableBytes * 16L > maxHeap) {
+            if (!ArscHeapGuard.canLoadFullTable(tableBytes)) {
                 android.util.Log.d("AxmlDiffPerf", "framework table too large for heap: "
                         + tableBytes + " bytes, maxHeap=" + maxHeap + "; use attr-only source");
                 return null;

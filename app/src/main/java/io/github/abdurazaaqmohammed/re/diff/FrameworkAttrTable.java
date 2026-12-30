@@ -6,7 +6,6 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLUtils.AttrValueResolver;
 import com.apk.axml.serializableItems.ResEntry;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -93,14 +92,22 @@ public final class FrameworkAttrTable {
     }
 
     private static byte[] readStream(InputStream in, int expected) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(8192, expected));
-        byte[] buf = new byte[65536];
-        int count;
-        while ((count = in.read(buf)) != -1) {
-            out.write(buf, 0, count);
-            if (out.size() > MAX_TABLE_BYTES) throw new IOException("Framework table too large");
+        if (expected < 0 || expected > MAX_TABLE_BYTES) {
+            throw new IOException("Framework table too large");
         }
-        return out.toByteArray();
+        byte[] table = new byte[expected];
+        int offset = 0;
+        while (offset < table.length) {
+            int read = in.read(table, offset, table.length - offset);
+            if (read < 0) {
+                break;
+            }
+            offset += read;
+        }
+        if (offset != table.length) {
+            throw new IOException("Unexpected framework table EOF: " + offset);
+        }
+        return table;
     }
 
     private static void parse(byte[] data,
