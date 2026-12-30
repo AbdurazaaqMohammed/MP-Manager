@@ -172,7 +172,6 @@ import com.lilincpp.github.libezftp.EZFtpFile;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apkeditor.compile.BuildOptions;
 import com.reandroid.apkeditor.compile.Builder;
-import com.reandroid.utils.io.FileUtil;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -6094,7 +6093,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                                     && (ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
                         continue;
                     }
-                    FileUtil.deleteDirectory(k);
+                    FileUtils.deleteTree(k, null);
                 }
             }
         } catch (Exception ignored) {

@@ -26,6 +26,8 @@ import org.junit.Test;
 import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -93,6 +95,27 @@ public class BootInspectFeedbackInstrumentedTest {
                 AppFont.invalidate();
                 ThemeRegistry.reload(context);
             });
+        }
+    }
+
+    @Test public void cacheCleanupRemovesRamdiskLinkButKeepsTarget() throws Exception {
+        Path target = Files.createTempDirectory(context.getFilesDir().toPath(), "boot-target-");
+        Path marker = target.resolve("marker");
+        Path workspace = Files.createTempDirectory(context.getCacheDir().toPath(), "boot_inspect_");
+        Path link = workspace.resolve("ramdisk");
+        try {
+            Files.write(marker, new byte[]{1, 2, 3});
+            Files.createSymbolicLink(link, target);
+            assertTrue(Files.isSymbolicLink(link));
+            instrumentation.runOnMainSync(host::finish);
+            pollUntil(host::isDestroyed, "Host destroyed");
+            assertTrue("Workspace removed", Files.notExists(workspace));
+            org.junit.Assert.assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(marker));
+        } finally {
+            Files.deleteIfExists(link);
+            Files.deleteIfExists(workspace);
+            Files.deleteIfExists(marker);
+            Files.deleteIfExists(target);
         }
     }
 
