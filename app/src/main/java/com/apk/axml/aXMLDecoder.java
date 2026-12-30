@@ -87,6 +87,20 @@ public class aXMLDecoder {
 		return id != null ? id : -1;
 	}
 
+	/** Adds attribute names from a device framework table. Existing names win. */
+	public static synchronized void registerFrameworkAttrs(Map<Integer, String> extra) {
+		if (extra == null || extra.isEmpty()) return;
+		boolean changed = false;
+		for (Map.Entry<Integer, String> e : extra.entrySet()) {
+			if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) continue;
+			if (!FRAMEWORK_ATTR_NAMES.containsKey(e.getKey())) {
+				FRAMEWORK_ATTR_NAMES.put(e.getKey(), e.getValue());
+				changed = true;
+			}
+		}
+		if (changed) frameworkAttrIdsByName = null;
+	}
+
 	static {
 		FRAMEWORK_ATTR_NAMES.put(0x01010000, "theme");
 		FRAMEWORK_ATTR_NAMES.put(0x01010001, "label");

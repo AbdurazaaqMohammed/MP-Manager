@@ -68,11 +68,17 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         setSize(size, false);
     }
     public void setSize(int size, boolean notify) {
+        setSize(size, notify, true);
+    }
+    public void setSize(int size, boolean notify, boolean createElements) {
+        setSize(size, notify, createElements, null);
+    }
+    public void setSize(int size, boolean notify, boolean createElements, T placeholder) {
         if (size == 0 && !notify) {
             lockList();
         } else if (mCreator != null || size < size()) {
             unlockList();
-            mItems.setSize(size, notify);
+            mItems.setSize(size, notify, createElements, placeholder);
             if (size == 0) {
                 lockList();
             }
@@ -618,11 +624,14 @@ public class BlockList<T extends Block> extends Block implements BlockRefresh, S
         int result = 0;
         int size = size();
         if (size != 0) {
-            if (hasSimilarEntries()) {
+            if (hasSimilarEntries() && get(0) != null) {
                 result = size * get(0).countBytes();
             } else {
                 for (int i = 0; i < size; i++) {
-                    result += get(i).countBytes();
+                    T item = get(i);
+                    if (item != null) {
+                        result += item.countBytes();
+                    }
                 }
             }
         }

@@ -276,9 +276,24 @@ public class BlockReader extends InputStream {
 
 
     private static byte[] loadBuffer(File file) throws IOException {
-        FileInputStream in=new FileInputStream(file);
-        byte[] result = loadBuffer(in);
-        in.close();
+        long length = file.length();
+        if (length > Integer.MAX_VALUE - 8) {
+            throw new IOException("File too large: " + length);
+        }
+        byte[] result = new byte[(int) length];
+        try (FileInputStream in = new FileInputStream(file)) {
+            int offset = 0;
+            while (offset < result.length) {
+                int read = in.read(result, offset, result.length - offset);
+                if (read < 0) {
+                    break;
+                }
+                offset += read;
+            }
+            if (offset != result.length) {
+                throw new IOException("Unexpected EOF: " + offset + " / " + result.length);
+            }
+        }
         return result;
     }
     private static byte[] loadBuffer(InputStream in) throws IOException {

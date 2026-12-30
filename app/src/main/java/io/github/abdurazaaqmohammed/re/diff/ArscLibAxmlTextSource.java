@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.diff;
 
 import com.reandroid.apk.ApkModule;
+import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 
@@ -32,6 +33,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     private boolean closed;
 
     ArscLibAxmlTextSource(File apk) throws IOException {
+        ArscHeapGuard.ensureLoadable(apk);
         TableBlock table = framework();
         if (table == null) throw new IOException("Framework resources unavailable");
         ApkModule loaded = ApkModule.loadApkFile(apk);
@@ -68,9 +70,18 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
             return null;
         }
         long started = android.os.SystemClock.elapsedRealtime();
+        long maxHeap = Runtime.getRuntime().maxMemory();
         try (ZipFile zip = new ZipFile(file)) {
             ZipEntry entry = zip.getEntry("resources.arsc");
             if (entry == null) return null;
+            // Full ARSCLib parsing still amplifies large framework tables;
+            // fall back to the attr-only source when the heap budget is exceeded.
+            long tableBytes = entry.getSize();
+            if (!ArscHeapGuard.canLoadFullTable(tableBytes)) {
+                android.util.Log.d("AxmlDiffPerf", "framework table too large for heap: "
+                        + tableBytes + " bytes, maxHeap=" + maxHeap + "; use attr-only source");
+                return null;
+            }
             try (InputStream in = zip.getInputStream(entry)) {
                 TableBlock table = new TableBlock();
                 table.readBytes(in);

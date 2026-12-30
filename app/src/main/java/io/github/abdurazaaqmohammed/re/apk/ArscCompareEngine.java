@@ -37,6 +37,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.apk.ArscCompareEngineRules;
+import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
@@ -283,17 +284,15 @@ public final class ArscCompareEngine {
     }
 
     private static TableBlock loadTable(File file) throws IOException {
-        if (file == null || !file.isFile()) {
-            throw new IOException("ARSC file does not exist: " + (file == null ? "null" : file.getAbsolutePath()));
-        }
+        if (file == null || !file.isFile()) throw new IOException("ARSC file does not exist: " + (file == null ? "null" : file.getAbsolutePath()));
+        ArscHeapGuard.ensureLoadable(file);
         if (hasZipSignature(file)) {
             try (ZipFile zf = new ZipFile(file)) {
                 ZipEntry entry = findResourcesArscEntry(zf);
-                if (entry == null) {
-                    throw new IOException("No resources.arsc found in " + file.getName());
-                }
+                if (entry == null) throw new IOException("No resources.arsc found in " + file.getName());
                 try (InputStream is = new BufferedInputStream(zf.getInputStream(entry))) {
-                    return TableBlock.load(is);
+                    long size = entry.getSize();
+                    return size >= 0 && size <= Integer.MAX_VALUE ? TableBlock.load(is, (int) size) : TableBlock.load(is);
                 }
             }
         }
