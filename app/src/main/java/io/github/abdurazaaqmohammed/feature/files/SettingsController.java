@@ -1335,7 +1335,7 @@ public class SettingsController {
                         deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
                         showPackDeleted(activity.getString(R.string.packs_item_codec), true, refresh);
                     })));
-
+            SettingsExtraPacksHelper.addInstalledExtras(activity, app, refresh, this::confirmDeletePack, this::showPackDeleted, (n, s, d) -> rows.add(new PackRow(n, "", true, s, -1L, () -> {}, d)));
             // Language packs.
             rows.add(PackRow.header(activity.getString(R.string.packs_section_languages)));
             for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {

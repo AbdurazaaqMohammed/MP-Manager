@@ -389,7 +389,7 @@ public final class CortexRuntime {
         }
     }
 
-    static boolean isSymlink(File file) {
+    public static boolean isSymlink(File file) {
         try {
             StructStat stat = Os.lstat(file.getAbsolutePath());
             return (stat.st_mode & OsConstants.S_IFMT) == OsConstants.S_IFLNK;

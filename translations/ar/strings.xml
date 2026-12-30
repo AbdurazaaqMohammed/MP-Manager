@@ -4838,6 +4838,9 @@
     <string name="packs_item_mupdf">قارئ MuPDF</string>
     <string name="packs_item_aapt2">أداة AAPT2</string>
     <string name="packs_item_codec">ترميزات الفيديو (LibVLC)</string>
+    <string name="packs_item_djvu">قارئ DjVu</string>
+    <string name="packs_item_native_re">تحليل Native (Capstone وGhidra)</string>
+    <string name="packs_item_cortex">بيئة Cortex لينكس (Ubuntu)</string>
     <string name="packs_delete_confirm">هل تريد حذف %1$s؟ سيوفر هذا %2$s.</string>
     <string name="packs_deleted_name">تم حذف %1$s.</string>
     <string name="packs_delete_failed_name">تعذر حذف %1$s.</string>
