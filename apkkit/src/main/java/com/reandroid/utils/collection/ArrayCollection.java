@@ -317,6 +317,12 @@ public class ArrayCollection<T> implements ArraySupplier<T>, List<T>, Set<T>, Sw
         setSize(size, false);
     }
     public void setSize(int size, boolean notify) {
+        setSize(size, notify, true);
+    }
+    public void setSize(int size, boolean notify, boolean createElements) {
+        setSize(size, notify, createElements, null);
+    }
+    public void setSize(int size, boolean notify, boolean createElements, T placeholder) {
         int start = this.size;
         if (size == start) {
             return;
@@ -335,7 +341,13 @@ public class ArrayCollection<T> implements ArraySupplier<T>, List<T>, Set<T>, Sw
         int length = size - start;
         ensureCapacity(length);
         this.size = size;
-        fillElements(this.mElements, start, length);
+        if (createElements) {
+            fillElements(this.mElements, start, length);
+        } else if (placeholder != null) {
+            for (int i = start; i < size; i++) {
+                this.mElements[i] = placeholder;
+            }
+        }
         this.mLocked = locked;
         onChanged();
     }

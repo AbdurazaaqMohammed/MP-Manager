@@ -117,7 +117,7 @@ public class TextEditorSyntaxRecreationTest {
 
     /** {editor, language, textMateDelegate, textLength, maxSpansPerLine} captured on the UI thread. */
     private Object[] snapshot() {
-        AtomicReference<Object[]> out = new AtomicReference<>(new Object[]{null, null, null, -1, 0});
+        AtomicReference<Object[]> out = new AtomicReference<>(new Object[]{null, null, null, -1, 0, 0});
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             UnifiedEditorFragment f = findEditorFragment();
             if (f == null || f.getEditor() == null) return;
@@ -141,7 +141,11 @@ public class TextEditorSyntaxRecreationTest {
                 } catch (Exception ignored) {
                 }
             }
-            out.set(new Object[]{editor, language, delegate, editor.getText().length(), maxSpans});
+            int end = 0;
+            if (editor.isWordwrap() && editor.getLayout() != null && editor.getLayout().getRowCount() > 1) {
+                end = editor.getLayout().getRowAt(editor.getLayout().getRowCount() - 1).endColumn;
+            }
+            out.set(new Object[]{editor, language, delegate, editor.getText().length(), maxSpans, end});
         });
         return out.get();
     }
@@ -190,6 +194,22 @@ public class TextEditorSyntaxRecreationTest {
         assertTrue(stage + ": editor produced no styled spans (max per line: "
                         + snapshot[4] + "), syntax highlighting is absent",
                 ((Integer) snapshot[4]) > 1);
+    }
+
+    @Test
+    public void longJsonHighlightsAndWrapsThroughLastColumn() throws Exception {
+        assertTrue(xmlFile.delete());
+        xmlFile = new File(xmlFile.getParentFile(), "long_" + System.nanoTime() + ".json");
+        String text = "{\"key\":\"" + "\u4e2d\u6587\u060c\u0639\u0631\u0628\u064a ".repeat(24000) + "\",\"ok\":true}";
+        try (OutputStreamWriter writer = new OutputStreamWriter(new FileOutputStream(xmlFile), StandardCharsets.UTF_8)) {
+            writer.write(text);
+        }
+        launchEditor();
+        Object[] loaded = poll(state -> state[1] instanceof io.github.abdurazaaqmohammed.ui.editor.core.LargeJsonLanguage
+                && (int) state[3] == text.length() && (int) state[4] >= 6 && (int) state[5] == text.length());
+        assertTrue("JSON language: " + loaded[1], loaded[1] instanceof io.github.abdurazaaqmohammed.ui.editor.core.LargeJsonLanguage);
+        assertTrue("Missing JSON spans: " + loaded[4], (int) loaded[4] >= 6);
+        org.junit.Assert.assertEquals("Final wrapped column", text.length(), loaded[5]);
     }
 
     @Test

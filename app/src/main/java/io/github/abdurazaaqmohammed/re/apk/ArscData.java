@@ -43,6 +43,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.ParserConfigurationException;
 
+import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataLoader;
@@ -62,6 +63,7 @@ public class ArscData implements ArscDataPort {
         data.arscFile = arsc;
         data.apkFile = apk;
         if (entryPath != null) data.zipEntryPath = entryPath;
+        ArscHeapGuard.ensureLoadable(arsc);
         data.table = TableBlock.load(arsc);
         return data;
     }
@@ -106,10 +108,7 @@ public class ArscData implements ArscDataPort {
                         if (tb == null) continue;
                         Node cfgNode = new Node();
                         int count = 0;
-                        try {
-                            count = tb.listEntries(true).size();
-                        } catch (Exception ignored) {
-                        }
+                        try { count = tb.realSize(); } catch (Exception ignored) { }
                         cfgNode.label = configLabel(tb) + "  (" + count + ")";
                         cfgNode.key = pkg.getName() + "/" + spec.getTypeName();
                         cfgNode.depth = 2;

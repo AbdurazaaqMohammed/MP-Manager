@@ -7,9 +7,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -106,7 +104,9 @@ public final class ArchiveStagingSession {
     private final long baseLastModified;
     private String outerArchivePath;
     private String outerEntryPath;
-    private long revision;
+    private volatile long revision;
+    private volatile int pendingCount;
+    private long clearGeneration;
     private final List<StagedOp> ops = new ArrayList<>();
 
     public ArchiveStagingSession(
@@ -168,16 +168,16 @@ public final class ArchiveStagingSession {
         }
     }
 
-    public synchronized long revision() {
+    public long revision() {
         return revision;
     }
 
-    public synchronized int pendingCount() {
-        return ops.size();
+    public int pendingCount() {
+        return pendingCount;
     }
 
-    public synchronized boolean isEmpty() {
-        return ops.isEmpty();
+    public boolean isEmpty() {
+        return pendingCount == 0;
     }
 
     public synchronized List<StagedOp> opsSnapshot() {
@@ -193,7 +193,7 @@ public final class ArchiveStagingSession {
      * Stages adding or replacing a single file entry, copying {@code sourceFile} into
      * this session's private payload directory so callers can recycle workspaces safely.
      */
-    public synchronized StagedOp stageUpsertFile(
+    public StagedOp stageUpsertFile(
             String entryPath,
             File sourceFile,
             boolean existedInBase,
@@ -205,48 +205,77 @@ public final class ArchiveStagingSession {
         if (norm.isEmpty()) {
             throw new IOException("Empty archive entry path");
         }
-        ensureDirs();
-
-        int replaceIndex = findReusableUpsertIndexLocked(norm);
-        String id = replaceIndex >= 0 ? ops.get(replaceIndex).id() : nextId();
-        boolean effectiveExistedInBase = replaceIndex >= 0 ? ops.get(replaceIndex).existedInBase() : existedInBase;
-        Boolean effectiveStore = storeOverride != null ? storeOverride
-                : (replaceIndex >= 0 ? ops.get(replaceIndex).storeOverride() : null);
-
-        String relPath = FILES_DIR + "/" + id + ".bin";
-        File dest = new File(sessionDir, relPath);
-        File tmp = new File(sessionDir, relPath + ".tmp");
-        copyFile(sourceFile, tmp);
-        if (dest.exists() && !dest.delete()) {
-            throw new IOException("Could not replace staged payload: " + dest);
-        }
-        if (!tmp.renameTo(dest)) {
-            throw new IOException("Could not finalize staged payload: " + dest);
+        long startGen;
+        File tmpParent;
+        synchronized (this) {
+            startGen = clearGeneration;
+            tmpParent = sessionDir.getParentFile() != null ? sessionDir.getParentFile() : sessionDir;
+            if (!tmpParent.isDirectory() && !tmpParent.mkdirs() && !tmpParent.isDirectory()) {
+                throw new IOException("Could not create staging temp dir: " + tmpParent);
+            }
         }
 
-        long size = dest.length();
-        long mtime = sourceFile.lastModified() > 0 ? sourceFile.lastModified() : System.currentTimeMillis();
-        StagedOp op = new StagedOp(
-                id,
-                OpType.UPSERT_FILE,
-                norm,
-                null,
-                false,
-                effectiveExistedInBase,
-                relPath,
-                size,
-                mtime,
-                effectiveStore,
-                System.currentTimeMillis());
+        // Copy payload outside the session monitor so UI-thread reads never stall on large files.
+        File tmp = new File(tmpParent, ArchiveStagingIoHelper.COPY_PREFIX + UUID.randomUUID() + ".tmp");
+        boolean finalized = false;
+        try {
+            copyFile(sourceFile, tmp);
+            long size = tmp.length();
+            long mtime = sourceFile.lastModified() > 0 ? sourceFile.lastModified() : System.currentTimeMillis();
+            synchronized (this) {
+                if (clearGeneration != startGen) {
+                    throw new IOException("Archive staging session was cleared");
+                }
+                ensureDirs();
+                int replaceIndex = findReusableUpsertIndexLocked(norm);
+                String id = replaceIndex >= 0 ? ops.get(replaceIndex).id() : nextId();
+                boolean effectiveExistedInBase = replaceIndex >= 0 ? ops.get(replaceIndex).existedInBase() : existedInBase;
+                Boolean effectiveStore = storeOverride != null ? storeOverride
+                        : (replaceIndex >= 0 ? ops.get(replaceIndex).storeOverride() : null);
 
-        if (replaceIndex >= 0) {
-            ops.set(replaceIndex, op);
-        } else {
-            ops.add(op);
+                // Keep the old payload until the manifest points to the new payload.
+                String relPath = FILES_DIR + "/" + nextId() + ".bin";
+                File dest = new File(sessionDir, relPath);
+                if (!tmp.renameTo(dest)) {
+                    throw new IOException("Could not finalize staged payload: " + dest);
+                }
+                finalized = true;
+
+                StagedOp op = new StagedOp(
+                        id,
+                        OpType.UPSERT_FILE,
+                        norm,
+                        null,
+                        false,
+                        effectiveExistedInBase,
+                        relPath,
+                        size,
+                        mtime,
+                        effectiveStore,
+                        System.currentTimeMillis());
+
+                StagedOp previous = replaceIndex >= 0 ? ops.set(replaceIndex, op) : null;
+                if (previous == null) ops.add(op);
+                revision++;
+                try {
+                    writeManifestLocked();
+                } catch (IOException failure) {
+                    revision--;
+                    if (previous == null) ops.remove(ops.size() - 1);
+                    else ops.set(replaceIndex, previous);
+                    deleteUnusedPayloadLocked(op);
+                    throw failure;
+                }
+                pendingCount = ops.size();
+                if (previous != null) deleteUnusedPayloadLocked(previous);
+                return op;
+            }
+        } finally {
+            if (!finalized && tmp.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
         }
-        revision++;
-        writeManifestLocked();
-        return op;
     }
 
     public synchronized StagedOp stageMkdir(String dirPath) throws IOException {
@@ -274,6 +303,7 @@ public final class ArchiveStagingSession {
                 null,
                 System.currentTimeMillis());
         ops.add(op);
+        pendingCount = ops.size();
         revision++;
         writeManifestLocked();
         return op;
@@ -298,6 +328,7 @@ public final class ArchiveStagingSession {
                 null,
                 System.currentTimeMillis());
         ops.add(op);
+        pendingCount = ops.size();
         revision++;
         writeManifestLocked();
         return op;
@@ -327,6 +358,7 @@ public final class ArchiveStagingSession {
                 null,
                 System.currentTimeMillis());
         ops.add(op);
+        pendingCount = ops.size();
         revision++;
         writeManifestLocked();
         return op;
@@ -343,6 +375,7 @@ public final class ArchiveStagingSession {
         if (idx < 0) return false;
         StagedOp removed = ops.remove(idx);
         deleteUnusedPayloadLocked(removed);
+        pendingCount = ops.size();
         revision++;
         if (ops.isEmpty()) {
             deleteRecursive(sessionDir);
@@ -370,6 +403,7 @@ public final class ArchiveStagingSession {
         for (StagedOp op : removed) {
             deleteUnusedPayloadLocked(op);
         }
+        pendingCount = ops.size();
         revision++;
         if (ops.isEmpty()) {
             deleteRecursive(sessionDir);
@@ -380,7 +414,9 @@ public final class ArchiveStagingSession {
     }
 
     public synchronized void clearAll() {
+        clearGeneration++;
         ops.clear();
+        pendingCount = 0;
         revision++;
         deleteRecursive(sessionDir);
     }
@@ -684,10 +720,7 @@ public final class ArchiveStagingSession {
                 w.newLine();
             }
         }
-        if (target.exists() && !target.delete()) {
-            throw new IOException("Could not replace session manifest: " + target);
-        }
-        if (!tmp.renameTo(target)) {
+        if (!ArchiveStagingIoHelper.replace(tmp, target)) {
             throw new IOException("Could not finalize session manifest: " + target);
         }
     }
@@ -743,6 +776,7 @@ public final class ArchiveStagingSession {
                         payloadRel, size, lastMod, storeOverride, ts));
             }
             if (session.ops.isEmpty()) return null;
+            session.pendingCount = session.ops.size();
             return session;
         } catch (Exception e) {
             return null;
@@ -776,12 +810,7 @@ public final class ArchiveStagingSession {
             tmp.delete();
             return;
         }
-        if (stateFile.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            stateFile.delete();
-        }
-        //noinspection ResultOfMethodCallIgnored
-        tmp.renameTo(stateFile);
+        ArchiveStagingIoHelper.replace(tmp, stateFile);
     }
 
     public static OpenPanesSnapshot readOpenPanes(File rootDir) {
@@ -816,104 +845,42 @@ public final class ArchiveStagingSession {
     }
 
     public static String normalizePath(String raw, boolean isDirectory) {
-        if (raw == null || raw.isEmpty()) return "";
-        String p = raw.replace('\\', '/');
-        while (p.startsWith("/")) p = p.substring(1);
-        p = stripTrailingSlashes(p);
-        if (p.isEmpty()) return "";
-        return isDirectory ? p + "/" : p;
+        return ArchiveStagingIoHelper.normalizePath(raw, isDirectory);
     }
 
     public static String stripTrailingSlashes(String s) {
-        int end = s.length();
-        while (end > 0 && s.charAt(end - 1) == '/') end--;
-        return end == s.length() ? s : s.substring(0, end);
+        return ArchiveStagingIoHelper.stripTrailingSlashes(s);
     }
 
     static String escape(String s) {
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            switch (c) {
-                case '\\' -> sb.append("\\\\");
-                case '\t' -> sb.append("\\t");
-                case '\n' -> sb.append("\\n");
-                case '\r' -> sb.append("\\r");
-                default -> sb.append(c);
-            }
-        }
-        return sb.toString();
+        return ArchiveStagingIoHelper.escape(s);
     }
 
     static String unescape(String s) {
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < s.length()) {
-                char next = s.charAt(++i);
-                switch (next) {
-                    case '\\' -> sb.append('\\');
-                    case 't' -> sb.append('\t');
-                    case 'n' -> sb.append('\n');
-                    case 'r' -> sb.append('\r');
-                    default -> sb.append(next);
-                }
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
+        return ArchiveStagingIoHelper.unescape(s);
     }
 
     static String[] splitTabs(String line, int expectedColumns) {
-        String[] parts = new String[expectedColumns];
-        int col = 0;
-        int start = 0;
-        int len = line.length();
-        for (int i = 0; i <= len; i++) {
-            if (i == len || line.charAt(i) == '\t') {
-                if (col >= expectedColumns) return null;
-                parts[col++] = line.substring(start, i);
-                start = i + 1;
-            }
-        }
-        return col == expectedColumns ? parts : null;
+        return ArchiveStagingIoHelper.splitTabs(line, expectedColumns);
     }
 
     static void copyFile(File src, File dst) throws IOException {
-        File parent = dst.getParentFile();
-        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-            throw new IOException("Could not create dir: " + parent);
-        }
-        try (InputStream in = new FileInputStream(src);
-             OutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                out.write(buf, 0, n);
-            }
-        }
+        ArchiveStagingIoHelper.copyFile(src, dst);
     }
 
     static void deleteRecursive(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File c : children) deleteRecursive(c);
-        }
-        //noinspection ResultOfMethodCallIgnored
-        file.delete();
+        ArchiveStagingIoHelper.deleteRecursive(file);
     }
 
     private static String nextId() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        return ArchiveStagingIoHelper.nextId();
     }
 
     private static String emptyToNull(String s) {
-        return s == null || s.isEmpty() ? null : s;
+        return ArchiveStagingIoHelper.emptyToNull(s);
     }
 
     private static String nullToEmpty(String s) {
-        return s == null ? "" : s;
+        return ArchiveStagingIoHelper.nullToEmpty(s);
     }
 }

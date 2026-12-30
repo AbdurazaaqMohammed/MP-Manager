@@ -122,6 +122,14 @@ public class AxmlCompareBridge implements AxmlComparePort {
     public Set<String> verifyModifiedEntries(AxmlSourceSession left, AxmlSourceSession right,
                                              List<AxmlFileChange> changes,
                                              BooleanSupplier cancelled) {
+        return verifyModifiedEntries(left, right, changes, cancelled, null);
+    }
+
+    @Override
+    public Set<String> verifyModifiedEntries(AxmlSourceSession left, AxmlSourceSession right,
+                                             List<AxmlFileChange> changes,
+                                             BooleanSupplier cancelled,
+                                             java.util.function.IntConsumer progress) {
         long started = SystemClock.elapsedRealtime();
         Set<String> equal = new LinkedHashSet<>();
         int processed = 0;
@@ -130,6 +138,7 @@ public class AxmlCompareBridge implements AxmlComparePort {
             if (cancelled != null && cancelled.getAsBoolean()) break;
             if (change == null || change.kind != AxmlFileChange.Kind.MODIFIED) continue;
             try {
+                // The same binary XML can resolve to different text in different resource tables.
                 String leftXml = left.read(change.path);
                 if (cancelled != null && cancelled.getAsBoolean()) break;
                 String rightXml = right.read(change.path);
@@ -141,6 +150,9 @@ public class AxmlCompareBridge implements AxmlComparePort {
                 // Decode failure keeps the entry listed; it can still be opened.
             }
             processed++;
+            if (progress != null && (processed % 20 == 0 || processed == changes.size())) {
+                progress.accept(processed);
+            }
         }
         Log.d("AxmlDiffPerf", "verified " + processed + " files in "
                 + (SystemClock.elapsedRealtime() - started) + "ms text-identical="

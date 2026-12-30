@@ -215,7 +215,9 @@ public class BootPayloadDialogsInstrumentedTest {
         registerSession(inspectDir, ramdiskDir, session);
         try {
             assertFalse("Clean session is not dirty", session.isDirty());
-            Files.writeString(init.toPath(), "v2-changed");
+            long timestamp = init.lastModified();
+            Files.writeString(init.toPath(), "v2");
+            assertTrue(init.setLastModified(timestamp));
             assertTrue("Init mtime changed", init.setLastModified(1_700_000_060_000L));
             assertTrue("Modified ramdisk is dirty", session.isDirty());
 

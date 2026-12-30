@@ -118,112 +118,86 @@ public final class SystemImageEngine {
             }
         }
 
-        // 2. Android Vendor Boot: "VNDRBOOT" (0x56 0x4E 0x44 0x52 0x42 0x4F 0x4F 0x54)
+        // 2. Android Vendor Boot: "VNDRBOOT"
         if (head[0] == 0x56 && head[1] == 0x4E && head[2] == 0x44 && head[3] == 0x52
                 && head[4] == 0x42 && head[5] == 0x4F && head[6] == 0x4F && head[7] == 0x54) {
-            int ver = head.length >= 20 ? (((head[19] & 0xFF) << 24) | ((head[18] & 0xFF) << 16) | ((head[17] & 0xFF) << 8) | (head[16] & 0xFF)) : 0;
-            String en = "Android Vendor Boot Image (vendor_boot - Header v" + ver + ")";
-            String ar = "صورة إقلاع الفيندور (vendor_boot - إصدار v" + ver + ")";
-            return new ImageIdentity("vendor_boot", en, ar, "vendor_boot", true, false, false);
+            int ver = head.length >= 12 ? (((head[11] & 0xFF) << 24) | ((head[10] & 0xFF) << 16) | ((head[9] & 0xFF) << 8) | (head[8] & 0xFF)) : 0;
+            return new ImageIdentity("vendor_boot",
+                    "Android Vendor Boot Image (vendor_boot - Header v" + ver + ")",
+                    "صورة إقلاع الفيندور (vendor_boot - إصدار v" + ver + ")",
+                    "vendor_boot", true, false, false);
         }
-
-        // 3. Android Verified Boot Metadata: "AVB0" (0x41 0x56 0x42 0x30)
+        // 3. Android Verified Boot Metadata: "AVB0"
         if (head[0] == 0x41 && head[1] == 0x56 && head[2] == 0x42 && head[3] == 0x30) {
-            String en = "Android Verified Boot Metadata (vbmeta / AVB)";
-            String ar = "بيانات حماية التحقق من النظام (vbmeta / AVB)";
-            return new ImageIdentity("vbmeta", en, ar, "AVB", false, false, false);
+            return new ImageIdentity("vbmeta", "Android Verified Boot Metadata (vbmeta / AVB)",
+                    "بيانات حماية التحقق من النظام (vbmeta / AVB)", "AVB", false, false, false);
         }
-
-        // 4. Android DTBO: 0xD7B7AB1E (1E AB B7 D7)
+        // 4. Android DTBO: 0xD7B7AB1E
         if ((head[0] & 0xFF) == 0x1E && (head[1] & 0xFF) == 0xAB && (head[2] & 0xFF) == 0xB7 && (head[3] & 0xFF) == 0xD7) {
-            String en = "Android Device Tree Blob Overlay (dtbo)";
-            String ar = "صورة تعريفات العتاد (dtbo)";
-            return new ImageIdentity("dtbo", en, ar, "DTBO", false, false, false);
+            return new ImageIdentity("dtbo", "Android Device Tree Blob Overlay (dtbo)",
+                    "صورة تعريفات العتاد (dtbo)", "DTBO", false, false, false);
         }
-
-        // 5. Android Sparse Image: 0xED26FF3A (3A FF 26 ED)
+        // 5. Android Sparse Image: 0xED26FF3A
         if ((head[0] & 0xFF) == 0x3A && (head[1] & 0xFF) == 0xFF && (head[2] & 0xFF) == 0x26 && (head[3] & 0xFF) == 0xED) {
-            String en = "Android Sparse Compressed Image";
-            String ar = "صورة أندرويد مضغوطة (Android Sparse Image)";
-            return new ImageIdentity("sparse", en, ar, "Sparse", false, true, false);
+            return new ImageIdentity("sparse", "Android Sparse Compressed Image",
+                    "صورة أندرويد مضغوطة (Android Sparse Image)", "Sparse", false, true, false);
         }
-
-        // 6. EROFS Filesystem at offset 1024: 0xE0F5E1E2 (E2 E1 F5 E0)
-        if (head.length >= 1028) {
-            if ((head[1024] & 0xFF) == 0xE2 && (head[1025] & 0xFF) == 0xE1
-                    && (head[1026] & 0xFF) == 0xF5 && (head[1027] & 0xFF) == 0xE0) {
-                String en = "EROFS Linux Filesystem (Read-Only OS)";
-                String ar = "نظام ملفات EROFS مضغوط (نظام تشغيل للقراءة فقط)";
-                return new ImageIdentity("erofs", en, ar, "EROFS", false, true, false);
+        // 5b. Android Dynamic Super Image (liblp geometry magic 0x616c4467 at offset 4096)
+        if (head.length >= 4100 && (head[4096] & 0xFF) == 0x67 && (head[4097] & 0xFF) == 0x44
+                && (head[4098] & 0xFF) == 0x6C && (head[4099] & 0xFF) == 0x61) {
+            return new ImageIdentity("super", "Android Dynamic Super Image (liblp)",
+                    "صورة أقسام أندرويد الديناميكية (super / liblp)", "Super", false, true, false);
+        }
+        // 6. EROFS Filesystem at offset 1024: 0xE0F5E1E2
+        if (head.length >= 1028 && (head[1024] & 0xFF) == 0xE2 && (head[1025] & 0xFF) == 0xE1
+                && (head[1026] & 0xFF) == 0xF5 && (head[1027] & 0xFF) == 0xE0) {
+            return new ImageIdentity("erofs", "EROFS Linux Filesystem (Read-Only OS)",
+                    "نظام ملفات EROFS مضغوط (نظام تشغيل للقراءة فقط)", "EROFS", false, true, false);
+        }
+        // 7. EXT4 / EXT3 / EXT2 Filesystem at offset 1080: 0xEF53
+        if (head.length >= 1082 && (head[1080] & 0xFF) == 0x53 && (head[1081] & 0xFF) == 0xEF) {
+            String label = "";
+            if (head.length >= 1160) {
+                byte[] lblBytes = new byte[16];
+                System.arraycopy(head, 1144, lblBytes, 0, 16);
+                int len = 0;
+                while (len < 16 && lblBytes[len] != 0 && lblBytes[len] >= 32 && lblBytes[len] <= 126) len++;
+                if (len > 0) label = new String(lblBytes, 0, len, StandardCharsets.US_ASCII).trim();
             }
+            boolean hasLabel = !label.isEmpty();
+            return new ImageIdentity("ext4",
+                    hasLabel ? ("EXT4 Filesystem (Likely partition: " + label + ")") : "EXT4 Linux Filesystem (Read-Write)",
+                    hasLabel ? ("نظام ملفات EXT4 (مرجح: قسم " + label + ")") : "نظام ملفات EXT4 لينكس (قابل للقراءة والكتابة)",
+                    label, false, true, hasLabel);
         }
-
-        // 7. EXT4 / EXT3 / EXT2 Filesystem at offset 1080: 0xEF53 (53 EF)
-        if (head.length >= 1082) {
-            if ((head[1080] & 0xFF) == 0x53 && (head[1081] & 0xFF) == 0xEF) {
-                String label = "";
-                if (head.length >= 1160) {
-                    byte[] lblBytes = new byte[16];
-                    System.arraycopy(head, 1144, lblBytes, 0, 16);
-                    int len = 0;
-                    while (len < 16 && lblBytes[len] != 0 && lblBytes[len] >= 32 && lblBytes[len] <= 126) {
-                        len++;
-                    }
-                    if (len > 0) label = new String(lblBytes, 0, len, StandardCharsets.US_ASCII).trim();
-                }
-                boolean hasLabel = !label.isEmpty();
-                String en = hasLabel ? ("EXT4 Filesystem (Likely partition: " + label + ")") : "EXT4 Linux Filesystem (Read-Write)";
-                String ar = hasLabel ? ("نظام ملفات EXT4 (مرجح: قسم " + label + ")") : "نظام ملفات EXT4 لينكس (قابل للقراءة والكتابة)";
-                return new ImageIdentity("ext4", en, ar, label, false, true, hasLabel);
-            }
+        // 8. F2FS Filesystem at offset 1024: 0xF2F52010
+        if (head.length >= 1028 && (head[1024] & 0xFF) == 0x10 && (head[1025] & 0xFF) == 0x20
+                && (head[1026] & 0xFF) == 0xF5 && (head[1027] & 0xFF) == 0xF2) {
+            return new ImageIdentity("f2fs", "F2FS Flash Filesystem (Userdata / Storage)",
+                    "نظام ملفات F2FS (بيانات المستخدم / الذاكرة)", "F2FS", false, true);
         }
-
-        // 8. F2FS Filesystem at offset 1024: 0xF2F52010 (10 20 F5 F2)
-        if (head.length >= 1028) {
-            if ((head[1024] & 0xFF) == 0x10 && (head[1025] & 0xFF) == 0x20
-                    && (head[1026] & 0xFF) == 0xF5 && (head[1027] & 0xFF) == 0xF2) {
-                String en = "F2FS Flash Filesystem (Userdata / Storage)";
-                String ar = "نظام ملفات F2FS (بيانات المستخدم / الذاكرة)";
-                return new ImageIdentity("f2fs", en, ar, "F2FS", false, true);
-            }
+        // 9. ISO 9660 / UDF Optical Disc ("CD001" at sector 16 + 1)
+        if (head.length >= 32774 && head[32769] == 0x43 && head[32770] == 0x44
+                && head[32771] == 0x30 && head[32772] == 0x30 && head[32773] == 0x31) {
+            String volId = head.length >= 32840 ? new String(head, 32808, 32, StandardCharsets.US_ASCII).trim() : "";
+            return new ImageIdentity("iso",
+                    volId.isEmpty() ? "ISO 9660 Optical Disc Image (CD/DVD)" : ("ISO 9660 Disc Image (Windows / Linux: " + volId + ")"),
+                    volId.isEmpty() ? "صورة قرص ضوئي ISO 9660 (أسطوانة CD/DVD)" : ("صورة قرص ضوئي ISO 9660 (نسخة ويندوز / لينكس: " + volId + ")"),
+                    volId, false, true);
         }
-
-        // 9. ISO 9660 / UDF Optical Disc (CD / DVD / Windows / Linux Install Media):
-        // Standard Primary Volume Descriptor at sector 16 (offset 32768 = 0x8000)
-        // Offset 32769: "CD001" (0x43 0x44 0x30 0x30 0x31)
-        if (head.length >= 32774) {
-            if (head[32769] == 0x43 && head[32770] == 0x44 && head[32771] == 0x30
-                    && head[32772] == 0x30 && head[32773] == 0x31) {
-                String volId = "";
-                if (head.length >= 32768 + 72) {
-                    byte[] volBytes = new byte[32];
-                    System.arraycopy(head, 32768 + 40, volBytes, 0, 32);
-                    volId = new String(volBytes, StandardCharsets.US_ASCII).trim();
-                }
-                String en = volId.isEmpty() ? "ISO 9660 Optical Disc Image (CD/DVD)" : ("ISO 9660 Disc Image (Windows / Linux: " + volId + ")");
-                String ar = volId.isEmpty() ? "صورة قرص ضوئي ISO 9660 (أسطوانة CD/DVD)" : ("صورة قرص ضوئي ISO 9660 (نسخة ويندوز / لينكس: " + volId + ")");
-                return new ImageIdentity("iso", en, ar, volId, false, true);
-            }
+        // 10. Windows NTFS: offset 3 has "NTFS  "
+        if (head.length >= 11 && head[3] == 0x4E && head[4] == 0x54 && head[5] == 0x46
+                && head[6] == 0x53 && head[7] == 0x20 && head[8] == 0x20) {
+            return new ImageIdentity("ntfs", "Windows NTFS Filesystem Image",
+                    "نظام ملفات ويندوز NTFS", "NTFS", false, true);
         }
-
-        // 10. Windows NTFS: offset 3 has "NTFS    " (0x4E 0x54 0x46 0x53 0x20 0x20)
-        if (head.length >= 11) {
-            if (head[3] == 0x4E && head[4] == 0x54 && head[5] == 0x46 && head[6] == 0x53
-                    && head[7] == 0x20 && head[8] == 0x20) {
-                String en = "Windows NTFS Filesystem Image";
-                String ar = "نظام ملفات ويندوز NTFS";
-                return new ImageIdentity("ntfs", en, ar, "NTFS", false, true);
-            }
-        }
-
         // 11. FAT32 / FAT16
         if (head.length >= 90) {
             String fat32 = new String(head, 82, 8, StandardCharsets.US_ASCII);
             String fat16 = new String(head, 54, 8, StandardCharsets.US_ASCII);
             if (fat32.startsWith("FAT32") || fat16.startsWith("FAT16") || fat16.startsWith("FAT12")) {
-                String en = "FAT Filesystem Image (EFI / Boot Partition)";
-                String ar = "نظام ملفات FAT (قسم الإقلاع EFI / Boot)";
-                return new ImageIdentity("fat", en, ar, "FAT", false, true);
+                return new ImageIdentity("fat", "FAT Filesystem Image (EFI / Boot Partition)",
+                        "نظام ملفات FAT (قسم الإقلاع EFI / Boot)", "FAT", false, true);
             }
         }
 
@@ -596,13 +570,14 @@ public final class SystemImageEngine {
 
     public static void unsparseToFile(File sparseFile, File outputFile, ProgressCallback cb,
                                       TransferControl control) throws IOException {
-        try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(outputFile), 1024 * 1024)) {
-            unsparseToStream(sparseFile, bos, cb, control);
-            if (cb != null) {
-                cb.onSuccess(outputFile);
+        try (ImageOutput output = new ImageOutput(outputFile)) {
+            try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(output.stage), 1024 * 1024)) {
+                unsparseToStream(sparseFile, bos, cb, control);
             }
+            if (control != null) control.checkpoint();
+            output.publish(outputFile);
+            if (cb != null) cb.onSuccess(outputFile);
         } catch (Exception e) {
-            outputFile.delete();
             if (TransferCancelledException.isCancellation(e)) {
                 throw (e instanceof TransferCancelledException tce) ? tce : new TransferCancelledException("Unsparse cancelled");
             }

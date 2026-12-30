@@ -22,6 +22,7 @@ import com.reandroid.arsc.container.BlockList;
 import com.reandroid.arsc.io.BlockReader;
 import com.reandroid.arsc.item.AlignItem;
 import com.reandroid.arsc.item.IntegerReference;
+import com.reandroid.arsc.item.OffsetItem;
 
 import java.io.IOException;
 
@@ -77,9 +78,17 @@ public class OffsetBlockList<T extends Block> extends BlockList<T> {
         OffsetReferenceList<?> referenceList = getOffsetReferenceList();
         int size = this.size();
         referenceList.setSize(size);
+        int[] compact = referenceList.compactArray();
         int offset = 0;
         for (int i = 0; i < size; i++) {
-            offset = referenceList.get(i).updateOffset(this.get(i), offset);
+            T target = getStored(i);
+            if (target == null && compact != null) {
+                compact[i] = OffsetItem.NO_ENTRY;
+            } else if (target == null) {
+                referenceList.get(i).setOffset(OffsetItem.NO_ENTRY);
+            } else {
+                offset = referenceList.get(i).updateOffset(target, offset);
+            }
         }
         AlignItem alignment = getAlignment();
         if (alignment != null) {

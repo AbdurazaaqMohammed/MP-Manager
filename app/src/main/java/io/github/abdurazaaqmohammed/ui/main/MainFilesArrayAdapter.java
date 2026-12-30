@@ -20,6 +20,7 @@ import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
 import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.files.SplitDialog;
 import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
+import io.github.abdurazaaqmohammed.ui.system.PackImageDialog;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
@@ -46,7 +47,6 @@ import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.SwipeTouchListener;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
-import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -295,12 +295,11 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
         boolean virtualOriginResolved = false;
         if (BootInspectManager.isBootInspectFolder(current)) {
             BootInspectManager.checkAndRepackIfNeeded(context, current, pane1);
+            if (BootInspectManager.navigateExitIfRoot(context, current, pane1)) return true;
             File resolved = BootInspectManager.getParentOrImageOrigin(current);
-            if (resolved != null) {
-                target = resolved;
-                virtualOriginResolved = true;
-            }
+            if (resolved != null) { target = resolved; virtualOriginResolved = true; }
         } else if (SystemImageMountManager.isMountedFolder(current)) {
+            if (SystemImageMountManager.navigateExitIfRoot(context, current, pane1)) return true;
             File resolved = SystemImageMountManager.getParentOrImageOrigin(current);
             if (resolved != null && !resolved.equals(current.getParentFile())) {
                 target = resolved;
@@ -326,27 +325,21 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             // check (isTopLevel) is the source of truth instead of canRead.
             boolean loaderListable = backend != PrivilegeManager.Backend.NONE
                     && PrivilegeManager.Shizuku.isTopLevel(targetPath);
-            String targetPathForGuard = targetPath;
             boolean shizukuAllowed = backend == PrivilegeManager.Backend.SHIZUKU
-                    && PathGuards.isShizukuUpTarget(targetPathForGuard,
-                            PrivilegeManager.Shizuku.isAllowed(targetPathForGuard));
+                    && PathGuards.isShizukuUpTarget(targetPath, PrivilegeManager.Shizuku.isAllowed(targetPath));
             // canRead() is a FUSE stat on privileged backends and its result
             // is ignored by canStepUpTo exactly when rootBrowse, loaderListable,
             // or (shizukuAllowed && target != "/storage") — skip the call there
             // ("/storage" is the one target where the guard does consult it).
-            boolean targetCanRead;
+            boolean targetCanRead = false;
             if (rootBrowse || loaderListable
-                    || (shizukuAllowed && !"/storage".equals(PathGuards.normalizePath(targetPathForGuard)))) {
+                    || (shizukuAllowed && !"/storage".equals(PathGuards.normalizePath(targetPath)))) {
                 targetCanRead = true;
             } else {
-                boolean canRead = false;
-                try {
-                    canRead = target.canRead();
-                } catch (Exception ignored) {}
-                targetCanRead = canRead;
+                try { targetCanRead = target.canRead(); } catch (Exception ignored) {}
             }
             String currentPath = current != null ? current.getAbsolutePath() : null;
-            if (!PathGuards.canStepUpTo(currentPath, targetPathForGuard,
+            if (!PathGuards.canStepUpTo(currentPath, targetPath,
                     rootBrowse, targetCanRead || loaderListable, shizukuAllowed)) {
                 return false;
             }
@@ -526,6 +519,11 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
 
     public MainFilesArrayAdapter(MainActivity context, Object[] values, Object parent, boolean pane1, boolean isInZip,
             String currentZipPath) {
+        this(context, values, parent, pane1, isInZip, currentZipPath, false);
+    }
+
+    public MainFilesArrayAdapter(MainActivity context, Object[] values, Object parent, boolean pane1, boolean isInZip,
+            String currentZipPath, boolean archiveMutable) {
         pinnedFolders = folderPins().load();
         final File[] prefetchChildren;
         if (!isInZip) {
@@ -549,7 +547,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             this.upZipPath = up != null ? up.getFullPath() : null;
             this.upZipFile = up != null ? up.getZipFile() : null;
             this.upFile = null;
-            this.archiveMutable = ArchiveBrowseUtil.isZipLike(this.upZipFile);
+            this.archiveMutable = archiveMutable;
         } else {
             this.upFile = (File) parent;
             this.upZipFile = null;
@@ -1494,15 +1492,14 @@ final View.OnClickListener originalClickListener;
                             } else {
                                 for (String tp : s.targetPaths) listPrefs.hide(tp);
                             }
-                            if (multi) {
-                                clearSelection();
-                            }
-                            AppExecutors.runOnUiIfAlive(context, () -> {
-                                context.reloadCurrentFolder();
-                            });
+                            if (multi) clearSelection();
+                            AppExecutors.runOnUiIfAlive(context, () -> context.reloadCurrentFolder());
                             break;
                         case FileMenuOrder.COMPRESS:
                             entryDialogs.showCompressDialog(file, fileName, multi);
+                            break;
+                        case FileMenuOrder.PACK_IMG:
+                            PackImageDialog.showForFolder(context, file);
                             break;
                         case FileMenuOrder.RESTORE:
                             entryDialogs.showRestoreDialog(finalPosition, file, multi);

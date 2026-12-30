@@ -842,11 +842,18 @@ public class TableBlock extends Chunk<TableHeader>
     }
 
     public static TableBlock load(File file) throws IOException{
-        return load(new FileInputStream(file));
+        TableBlock tableBlock=new TableBlock();
+        tableBlock.readBytes(new BlockReader(file));
+        return tableBlock;
     }
     public static TableBlock load(InputStream inputStream) throws IOException{
         TableBlock tableBlock=new TableBlock();
         tableBlock.readBytes(inputStream);
+        return tableBlock;
+    }
+    public static TableBlock load(InputStream inputStream, int expectedSize) throws IOException{
+        TableBlock tableBlock=new TableBlock();
+        tableBlock.readBytes(new BlockReader(inputStream, expectedSize));
         return tableBlock;
     }
     public static TableBlock createEmpty() {

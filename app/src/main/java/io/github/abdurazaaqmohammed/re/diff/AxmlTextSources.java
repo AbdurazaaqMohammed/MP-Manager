@@ -26,6 +26,10 @@ public final class AxmlTextSources {
                 // Fall through to the in-repo pipeline.
             }
         }
+        // Enrich the in-repo decoder with framework attribute names and enum
+        // values. The reader only loads attr chunks and string pools, so it
+        // stays safe on devices whose framework table cannot fit in the heap.
+        FrameworkAttrTable.installFromDevice();
         AxmlTextSource source = new LegacyAxmlTextSource(apk);
         android.util.Log.d("AxmlDiffPerf", "legacy source " + apk.getName()
                 + " in " + (android.os.SystemClock.elapsedRealtime() - started) + "ms");

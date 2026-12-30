@@ -268,7 +268,7 @@ public class ArscTranslationActivity extends BaseActivity {
                                 ArscTranslationActivity.this, "arsc_translation", R.string.translation_mode);
                     }
                 });
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     AppExecutors.runOnUiIfAlive(this, this::finish);
                     return;

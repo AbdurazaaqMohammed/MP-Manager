@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlArchiveResult;
@@ -48,13 +49,14 @@ final class CompareAxmlVerifyHelper {
                        BooleanSupplier isDestroyed,
                        BooleanSupplier isAborted,
                        Runnable onAborted,
-                       Consumer<Set<String>> onComplete) {
+                       Consumer<Set<String>> onComplete,
+                       IntConsumer progress) {
         if (left == null || right == null || isDestroyed.getAsBoolean() || isAborted.getAsBoolean()) {
             if (!isDestroyed.getAsBoolean()) onAborted.run();
             return;
         }
         Set<String> equal = axmlCompare.verifyModifiedEntries(
-                left, right, targets, () -> isDestroyed.getAsBoolean() || isAborted.getAsBoolean());
+                left, right, targets, () -> isDestroyed.getAsBoolean() || isAborted.getAsBoolean(), progress);
         if (isDestroyed.getAsBoolean()) return;
         if (isAborted.getAsBoolean()) {
             // Stop without publishing a partial set so rows do not shift while opening a file.

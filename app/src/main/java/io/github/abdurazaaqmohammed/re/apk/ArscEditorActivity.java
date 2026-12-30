@@ -250,7 +250,7 @@ public class ArscEditorActivity extends BaseActivity {
                             EditorLongPressHints.minimizeHint(),
                             EditorLongPressHints.hint(R.string.lp_target_config_row, R.string.lp_action_config_menu));
                 });
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {
                     new ErrorUtil(this).showError(e);
                     finish();

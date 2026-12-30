@@ -207,15 +207,15 @@ final class TextProgressiveLoader {
         if (host.getCurrentTab() == tab) {
             UnifiedEditorFragment f = host.getFragment();
             if (f != null) {
+                String fname = tab.rootOriginalPath != null ? new File(tab.rootOriginalPath).getName()
+                        : (tab.file != null ? tab.file.getName() : tab.title);
                 f.setLargeFileMode(tab.lightweight, tab.hasLongLine);
+                f.setFileName(fname);
                 f.attachSessionAndProject(session, document, true);
                 if (f.getEditor() != null) {
                     tab.document = f.getEditor().getText();
                     f.getEditor().setEditable(!tab.readOnly && !tab.tailLoading);
                 }
-                String fname = tab.rootOriginalPath != null ? new File(tab.rootOriginalPath).getName()
-                        : (tab.file != null ? tab.file.getName() : tab.title);
-                f.setFileName(fname);
                 if (!hasTail && tab.pendingSearch != null && !tab.pendingSearch.isEmpty()) {
                     f.searchFor(tab.pendingSearch, tab.pendingSearchRegex, tab.pendingSearchMatchCase);
                     tab.pendingSearch = null;

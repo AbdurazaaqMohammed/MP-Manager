@@ -67,6 +67,35 @@ public final class AttrValueResolver {
 		return out;
 	}
 
+	/** Adds enum values from a device framework table. Existing tables win. */
+	public static synchronized void registerEnums(Map<String, Map<String, Integer>> extra) {
+		if (extra == null || extra.isEmpty()) return;
+		Map<String, Table> next = new HashMap<>(tables());
+		boolean changed = false;
+		for (Map.Entry<String, Map<String, Integer>> entry : extra.entrySet()) {
+			String attr = entry.getKey();
+			if (attr == null || entry.getValue() == null || entry.getValue().isEmpty()) continue;
+			Table existing = next.get(attr);
+			Map<String, Integer> merged = new java.util.LinkedHashMap<>();
+			boolean flags = false;
+			if (existing != null) {
+				flags = existing.flags;
+				for (int i = 0; i < existing.names.length; i++) {
+					merged.put(existing.names[i], existing.values[i]);
+				}
+			}
+			for (Map.Entry<String, Integer> v : entry.getValue().entrySet()) {
+				if (v.getKey() != null && v.getValue() != null) merged.putIfAbsent(v.getKey(), v.getValue());
+			}
+			List<String> names = new ArrayList<>(merged.keySet());
+			int[] vals = new int[names.size()];
+			for (int i = 0; i < names.size(); i++) vals[i] = merged.get(names.get(i));
+			next.put(attr, new Table(flags, names.toArray(new String[0]), vals));
+			changed = true;
+		}
+		if (changed) tables = next;
+	}
+
 	public static boolean isKnown(String attrName) {
 		return attrName != null && tables().containsKey(attrName);
 	}

@@ -89,9 +89,6 @@ public class EntryItemOffsetList extends OffsetReferenceList<OffsetItem> {
                 } else {
                     setCreator(OffsetItem.CREATOR_OFFSET32);
                 }
-                if (!entryItemList.isEmpty()) {
-                    clear();
-                }
             }
             return !entryItemList.isEmpty();
         }
@@ -101,21 +98,20 @@ public class EntryItemOffsetList extends OffsetReferenceList<OffsetItem> {
         if (entryItemList.isEmpty()) {
             this.setCreator(creator);
         } else {
-            entryItemList.sort();
-            List<Integer> idList = listIds(entryItemList);
-            int size = idList.size();
-            int largest = idList.get(size - 1);
+            int largest = getHighestIdx();
+            Entry[] entries = new Entry[size()];
+            int[] ids = new int[size()];
+            for (int i = 0; i < entries.length; i++) {
+                entries[i] = entryItemList.getStored(i);
+                ids[i] = get(i).getIdx();
+            }
             this.clear();
             this.setCreator(creator);
-            int index = 0;
-            for (int i = 0; i < size; i++) {
-                int id = idList.get(i);
-                for (int j = index + 1; j < id; j++) {
-                    entryItemList.createAt(j);
-                }
-                index = id;
-            }
+            entryItemList.setSize(0, false, false);
             entryItemList.setSize(largest + 1);
+            for (int i = 0; i < entries.length; i++) {
+                entryItemList.set(ids[i], entries[i]);
+            }
             this.setSize(entryItemList.size());
         }
     }
@@ -133,15 +129,15 @@ public class EntryItemOffsetList extends OffsetReferenceList<OffsetItem> {
                 OffsetItem offsetItem = get(i);
                 offsetItem.setIdx(id);
             }
-            entryItemList.removeIf(Entry::isNull);
+            entryItemList.removeIf(entry -> entry == null || entry.isNull());
         }
     }
     private List<Integer> listIds(EntryItemList entryItemList) {
         int size = entryItemList.size();
         List<Integer> list = new ArrayCollection<>(size);
         for (int i = 0; i < size; i ++) {
-            Entry entry = entryItemList.get(i);
-            if (!entry.isNull()) {
+            Entry entry = entryItemList.getStored(i);
+            if (entry != null && !entry.isNull()) {
                 list.add(entry.getId());
             }
         }

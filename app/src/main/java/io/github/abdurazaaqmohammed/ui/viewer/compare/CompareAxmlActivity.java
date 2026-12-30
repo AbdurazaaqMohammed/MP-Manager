@@ -313,7 +313,7 @@ public class CompareAxmlActivity extends BaseActivity {
         runWithSources(() -> CompareAxmlVerifyHelper.verify(
                 axmlCompare, source1, source2, targets,
                 () -> destroyed, () -> verifyAborted,
-                this::clearVerifyingUi, this::publish), error -> {
+                this::clearVerifyingUi, this::publish, AxmlVerifyProgress.callback(this, summaryDetailView, targets.size())), error -> {
             android.util.Log.d("AxmlDiffPerf", "verification unavailable: " + error);
             clearVerifyingUi();
         });

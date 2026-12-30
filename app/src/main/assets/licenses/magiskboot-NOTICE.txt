@@ -1,0 +1,19 @@
+# magiskboot Notice
+
+MP Manager bundles unmodified `libmagiskboot.so` binaries from Magisk v31.1.
+
+- Upstream project: https://github.com/topjohnwu/Magisk
+- License: GNU General Public License v3.0 (GPL-3.0). See `GPL-3.0+.txt` in the parent directory.
+- Source artifact: `Magisk-v31.1.apk` (`versionCode=31100`).
+- Packaged ABIs: `arm64-v8a`, `armeabi-v7a`, `x86`, and `x86_64`.
+
+## SHA-256 Digests
+
+- `app/src/main/jniLibs/arm64-v8a/libmagiskboot.so`: `97e9ec75731103d31c9e1effca7a50c6444309ce8f78c2ec27e9fe721da4bb54` (988,984 bytes, statically linked, 16 KiB LOAD alignment)
+- `app/src/main/jniLibs/armeabi-v7a/libmagiskboot.so`: `9c07b15a7a0cfee8413b4f1f068227938d30cffb6774dac7b8eba0013c58df70` (878,652 bytes, statically linked)
+- `app/src/main/jniLibs/x86/libmagiskboot.so`: `db59b5b4fab0a3cd8b6e95c82bcd7bcf61f9aed5cf10c6f59750cd27432324c5` (1,174,996 bytes)
+- `app/src/main/jniLibs/x86_64/libmagiskboot.so`: `d7e69a2891a5a1ee3151347403e6d0e21bb097864363d48d366bdfefd931b052` (1,118,040 bytes)
+
+## Source Offer
+
+Obtain the corresponding source code from the upstream Magisk v31.1 release tag.

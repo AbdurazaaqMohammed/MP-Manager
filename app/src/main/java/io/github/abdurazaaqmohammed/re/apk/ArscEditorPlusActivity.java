@@ -89,6 +89,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -979,7 +980,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                                 EditorLongPressHints.hint(R.string.lp_target_arsc_plus_item, R.string.lp_action_arsc_plus_item));
                     }
                 });
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                     new ErrorUtil(this).showError(e);
                     finish();
@@ -1970,17 +1971,14 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 }
             }
             List<ResourceEntry> out = new ArrayList<>(values.keySet());
-            out.sort((a, b) -> {
-                String va = values.get(a);
-                String vb = values.get(b);
-                int c = va.compareToIgnoreCase(vb);
-                if (c != 0) return c;
-                try {
-                    return a.getName().compareToIgnoreCase(b.getName());
-                } catch (Exception e) {
-                    return 0;
-                }
-            });
+            Map<ResourceEntry, String[]> keys = new HashMap<>();
+            for (ResourceEntry re : out) {
+                String v = values.get(re);
+                String n = ""; try { n = re.getName(); } catch (Exception ignored) { }
+                keys.put(re, new String[]{v == null ? "" : v.toLowerCase(Locale.US),
+                        n == null ? "" : n.toLowerCase(Locale.US)});
+            }
+            out.sort((a, b) -> { String[] ka = keys.get(a), kb = keys.get(b); int c = ka[0].compareTo(kb[0]); return c != 0 ? c : ka[1].compareTo(kb[1]); });
             AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> stringsAdapter.setItems(out));
         });
     }
