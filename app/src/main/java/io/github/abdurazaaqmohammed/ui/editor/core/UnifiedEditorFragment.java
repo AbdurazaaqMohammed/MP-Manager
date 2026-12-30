@@ -2823,8 +2823,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     /** Sets the real file name used to auto-detect the syntax, then re-applies it. */
     public void setFileName(String name) {
-        this.fileName = name;
-        if (editor != null) applyAutoSyntax();
+        if (name != null && name.equals(this.fileName)) return;
+        this.fileName = name; if (editor != null) applyAutoSyntax();
     }
 
     /**

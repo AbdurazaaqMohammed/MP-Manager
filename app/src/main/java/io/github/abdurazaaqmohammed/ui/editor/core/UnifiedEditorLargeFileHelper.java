@@ -66,12 +66,32 @@ final class UnifiedEditorLargeFileHelper {
         int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
         if ("source.python".equals(autoScope) && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
             applyLargePythonSyntax(editor, syntaxPolicy, applyScheme);
+        } else if ("source.json".equals(autoScope) && hasUltraLongLine && docLength <= AUTO_WORD_WRAP_MAX_CHARS) {
+            applyLargeJsonSyntax(editor, syntaxPolicy, applyScheme);
         } else if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(
                 autoScope, docLength, hasUltraLongLine)) {
             applySyntax.accept(autoScope);
         } else {
             applySyntax.accept(null);
         }
+    }
+
+    static void applyLargeJsonSyntax(@Nullable CodeEditor editor,
+                                     SyntaxApplyPolicy syntaxPolicy,
+                                     Runnable applyScheme) {
+        if (editor == null) return;
+        if ("source.json".equals(syntaxPolicy.requestedScope())
+                && editor.getEditorLanguage() instanceof LargeJsonLanguage
+                && syntaxPolicy.isAppliedToEditor(editor.getEditorLanguage())) {
+            applyScheme.run();
+            return;
+        }
+        LargeJsonLanguage language = new LargeJsonLanguage();
+        boolean wasEditable = editor.getEditable();
+        editor.setEditorLanguage(language);
+        editor.setEditable(wasEditable);
+        syntaxPolicy.recordExternalApplied("source.json", language);
+        applyScheme.run();
     }
 
     static void applyLargePythonSyntax(@Nullable CodeEditor editor,
@@ -93,8 +113,9 @@ final class UnifiedEditorLargeFileHelper {
     }
 
     static void resetLargePythonIfSmall(@Nullable CodeEditor editor, SyntaxApplyPolicy syntaxPolicy) {
-        if (editor != null && editor.getEditorLanguage() instanceof LargePythonLanguage) {
-            // Returning to a small Python tab must upgrade back to the full TextMate grammar.
+        if (editor != null && (editor.getEditorLanguage() instanceof LargePythonLanguage
+                || editor.getEditorLanguage() instanceof LargeJsonLanguage)) {
+            // Returning to a small tab must upgrade back to the full TextMate grammar.
             syntaxPolicy.onViewDestroyed();
         }
     }
