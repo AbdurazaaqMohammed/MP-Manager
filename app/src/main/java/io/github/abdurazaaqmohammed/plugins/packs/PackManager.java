@@ -1,10 +1,7 @@
 package io.github.abdurazaaqmohammed.plugins.packs;
 
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.net.Uri;
-import android.os.Environment;
 import android.os.Build;
 import android.os.Process;
 import android.system.Os;
@@ -25,13 +22,17 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
  * Installs, verifies, loads and removes downloadable tool packs.
@@ -232,31 +233,96 @@ public final class PackManager {
 
     // ---------- download / install / remove ----------
 
+    /** Receives download byte progress on the worker thread. */
+    public interface ProgressListener {
+        void onProgress(long done, long total);
+    }
+
     /**
-     * Enqueue a pack download with the system DownloadManager.
-     * Returns the download id, or -1 when the URL is empty.
+     * Download a pack APK directly into internal cache via HTTPS (following redirects).
+     * Returns the completed APK file in {@code cacheDir/pack-downloads/}, or null on failure/cancel.
      */
-    public static long enqueueDownload(Context context, PackDescriptor pack) {
-        if (pack == null || pack.download().url().isEmpty()) return -1;
+    public static File downloadToCacheBlocking(Context context, PackDescriptor pack,
+                                               BooleanSupplier isCancelled,
+                                               ProgressListener progress) {
+        if (pack == null || pack.download().url().isEmpty()) return null;
+        if (isCancelled != null && isCancelled.getAsBoolean()) return null;
+        File out = downloadOutput(context, pack.id);
+        File dir = out.getParentFile();
+        if (dir == null || (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())) {
+            return null;
+        }
+        File part = new File(dir, out.getName() + ".part");
+        // Clear any stale previous file before starting an explicit download.
+        out.delete();
+        part.delete();
+        HttpURLConnection conn = null;
         try {
-            // A failed previous download must not make DownloadManager fail with
-            // ERROR_FILE_ALREADY_EXISTS on the next explicit retry.
-            downloadOutput(context, pack.id).delete();
-            DownloadManager dm = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
-            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(pack.download().url()));
-            req.setTitle(pack.title);
-            req.setDescription("Tool pack download");
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS,
-                    "pack-" + pack.id + ".apk");
-            return dm.enqueue(req);
-        } catch (Exception e) {
-            return -1;
+            String currentUrl = pack.download().url();
+            int code = -1;
+            for (int redirects = 0; redirects < 6; redirects++) {
+                if (isCancelled != null && isCancelled.getAsBoolean()) return null;
+                URL url = new URL(currentUrl);
+                if (!"https".equalsIgnoreCase(url.getProtocol())) return null;
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(15_000);
+                conn.setReadTimeout(30_000);
+                conn.setRequestProperty("User-Agent", "MP-Manager-packs");
+                code = conn.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_PERM
+                        || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER
+                        || code == 307 || code == 308) {
+                    String location = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (location == null || location.isEmpty()) return null;
+                    currentUrl = new URL(url, location).toString();
+                    continue;
+                }
+                break;
+            }
+            if (conn == null || code != HttpURLConnection.HTTP_OK) return null;
+            long total = -1L;
+            String contentLength = conn.getHeaderField("Content-Length");
+            if (contentLength != null) {
+                try {
+                    total = Long.parseLong(contentLength.trim());
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            long written = 0L;
+            byte[] buf = new byte[16 * 1024];
+            try (InputStream in = conn.getInputStream();
+                 OutputStream fos = new FileOutputStream(part)) {
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    if ((isCancelled != null && isCancelled.getAsBoolean())
+                            || Thread.currentThread().isInterrupted()) {
+                        part.delete();
+                        return null;
+                    }
+                    if (n == 0) continue;
+                    fos.write(buf, 0, n);
+                    written += n;
+                    if (progress != null) progress.onProgress(written, total);
+                }
+            }
+            if (!part.renameTo(out)) {
+                throw new IOException("Cannot finalize downloaded pack");
+            }
+            return out;
+        } catch (Exception ignored) {
+            part.delete();
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
         }
     }
 
     public static File downloadOutput(Context context, String packId) {
-        return new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+        return new File(new File(context.getCacheDir(), "pack-downloads"),
                 "pack-" + packId + ".apk");
     }
 
