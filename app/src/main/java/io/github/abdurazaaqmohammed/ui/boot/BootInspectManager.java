@@ -126,8 +126,9 @@ public class BootInspectManager {
             if (files == null) return;
             for (File f : files) {
                 if (shouldSkip(f.getName())) continue;
-                fileSnapshots.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (isRealDirectory(f)) {
+                boolean link = isSymlink(f);
+                fileSnapshots.put(f.getAbsolutePath(), entryFingerprint(f, link));
+                if (!link && isRealDirectory(f)) {
                     snapshotDirectory(f);
                 }
             }
@@ -147,8 +148,9 @@ public class BootInspectManager {
             if (files == null) return;
             for (File f : files) {
                 if (shouldSkip(f.getName())) continue;
-                current.put(f.getAbsolutePath(), f.lastModified() ^ (f.length() << 16));
-                if (isRealDirectory(f)) {
+                boolean link = isSymlink(f);
+                current.put(f.getAbsolutePath(), entryFingerprint(f, link));
+                if (!link && isRealDirectory(f)) {
                     collectCurrent(f, current);
                 }
             }
@@ -288,6 +290,12 @@ public class BootInspectManager {
             if (capturedZipFile == null) capturedZipFile = currentPane;
             capturedZipPath = adapter.currentZipPath != null ? adapter.currentZipPath : "";
         }
+        if (capturedZipFile != null && (capturedZipPath == null || capturedZipPath.isEmpty()) && capturedZipEntryPath != null) {
+            String cleanEntry = capturedZipEntryPath.endsWith("/")
+                    ? capturedZipEntryPath.substring(0, capturedZipEntryPath.length() - 1) : capturedZipEntryPath;
+            int slash = cleanEntry.lastIndexOf('/');
+            capturedZipPath = slash >= 0 ? cleanEntry.substring(0, slash) : "";
+        }
         final File returnZipFile = capturedZipFile;
         final String returnZipPath = capturedZipPath;
         final String returnZipEntryPath = capturedZipEntryPath;
@@ -337,7 +345,7 @@ public class BootInspectManager {
                 activeSessions.put(cacheDir.getAbsolutePath(), session);
                 activeSessions.put(openTarget.getAbsolutePath(), session);
 
-                AppExecutors.mainHandler().post(() -> {
+                AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!pm.isCancelling()) context.loadFolderInPane(openTarget, pane1, true);
                 });
             } catch (Exception e) {
@@ -350,7 +358,7 @@ public class BootInspectManager {
                         || TransferCancelledException.isCancellation(e)) {
                     return;
                 }
-                AppExecutors.mainHandler().post(() ->
+                AppExecutors.runOnUiIfAlive(context, () ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 pm.onFinished();
@@ -419,7 +427,7 @@ public class BootInspectManager {
                 if (tempOut.exists() && tempOut.length() > 0) {
                     BootRepackWriter.Result result = BootRepackWriter.commit(context, session, tempOut);
                     session.takeSnapshot();
-                    AppExecutors.mainHandler().post(() -> {
+                    AppExecutors.runOnUiIfAlive(context, () -> {
                         if (result.staged()) {
                             context.refreshPanesViewingArchive(result.stagedZip());
                             feedback(context, context.getString(R.string.archive_staged_notice, result.pendingCount()));
@@ -431,11 +439,11 @@ public class BootInspectManager {
                 }
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    AppExecutors.mainHandler().post(() ->
+                    AppExecutors.runOnUiIfAlive(context, () ->
                             feedback(context, R.string.cancelled));
                     return;
                 }
-                AppExecutors.mainHandler().post(() ->
+                AppExecutors.runOnUiIfAlive(context, () ->
                         new ErrorUtil(context).showError(e));
             } finally {
                 if (tempOut.exists()) //noinspection ResultOfMethodCallIgnored
@@ -450,6 +458,22 @@ public class BootInspectManager {
     private static String hashPath(String path) {
         return HashPrefixRules.defaultInstance.hashPath(path);
     }
+    private static long entryFingerprint(File file, boolean symlink) {
+        if (symlink) {
+            try { return 0x517cc1b7L ^ Os.readlink(file.getAbsolutePath()).hashCode(); } catch (Exception ignored) { return 0x517cc1b7L; }
+        }
+        return file.lastModified() ^ (file.length() << 16);
+    }
+
+    private static boolean isSymlink(File f) {
+        if (f == null) return false;
+        try {
+            return OsConstants.S_ISLNK(Os.lstat(f.getAbsolutePath()).st_mode);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private static boolean isRealDirectory(File f) {
         if (f == null) return false;
         try {
