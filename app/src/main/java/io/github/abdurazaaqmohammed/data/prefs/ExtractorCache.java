@@ -6,7 +6,6 @@ import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 
 import io.github.abdurazaaqmohammed.util.text.AppGson;
-import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
 
 import java.io.File;
 import java.io.FileReader;
