@@ -4,32 +4,38 @@ import android.util.Log;
 
 import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLUtils.AttrValueResolver;
+import com.apk.axml.serializableItems.ResEntry;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.AbstractMap;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Loads only the {@code attr} definitions from a device framework resource
- * table. AXML decoding needs framework attribute names and enum values. It does
- * not need the drawable, layout or string resources that make a full
- * {@code TableBlock} exceed a 512 MB Android heap.
+ * Loads framework attribute names, enum values and resource names from a device
+ * framework resource table without instantiating a full ARSCLib TableBlock.
+ * AXML decoding needs these three things; it does not need the drawable, layout
+ * or configuration payloads that make a full table exceed a 512 MB heap.
  *
- * <p>The reader walks the compiled resource table chunk by chunk and keeps only
- * the string pools, the {@code string} value index and the {@code attr} type
- * chunks. Peak memory stays low even on a 40 MB table.
+ * <p>Resource names are stored in a compact int table indexed by type and entry
+ * id and resolved on demand, so a 40 MB framework table uses only a few MB of
+ * resident memory.
  */
 public final class FrameworkAttrTable {
 
     private static final String TAG = "AxmlDiffPerf";
     private static final String FRAMEWORK_APK = "/system/framework/framework-res.apk";
     private static final int MAX_TABLE_BYTES = 64 * 1024 * 1024;
+    private static final int MAX_TYPES = 256;
+    private static final int MAX_ENTRIES = 65536;
 
     private static final int CHUNK_STRING_POOL = 0x0001;
     private static final int CHUNK_PACKAGE = 0x0200;
@@ -41,14 +47,18 @@ public final class FrameworkAttrTable {
     private static final int NO_ENTRY = 0xFFFFFFFF;
 
     private static volatile boolean installed;
+    private static volatile int[][] resourceKeyIndex;
+    private static volatile String[] resourceTypeNames;
+    private static volatile String[] resourceKeyStrings;
+    private static volatile Map<Integer, ResEntry> frameworkResources = Collections.emptyMap();
 
     private FrameworkAttrTable() {
     }
 
     /**
-     * Installs framework attribute names and enum values into the in-repo AXML
-     * decoder. Runs at most once per process. Any failure leaves the built-in
-     * tables intact.
+     * Installs framework attribute names, enum values and resource names into
+     * the in-repo AXML decoder. Runs at most once per process. Any failure
+     * leaves the built-in tables intact.
      */
     public static synchronized void installFromDevice() {
         if (installed) return;
@@ -68,12 +78,18 @@ public final class FrameworkAttrTable {
             parse(table, attrNames, enums);
             aXMLDecoder.registerFrameworkAttrs(attrNames);
             AttrValueResolver.registerEnums(enums);
+            frameworkResources = new FrameworkResourceMap();
             Log.d(TAG, "framework attr table installed: attrs=" + attrNames.size()
                     + " enumAttrs=" + enums.size() + " in "
                     + (android.os.SystemClock.elapsedRealtime() - started) + "ms");
         } catch (Throwable error) {
             Log.e(TAG, "framework attr table load", error);
         }
+    }
+
+    /** Returns framework resource entries, resolved on demand. */
+    public static Map<Integer, ResEntry> frameworkResources() {
+        return frameworkResources;
     }
 
     private static byte[] readStream(InputStream in, int expected) throws IOException {
@@ -105,15 +121,24 @@ public final class FrameworkAttrTable {
         }
         if (tableStrings == null) return;
 
-        // First pass indexes entry names by resource id. Enum map names may
-        // reference those ids, and their chunks can follow the attr chunks.
-        Map<Integer, Integer> resourceNames = new HashMap<>();
-        scanPackages(data, tableStrings, resourceNames, null, null);
-        scanPackages(data, tableStrings, resourceNames, attrNames, enums);
+        int[][] keyIndexByType = new int[MAX_TYPES][];
+        String[] typeNames = new String[MAX_TYPES];
+        String[][] keyStringsHolder = new String[1][];
+
+        // First pass indexes resource names by type/entry id. The attr chunks
+        // may reference those ids before their chunks appear in the table.
+        scanPackages(data, tableStrings, keyIndexByType, typeNames, keyStringsHolder, null, null);
+
+        resourceKeyIndex = keyIndexByType;
+        resourceTypeNames = typeNames;
+        resourceKeyStrings = keyStringsHolder[0];
+
+        scanPackages(data, tableStrings, keyIndexByType, typeNames, keyStringsHolder, attrNames, enums);
     }
 
     private static void scanPackages(byte[] data, String[] tableStrings,
-                                     Map<Integer, Integer> resourceNames,
+                                     int[][] keyIndexByType, String[] typeNames,
+                                     String[][] keyStringsHolder,
                                      Map<Integer, String> attrNames,
                                      Map<String, Map<String, Integer>> enums) {
         int pos = u16(data, 2);
@@ -122,8 +147,8 @@ public final class FrameworkAttrTable {
             int chunkSize = u32(data, pos + 4);
             if (chunkSize < 8 || pos + chunkSize > data.length) break;
             if (type == CHUNK_PACKAGE) {
-                parsePackage(data, pos, chunkSize, tableStrings,
-                        resourceNames, attrNames, enums);
+                parsePackage(data, pos, chunkSize, tableStrings, keyIndexByType,
+                        typeNames, keyStringsHolder, attrNames, enums);
             }
             pos += chunkSize;
         }
@@ -131,7 +156,8 @@ public final class FrameworkAttrTable {
 
     private static void parsePackage(byte[] data, int pos, int chunkSize,
                                      String[] tableStrings,
-                                     Map<Integer, Integer> resourceNames,
+                                     int[][] keyIndexByType, String[] typeNames,
+                                     String[][] keyStringsHolder,
                                      Map<Integer, String> attrNames,
                                      Map<String, Map<String, Integer>> enums) {
         if (chunkSize < 288) return;
@@ -145,6 +171,7 @@ public final class FrameworkAttrTable {
         String[] typeStrings = typeStringsOff > 0 ? readPoolAt(data, pos + typeStringsOff) : null;
         String[] keyStrings = keyStringsOff > 0 ? readPoolAt(data, pos + keyStringsOff) : null;
         if (typeStrings == null || keyStrings == null) return;
+        keyStringsHolder[0] = keyStrings;
 
         int attrTypeId = -1;
         for (int i = 0; i < typeStrings.length; i++) {
@@ -171,15 +198,18 @@ public final class FrameworkAttrTable {
                 int entryCount = u32(data, q + 12);
                 int entriesStart = u32(data, q + 16);
                 if (attrNames == null) {
+                    if (pkgId == 0x01 && id > 0 && id < MAX_TYPES && id <= typeStrings.length) {
+                        typeNames[id] = typeStrings[id - 1];
+                    }
                     indexEntries(data, q, size, entryCount, entriesStart,
-                            pkgId, id, keyStrings, resourceNames);
+                            pkgId == 0x01 ? keyIndexByType : null, id, keyStrings.length);
                 } else if (id == attrTypeId) {
                     if (attrEntryCount > 0) entryCount = Math.min(entryCount, attrEntryCount);
                     if (entryCount > 0 && entryCount <= 200000
                             && entriesStart >= 20 && entriesStart <= size) {
                         parseAttrType(data, q, size, entryCount, entriesStart,
                                 pkgId, attrTypeId, keyStrings, tableStrings,
-                                resourceNames, attrNames, enums);
+                                keyIndexByType, attrNames, enums);
                     }
                 }
             }
@@ -189,21 +219,27 @@ public final class FrameworkAttrTable {
 
     private static void indexEntries(byte[] data, int chunkPos, int chunkSize,
                                      int entryCount, int entriesStart,
-                                     int pkgId, int typeId, String[] keyStrings,
-                                     Map<Integer, Integer> resourceNames) {
+                                     int[][] keyIndexByType, int typeId, int keyStringsLen) {
         int offsetsLen = entryCount * 4;
         int headerSize = Math.max(20, entriesStart - offsetsLen);
-        if (entryCount <= 0 || entryCount > 200000 || entriesStart < 20
-                || entriesStart > chunkSize || headerSize + offsetsLen > chunkSize) return;
+        if (keyIndexByType == null || typeId <= 0 || typeId >= MAX_TYPES
+                || entryCount <= 0 || entryCount > 200000
+                || entriesStart < 20 || entriesStart > chunkSize
+                || headerSize + offsetsLen > chunkSize) return;
         int entriesBase = chunkPos + entriesStart;
-        for (int i = 0; i < entryCount; i++) {
+        int[] typeKeys = keyIndexByType[typeId];
+        if (typeKeys == null) {
+            typeKeys = new int[MAX_ENTRIES];
+            keyIndexByType[typeId] = typeKeys;
+        }
+        for (int i = 0; i < entryCount && i < MAX_ENTRIES; i++) {
             int off = u32(data, chunkPos + headerSize + i * 4);
             if (off == NO_ENTRY) continue;
             int entryPos = entriesBase + off;
             if (entryPos + 8 > chunkPos + chunkSize) continue;
             int key = u32(data, entryPos + 4);
-            if (key >= 0 && key < keyStrings.length) {
-                resourceNames.put((pkgId << 24) | (typeId << 16) | i, key);
+            if (key >= 0 && key < keyStringsLen) {
+                typeKeys[i] = key + 1;
             }
         }
     }
@@ -212,7 +248,7 @@ public final class FrameworkAttrTable {
                                       int entryCount, int entriesStart,
                                       int pkgId, int attrTypeId,
                                       String[] keyStrings, String[] tableStrings,
-                                      Map<Integer, Integer> resourceNames,
+                                      int[][] keyIndexByType,
                                       Map<Integer, String> attrNames,
                                       Map<String, Map<String, Integer>> enums) {
         int offsetsLen = entryCount * 4;
@@ -243,7 +279,7 @@ public final class FrameworkAttrTable {
                 int dataType = data[base + 7] & 0xFF;
                 int value = u32(data, base + 8);
                 if (dataType != 0x10 && dataType != 0x11) continue;
-                String valueName = resolveStringName(nameRef, tableStrings, keyStrings, resourceNames);
+                String valueName = resolveStringName(nameRef, tableStrings, keyStrings, keyIndexByType);
                 if (valueName == null || valueName.isEmpty()) continue;
                 Map<String, Integer> values = enums.get(attrName);
                 if (values == null) {
@@ -256,15 +292,69 @@ public final class FrameworkAttrTable {
     }
 
     private static String resolveStringName(int nameRef, String[] tableStrings,
-                                            String[] keyStrings,
-                                            Map<Integer, Integer> resourceNames) {
+                                            String[] keyStrings, int[][] keyIndexByType) {
         if (nameRef >= 0x01000000) {
-            Integer key = resourceNames.get(nameRef);
-            if (key == null || key < 0 || key >= keyStrings.length) return null;
+            int typeId = (nameRef >>> 16) & 0xFF;
+            int entryId = nameRef & 0xFFFF;
+            if (typeId <= 0 || typeId >= MAX_TYPES || keyIndexByType == null) return null;
+            int[] typeKeys = keyIndexByType[typeId];
+            if (typeKeys == null || entryId >= typeKeys.length) return null;
+            int key = typeKeys[entryId] - 1;
+            if (key < 0 || key >= keyStrings.length) return null;
             return keyStrings[key];
         }
         if (nameRef < 0 || nameRef >= tableStrings.length) return null;
         return tableStrings[nameRef];
+    }
+
+    private static ResEntry lookupFrameworkResource(int id) {
+        int pkgId = (id >>> 24) & 0xFF;
+        int typeId = (id >>> 16) & 0xFF;
+        int entryId = id & 0xFFFF;
+        if (pkgId != 0x01 || typeId <= 0 || typeId >= MAX_TYPES) return null;
+        int[][] index = resourceKeyIndex;
+        String[] typeNames = resourceTypeNames;
+        String[] keys = resourceKeyStrings;
+        if (index == null || typeNames == null || keys == null) return null;
+        int[] typeKeys = index[typeId];
+        if (typeKeys == null || entryId >= typeKeys.length) return null;
+        int keyPlusOne = typeKeys[entryId];
+        if (keyPlusOne == 0) return null;
+        String typeName = typeNames[typeId];
+        if (typeName == null) return null;
+        return new FrameworkResEntry(id, "@android:" + typeName + "/", keys, keyPlusOne - 1);
+    }
+
+    private static final class FrameworkResEntry extends ResEntry {
+        private final String prefix;
+        private final String[] keys;
+        private final int keyIndex;
+
+        FrameworkResEntry(int id, String prefix, String[] keys, int keyIndex) {
+            super(id, null, null);
+            this.prefix = prefix;
+            this.keys = keys;
+            this.keyIndex = keyIndex;
+        }
+
+        @Override
+        public String getName() {
+            String key = keys[keyIndex];
+            if (key == null || key.isEmpty()) return prefix + "entry" + (getResourceId() & 0xFFFF);
+            return prefix + key;
+        }
+    }
+
+    private static final class FrameworkResourceMap extends AbstractMap<Integer, ResEntry> {
+        @Override
+        public ResEntry get(Object key) {
+            return key instanceof Integer id ? lookupFrameworkResource(id) : null;
+        }
+
+        @Override
+        public Set<Entry<Integer, ResEntry>> entrySet() {
+            return Collections.emptySet();
+        }
     }
 
     private static String[] readPoolAt(byte[] data, int pos) {

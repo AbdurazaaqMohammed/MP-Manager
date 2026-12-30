@@ -10,10 +10,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -49,16 +51,28 @@ final class LegacyAxmlTextSource implements AxmlTextSource {
     private synchronized Map<Integer, ResEntry> resourceIndex() {
         if (resourcesLoaded) return resources;
         resourcesLoaded = true;
+        Map<Integer, ResEntry> index = new HashMap<>();
         ZipEntry table = zip.getEntry("resources.arsc");
-        if (table == null) return resources;
-        try (InputStream in = zip.getInputStream(table)) {
-            List<ResEntry> list = new ResourceTableParser(in, true).parse();
-            Map<Integer, ResEntry> index = new HashMap<>(list.size() * 2);
-            for (ResEntry entry : list) index.putIfAbsent(entry.getResourceId(), entry);
-            resources = index;
-        } catch (Exception ignored) {
-            resources = null;
+        if (table != null) {
+            try (InputStream in = zip.getInputStream(table)) {
+                List<ResEntry> list = new ResourceTableParser(in, true).parse();
+                for (ResEntry entry : list) index.putIfAbsent(entry.getResourceId(), entry);
+            } catch (Exception ignored) {
+            }
         }
+        Map<Integer, ResEntry> framework = FrameworkAttrTable.frameworkResources();
+        resources = new AbstractMap<Integer, ResEntry>() {
+            @Override
+            public ResEntry get(Object key) {
+                ResEntry own = index.get(key);
+                return own != null ? own : framework.get(key);
+            }
+
+            @Override
+            public Set<Entry<Integer, ResEntry>> entrySet() {
+                return index.entrySet();
+            }
+        };
         return resources;
     }
 
