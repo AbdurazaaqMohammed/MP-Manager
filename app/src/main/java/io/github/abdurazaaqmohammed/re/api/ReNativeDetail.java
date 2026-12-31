@@ -25,9 +25,12 @@ public interface ReNativeDetail {
 
     /**
      * Runs the one-time Capstone/Ghidra consent gate for the native RE hub
-     * entry. Decline, cancel, and failure all run {@code proceed}.
+     * entry. Decline, cancel, and failure all run {@code proceed}. The host
+     * screen supplies {@code ui} so the consent prompt and feedback stay on
+     * the UI side.
      */
-    void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed);
+    void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed,
+                                EntryUi ui);
 
     /** Renders the disassembly text with basic-block labels for the function. */
     String renderDisassembly(NativeFunctionInfo function, @Nullable CfgSnapshot cfg);
@@ -61,4 +64,17 @@ public interface ReNativeDetail {
     Intent soEditorIntent(Context context, File soFile, @Nullable String originalPath,
                           long functionAddress, @Nullable String zipFilePath,
                           @Nullable String zipEntryPath);
+
+    /**
+     * Display callbacks supplied by the host screen. Keeps the entry gate
+     * decision logic in re/ while the consent prompt and feedback live on
+     * the UI side (re/ must not import ui.*).
+     */
+    interface EntryUi {
+        /** Shows the consent prompt; onAccept starts the download, onDecline cancels. */
+        void showConsent(String sizeLabel, Runnable onAccept, Runnable onDecline);
+
+        /** Shows the anchored feedback message. */
+        void feedback(CharSequence message);
+    }
 }

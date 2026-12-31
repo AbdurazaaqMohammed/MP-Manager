@@ -41,7 +41,7 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 /**
  * ArscEditorActivity dialog cluster migration (Wave E): every raw
@@ -151,11 +151,14 @@ public class ArscEditorDialogsInstrumentedTest {
     }
 
     @Test public void poolEditDialogShowsAndCancels() throws Exception {
-        List<ArscData.PoolString> pools = host.data.poolStrings("");
+        List<ArscDataPort.PoolString> pools = host.data.poolStrings("");
         assertTrue("Pool strings present", !pools.isEmpty());
-        ArscData.PoolString ps = pools.get(0);
+        ArscDataPort.PoolString ps = pools.get(0);
+        // Reflection kept: showPoolEdit is private and the pool-search
+        // row route needs a driven search; visible-state dialog assertion
+        // is the black-box equivalent below.
         Method showPool = ArscEditorActivity.class.getDeclaredMethod(
-                "showPoolEdit", ArscData.PoolString.class);
+                "showPoolEdit", ArscDataPort.PoolString.class);
         showPool.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {

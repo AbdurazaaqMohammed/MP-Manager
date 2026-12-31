@@ -35,7 +35,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
 
 /**
  * ArscConfigUi feedback routing: every former `Extensions.showMessage`
@@ -107,15 +108,29 @@ public class ArscConfigUiFeedbackInstrumentedTest {
     }
 
     @Test public void sameConfigResultShowsFeedback() throws Exception {
+        // Reflection kept: handleResultToast is private; the public config
+        // flows do not expose the SAME_CONFIG toast without a real session.
         Method handle = ArscConfigUi.class.getDeclaredMethod("handleResultToast",
-                Activity.class, io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult.class, boolean.class, Runnable.class);
+                Activity.class, ArscConfigOpResult.class, boolean.class, Runnable.class);
         handle.setAccessible(true);
+        ArscConfigOpResult sameConfig = new ArscConfigOpResult() {
+            @Override public ArscConfigOpStatus status() {
+                return ArscConfigOpStatus.SAME_CONFIG;
+            }
+            @Override public String targetLabel() {
+                return "probe";
+            }
+            @Override public String errorDetail() {
+                return null;
+            }
+            @Override public int entryCount() {
+                return 0;
+            }
+        };
         boolean[] handled = {true};
         instrumentation.runOnMainSync(() -> {
             try {
-                handled[0] = (Boolean) handle.invoke(null, host,
-                        ArscData.ConfigOpResult.of(
-                                ArscData.ConfigOpStatus.SAME_CONFIG, "probe", null),
+                handled[0] = (Boolean) handle.invoke(null, host, sameConfig,
                         false, null);
             } catch (Exception e) {
                 throw new RuntimeException(e);

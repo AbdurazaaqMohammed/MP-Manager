@@ -43,7 +43,6 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -64,9 +63,9 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
-import io.github.abdurazaaqmohammed.re.api.ReHost;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -180,13 +179,12 @@ public class FridaGadgetDialogsInstrumentedTest {
             for (boolean customFont : new boolean[]{false, true}) {
                 configureAppearance(theme, customFont);
                 launch();
-                List<Il2CppDumperUtil.Target> targets = List.of(
-                        newTarget("com.example.App", Il2CppDumperUtil.Target.APPLICATION),
-                        newTarget("com.example.MainActivity", Il2CppDumperUtil.Target.LAUNCHER));
-                invokeStatic("displayDialog",
-                        new Class<?>[]{ReHost.class, File.class, List.class, List.class},
-                        host, apkFile, List.of("arm64-v8a", "x86_64"), targets);
-                View dialog = requireDialog(context.getString(R.string.frida_gadget_title));
+                List<ReGateway.Il2CppTarget> targets = List.of(
+                        new ReGateway.Il2CppTarget("com.example.App",
+                                ReGateway.Il2CppTarget.TARGET_APPLICATION),
+                        new ReGateway.Il2CppTarget("com.example.MainActivity",
+                                ReGateway.Il2CppTarget.TARGET_LAUNCHER));
+                View dialog = openGadgetDialog(targets);
                 assertGadgetDialog(dialog, targets, theme, customFont, defaultStyles);
 
                 View modulesRow = dialog.findViewById(R.id.frida_modules_row);
@@ -308,16 +306,44 @@ public class FridaGadgetDialogsInstrumentedTest {
                 "io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs$ThrowingConsumer");
     }
 
-    private Il2CppDumperUtil.Target newTarget(String className, int kind) throws Exception {
-        Constructor<Il2CppDumperUtil.Target> constructor = Il2CppDumperUtil.Target.class
-                .getDeclaredConstructor(String.class, int.class);
-        constructor.setAccessible(true);
-        return constructor.newInstance(className, kind);
+    /**
+     * Opens the gadget dialog through the public showForApk entry point.
+     * A stub gateway serves synthetic ABIs and targets while the dialog
+     * opens; the real gateway binding is restored afterwards. The dialog
+     * and its Target label are asserted as visible state.
+     */
+    private View openGadgetDialog(List<ReGateway.Il2CppTarget> targets) throws Exception {
+        ReGateway realGateway = ReGatewayHolder.gateway();
+        ReGatewayHolder.bind(stubFridaGateway(targets));
+        View dialog;
+        try {
+            instrumentation.runOnMainSync(() ->
+                    FridaGadgetDialog.showForApk(host, apkFile, apkFile.getName()));
+            dialog = requireDialog(context.getString(R.string.frida_gadget_title));
+        } finally {
+            ReGatewayHolder.bind(realGateway);
+        }
+        return dialog;
+    }
+
+    private static ReGateway stubFridaGateway(List<ReGateway.Il2CppTarget> targets) {
+        return (ReGateway) Proxy.newProxyInstance(
+                ReGateway.class.getClassLoader(),
+                new Class<?>[]{ReGateway.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "fridaGadgetAbis" -> List.of("arm64-v8a", "x86_64");
+                    case "il2CppListTargets" -> targets;
+                    case "fridaHasNativeLibDir" -> false;
+                    case "toString" -> "stub-frida-gateway";
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
     }
 
     // ---------- gadget dialog contract ----------
 
-    private void assertGadgetDialog(View dialog, List<Il2CppDumperUtil.Target> targets,
+    private void assertGadgetDialog(View dialog, List<ReGateway.Il2CppTarget> targets,
                                     String theme, boolean customFont,
                                     Map<String, Integer> defaultStyles) throws Exception {
         awaitButtonHeight(dialog, android.R.id.button1);
@@ -494,19 +520,6 @@ public class FridaGadgetDialogsInstrumentedTest {
             current = wrapper.getBaseContext();
         }
         return current instanceof Activity activity ? activity : null;
-    }
-
-    private void invokeStatic(String name, Class<?>[] parameterTypes, Object... arguments) throws Exception {
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Method method = FridaGadgetDialog.class.getDeclaredMethod(name, parameterTypes);
-                method.setAccessible(true);
-                method.invoke(null, arguments);
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
-        });
-        instrumentation.waitForIdleSync();
     }
 
     private View requireDialog(String title) throws Exception {

@@ -30,8 +30,9 @@ import io.github.abdurazaaqmohammed.re.pseudocode.Pseudocode;
 final class ReNativeDetailImpl implements ReNativeDetail {
 
     @Override
-    public void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed) {
-        NativeReLibraries.ensureAtEntry(activity, proceed);
+    public void ensureLibrariesAtEntry(android.app.Activity activity, Runnable proceed,
+                                       ReNativeDetail.EntryUi ui) {
+        NativeReLibraries.ensureAtEntry(activity, proceed, ui);
     }
 
     @Override

@@ -68,7 +68,6 @@ public class ArscData implements ArscDataPort {
         data.table = TableBlock.load(arsc);
         return data;
     }
-
     @Override
     public List<Node> buildTree() {
         List<Node> roots = new ArrayList<>();
@@ -87,7 +86,6 @@ public class ArscData implements ArscDataPort {
                 typeNode.dir = true;
                 typeNode.tag = spec;
                 typeNode.parent = pkgNode;
-
                 Node typeInfoNode = new Node();
                 typeInfoNode.label = "type-info";
                 typeInfoNode.key = pkg.getName() + "/" + spec.getTypeName() + "/type-info";
@@ -96,7 +94,6 @@ public class ArscData implements ArscDataPort {
                 typeInfoNode.tag = "type-info:" + spec.getTypeName();
                 typeInfoNode.parent = typeNode;
                 typeNode.children.add(typeInfoNode);
-
                 try {
                     Iterator<TypeBlock> blocks = spec.getTypeBlocks();
                     while (blocks.hasNext()) {
@@ -1221,6 +1218,10 @@ public class ArscData implements ArscDataPort {
     }
 
     @Override
+    public Iterable<PackageBlock> packages() {
+        return table.listPackages();
+    }
+
     public PackageBlock packageByName(String name) {
         try {
             for (PackageBlock p : table.listPackages()) {

@@ -5,9 +5,6 @@ import android.content.Context;
 import android.os.Build;
 import android.system.Os;
 import android.util.Log;
-import androidx.annotation.StringRes;
-
-import androidx.appcompat.app.AlertDialog;
 
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -30,11 +27,8 @@ import java.util.concurrent.Future;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.re.api.ReNativeDetail;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.re.decompile.GhidraDecompiler;
 import io.github.abdurazaaqmohammed.re.disasm.CapstoneBridge;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -562,18 +556,7 @@ public final class NativeReLibraries {
      * activity guards re-analysis etc. with its own once-per-instance flag),
      * so a decline never re-prompts mid-session.</p>
      */
-    // Anchored at the host bottom bar when the host has one; hosts
-    // without one fall through to MpFeedback's unanchored path.
-    private static void feedback(Activity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
-
-    private static void feedback(Activity activity, @StringRes int messageRes) {
-        feedback(activity, activity.getString(messageRes));
-    }
-
-    public static void ensureAtEntry(Activity activity, Runnable proceed) {
+    public static void ensureAtEntry(Activity activity, Runnable proceed, ReNativeDetail.EntryUi ui) {
         if (proceed == null) return;
         if (activity == null || activity.isFinishing() || activity.isDestroyed()
                 || capstoneLoaded) {
@@ -605,18 +588,9 @@ public final class NativeReLibraries {
         };
         Runnable showConsent = () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
-                    .setTitle(activity.getString(R.string.re_native_download_title))
-                    .setMessage(activity.getString(R.string.re_native_download_message, sizeLabel))
-                    .setNegativeButton(activity.getString(R.string.re_native_continue_without),
-                            (d, which) -> proceedOnce.run())
-                    .setPositiveButton(activity.getString(R.string.download),
-                            (d, which) -> downloadAtEntry(activity, proceedOnce)));
-            dialog.setOnCancelListener(d -> proceedOnce.run());
-            AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-            AppFont.applyTo(dialog.findViewById(android.R.id.message));
-            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-            AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
+            ui.showConsent(sizeLabel,
+                    () -> downloadAtEntry(activity, proceedOnce, ui),
+                    proceedOnce);
         };
         // The hub calls this from onCreate (via openPath); post until the
         // window is attached instead of showing the dialog during create
@@ -628,7 +602,7 @@ public final class NativeReLibraries {
         }
     }
 
-    private static void downloadAtEntry(Activity activity, Runnable proceedOnce) {
+    private static void downloadAtEntry(Activity activity, Runnable proceedOnce, ReNativeDetail.EntryUi ui) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             proceedOnce.run();
             return;
@@ -680,7 +654,7 @@ public final class NativeReLibraries {
             final boolean downloadFailed = failed;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (downloadFailed && !wasCancelled) {
-                    feedback(activity, R.string.re_native_download_failed);
+                    ui.feedback(activity.getString(R.string.re_native_download_failed));
                 }
                 proceedOnce.run();
             });
@@ -688,6 +662,11 @@ public final class NativeReLibraries {
         progress.bindFuture(future);
     }
 
+    /**
+     * Display callbacks supplied by the host screen. Keeps the entry gate
+     * decision logic in re/ while the consent prompt and feedback live on
+     * the UI side (re/ must not import ui.*).
+     */
     // ------------------------------------------------------------ helpers
 
     public static File installDirectory(Context context, String abi) {

@@ -22,7 +22,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.io.InputStream;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,7 +31,6 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetDialog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -42,14 +40,11 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * FridaGadgetDialog feedback routing: every former
  * `Extensions.showMessage` site (no-ABI guard, ABI/target guards,
  * patch-done outcome) now routes through static `MpFeedback`
- * helpers anchored at the host bottom bar. Driven through the
- * shared helper directly and through the real no-ABI guard over a
- * garbage APK file.
+ * helpers anchored at the host bottom bar. Driven through the real
+ * no-ABI guard over a garbage APK file.
  */
 @SdkSuppress(minSdkVersion = 29)
 public class FridaGadgetFeedbackInstrumentedTest {
-
-    private static final String MARKER = "probe-frida-gadget-marker";
 
     private final Instrumentation instrumentation =
             InstrumentationRegistry.getInstrumentation();
@@ -94,20 +89,6 @@ public class FridaGadgetFeedbackInstrumentedTest {
                 ThemeRegistry.reload(context);
             });
         }
-    }
-
-    @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
-        Method feedback = FridaGadgetDialog.class.getDeclaredMethod(
-                "feedback", ReHost.class, CharSequence.class);
-        feedback.setAccessible(true);
-        instrumentation.runOnMainSync(() -> {
-            try {
-                feedback.invoke(null, host, MARKER);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-        pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
     @Test public void garbageApkShowsNoAbiFeedback() throws Exception {

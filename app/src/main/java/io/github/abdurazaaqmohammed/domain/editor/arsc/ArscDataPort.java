@@ -67,6 +67,9 @@ public interface ArscDataPort {
 
     PackageBlock packageByName(String name);
 
+    /** All packages of the loaded table, in file order. */
+    Iterable<PackageBlock> packages();
+
     List<TypeBlock> configsOf(String pkgName, String typeName);
 
     ArscConfigOpResult copyTypeBlock(TypeBlock src, String rawTarget, boolean allowMerge);

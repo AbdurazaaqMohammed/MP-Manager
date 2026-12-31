@@ -45,7 +45,8 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 /**
  * ArscTextActivity feedback routing: every former `Extensions.showMessage`
@@ -87,7 +88,7 @@ public class ArscTextFeedbackInstrumentedTest {
                 .edit().putBoolean(EditorLongPressHints.prefKey("arsc_text"), true).commit();
         shellRead("appops set " + context.getPackageName() + " MANAGE_EXTERNAL_STORAGE allow");
         arscFixture = extractArsc();
-        ArscData data = ArscData.load(arscFixture, null, null);
+        ArscDataPort data = ServiceLocator.get().arscDataLoader().load(arscFixture, null, null);
         TypeBlock block = firstTypeBlock(data);
         assertNotNull("Type block fixture available", block);
         instrumentation.runOnMainSync(AppFont::invalidate);
@@ -149,8 +150,8 @@ public class ArscTextFeedbackInstrumentedTest {
         return launchedActivity;
     }
 
-    private static TypeBlock firstTypeBlock(ArscData data) {
-        for (PackageBlock pkg : data.table.listPackages()) {
+    private static TypeBlock firstTypeBlock(ArscDataPort data) {
+        for (PackageBlock pkg : data.packages()) {
             for (SpecTypePair spec : pkg.listSpecTypePairs()) {
                 Iterator<TypeBlock> blocks = spec.getTypeBlocks();
                 while (blocks.hasNext()) {

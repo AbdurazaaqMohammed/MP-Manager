@@ -42,7 +42,8 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 /**
  * ArscEditorPlusActivity dialog cluster migration (Wave E): every raw
@@ -290,10 +291,12 @@ public class ArscEditorPlusDialogsInstrumentedTest {
     }
 
     @Test public void folderMenuPopupRoutesAddIntoPrompt() throws Exception {
-        ArscData.Node typeNode = firstTypeNode();
+        ArscDataPort.Node typeNode = firstTypeNode();
         assertNotNull("Type node fixture present", typeNode);
+        // Reflection kept: showFolderMenu is private; the toolbar folder
+        // route is not exposed as visible state without a driven tree tap.
         Method show = ArscEditorPlusActivity.class.getDeclaredMethod(
-                "showFolderMenu", ArscData.Node.class, View.class);
+                "showFolderMenu", ArscDataPort.Node.class, View.class);
         show.setAccessible(true);
         View anchor = toolbarAnchor();
         instrumentation.runOnMainSync(() -> {
@@ -318,12 +321,14 @@ public class ArscEditorPlusDialogsInstrumentedTest {
     }
 
     @Test public void configMenuPopupRoutesCopyIntoPrompt() throws Exception {
-        ArscData.Node cfgNode = firstConfigNode();
+        ArscDataPort.Node cfgNode = firstConfigNode();
         assertNotNull("Config node fixture present", cfgNode);
         com.reandroid.arsc.chunk.TypeBlock tb =
                 (com.reandroid.arsc.chunk.TypeBlock) cfgNode.tag;
+        // Reflection kept: showConfigMenu is private; the config-row route
+        // is not exposed as visible state without a driven tree tap.
         Method show = ArscEditorPlusActivity.class.getDeclaredMethod(
-                "showConfigMenu", ArscData.Node.class,
+                "showConfigMenu", ArscDataPort.Node.class,
                 com.reandroid.arsc.chunk.TypeBlock.class, View.class);
         show.setAccessible(true);
         View anchor = toolbarAnchor();
@@ -338,7 +343,8 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         View popup = pollWindows(() -> findPopupRoot(copy), "Config menu popup shown");
         clickPopupItem(popup, copy);
         awaitDetached(popup);
-        View dialog = pollByTitle(copy + ": " + ArscData.configLabel(tb), 15_000);
+        View dialog = pollByTitle(copy + ": "
+                + ServiceLocator.get().arscDataLoader().configLabel(tb), 15_000);
         assertNotNull("Copy-config prompt routed from config popup", dialog);
         View cancel = dialog.findViewById(android.R.id.button2);
         assertNotNull("Cancel button present", cancel);
@@ -347,9 +353,9 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
-    private ArscData.Node firstTypeNode() {
-        for (ArscData.Node root : host.data.buildTree()) {
-            for (ArscData.Node child : root.children) {
+    private ArscDataPort.Node firstTypeNode() {
+        for (ArscDataPort.Node root : host.data.buildTree()) {
+            for (ArscDataPort.Node child : root.children) {
                 if (child.dir
                         && !(child.tag instanceof com.reandroid.arsc.chunk.TypeBlock)) {
                     return child;
@@ -359,10 +365,10 @@ public class ArscEditorPlusDialogsInstrumentedTest {
         return null;
     }
 
-    private ArscData.Node firstConfigNode() {
-        for (ArscData.Node root : host.data.buildTree()) {
-            for (ArscData.Node type : root.children) {
-                for (ArscData.Node cfg : type.children) {
+    private ArscDataPort.Node firstConfigNode() {
+        for (ArscDataPort.Node root : host.data.buildTree()) {
+            for (ArscDataPort.Node type : root.children) {
+                for (ArscDataPort.Node cfg : type.children) {
                     if (cfg.tag instanceof com.reandroid.arsc.chunk.TypeBlock) return cfg;
                 }
             }

@@ -46,7 +46,8 @@ import java.util.zip.ZipFile;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.re.apk.ArscData;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 
 /**
  * ArscConfigUi migration (Wave E): the three raw
@@ -101,9 +102,9 @@ public class ArscConfigUiDialogsInstrumentedTest {
                 "Arsc editor UI built");
         pollUntil(() -> host.data != null && !host.data.stringEntries("").isEmpty(),
                 "Arsc data loaded");
-        block = firstTypeBlock((ArscData) host.data);
+        block = firstTypeBlock(host.data);
         assertNotNull("Type block fixture available", block);
-        label = ArscData.configLabel(block);
+        label = ServiceLocator.get().arscDataLoader().configLabel(block);
     }
 
     @After public void tearDown() throws Exception {
@@ -157,8 +158,10 @@ public class ArscConfigUiDialogsInstrumentedTest {
     }
 
     @Test public void mergeCollisionShowsAndCancels() throws Exception {
+        // Reflection kept: confirmMergeCollision is private and the merge
+        // path needs a real EXISTS result; no visible-state route exists.
         Method merge = ArscConfigUi.class.getDeclaredMethod(
-                "confirmMergeCollision", Activity.class, io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort.class, TypeBlock.class,
+                "confirmMergeCollision", Activity.class, ArscDataPort.class, TypeBlock.class,
                 String.class, String.class, boolean.class, Runnable.class);
         merge.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
@@ -194,8 +197,8 @@ public class ArscConfigUiDialogsInstrumentedTest {
         assertTrue("Activity still alive", !host.isDestroyed());
     }
 
-    private static TypeBlock firstTypeBlock(ArscData data) {
-        for (PackageBlock pkg : data.table.listPackages()) {
+    private static TypeBlock firstTypeBlock(ArscDataPort data) {
+        for (PackageBlock pkg : data.packages()) {
             for (SpecTypePair spec : pkg.listSpecTypePairs()) {
                 Iterator<TypeBlock> blocks = spec.getTypeBlocks();
                 while (blocks.hasNext()) {

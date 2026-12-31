@@ -629,7 +629,7 @@ public class NativeReActivity extends BaseActivity {
         ReNativeDetailHolder.detail().ensureLibrariesAtEntry(this, () -> {
             reLibrariesChecked = true;
             openPathNow(file);
-        });
+        }, NativeReConsentDialog.entryUi(this));
     }
 
     private void openPathNow(File file) {
