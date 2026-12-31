@@ -38,6 +38,14 @@ public class TerminalTranscript {
     }
 
     public void consume(CharSequence text, char clearToEnd) {
+        consume(text, clearToEnd, Character.MIN_VALUE);
+    }
+
+    /**
+     * Consumes what a terminal wrote. {@code clearToEnd} erases the rest of the line and
+     * {@code clearScreen} erases everything; a NUL character turns the screen clear off.
+     */
+    public void consume(CharSequence text, char clearToEnd, char clearScreen) {
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
             if (c == '\r') {
@@ -56,6 +64,14 @@ public class TerminalTranscript {
                 backspace();
             } else if (c == clearToEnd) {
                 currentLine.setLength(cursor);
+            } else if (clearScreen != Character.MIN_VALUE && c == clearScreen) {
+                // clear(1) starts from a blank screen, so the rows above go as well.
+                lines.clear();
+                currentLine.setLength(0);
+                cursor = 0;
+                cursorCol = 0;
+                viewFrom = 0;
+                sentFrom = -1;
             } else if (c == '\t') {
                 // Stop on the next tab stop of the row that the terminal shows.
                 int spaces = TAB_WIDTH - cursorCol % TAB_WIDTH;

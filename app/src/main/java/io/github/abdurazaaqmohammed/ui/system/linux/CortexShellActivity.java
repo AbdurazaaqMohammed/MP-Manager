@@ -29,6 +29,11 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public final class CortexShellActivity extends BaseActivity implements CortexTerminalStore.Observer {
     private static final String STATE_TEXT = "cortex_terminal_text";
     private static final String STATE_DRAFT = "cortex_terminal_draft";
+    /**
+     * Saved state goes through a transaction the system has to carry, so it keeps the last few
+     * screens only: a hundred thousand characters could not be restored at all.
+     */
+    private static final int STATE_TEXT_LIMIT = 20_000;
     private static final String STATE_SELECTION_START = "cortex_terminal_selection_start";
     private static final String STATE_SELECTION_END = "cortex_terminal_selection_end";
     private static final String PREFS_TERMINAL = "cortex_terminal";
@@ -129,7 +134,7 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
 
     @Override protected void onSaveInstanceState(Bundle state) {
         saveDraft();
-        state.putString(STATE_TEXT, store.dumpTranscript(100_000));
+        state.putString(STATE_TEXT, store.dumpTranscript(STATE_TEXT_LIMIT));
         state.putString(STATE_DRAFT, store.terminal().draft);
         state.putInt(STATE_SELECTION_START, commandView.getSelectionStart());
         state.putInt(STATE_SELECTION_END, commandView.getSelectionEnd());

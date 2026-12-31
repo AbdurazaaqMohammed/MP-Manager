@@ -26,6 +26,12 @@ final class CortexTerminalStore {
     static final int DEFAULT_COLS = 80;
     /** Minimum gap between two output frames, in milliseconds. */
     private static final long FRAME_MS = 60L;
+    /**
+     * Minimum gap when the output only redraws the line it is on, as progress bars and spinners do
+     * with a carriage return: no new row appears, the whole screen is redrawn for a few cells, and
+     * the eye cannot follow it faster than this anyway.
+     */
+    private static final long QUIET_FRAME_MS = 200L;
     /** Pending characters that force an early move into the transcript. */
     private static final int PENDING_LIMIT = 8192;
     private static final CortexTerminalStore INSTANCE = new CortexTerminalStore();
@@ -116,7 +122,6 @@ final class CortexTerminalStore {
             return;
         }
         terminal.pty = opened;
-        terminal.exitCode = CortexTerminalSession.NO_EXIT;
         opened.resize(terminal.rows, terminal.cols, terminal.widthPx, terminal.heightPx);
         opened.start();
         if (terminal.queuedInput.length() > 0) {
@@ -183,7 +188,6 @@ final class CortexTerminalStore {
         final CortexPtySession old = terminal.pty;
         terminal.pty = null;
         terminal.opening = false;
-        terminal.exitCode = CortexTerminalSession.NO_EXIT;
         terminal.queuedInput.setLength(0);
         clear();
         // Close independently so a blocked paste cannot prevent cancellation.
@@ -194,7 +198,6 @@ final class CortexTerminalStore {
 
     void appendText(String text) { append(text); }
     @Nullable String recall(int delta) { return history.recall(delta); }
-    void historyCursorToEnd() { history.toEnd(); }
     String render(int viewLines) { return terminal.render(viewLines); }
     @Nullable String renderDelta(int viewLines) { return terminal.renderDelta(viewLines); }
     void markFrame() { terminal.markFrame(); }
@@ -229,7 +232,6 @@ final class CortexTerminalStore {
                     if (mine != generation) return;
                     ++generation;
                     terminal.pty = null;
-                    terminal.exitCode = code;
                     if (context != null) {
                         append("\n[" + context.getString(R.string.cortex_exit_code, code) + "]\n\n["
                                 + context.getString(R.string.cortex_term_closed) + "]\n");
@@ -283,15 +285,18 @@ final class CortexTerminalStore {
         }
         if (terminal.flushPosted) return;
         terminal.flushPosted = true;
+        // A frame that adds a row is worth drawing at once; a frame that only rewrites the row it
+        // is on replaces what the screen already shows, so the slower gap applies to it.
+        final long gap = text.indexOf('\n') >= 0 ? FRAME_MS : QUIET_FRAME_MS;
         main.postDelayed(() -> {
             terminal.flushPosted = false;
             consume();
             notifyOutput();
-        }, FRAME_MS);
+        }, gap);
     }
 
     private void consume() {
-        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END);
+        terminal.consume(terminal.pending, AnsiStripper.CLEAR_TO_END, AnsiStripper.CLEAR_SCREEN);
         terminal.pending.setLength(0);
     }
 
