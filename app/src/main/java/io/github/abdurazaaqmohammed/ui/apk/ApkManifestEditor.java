@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
@@ -118,7 +119,7 @@ public class ApkManifestEditor {
 
     /** Value of {@code name="..."} inside an inlined element line, or null when absent. */
     static String inlineAttrValue(String line, String name) {
-        return ServiceLocator.get().manifestRules().inlineAttrValue(line, name);
+        return UiPortsEditor.manifestRules().inlineAttrValue(line, name);
     }
 
     /**
@@ -132,12 +133,12 @@ public class ApkManifestEditor {
 
     /** Rewrites {@code name="..."} inside an inlined element line. */
     static void setInlineAttr(XMLEntry e, String attrName, String newValue) {
-        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
+        if (e.getTag() != null) e.setTag(UiPortsEditor.manifestRules().replaceInlineAttr(e.getTag(), attrName, newValue));
     }
 
     /** Inserts or updates {@code name="..."} inside an inlined element line. */
     private static void upsertInlineAttr(XMLEntry e, String attrName, String newValue) {
-        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withInlineAttr(e.getTag(), attrName, newValue));
+        if (e.getTag() != null) e.setTag(UiPortsEditor.manifestRules().withInlineAttr(e.getTag(), attrName, newValue));
     }
 
     private static int findApplicationStart(List<XMLEntry> entries) {
@@ -217,7 +218,7 @@ public class ApkManifestEditor {
 
     /** Deletes {@code name="..."} (with its leading space) from an inlined element line. */
     private static void removeInlineAttr(XMLEntry e, String attrName) {
-        if (e.getTag() != null) e.setTag(ServiceLocator.get().manifestRules().withoutInlineAttr(e.getTag(), attrName));
+        if (e.getTag() != null) e.setTag(UiPortsEditor.manifestRules().withoutInlineAttr(e.getTag(), attrName));
     }
 
     private ManifestData decodeManifestWithRes(File apkFile) {
@@ -307,7 +308,7 @@ public class ApkManifestEditor {
             for (CompressionLevel cl
                     : CompressionLevel.values()) levels.add(cl.name());
             UiStorePort.Store defSettings =
-                    ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+                    UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
             compressTv.setText(defSettings.getString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY,
                     CompressionLevel.NORMAL.name()), false);
             compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
@@ -458,7 +459,7 @@ public class ApkManifestEditor {
         targetSdk.setAdapter(adapter);
         minSdk.setAdapter(adapter);
         String[] items = rss.getStringArray(R.array.install_locations);
-        int locIdx = ServiceLocator.get().manifestRules().installLocationIndex(installLoc);
+        int locIdx = UiPortsEditor.manifestRules().installLocationIndex(installLoc);
         if (locIdx < 0 || locIdx >= items.length) locIdx = 3;
         installLocationTextView.setText(items[locIdx]);
 
@@ -488,7 +489,7 @@ public class ApkManifestEditor {
         String finalInstallLoc = installLoc;
         final boolean[] sign = new boolean[1];
         UiStorePort.Store settings =
-                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
         MaterialCheckBox autosign = quickEditDialog.findViewById(R.id.autosign);
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -520,7 +521,7 @@ public class ApkManifestEditor {
                     boolean targetSdkVersionChanged = targetSdkVersionSelected[0] != null && (!finalTargetSdkVersion.equals(targetSdkVersionSelected[0]));
 
                     boolean installLocationChanged = installLocationSelected[0] != null
-                            && !installLocationSelected[0].equals(String.valueOf(ServiceLocator.get().manifestRules().installLocationIndex(finalInstallLoc)));
+                            && !installLocationSelected[0].equals(String.valueOf(UiPortsEditor.manifestRules().installLocationIndex(finalInstallLoc)));
                     StringBuilder sb = new StringBuilder();
                     String[] options = {
                             rss.getString(R.string.me_icon),
@@ -698,7 +699,7 @@ public class ApkManifestEditor {
         fpd.setDialogSelectionListener(files -> {
             if (files == null || files.length == 0 || TextUtils.isEmpty(files[0])) return;
             String selectedIconPath = files[0];
-            boolean doSign = ServiceLocator.get().uiStore()
+            boolean doSign = UiPortsPrefs.uiStore()
                     .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
             SigningKey[] wrapper = new SigningKey[1];
             Runnable runIcon = () -> {
@@ -1133,7 +1134,7 @@ public class ApkManifestEditor {
      * existing backup with an already-modified APK, which is what made backups useless.
      */
     private void backupApk(File apkFile) {
-        if (!ServiceLocator.get().genBackup()) return;
+        if (!UiPortsPrefs.uiPrefs().genBackup()) return;
         File bak = new File(apkFile.getPath() + ".bak");
         if (bak.exists()) return;
         try {
@@ -1253,7 +1254,7 @@ public class ApkManifestEditor {
                 .setView(listView)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(rss.getString(R.string.me_save_all), (dlg, w) -> {
-                    boolean doSign = ServiceLocator.get().uiStore()
+                    boolean doSign = UiPortsPrefs.uiStore()
                     .open(context.getPackageName() + "_preferences").getBoolean("autosign", true);
                     SigningKey[] wrapper = new SigningKey[1];
                     Runnable saveTask = () -> {
@@ -1313,10 +1314,10 @@ public class ApkManifestEditor {
 
     boolean isDisabledEntry(XMLEntry entry) {
         if ("=\"".equals(entry.getMiddleTag())) {
-            return ServiceLocator.get().manifestRules().isDisabledName(entry.getValue());
+            return UiPortsEditor.manifestRules().isDisabledName(entry.getValue());
         }
         if (isInlinedElement(entry)) {
-            return ServiceLocator.get().manifestRules().isDisabledName(inlineAttrValue(entry.getTag(), "android:name"));
+            return UiPortsEditor.manifestRules().isDisabledName(inlineAttrValue(entry.getTag(), "android:name"));
         }
         return false;
     }
@@ -1328,13 +1329,13 @@ public class ApkManifestEditor {
         String current = inline ? inlineAttrValue(entry.getTag(), "android:name") : entry.getValue();
         if (current == null) current = "";
         if (disable) {
-            if (!ServiceLocator.get().manifestRules().isDisabledName(current)) {
+            if (!UiPortsEditor.manifestRules().isDisabledName(current)) {
                 if (inline) setInlineAttr(entry, "android:name", DISABLED_PREFIX + current);
                 else entry.setValue(DISABLED_PREFIX + current);
             }
         } else {
-            if (ServiceLocator.get().manifestRules().isDisabledName(current)) {
-                String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(current);
+            if (UiPortsEditor.manifestRules().isDisabledName(current)) {
+                String restored = UiPortsEditor.manifestRules().stripDisabledPrefix(current);
                 if (inline) setInlineAttr(entry, "android:name", restored);
                 else entry.setValue(restored);
             }
@@ -1484,9 +1485,9 @@ public class ApkManifestEditor {
                     if (inline) setInlineAttr(attr, "android:name", DISABLED_PREFIX + v);
                     else attr.setValue(DISABLED_PREFIX + v);
                     changed++;
-                } else if (ServiceLocator.get().manifestRules().isDisabledName(v)
-                        && enableSet.contains(ServiceLocator.get().manifestRules().stripDisabledPrefix(v))) {
-                    String restored = ServiceLocator.get().manifestRules().stripDisabledPrefix(v);
+                } else if (UiPortsEditor.manifestRules().isDisabledName(v)
+                        && enableSet.contains(UiPortsEditor.manifestRules().stripDisabledPrefix(v))) {
+                    String restored = UiPortsEditor.manifestRules().stripDisabledPrefix(v);
                     if (!restored.isEmpty()) {
                         if (inline) setInlineAttr(attr, "android:name", restored);
                         else attr.setValue(restored);
@@ -1686,7 +1687,7 @@ public class ApkManifestEditor {
             if (pm.isCancelling()) return;
             context.handler.post(() -> {
                 UiStorePort.Store settings =
-                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = {settings.getBoolean("autosign", true)};
 
                 View permDialog = LayoutInflater.from(context).inflate(R.layout.dialog_permissions, null, false);
@@ -1831,7 +1832,7 @@ public class ApkManifestEditor {
                     root.addView(boxes[i]);
                 }
                 UiStorePort.Store settings =
-                ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
                 boolean[] sign = new boolean[1];
                 CheckBox autosign = new CheckBox(context);
                 autosign.setText(rss.getString(R.string.auto_sign));

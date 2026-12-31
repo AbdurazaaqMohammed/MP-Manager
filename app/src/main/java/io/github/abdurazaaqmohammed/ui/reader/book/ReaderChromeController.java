@@ -15,6 +15,7 @@ import android.widget.TextView;
 import androidx.appcompat.widget.Toolbar;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -238,13 +239,13 @@ public final class ReaderChromeController {
         ReaderEngine current = session.engine;
         if (current == null || current.unitCount() == 0) return;
         if (current.isFixedPage()) {
-            int unit = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
+            int unit = UiPortsReader.readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
             session.goToUnit(unit, 0f, null);
         } else {
-            int unit = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
+            int unit = UiPortsReader.readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
             float inUnit = current.unitCount() == 0 ? 0f
                     : (permille / 1000f * current.unitCount()) - unit;
-            host.web.loadChapter(unit, null, io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(Math.round(inUnit * 1000), 0, 1000) / 1000f);
+            host.web.loadChapter(unit, null, UiPortsReader.readerDisplayRules().clamp(Math.round(inUnit * 1000), 0, 1000) / 1000f);
         }
     }
 
@@ -255,7 +256,7 @@ public final class ReaderChromeController {
             return (int) ((session.currentUnit + 1) * 1000L / current.unitCount());
         }
         float total = session.currentUnit + session.currentFraction;
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(Math.round(total * 1000f / current.unitCount()), 0, 1000);
+        return UiPortsReader.readerDisplayRules().clamp(Math.round(total * 1000f / current.unitCount()), 0, 1000);
     }
 
     void updateProgressUi() {
@@ -275,7 +276,7 @@ public final class ReaderChromeController {
     void updateLabelsForPermille(int permille) {
         ReaderEngine current = session.engine;
         if (current == null || current.unitCount() == 0) return;
-        int unit = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
+        int unit = UiPortsReader.readerDisplayRules().clamp(permille * current.unitCount() / 1000, 0, current.unitCount() - 1);
         unitLabel.setText(current.isFixedPage()
                 ? host.getString(R.string.reader_page_label, unit + 1, current.unitCount())
                 : host.getString(R.string.reader_chapter_label, unit + 1, current.unitCount()));

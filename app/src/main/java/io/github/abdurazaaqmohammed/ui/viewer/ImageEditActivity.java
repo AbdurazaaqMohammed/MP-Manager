@@ -76,7 +76,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 public class ImageEditActivity extends BaseActivity {
 
@@ -1536,7 +1536,7 @@ public class ImageEditActivity extends BaseActivity {
     }
 
     void saveCropMode(String mode) {
-        ServiceLocator.get().uiStore().open(PREFS_EDITOR)
+        UiPortsPrefs.uiStore().open(PREFS_EDITOR)
                 .edit().putString(PREF_JPEG_CROP_MODE, mode).apply();
     }
 

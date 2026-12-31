@@ -29,7 +29,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpConnectionProfile;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionPort;
@@ -59,8 +59,8 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
     private static final String AUTH_PRIVATE_KEY = "private_key";
     private final MainActivity activity;
     private final NetworkController controller;
-    private final NetworkConnectionPort networkPort = ServiceLocator.get().netNetworkConnectionPort();
-    private final FtpProfilePort ftpPort = ServiceLocator.get().netFtpProfilePort();
+    private final NetworkConnectionPort networkPort = UiPortsNetPlayer.netNetworkConnectionPort();
+    private final FtpProfilePort ftpPort = UiPortsNetPlayer.netFtpProfilePort();
     private final AlertDialog dialog;
     private final TabLayout tabs;
     private final NestedScrollView scroll;

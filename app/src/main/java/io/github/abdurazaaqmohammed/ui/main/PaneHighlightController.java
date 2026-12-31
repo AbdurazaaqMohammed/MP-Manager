@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.ui.files.PaneHighlightView;
 import android.animation.ValueAnimator;
 import android.view.View;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import android.view.ViewGroup;
@@ -66,7 +66,7 @@ public class PaneHighlightController {
     /** Re-reads the style prefs (called when returning from Settings). */
     public void reload() {
         if (fillLayer == null) return;
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         int mode = PaneHighlightView.modeFromString(prefs.paneHighlightStyle());
         fillLayer.setMode(mode);
         overlayLayer.setMode(mode);

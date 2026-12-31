@@ -32,7 +32,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
@@ -279,29 +279,29 @@ public final class BottomBarButtonPickerDialog {
     private static String resolveCurrentLongPressRaw(Activity activity, BarScope scope, @Nullable BottomBarItem item) {
         if (item == null) return "";
         if (scope == BarScope.SELECTION) {
-            BottomBarItem target = ServiceLocator.get().bottomBarShortcuts().getSelectionTarget(item);
+            BottomBarItem target = UiPortsPrefs.bottomBarShortcuts().getSelectionTarget(item);
             return target != null ? target.rawValue() : "";
         }
-        BottomBarShortcutTarget target = ServiceLocator.get().bottomBarShortcuts().getTarget(item);
+        BottomBarShortcutTarget target = UiPortsPrefs.bottomBarShortcuts().getTarget(item);
         return target.isCustom() ? target.rawValue() : "";
     }
 
     private static void applyLongPressSelection(Activity activity, BarScope scope, BottomBarItem slotItem, ButtonAction picked) {
         if (slotItem == null || picked == null) return;
         if (scope == BarScope.SELECTION) {
-            ServiceLocator.get().bottomBarShortcuts().setSelectionTarget(slotItem, new BottomBarItem(picked.kind(), picked.id()));
+            UiPortsPrefs.bottomBarShortcuts().setSelectionTarget(slotItem, new BottomBarItem(picked.kind(), picked.id()));
             return;
         }
         BottomBarShortcutCategory category = picked.kind() == BottomBarKind.RIGHT ? BottomBarShortcutCategory.RIGHT_MENU : BottomBarShortcutCategory.LEFT_MENU;
-        ServiceLocator.get().bottomBarShortcuts().setTarget(slotItem, category, picked.id());
+        UiPortsPrefs.bottomBarShortcuts().setTarget(slotItem, category, picked.id());
     }
 
     private static void clearLongPressSelection(Activity activity, BarScope scope, BottomBarItem slotItem) {
         if (slotItem == null) return;
         if (scope == BarScope.SELECTION) {
-            ServiceLocator.get().bottomBarShortcuts().clearSelectionTarget(slotItem);
+            UiPortsPrefs.bottomBarShortcuts().clearSelectionTarget(slotItem);
         } else {
-            ServiceLocator.get().bottomBarShortcuts().clearTarget(slotItem);
+            UiPortsPrefs.bottomBarShortcuts().clearTarget(slotItem);
         }
     }
 

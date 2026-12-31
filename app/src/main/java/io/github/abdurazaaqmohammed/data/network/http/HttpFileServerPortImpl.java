@@ -12,7 +12,6 @@ import java.io.File;
 import java.security.SecureRandom;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerPort;
@@ -20,6 +19,7 @@ import io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerRuntimePor
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerConfig;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerSettings;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerStatus;
+import io.github.abdurazaaqmohammed.domain.network.http.HttpServerTexts;
 
 /** Delegating adapter for HTTP file server settings, validation, and service state. */
 public final class HttpFileServerPortImpl implements HttpFileServerPort {
@@ -32,10 +32,13 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
     private final HttpFileServerRuntimePort runtime;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
     private final SecureRandom random = new SecureRandom();
+    private final HttpServerTexts texts;
 
-    public HttpFileServerPortImpl(Context context, HttpFileServerRuntimePort runtime) {
+    public HttpFileServerPortImpl(Context context, HttpFileServerRuntimePort runtime,
+                                  HttpServerTexts texts) {
         this.appContext = NetworkHostSupport.appContext(context);
         this.runtime = runtime;
+        this.texts = texts;
     }
 
     @Override
@@ -105,13 +108,11 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
             return rootError(false);
         }
         if (!isValidPort(settings.port())) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.http_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         String pin = settings.pin() == null ? "" : settings.pin().trim();
         if (!HttpServerConfig.isValidPin(pin)) {
-            return ValidationResult.error("pin",
-                    appContext.getString(R.string.http_server_pin_invalid));
+            return ValidationResult.error("pin", texts.pinInvalid());
         }
         String rootPath = settings.rootPath() == null ? "" : settings.rootPath().trim();
         File root = new File(rootPath);
@@ -130,8 +131,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
     public ValidationResult validate(String portText, String pin, String rootPath, boolean writable) {
         Integer port = parseStrictPort(portText);
         if (port == null) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.http_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         return validate(new HttpServerSettings(port, pin, rootPath, writable));
     }
@@ -157,8 +157,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
     public ValidationResult start(String portText, String pin, String rootPath, boolean writable) {
         Integer port = parseStrictPort(portText);
         if (port == null) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.http_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         return start(new HttpServerSettings(port, pin, rootPath, writable));
     }
@@ -224,8 +223,7 @@ public final class HttpFileServerPortImpl implements HttpFileServerPort {
     }
 
     private ValidationResult rootError(boolean writable) {
-        return ValidationResult.error("root", appContext.getString(writable
-                ? R.string.http_server_root_writable_invalid
-                : R.string.http_server_root_invalid));
+        return ValidationResult.error("root", writable
+                ? texts.rootWritableInvalid() : texts.rootInvalid());
     }
 }

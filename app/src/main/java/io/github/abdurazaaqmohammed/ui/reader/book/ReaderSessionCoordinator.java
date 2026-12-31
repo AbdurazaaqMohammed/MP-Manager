@@ -9,7 +9,7 @@ import java.io.File;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
@@ -28,8 +28,8 @@ public final class ReaderSessionCoordinator {
     File bookFile;
     String displayName;
     ReaderFormat format;
-    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository settings = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerSettingsRepository();
-    io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository store = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository();
+    io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository settings = UiPortsReader.readerSettingsRepository();
+    io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository store = UiPortsReader.readerStoreRepository();
     volatile ReaderEngine engine;
     io.github.abdurazaaqmohammed.domain.reader.library.BookState bookState;
     int currentUnit;
@@ -54,7 +54,7 @@ public final class ReaderSessionCoordinator {
             try {
                 opened = openEngineOnIo();
             } catch (Exception | LinkageError e) {
-                ServiceLocator.get().readerEngineFactory().logOfficeDiagnostic(String.format(
+                UiPortsReader.readerEngineFactory().logOfficeDiagnostic(String.format(
                         Locale.ROOT, "OPEN-FAILED %s: %s",
                         bookFile.getName(), android.util.Log.getStackTraceString(e)));
                 AppExecutors.mainHandler().post(() -> {
@@ -77,7 +77,7 @@ public final class ReaderSessionCoordinator {
 
     private ReaderEngine openEngineOnIo() throws Exception {
         File cache = new File(host.getCacheDir(), "reader");
-        ReaderEngineFactory factory = ServiceLocator.get().readerEngineFactory();
+        ReaderEngineFactory factory = UiPortsReader.readerEngineFactory();
         factory.logOfficeDiagnostic(String.format(Locale.ROOT, "open %s -> format=%s",
                 bookFile.getName(), format));
         return factory.open(format, bookFile, cache);
@@ -93,13 +93,13 @@ public final class ReaderSessionCoordinator {
             int restored = currentUnit > 0 || currentFraction > 0f ? currentUnit : bookState.unit;
             if (restored == 0 && bookState.unit == 0 && opened.format() == ReaderFormat.EPUB) {
                 // Legacy chapter-only progress from EpubReaderActivity.
-                restored = ServiceLocator.get().readerKeyValuePrefs()
+                restored = UiPortsReader.readerKeyValuePrefs()
                         .getInt("epub_progress_" + bookFile.getAbsolutePath(), 0);
                 currentFraction = 0f;
             } else if (currentUnit == 0 && currentFraction == 0f) {
                 currentFraction = bookState.fraction;
             }
-            currentUnit = ServiceLocator.get().readerDisplayRules().clamp(restored, 0, opened.unitCount() - 1);
+            currentUnit = UiPortsReader.readerDisplayRules().clamp(restored, 0, opened.unitCount() - 1);
         }
         if (opened.format() == ReaderFormat.PDF) {
             opened.setQuoteRects(host.gestures.collectQuoteRects());
@@ -186,7 +186,7 @@ public final class ReaderSessionCoordinator {
     void goRelative(int delta) {
         ReaderEngine session = engine;
         if (session == null) return;
-        int target = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(currentUnit + delta, 0, session.unitCount() - 1);
+        int target = UiPortsReader.readerDisplayRules().clamp(currentUnit + delta, 0, session.unitCount() - 1);
         goToUnit(target, delta > 0 ? 0f : 0f, null);
     }
 
@@ -197,7 +197,7 @@ public final class ReaderSessionCoordinator {
         bookState.fraction = session.isFixedPage() ? 0f : currentFraction;
         store.save(bookFile, bookState);
         if (session.format() == ReaderFormat.EPUB) {
-            ServiceLocator.get().readerKeyValuePrefs()
+            UiPortsReader.readerKeyValuePrefs()
                     .putInt("epub_progress_" + bookFile.getAbsolutePath(), currentUnit);
         }
     }

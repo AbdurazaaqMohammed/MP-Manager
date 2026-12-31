@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort;
@@ -134,7 +134,7 @@ public final class ReaderGestureController {
     private void handlePdfLongPress(float windowX, float windowY) {
         ReaderEngine pdf = session.engine;
         if (pdf == null || pdf.format() != ReaderFormat.PDF || session.bookFile == null) return;
-        ReaderPackPort pack = ServiceLocator.get().readerPack();
+        ReaderPackPort pack = UiPortsReader.readerPack();
         if (!pack.isMupdfInstalled()) return;
         FixedPageAdapter.PageAdapter.Holder holder = findPageHolderAt(windowX, windowY);
         if (holder == null || holder.image.getDrawable() == null) return;

@@ -40,13 +40,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
@@ -86,10 +84,9 @@ public class RealmViewerActivity extends BaseActivity {
     private static final String STATE_VSCROLL = "realm:vscroll";
     private static final String WORK_DIR = "realm_editor";
 
-    // shortcut: DynamicRealm is thread-confined to its opening thread, so all
-    // db work for one editor must run on this single dedicated thread; revisit
-    // only if the Realm editor is replaced with a thread-safe engine.
-    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
+    // DynamicRealm is thread-confined to its opening thread, so all db work
+    // for one editor must run on this single dedicated thread.
+    private final ExecutorService dbExecutor = AppExecutors.dedicatedWorker();
 
     private String dbPath;
     private String originalPath;

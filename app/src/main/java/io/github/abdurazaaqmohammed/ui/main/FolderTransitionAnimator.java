@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 /** Folder transition animation. The preference read stays in UiPrefs. */
@@ -14,7 +14,7 @@ public final class FolderTransitionAnimator {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 
     public static void play(View pane) {

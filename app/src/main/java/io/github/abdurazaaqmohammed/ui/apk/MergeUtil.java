@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.SplitBaseHelper;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
@@ -74,7 +74,7 @@ public class MergeUtil {
 
     public static CompressionLevel getPreferredCompressionLevel(Context context) {
         try {
-            String s = ServiceLocator.get().appSettingsPrefs()
+            String s = UiPortsPrefs.appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
             return CompressionLevel.valueOf(s);
         } catch (Exception e) {
@@ -108,7 +108,7 @@ public class MergeUtil {
         for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
         String current;
         try {
-            current = ServiceLocator.get().appSettingsPrefs()
+            current = UiPortsPrefs.appSettingsPrefs()
                     .getString(APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name());
         } catch (Exception e) {
             current = CompressionLevel.NORMAL.name();
@@ -116,7 +116,7 @@ public class MergeUtil {
         TextInputLayout til = MpFields.exposedSelect(context, hint,
                 levels.toArray(new String[0]), levels.indexOf(current), pos -> {
                     try {
-                        ServiceLocator.get().appSettingsPrefs()
+                        UiPortsPrefs.appSettingsPrefs()
                                 .putString(APK_COMPRESS_LEVEL_KEY, levels.get(pos));
                     } catch (Exception ignored) { }
                 });
@@ -143,9 +143,9 @@ public class MergeUtil {
     public static void mergeSplitApk(File file, MergeUtilHost context) {
         Options opts = new Options();
         try {
-            opts.autosign = ServiceLocator.get().appSettingsPrefs().getBoolean("autosign", true);
-            opts.deviceOnly = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_device_only", true);
-            opts.extractNativeLibs = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
+            opts.autosign = UiPortsPrefs.appSettingsPrefs().getBoolean("autosign", true);
+            opts.deviceOnly = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            opts.extractNativeLibs = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
         } catch (Exception ignored) {
         }
         mergeSplitApk(file, context, opts);
@@ -291,9 +291,9 @@ public class MergeUtil {
         boolean extractSaved = true;
         boolean autosignSaved = true;
         try {
-            deviceOnlySaved = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_device_only", true);
-            extractSaved = ServiceLocator.get().appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
-            autosignSaved = ServiceLocator.get().appSettingsPrefs().getBoolean("autosign", true);
+            deviceOnlySaved = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_device_only", true);
+            extractSaved = UiPortsPrefs.appSettingsPrefs().getBoolean("antisplit_extract_native_libs", true);
+            autosignSaved = UiPortsPrefs.appSettingsPrefs().getBoolean("autosign", true);
         } catch (Exception ignored) {
         }
 
@@ -349,7 +349,7 @@ public class MergeUtil {
                     boolean extractLibs = extractSwitch.isChecked();
                     boolean autosign = autosignBox.isChecked();
                     try {
-                        ServiceLocator.get().uiStore()
+                        UiPortsPrefs.uiStore()
                                 .open(context.hostContext().getPackageName() + "_preferences")
                                 .edit()
                                 .putBoolean("antisplit_device_only", deviceOnly)

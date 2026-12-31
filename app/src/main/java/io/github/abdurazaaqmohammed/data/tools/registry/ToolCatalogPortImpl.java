@@ -9,16 +9,18 @@ import java.util.List;
 import io.github.abdurazaaqmohammed.domain.tools.registry.BuiltinToolCatalog;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
+import io.github.abdurazaaqmohammed.domain.privilege.RootStatePort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolDefinition;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 /** Tool registry query adapter returning pure domain tool descriptions. */
 public final class ToolCatalogPortImpl implements ToolCatalogPort {
     private final Context appContext;
+    private final RootStatePort state;
 
-    public ToolCatalogPortImpl(android.content.Context context) {
+    public ToolCatalogPortImpl(android.content.Context context, RootStatePort state) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
+        this.state = state;
     }
 
     private ToolInfo toDomainItem(ToolDefinition d) {
@@ -38,8 +40,7 @@ public final class ToolCatalogPortImpl implements ToolCatalogPort {
     }
 
     private boolean isRoot() {
-        return PrivilegeManager.Root.isRootMode(appContext)
-                && PrivilegeManager.Root.isRootAvailable(appContext);
+        return state.rootModeActive() && state.rootAvailable();
     }
 
     private List<ToolInfo> visible(boolean root) {
@@ -62,7 +63,7 @@ public final class ToolCatalogPortImpl implements ToolCatalogPort {
 
     @Override
     public List<ToolInfo> visibleToolsCached() {
-        return visible(PrivilegeManager.Root.isRootAvailableCached(appContext));
+        return visible(state.rootAvailableCached());
     }
 
     @Override

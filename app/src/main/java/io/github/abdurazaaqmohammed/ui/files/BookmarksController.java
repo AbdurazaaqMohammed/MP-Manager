@@ -1,9 +1,9 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-
 import android.content.Context;
 import android.content.DialogInterface;
 import android.text.Editable;
@@ -17,7 +17,6 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SeekBar;
-
 import androidx.annotation.NonNull;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -113,18 +112,17 @@ public class BookmarksController {
         this.store = bookmarkPrefs();
     }
     private static BookmarkPrefsPort bookmarkPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+        return UiPortsPrefs.bookmarkPrefs();
     }
     private static AppSettingsPrefsPort appSettings() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
     /**
      * Opens the default preference store by name. The name matches the
      * default settings file, so reads and writes stay byte-identical.
      */
     private UiStorePort.Store defaultStore() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                .uiStore().open(host.hostContext().getPackageName() + "_preferences");
+        return UiPortsPrefs.uiStore().open(host.hostContext().getPackageName() + "_preferences");
     }
     public class BookmarkListController implements BookmarksAdapter.Callbacks {
         final String key; // "bookmarks" or a group name
@@ -919,7 +917,7 @@ public class BookmarksController {
             menu.add(0, 5, 4, R.string.delete).setIcon(R.drawable.baseline_delete_24);
             menu.add(0, 6, 5, R.string.batch_operations).setIcon(R.drawable.baseline_select_all_24);
             if (bookmark.isDirectory()) menu.add(0, 7, 6,
-                    ServiceLocator.get().folderPins().isPinned(bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
+                    UiPortsFiles.folderPins().isPinned(bookmark) ? R.string.unpin_folder : R.string.pin_folder).setIcon(R.drawable.keep_24px);
         }, item -> {
             if (position >= controller.items.size()) return false;
             Haptics.perform(anchor, Haptics.Event.ACTION);
@@ -931,7 +929,7 @@ public class BookmarksController {
                 case 5 -> confirmDeleteBookmark(controller, position);
                 case 6 -> enterBookmarkBatchMode(controller);
                 case 7 -> {
-                    FolderPinsPort pins = ServiceLocator.get().folderPins();
+                    FolderPinsPort pins = UiPortsFiles.folderPins();
                     pins.set(List.of(bookmark), !pins.isPinned(bookmark));
                     host.refreshAllPanes(); }                default -> { return false; }
             }

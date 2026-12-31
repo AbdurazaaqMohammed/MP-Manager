@@ -14,7 +14,7 @@ import java.io.File;
 import java.util.ArrayList;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.compare.arsc.ArscCompareOptions;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -58,7 +58,7 @@ public class CompareArscOptionsDialog {
         CheckBox includeTypeInfo = view.findViewById(R.id.cb_arsc_include_type_info);
         CheckBox includeStringPool = view.findViewById(R.id.cb_arsc_include_string_pool);
 
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         ignoreIds.setChecked(prefs.getBoolean(KEY_IGNORE_RESOURCE_IDS, true));
         includeTypeInfo.setChecked(prefs.getBoolean(KEY_INCLUDE_TYPE_INFO, true));
         includeStringPool.setChecked(prefs.getBoolean(KEY_INCLUDE_STRING_POOL, false));

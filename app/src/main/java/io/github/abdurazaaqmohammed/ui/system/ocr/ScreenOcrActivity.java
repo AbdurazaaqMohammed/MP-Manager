@@ -59,7 +59,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrDownloadListener;
 import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrDownloadState;
 import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrLanguage;
@@ -78,6 +78,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -107,7 +108,7 @@ public final class ScreenOcrActivity extends BaseActivity {
     private boolean askingOverlay;
     private boolean projectionRequested;
     private OcrLanguage language;
-    private final OcrModelsPort ocrModels = ServiceLocator.get().toolOcrModels();
+    private final OcrModelsPort ocrModels = UiPortsTools.toolOcrModels();
     private final OcrSession.Listener sessionListener = this::renderSession;
     private final OcrDownloadListener downloadListener = this::updateDownloads;
 
@@ -248,23 +249,18 @@ public final class ScreenOcrActivity extends BaseActivity {
             return;
         }
         LinearLayout models = card(content);
-        TextInputLayout dropdown = new TextInputLayout(this, null,
-                com.google.android.material.R.attr.textInputOutlinedExposedDropdownMenuStyle);
-        dropdown.setHint(getString(R.string.ocr_language));
-        MaterialAutoCompleteTextView field = new MaterialAutoCompleteTextView(dropdown.getContext());
-        field.setInputType(InputType.TYPE_NULL);
         List<OcrLanguage> languages = ocrModels.languages();
         List<String> labels = new ArrayList<>();
         for (OcrLanguage item : languages) labels.add(getString(item.label()));
-        field.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, labels));
-        field.setText(getString(language.label()), false);
-        field.setOnItemClickListener((parent, view, position, id) -> {
-            language = languages.get(position);
-            ocrModels.selectLanguage(language.id());
-            OcrSession.releaseEngine();
-            showHome();
-        });
-        dropdown.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        TextInputLayout dropdown = MpFields.exposedSelect(this, getString(R.string.ocr_language),
+                labels.toArray(new String[0]), languages.indexOf(language),
+                position -> {
+                    language = languages.get(position);
+                    ocrModels.selectLanguage(language.id());
+                    OcrSession.releaseEngine();
+                    showHome();
+                });
+        MaterialAutoCompleteTextView field = (MaterialAutoCompleteTextView) dropdown.getEditText();
         models.addView(dropdown, new LinearLayout.LayoutParams(-1, -2));
         status = addText(models, ocrModels.isModelReady(language.id()) ? R.string.ocr_model_ready : R.string.ocr_model_missing, 14);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -474,10 +470,9 @@ public final class ScreenOcrActivity extends BaseActivity {
         ResponsiveButtonBar selectionRow = row(resultBox);
         rowButton(selectionRow, R.string.ocr_select_all).setOnClickListener(v -> preview.selectAll());
         rowButton(selectionRow, R.string.ocr_clear_selection).setOnClickListener(v -> preview.clearSelection());
-        TextInputLayout input = new TextInputLayout(this);
-        input.setHint(getString(R.string.ocr_result_hint));
+        TextInputLayout input = MpFields.outlinedText(this, getString(R.string.ocr_result_hint), null, true);
         input.setSaveEnabled(false);
-        resultText = new TextInputEditText(input.getContext());
+        resultText = (TextInputEditText) input.getEditText();
         resultText.setId(R.id.ocr_result_text);
         resultText.setSaveEnabled(false);
         resultText.setFreezesText(false);
@@ -486,7 +481,6 @@ public final class ScreenOcrActivity extends BaseActivity {
         resultText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         if (Build.VERSION.SDK_INT >= 26) resultText.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        input.addView(resultText, new LinearLayout.LayoutParams(-1, -2));
         resultBox.addView(input, new LinearLayout.LayoutParams(-1, -2));
         smartActions = new ChipGroup(this);
         resultBox.addView(smartActions, new LinearLayout.LayoutParams(-1, -2));

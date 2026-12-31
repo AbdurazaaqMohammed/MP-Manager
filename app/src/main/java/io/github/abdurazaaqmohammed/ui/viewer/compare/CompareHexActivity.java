@@ -40,7 +40,7 @@ import java.util.Locale;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexDiffResult;
 import io.github.abdurazaaqmohammed.domain.compare.hex.HexRun;
 import io.github.abdurazaaqmohammed.domain.compare.rules.CompareRules;
@@ -106,7 +106,7 @@ public class CompareHexActivity extends BaseActivity {
     private HexPageCache leftCache;
     private HexPageCache rightCache;
 
-    private final CompareRules rules = ServiceLocator.get().compareRules();
+    private final CompareRules rules = UiPortsCompare.compareRules();
 
     private HexDiffResult result;
     private List<HexRun> runs = Collections.emptyList();
@@ -233,7 +233,7 @@ public class CompareHexActivity extends BaseActivity {
 
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                HexDiffResult compared = ServiceLocator.get().compareHexDiff()
+                HexDiffResult compared = UiPortsCompare.compareHexDiff()
                         .compareFiles(new File(path1), new File(path2),
                                 progress.control(), progress::setBytes);
                 AppExecutors.runOnUiIfAlive(this, () -> install(compared));

@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.viewer;
-
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
@@ -25,7 +24,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
@@ -811,12 +811,12 @@ public class PlayerManager implements PlayerSessionPort {
             } catch (Exception ignored) {}
         }
         try {
-            ListPrefsPort lp = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
+            ListPrefsPort lp = UiPortsPrefs.listPrefs();
             String dirPath = dir.getAbsolutePath();
             File[] arr = out.toArray(new File[0]);
             FileSorting.sortFiles(arr, lp.sortBy(dirPath), lp.sortReverse(dirPath),
-                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
-                    io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
+                    UiPortsFiles.dirSizeStore(),
+                    UiPortsFiles.elevatedDirSizer());
             out = new ArrayList<>(Arrays.asList(arr));
         } catch (Exception ignored) {
             try {
@@ -1374,14 +1374,14 @@ public class PlayerManager implements PlayerSessionPort {
         MediaItem item = getCurrentItem();
         if (item != null && state == PlayState.PAUSED) {
             int pos = getCurrentPosition();
-            ServiceLocator.get().uiStore()
+            UiPortsPrefs.uiStore()
                     .open(appContext.getPackageName() + "_preferences")
                     .edit().putInt("resume_pos_" + item.path, pos).apply();
         }
     }
 
     private void loadSettings() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore()
                 .open(appContext.getPackageName() + "_preferences");
         try { repeatMode = RepeatMode.values()[prefs.getInt("player_repeat", 0)]; } catch (Exception e) { repeatMode = RepeatMode.OFF; }
         shuffle = prefs.getBoolean("player_shuffle", false);
@@ -1395,7 +1395,7 @@ public class PlayerManager implements PlayerSessionPort {
     }
 
     private void saveSettings() {
-        ServiceLocator.get().uiStore()
+        UiPortsPrefs.uiStore()
                 .open(appContext.getPackageName() + "_preferences")
                 .edit()
                 .putInt("player_repeat", repeatMode.ordinal())

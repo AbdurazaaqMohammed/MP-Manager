@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
@@ -84,8 +84,8 @@ public class CompareTextActivity extends BaseActivity {
     /** Layout used by the diff view. */
     enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
-    private final TextComparePort textCompare = ServiceLocator.get().compareTextDiff();
-    private final CompareRules compareRules = ServiceLocator.get().compareRules();
+    private final TextComparePort textCompare = UiPortsCompare.compareTextDiff();
+    private final CompareRules compareRules = UiPortsCompare.compareRules();
 
     private final List<LineDiff> diffLines = new ArrayList<>();
     /** The rows the current {@link LineFilterMode} shows. */
@@ -162,7 +162,7 @@ public class CompareTextActivity extends BaseActivity {
         diffContainer = findViewById(R.id.text_diff_container);
         progressBar = findViewById(R.id.text_compare_progress);
         diffCanvasView = findViewById(R.id.text_diff_canvas);
-        UiStorePort.Store textPrefs = ServiceLocator.get().uiStore().open(PREF_FILE);
+        UiStorePort.Store textPrefs = UiPortsPrefs.uiStore().open(PREF_FILE);
         String savedMode = textPrefs.getString(PREF_VIEW_MODE, ViewMode.SIDE_BY_SIDE.name());
         try {
             viewMode = ViewMode.valueOf(savedMode);
@@ -744,7 +744,7 @@ public class CompareTextActivity extends BaseActivity {
 
     void setViewMode(ViewMode mode) {
         viewMode = mode;
-        ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+        UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                 .putString(PREF_VIEW_MODE, mode.name()).apply();
         if (selectionOverlay != null) selectionOverlay.clearSelection();
         diffAdapter.setUnified(isUnified());
@@ -996,7 +996,7 @@ public class CompareTextActivity extends BaseActivity {
     }
 
     void persistZoomScale(float scale) {
-        ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+        UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                 .putFloat(PREF_ZOOM_SCALE, scale).apply();
     }
 

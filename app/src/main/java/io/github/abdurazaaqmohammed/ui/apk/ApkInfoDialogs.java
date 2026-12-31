@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoLoader;
 import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
@@ -19,7 +18,8 @@ import io.github.abdurazaaqmohammed.plugins.ipc.PluginContracts;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginThemeRequests;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTrust;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkArchiveFacts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkIl2CppTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkInjectionTarget;
@@ -189,7 +189,7 @@ public class ApkInfoDialogs {
         AppExecutors.io().execute(() -> {
             boolean[] r = new boolean[3];
             try {
-                ApkArchiveFacts facts = ServiceLocator.get().apkToolsInfoQuery().scanArchive(file);
+                ApkArchiveFacts facts = UiPortsApkTools.apkToolsInfoQuery().scanArchive(file);
                 if (facts != null) {
                     r[0] = facts.il2cpp();
                     r[1] = facts.nativeLibs();
@@ -217,7 +217,7 @@ public class ApkInfoDialogs {
         LinearLayout abiBox = ll.findViewById(R.id.il2cpp_abis);
         MaterialCheckBox providerBox = ll.findViewById(R.id.il2cpp_provider);
         MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -234,7 +234,7 @@ public class ApkInfoDialogs {
             List<ApkInjectionTarget> found = new ArrayList<>();
             List<String> abis = new ArrayList<>();
             try {
-                ApkIl2CppTools il2cppTools = ServiceLocator.get().apkToolsIl2Cpp();
+                ApkIl2CppTools il2cppTools = UiPortsApkTools.apkToolsIl2Cpp();
                 found = il2cppTools.listTargets(file);
                 abis = il2cppTools.dumpableAbis(file);
             } catch (Exception ignored) {
@@ -313,7 +313,7 @@ public class ApkInfoDialogs {
                             try {
                                 pm.control().checkpoint();
                                 pm.setProgress(15, 100);
-                                out = ServiceLocator.get().apkToolsIl2Cpp().patchIl2CppApk(file, chosen,
+                                out = UiPortsApkTools.apkToolsIl2Cpp().patchIl2CppApk(file, chosen,
                                         target[0], injectProvider, logger::logMessage);
                                 pm.control().checkpoint();
                                 pm.setProgress(sign[0] ? 65 : 100, 100);
@@ -385,7 +385,7 @@ public class ApkInfoDialogs {
         final boolean force = settings.getBoolean("flagForce", false);
         if (obfuscate) {
             try {
-                ServiceLocator.get().apkToolsResGuard().validateResRootPrefix(prefix);
+                UiPortsApkTools.apkToolsResGuard().validateResRootPrefix(prefix);
             } catch (IllegalArgumentException e) {
                 feedback(e.getMessage());
                 return false;
@@ -410,7 +410,7 @@ public class ApkInfoDialogs {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
                 if (obfuscate) {
-                    final ApkResObfuscateResult obfResult = ServiceLocator.get().apkToolsResGuard()
+                    final ApkResObfuscateResult obfResult = UiPortsApkTools.apkToolsResGuard()
                             .obfuscateResources(file, outputFile, prefix, null, null, clean, force,
                                     resGuardProgress(logger));
                     pm.control().checkpoint();
@@ -424,7 +424,7 @@ public class ApkInfoDialogs {
                         context.refreshAllPanes();
                     });
                 } else if (restore) {
-                    int restored = ServiceLocator.get().apkToolsResGuard().restoreResources(file, outputFile,
+                    int restored = UiPortsApkTools.apkToolsResGuard().restoreResources(file, outputFile,
                             new File(chosenMapping), clean, force, resGuardProgress(logger));
                     pm.control().checkpoint();
                     pm.setProgress(100, 100);
@@ -530,7 +530,7 @@ public class ApkInfoDialogs {
         } else if (ApkMoreMenuOrder.JADX_JAVA.equals(actionId)) {
             handleApkToJava(file, fileName);
         } else if (ApkMoreMenuOrder.REFACTOR.equals(actionId)) {
-            UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+            UiStorePort.Store settings = UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
             boolean forceDeleteOutputPath = settings.getBoolean("flagForce", false);
             boolean cleanMeta = settings.getBoolean("cleanMeta", true);
             boolean fixTypes = settings.getBoolean("fixTypes", true);
@@ -665,9 +665,9 @@ public class ApkInfoDialogs {
             applyBodyChrome(ll);
             TextView pkgNameView = ll.findViewById(R.id.package_name_input);
             String pkgNameFromApk = overlay.getPackageNameFromApk(filePath);
-            pkgNameView.setText(ServiceLocator.get().apkToolsClone().suggestClonedPackageName(pkgNameFromApk));
+            pkgNameView.setText(UiPortsApkTools.apkToolsClone().suggestClonedPackageName(pkgNameFromApk));
             final boolean[] sign = new boolean[1];
-            UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+            UiStorePort.Store settings = UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
             CheckBox autosign = ll.findViewById(R.id.autosign);
             autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
             autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -679,7 +679,7 @@ public class ApkInfoDialogs {
             cloneDialog.setOnShowListener(ignored -> cloneDialog.getButton(AlertDialog.BUTTON_POSITIVE)
                     .setOnClickListener(v -> {
                         String pkgNameInput = pkgNameView.getText().toString().trim();
-                        if (!ServiceLocator.get().apkToolsClone().isValidPackageName(pkgNameInput)
+                        if (!UiPortsApkTools.apkToolsClone().isValidPackageName(pkgNameInput)
                                 || pkgNameInput.equals(pkgNameFromApk)) {
                             MpFeedback.show(context, context.getString(R.string.invalid_pkg_name),
                                     context.findViewById(R.id.bottomBar));
@@ -701,7 +701,7 @@ public class ApkInfoDialogs {
                                 File produced = new File(outPath);
                                 try {
                                     pm.control().checkpoint();
-                                    produced = ServiceLocator.get().apkToolsClone().cloneApk(file, pkgNameInput,
+                                    produced = UiPortsApkTools.apkToolsClone().cloneApk(file, pkgNameInput,
                                             new io.github.abdurazaaqmohammed.domain.apk.extract.OperationProgress() {
                                                 @Override public void onMessage(String message) {
                                                     logger.logMessage(message);
@@ -868,7 +868,7 @@ public class ApkInfoDialogs {
                                             // gates on trust and asks before use.
                                             if (result != null && result.getResultCode() == Activity.RESULT_OK) {
                                                 PluginThemeRequests.handle(context, found, data);
-                                                String outName = ServiceLocator.get().apkToolsMoreMenu()
+                                                String outName = UiPortsApkTools.apkToolsMoreMenu()
                                                         .sanitizePluginOutputName(fileName,
                                                                 data == null ? null : data.getStringExtra(
                                                                         PluginContracts.EXTRA_OUTPUT_NAME));
@@ -888,7 +888,7 @@ public class ApkInfoDialogs {
                                                 String msg = data == null ? null : data.getStringExtra(
                                                         PluginContracts.EXTRA_MESSAGE);
                                                 if (msg == null || msg.isEmpty()) msg = "Done";
-                                                msg = ServiceLocator.get().apkToolsMoreMenu().boundedPluginMessage(msg);
+                                                msg = UiPortsApkTools.apkToolsMoreMenu().boundedPluginMessage(msg);
                                                 if (selectedSign[0]) {
                                                     final String m = msg;
                                                     File finalOutFile = outFile;
@@ -1027,7 +1027,7 @@ public class ApkInfoDialogs {
                 List<File> dexFiles = new ArrayList<>();
                 ArrayList<String> dexPaths = new ArrayList<>();
                 try {
-                    List<String> names = ServiceLocator.get().apkToolsDexPatch().listDexEntries(file);
+                    List<String> names = UiPortsApkTools.apkToolsDexPatch().listDexEntries(file);
                     for (String name : names) {
                         File f = new File(session.outputDir(), name);
                         dexFiles.add(f);
@@ -1292,7 +1292,7 @@ public class ApkInfoDialogs {
             @Override
             public void onBasic(ApkInfoLoader.Basic basic) {
                 final io.github.abdurazaaqmohammed.domain.apk.tools.ApkInfoQuery infoQuery =
-                        ServiceLocator.get().apkToolsInfoQuery();
+                        UiPortsApkTools.apkToolsInfoQuery();
                 long candVerCode = basic.versionCode;
                 // Installed-package state is live and must be read on every open.
                 PackageInfo installed = null;

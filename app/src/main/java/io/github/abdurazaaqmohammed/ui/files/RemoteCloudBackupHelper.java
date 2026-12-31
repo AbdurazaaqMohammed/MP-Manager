@@ -21,6 +21,7 @@ import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistr
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 
 /**
  * Uploads and restores {@link SettingsBackupHelper} user-data archives (settings,
@@ -40,7 +41,7 @@ public final class RemoteCloudBackupHelper {
     public static List<NetworkProfile> loadProfiles(@NonNull Context context) {
         try {
             List<NetworkProfile> profiles = new ArrayList<>();
-            for (NetworkConnectionProfile dto : io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort().load()) {
+            for (NetworkConnectionProfile dto : UiPortsNetPlayer.netProfileStorePort().load()) {
                 profiles.add(NetworkProfileMapper.toFeature(dto));
             }
             return profiles;

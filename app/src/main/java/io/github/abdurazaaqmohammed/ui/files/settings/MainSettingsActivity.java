@@ -43,7 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.files.SettingsController;
 import io.github.abdurazaaqmohammed.ui.files.SettingsSearchController;
@@ -146,7 +146,7 @@ public class MainSettingsActivity extends BaseActivity {
         io.github.abdurazaaqmohammed.ui.system.ToolShortcuts.syncPinnedShortcutsWithTheme(
                 this, io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.currentEpoch());
 
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         unifiedMode = prefs.getBoolean(PREF_UNIFIED_LAYOUT, false);
         touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
 
@@ -539,7 +539,7 @@ public class MainSettingsActivity extends BaseActivity {
         layoutSwitch.setChecked(unifiedMode);
         layoutSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked == unifiedMode) return;
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             if (!isChecked) {
                 // Land back on General, where the switch lives (single atomic prefs commit).
                 prefs.putBooleanAndInt(PREF_UNIFIED_LAYOUT, false, "main_settings_tab_v2", DEFAULT_TAB);
@@ -933,7 +933,7 @@ public class MainSettingsActivity extends BaseActivity {
             controller.persist(viewFinder);
         }
         if (pager != null) {
-            ServiceLocator.get().appSettingsPrefs()
+            UiPortsPrefs.appSettingsPrefs()
                     .putInt("main_settings_tab_v2", pager.getCurrentItem());
         }
     }

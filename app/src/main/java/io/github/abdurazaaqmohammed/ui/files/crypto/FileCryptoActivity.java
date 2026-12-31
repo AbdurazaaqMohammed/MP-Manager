@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.files.crypto;
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -42,7 +41,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoExtractResult;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding;
@@ -148,7 +148,7 @@ public class FileCryptoActivity extends BaseActivity {
                 }
             }
         }
-        prefs = ServiceLocator.get().uiStore().open("file_crypto_ui");
+        prefs = UiPortsPrefs.uiStore().open("file_crypto_ui");
         buildUi();
         EditorLongPressHints.showMinimizeOnlyHint(this, "file_crypto", R.string.file_crypto_title);
         ParkedCryptoState parked = takeParkedState(ParkedCryptoState.class);
@@ -420,7 +420,7 @@ public class FileCryptoActivity extends BaseActivity {
     }
 
     private CryptoFilePort port() {
-        return ServiceLocator.get().cryptoFilePort();
+        return UiPortsFiles.cryptoFilePort();
     }
 
     private int color(int attr) {

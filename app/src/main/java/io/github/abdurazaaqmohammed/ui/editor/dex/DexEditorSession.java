@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory;
@@ -45,14 +45,14 @@ public class DexEditorSession extends ViewModel {
             new java.util.HashMap<>();
 
     public DexEditorSession() {
-        this(ServiceLocator.get().dexWorkspaceRepository(),
-                ServiceLocator.get().editorSessionFactory(),
-                ServiceLocator.get().dexTreeFactory());
+        this(UiPortsEditor.dexWorkspaceRepository(),
+                UiPortsEditor.editorSessionFactory(),
+                UiPortsEditor.dexTreeFactory());
     }
 
     DexEditorSession(DexWorkspaceRepository workspaces) {
-        this(workspaces, ServiceLocator.get().editorSessionFactory(),
-                ServiceLocator.get().dexTreeFactory());
+        this(workspaces, UiPortsEditor.editorSessionFactory(),
+                UiPortsEditor.dexTreeFactory());
     }
 
     DexEditorSession(DexWorkspaceRepository workspaces, EditorSessionFactory editorSessionFactory,

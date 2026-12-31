@@ -56,6 +56,8 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 public final class NetworkController {
     /** Host operations the network controller needs; MainActivity implements it. */
@@ -202,11 +204,11 @@ public final class NetworkController {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
 
     private static NetworkProfileStorePort profileStore() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort();
+        return UiPortsNetPlayer.netProfileStorePort();
     }
 
     public void save(NetworkProfile profile, boolean pin, Runnable onSuccess) {

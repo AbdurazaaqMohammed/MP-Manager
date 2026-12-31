@@ -25,7 +25,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.card.MaterialCardView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.pdf.PdfRenderSession;
 import io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -126,7 +126,7 @@ public class PdfViewerActivity extends BaseActivity {
         }
 
         try {
-            byte[] header = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readHead(pdfFile, 4);
+            byte[] header = UiPortsReader.readerStoreRepository().readHead(pdfFile, 4);
             if (header.length != 4 || header[0] != '%' || header[1] != 'P' || header[2] != 'D' || header[3] != 'F') {
                 MpFeedback.show(this, getString(R.string.cannot_open_item), null);
                 finish();
@@ -140,7 +140,7 @@ public class PdfViewerActivity extends BaseActivity {
 
         try {
             cleanupRenderer();
-            renderSession = ServiceLocator.get().pdfRenderSessionFactory().open(pdfFile);
+            renderSession = UiPortsReader.pdfRenderSessionFactory().open(pdfFile);
             pageCount = renderSession.pageCount();
             if (pageCount <= 0) {
                 cleanupRenderer();
@@ -195,7 +195,7 @@ public class PdfViewerActivity extends BaseActivity {
     }
 
     private void loadPreferences() {
-        prefs = ServiceLocator.get().readerKeyValuePrefs();
+        prefs = UiPortsReader.readerKeyValuePrefs();
         isNightMode = prefs.getBoolean(PREF_NIGHT_MODE, false);
         isEyeProtection = prefs.getBoolean(PREF_EYE_PROTECTION, false);
         eyeComfortIntensity = prefs.getInt(PREF_EYE_COMFORT_INTENSITY, 30);

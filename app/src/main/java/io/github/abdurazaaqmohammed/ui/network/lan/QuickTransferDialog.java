@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdRegistration;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTarget;
@@ -59,7 +59,7 @@ public final class QuickTransferDialog {
     private final Set<String> seen = new HashSet<>();
     private final LinearLayout peerList;
     private final TextView status;
-    private final LanTransferPort transferPort = ServiceLocator.get().netLanTransferPort();
+    private final LanTransferPort transferPort = UiPortsNetPlayer.netLanTransferPort();
     private AlertDialog dialog;
     private LanNsdRegistration discovery;
 
@@ -157,7 +157,7 @@ public final class QuickTransferDialog {
             for (File file : selected) {
                 if (file != null) paths.add(file.getPath());
             }
-            for (String path : ServiceLocator.get().netLanTransferPort().filterSendableFiles(paths)) {
+            for (String path : UiPortsNetPlayer.netLanTransferPort().filterSendableFiles(paths)) {
                 sendable.add(new File(path));
             }
         }

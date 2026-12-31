@@ -14,7 +14,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.bytecode.BytecodeInspectPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
@@ -92,7 +92,7 @@ public class ClassFileViewerActivity extends BaseActivity {
         if (label == null || label.isEmpty()) {
             label = path == null ? getString(R.string.class_viewer) : new File(path).getName();
         }
-        session = ServiceLocator.get().viewerReBytecodePort().openArchiveSession(
+        session = UiPortsViewer.viewerReBytecodePort().openArchiveSession(
                 intent == null ? null : intent.getStringExtra(EXTRA_ZIP_FILE),
                 intent == null ? null : intent.getStringExtra(EXTRA_ZIP_ENTRY));
         if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_MODIFIED, false)) {
@@ -222,7 +222,7 @@ public class ClassFileViewerActivity extends BaseActivity {
             String text;
             try {
                 BytecodeInspectPort.ClassSummary info =
-                        ServiceLocator.get().viewerReBytecodePort().parseClass(target);
+                        UiPortsViewer.viewerReBytecodePort().parseClass(target);
                 text = info.toDisplayText();
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);

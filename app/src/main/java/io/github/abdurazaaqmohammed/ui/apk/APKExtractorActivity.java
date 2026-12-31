@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.apk.AppDetailsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
@@ -76,7 +77,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.domain.apk.ExtractSizeRules;
 
@@ -114,19 +114,19 @@ public class APKExtractorActivity extends BaseActivity {
     private boolean packagesTab;
 
     public static File getAppFolder() {
-        return ServiceLocator.get().apkExtractOperations().getOutputFolder();
+        return UiPortsApkExtract.apkExtractOperations().getOutputFolder();
     }
 
     public static File getAppFolder(Context context) {
-        return ServiceLocator.get().apkExtractOperations().getOutputFolder();
+        return UiPortsApkExtract.apkExtractOperations().getOutputFolder();
     }
 
     public static String formatDate(long millis, String pattern) {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().formatDate(millis, pattern);
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().formatDate(millis, pattern);
     }
 
     public static String resolveSigType(File apk) {
-        return ServiceLocator.get().apkExtractInstallAnalysis().resolveSignatureLabel(apk);
+        return UiPortsApkExtract.apkExtractInstallAnalysis().resolveSignatureLabel(apk);
     }
 
     public void refreshDateStrings() {
@@ -177,7 +177,7 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     public static void deleteDir(File dir) {
-        ServiceLocator.get().apkExtractOperations().deleteDirectory(dir);
+        UiPortsApkExtract.apkExtractOperations().deleteDirectory(dir);
     }
 
     public Runnable showFinishedDialog(String outputPath) {
@@ -222,7 +222,7 @@ public class APKExtractorActivity extends BaseActivity {
         }
         toolbar.setNavigationOnClickListener(v -> handleBack());
 
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open("set");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open("set");
 
         signApk = settings.getBoolean("signApk", true);
         ask = false;
@@ -270,7 +270,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     private void paintCachedApps() {
         try {
-            PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
+            PackageInstallQueryPort query = UiPortsApkExtract.apkExtractPackageInstallQuery();
             CachedPackageSnapshot user = query.loadCachedPackages(false, dateFormat);
             CachedPackageSnapshot sys = query.loadCachedPackages(true, dateFormat);
             boolean painted = false;
@@ -319,7 +319,7 @@ public class APKExtractorActivity extends BaseActivity {
         if (userAppInfoList.isEmpty() && systemAppInfoList.isEmpty()) paintCachedApps();
         AppExecutors.io().execute(() -> {
             try {
-            PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
+            PackageInstallQueryPort query = UiPortsApkExtract.apkExtractPackageInstallQuery();
             Map<String, InstallPackageInfo> snapByPkg = new HashMap<>();
             List<InstallPackageInfo> installed = null;
             try {
@@ -385,7 +385,7 @@ public class APKExtractorActivity extends BaseActivity {
                 AppExecutors.io().execute(() -> {
                     try {
                         PackageInstallQueryPort cachePort =
-                                ServiceLocator.get().apkExtractPackageInstallQuery();
+                                UiPortsApkExtract.apkExtractPackageInstallQuery();
                         cachePort.saveCachedPackages(false, mode, userDetails);
                         cachePort.saveCachedPackages(true, mode, systemDetails);
                     } catch (Exception ignored) {}
@@ -421,7 +421,7 @@ public class APKExtractorActivity extends BaseActivity {
         findViewById(R.id.progressBar).setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             List<InstallPackageInfo> scanned =
-                    ServiceLocator.get().apkExtractPackageInstallQuery().scanInstallPackages();
+                    UiPortsApkExtract.apkExtractPackageInstallQuery().scanInstallPackages();
             final List<InstallPackage> found = new ArrayList<>();
             if (scanned != null) {
                 for (InstallPackageInfo info : scanned) {
@@ -614,7 +614,7 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     void executeRootAction(String actionName, RootRunnable action, String packageName) {
-        if (!ServiceLocator.get().apkExtractPackageInstallQuery().isRootActionAvailable()) {
+        if (!UiPortsApkExtract.apkExtractPackageInstallQuery().isRootActionAvailable()) {
             feedback(getString(R.string.root_not_available));
             return;
         }
@@ -638,16 +638,16 @@ public class APKExtractorActivity extends BaseActivity {
     }
 
     private boolean hasElevatedShell() {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().hasElevatedShell();
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().hasElevatedShell();
     }
 
     private void elevatedExec(String baseCmd, String packageName, boolean guardCritical) throws Exception {
-        ServiceLocator.get().apkExtractPackageInstallQuery()
+        UiPortsApkExtract.apkExtractPackageInstallQuery()
                 .runElevatedPackageCommand(baseCmd, packageName, guardCritical);
     }
 
     private void elevatedUninstall(String packageName) throws Exception {
-        ServiceLocator.get().apkExtractPackageInstallQuery().uninstallElevated(packageName);
+        UiPortsApkExtract.apkExtractPackageInstallQuery().uninstallElevated(packageName);
     }
 
     private String batchNames(List<PackageDetails> targets) {
@@ -685,7 +685,7 @@ public class APKExtractorActivity extends BaseActivity {
                     else {
                         for (PackageDetails ai : targets) {
                             try {
-                                ServiceLocator.get().apkExtractPackageInstallQuery()
+                                UiPortsApkExtract.apkExtractPackageInstallQuery()
                                         .requestUninstall(ai.packageName);
                             } catch (Exception ignored) {}
                         }
@@ -782,7 +782,7 @@ public class APKExtractorActivity extends BaseActivity {
                 // outputs will be autosigned, instead of prompting only
                 // after every extraction has finished.
                 boolean willSignBatch = antisplit && signApk
-                        && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
+                        && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
                 if (willSignBatch) {
                     boolean anySplit = false;
                     try {
@@ -814,7 +814,7 @@ public class APKExtractorActivity extends BaseActivity {
                 pm.setItems(0, itemsToProcessSize);
                 Future<?> future = AppExecutors.io().submit(() -> {
                     String thing = "resources.arsc";
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     String lastDestName = null;
                     boolean hadError = false;
                     try {
@@ -867,7 +867,7 @@ public class APKExtractorActivity extends BaseActivity {
                     pm.setItems(0, itemsToProcessSize);
                 }
                 Future<?> futureDex = AppExecutors.io().submit(() -> {
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     String lastDestName = null;
                     boolean hadError = false;
                     try {
@@ -926,7 +926,7 @@ public class APKExtractorActivity extends BaseActivity {
                 pm.setItems(0, itemsToProcessSize);
                 Future<?> futureManifest = AppExecutors.io().submit(() -> {
                     String am = "AndroidManifest.xml";
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     String lastDestName = null;
                     boolean hadError = false;
                     try {
@@ -978,7 +978,7 @@ public class APKExtractorActivity extends BaseActivity {
                     pm.setItems(0, itemsToProcessSize);
                 }
                 Future<?> futureBase = AppExecutors.io().submit(() -> {
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     try {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
@@ -1026,7 +1026,7 @@ public class APKExtractorActivity extends BaseActivity {
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
                 Future<?> futureLibs = AppExecutors.io().submit(() -> {
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     try {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
@@ -1071,7 +1071,7 @@ public class APKExtractorActivity extends BaseActivity {
                 pm.setProgress(0, Math.max(1, itemsToProcessSize));
                 pm.setItems(0, itemsToProcessSize);
                 Future<?> futureIcons = AppExecutors.io().submit(() -> {
-                    ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                    ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                     try {
                         for (int i = 0; i < itemsToProcessSize; i++) {
                             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) break;
@@ -1145,7 +1145,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     private void loadAdditionalDetails(List<PackageDetails> apps, AppRecyclerViewAdapter adapter) {
         // Also scan Extracted APKs folder to populate corner status badges
-        ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+        ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
         try {
             Map<String, List<ExtractedApkEntry>> portIndex = extract.scanExtractedIndex();
             final Map<String, List<ExtractedApksIndex.Entry>> extractedIndex = new HashMap<>();
@@ -1183,7 +1183,7 @@ public class APKExtractorActivity extends BaseActivity {
         if (LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && ai.filePath != null) {
             File baseApk = new File(ai.filePath);
             File apkDirectory = baseApk.getParentFile();
-            ProtectionInfo prot = ServiceLocator.get().apkExtractInstallAnalysis().checkProtection(apkDirectory);
+            ProtectionInfo prot = UiPortsApkExtract.apkExtractInstallAnalysis().checkProtection(apkDirectory);
             if (prot.isProtected) {
                 DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.protected_app_warning_title)
@@ -1204,7 +1204,7 @@ public class APKExtractorActivity extends BaseActivity {
      * separators cannot escape the output directory.
      */
     private String buildExtractFileName(PackageDetails ai, boolean antisplit) {
-        return ServiceLocator.get().apkExtractOperations().buildExtractFileName(
+        return UiPortsApkExtract.apkExtractOperations().buildExtractFileName(
                 ai.name, ai.packageName, ai.versionName, ai.isSplit, antisplit, saveWithPkgName);
     }
 
@@ -1284,7 +1284,7 @@ public class APKExtractorActivity extends BaseActivity {
         // must not suppress this batch's success dialog.
         errorOccurred = false;
         final AppRecyclerViewAdapter a = adapter;
-        final ApkExtractPort extractPort = ServiceLocator.get().apkExtractOperations();
+        final ApkExtractPort extractPort = UiPortsApkExtract.apkExtractOperations();
         ProgressManager batch = new ProgressManager(this, false);
         batch.setOperation(R.string.extract_apks);
         if (!singleItem) {
@@ -1296,14 +1296,7 @@ public class APKExtractorActivity extends BaseActivity {
         batch.setConfirmCancel(false);
         batch.show();
         final int workers = Math.min(4, Math.max(1, Runtime.getRuntime().availableProcessors()));
-        final java.util.concurrent.atomic.AtomicInteger workerSeq = new java.util.concurrent.atomic.AtomicInteger();
-        // shortcut: private pool, not AppExecutors.io(): batch.onCancel calls
-        // shutdownNow to interrupt in-flight extractions, which must never hit a shared pool.
-        final ExecutorService batchPool = Executors.newFixedThreadPool(workers, r -> {
-            Thread t = new Thread(r, "apk-extract-batch-" + workerSeq.incrementAndGet());
-            t.setDaemon(true);
-            return t;
-        });
+        final ExecutorService batchPool = AppExecutors.fixedWorkerPool(workers);
         batch.onCancel(batchPool::shutdownNow);
         // finished drives the bar (every settled item); succeeded /
         // failures / cancelled drive the honest final report, so a
@@ -1314,7 +1307,7 @@ public class APKExtractorActivity extends BaseActivity {
         java.util.concurrent.atomic.AtomicInteger cancelled = new java.util.concurrent.atomic.AtomicInteger();
         java.util.concurrent.atomic.AtomicReference<Exception> firstError = new java.util.concurrent.atomic.AtomicReference<>();
         java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(total);
-        final boolean batchAutosign = signApk && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
+        final boolean batchAutosign = signApk && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
         final List<File> toAutoSign = Collections.synchronizedList(new ArrayList<>());
         final java.util.concurrent.atomic.AtomicReference<File> singleOutput = new java.util.concurrent.atomic.AtomicReference<>();
         final Set<String> reservedOutputs = Collections.synchronizedSet(new HashSet<>());
@@ -1437,7 +1430,7 @@ public class APKExtractorActivity extends BaseActivity {
                     int startPct = ExtractSizeRules.defaultInstance.percentProgress(signDone, totalSignTargets);
                     int endPct = ExtractSizeRules.defaultInstance.percentProgress(signDone + 1, totalSignTargets);
                     try {
-                        ServiceLocator.get().apkExtractInstallAnalysis().signApkFiles(
+                        UiPortsApkExtract.apkExtractInstallAnalysis().signApkFiles(
                                 Collections.singletonList(toSignFile), config,
                                 controlProgress(signPm));
                     } catch (Exception e) {
@@ -1466,7 +1459,7 @@ public class APKExtractorActivity extends BaseActivity {
         // Resolve the signing key before extraction starts when this run
         // will autosign, instead of prompting after the extract completes.
         boolean willAutosign = LegacyUtils.aboveSdk20 && ai.isSplit && antisplit && signApk
-                && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
+                && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
         if (willAutosign) {
             requireSigningAuth(cfg -> startPerformExtract(ai, antisplit, showFinishedDialog, cfg));
         } else {
@@ -1488,7 +1481,7 @@ public class APKExtractorActivity extends BaseActivity {
         Future<?> future = AppExecutors.io().submit(() -> {
             File finalOutput = null;
             try {
-                ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                 File target = extract.unusedFile(output.getParentFile(), output.getName());
                 finalOutput = extract.extractApk(new File(ai.filePath), ai.packageName, ai.isSplit,
                         antisplit, target, operationProgress(pm, true, true, !(ai.isSplit && antisplit)));
@@ -1507,7 +1500,7 @@ public class APKExtractorActivity extends BaseActivity {
                 pm.dismiss();
             }
             boolean wasSplit = LegacyUtils.aboveSdk20 && ai.isSplit;
-            if (wasSplit && antisplit && signApk && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
+            if (wasSplit && antisplit && signApk && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
                 File toSign = finalOutput;
                 Runnable signThenFinish = () -> {
                     if (showFinishedDialog) AppExecutors.runOnUiIfAlive(this, showFinishedDialog(toSign.getPath(), null));
@@ -1535,7 +1528,7 @@ public class APKExtractorActivity extends BaseActivity {
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ServiceLocator.get().apkExtractInstallAnalysis().signApkFiles(files, config,
+                UiPortsApkExtract.apkExtractInstallAnalysis().signApkFiles(files, config,
                         signingProgress(signPm));
                 if (!signPm.isCancelling() && !Thread.currentThread().isInterrupted()) {
                     if (onDone != null) AppExecutors.runOnUiIfAlive(this, onDone);
@@ -1630,7 +1623,7 @@ public class APKExtractorActivity extends BaseActivity {
     private void share(boolean antisplit, List<Integer> itemsToProcess) {
         // Authenticate before merging when the result will be autosigned.
         boolean willSign = antisplit && signApk
-                && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
+                && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true);
         if (willSign) {
             boolean anySplit = false;
             try {
@@ -1663,7 +1656,7 @@ public class APKExtractorActivity extends BaseActivity {
 
         Future<?> shareFuture = AppExecutors.io().submit(() -> {
             String authority = "io.github.abdurazaaqmohammed.MPManager.provider";
-            ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+            ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
             OperationProgress shareProgress = operationProgress(pm, false);
             try {
                 for (int idx = 0; idx < totalItems; idx++) {
@@ -1708,7 +1701,7 @@ public class APKExtractorActivity extends BaseActivity {
                 if (pm.isCancelling()) AppExecutors.runOnUiIfAlive(this, () -> feedback(getString(R.string.op_cancelled)));
                 return;
             }
-            if (!mergedFiles.isEmpty() && signApk && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
+            if (!mergedFiles.isEmpty() && signApk && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
                 final List<File> toSign = new ArrayList<>(mergedFiles);
                 if (preAuth != null) {
                     AppExecutors.runOnUiIfAlive(this, () -> signFilesThen(toSign, preAuth,
@@ -1736,7 +1729,7 @@ public class APKExtractorActivity extends BaseActivity {
         // Authenticate before merging when the result will be autosigned.
         boolean willSign = false;
         if (antisplit && signApk
-                && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
+                && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
             try {
                 willSign = getCurrentAdapter().filteredAppInfoList.get(pos).isSplit;
             } catch (Exception ignored) {
@@ -1765,7 +1758,7 @@ public class APKExtractorActivity extends BaseActivity {
             try {
                 PackageDetails ai = getCurrentAdapter().filteredAppInfoList.get(pos);
                 split = ai.isSplit;
-                ApkExtractPort extract = ServiceLocator.get().apkExtractOperations();
+                ApkExtractPort extract = UiPortsApkExtract.apkExtractOperations();
                 List<File> shareFiles = extract.collectShareFiles(new File(ai.filePath), split,
                         antisplit, operationProgress(pm, false));
                 String authority = "io.github.abdurazaaqmohammed.MPManager.provider";
@@ -1808,7 +1801,7 @@ public class APKExtractorActivity extends BaseActivity {
 
             final boolean shareMultiple = isMultiple;
             boolean merged = split && antisplit && toShare[0] != null;
-            if (merged && signApk && ServiceLocator.get().uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
+            if (merged && signApk && UiPortsPrefs.uiStore().open(this.getPackageName() + "_preferences").getBoolean("autosign", true)) {
                 File toSign = toShare[0];
                 if (preAuth != null) {
                     AppExecutors.runOnUiIfAlive(this, () -> signFilesThen(Collections.singletonList(toSign), preAuth,
@@ -1861,7 +1854,7 @@ public class APKExtractorActivity extends BaseActivity {
 
     @Override
     protected void onPause() {
-        UiStorePort.Store.Editor e = ServiceLocator.get().uiStore().open("set").edit()
+        UiStorePort.Store.Editor e = UiPortsPrefs.uiStore().open("set").edit()
                 .putBoolean("ask", ask)
                 .putBoolean("signApk", signApk)
                 .putBoolean("saveWithPkgName", saveWithPkgName)

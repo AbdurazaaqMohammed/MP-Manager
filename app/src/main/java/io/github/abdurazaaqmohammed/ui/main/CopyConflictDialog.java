@@ -4,7 +4,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 import android.content.Context;
@@ -271,6 +271,6 @@ public final class CopyConflictDialog {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

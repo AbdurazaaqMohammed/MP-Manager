@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareResult;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkCompareTools;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareArscDialog;
@@ -63,7 +63,7 @@ public class ApkBatchTools {
         pm.setText(context.getString(R.string.loading));
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ApkCompareResult result = ServiceLocator.get().apkToolsCompare().analyzeCompare(f1, f2);
+                ApkCompareResult result = UiPortsApkTools.apkToolsCompare().analyzeCompare(f1, f2);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     if (!pm.isCancelling()) showCompareResult(f1, f2, result);
@@ -85,7 +85,7 @@ public class ApkBatchTools {
     }
 
     private void showCompareResult(File f1, File f2, ApkCompareResult result) {
-        ApkCompareTools compareTools = ServiceLocator.get().apkToolsCompare();
+        ApkCompareTools compareTools = UiPortsApkTools.apkToolsCompare();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dlgCtx = builder.getContext();
         int pad = dp(14);

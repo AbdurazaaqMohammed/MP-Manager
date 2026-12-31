@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
@@ -62,7 +62,7 @@ public final class BuildApkDialogHelper {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
         View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
-        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
 
         // Flag checkboxes and the res-dir field are MpFields controls built in
         // builder context (48dp targets, app font) and slotted into the layout

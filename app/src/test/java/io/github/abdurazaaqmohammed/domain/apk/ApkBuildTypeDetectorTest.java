@@ -135,7 +135,7 @@ public class ApkBuildTypeDetectorTest {
     public void binManifestSmaliClassesDir() throws IOException {
         File folder = tempFolder.newFolder("binSmaliClasses");
         assertTrue(new File(folder, "AndroidManifest.xml.bin").createNewFile());
-        tempFolder.newFolder("smali_classes3");
+        assertTrue(new File(folder, "smali_classes3").mkdirs());
         assertEquals(BuildOptions.TYPE_RAW,
                 ApkBuildTypeDetector.detectDecompiledApkBuildType(folder));
     }
@@ -144,8 +144,8 @@ public class ApkBuildTypeDetectorTest {
     public void xmlCodeResDirs() throws IOException {
         File folder = tempFolder.newFolder("xmlCodeRes");
         assertTrue(new File(folder, "AndroidManifest.xml").createNewFile());
-        tempFolder.newFolder("dex");
-        tempFolder.newFolder("res");
+        assertTrue(new File(folder, "dex").mkdirs());
+        assertTrue(new File(folder, "res").mkdirs());
         assertEquals(BuildOptions.TYPE_XML,
                 ApkBuildTypeDetector.detectDecompiledApkBuildType(folder));
     }

@@ -10,6 +10,7 @@ import android.view.WindowManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.reader.pdf.PdfZoomImageView;
@@ -133,7 +134,7 @@ public final class ReaderThemeController {
             return;
         }
         int alpha = (int) (session.settings.eyeIntensity() * 2.55f);
-        alpha = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(alpha, 35, 190);
+        alpha = UiPortsReader.readerDisplayRules().clamp(alpha, 35, 190);
         eyeOverlay.setBackgroundColor(Color.argb(alpha, 245, 178, 84));
         eyeOverlay.setVisibility(View.VISIBLE);
     }

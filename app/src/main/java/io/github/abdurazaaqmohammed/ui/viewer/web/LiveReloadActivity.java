@@ -11,7 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveCodingWorkspace;
@@ -31,7 +31,7 @@ public class LiveReloadActivity extends BaseActivity {
 
     private LiveCodingWorkspace workspace;
     private long snapshotId;
-    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
+    private final WebPreviewPort webPreviewPort = UiPortsViewer.webPreviewPort();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {

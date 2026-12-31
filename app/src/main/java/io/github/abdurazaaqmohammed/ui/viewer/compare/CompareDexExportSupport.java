@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer.compare;
 import java.io.File;
 import java.io.IOException;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportFallback;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexExportPort;
 
@@ -14,7 +14,7 @@ public final class CompareDexExportSupport {
 
     private static DexExportPort exportPort() {
         try {
-            return ServiceLocator.get().compareDexExport();
+            return UiPortsCompare.compareDexExport();
         } catch (IllegalStateException notInitialized) {
             // Pure JVM unit tests call these frozen helpers before App.onCreate binds ServiceLocator.
             return new DexExportFallback();

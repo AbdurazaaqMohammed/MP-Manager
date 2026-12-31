@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.ui.apk.ApkPermissionAnalyzer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
@@ -78,7 +78,7 @@ final class ApkInfoSecondaryDialogHelper {
         RecyclerView recyclerView = dialogView.findViewById(R.id.apkMoreMenuList);
         ImageButton editButton = dialogView.findViewById(R.id.apkMoreMenuEditButton);
 
-        final ApkMoreMenuStore moreMenuStore = ServiceLocator.get().apkToolsMoreMenu();
+        final ApkMoreMenuStore moreMenuStore = UiPortsApkTools.apkToolsMoreMenu();
         List<String> order = moreMenuStore.loadOrder();
         Set<String> hidden = moreMenuStore.getHiddenIds();
         List<String> visibleActions = new ArrayList<>();
@@ -274,7 +274,7 @@ final class ApkInfoSecondaryDialogHelper {
         searchBg.setStroke(Math.max(1, host.dp(1)), (onSurface & 0x00FFFFFF) | (0x33 << 24));
         searchEdit.setBackground(searchBg);
 
-        final ApkPermissionQuery permissionQuery = ServiceLocator.get().apkToolsPermissions();
+        final ApkPermissionQuery permissionQuery = UiPortsApkTools.apkToolsPermissions();
         final List<ApkPermissionItem> allEntries = new ArrayList<>();
         final boolean[] loaded = {false};
         final boolean[] loading = {false};

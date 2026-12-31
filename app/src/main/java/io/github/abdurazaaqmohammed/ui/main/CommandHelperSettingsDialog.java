@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
@@ -74,7 +74,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         Context activityContext = requireContext();
         profileManager = new ProfileManager(activityContext);
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activityContext);
         Context dialogContext = builder.getContext();

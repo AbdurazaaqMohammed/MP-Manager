@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 
 /**
@@ -201,7 +201,7 @@ public final class LauncherIcons {
     private LauncherIcons() {}
 
     private static io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort appSettingsPrefs(Context context) {
-        return ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     /**

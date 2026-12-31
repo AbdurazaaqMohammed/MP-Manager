@@ -1,8 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.ArchiveStoreMethodRules;
 import io.github.abdurazaaqmohammed.domain.apk.ModifiedEntryRules;
@@ -26,7 +28,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-
 import android.net.Uri;
 import android.os.Build;
 import android.os.Looper;
@@ -36,7 +37,6 @@ import android.view.View;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -102,7 +102,7 @@ public class ApkResultHandler {
     public void handleModifiedFileResult(Uri uri, String entryPath, String zipFileExtra) {
         File output = uri == null || uri.getPath() == null ? null : new File(uri.getPath());
         DexWorkspaceRepository.Lease resultLease =
-                ServiceLocator.get().dexWorkspaceRepository().takeResult(output);        try {
+                UiPortsEditor.dexWorkspaceRepository().takeResult(output);        try {
             offerModifiedFileResult(uri, entryPath, zipFileExtra, resultLease);
         } catch (RuntimeException e) {
             resultLease.close();
@@ -122,9 +122,9 @@ public class ApkResultHandler {
             resultLease.close();
             return;
         }
-        DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository workspace = UiPortsEditor.dexWorkspaceRepository();
         boolean inAppPrivateDir = workspace.workspaceFor(new File(path)) != null
-                || path.startsWith(ServiceLocator.get().filesDirs().cacheDir().getPath());
+                || path.startsWith(UiPortsFiles.filesDirs().cacheDir().getPath());
         try {
             inAppPrivateDir = inAppPrivateDir || path.startsWith(host.hostContext().getFilesDir().getPath());
         } catch (Exception ignored) {
@@ -143,7 +143,7 @@ public class ApkResultHandler {
         }
         // Save-back rewrites the archive in place, which only zip-family
         // containers support; browsing a 7z/rar/tar is read-only.
-        if (!ServiceLocator.get().apkToolsArchiveWriteback().isWritableArchive(zipFile)) {
+        if (!UiPortsApkTools.apkToolsArchiveWriteback().isWritableArchive(zipFile)) {
             Log.w(TAG, "archive is not writable in place: " + zipFile.getAbsolutePath());
             feedback(R.string.archive_not_editable);
             resultLease.close();
@@ -163,14 +163,14 @@ public class ApkResultHandler {
                     android.content.Context dialogContext = builder.getContext();
                     LinearLayout ll = (LinearLayout) LayoutInflater.from(dialogContext).inflate(R.layout.item_modified_dialog, null);
                     String zipFileName = zipFile.getName();
-                    boolean isApk = ServiceLocator.get().apkToolsIconQuery().isApkArchiveName(zipFileName);
+                    boolean isApk = UiPortsApkTools.apkToolsIconQuery().isApkArchiveName(zipFileName);
                     ll.<TextView>findViewById(R.id.modifiedText).setText(host.rss().getString(R.string.file_modified_x, modifiedFileName, (isApk ? "APK" : "ZIP")));
                     CheckBox autosign = ll.findViewById(R.id.autosign);
                     boolean[] sign = new boolean[1];
                     // Signing only makes sense for an APK. Plain ZIPs were offered
                     // the sign prompt and then silently ignored it, so hide the
                     // option entirely instead of asking a question with no answer.
-                    sign[0] = isApk && ServiceLocator.get().apkToolsSigning().defaultAutoSign();
+                    sign[0] = isApk && UiPortsApkTools.apkToolsSigning().defaultAutoSign();
                     autosign.setChecked(sign[0]);
                     View signRow = ll.findViewById(R.id.autosign);
                     View signSettingsRow = ll.findViewById(R.id.sign_settings);
@@ -180,7 +180,7 @@ public class ApkResultHandler {
                         signRow.setVisibility(View.VISIBLE);
                         signSettingsRow.setVisibility(View.VISIBLE);
                     }
-                    autosign.setOnCheckedChangeListener((buttonView, isChecked) -> ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
+                    autosign.setOnCheckedChangeListener((buttonView, isChecked) -> UiPortsPrefs.appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
                     signSettingsRow.setOnClickListener(host.signSettingsDialogListener());
                     DialogUtil.showStyled(builder
                         .setTitle(host.hostContext().getString(R.string.file_modified))
@@ -201,11 +201,11 @@ public class ApkResultHandler {
                                         .show();
                                 pm.setText(host.rss().getString(R.string.adding, modifiedFileName));
                                 Future<?> future = AppExecutors.io().submit(() -> {
-                                    try (DexWorkspaceRepository.Lease writeLease = ServiceLocator.get().dexWorkspaceRepository().retain(new File(path))) {
+                                    try (DexWorkspaceRepository.Lease writeLease = UiPortsEditor.dexWorkspaceRepository().retain(new File(path))) {
                                     pm.control().checkpoint();
                                     pm.setProgress(15, 100);
                                     List<String> addedNames = new ArrayList<>();
-                                    byte[] preservedSigBlock = isApk ? ServiceLocator.get().apkToolsSigning().extractSigningBlock(zipFile) : null;
+                                    byte[] preservedSigBlock = isApk ? UiPortsApkTools.apkToolsSigning().extractSigningBlock(zipFile) : null;
                                     char[] cachedPassword = ArchiveBrowseUtil.getCachedPassword(zipFile);
                                     try (ZipFile zf = ZipCompat.openZip(zipFile, cachedPassword)) {
                                         pm.control().checkpoint();
@@ -227,7 +227,7 @@ public class ApkResultHandler {
                                             }
                                             pm.control().checkpoint();
                                             pm.setProgress(35, 100);
-                                            if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(zipFile);
+                                            if (UiPortsPrefs.uiPrefs().genBackup()) FileUtils.backupOnce(zipFile);
                                             for (File dexFile : dexFiles) {
                                                 addedNames.add(dexFile.getName());
                                             }
@@ -250,7 +250,7 @@ public class ApkResultHandler {
                                             }
                                             pm.control().checkpoint();
                                             pm.setProgress(35, 100);
-                                            if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(zipFile);
+                                            if (UiPortsPrefs.uiPrefs().genBackup()) FileUtils.backupOnce(zipFile);
                                             addedNames.add(modifiedFileName);
                                             String target = entryName != null ? entryName : modifiedFileName;
                                             Map<String, File> additions = new LinkedHashMap<>();
@@ -291,7 +291,7 @@ public class ApkResultHandler {
                                         if (sign[0]) {
                                             wrapper[0].signApk(zipFile, pm, 65, 100);
                                         } else if (preservedSigBlock != null) {
-                                            ServiceLocator.get().apkToolsSigning().injectSigningBlock(zipFile, preservedSigBlock);
+                                            UiPortsApkTools.apkToolsSigning().injectSigningBlock(zipFile, preservedSigBlock);
                                         }
                                         host.mainHandler().post(() -> {
                                             try {
@@ -336,7 +336,7 @@ public class ApkResultHandler {
             boolean pane1,
             DexWorkspaceRepository.Lease resultLease) {
         AppExecutors.io().execute(() -> {
-            try (DexWorkspaceRepository.Lease writeLease = ServiceLocator.get().dexWorkspaceRepository().retain(new File(path))) {
+            try (DexWorkspaceRepository.Lease writeLease = UiPortsEditor.dexWorkspaceRepository().retain(new File(path))) {
                 File replacement = new File(path);
                 if (!zipFile.isFile() || !replacement.isFile()) {
                     host.mainHandler().post(() -> feedback(R.string.file_no_longer_available));
@@ -344,7 +344,7 @@ public class ApkResultHandler {
                 }
                 var parent = host.archiveParentOf(zipFile.getAbsolutePath());
                 ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
-                        ServiceLocator.get().filesDirs().cacheDir(),
+                        UiPortsFiles.filesDirs().cacheDir(),
                         zipFile,
                         parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
                         parent != null ? parent.entryPath() : null);
@@ -410,7 +410,7 @@ public class ApkResultHandler {
     }
 
     private static boolean isFileContentDifferent(File a, File b) throws IOException {
-        return ServiceLocator.get().apkToolsArchiveWriteback().isFileContentDifferent(a, b);
+        return UiPortsApkTools.apkToolsArchiveWriteback().isFileContentDifferent(a, b);
     }
 
     /**
@@ -441,7 +441,7 @@ public class ApkResultHandler {
             boolean pane1,
             @Nullable Runnable onCommitted) {
         File zipFile = session.archiveFile();
-        boolean isApk = ServiceLocator.get().apkToolsIconQuery().isApkArchiveName(zipFile.getName());
+        boolean isApk = UiPortsApkTools.apkToolsIconQuery().isApkArchiveName(zipFile.getName());
         if (!isApk) {
             executeStagedCommit(session, false, null, pane1, onCommitted);
             return;
@@ -452,13 +452,13 @@ public class ApkResultHandler {
         ll.<TextView>findViewById(R.id.modifiedText).setText(
                 host.hostContext().getString(R.string.archive_save_apk_message, session.pendingCount(), zipFile.getName()));
         CheckBox autosign = ll.findViewById(R.id.autosign);
-        boolean[] sign = {ServiceLocator.get().apkToolsSigning().defaultAutoSign()};
+        boolean[] sign = {UiPortsApkTools.apkToolsSigning().defaultAutoSign()};
         autosign.setChecked(sign[0]);
         View signSettingsRow = ll.findViewById(R.id.sign_settings);
         autosign.setVisibility(View.VISIBLE);
         signSettingsRow.setVisibility(View.VISIBLE);
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
-                ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
+                UiPortsPrefs.appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
         signSettingsRow.setOnClickListener(host.signSettingsDialogListener());
         DialogUtil.showStyled(builder
                 .setTitle(R.string.save_archive_changes)
@@ -492,9 +492,9 @@ public class ApkResultHandler {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
-                boolean isApk = ServiceLocator.get().apkToolsIconQuery().isApkArchiveName(zipFile.getName());
+                boolean isApk = UiPortsApkTools.apkToolsIconQuery().isApkArchiveName(zipFile.getName());
                 byte[] preservedSigBlock = (isApk && !sign)
-                        ? ServiceLocator.get().apkToolsSigning().extractSigningBlock(zipFile) : null;
+                        ? UiPortsApkTools.apkToolsSigning().extractSigningBlock(zipFile) : null;
                 var outerParent = host.archiveParentOf(zipFile.getAbsolutePath());
                 if (outerParent == null && session.outerArchivePath() != null && session.outerEntryPath() != null) {
                     File outer = new File(session.outerArchivePath());
@@ -507,7 +507,7 @@ public class ApkResultHandler {
                     pm.control().checkpoint();
                     pm.setProgress(20, 100);
                     ArchiveStagingCommitter.Result res = ArchiveStagingCommitter.commit(
-                            session, password, ServiceLocator.get().genBackup());
+                            session, password, UiPortsPrefs.uiPrefs().genBackup());
                     resultHolder[0] = res;
                     if (res == ArchiveStagingCommitter.Result.SAVED) {
                         pm.control().checkpoint();
@@ -516,7 +516,7 @@ public class ApkResultHandler {
                             signer.signApk(zipFile, pm, 65, 100);
                             signedNow[0] = true;
                         } else if (isApk && preservedSigBlock != null) {
-                            ServiceLocator.get().apkToolsSigning().injectSigningBlock(zipFile, preservedSigBlock);
+                            UiPortsApkTools.apkToolsSigning().injectSigningBlock(zipFile, preservedSigBlock);
                         }
                         ArchiveBrowseUtil.invalidateCache(zipFile);
                         ArchiveBrowseUtil.putCachedPassword(zipFile, password);
@@ -538,7 +538,7 @@ public class ApkResultHandler {
                     if (ArchiveStagingStore.shouldStage(host.hostContext(), outerZip)) {
                         var grandParent = host.archiveParentOf(outerZip.getAbsolutePath());
                         ArchiveStagingSession outerSession = ArchiveStagingStore.getOrCreateSession(
-                                ServiceLocator.get().filesDirs().cacheDir(),
+                                UiPortsFiles.filesDirs().cacheDir(),
                                 outerZip,
                                 grandParent != null && grandParent.outerZip() != null
                                         ? grandParent.outerZip().getAbsolutePath() : null,
@@ -593,7 +593,7 @@ public class ApkResultHandler {
         }
         boolean sign = false;
         try {
-            sign = ServiceLocator.get().apkToolsSigning().defaultAutoSign();
+            sign = UiPortsApkTools.apkToolsSigning().defaultAutoSign();
         } catch (Exception ignored) {
         }
         chainUpdateOuter(innerZip, new SigningKey[1], sign, pane1, 0);
@@ -618,7 +618,7 @@ public class ApkResultHandler {
                     try {
                         d.dismiss();
                     } catch (Exception ignored) {}
-                    boolean outerApk = ServiceLocator.get().apkToolsIconQuery().isApkArchiveName(parent.outerZip().getName());
+                    boolean outerApk = UiPortsApkTools.apkToolsIconQuery().isApkArchiveName(parent.outerZip().getName());
                     Runnable apply = () -> {
                         ProgressManager pm = new ProgressManager(host.hostActivity(), false)
                                 .setCancellable(true)
@@ -672,7 +672,7 @@ public class ApkResultHandler {
                                                 }
                                             }
                                         }
-                                        if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(parent.outerZip());
+                                        if (UiPortsPrefs.uiPrefs().genBackup()) FileUtils.backupOnce(parent.outerZip());
                                         zf.addFile(innerZip, zp);
                                     }
                                     pm.control().checkpoint();
@@ -722,7 +722,7 @@ public class ApkResultHandler {
      */
     private static boolean tryIncrementalArchiveUpdate(File zipFile,
                                                        Map<String, File> additions) throws IOException {
-        return ServiceLocator.get().apkToolsArchiveWriteback().tryIncrementalUpdate(zipFile, additions);
+        return UiPortsApkTools.apkToolsArchiveWriteback().tryIncrementalUpdate(zipFile, additions);
     }
 
     /**

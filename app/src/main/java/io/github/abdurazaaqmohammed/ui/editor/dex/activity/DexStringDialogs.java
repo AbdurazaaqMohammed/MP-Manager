@@ -19,7 +19,8 @@ import com.google.android.material.textfield.TextInputLayout;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -161,7 +162,7 @@ class DexStringDialogs {
         container.addView(filterBox);
 
         // Match case / regex / exactly match, like the other search dialogs of the app.
-        UiStorePort.Store searchPrefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store searchPrefs = UiPortsPrefs.uiStore().open("search_prefs");
         StringAdapter.FilterSpec current = adapter.getCurrentSpec();
         boolean matchCase = searchPrefs.getBoolean("strings_filter_match_case", false);
         boolean regex = searchPrefs.getBoolean("strings_filter_regex", false);
@@ -221,7 +222,7 @@ class DexStringDialogs {
                     .putBoolean("strings_filter_regex", cbRegex.isChecked())
                     .putBoolean("strings_filter_exactly_match", cbExactlyMatch.isChecked())
                     .apply();
-            ServiceLocator.get().searchHistoryStore().push(
+            UiPortsFiles.searchHistoryStore().push(
                     SearchHistoryStore.KEY_DEX_STRINGS_FILTER, filter);
             filterDialog.dismiss();
         });

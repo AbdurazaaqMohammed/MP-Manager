@@ -25,7 +25,8 @@ import java.util.List;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -60,7 +61,7 @@ class SearchFragmentDialogHelper {
         CheckBox cbUseExcludeList = dialogView.findViewById(R.id.cb_use_exclude_list);
         TextView tvExcludeList = dialogView.findViewById(R.id.tv_exclude_list);
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("search_prefs");
         // Options persist across sessions (search_prefs), not just this fragment.
         host.lastUseExcludeList = prefs.getBoolean("use_exclude_list", false);
         host.lastIsRegex = prefs.getBoolean("is_regex", false);
@@ -74,7 +75,7 @@ class SearchFragmentDialogHelper {
         if (savedPath != null && !savedPath.isEmpty()) host.lastSearchPath = savedPath;
 
         if (host.lastSearchQuery == null || host.lastSearchQuery.isEmpty())
-            host.lastSearchQuery = ServiceLocator.get().searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
+            host.lastSearchQuery = UiPortsFiles.searchHistoryStore().lastQuery(SearchHistoryStore.KEY_DEX);
         etFind.setText(host.lastSearchQuery);
         if (searchInResults) {
             etPath.setText("");
@@ -201,7 +202,7 @@ class SearchFragmentDialogHelper {
                 host.showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!query.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
+            if (!query.trim().isEmpty()) UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, query);
             if (!searchInResults) { host.lastSearchPath = path; host.lastSearchSubfolders = effectiveSearchSubfolders; host.lastUseExcludeList = useExcludeList; prefs.edit().putBoolean("use_exclude_list", useExcludeList).apply(); }
             host.searchResults.clear(); host.currentQuery = null; host.adapter.refreshVisibleNodes(); host.updateUIState();
             task.start();
@@ -233,7 +234,7 @@ class SearchFragmentDialogHelper {
 
         // Same persisted options as the search dialog, so a fresh session
         // does not silently reset match case / regex / exactly-match.
-        UiStorePort.Store replacePrefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store replacePrefs = UiPortsPrefs.uiStore().open("search_prefs");
         host.lastIsRegex = replacePrefs.getBoolean("is_regex", host.lastIsRegex);
         host.lastMatchCase = replacePrefs.getBoolean("match_case", host.lastMatchCase);
         host.lastExactlyMatch = replacePrefs.getBoolean("exactly_match", host.lastExactlyMatch);
@@ -315,7 +316,7 @@ class SearchFragmentDialogHelper {
                 host.showInvalidRegexError(etFind, e);
                 return;
             }
-            if (!find.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
+            if (!find.trim().isEmpty()) UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, find);
             replaceDialog.dismiss();
             task.start();
         });

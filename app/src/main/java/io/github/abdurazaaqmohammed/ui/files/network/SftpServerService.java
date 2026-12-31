@@ -18,7 +18,7 @@ import androidx.core.app.NotificationCompat;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 import io.github.abdurazaaqmohammed.feature.files.network.SftpServer;
 import io.github.abdurazaaqmohammed.ui.network.sftp.SftpServerActivity;
@@ -99,7 +99,7 @@ public final class SftpServerService extends Service {
     public static boolean needsSharedRootConfirmation(Context context, File root) {
         if (!isSharedStorageRoot(context, root)) return false;
         try {
-            return !root.getCanonicalFile().getAbsolutePath().equals(ServiceLocator.get().uiStore()
+            return !root.getCanonicalFile().getAbsolutePath().equals(UiPortsPrefs.uiStore()
                     .open(PREFS).getString(PREF_CONFIRMED_SHARED_ROOT, ""));
         } catch (Exception ignored) {
             return true;
@@ -108,7 +108,7 @@ public final class SftpServerService extends Service {
 
     public static void markSharedRootConfirmed(Context context, File root) {
         try {
-            ServiceLocator.get().uiStore().open(PREFS).edit()
+            UiPortsPrefs.uiStore().open(PREFS).edit()
                     .putString(PREF_CONFIRMED_SHARED_ROOT, root.getCanonicalFile().getAbsolutePath())
                     .apply();
         } catch (Exception ignored) {

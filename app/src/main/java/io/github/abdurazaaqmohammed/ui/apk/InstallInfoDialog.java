@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
@@ -68,11 +68,11 @@ public final class InstallInfoDialog {
     }
 
     private static PackageInstallQueryPort installQuery() {
-        return ServiceLocator.get().apkExtractPackageInstallQuery();
+        return UiPortsApkExtract.apkExtractPackageInstallQuery();
     }
 
     private static ApkInstallAnalysisPort installAnalysis() {
-        return ServiceLocator.get().apkExtractInstallAnalysis();
+        return UiPortsApkExtract.apkExtractInstallAnalysis();
     }
 
     /** True when the sheet should be shown for this candidate. */
@@ -722,6 +722,6 @@ public final class InstallInfoDialog {
 
     /** Working-mode port from the composition root. */
     private static WorkingModePrefsPort wmPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().workingModePrefs();
+        return UiPortsPrefs.workingModePrefs();
     }
 }

@@ -20,7 +20,7 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerPort;
 import io.github.abdurazaaqmohammed.domain.network.http.HttpServerSettings;
@@ -44,7 +44,7 @@ public final class HttpFileServerActivity extends BaseActivity {
     private MaterialButton pinNew;
     private ActivityResultLauncher<String> localNetworkPermission;
     private ActivityResultLauncher<String> notificationPermission;
-    private final HttpFileServerPort serverPort = ServiceLocator.get().netHttpFileServerPort();
+    private final HttpFileServerPort serverPort = UiPortsNetPlayer.netHttpFileServerPort();
 
     private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable refresh = new Runnable() {

@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -145,7 +145,7 @@ final class ApkExtractOptionDialogHelper {
             actionIds.add(110);
         }
 
-        if (ServiceLocator.get().apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
+        if (UiPortsApkExtract.apkExtractPackageInstallQuery().isRootExtractorAvailable()) {
             displayList.add(host.getString(R.string.clear_app_data));
             iconList.add(R.drawable.baseline_delete_24);
             actionIds.add(200);
@@ -188,20 +188,20 @@ final class ApkExtractOptionDialogHelper {
             String packageName = ai.packageName;
             switch (actionId) {
                     case 100: // Launch
-                        if (!ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName))
+                        if (!UiPortsApkExtract.apkExtractPackageInstallQuery().launchApp(packageName))
                             host.feedback(host.getString(R.string.cannot_launch_app));
                         break;
                     case 111: // Open in Play Store
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openPlayStore(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().openPlayStore(packageName);
                         break;
                     case 101: // App Info
-                        ServiceLocator.get().apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().openAppInfoSettings(packageName);
                         break;
                     case 102: // Uninstall
-                        ServiceLocator.get().apkExtractPackageInstallQuery().requestUninstall(packageName);
+                        UiPortsApkExtract.apkExtractPackageInstallQuery().requestUninstall(packageName);
                         break;
                     case 103: // Choose split APK
-                        List<File> siblingApks = ServiceLocator.get().apkExtractPackageInstallQuery()
+                        List<File> siblingApks = UiPortsApkExtract.apkExtractPackageInstallQuery()
                                 .listSiblingApks(new File(ai.filePath));
                         ArrayList<File> splitting = new ArrayList<>();
                         ArrayList<String> splitties = new ArrayList<>();
@@ -242,7 +242,7 @@ final class ApkExtractOptionDialogHelper {
                         break;
                     case 107: // Launch activity
                         try {
-                            List<String> activities = ServiceLocator.get().apkExtractPackageInstallQuery()
+                            List<String> activities = UiPortsApkExtract.apkExtractPackageInstallQuery()
                                     .getPackageActivities(ai.packageName);
                             if (activities.isEmpty()) host.feedback(host.getString(R.string.no_launch_activities));
 
@@ -292,7 +292,7 @@ final class ApkExtractOptionDialogHelper {
                                         tv.setText(selected);
                                         holder.itemView.setOnClickListener(v -> {
                                             dialog.dismiss();
-                                            ServiceLocator.get().apkExtractPackageInstallQuery()
+                                            UiPortsApkExtract.apkExtractPackageInstallQuery()
                                                     .launchActivity(packageName, selected);
                                         });
                                     }
@@ -324,31 +324,31 @@ final class ApkExtractOptionDialogHelper {
                         DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.clear_app_data)
                                 .setMessage(host.getString(R.string.clear_all_data_for, ai.name))
-                                .setPositiveButton(R.string.clear_app_data, (d, w) -> host.executeRootAction("Clear data", () -> ServiceLocator.get().apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
+                                .setPositiveButton(R.string.clear_app_data, (d, w) -> host.executeRootAction("Clear data", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null));
                         break;
                     case 201: // Force stop (root)
                         DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.force_stop)
                                 .setMessage(host.getString(R.string.force_stop_x, ai.name))
-                                .setPositiveButton(R.string.force_stop, (d, w) -> host.executeRootAction("Force stop", () -> ServiceLocator.get().apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
+                                .setPositiveButton(R.string.force_stop, (d, w) -> host.executeRootAction("Force stop", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null));
                         break;
                     case 202: // Enable app (root)
-                        host.executeRootAction("Enable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
+                        host.executeRootAction("Enable app", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
                         break;
                     case 203: // Disable app (root)
                         DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.disable_app)
                                 .setMessage(host.getString(R.string.disable_x, ai.name))
-                                .setPositiveButton(R.string.disable, (d, w) -> host.executeRootAction("Disable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
+                                .setPositiveButton(R.string.disable, (d, w) -> host.executeRootAction("Disable app", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
                                 .setNegativeButton(android.R.string.cancel, null));
                         break;
                     case 204: // uninstall (root)
                         DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.root_uninstall)
                                 .setMessage(host.rss.getString(R.string.uninstall_root, ai.name))
-                                .setPositiveButton(host.rss.getString(R.string.uninstall), (d, w) -> host.executeRootAction("Uninstall", () -> ServiceLocator.get().apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
+                                .setPositiveButton(host.rss.getString(R.string.uninstall), (d, w) -> host.executeRootAction("Uninstall", () -> UiPortsApkExtract.apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null));
                         break;
             }

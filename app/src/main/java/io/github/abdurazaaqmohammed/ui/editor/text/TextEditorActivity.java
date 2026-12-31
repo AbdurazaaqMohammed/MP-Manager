@@ -6,7 +6,8 @@ import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentRepository;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
@@ -109,7 +110,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -225,8 +225,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     static final int MAX_AUTO_SIBLINGS = 50;
 
     private UnifiedEditorFragment editorFragment;
-    // shortcut: session snapshot writes need single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
-    private final ExecutorService sessionWriter = Executors.newSingleThreadExecutor();
+    private final ExecutorService sessionWriter = AppExecutors.dedicatedWorker();
     private TextSessionsHolder textSessionsHolder;
 
     /** Holds one business session per open tab across configuration recreation. */
@@ -258,7 +257,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         CharSequence initial = tab.document != null ? tab.document
                 : (tab.content != null ? tab.content
                 : (tab.pendingDecoded != null ? tab.pendingDecoded : ""));
-        EditorSession session = ServiceLocator.get().editorSessionFactory()
+        EditorSession session = UiPortsEditor.editorSessionFactory()
                 .create(docId, initial.toString());
         sessions.put(tab.id, session);
         return session;
@@ -465,7 +464,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
     }
 
     private TextSessionRepository sessionStore() {
-        return ServiceLocator.get().textSessionStore(getCacheDir(), sessionSourceKey());
+        return UiPortsEditor.textSessionStore(getCacheDir(), sessionSourceKey());
     }
 
     void persistSession() {
@@ -1518,9 +1517,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             TextFileEncoding encoding, String text, Runnable onDone, @Nullable TransferControl control) {
         try {
             if (control != null) control.checkpoint();
-            DocumentRepository repository = ServiceLocator.get().textDocumentRepository(
+            DocumentRepository repository = UiPortsEditor.textDocumentRepository(
                     tab.file.toPath(), () -> tab.textEncoding,
-                    () -> ServiceLocator.get().genBackup(), control);
+                    () -> UiPortsPrefs.uiPrefs().genBackup(), control);
             SaveResult result = repository.save(snapshot).get();
             if (result.status() == SaveResult.Status.FAILED) {
                 Throwable failure = result.failure();
@@ -2342,7 +2341,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
 
     private void backupForSave(File directFile, String rootOriginal) {
         try {
-            if (!ServiceLocator.get().genBackup()) return;
+            if (!UiPortsPrefs.uiPrefs().genBackup()) return;
             if (rootOriginal != null) {
                 if (PrivilegeManager.Files.fileOpsOn(this) && PrivilegeManager.Files.exists(this, rootOriginal)) {
                     File bak = new File(rootOriginal + ".bak");
@@ -2456,9 +2455,9 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     return;
                 }
                 if (plainSession != null && repoSnapshot != null) {
-                    SaveResult result = ServiceLocator.get().textDocumentRepository(
+                    SaveResult result = UiPortsEditor.textDocumentRepository(
                             tab.file.toPath(), () -> tab.textEncoding,
-                            () -> ServiceLocator.get().genBackup(), progress.control())
+                            () -> UiPortsPrefs.uiPrefs().genBackup(), progress.control())
                             .save(repoSnapshot).get();
                     if (result.status() == SaveResult.Status.FAILED) {
                         tab.dirtyHold = true;

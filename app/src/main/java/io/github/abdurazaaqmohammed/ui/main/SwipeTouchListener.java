@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.main;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
@@ -169,7 +169,7 @@ public class SwipeTouchListener implements View.OnTouchListener {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 
     private int resolvePosition() {

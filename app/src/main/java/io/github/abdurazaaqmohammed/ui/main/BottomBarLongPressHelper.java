@@ -5,7 +5,7 @@ import android.text.TextUtils;
 import android.view.View;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
@@ -35,7 +35,7 @@ public final class BottomBarLongPressHelper {
     public static void applyBottomButtonEnabled(Activity host, int viewId, boolean normalEnabled, BottomBarButtonId buttonId) {
         View v = host.findViewById(viewId);
         if (v != null) {
-            v.setEnabled(normalEnabled || ServiceLocator.get().bottomBarShortcuts().hasCustom(buttonId));
+            v.setEnabled(normalEnabled || UiPortsPrefs.bottomBarShortcuts().hasCustom(buttonId));
         }
     }
 

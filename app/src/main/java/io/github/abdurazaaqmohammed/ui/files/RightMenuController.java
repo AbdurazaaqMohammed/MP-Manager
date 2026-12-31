@@ -5,8 +5,8 @@ import io.github.abdurazaaqmohammed.ui.files.RightMenuHost;
 import io.github.abdurazaaqmohammed.ui.files.OperationTasksDialog;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
-
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -397,7 +397,7 @@ public class RightMenuController {
             refreshBtn.setOnLongClickListener(v -> {
                 File currentFolder = host.paneFolder(host.shownPane() == 1);
                 if (currentFolder != null) {
-                    ServiceLocator.get().dirSizeStore().invalidatePrefix(currentFolder);
+                    UiPortsFiles.dirSizeStore().invalidatePrefix(currentFolder);
                     feedback( hostContext().getString(R.string.folder_sizes_cache_reset));
                     host.reloadCurrentFolder();
                 }
@@ -645,10 +645,10 @@ public class RightMenuController {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 
     private static AppSettingsPrefsPort appSettings() {
-        return ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 }

@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -209,7 +209,7 @@ public class OfficeReaderActivity extends BaseActivity {
             ReaderEngine opened = null;
             Throwable failure = null;
             try {
-                opened = ServiceLocator.get().readerEngineFactory().openOffice(bookFile,
+                opened = UiPortsReader.readerEngineFactory().openOffice(bookFile,
                         new File(getCacheDir(), "office-reader"));
             } catch (Exception | LinkageError e) {
                 failure = e;
@@ -312,8 +312,7 @@ public class OfficeReaderActivity extends BaseActivity {
         File file = unitForUrl(url);
         if (file == null) return null;
         try {
-            String html = new String(io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .readerStoreRepository().readBytes(file), StandardCharsets.UTF_8);
+            String html = new String(UiPortsReader.readerStoreRepository().readBytes(file), StandardCharsets.UTF_8);
             String styled = html.replace("<!--READER_STYLE-->", appThemeCss());
             InputStream in = new ByteArrayInputStream(styled.getBytes(StandardCharsets.UTF_8));
             return new WebResourceResponse("text/html", "utf-8", 200, "OK",
@@ -341,13 +340,13 @@ public class OfficeReaderActivity extends BaseActivity {
         return "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 + "<style>"
                 + "html,body{margin:0;padding:12px 14px 64px;background:#"
-                + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(bg) + ";color:#" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(fg)
+                + UiPortsReader.readerDisplayRules().hex(bg) + ";color:#" + UiPortsReader.readerDisplayRules().hex(fg)
                 + ";font-family:system-ui,sans-serif;font-size:15px;"
                 + "overflow-wrap:break-word;}"
                 + "table{border-collapse:collapse;max-width:100%;}"
-                + "td{border:1px solid #" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(muted)
+                + "td{border:1px solid #" + UiPortsReader.readerDisplayRules().hex(muted)
                 + ";padding:6px 10px;overflow-wrap:break-word;}"
-                + "tr:first-child td{background:#" + io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().hex(header)
+                + "tr:first-child td{background:#" + UiPortsReader.readerDisplayRules().hex(header)
                 + ";font-weight:600;}"
                 + "</style>";
     }
@@ -371,7 +370,7 @@ public class OfficeReaderActivity extends BaseActivity {
         }
     }
     private void logOffice(String format, Object... args) {
-        ServiceLocator.get().readerEngineFactory().logOfficeDiagnostic(String.format(Locale.ROOT, format, args));
+        UiPortsReader.readerEngineFactory().logOfficeDiagnostic(String.format(Locale.ROOT, format, args));
     }
 
     // ---------- Failure ----------

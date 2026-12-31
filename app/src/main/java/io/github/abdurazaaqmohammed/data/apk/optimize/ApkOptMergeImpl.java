@@ -24,8 +24,8 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkMergeEnginePort;
+import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeTexts;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptLogCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeOptions;
@@ -43,14 +43,16 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
     private final SharedPreferences prefs;
     private final ApkOptMergeHelperPort mergeHelper;
     private final ApkMergeEnginePort mergeEngine;
+    private final ApkOptMergeTexts texts;
 
     public ApkOptMergeImpl(Context context, ApkOptMergeHelperPort mergeHelper,
-                           ApkMergeEnginePort mergeEngine) {
+                           ApkMergeEnginePort mergeEngine, ApkOptMergeTexts texts) {
         Context app = context.getApplicationContext();
         this.context = app != null ? app : context;
         this.prefs = PreferenceManager.getDefaultSharedPreferences(this.context);
         this.mergeHelper = mergeHelper;
         this.mergeEngine = mergeEngine;
+        this.texts = texts;
     }
 
     @Override
@@ -246,7 +248,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                 List<String> names = opts.getSplitNames();
                 if (names != null && !names.isEmpty()) {
                     if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) {
-                        String msg = context.getString(R.string.logger_cannot_create_tmp);
+                        String msg = texts.cannotCreateTmp();
                         if (log != null) log.onLog(msg);
                         throw new IOException(msg);
                     }
@@ -259,7 +261,7 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                                 FileHeader fh = zf.getFileHeader(name);
                                 if (fh != null) zf.extractFile(fh, dir.getAbsolutePath());
                             } catch (Exception e) {
-                                String msg = context.getString(R.string.logger_skip_entry, name,
+                                String msg = String.format(texts.skipEntryFormat(), name,
                                         String.valueOf(e.getMessage()));
                                 if (log != null) log.onLog(msg);
                             }
@@ -290,14 +292,14 @@ public final class ApkOptMergeImpl implements ApkOptMergePort {
                     try {
                         mergedModule.setExtractNativeLibs(opts.isExtractNativeLibs());
                     } catch (Exception e) {
-                        String msg = context.getString(R.string.logger_extract_native_libs,
+                        String msg = String.format(texts.extractNativeLibsFormat(),
                                 String.valueOf(e.getMessage()));
                         if (log != null) log.onLog(msg);
                     }
                     mergedModule.refreshTable();
                     mergedModule.refreshManifest();
                     ApkOptDataSupport.checkpoint(transfer, control);
-                    if (log != null) log.onLog(context.getString(R.string.logger_writing_apk));
+                    if (log != null) log.onLog(texts.writingApk());
                     String outName = archive.getName().replaceFirst(
                             "(?i)\\.(xapk|aspk|apks|apkm)$", "_antisplit.apk");
                     if (outName.equals(archive.getName())) {

@@ -24,7 +24,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ViewportProfile;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort;
@@ -51,8 +51,8 @@ public class ResponsiveInspectorActivity extends BaseActivity {
         return false;
     }
 
-    private final WebPreviewViewportPort inspector = ServiceLocator.get().webPreviewViewportPort();
-    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
+    private final WebPreviewViewportPort inspector = UiPortsViewer.webPreviewViewportPort();
+    private final WebPreviewPort webPreviewPort = UiPortsViewer.webPreviewPort();
     private WebViewEngine engine;
     private WebProject currentProject;
 

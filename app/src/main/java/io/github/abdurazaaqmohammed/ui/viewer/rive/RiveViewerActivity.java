@@ -39,7 +39,7 @@ import app.rive.runtime.kotlin.core.Direction;
 import app.rive.runtime.kotlin.core.Fit;
 import app.rive.runtime.kotlin.core.Loop;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveArtboardInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveLoadResult;
 import io.github.abdurazaaqmohammed.domain.viewer.rive.RiveViewerPort;
@@ -87,7 +87,7 @@ public class RiveViewerActivity extends BaseActivity {
     private MaterialButton playButton;
     private MaterialButton restartButton;
 
-    private final RiveViewerPort rivePort = ServiceLocator.get().riveViewerPort();
+    private final RiveViewerPort rivePort = UiPortsViewer.riveViewerPort();
     private RiveAnimationView riveView;
     private File source;
     /** Original (pre-staging) file, used ONLY as the thumbnail-cache key source. */

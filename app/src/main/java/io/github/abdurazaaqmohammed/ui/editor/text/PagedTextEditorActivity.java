@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.editor.text;
-
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
 import android.content.Context;
@@ -32,7 +31,8 @@ import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -160,7 +160,7 @@ public class PagedTextEditorActivity extends BaseActivity
         nextButton.setOnClickListener(v -> switchToPage(currentPage + 1));
         pageLabel.setOnClickListener(v -> showJumpDialog());
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(PREFS_NAME);
         pageBarVisible = prefs.getBoolean(PREF_PAGE_BAR, false);
         pageBar.setVisibility(pageBarVisible ? ViewGroup.VISIBLE : ViewGroup.GONE);
 
@@ -192,7 +192,7 @@ public class PagedTextEditorActivity extends BaseActivity
             // Per-instance dir (UUID suffix): simultaneous editors of the
             // same file must not share page files (§8.119). Restores above
             // reuse the saved instance's own directory unchanged.
-            sessionDir = ServiceLocator.get().pagedDocumentFactory().newSessionDir(
+            sessionDir = UiPortsEditor.pagedDocumentFactory().newSessionDir(
                     new File(getCacheDir(), CACHE_DIR), sourceFile);
             openSession(false);
         }
@@ -263,7 +263,7 @@ public class PagedTextEditorActivity extends BaseActivity
             pageBar.setVisibility(visible ? ViewGroup.VISIBLE : ViewGroup.GONE);
         }
         if (pageBarItem != null) pageBarItem.setChecked(visible);
-        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
+        UiPortsPrefs.uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_PAGE_BAR, visible).apply();
     }
 
@@ -294,14 +294,14 @@ public class PagedTextEditorActivity extends BaseActivity
                             PENDING_PAGE_WRITES.remove(sessionDir.getAbsolutePath());
                     if (pending != null) awaitQuietly(pending);
                     progress.control().checkpoint();
-                    loaded = ServiceLocator.get().pagedDocumentFactory()
+                    loaded = UiPortsEditor.pagedDocumentFactory()
                             .openIfFresh(sourceFile, sessionDir);
                 }
                 if (loaded == null) {
                     // A stale or missing session is rebuilt from the file.
                     rebuilding = true;
                     progress.control().checkpoint();
-                    ServiceLocator.get().pagedDocumentFactory().deleteRecursively(sessionDir);
+                    UiPortsEditor.pagedDocumentFactory().deleteRecursively(sessionDir);
                     File cacheRoot = sessionDir.getParentFile();
                     if (cacheRoot != null && !cacheRoot.isDirectory()
                             && !cacheRoot.mkdirs() && !cacheRoot.isDirectory()) {
@@ -311,14 +311,14 @@ public class PagedTextEditorActivity extends BaseActivity
                         throw new java.io.IOException("Cannot create " + sessionDir);
                     }
                     progress.control().checkpoint();
-                    loaded = ServiceLocator.get().pagedDocumentFactory().create(sourceFile, sessionDir,
+                    loaded = UiPortsEditor.pagedDocumentFactory().create(sourceFile, sessionDir,
                             PagedDocument.DEFAULT_PAGE_CHARS);
                     progress.control().checkpoint();
                 }
             } catch (Exception e) {
                 failure = e;
                 if (rebuilding && (TransferCancelledException.isCancellation(e) || progress.isCancelling())) {
-                    ServiceLocator.get().pagedDocumentFactory().deleteRecursively(sessionDir);
+                    UiPortsEditor.pagedDocumentFactory().deleteRecursively(sessionDir);
                 }
             }
             final PagedDocument result = loaded;
@@ -772,7 +772,7 @@ public class PagedTextEditorActivity extends BaseActivity
         } else if (sessionDir != null) {
             File dirToDelete = sessionDir;
             AppExecutors.io().execute(
-                    () -> ServiceLocator.get().pagedDocumentFactory().deleteRecursively(dirToDelete));
+                    () -> UiPortsEditor.pagedDocumentFactory().deleteRecursively(dirToDelete));
         }
     }
 

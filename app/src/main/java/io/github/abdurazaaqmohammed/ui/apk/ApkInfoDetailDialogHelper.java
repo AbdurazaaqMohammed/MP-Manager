@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.feature.apk.FrameworkVersions;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.ApkDecodeType;
 import io.github.abdurazaaqmohammed.domain.apk.ApkDexLibrary;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -48,7 +48,7 @@ final class ApkInfoDetailDialogHelper {
     }
 
     static void showDecompileOptionsDialog(ApkInfoDialogs host, File file, String fileName) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(host.context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(host.context.getPackageName() + "_preferences");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(host.context);
         View dialogView = BaseDialog.inflate(builder.getContext(), R.layout.dialog_decompile_options);

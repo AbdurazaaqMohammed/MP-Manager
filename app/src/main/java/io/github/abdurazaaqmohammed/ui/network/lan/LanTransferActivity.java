@@ -30,7 +30,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanNsdRegistration;
@@ -69,7 +69,7 @@ public class LanTransferActivity extends BaseActivity {
     private record Target(String host, int port, String pin) {
     }
 
-    private final LanTransferPort transferPort = ServiceLocator.get().netLanTransferPort();
+    private final LanTransferPort transferPort = UiPortsNetPlayer.netLanTransferPort();
     private final Handler handler = AppExecutors.mainHandler();
     private final List<File> sharedFiles = new ArrayList<>();
     private final Map<String, Peer> peers = new LinkedHashMap<>();

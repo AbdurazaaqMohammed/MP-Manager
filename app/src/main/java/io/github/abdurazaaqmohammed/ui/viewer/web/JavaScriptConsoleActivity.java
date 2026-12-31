@@ -44,7 +44,7 @@ import java.util.Date;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ConsoleLogEntry;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
@@ -94,8 +94,8 @@ public class JavaScriptConsoleActivity extends BaseActivity {
     private static final int MAX_SAVED_ENTRIES = 200;
     private static final int MAX_SAVED_CHARS = 100_000;
 
-    private final WebPreviewConsolePort console = ServiceLocator.get().webPreviewConsolePort();
-    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
+    private final WebPreviewConsolePort console = UiPortsViewer.webPreviewConsolePort();
+    private final WebPreviewPort webPreviewPort = UiPortsViewer.webPreviewPort();
     private WebViewEngine engine;
     private WebProject currentProject;
 

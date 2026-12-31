@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.data.apk.extract;
-
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -12,9 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.Settings;
-
 import androidx.core.content.FileProvider;
-
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -26,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-
 import io.github.abdurazaaqmohammed.data.prefs.ExtractorCache;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInfoEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailConfigPort;
@@ -38,13 +34,14 @@ import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageDiscoveryPo
 import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ElevatedAppOpsPort;
+import io.github.abdurazaaqmohammed.domain.privilege.RootShellPort;
+import io.github.abdurazaaqmohammed.domain.privilege.RootStatePort;
+import io.github.abdurazaaqmohammed.domain.privilege.ShellRunResult;
 import io.github.abdurazaaqmohammed.util.text.DateFormatUtil;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
-
 /** Data adapter for package discovery, metadata, preferences, and package operations. */
 public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
@@ -56,16 +53,23 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     private final ApkInfoEnginePort infoEngine;
     private final AppDetailConfigPort detailConfig;
     private final AppReinstallerEnginePort reinstallerEngine;
+    private final RootStatePort state;
+    private final RootShellPort shell;
+    private final ElevatedAppOpsPort ops;
 
     public PackageInstallQueryImpl(Context context, InstallPackageDiscoveryPort discovery,
                                    ApkInfoEnginePort infoEngine, AppDetailConfigPort detailConfig,
-                                   AppReinstallerEnginePort reinstallerEngine) {
+                                   AppReinstallerEnginePort reinstallerEngine, RootStatePort state,
+                                   RootShellPort shell, ElevatedAppOpsPort ops) {
         Context app = context != null ? context.getApplicationContext() : null;
         this.appContext = app != null ? app : context;
         this.discovery = discovery;
         this.infoEngine = infoEngine;
         this.detailConfig = detailConfig;
         this.reinstallerEngine = reinstallerEngine;
+        this.state = state;
+        this.shell = shell;
+        this.ops = ops;
     }
 
     // ---- Install package discovery ----
@@ -705,8 +709,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     @Override
     public boolean isRootActionAvailable() {
         try {
-            return PrivilegeManager.Root.isRootMode(appContext)
-                    && PrivilegeManager.Root.isRootAvailable(appContext);
+            return state.rootModeActive() && state.rootAvailable();
         } catch (Throwable ignored) {
             return false;
         }
@@ -715,8 +718,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     @Override
     public boolean isRootExtractorAvailable() {
         try {
-            return PrivilegeManager.Root.isRootExtractorEnabled(appContext)
-                    && PrivilegeManager.Root.isRootAvailable(appContext);
+            return state.rootExtractorEnabled() && state.rootAvailable();
         } catch (Throwable ignored) {
             return false;
         }
@@ -725,9 +727,8 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
     @Override
     public boolean hasElevatedShell() {
         try {
-            if (PrivilegeManager.Root.isRootMode(appContext)
-                    && PrivilegeManager.Root.isRootAvailable(appContext)) return true;
-            return PrivilegeManager.Root.isShizukuMode(appContext) && PrivilegeManager.Shizuku.ready();
+            if (state.rootModeActive() && state.rootAvailable()) return true;
+            return state.shizukuModeActive() && state.shizukuReady();
         } catch (Exception ignored) {
             return false;
         }
@@ -758,14 +759,14 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
         if (packageName == null || appContext == null) return false;
         boolean done = false;
         try {
-            if (PrivilegeManager.Root.isRootAvailable(appContext)) {
-                ShellSession.ShellResult r = PrivilegeManager.Root.execute(appContext,
+            if (state.rootAvailable()) {
+                ShellRunResult r = shell.execute(
                         "pm uninstall " + ShellQuote.escapeShellArg(packageName), 120);
                 String out = r.output();
                 if (r.isSuccess() && out != null && out.toLowerCase(Locale.ROOT).contains("success")) {
                     done = true;
                 } else {
-                    ShellSession.ShellResult rUser0 = PrivilegeManager.Root.execute(appContext,
+                    ShellRunResult rUser0 = shell.execute(
                             "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
                     String outUser0 = rUser0.output();
                     if (rUser0.isSuccess() && outUser0 != null
@@ -778,11 +779,11 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
         }
         if (!done) {
             try {
-                if (PrivilegeManager.shizuku().isGranted()) {
-                    ShellSession.Result r = PrivilegeManager.shizuku().exec(
+                if (ops.shizukuGranted()) {
+                    ShellRunResult r = ops.shizukuExec(
                             "pm uninstall --user 0 " + ShellQuote.escapeShellArg(packageName), 120);
-                    if (r != null && r.success && r.stdout != null
-                            && r.stdout.toLowerCase(Locale.ROOT).contains("success")) {
+                    if (r != null && r.isSuccess() && r.output() != null
+                            && r.output().toLowerCase(Locale.ROOT).contains("success")) {
                         done = true;
                     }
                 }
@@ -794,23 +795,22 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public void clearAppData(String packageName) throws IOException {
-        PrivilegeManager.Root.clearAppData(appContext, packageName);
+        ops.clearAppData(packageName);
     }
 
     @Override
     public void forceStopApp(String packageName) throws IOException {
-        PrivilegeManager.Root.forceStopApp(appContext, packageName);
+        ops.forceStopApp(packageName);
     }
 
     @Override
     public void setAppEnabled(String packageName, boolean enabled) throws IOException {
-        if (enabled) PrivilegeManager.Root.enableApp(appContext, packageName);
-        else PrivilegeManager.Root.disableApp(appContext, packageName);
+        ops.setAppEnabled(packageName, enabled);
     }
 
     @Override
     public void uninstallRoot(String packageName) throws IOException {
-        PrivilegeManager.Root.uninstallSilent(appContext, packageName);
+        ops.uninstallSilent(packageName);
     }
 
     @Override
@@ -821,14 +821,14 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
         if (PackageGuards.isCriticalPackage(packageName)) {
             throw new IOException("Blocked: refusing to uninstall critical system app: " + packageName);
         }
-        if (PrivilegeManager.Root.isRootMode(appContext) && PrivilegeManager.Root.isRootAvailable(appContext)) {
-            PrivilegeManager.Root.uninstallSilent(appContext, packageName);
+        if (state.rootModeActive() && state.rootAvailable()) {
+            ops.uninstallSilent(packageName);
             return;
         }
-        ShellSession.Result r = PrivilegeManager.shizuku().exec(
+        ShellRunResult r = ops.shizukuExec(
                 "pm uninstall " + ShellQuote.escapeShellArg(packageName), 30);
-        if (!r.success || r.stdout == null || !r.stdout.contains("Success")) {
-            throw new IOException(r.stderr != null && !r.stderr.isEmpty() ? r.stderr : r.stdout);
+        if (!r.isSuccess() || r.output() == null || !r.output().contains("Success")) {
+            throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : r.output());
         }
     }
 
@@ -842,15 +842,15 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
             throw new IOException("Blocked: refusing to modify critical system app: " + packageName);
         }
         String cmd = baseCommand + " " + ShellQuote.escapeShellArg(packageName);
-        if (PrivilegeManager.Root.isRootMode(appContext) && PrivilegeManager.Root.isRootAvailable(appContext)) {
-            ShellSession.ShellResult r = PrivilegeManager.Root.execute(appContext, cmd, 30);
+        if (state.rootModeActive() && state.rootAvailable()) {
+            ShellRunResult r = shell.execute(cmd, 30);
             if (!r.isSuccess()) {
                 throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : r.output());
             }
         } else {
-            ShellSession.Result r = PrivilegeManager.shizuku().exec(cmd, 30);
-            if (!r.success) {
-                throw new IOException(r.stderr != null && !r.stderr.isEmpty() ? r.stderr : "failed");
+            ShellRunResult r = ops.shizukuExec(cmd, 30);
+            if (!r.isSuccess()) {
+                throw new IOException(r.error() != null && !r.error().isEmpty() ? r.error() : "failed");
             }
         }
     }

@@ -17,6 +17,7 @@ import android.view.WindowManager;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /** WebView text-selection ActionMode hook and selection-to-quote capture. */
@@ -242,7 +243,7 @@ public final class SelectionQuoteController {
         try {
             host.web.webView.evaluateJavascript("window.getSelection().toString()", value -> {
                 responded.set(true);
-                String text = io.github.abdurazaaqmohammed.app.ServiceLocator.get().quoteMarkupRules().decodeJsString(value);
+                String text = UiPortsReader.quoteMarkupRules().decodeJsString(value);
                 if (!text.isEmpty()) {
                     if (mode != null) mode.finish();
                     host.marks.showAddQuoteDialog(text);

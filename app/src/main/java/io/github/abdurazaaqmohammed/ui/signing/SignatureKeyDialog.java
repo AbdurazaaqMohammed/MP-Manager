@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.signing;
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.SigningCredentialPolicy;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
@@ -98,10 +98,10 @@ public class SignatureKeyDialog {
     }
     public static void show(AppCompatActivity activity, File file, boolean isSplitApk) {
         File keysDir = uiPrefs().keysDir();
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         String PREF_SIGNATURE_PATHS = "signature_key_paths";
 
-        List<String> signaturePaths = new ArrayList<>(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
+        List<String> signaturePaths = new ArrayList<>(getSavedPaths(UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
         Collections.sort(signaturePaths);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context dialogContext = builder.getContext();
@@ -253,7 +253,7 @@ public class SignatureKeyDialog {
                     ddAdapter.notifyDataSetChanged();
                 }
 
-                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences").edit()
+                UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences").edit()
                                 .putStringSet(PREF_SIGNATURE_PATHS, new HashSet<>(finalSignaturePaths))
                                 .putString("keyPath", path).apply();
 
@@ -567,7 +567,7 @@ public class SignatureKeyDialog {
      * only saves on the dialog's OK button.
      */
     public static void bindLive(AppCompatActivity activity, View view) {
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
 
         CompoundButton view1 = view.findViewById(R.id.v1);
         CompoundButton view2 = view.findViewById(R.id.v2);
@@ -643,7 +643,7 @@ public class SignatureKeyDialog {
 
         File keysDir = uiPrefs().keysDir();
         String PREF_SIGNATURE_PATHS = "signature_key_paths";
-        List<String> finalPaths = new ArrayList<>(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
+        List<String> finalPaths = new ArrayList<>(getSavedPaths(UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences"), PREF_SIGNATURE_PATHS));
         Collections.sort(finalPaths);
 
         AutoCompleteTextView actv = view.findViewById(R.id.actv_signature_key);
@@ -694,7 +694,7 @@ public class SignatureKeyDialog {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 String path = files[0];
                 actv.setText(path, false);
-                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences").edit()
+                UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences").edit()
                         .putStringSet(PREF_SIGNATURE_PATHS, new HashSet<>(finalPaths))
                         .putString("keyPath", path).apply();
                 if (!finalPaths.contains(path)) {
@@ -748,7 +748,7 @@ public class SignatureKeyDialog {
         AppExecutors.io().execute(() -> {
             List<String> paths = new ArrayList<>();
             paths.addAll(getKeystoreFiles(keysDir));
-            paths.addAll(getSavedPaths(ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"), pathsPrefKey));
+            paths.addAll(getSavedPaths(UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences"), pathsPrefKey));
             String debugKeyPath = null;
             try {
                 debugKeyPath = FileUtils.getDebugKeystore(app).getPath();
@@ -825,7 +825,7 @@ public class SignatureKeyDialog {
             return;
         }
 
-        final AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        final AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         String savedAlias = prefs.getString("keyAlias", "");
         if (!TextUtils.isEmpty(savedAlias)) aliasActv.setText(savedAlias, false);
         aliasActv.addTextChangedListener(new TextWatcher() {
@@ -1052,7 +1052,7 @@ public class SignatureKeyDialog {
                 String currentAlias = text(aliasActv).trim();
                 if (!currentAlias.isEmpty() && !names.contains(currentAlias)) {
                     aliasActv.setText("", false);
-                    ServiceLocator.get().appSettingsPrefs().remove("keyAlias");
+                    UiPortsPrefs.appSettingsPrefs().remove("keyAlias");
                 }
                 if (text(aliasActv).trim().isEmpty() && found.size() == 1) {
                     aliasActv.setText(found.get(0), false);
@@ -1096,6 +1096,6 @@ public class SignatureKeyDialog {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

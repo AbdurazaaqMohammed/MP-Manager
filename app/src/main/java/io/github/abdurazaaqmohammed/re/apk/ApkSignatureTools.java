@@ -1,13 +1,10 @@
 package io.github.abdurazaaqmohammed.re.apk;
 
-import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
-
+import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogPort;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
-import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.re.apk.SignatureStripUtil;
 
 import android.graphics.Typeface;
@@ -18,11 +15,9 @@ import com.android.apksig.ApkVerifier;
 import com.reandroid.apk.APKLogger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 import io.github.abdurazaaqmohammed.utils.CertUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
@@ -40,14 +35,12 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogsApi {
 
     private final ReHost context;
-    private final DialogUtil dialogUtil;
-    private final UIHelper uiHelper;
+    private final ApkSignatureDialogPort dialogPort;
     private final boolean pane1;
 
-    public ApkSignatureTools(ReHost context, DialogUtil dialogUtil, UIHelper uiHelper, boolean pane1) {
+    public ApkSignatureTools(ReHost context, ApkSignatureDialogPort dialogPort, boolean pane1) {
         this.context = context;
-        this.dialogUtil = dialogUtil;
-        this.uiHelper = uiHelper;
+        this.dialogPort = dialogPort;
         this.pane1 = pane1;
     }
 
@@ -55,7 +48,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
         if (context == null) return;
         android.app.Activity activity = (android.app.Activity) context.context();
         if (activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
+        dialogPort.showSignFeedback(context, message);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
@@ -64,7 +57,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
 
 
     public void showCertificateDialog(File apkFile) {
-        SignatureInfoDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), dialogUtil, apkFile);
+        dialogPort.showSignatureInfo(context, apkFile);
     }
 
     public void batchSignApks(List<File> apks) {
@@ -216,11 +209,11 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                     tv.setPadding(pad, pad, pad, pad);
                     ScrollView scroll = new ScrollView(context.context());
                     scroll.addView(tv);
-                    dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
+                    dialogPort.showStyledDialog(dialogPort.getDialogBuilder()
                             .setTitle(R.string.signature_health)
                             .setView(scroll)
                             .setNegativeButton(android.R.string.ok, null)
-                            .setNeutralButton(R.string.re_sign, (d, w) -> SignatureKeyDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), apk, false))
+                            .setNeutralButton(R.string.re_sign, (d, w) -> dialogPort.showSignatureKeyDialog(context, apk, false))
                             .setPositiveButton(R.string.fix_alignment, (d, w) -> {
                                 ProgressManager pm2 = new ProgressManager((android.app.Activity) context.context(), false)
                                         .setOperation(R.string.fix_alignment)
@@ -250,7 +243,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                                         context.uiHandler().post(() -> {
                                             if (changed && hadSig) {
                                                 feedback(context.rss().getString(R.string.sig_aligned_resign_required));
-                                                SignatureKeyDialog.show((androidx.appcompat.app.AppCompatActivity) context.context(), apk, false);
+                                                dialogPort.showSignatureKeyDialog(context, apk, false);
                                             } else {
                                                 showSignatureHealthDialog(apk);
                                             }
@@ -268,8 +261,7 @@ public class ApkSignatureTools implements io.github.abdurazaaqmohammed.re.api.Ap
                                     }
                                 });
                                 pm2.bindFuture(alignFuture);
-                            })
-                            .show());
+                            }));
                 });
             } finally {
                 pm.onFinished();

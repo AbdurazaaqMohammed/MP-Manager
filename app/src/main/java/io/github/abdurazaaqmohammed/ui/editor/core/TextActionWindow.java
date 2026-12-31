@@ -82,7 +82,7 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
@@ -219,7 +219,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 	
 	private void loadMenuItemsFromJson() {
 		// 1. Initialize SharedPreferences
-		UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+		UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
 		
 		// 2. Check if config exists in SharedPreferences
 		String jsonConfig = prefs.getString("menu_order", null);
@@ -326,7 +326,7 @@ public class TextActionWindow extends EditorTextActionWindow implements View.OnL
 						jsonArray.put(item);
 					}
 				}
-				UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+				UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
 				prefs.edit().putString("menu_order", jsonArray.toString()).apply();
 			} catch (Exception ignored) {
 			}

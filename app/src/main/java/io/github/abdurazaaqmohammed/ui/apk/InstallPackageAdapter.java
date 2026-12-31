@@ -29,7 +29,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
 import io.github.abdurazaaqmohammed.feature.apk.ApkIconHelper;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -246,7 +246,7 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             if (!key.equals(iconView.getTag())) return;
             Drawable icon = null;
             try {
-                Bitmap bm = ServiceLocator.get().apkExtractOperations().loadArchiveIcon(pkg.path);
+                Bitmap bm = UiPortsApkExtract.apkExtractOperations().loadArchiveIcon(pkg.path);
                 if (bm != null) icon = new BitmapDrawable(context.getResources(), bm);
             } catch (Exception ignored) {
             }
@@ -273,7 +273,7 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
             if (!key.equals(pathView.getTag())) return;
             String label = null;
             try {
-                label = ServiceLocator.get().apkExtractPackageInstallQuery().getArchiveLabel(pkg.file);
+                label = UiPortsApkExtract.apkExtractPackageInstallQuery().getArchiveLabel(pkg.file);
             } catch (Exception ignored) {
             }
             final String result = label;

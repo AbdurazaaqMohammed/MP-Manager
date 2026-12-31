@@ -38,7 +38,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigation;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.AddConfigResult;
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.ConfigEntry;
@@ -235,7 +235,7 @@ public class ArscTranslationActivity extends BaseActivity {
             try {
                 pm.control().checkpoint();
                 pm.setProgress(10, 100);
-                ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arscFile, apkFile, zipEntryPath);
+                ArscDataPort loaded = UiPortsEditor.arscDataLoader().load(arscFile, apkFile, zipEntryPath);
                 pm.control().checkpoint();
                 pm.setProgress(70, 100);
                 List<ConfigEntry> entries = ReGatewayHolder.gateway().arscTranslationService().listStringConfigs(loaded.table());

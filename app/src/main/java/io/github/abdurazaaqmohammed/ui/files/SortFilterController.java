@@ -53,6 +53,8 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.domain.main.FolderListFilterRules;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
  * Listing sort/filter/hidden-files behaviour extracted from MainActivity.
@@ -69,7 +71,7 @@ public class SortFilterController {
 
     public SortFilterController(MainActivity activity) {
         this.activity = activity;
-        this.prefs = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
+        this.prefs = UiPortsPrefs.listPrefs();
     }
 
     private void feedback(CharSequence message) {
@@ -383,8 +385,8 @@ public class SortFilterController {
 
     public void sortFiles(File[] files, String folderPath) {
         FileSorting.sortFiles(files, prefs.sortBy(folderPath), prefs.sortReverse(folderPath),
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
-                io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
+                UiPortsFiles.dirSizeStore(),
+                UiPortsFiles.elevatedDirSizer());
     }
 
     public void sortZipEntries(List<ZipEntryInfo> entries, String folderPath) {

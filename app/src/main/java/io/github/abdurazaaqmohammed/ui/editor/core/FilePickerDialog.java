@@ -37,7 +37,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.main.SortDirectionToggle;
@@ -137,7 +137,7 @@ public class FilePickerDialog {
     }
 
     public void show() {
-        settings = ServiceLocator.get().appSettingsPrefs();
+        settings = UiPortsPrefs.appSettingsPrefs();
         iconLoader = new PickerIconLoader(context);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
@@ -579,7 +579,7 @@ public class FilePickerDialog {
         public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             ViewHolder holder = new ViewHolder(LayoutInflater.from(parent.getContext())
                     .inflate(R.layout.dialog_file_picker_item, parent, false));
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             int scale = prefs.fileListScale();
             int padV = prefs.rowPaddingVerticalPx(scale);
             holder.itemView.setPaddingRelative(

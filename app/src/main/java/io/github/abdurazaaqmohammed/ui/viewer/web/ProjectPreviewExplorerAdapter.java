@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
 
@@ -29,7 +29,7 @@ public class ProjectPreviewExplorerAdapter extends RecyclerView.Adapter<ProjectP
     private final Consumer<CharSequence> feedback;
     private final DrawerLayout drawer;
     private final WebViewEngine engine;
-    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
+    private final WebPreviewPort webPreviewPort = UiPortsViewer.webPreviewPort();
 
     public ProjectPreviewExplorerAdapter(Consumer<CharSequence> feedback, DrawerLayout drawer, WebViewEngine engine) {
         this.feedback = feedback;

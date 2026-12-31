@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.domain.compare.core.CompareProgress;
 import io.github.abdurazaaqmohammed.domain.compare.core.FilePair;
 import io.github.abdurazaaqmohammed.domain.compare.rules.ZipEntryTarget;
@@ -98,7 +98,7 @@ public class CompareZipDialog {
             Exception error = null;
 
             try {
-                result = ServiceLocator.get().compareZipDiff().compareArchives(
+                result = UiPortsCompare.compareZipDiff().compareArchives(
                         zip1, zip2, pm.control(), compareProgress(pm));
             } catch (Exception e) {
                 error = e;
@@ -247,7 +247,7 @@ public class CompareZipDialog {
 
         Runnable refreshFilter = () -> {
             filtered.clear();
-            filtered.addAll(ServiceLocator.get().compareRules()
+            filtered.addAll(UiPortsCompare.compareRules()
                     .filterZipItems(allItems, activeMode[0], activeQuery[0]));
             adapter.notifyDataSetChanged();
             boolean isEmpty = filtered.isEmpty();
@@ -320,7 +320,7 @@ public class CompareZipDialog {
             return;
         }
         String name = item.fileName;
-        ZipEntryTarget target = ServiceLocator.get().compareRules().routeForZipEntry(name);
+        ZipEntryTarget target = UiPortsCompare.compareRules().routeForZipEntry(name);
         if (target == null) {
             extractAndCompareWithSniff(name);
             return;
@@ -407,7 +407,7 @@ public class CompareZipDialog {
                 ownedExtractedTemps.add(pair.leftFile);
                 ownedExtractedTemps.add(pair.rightFile);
                 boolean binary = sniffAndOpen
-                        && ServiceLocator.get().compareZipDiff().pairLooksBinary(pair);
+                        && UiPortsCompare.compareZipDiff().pairLooksBinary(pair);
                 if (sniffAndOpen && !binary) {
                     // Text compare reads directly from the archive, so remove the sniff temp files.
                     deleteTempPair(pair);
@@ -447,14 +447,14 @@ public class CompareZipDialog {
     }
 
     private FilePair extractPairToTemp(String innerFileName, ProgressManager pm) throws Exception {
-        return ServiceLocator.get().compareZipDiff().extractPairToTemp(
+        return UiPortsCompare.compareZipDiff().extractPairToTemp(
                 context.getCacheDir(), zip1, zip2, innerFileName,
                 pm.control(), compareProgress(pm));
     }
 
     private void deleteOwnedTemp(File f) {
         if (context == null) return;
-        ServiceLocator.get().compareZipDiff().deleteOwnedTemp(context.getCacheDir(), f);
+        UiPortsCompare.compareZipDiff().deleteOwnedTemp(context.getCacheDir(), f);
     }
 
     private void deleteOwnedExtractedTemps() {
@@ -468,7 +468,7 @@ public class CompareZipDialog {
 
     private static void deleteTempPair(FilePair pair) {
         if (pair == null) return;
-        ZipComparePort port = ServiceLocator.get().compareZipDiff();
+        ZipComparePort port = UiPortsCompare.compareZipDiff();
         port.deleteQuietly(pair.leftFile);
         port.deleteQuietly(pair.rightFile);
     }

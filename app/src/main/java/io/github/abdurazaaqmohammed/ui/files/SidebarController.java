@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.files;
 import static android.app.Activity.RESULT_OK;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
-
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -13,7 +12,6 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageButton;
-
 import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
@@ -100,6 +98,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /** Sidebar drawer controller; host operations go through the Host port. */
 public class SidebarController {
@@ -382,7 +382,7 @@ public class SidebarController {
 
         List<MinimizedEditors.Item> items = MinimizedEditors.getItems();
         minimizedMarqueeViews.clear();
-        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().minimizedProcessesInLeftMenu() || items.isEmpty()) {
+        if (!UiPortsPrefs.uiPrefs().isMinimizedProcessesInLeftMenu() || items.isEmpty()) {
             container.removeAllViews();
             card.setVisibility(View.GONE);
             return;
@@ -402,7 +402,7 @@ public class SidebarController {
         TypedValue borderlessRipple = new TypedValue();
         host.hostContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessRipple, true);
 
-        if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().minimizedProcessesIndividual()) {
+        if (!UiPortsPrefs.uiPrefs().isMinimizedProcessesIndividual()) {
             LinearLayout row = new LinearLayout(host.hostContext());
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1178,17 +1178,16 @@ public class SidebarController {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
-    private static io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort profileStore() { return io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort(); }
+    private static io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort profileStore() { return UiPortsNetPlayer.netProfileStorePort(); }
 
     private static AppSettingsPrefsPort appSettings() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     private UiStorePort.Store defaultStore() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                .uiStore().open(host.hostContext().getPackageName() + "_preferences");
+        return UiPortsPrefs.uiStore().open(host.hostContext().getPackageName() + "_preferences");
     }
 
     private void showFastEnvironmentDialog() {
@@ -1210,13 +1209,13 @@ public class SidebarController {
             host.openSidebarDrawer();
             return true;
         }
-        String storagePath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+        String storagePath = UiPortsPrefs.bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_STORAGE_PREFIX);
         if (storagePath != null) {
             host.loadFolderInPaneAsync(new File(storagePath), host.shownPane() == 1, true);
             return true;
         }
-        String bookmarkPath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+        String bookmarkPath = UiPortsPrefs.bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_BOOKMARK_PREFIX);
         if (bookmarkPath != null) {
             File target = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(bookmarkPath);
@@ -1224,7 +1223,7 @@ public class SidebarController {
                     host.shownPane() == 1, true);
             return true;
         }
-        String pinId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+        String pinId = UiPortsPrefs.bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_PIN_PREFIX);
         if (pinId != null) {
             if (!openPinnedEntry(pinId)) {
@@ -1232,7 +1231,7 @@ public class SidebarController {
             }
             return true;
         }
-        String toolId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
+        String toolId = UiPortsPrefs.bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_TOOL_PREFIX);
         if (toolId != null) {
             if (!openSidebarToolChecked(toolId)) {
@@ -1657,7 +1656,6 @@ public class SidebarController {
         });
     }
 
-
     private void showRecycleBinItemActions(RecycleBin.Entry entry, androidx.appcompat.app.AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
         String modStr = recycleDateFormat.format(new Date(entry.lastModified));
         String delStr = recycleDateFormat.format(new Date(entry.deletedAt));
@@ -1793,109 +1791,4 @@ public class SidebarController {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    public void showRecycleBinOptionsDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
-        Context dialogContext = builder.getContext();
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        layout.setPadding(pad, pad, pad, pad);
-
-        TextView modeLabel = new TextView(dialogContext);
-        modeLabel.setText(host.hostContext().getString(R.string.recycle_bin));
-        AppFont.bold(modeLabel);
-        AppFont.applyTo(modeLabel);
-        modeLabel.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 4));
-        layout.addView(modeLabel);
-
-        String[] modeChoices = {RecycleBin.MODE_ASK, RecycleBin.MODE_ALWAYS, RecycleBin.MODE_NEVER};
-        String[] modeLabels = {
-                host.hostContext().getString(R.string.ask),
-                host.hostContext().getString(R.string.always),
-                host.hostContext().getString(R.string.never)
-        };
-        String currentMode = RecycleBin.mode(host.hostContext());
-        int checkedModeIdx = RecycleBin.MODE_ALWAYS.equals(currentMode) ? 1
-                : RecycleBin.MODE_NEVER.equals(currentMode) ? 2 : 0;
-
-        RadioGroup modeGroup = new RadioGroup(dialogContext);
-        for (int i = 0; i < modeChoices.length; i++) {
-            MaterialRadioButton rb = new MaterialRadioButton(dialogContext);
-            rb.setText(modeLabels[i]);
-            rb.setId(100 + i);
-            rb.setMinimumHeight(UiButtons.dp(dialogContext, 48));
-            rb.setUseMaterialThemeColors(true);
-            AppFont.applyTo(rb);
-            if (i == checkedModeIdx) rb.setChecked(true);
-            modeGroup.addView(rb);
-        }
-        modeGroup.setOnCheckedChangeListener((g, checkedId) -> {
-            int idx = checkedId - 100;
-            if (idx >= 0 && idx < modeChoices.length) {
-                RecycleBin.setMode(host.hostContext(), modeChoices[idx]);
-            }
-        });
-        layout.addView(modeGroup);
-
-        TextView retentionLabel = new TextView(dialogContext);
-        retentionLabel.setText(host.hostContext().getString(R.string.recycle_bin_retention));
-        AppFont.bold(retentionLabel);
-        AppFont.applyTo(retentionLabel);
-        retentionLabel.setPadding(0, UiButtons.dp(dialogContext, 12), 0, UiButtons.dp(dialogContext, 4));
-        layout.addView(retentionLabel);
-
-        int[] dayOptions = {1, 7, 30, 0};
-        String[] dayLabels = {
-                host.hostContext().getString(R.string.days_x, 1),
-                host.hostContext().getString(R.string.days_x, 7),
-                host.hostContext().getString(R.string.days_x, 30),
-                host.hostContext().getString(R.string.forever)
-        };
-        int currentDays = RecycleBin.retentionDays(host.hostContext());
-        int checkedDaysIdx = 2; // default 30
-        for (int i = 0; i < dayOptions.length; i++) {
-            if (dayOptions[i] == currentDays) {
-                checkedDaysIdx = i;
-                break;
-            }
-        }
-
-        RadioGroup retentionGroup = new RadioGroup(dialogContext);
-        for (int i = 0; i < dayOptions.length; i++) {
-            MaterialRadioButton rb = new MaterialRadioButton(dialogContext);
-            rb.setText(dayLabels[i]);
-            rb.setId(200 + i);
-            rb.setMinimumHeight(UiButtons.dp(dialogContext, 48));
-            rb.setUseMaterialThemeColors(true);
-            AppFont.applyTo(rb);
-            if (i == checkedDaysIdx) rb.setChecked(true);
-            retentionGroup.addView(rb);
-        }
-        retentionGroup.setOnCheckedChangeListener((g, checkedId) -> {
-            int idx = checkedId - 200;
-            if (idx >= 0 && idx < dayOptions.length) {
-                RecycleBin.setRetentionDays(host.hostContext(), dayOptions[idx]);
-            }
-        });
-        layout.addView(retentionGroup);
-
-        MaterialButton purgeBtn = UiButtons.create(
-                dialogContext, R.string.recycle_bin_purge_expired, R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
-        UiButtons.applyErrorStyle(purgeBtn, false);
-        purgeBtn.setOnClickListener(v -> {
-            int purged = RecycleBin.purgeExpired(host.hostContext());
-            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.recycle_bin_purged_x, purged), null);
-        });
-        LinearLayout.LayoutParams purgeLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        purgeLp.topMargin = UiButtons.dp(dialogContext, 8);
-        layout.addView(purgeBtn, purgeLp);
-
-        ScrollView scroll = new ScrollView(dialogContext);
-        scroll.addView(layout);
-        DialogUtil.showStyled(builder
-                .setTitle(R.string.recycle_bin_options)
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, null));
-    }
 }

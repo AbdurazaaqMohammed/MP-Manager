@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.player.media;
-
 import android.app.Activity;
 import android.app.PictureInPictureParams;
 import android.content.Intent;

@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.domain.editor.hex.HexFileStore;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
@@ -30,6 +29,11 @@ public class HexFileStoreAdapter implements HexFileStore {
 
         void writeBack(File staged, String originalAbsPath) throws IOException;
 
+        /** Staging confirmation; the composition root binds the privilege-backed call. */
+        default boolean stagingNeedsWriteConfirm(String path) {
+            return false;
+        }
+
         default String atomicSaveFailedMessage() {
             return "Could not replace the file safely. The original file has not been overwritten.";
         }
@@ -45,7 +49,7 @@ public class HexFileStoreAdapter implements HexFileStore {
 
     @Override
     public boolean needsWriteConfirm(String rootOriginalPath) {
-        return PrivilegeManager.Staging.needsWriteConfirm(rootOriginalPath);
+        return ops.stagingNeedsWriteConfirm(rootOriginalPath);
     }
 
     @Override

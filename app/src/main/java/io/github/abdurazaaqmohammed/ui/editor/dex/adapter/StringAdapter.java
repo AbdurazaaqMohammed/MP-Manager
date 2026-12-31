@@ -442,10 +442,6 @@
             applyCurrentFilter();
         }
 
-        public PatternSyntaxException getLastRegexError() {
-            return lastRegexError;
-        }
-
         public FilterSpec getCurrentSpec() {
             FilterSpec out = currentSpec != null ? currentSpec : new FilterSpec();
             out.query = currentFilter != null ? currentFilter : (currentSpec != null ? currentSpec.query : "");
@@ -454,16 +450,6 @@
 
         public String getCurrentFilter() {
             return currentFilter;
-        }
-
-        /** Legacy untranslated-only quick toggle (bottom bar no5). */
-        public void setUntranslatedOnly(boolean only) {
-            FilterSpec spec = currentSpec != null ? currentSpec : new FilterSpec();
-            spec.whitelist = null;
-            spec.status = only ? 2 : 0;
-            spec.active = only || (spec.query != null && !spec.query.isEmpty());
-            currentSpec = spec;
-            applyCurrentFilter();
         }
 
         private void applyCurrentFilter() {

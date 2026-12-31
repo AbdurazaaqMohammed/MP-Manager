@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
 import io.github.abdurazaaqmohammed.domain.apk.InstallQueuePolicy;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis;
@@ -149,7 +149,7 @@ public class ApkInstallDialogHelper {
      * then the first entry whose archive info yields a package.
      */
     private static File baseSplitApk(List<File> apkFiles) {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().findBaseSplitApk(apkFiles);
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().findBaseSplitApk(apkFiles);
     }
 
     /**
@@ -162,7 +162,7 @@ public class ApkInstallDialogHelper {
      * optional data backup.
  */
     private void confirmThenInstall(List<File> apkFiles, String appName, File firstApk) {
-        String infoMode = ServiceLocator.get().apkExtractInstallAnalysis().getInstallInfoMode();
+        String infoMode = UiPortsApkExtract.apkExtractInstallAnalysis().getInstallInfoMode();
         if (firstApk == null || ApkInstallAnalysisPort.INFO_MODE_NEVER.equals(infoMode)
                 || (!ApkInstallAnalysisPort.INFO_MODE_ALWAYS.equals(infoMode)
                 && !ApkInstallAnalysisPort.INFO_MODE_WHEN_SIGNATURE_DIFFERS.equals(infoMode))) {
@@ -426,7 +426,7 @@ public class ApkInstallDialogHelper {
      * names, so "split_0"/"split_1" made real split sets fail to install.
      */
     private Map<String, File> nameSplits(List<File> apkFiles) {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().nameSplits(apkFiles);
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().nameSplits(apkFiles);
     }
 
     private ProgressManager showProgress(String text, boolean indeterminate) {
@@ -491,7 +491,7 @@ public class ApkInstallDialogHelper {
             .setMessage(message)
             .setPositiveButton(R.string.launch, (d, w) -> {
                 if (packageName != null
-                        && !ServiceLocator.get().apkExtractPackageInstallQuery().launchApp(packageName)) {
+                        && !UiPortsApkExtract.apkExtractPackageInstallQuery().launchApp(packageName)) {
                     MpFeedback.show(activity, activity.getString(R.string.install_cannot_launch), activity.findViewById(R.id.bottomBar));
                 }
             })
@@ -518,11 +518,11 @@ public class ApkInstallDialogHelper {
     }
 
     private CharSequence getAppNameForApk(File apkFile) {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().getArchiveDisplayName(apkFile);
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().getArchiveDisplayName(apkFile);
     }
 
     private String getPackageNameForApk(File apkFile) {
-        return ServiceLocator.get().apkExtractPackageInstallQuery().getPackageNameForArchive(apkFile);
+        return UiPortsApkExtract.apkExtractPackageInstallQuery().getPackageNameForArchive(apkFile);
     }
 
     private int dp(int dp) {

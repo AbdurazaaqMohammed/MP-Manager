@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -87,7 +86,7 @@ public final class DexControlFlowObfuscator {
         try {
             for (String entry : dexEntries) {
                 File inDex = new File(work, entry);
-                write(inDex, readEntry(apk, entry));
+                ApkZipIo.write(inDex, ApkZipIo.readEntry(apk, entry));
                 File outDex = new File(work, entry + ".out");
                 int changed = transformDexFile(inDex, outDex);
                 if (changed == 0) continue;
@@ -101,7 +100,7 @@ public final class DexControlFlowObfuscator {
             ApkZipAlignUtil.rebuildApk(apk, output, replacements, methods, null, null);
             return new Result(output, totalMethods, replacements.size());
         } finally {
-            deleteTree(work);
+            ApkZipIo.deleteTree(work);
         }
     }
 
@@ -123,7 +122,7 @@ public final class DexControlFlowObfuscator {
             if (!isBranchOffsetOverflow(e)) throw e;
             return 0;
         }
-        write(out, Arrays.copyOf(store.getData(), store.getSize()));
+        ApkZipIo.write(out, Arrays.copyOf(store.getData(), store.getSize()));
         return changed;
     }
 
@@ -300,29 +299,4 @@ public final class DexControlFlowObfuscator {
         return tail.isEmpty() ? 1 : Integer.parseInt(tail);
     }
 
-    private static byte[] readEntry(File apk, String entry) throws IOException {
-        try (ZipFile zip = new ZipFile(apk)) {
-            FileHeader header = zip.getFileHeader(entry);
-            if (header == null) throw new IOException("Missing " + entry);
-            try (InputStream in = zip.getInputStream(header);
-                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                return out.toByteArray();
-            }
-        }
-    }
-
-    private static void write(File file, byte[] bytes) throws IOException {
-        File parent = file.getParentFile();
-        if (parent != null) parent.mkdirs();
-        try (OutputStream out = new FileOutputStream(file)) {
-            out.write(bytes);
-        }
-    }
-
-    private static void deleteTree(File file) {
-        FileUtils.deleteTreeParallel(file, null);
-    }
 }

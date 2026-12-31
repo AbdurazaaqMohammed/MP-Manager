@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.viewer.image;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -145,7 +145,7 @@ public final class NinePatchEditorDialog {
         // instead of silently saving zeros over the existing content box.
         int[] padding = chunk.hasPaddingBlock()
                 ? chunk.padding()
-                : ServiceLocator.get().ninePatchRules().inferPadding(pixels, imageWidth, imageHeight);
+                : UiPortsEditor.ninePatchRules().inferPadding(pixels, imageWidth, imageHeight);
         PreviewView preview = new PreviewView(context, bitmap, chunk, pixels, padding);
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(context, 280));
@@ -224,7 +224,7 @@ public final class NinePatchEditorDialog {
                     final int top = paddingValue(paddingTop);
                     final int right = paddingValue(paddingRight);
                     final int bottom = paddingValue(paddingBottom);
-                    if (!ServiceLocator.get().ninePatchRules().isPaddingValid(left, right, top, bottom,
+                    if (!UiPortsEditor.ninePatchRules().isPaddingValid(left, right, top, bottom,
                             preview.imageWidth(), preview.imageHeight())) {
                         MpFeedback.show(activity,
                                 activity.getString(R.string.nine_patch_padding_too_large,
@@ -369,13 +369,13 @@ public final class NinePatchEditorDialog {
             for (int value : chunk.xDivs()) xDivs.add(value);
             for (int value : chunk.yDivs()) yDivs.add(value);
             if (xDivs.isEmpty()) {
-                for (int value : ServiceLocator.get().ninePatchRules().stretchDivs(pixels,
+                for (int value : UiPortsEditor.ninePatchRules().stretchDivs(pixels,
                         bitmap.getWidth(), bitmap.getHeight(), true)) {
                     xDivs.add(value);
                 }
             }
             if (yDivs.isEmpty()) {
-                for (int value : ServiceLocator.get().ninePatchRules().stretchDivs(pixels,
+                for (int value : UiPortsEditor.ninePatchRules().stretchDivs(pixels,
                         bitmap.getWidth(), bitmap.getHeight(), false)) {
                     yDivs.add(value);
                 }
@@ -459,7 +459,7 @@ public final class NinePatchEditorDialog {
          * {@code null} when either axis has an unpaired line after collapsing.
          */
         int[][] divsForSave() {
-            return ServiceLocator.get().ninePatchRules().pairedDivs(toArray(xDivs), toArray(yDivs));
+            return UiPortsEditor.ninePatchRules().pairedDivs(toArray(xDivs), toArray(yDivs));
         }
 
         @Override
@@ -513,7 +513,7 @@ public final class NinePatchEditorDialog {
          * padding fields already flag the value and Save refuses it.
          */
         private void drawContentBox(Canvas canvas) {
-            int[] box = ServiceLocator.get().ninePatchRules().contentBox(contentPadding,
+            int[] box = UiPortsEditor.ninePatchRules().contentBox(contentPadding,
                     bitmap.getWidth(), bitmap.getHeight());
             if (box == null) return;
             contentPaint.setColor(COLOR_CONTENT);

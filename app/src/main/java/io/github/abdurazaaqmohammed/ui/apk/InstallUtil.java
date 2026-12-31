@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInstallDialogHelper;
 
 
@@ -12,7 +12,7 @@ import java.util.List;
 
 public class InstallUtil {
     public static void installApk(Context context, File file) {
-        ServiceLocator.get().apkExtractPackageInstallQuery().installViaSystem(file);
+        UiPortsApkExtract.apkExtractPackageInstallQuery().installViaSystem(file);
     }
 
     public static void installApkWithDialog(Activity activity, File file) {

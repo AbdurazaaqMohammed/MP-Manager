@@ -33,7 +33,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.CfgSnapshot;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ElfJniSymbolInfo;
@@ -1519,7 +1519,7 @@ public class NativeReActivity extends BaseActivity {
     // --------------------------------------------------------------- helpers
 
     private static NativeInspectPort port() {
-        return ServiceLocator.get().viewerReNativeInspectPort();
+        return UiPortsViewer.viewerReNativeInspectPort();
     }
 
     private void setStatus(String text, boolean busy, int percent) {

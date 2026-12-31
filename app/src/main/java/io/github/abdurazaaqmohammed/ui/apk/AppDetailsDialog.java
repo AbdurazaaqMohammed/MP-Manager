@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
 import io.github.abdurazaaqmohammed.domain.apk.extract.AppDetailItemInfo;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageDetails;
@@ -60,7 +60,7 @@ public final class AppDetailsDialog {
     private static boolean isEditMode = false;
 
     private static PackageInstallQueryPort detailsQuery() {
-        return ServiceLocator.get().apkExtractPackageInstallQuery();
+        return UiPortsApkExtract.apkExtractPackageInstallQuery();
     }
 
     /** UI-owned label and icon resources for each detail/action id (domain items carry pure values only). */
@@ -177,7 +177,7 @@ public final class AppDetailsDialog {
         if (ai.packageName != null) {
             AppExecutors.io().execute(() -> {
                 try {
-                    Bitmap bm = ServiceLocator.get().apkExtractOperations()
+                    Bitmap bm = UiPortsApkExtract.apkExtractOperations()
                             .getCachedOrLoadIcon(ai.packageName, (int) ai.getVersionCode());
                     if (bm != null) {
                         Drawable d = new BitmapDrawable(act.getResources(), bm);
@@ -358,7 +358,7 @@ public final class AppDetailsDialog {
                     AppExecutors.io().execute(() -> {
                         String sig;
                         try {
-                            sig = ServiceLocator.get().apkExtractInstallAnalysis()
+                            sig = UiPortsApkExtract.apkExtractInstallAnalysis()
                                     .resolveSignatureLabel(new File(ai.filePath));
                         } catch (Exception e) {
                             sig = "Unknown";

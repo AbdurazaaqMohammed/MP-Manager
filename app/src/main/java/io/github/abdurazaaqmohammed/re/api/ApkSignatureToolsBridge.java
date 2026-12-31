@@ -1,8 +1,6 @@
 package io.github.abdurazaaqmohammed.re.api;
 
 import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
-import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 /**
  * Construction seam for the APK signature tool workflows. Host screens
@@ -14,8 +12,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 public class ApkSignatureToolsBridge extends ApkSignatureTools {
 
     /** Creates the tool set bound to one host pane. */
-    public ApkSignatureToolsBridge(ReHost context, DialogUtil dialogUtil, UIHelper uiHelper,
+    public ApkSignatureToolsBridge(ReHost context, ApkSignatureDialogPort dialogPort,
                                    boolean pane1) {
-        super(context, dialogUtil, uiHelper, pane1);
+        super(context, dialogPort, pane1);
     }
 }

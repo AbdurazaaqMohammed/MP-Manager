@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItemRules;
@@ -37,7 +37,7 @@ public final class BottomBarButtonCatalog {
     private BottomBarButtonCatalog() {}
 
     private static BottomBarItemsPort itemsPort() {
-        return ServiceLocator.get().bottomBarItems();
+        return UiPortsPrefs.bottomBarItems();
     }
 
     public static List<BottomBarItem> load(Context context) {

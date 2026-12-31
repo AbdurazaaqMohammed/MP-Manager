@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.files;
-
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 
@@ -105,11 +105,10 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
     /** Pane folder pins through the domain port. */
     static FolderPinsPort folderPins() {
-        return ServiceLocator.get().folderPins();
+        return UiPortsFiles.folderPins();
     }
 
     /** Upper bound for plugin-supplied result text shown to the user. */
-    public static final int MAX_PLUGIN_MESSAGE_CHARS = 512;
 
     final MainActivity context;
     public final Object[] values;
@@ -215,8 +214,6 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     private final String upZipPath;
 
     public File getUpZipFile() { return upZipFile; }
-    public String getUpZipPath() { return upZipPath; }
-    public File getUpFile() { return upFile; }
 
     public boolean isParentDisplayedOnScreen() {
         try {
@@ -561,7 +558,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
             iconLoader.prefetchListingSizes(prefetchChildren);
         }
         manifestEditor = new ApkManifestEditor(context, dialogUtil, uiHelper);
-        listPrefs = io.github.abdurazaaqmohammed.app.ServiceLocator.get().listPrefs();
+        listPrefs = UiPortsPrefs.listPrefs();
         checksumDialogs = new ChecksumDialogs(context, dialogUtil);
         archiveIntegrityDialog = new ArchiveIntegrityDialog(context, dialogUtil);
         propertiesDialog = new FilePropertiesDialog(context, dialogUtil, checksumDialogs);
@@ -799,7 +796,7 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                                         ? "Done" : "Cancelled";
                             }
                             if (!context.isFinishing() && !context.isDestroyed()) {
-                                MpFeedback.show(context, boundedPluginMessage(msg),
+                                MpFeedback.show(context, ApkInfoFormatRules.defaultInstance.boundedPluginMessage(msg),
                                         context.findViewById(R.id.bottomBar));
                             }
                         } catch (Exception ignored) {
@@ -817,11 +814,6 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
                                              ExternalActions.Entry entry,
                                              List<File> files, List<Uri> uris) {
         runExternalFileAction(context, entry, files, uris, null);
-    }
-
-    /** Plugin-supplied result text is clamped before any UI display. */
-    public static String boundedPluginMessage(String message) {
-        return ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
     }
 
     @Override

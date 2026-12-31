@@ -34,7 +34,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
@@ -776,7 +776,7 @@ public final class LiveCodeEditor {
     private void hideSearchBar() {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (!query.isEmpty()) {
-            ServiceLocator.get().searchHistoryPrefs()
+            UiPortsPrefs.searchHistoryPrefs()
                     .push(SearchHistoryPrefsPort.KEY_LIVE_EDITOR_SEARCH, query);
         }
         searchInput.clearFocus();

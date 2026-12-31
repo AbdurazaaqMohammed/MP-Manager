@@ -2,46 +2,45 @@ package io.github.abdurazaaqmohammed.data.apk.tools;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTexts;
 
-/** Resolves toast tool log text from the app string resources. */
+/** Formats toast tool log text from injected format strings. */
 public final class ToastToolTextPortImpl implements ToastToolTextPort {
 
-    private final Context appContext;
+    private final ToastToolTexts texts;
 
-    public ToastToolTextPortImpl(Context context) {
-        this.appContext = context != null && context.getApplicationContext() != null
-                ? context.getApplicationContext() : context;
+    public ToastToolTextPortImpl(Context context, ToastToolTexts texts) {
+        this.texts = texts;
     }
 
     @Override
     public String patching(String entryName) {
-        return appContext.getString(R.string.logger_patching, entryName);
+        return String.format(texts.patchingFormat(), entryName);
     }
 
     @Override
     public String savedTo(String fileName) {
-        return appContext.getString(R.string.logger_saved_to, fileName);
+        return String.format(texts.savedToFormat(), fileName);
     }
 
     @Override
     public String injectedToast(String classDescriptor) {
-        return appContext.getString(R.string.logger_injected_toast, classDescriptor);
+        return String.format(texts.injectedToastFormat(), classDescriptor);
     }
 
     @Override
     public String removedToast(String smaliFileName) {
-        return appContext.getString(R.string.logger_removed_toast, smaliFileName);
+        return String.format(texts.removedToastFormat(), smaliFileName);
     }
 
     @Override
     public String modifiedDex(int count) {
-        return appContext.getString(R.string.logger_modified_dex, count);
+        return String.format(texts.modifiedDexFormat(), count);
     }
 
     @Override
     public String targetDex(int count) {
-        return appContext.getString(R.string.logger_target_dex, count);
+        return String.format(texts.targetDexFormat(), count);
     }
 }

@@ -4,7 +4,8 @@ import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayToolsConversion;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkActivityEntry;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -220,13 +221,13 @@ public class ApkOverlayTools {
     }
 
     public void showAddToastDialog(File file, String filePath) {
-        List<ApkActivityEntry> activities = ServiceLocator.get().apkToolsOverlayInjector().listActivities(filePath);
+        List<ApkActivityEntry> activities = UiPortsApkTools.apkToolsOverlayInjector().listActivities(filePath);
         if (activities.isEmpty()) {
             feedback(host.hostContext().getString(R.string.overlay_no_activities));
             return;
         }
-        String packageName = ServiceLocator.get().apkToolsInfoQuery().packageNameOf(filePath);
-        String mainActivity = ServiceLocator.get().apkToolsOverlayInjector().findMainLauncherActivity(filePath, packageName);
+        String packageName = UiPortsApkTools.apkToolsInfoQuery().packageNameOf(filePath);
+        String mainActivity = UiPortsApkTools.apkToolsOverlayInjector().findMainLauncherActivity(filePath, packageName);
 
         List<String> displayItems = new ArrayList<>(activities.size());
         boolean[] checked = new boolean[activities.size()];
@@ -785,8 +786,8 @@ public class ApkOverlayTools {
     private void refreshProfiles(OverlayForm f, boolean isToast) {
         try {
             List<String> names = isToast
-                    ? ServiceLocator.get().apkToolsOverlayProfiles().toastNames()
-                    : ServiceLocator.get().apkToolsOverlayProfiles().dialogNames();
+                    ? UiPortsApkTools.apkToolsOverlayProfiles().toastNames()
+                    : UiPortsApkTools.apkToolsOverlayProfiles().dialogNames();
             f.profileTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                     android.R.layout.simple_dropdown_item_1line, names));
         } catch (Exception ignored) {
@@ -1665,7 +1666,7 @@ public class ApkOverlayTools {
     }
 
     private void showToastMessageDialog(File file, List<String> selectedActivities) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(host.hostContext().getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(host.hostContext().getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         overlayImageBase64 = null;
         View view = LayoutInflater.from(host.hostContext()).inflate(R.layout.dialog_overlay_editor, null);
@@ -2479,14 +2480,14 @@ public class ApkOverlayTools {
             if (name.isEmpty()) return;
             if (toastSection.getVisibility() == View.VISIBLE) {
                 OverlayOptions.ToastOptions opts =
-                        ApkOverlayToolsConversion.toToastOptions(ServiceLocator.get().apkToolsOverlayProfiles().getToast(name));
+                        ApkOverlayToolsConversion.toToastOptions(UiPortsApkTools.apkToolsOverlayProfiles().getToast(name));
                 if (opts != null) {
                     applyToast(form, opts);
                     updatePreview.run();
                 }
             } else {
                 OverlayOptions.DialogOptions opts =
-                        ApkOverlayToolsConversion.toDialogOptions(ServiceLocator.get().apkToolsOverlayProfiles().getDialog(name));
+                        ApkOverlayToolsConversion.toDialogOptions(UiPortsApkTools.apkToolsOverlayProfiles().getDialog(name));
                 if (opts != null) {
                     if (advancedSection.getVisibility() == View.VISIBLE) {
                         applyAdvanced(form, advWidgets, advSelected, opts);
@@ -2521,15 +2522,15 @@ public class ApkOverlayTools {
                         if (isToast) {
                             OverlayOptions.ToastOptions opts = collectToast(form);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putToast(profileName, ApkOverlayToolsConversion.toToastSpec(opts));
+                            UiPortsApkTools.apkToolsOverlayProfiles().putToast(profileName, ApkOverlayToolsConversion.toToastSpec(opts));
                         } else if (isAdvanced) {
                             OverlayOptions.DialogOptions opts = collectAdvanced(form, advWidgets);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
+                            UiPortsApkTools.apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         } else {
                             OverlayOptions.DialogOptions opts = collectDialog(form);
                             if (opts == null) return;
-                            ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
+                            UiPortsApkTools.apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         }
                         refreshProfiles(form, isToast);
                         profileTv.setText(profileName, false);
@@ -2540,8 +2541,8 @@ public class ApkOverlayTools {
             String name = profileTv.getText() == null ? "" : profileTv.getText().toString();
             if (name.isEmpty()) return;
             boolean isToast = toastSection.getVisibility() == View.VISIBLE;
-            if (isToast) ServiceLocator.get().apkToolsOverlayProfiles().removeToast(name);
-            else ServiceLocator.get().apkToolsOverlayProfiles().removeDialog(name);
+            if (isToast) UiPortsApkTools.apkToolsOverlayProfiles().removeToast(name);
+            else UiPortsApkTools.apkToolsOverlayProfiles().removeDialog(name);
             profileTv.setText("", false);
             refreshProfiles(form, isToast);
         });
@@ -2710,7 +2711,7 @@ public class ApkOverlayTools {
         }
 
         MaterialCheckBox autosign = view.findViewById(R.id.overlayAutosign);
-        autosign.setChecked(sign[0] = ServiceLocator.get().apkToolsSigning().defaultAutoSign());
+        autosign.setChecked(sign[0] = UiPortsApkTools.apkToolsSigning().defaultAutoSign());
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         view.findViewById(R.id.overlaySignSettings).setOnClickListener(uiHelper.showSignSettingsDialog());
         activeOverlayForm = form;
@@ -3044,7 +3045,7 @@ public class ApkOverlayTools {
                 try {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
-                    result = ServiceLocator.get().apkToolsOverlayInjector().injectOverlays(
+                    result = UiPortsApkTools.apkToolsOverlayInjector().injectOverlays(
                             file, selectedActivities, ApkOverlayToolsConversion.toToastSpec(toast), ApkOverlayToolsConversion.toDialogSpec(dialog),
                             logger::logMessage);
                     pm.control().checkpoint();
@@ -3081,7 +3082,7 @@ public class ApkOverlayTools {
     }
 
     public void showRemoveAllToastsDialog(File file) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(host.hostContext().getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(host.hostContext().getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         LinearLayout layout = new LinearLayout(host.hostContext());
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -3090,7 +3091,7 @@ public class ApkOverlayTools {
 
         CheckBox autosign = new CheckBox(host.hostContext());
         autosign.setText(R.string.auto_sign);
-        autosign.setChecked(sign[0] = ServiceLocator.get().apkToolsSigning().defaultAutoSign());
+        autosign.setChecked(sign[0] = UiPortsApkTools.apkToolsSigning().defaultAutoSign());
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         layout.addView(autosign);
 
@@ -3127,7 +3128,7 @@ public class ApkOverlayTools {
                 try {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
-                    result = ServiceLocator.get().apkToolsOverlayInjector().removeAllToasts(file, logger::logMessage);
+                    result = UiPortsApkTools.apkToolsOverlayInjector().removeAllToasts(file, logger::logMessage);
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
                     if (sign) signer[0].signApkPreAligned(result, result, pm, 65, 100);
@@ -3161,6 +3162,6 @@ public class ApkOverlayTools {
         }); else doRemove.run();
     }
     public String getPackageNameFromApk(String filePath) {
-        return ServiceLocator.get().apkToolsInfoQuery().packageNameOf(filePath);
+        return UiPortsApkTools.apkToolsInfoQuery().packageNameOf(filePath);
     }
 }

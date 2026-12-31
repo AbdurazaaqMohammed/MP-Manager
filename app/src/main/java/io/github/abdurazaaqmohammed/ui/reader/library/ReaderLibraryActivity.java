@@ -19,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.domain.reader.library.LibraryEntry;
 import io.github.abdurazaaqmohammed.domain.reader.library.LibraryGroupBy;
@@ -76,8 +76,8 @@ public class ReaderLibraryActivity extends BaseActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        kv = ServiceLocator.get().readerKeyValuePrefs();
-        libraryRepository = ServiceLocator.get().readerLibraryRepository();
+        kv = UiPortsReader.readerKeyValuePrefs();
+        libraryRepository = UiPortsReader.readerLibraryRepository();
         folderLauncher = createFolderLauncher();
         loadSelections();
 

@@ -18,8 +18,9 @@ import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheEntry;
 import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheListResult;
 import io.github.abdurazaaqmohammed.domain.tools.storage.CacheClearResult;
 import io.github.abdurazaaqmohammed.domain.tools.storage.CacheCleanerPort;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
+import io.github.abdurazaaqmohammed.domain.privilege.RootShellPort;
+import io.github.abdurazaaqmohammed.domain.privilege.RootStatePort;
+import io.github.abdurazaaqmohammed.domain.privilege.ShellRunResult;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 
 /** Cache parameters, cache size queries, and privileged path cleanup adapter. */
@@ -30,10 +31,15 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
                     + "/data/user_de/*/*/code_cache /data/media/*/Android/data/*/cache 2>/dev/null";
 
     private final Context appContext;
+    private final RootStatePort state;
+    private final RootShellPort shell;
 
-    public CacheCleanerPortImpl(android.content.Context context) {
+    public CacheCleanerPortImpl(android.content.Context context, RootStatePort state,
+                                RootShellPort shell) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
+        this.state = state;
+        this.shell = shell;
     }
 
     @Override
@@ -112,18 +118,18 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
 
     @Override
     public boolean isRootReady() {
-        return PrivilegeManager.Permissions.isRootShellReady(appContext);
+        return state.rootShellReady();
     }
 
     @Override
     public boolean hasUsageAccess() {
-        return PrivilegeManager.Permissions.hasUsageAccess(appContext);
+        return state.usageAccessGranted();
     }
 
     @Override
     public Map<String, Long> readRootCacheSizes() {
         try {
-            ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(appContext, DU_COMMAND, 60);
+            ShellRunResult r = shell.executeFs(DU_COMMAND, 60);
             if (r != null && r.isSuccess() && r.output() != null && !r.output().trim().isEmpty()) {
                 return parseCacheDuOutput(r.output(), 1024L);
             }
@@ -153,7 +159,7 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
         boolean rootReady = isRootReady();
         Map<String, Long> rootSizes = rootReady ? readRootCacheSizes() : new LinkedHashMap<String, Long>();
         boolean statsSupported = Build.VERSION.SDK_INT >= 26;
-        boolean usageAccess = PrivilegeManager.Permissions.hasUsageAccess(appContext);
+        boolean usageAccess = state.usageAccessGranted();
         boolean statsReady = statsSupported && usageAccess;
         PackageManager pm = appContext.getPackageManager();
         List<ApplicationInfo> apps;
@@ -212,7 +218,7 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
                             .append(ShellQuote.escapeShellArg(dir)).append("; fi; ");
                 }
                 script.append("echo RM_EXIT=$ec");
-                ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(appContext, script.toString(), 60);
+                ShellRunResult r = shell.executeFs(script.toString(), 60);
                 boolean clearedOk = r != null && r.isSuccess() && r.output() != null
                         && r.output().contains("RM_EXIT=0") && !r.output().contains("LEFT:");
                 if (clearedOk) {
@@ -231,12 +237,12 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
             }
         }
         try {
-            PrivilegeManager.Root.execute(appContext, "pm trim-caches 9223372036854775807", 90);
+            shell.execute("pm trim-caches 9223372036854775807", 90);
         } catch (Exception ignored) {
         }
         if (!failures.isEmpty()) {
             try {
-                ShellSession.ShellResult diag = PrivilegeManager.Root.executeFs(appContext,
+                ShellRunResult diag = shell.executeFs(
                         "id; ls -ld " + ShellQuote.escapeShellArg("/data/data/" + failures.get(0) + "/cache") + " 2>&1", 15);
                 String extra = diag == null || diag.output() == null ? "" : diag.output().trim();
                 String derr = diag == null || diag.error() == null ? "" : diag.error().trim();
@@ -257,7 +263,7 @@ public final class CacheCleanerPortImpl implements CacheCleanerPort {
                 script.append(' ').append(ShellQuote.escapeShellArg(dir));
             }
             script.append(" 2>/dev/null; ec=$?; echo RM_EXIT=$ec");
-            ShellSession.ShellResult r = PrivilegeManager.Root.executeFs(appContext, script.toString(), 60);
+            ShellRunResult r = shell.executeFs(script.toString(), 60);
             return r != null && r.isSuccess() && r.output() != null && r.output().contains("RM_EXIT=0");
         } catch (Exception ignored) {
             return false;

@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.domain.apk.ApkSignatureRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
@@ -229,7 +229,7 @@ public final class ApkInstallAnalysis {
                     long stamp = System.currentTimeMillis();
                     int index = 0;
                     for (java.util.zip.ZipEntry ze : apkEntries) {
-                        File extracted = new File(ServiceLocator.get().filesDirs().cacheDir(),
+                        File extracted = new File(UiPortsFiles.filesDirs().cacheDir(),
                                 "analysis_" + stamp + "_" + (index++) + ".apk");
                         try (InputStream is = zf.getInputStream(ze);
                              FileOutputStream fos = new FileOutputStream(extracted)) {
@@ -260,7 +260,7 @@ public final class ApkInstallAnalysis {
             try {
                 // GET_PERMISSIONS here lets the scan reuse this fetch for the
                 // base APK instead of fetching its permissions a second time.
-                archive = ServiceLocator.get().apkPackageSource()
+                archive = UiPortsApkExtract.apkPackageSource()
                         .getArchivePackageInfo(effectiveApk.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
                 if (archive != null) {
                     pkg = archive.packageName;
@@ -270,7 +270,7 @@ public final class ApkInstallAnalysis {
             } catch (Throwable ignored) {
             }
 
-            String infoMode = ServiceLocator.get().apkExtractInstallAnalysis().getInstallInfoMode();
+            String infoMode = UiPortsApkExtract.apkExtractInstallAnalysis().getInstallInfoMode();
 
             ApkInspectionApi.SignatureInfo archiveSig = null;
             try {
@@ -326,7 +326,7 @@ public final class ApkInstallAnalysis {
 
             PackageInfo installedInfo;
             try {
-                installedInfo = ServiceLocator.get().apkPackageSource()
+                installedInfo = UiPortsApkExtract.apkPackageSource()
                         .getInstalledPackageInfo(pkg, signingFlags());
             } catch (Throwable e) {
                 String checksum = shouldComputeChecksums(infoMode, false, SIGNER_UNKNOWN, VERSION_DIFFERENT, unsignedScan)
@@ -450,7 +450,7 @@ public final class ApkInstallAnalysis {
                 continue;
             }
             try {
-                PackageInfo pi = ServiceLocator.get().apkPackageSource()
+                PackageInfo pi = UiPortsApkExtract.apkPackageSource()
                         .getArchivePackageInfo(candidate.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
                 if (pi != null && pkg.equals(pi.packageName)) {
                     out.add(candidate);
@@ -484,7 +484,7 @@ public final class ApkInstallAnalysis {
                     }
                     if (pi == null) {
                         try {
-                            pi = ServiceLocator.get().apkPackageSource()
+                            pi = UiPortsApkExtract.apkPackageSource()
                                     .getArchivePackageInfo(path, PackageManager.GET_PERMISSIONS);
                         } catch (Throwable ignored) {
                         }
@@ -599,7 +599,7 @@ public final class ApkInstallAnalysis {
     }
 
     public static String sha256(File file) {
-        return ServiceLocator.get().apkExtractInstallAnalysis().sha256Hex(file);
+        return UiPortsApkExtract.apkExtractInstallAnalysis().sha256Hex(file);
     }
 
     private static String shortHash(String full) {
@@ -618,6 +618,6 @@ public final class ApkInstallAnalysis {
 
     /** Signer fingerprints of every archive in the list, for a bulk comparison. */
     public static List<String> signerFingerprints(List<File> apks) {
-        return ServiceLocator.get().apkExtractInstallAnalysis().signerFingerprints(apks);
+        return UiPortsApkExtract.apkExtractInstallAnalysis().signerFingerprints(apks);
     }
 }

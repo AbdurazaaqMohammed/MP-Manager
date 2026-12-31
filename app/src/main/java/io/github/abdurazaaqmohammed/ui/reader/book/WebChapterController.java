@@ -13,6 +13,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 
 /** Configures and loads reflowable chapters in the chapter WebView. */
 public final class WebChapterController {
@@ -110,14 +111,14 @@ public final class WebChapterController {
             }
         }
         if (quotes.isEmpty()) return source;
-        String html = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository().readTextFile(source, 16L * 1024 * 1024);
+        String html = UiPortsReader.readerStoreRepository().readTextFile(source, 16L * 1024 * 1024);
         String wrapped = wrapQuoteTexts(html, quotes);
         if (wrapped.equals(html)) return source;
         File dir = source.getParentFile();
         if (dir == null) return source;
         File out = new File(dir, "chapter-" + unit + "-q"
                 + Integer.toHexString(wrapped.hashCode()) + ".html");
-        File written = io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerStoreRepository()
+        File written = UiPortsReader.readerStoreRepository()
                 .writeUtf8VariantIfAbsent(out, wrapped);
         return written != null ? written : source;
     }
@@ -127,7 +128,7 @@ public final class WebChapterController {
         for (io.github.abdurazaaqmohammed.domain.reader.library.Quote quote : quotes) {
             texts.add(quote.text);
         }
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().quoteMarkupRules().wrapQuoteTexts(html, texts);
+        return UiPortsReader.quoteMarkupRules().wrapQuoteTexts(html, texts);
     }
 
     static boolean insideMark(String html, int at) {
@@ -150,7 +151,7 @@ public final class WebChapterController {
     float webFraction() {
         if (webView == null || webView.getHeight() <= 0) return session.currentFraction;
         int maxScroll = Math.max(1, webView.getContentHeight() - webView.getHeight());
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerDisplayRules().clamp(Math.round(webView.getScrollY() * 1000f / maxScroll), 0, 1000) / 1000f;
+        return UiPortsReader.readerDisplayRules().clamp(Math.round(webView.getScrollY() * 1000f / maxScroll), 0, 1000) / 1000f;
     }
 
     void reloadChapterKeepingPosition() {

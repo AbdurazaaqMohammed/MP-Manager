@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
-
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
@@ -14,7 +13,6 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
@@ -45,7 +43,9 @@ import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -176,7 +176,7 @@ public class TranslationModeActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_translation_mode);
-        filterNonTranslatable = ServiceLocator.get().uiStore().open("translation_prefs")
+        filterNonTranslatable = UiPortsPrefs.uiStore().open("translation_prefs")
                 .getBoolean(PREF_FILTER_NON_TRANSLATABLE, true);
 
         Intent launch = getIntent();
@@ -867,7 +867,7 @@ public class TranslationModeActivity extends BaseActivity {
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
-        final ArscDataPort existingSession = ServiceLocator.get().arscDataLoader().sessionData(arscSessionId);
+        final ArscDataPort existingSession = UiPortsEditor.arscDataLoader().sessionData(arscSessionId);
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 pm.control().checkpoint();
@@ -875,7 +875,7 @@ public class TranslationModeActivity extends BaseActivity {
                 ArscDataPort targetData = existingSession;
                 if (targetData == null) {
                     File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
-                    standaloneArscData = ServiceLocator.get().arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
+                    standaloneArscData = UiPortsEditor.arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
                     targetData = standaloneArscData;
                 }
                 pm.control().checkpoint();
@@ -933,7 +933,7 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void toggleNoiseFilter() {
         filterNonTranslatable = !filterNonTranslatable;
-        ServiceLocator.get().uiStore().open("translation_prefs").edit()
+        UiPortsPrefs.uiStore().open("translation_prefs").edit()
                 .putBoolean(PREF_FILTER_NON_TRANSLATABLE, filterNonTranslatable)
                 .apply();
         rebuildFilteredOriginals();
@@ -1063,7 +1063,7 @@ public class TranslationModeActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             try {
                 UiStorePort.Store prefs =
-                        ServiceLocator.get().uiStore().open("translation_prefs");
+                        UiPortsPrefs.uiStore().open("translation_prefs");
                 int provider = prefs.getInt(PREF_AT_PROVIDER,
                         AutoTranslateClient.DEFAULT_PROVIDER);
                 if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1117,7 +1117,7 @@ public class TranslationModeActivity extends BaseActivity {
     // ------------------------------------------------------------------
 
     private boolean ensureServiceConfigured() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         if (prefs.contains(PREF_AT_PROVIDER)) return true;
         showServiceOptionsDialog(null);
         return false;
@@ -1127,12 +1127,12 @@ public class TranslationModeActivity extends BaseActivity {
      *  and privacy warning. Passing a runnable runs it after the config is saved. */
     private void showServiceOptionsDialog(Runnable onConfigured) {
         TranslationModeActivityMergeHelperService.showServiceOptionsDialog(this,
-                ServiceLocator.get().uiStore().open("translation_prefs"),
+                UiPortsPrefs.uiStore().open("translation_prefs"),
                 dictionaryDir(), language, onConfigured);
     }
 
     private String endpointFor(int provider) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         String saved = prefs.getString(PREF_AT_ENDPOINT, "");
         return saved.isEmpty() ? AutoTranslateClient.defaultEndpoint(provider) : saved;
     }
@@ -1163,7 +1163,7 @@ public class TranslationModeActivity extends BaseActivity {
         String scope = adapter.isSelectionMode() && !adapter.getSelected().isEmpty()
                 ? getString(R.string.translation_scope_selection)
                 : getString(R.string.translation_scope_all);
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         int provider = prefs.getInt(PREF_AT_PROVIDER, AutoTranslateClient.DEFAULT_PROVIDER);
         String confirmMsg;
         if (provider == AutoTranslateClient.PROVIDER_DICTIONARY) {
@@ -1189,7 +1189,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void startAutoTranslate(List<String> targets) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         final int provider = prefs.getInt(PREF_AT_PROVIDER,
                 AutoTranslateClient.DEFAULT_PROVIDER);
         final String endpoint = endpointFor(provider);
@@ -1358,7 +1358,7 @@ public class TranslationModeActivity extends BaseActivity {
             }
             return;
         }
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         if (!prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) {
             TranslationPlaceholderChecker.CheckReport report =
                     TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
@@ -1675,7 +1675,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void saveArscTranslations(Map<String, String> changes) {
-        final ArscDataPort sessionData = ServiceLocator.get().arscDataLoader().sessionData(arscSessionId);
+        final ArscDataPort sessionData = UiPortsEditor.arscDataLoader().sessionData(arscSessionId);
         final ArscDataPort cachedTarget = sessionData != null ? sessionData : standaloneArscData;
         if (cachedTarget == null && (arscFilePath == null || arscFilePath.isEmpty())) {
             showError(getString(R.string.translation_not_loaded));
@@ -1696,7 +1696,7 @@ public class TranslationModeActivity extends BaseActivity {
                 ArscDataPort targetData = cachedTarget;
                 if (targetData == null) {
                     File apk = (zipFilePath == null || zipFilePath.isEmpty()) ? null : new File(zipFilePath);
-                    standaloneArscData = ServiceLocator.get().arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
+                    standaloneArscData = UiPortsEditor.arscDataLoader().load(new File(arscFilePath), apk, zipEntryPath);
                     targetData = standaloneArscData;
                 }
                 pm.control().checkpoint();
@@ -1708,7 +1708,7 @@ public class TranslationModeActivity extends BaseActivity {
                 if (!backedByActivity) {
                     targetData.save();
                 } else if (applied > 0) {
-                    ServiceLocator.get().arscDataLoader().markSessionDirty(arscSessionId);
+                    UiPortsEditor.arscDataLoader().markSessionDirty(arscSessionId);
                 }
                 pm.setProgress(100, 100);
                 dirty = false;
@@ -1850,14 +1850,14 @@ public class TranslationModeActivity extends BaseActivity {
 
     private void showFilterDialog() {
         TranslationModeActivityMergeHelper.showFilterDialog(this, adapter,
-                ServiceLocator.get().uiStore().open("translation_prefs"),
+                UiPortsPrefs.uiStore().open("translation_prefs"),
                 FILTER_HISTORY_KEY, PREF_LAST_FILTER,
                 this::showInvalidRegexError, this::pushFilterHistoryIfText);
     }
 
     private void pushFilterHistoryIfText(String query) {
         if (TranslationMatchRules.defaultInstance.hasText(query)) {
-            ServiceLocator.get().searchHistoryStore().push(FILTER_HISTORY_KEY, query);
+            UiPortsFiles.searchHistoryStore().push(FILTER_HISTORY_KEY, query);
         }
     }
 
@@ -1921,7 +1921,7 @@ public class TranslationModeActivity extends BaseActivity {
     }
 
     private void maybePromptFormatCheckAfterAutoTranslate() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         if (prefs.getBoolean(PREF_SKIP_FORMAT_CHECK_PROMPT, false)) return;
         TranslationPlaceholderChecker.CheckReport report =
                 TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());

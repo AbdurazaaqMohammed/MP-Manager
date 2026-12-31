@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.files;
-
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
@@ -13,7 +12,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
@@ -327,7 +327,7 @@ public class FileSearchController {
         AppFont.applyTo(matchCase);
         AppFont.applyTo(contentRegex);
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences");
         final NameMatchMode[] selectedMode = {NameMatchMode.fromKey(prefs.getString(PREF_SEARCH_MODE, null))};
         final SizePreset[] selectedSizePreset = {SizePreset.fromKey(prefs.getString(PREF_SEARCH_SIZE_PRESET, null))};
         final long[] customMinSize = {prefs.getLong(PREF_SEARCH_SIZE_MIN, -1L)};
@@ -354,7 +354,7 @@ public class FileSearchController {
         matchCase.setChecked(prefs.getBoolean(PREF_SEARCH_MATCH_CASE, false));
         contentRegex.setChecked(prefs.getBoolean(PREF_SEARCH_CONTENT_REGEX, false));
 
-        String lastMain = ServiceLocator.get().searchHistoryStore().lastQuery("search_history");
+        String lastMain = UiPortsFiles.searchHistoryStore().lastQuery("search_history");
         if (searchQuery.length() == 0 && !lastMain.isEmpty()) {
             searchQuery.setText(lastMain);
             searchQuery.setSelection(lastMain.length());
@@ -581,10 +581,10 @@ public class FileSearchController {
                 }
 
                 if (!query.isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("search_history", query);
+                    UiPortsFiles.searchHistoryStore().push("search_history", query);
                 }
                 if (!textInside.isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("search_content_history", textInside);
+                    UiPortsFiles.searchHistoryStore().push("search_content_history", textInside);
                 }
                 saveSearchUiPrefs.run();
                 dialog.dismiss();

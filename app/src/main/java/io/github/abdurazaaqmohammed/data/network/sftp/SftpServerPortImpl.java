@@ -10,7 +10,6 @@ import androidx.core.content.ContextCompat;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
@@ -18,6 +17,7 @@ import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerRuntimePort;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerSettings;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerStatus;
+import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerTexts;
 
 /** Delegating adapter for SFTP server settings, shared-root confirmation, and service state. */
 public final class SftpServerPortImpl implements SftpServerPort {
@@ -31,10 +31,13 @@ public final class SftpServerPortImpl implements SftpServerPort {
     private final Context appContext;
     private final SftpServerRuntimePort runtime;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
+    private final SftpServerTexts texts;
 
-    public SftpServerPortImpl(Context context, SftpServerRuntimePort runtime) {
+    public SftpServerPortImpl(Context context, SftpServerRuntimePort runtime,
+                              SftpServerTexts texts) {
         this.appContext = NetworkHostSupport.appContext(context);
         this.runtime = runtime;
+        this.texts = texts;
     }
 
     @Override
@@ -107,17 +110,14 @@ public final class SftpServerPortImpl implements SftpServerPort {
     public ValidationResult validate(SftpServerSettings settings) {
         if (settings == null) return rootError();
         if (!isValidPort(settings.port())) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.sftp_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         String username = settings.username() == null ? "" : settings.username().trim();
         if (!SftpServerConfig.isValidUsername(username)) {
-            return ValidationResult.error("username",
-                    appContext.getString(R.string.sftp_server_username_invalid));
+            return ValidationResult.error("username", texts.usernameInvalid());
         }
         if (!SftpServerConfig.isValidPassword(settings.password())) {
-            return ValidationResult.error("password",
-                    appContext.getString(R.string.sftp_server_password_invalid));
+            return ValidationResult.error("password", texts.passwordInvalid());
         }
         String rootPath = settings.rootPath() == null ? "" : settings.rootPath().trim();
         if (!SftpServerConfig.isValidRoot(new File(rootPath))) {
@@ -136,8 +136,7 @@ public final class SftpServerPortImpl implements SftpServerPort {
                                      String rootPath) {
         Integer port = parseStrictPort(portText);
         if (port == null) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.sftp_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         return validate(new SftpServerSettings(port, username, password, rootPath));
     }
@@ -168,8 +167,7 @@ public final class SftpServerPortImpl implements SftpServerPort {
             return rootError();
         }
         if (runtime.needsSharedRootConfirmation(config.root)) {
-            return ValidationResult.error("shared_root",
-                    appContext.getString(R.string.sftp_server_share_all_message));
+            return ValidationResult.error("shared_root", texts.shareAllMessage());
         }
         persist(config.port, config.username, config.root.getAbsolutePath());
         runtime.start(config);
@@ -181,8 +179,7 @@ public final class SftpServerPortImpl implements SftpServerPort {
                                   String rootPath) {
         Integer port = parseStrictPort(portText);
         if (port == null) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.sftp_server_port_invalid));
+            return ValidationResult.error("port", texts.portInvalid());
         }
         return start(new SftpServerSettings(port, username, password, rootPath));
     }
@@ -248,7 +245,6 @@ public final class SftpServerPortImpl implements SftpServerPort {
     }
 
     private ValidationResult rootError() {
-        return ValidationResult.error("root",
-                appContext.getString(R.string.sftp_server_root_invalid));
+        return ValidationResult.error("root", texts.rootInvalid());
     }
 }

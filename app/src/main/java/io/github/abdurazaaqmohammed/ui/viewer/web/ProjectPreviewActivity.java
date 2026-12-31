@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
@@ -93,7 +93,7 @@ public class ProjectPreviewActivity extends BaseActivity {
 
     private ListPageScaffold scaffold;
 
-    private final WebPreviewPort webPreviewPort = ServiceLocator.get().webPreviewPort();
+    private final WebPreviewPort webPreviewPort = UiPortsViewer.webPreviewPort();
     private WebViewEngine engine;
     private ErudaDevToolsController erudaController;
     private WebProject currentProject;

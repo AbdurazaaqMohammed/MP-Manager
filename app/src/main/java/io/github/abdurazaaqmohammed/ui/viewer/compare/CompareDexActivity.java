@@ -1,13 +1,13 @@
 package io.github.abdurazaaqmohammed.ui.viewer.compare;
-
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
-
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -135,7 +135,7 @@ public class CompareDexActivity extends BaseActivity {
     private enum ViewMode {AUTO, SIDE_BY_SIDE, UNIFIED}
 
     private volatile Mode mode = Mode.DEX;
-    private DexCompareSession engine = ServiceLocator.get().compareDexDiff().createSession();
+    private DexCompareSession engine = UiPortsCompare.compareDexDiff().createSession();
     private ArscCompareSession arscEngine;
     private final List<ComparedClass> allClasses = new ArrayList<>();
     private final List<ComparedClass> shownClasses = new ArrayList<>();
@@ -297,11 +297,11 @@ public class CompareDexActivity extends BaseActivity {
             }
         }
         restoredFromSavedState = savedInstanceState != null;
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREF_FILE);
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(PREF_FILE);
         loadFilterPrefsForCurrentMode();
         matchCase = prefs.getBoolean(PREF_MATCH_CASE, true);
         String savedIgnorePref = prefs.getString(PREF_IGNORE_MODE, LineIgnoreMode.NONE.name());
-        ignoreMode = ServiceLocator.get().compareRules()
+        ignoreMode = UiPortsCompare.compareRules()
                 .parseLineIgnoreMode(savedIgnorePref, LineIgnoreMode.NONE);
         String savedMode = prefs.getString(PREF_VIEW_MODE, ViewMode.SIDE_BY_SIDE.name());
         try {
@@ -318,7 +318,7 @@ public class CompareDexActivity extends BaseActivity {
             hideChanged = savedInstanceState.getBoolean(KEY_HIDE_CHANGED, hideChanged);
             String savedIgnore = savedInstanceState.getString(KEY_IGNORE);
             if (savedIgnore != null) {
-                ignoreMode = ServiceLocator.get().compareRules()
+                ignoreMode = UiPortsCompare.compareRules()
                         .parseLineIgnoreMode(savedIgnore, ignoreMode);
             }
             matchCase = savedInstanceState.getBoolean(KEY_MATCH_CASE, matchCase);
@@ -478,7 +478,7 @@ public class CompareDexActivity extends BaseActivity {
 
     private void setWordWrap(boolean wrap) {
         wordWrap = wrap;
-        ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+        UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                 .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
         if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
         diffAdapter.notifyDataSetChanged();
@@ -579,7 +579,7 @@ public class CompareDexActivity extends BaseActivity {
     private void openSearchBar() {
         searchBar.setVisibility(View.VISIBLE);
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_DEX);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_DEX);
         String last = history.isEmpty() ? "" : history.get(0).query;
         searchInput.setText(last);
         searchInput.setSelection(last.length());
@@ -598,7 +598,7 @@ public class CompareDexActivity extends BaseActivity {
 
     private void showSearchHistory(View anchor) {
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_DEX);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_DEX);
         if (history.isEmpty()) {
             feedback(R.string.history);
             return;
@@ -613,7 +613,7 @@ public class CompareDexActivity extends BaseActivity {
 
             @Override
             public void onChanged(List<SearchHistoryStore.Item> items) {
-                ServiceLocator.get().searchHistoryStore().save(
+                UiPortsFiles.searchHistoryStore().save(
                         SearchHistoryStore.KEY_COMPARE_DEX, items);
             }
         });
@@ -629,7 +629,7 @@ public class CompareDexActivity extends BaseActivity {
         if (!query.equals(activeSearchQuery)) {
             activeSearchQuery = query;
             lastSearchIndex = direction > 0 ? -1 : diffLines.size();
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_DEX, query);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_DEX, query);
         }
         String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
         int size = diffLines.size();
@@ -671,7 +671,7 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void loadFilterPrefsForCurrentMode() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREF_FILE);
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(PREF_FILE);
         hideAdded = prefs.getBoolean(filterPrefKey(PREF_HIDE_ADDED), false);
         hideRemoved = prefs.getBoolean(filterPrefKey(PREF_HIDE_REMOVED), false);
         hideChanged = prefs.getBoolean(filterPrefKey(PREF_HIDE_CHANGED), false);
@@ -679,7 +679,7 @@ public class CompareDexActivity extends BaseActivity {
 
     String entryDisplayName(@Nullable String type) {
         if (type == null) return "";
-        return isArscMode() ? type : ServiceLocator.get().compareDexDiff().displayName(type);
+        return isArscMode() ? type : UiPortsCompare.compareDexDiff().displayName(type);
     }
 
     private void updateListSubtitle() {
@@ -774,7 +774,7 @@ public class CompareDexActivity extends BaseActivity {
         progressBar.setVisibility(View.VISIBLE);
         AppExecutors.io().execute(() -> {
             try {
-                MtcrSession session = ServiceLocator.get().compareDexExport()
+                MtcrSession session = UiPortsCompare.compareDexExport()
                         .openMtcr(file, isArscMode(), names1, names2);
                 mtcrSession = session;
                 if (session.isArscMode()) mode = Mode.ARSC;
@@ -809,7 +809,7 @@ public class CompareDexActivity extends BaseActivity {
         summaryView.setText(R.string.dex_comparing);
         progressBar.setVisibility(View.VISIBLE);
         final ArscCompareSession localEngine =
-                ServiceLocator.get().compareArscDiff().createSession(arscOptions);
+                UiPortsCompare.compareArscDiff().createSession(arscOptions);
         this.arscEngine = localEngine;
         AppExecutors.io().execute(() -> {
             try {
@@ -1059,7 +1059,7 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private List<LineDiff> buildDiff(String left, String right) {
-        return ServiceLocator.get().compareDexDiff().buildDiffLines(
+        return UiPortsCompare.compareDexDiff().buildDiffLines(
                 left, right, compareOptions, isArscMode(),
                 ignoreMode != null ? ignoreMode : LineIgnoreMode.NONE, matchCase);
     }
@@ -1434,7 +1434,7 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_hide_added) {
             hideAdded = !hideAdded;
             item.setChecked(hideAdded);
-            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                     .putBoolean(filterPrefKey(PREF_HIDE_ADDED), hideAdded).apply();
             applyFilter();
             return true;
@@ -1442,7 +1442,7 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_hide_removed) {
             hideRemoved = !hideRemoved;
             item.setChecked(hideRemoved);
-            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                     .putBoolean(filterPrefKey(PREF_HIDE_REMOVED), hideRemoved).apply();
             applyFilter();
             return true;
@@ -1450,7 +1450,7 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_hide_changed) {
             hideChanged = !hideChanged;
             item.setChecked(hideChanged);
-            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                     .putBoolean(filterPrefKey(PREF_HIDE_CHANGED), hideChanged).apply();
             applyFilter();
             return true;
@@ -1493,7 +1493,7 @@ public class CompareDexActivity extends BaseActivity {
         if (id == R.id.action_match_case) {
             matchCase = !matchCase;
             item.setChecked(matchCase);
-            ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                     .putBoolean(PREF_MATCH_CASE, matchCase).apply();
             rebuildDiff();
             return true;
@@ -1552,7 +1552,7 @@ public class CompareDexActivity extends BaseActivity {
 
     @NonNull
     private String buildDiffClipboardText() {
-        return ServiceLocator.get().compareRules().buildDiffPlainText(diffLines);
+        return UiPortsCompare.compareRules().buildDiffPlainText(diffLines);
     }
 
     private void showSelectableDiffDialog() {
@@ -1570,7 +1570,7 @@ public class CompareDexActivity extends BaseActivity {
     private void setViewMode(ViewMode mode) {
         if (selectionOverlay != null) selectionOverlay.clearSelection();
         viewMode = mode;
-        ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+        UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                 .putString(PREF_VIEW_MODE, mode.name()).apply();
         diffAdapter.setUnified(isUnified());
         if (diffScroll != null) {
@@ -1587,7 +1587,7 @@ public class CompareDexActivity extends BaseActivity {
 
     private void setIgnoreMode(LineIgnoreMode mode) {
         ignoreMode = mode;
-        ServiceLocator.get().uiStore().open(PREF_FILE).edit()
+        UiPortsPrefs.uiStore().open(PREF_FILE).edit()
                 .putString(PREF_IGNORE_MODE, mode.name()).apply();
         invalidateOptionsMenu();
         rebuildDiff();
@@ -2102,7 +2102,7 @@ public class CompareDexActivity extends BaseActivity {
             feedback(R.string.nothing_to_export);
             return;
         }
-        String outFileName = ServiceLocator.get().compareRules().suggestedMtcrName(isArscMode());
+        String outFileName = UiPortsCompare.compareRules().suggestedMtcrName(isArscMode());
         File downloadDir = new File("/storage/emulated/0/Download");
         if (!downloadDir.exists()) downloadDir.mkdirs();
         File outFile = new File(downloadDir, outFileName);
@@ -2123,14 +2123,14 @@ public class CompareDexActivity extends BaseActivity {
                     progress.setItems(doneCount, total);
                 });
                 if (progress.isCancelling()) {
-                    ServiceLocator.get().compareDexExport().deleteQuietly(outFile);
+                    UiPortsCompare.compareDexExport().deleteQuietly(outFile);
                     AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> feedback(R.string.cancelled));
                     return;
                 }
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () ->
                         feedback(getString(R.string.exported_to_X, outFile.getAbsolutePath())));
             } catch (Exception e) {
-                ServiceLocator.get().compareDexExport().deleteQuietly(outFile);
+                UiPortsCompare.compareDexExport().deleteQuietly(outFile);
                 if (progress.isCancelling()) {
                     AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> feedback(R.string.cancelled));
                     return;
@@ -2154,18 +2154,18 @@ public class CompareDexActivity extends BaseActivity {
             feedback(R.string.nothing_to_export);
             return;
         }
-        String exportKey = ServiceLocator.get().compareRules().exportPreferenceKey(isArscMode());
-        String defaultName = ServiceLocator.get().compareRules().suggestedMtcrName(isArscMode());
-        File cacheDir = ServiceLocator.get().compareRules()
+        String exportKey = UiPortsCompare.compareRules().exportPreferenceKey(isArscMode());
+        String defaultName = UiPortsCompare.compareRules().suggestedMtcrName(isArscMode());
+        File cacheDir = UiPortsCompare.compareRules()
                 .exportCacheDir(getCacheDir(), isArscMode());
-        ServiceLocator.get().compareDexExport().cleanupStaleExportCache(cacheDir);
+        UiPortsCompare.compareDexExport().cleanupStaleExportCache(cacheDir);
         cacheDir.mkdirs();
         File cacheFile = new File(cacheDir,
-                ServiceLocator.get().compareRules().pendingExportFileName());
+                UiPortsCompare.compareRules().pendingExportFileName());
 
         final List<ComparedClass> snapshot = new ArrayList<>(allClasses);
         final PendingSaveExport state =
-                ServiceLocator.get().compareDexExport().newPendingSave(cacheFile);
+                UiPortsCompare.compareDexExport().newPendingSave(cacheFile);
         final AtomicReference<ProgressManager> waitPmRef = new AtomicReference<>();
 
         AppExecutors.io().execute(() -> {
@@ -2198,7 +2198,7 @@ public class CompareDexActivity extends BaseActivity {
         picker.setOnCancelListener(() -> {
             PendingSaveExport.Action action = state.onUserCancelled();
             if (action == PendingSaveExport.Action.CLEANUP_CACHE) {
-                ServiceLocator.get().compareDexExport().deleteQuietly(cacheFile);
+                UiPortsCompare.compareDexExport().deleteQuietly(cacheFile);
             }
         });
         picker.setDialogSelectionListener(files -> {
@@ -2215,7 +2215,7 @@ public class CompareDexActivity extends BaseActivity {
                     waitPmRef.set(null);
                     PendingSaveExport.Action cancelAction = state.onWaitingCancelled();
                     if (cancelAction == PendingSaveExport.Action.CLEANUP_CACHE) {
-                        ServiceLocator.get().compareDexExport().deleteQuietly(cacheFile);
+                        UiPortsCompare.compareDexExport().deleteQuietly(cacheFile);
                     }
                     waitProgress.onFinished();
                     waitProgress.dismiss();
@@ -2243,11 +2243,11 @@ public class CompareDexActivity extends BaseActivity {
         File cacheFile = state.getCacheFile();
         if (action == PendingSaveExport.Action.NONE) return;
         if (action == PendingSaveExport.Action.CLEANUP_CACHE) {
-            ServiceLocator.get().compareDexExport().deleteQuietly(cacheFile);
+            UiPortsCompare.compareDexExport().deleteQuietly(cacheFile);
             return;
         }
         if (action == PendingSaveExport.Action.SHOW_ERROR) {
-            ServiceLocator.get().compareDexExport().deleteQuietly(cacheFile);
+            UiPortsCompare.compareDexExport().deleteQuietly(cacheFile);
             final Throwable err = state.getError();
             AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                 state.dismissWaiting();
@@ -2258,13 +2258,13 @@ public class CompareDexActivity extends BaseActivity {
         if (action == PendingSaveExport.Action.MOVE_TO_TARGET) {
             File target = state.getChosenTarget();
             try {
-                ServiceLocator.get().compareDexExport().moveExportFile(cacheFile, target);
+                UiPortsCompare.compareDexExport().moveExportFile(cacheFile, target);
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     state.dismissWaiting();
                     feedback(R.string.comparison_file_saved);
                 });
             } catch (Exception e) {
-                ServiceLocator.get().compareDexExport().deleteQuietly(cacheFile);
+                UiPortsCompare.compareDexExport().deleteQuietly(cacheFile);
                 AppExecutors.runOnUiIfAlive(CompareDexActivity.this, () -> {
                     state.dismissWaiting();
                     new ErrorUtil(CompareDexActivity.this).showError(e);
@@ -2283,7 +2283,7 @@ public class CompareDexActivity extends BaseActivity {
                 getIntent().getStringArrayListExtra(EXTRA_FILES1),
                 getIntent().getStringArrayListExtra(EXTRA_FILES2),
                 names1, names2);
-        ServiceLocator.get().compareDexExport().writeMtcr(
+        UiPortsCompare.compareDexExport().writeMtcr(
                 request, createEntrySource(arsc), cancelled, onProgress);
     }
 

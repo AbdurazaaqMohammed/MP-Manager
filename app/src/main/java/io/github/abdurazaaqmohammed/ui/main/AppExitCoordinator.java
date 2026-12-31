@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import android.content.Context;
 import android.content.Intent;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.codehasan.colorpicker.ServiceState;
@@ -51,7 +51,7 @@ public final class AppExitCoordinator {
     /** Drops the queued player items and their notification. */
     public static void clearPlayerQueue() {
         try {
-            ServiceLocator.get().playerSession().clearQueue();
+            UiPortsNetPlayer.playerSession().clearQueue();
         } catch (Exception ignored) {
         }
     }

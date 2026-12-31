@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionIcons;
@@ -84,7 +84,7 @@ public final class FileMenuOrder {
     }
 
     private static AppSettingsPrefsPort appSettingsPrefs(Context context) {
-        return ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     /**
@@ -93,7 +93,7 @@ public final class FileMenuOrder {
      * byte-identical.
      */
     private static UiStorePort.Store defaultStore(Context context) {
-        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        return UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
     }
 
     public static boolean isTwoColumn(Context context) {

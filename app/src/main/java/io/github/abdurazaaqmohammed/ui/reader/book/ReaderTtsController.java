@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.domain.reader.pack.ProgressListener;
@@ -23,9 +23,9 @@ public final class ReaderTtsController {
     private final UnifiedReaderActivity host;
     private final ReaderSessionCoordinator session;
 
-    private final ReaderPackPort packs = ServiceLocator.get().readerPack();
-    private final TextCacheRepository textCache = ServiceLocator.get().pdfTextCache();
-    private final ReadAloudPort port = ServiceLocator.get().readAloud();
+    private final ReaderPackPort packs = UiPortsReader.readerPack();
+    private final TextCacheRepository textCache = UiPortsReader.pdfTextCache();
+    private final ReadAloudPort port = UiPortsReader.readAloud();
 
     private boolean pdfTextsLoading;
     private Future<?> packFuture;

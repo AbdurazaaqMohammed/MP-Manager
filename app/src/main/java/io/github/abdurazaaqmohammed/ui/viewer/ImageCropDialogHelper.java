@@ -16,7 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -102,7 +102,7 @@ final class ImageCropDialogHelper {
     }
 
     void chooseCropMode(Runnable lossless, Runnable precise) {
-        String mode = ServiceLocator.get().uiStore().open(activity.PREFS_EDITOR)
+        String mode = UiPortsPrefs.uiStore().open(activity.PREFS_EDITOR)
                 .getString(activity.PREF_JPEG_CROP_MODE, activity.CROP_MODE_ASK);
         if (activity.CROP_MODE_LOSSLESS.equals(mode)) {
             lossless.run();

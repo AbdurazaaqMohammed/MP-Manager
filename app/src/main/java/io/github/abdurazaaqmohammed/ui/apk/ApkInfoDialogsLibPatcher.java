@@ -8,7 +8,8 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.apk.APKLogger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkNativeLibTools;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
@@ -88,7 +89,7 @@ final class ApkInfoDialogsLibPatcher {
         TextView archView = ll.findViewById(R.id.lp_arch);
         LinearLayout fieldsBox = ll.findViewById(R.id.lp_fields);
         MaterialCheckBox autosign = ll.findViewById(R.id.autosign);
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         autosign.setChecked(sign[0] = settings.getBoolean("autosign", true));
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
@@ -111,7 +112,7 @@ final class ApkInfoDialogsLibPatcher {
         final List<String> libDisplay = new ArrayList<>();
         final String[] chosenEntry = {null};
         AppExecutors.io().execute(() -> {
-            Map<String, String> libs = ServiceLocator.get().apkToolsNativeLib().nativeLibArchives(file);
+            Map<String, String> libs = UiPortsApkTools.apkToolsNativeLib().nativeLibArchives(file);
             List<String> entries = new ArrayList<>(libs.keySet());
             List<String> display = new ArrayList<>();
             for (String entry : entries) {
@@ -161,7 +162,7 @@ final class ApkInfoDialogsLibPatcher {
                         return;
                     }
                     try {
-                        ServiceLocator.get().apkToolsNativeLib().parseOffsets(raw);
+                        UiPortsApkTools.apkToolsNativeLib().parseOffsets(raw);
                     } catch (IOException e) {
                         feedback(context, context.getString(R.string.libpatcher_invalid_offsets));
                         return;
@@ -185,9 +186,9 @@ final class ApkInfoDialogsLibPatcher {
                                 pm.setProgress(10, 100);
                                 workDir.mkdirs();
                                 logger.logMessage("Patching " + entry);
-                                ApkNativeLibTools nativeLibTools = ServiceLocator.get().apkToolsNativeLib();
+                                ApkNativeLibTools nativeLibTools = UiPortsApkTools.apkToolsNativeLib();
                                 Map<String, List<Long>> offsets = nativeLibTools.parseOffsets(raw);
-                                byte[] so = ServiceLocator.get().apkToolsDexPatch().readDexBytes(file, entry);
+                                byte[] so = UiPortsApkTools.apkToolsDexPatch().readDexBytes(file, entry);
                                 pm.control().checkpoint();
                                 byte[] patched = nativeLibTools.patchLibraryBytes(so, entry, offsets);
                                 File patchedSo = new File(workDir, new File(entry).getName());

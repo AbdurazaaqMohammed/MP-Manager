@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import android.R;
 import android.content.Context;
@@ -100,7 +101,7 @@ public final class AppFont {
 
     /** Active font, or null when the system default should be used. */
     public static Typeface typeface(Context context) {
-        String path = io.github.abdurazaaqmohammed.app.ServiceLocator.get().themePrefs().fontPath();
+        String path = UiPortsPrefs.themePrefs().fontPath();
         if (path == null || path.isEmpty()) return null;
         if (path.equals(sLoadedPath)) return sTypeface;
         sLoadedPath = path;

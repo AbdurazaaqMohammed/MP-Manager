@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.feature.files.FontMetricsHelper;
 import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -422,7 +422,7 @@ public class FileOpener {
                     int pos = holder.getBindingAdapterPosition();
                     if (pos < 0 || pos >= actionIds.size()) return true;
                     String key = builtinDefaultKey(fileName);
-                    AppSettingsPrefsPort longPrefs = ServiceLocator.get().appSettingsPrefs();
+                    AppSettingsPrefsPort longPrefs = UiPortsPrefs.appSettingsPrefs();
                     String current = longPrefs.getString(key, null);
                     String id = actionIds.get(pos);
                     boolean isDef = id.equals(current);
@@ -447,7 +447,7 @@ public class FileOpener {
                     holder.icon.getDrawable().mutate();
                     ColorUtil.changeImageColor(holder.icon.getDrawable(), onSurfaceColor);
                 }
-                String defId = ServiceLocator.get().appSettingsPrefs()
+                String defId = UiPortsPrefs.appSettingsPrefs()
                         .getString(builtinDefaultKey(fileName), null);
                 String label = actionNames.get(position);
                 if (defId != null && defId.equals(actionIds.get(position))) label += " ✓";
@@ -531,7 +531,7 @@ public class FileOpener {
             reportedView.setText(host.hostContext().getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
-        AppSettingsPrefsPort openWithPrefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort openWithPrefs = UiPortsPrefs.appSettingsPrefs();
         boolean initialUseActual = openWithPrefs.contains(PREF_OPEN_WITH_USE_ACTUAL_MIME)
                 ? openWithPrefs.getBoolean(PREF_OPEN_WITH_USE_ACTUAL_MIME, false)
                 : MimeUtil.shouldAutoDetectMime(initialReported, fileName);
@@ -907,10 +907,10 @@ public class FileOpener {
     private boolean tryRunBuiltinDefault(File file, String fileName, File zipFile, String zipEntryPath) {
         if (file == null || fileName == null) return false;
         String key = builtinDefaultKey(fileName);
-        String def = ServiceLocator.get().appSettingsPrefs().getString(key, null);
+        String def = UiPortsPrefs.appSettingsPrefs().getString(key, null);
         if (def == null) return false;
         if (isCompareDiffName(fileName) && BUILTIN_ARCHIVE.equals(def)) {
-            ServiceLocator.get().appSettingsPrefs().remove(key);
+            UiPortsPrefs.appSettingsPrefs().remove(key);
             return false;
         }
         switch (def) {
@@ -939,7 +939,7 @@ public class FileOpener {
                 confirmThenRun(def, file, fileName, zipFile, zipEntryPath);
                 return true;
             default:
-                ServiceLocator.get().appSettingsPrefs().remove(key);
+                UiPortsPrefs.appSettingsPrefs().remove(key);
                 return false;
         }
     }
@@ -961,7 +961,7 @@ public class FileOpener {
      */
     private boolean tryLaunchDefaultApp(Uri uri, String mime) {
         if (mime == null || uri == null) return false;
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         String def = prefs.getString(defaultAppKey(mime), null);
         if (def == null) return false;
         ComponentName cn = ComponentName.unflattenFromString(def);
@@ -1076,7 +1076,7 @@ public class FileOpener {
      * sniffed type, or the unknown-type catch-all).
      */
     private boolean hasSavedExternalDefault(File file, String fileName) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore()
                 .open(host.hostContext().getPackageName() + "_preferences");
         boolean anyDefault = false;
         for (String key : prefs.getAll().keySet()) {
@@ -1183,7 +1183,7 @@ public class FileOpener {
             new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             return;
         }
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore()
                 .open(host.hostContext().getPackageName() + "_preferences");
         PackageManager pm = host.hostContext().getPackageManager();
         List<ResolveInfo> apps = new ArrayList<>();
@@ -2209,7 +2209,7 @@ public class FileOpener {
                     int n;
                     while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                 }
-                UiStorePort.Store prefs = ServiceLocator.get().uiStore()
+                UiStorePort.Store prefs = UiPortsPrefs.uiStore()
                         .open(host.hostContext().getPackageName() + "_preferences");
                 Set<String> paths = new HashSet<>(prefs.getStringSet("signature_key_paths", new HashSet<>()));
                 paths.add(dest.getAbsolutePath());
@@ -3176,6 +3176,6 @@ public class FileOpener {
                 }).create());
     }
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

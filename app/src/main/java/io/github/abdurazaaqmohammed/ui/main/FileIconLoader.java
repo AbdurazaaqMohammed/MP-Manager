@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.main;
-
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -82,7 +82,7 @@ import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
 public class FileIconLoader {
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
-        return ServiceLocator.get().dirSizeStore();
+        return UiPortsFiles.dirSizeStore();
     }
     private static final ExecutorService iconLoaderService = AppExecutors.fixedWorkerPool(4);
     /**
@@ -263,7 +263,7 @@ public class FileIconLoader {
         reloadDisplayPrefs();
         String mode;
         try {
-            mode = ServiceLocator.get().appSettingsPrefs()
+            mode = UiPortsPrefs.appSettingsPrefs()
                     .getString("pref_folder_size_mode", "archive");
         } catch (Exception e) {
             mode = "archive";
@@ -2254,6 +2254,6 @@ boolean splitCandidate = IconCacheKeyRules.defaultInstance.isSplitArchiveName(na
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

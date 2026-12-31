@@ -31,7 +31,8 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscQuery;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -227,7 +228,7 @@ public final class ArscQuerier {
             dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
+                    UiPortsFiles.searchHistoryStore().push("arsc_querier_history", q);
                 }
                 dialog.dismiss();
                 activity.querierStringSearch(q);
@@ -235,7 +236,7 @@ public final class ArscQuerier {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String q = input.getText() == null ? "" : input.getText().toString();
                 if (!q.trim().isEmpty()) {
-                    ServiceLocator.get().searchHistoryStore().push("arsc_querier_history", q);
+                    UiPortsFiles.searchHistoryStore().push("arsc_querier_history", q);
                 }
                 result.setText(runQuery(activity, q));
             });
@@ -300,7 +301,7 @@ public final class ArscQuerier {
     static String runQuery(ArscEditorPlusActivity activity, String input) {
         ArscDataPort data = activity.data;
         if (data == null || data.table() == null) return activity.getString(R.string.querier_no_file);
-        ArscQuery q = ServiceLocator.get().arscQueryParser().parse(input);
+        ArscQuery q = UiPortsEditor.arscQueryParser().parse(input);
         switch (q.mode) {
             case EMPTY:
                 return activity.getString(R.string.querier_enter_query);
@@ -357,7 +358,7 @@ public final class ArscQuerier {
 
     private static String queryColor(ArscEditorPlusActivity activity, String t) {
         try {
-            int argb = ServiceLocator.get().arscDataLoader().parseColor(t);
+            int argb = UiPortsEditor.arscDataLoader().parseColor(t);
             int a = (argb >> 24) & 0xFF;
             int r = (argb >> 16) & 0xFF;
             int g = (argb >> 8) & 0xFF;

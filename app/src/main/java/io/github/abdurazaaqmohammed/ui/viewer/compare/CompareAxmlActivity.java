@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlArchiveResult;
 import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlDiffResult;
@@ -100,7 +100,7 @@ public class CompareAxmlActivity extends BaseActivity {
     private ProgressBar progressBar;
     private RecyclerView listView;
 
-    private final AxmlComparePort axmlCompare = ServiceLocator.get().compareAxmlDiff();
+    private final AxmlComparePort axmlCompare = UiPortsCompare.compareAxmlDiff();
 
     // File-list mode
     private AxmlArchiveResult baseArchiveResult;

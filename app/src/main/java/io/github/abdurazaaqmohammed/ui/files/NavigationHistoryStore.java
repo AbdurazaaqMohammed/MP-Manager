@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 
@@ -37,7 +37,7 @@ public final class NavigationHistoryStore {
     private NavigationHistoryStore() {}
 
     private static AppSettingsPrefsPort appSettingsPrefs() {
-        return ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     public static final class Snapshot {

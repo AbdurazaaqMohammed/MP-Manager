@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.editor.core;
-
 import io.github.abdurazaaqmohammed.ui.editor.markdown.MarkdownPreviewActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
@@ -554,8 +554,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         setupInteractiveStatusStrip(view);
 
         positionManager = EditorPositionManager.getInstance(requireContext());
-        editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
-        sharedPreferences = ServiceLocator.get().uiStore().open("SelectedTranslationPackageName");
+        editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
+        sharedPreferences = UiPortsPrefs.uiStore().open("SelectedTranslationPackageName");
         preferencesEditor = sharedPreferences.edit();
         packageManager = requireContext().getPackageManager();
 
@@ -1126,7 +1126,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies the non-TextMate color scheme chosen in editor settings. */
     private void applySchemePreference() {
         if (editor == null) return;
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
         String colorScheme = prefs.getString("pref_theme", "drac");
         EditorColorScheme ecs = switch (colorScheme) {
             case "drac" -> new SchemeDarcula();
@@ -1294,7 +1294,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     public void applyPreferences() {
-        UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        UiStorePort.Store editorPrefs = UiPortsPrefs.uiStore().open("editor_prefs");
         if (!isSmali && (syntaxPolicy.requestedScope() == null
                 || FastSyntaxRegistry.isFastLanguageActive(editor))) {
             applySchemePreference();
@@ -1802,7 +1802,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             lastSearchType = type;
             lastIgnoreCase = ignoreCase;
             if (!query.trim().isEmpty() && getContext() != null) {
-                ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, query);
+                UiPortsFiles.searchHistoryStore().push(KEY_EDITOR_SEARCH, query);
             }
             jumpWhenReady(searcher, 0, next);
         } catch (PatternSyntaxException e) {
@@ -1911,7 +1911,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 lastSearchType = type;
                 lastIgnoreCase = ignoreCase;
                 if (!queryStr.trim().isEmpty() && getContext() != null) {
-                    ServiceLocator.get().searchHistoryStore().push(KEY_EDITOR_SEARCH, queryStr);
+                    UiPortsFiles.searchHistoryStore().push(KEY_EDITOR_SEARCH, queryStr);
                 }
                 editor.postDelayed(() -> ensureSearchReadyAndRun(replaceAll, replacement, 1, gen), 60);
                 return;
@@ -2210,7 +2210,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int tabSize = 4;
         if (!compress && ctx != null) {
             try {
-                tabSize = Integer.parseInt(ServiceLocator.get().uiStore().open("editor_prefs")
+                tabSize = Integer.parseInt(UiPortsPrefs.uiStore().open("editor_prefs")
                         .getString("pref_tab_size", "4"));
             } catch (Exception ignored) {}
         }
@@ -2375,7 +2375,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     sessionWordWrapOverride = ww;
                     lastObservedPrefWordWrap = ww;
                     editor.setWordwrap(ww, antiWordBreak, true);
-                    UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+                    UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
                     prefs.edit()
                             .putBoolean("wrap_text", ww)
                             .putBoolean("pref_word_wrap", ww)

@@ -14,7 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
@@ -62,15 +63,15 @@ public final class BottomBarShortcutCatalog {
     private BottomBarShortcutCatalog() {}
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
 
     private static NetworkProfileStorePort profileStore() {
-        return ServiceLocator.get().netProfileStorePort();
+        return UiPortsNetPlayer.netProfileStorePort();
     }
 
     private static BottomBarShortcutsPort shortcutsPort() {
-        return ServiceLocator.get().bottomBarShortcuts();
+        return UiPortsPrefs.bottomBarShortcuts();
     }
 
     public static void invalidateCache() {
@@ -426,7 +427,7 @@ public final class BottomBarShortcutCatalog {
 
         // 4. Bookmarks & bookmark groups
         try {
-            BookmarkPrefsPort store = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+            BookmarkPrefsPort store = UiPortsPrefs.bookmarkPrefs();
             Map<String, String> labels = store.loadLabels();
             Set<String> seenBookmarks = new HashSet<>();
             addBookmarkItems(out, subBookmark, store.loadBookmarks(), labels, seenBookmarks);

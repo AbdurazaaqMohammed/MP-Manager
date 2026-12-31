@@ -45,7 +45,7 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import android.content.Context;
 import android.content.Intent;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import androidx.appcompat.widget.SwitchCompat;
 import java.util.LinkedHashMap;
@@ -514,7 +514,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         Activity activity = getActivity();
         if (activity == null || activity.isFinishing()) return;
 
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("smali_nav_menu_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("smali_nav_menu_prefs");
         Map<String, SwitchCompat> switchMap = new LinkedHashMap<>();
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
@@ -1305,7 +1305,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
                 final String methodOrFieldName1 = Objects.requireNonNull(methodOrFieldInfo.get(position).get("MethodOrFieldName")).toString();
 
                 // Create a popup menu attached to the clicked view
-                UiStorePort.Store navPrefs = ServiceLocator.get().uiStore().open("smali_nav_menu_prefs");
+                UiStorePort.Store navPrefs = UiPortsPrefs.uiStore().open("smali_nav_menu_prefs");
                 PopupMenus.show(_view, menu -> {
 
                 // Check if this is a class signature (starts with L and ends with ;)

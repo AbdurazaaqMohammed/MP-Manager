@@ -12,7 +12,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -82,7 +82,7 @@ public class BytecodeViewerActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             String text;
             try {
-                text = ServiceLocator.get().viewerReBytecodePort().disassembleBytecode(new File(path));
+                text = UiPortsViewer.viewerReBytecodePort().disassembleBytecode(new File(path));
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
                 text = getString(R.string.bytecode_unreadable, message);

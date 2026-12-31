@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.editor.bytecode;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -194,7 +194,7 @@ public class ClassAccessEditActivity extends BaseActivity {
 
     private void showFlags(JasmTools.AccessEntry entry) {
         if (saving) return;
-        int[] bits = ServiceLocator.get().accessFlagRules().editableBits(
+        int[] bits = UiPortsEditor.accessFlagRules().editableBits(
                 AccessFlagRules.Target.valueOf(entry.target));
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
@@ -211,12 +211,12 @@ public class ClassAccessEditActivity extends BaseActivity {
             box.addView(check);
         }
         for (int i = 0; i < bits.length; i++) {
-            if (!ServiceLocator.get().accessFlagRules().isVisibility(bits[i])) continue;
+            if (!UiPortsEditor.accessFlagRules().isVisibility(bits[i])) continue;
             final int index = i;
             boxes[i].setOnCheckedChangeListener((button, checked) -> {
                 if (!checked) return;
                 for (int other = 0; other < boxes.length; other++) {
-                    if (other != index && ServiceLocator.get().accessFlagRules().isVisibility(bits[other])
+                    if (other != index && UiPortsEditor.accessFlagRules().isVisibility(bits[other])
                             && boxes[other].isChecked()) {
                         boxes[other].setChecked(false);
                     }

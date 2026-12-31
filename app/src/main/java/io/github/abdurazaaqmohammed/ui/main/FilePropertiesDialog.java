@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.main;
-
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
@@ -13,7 +12,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.DeadManWarningDialog;
 import io.github.abdurazaaqmohammed.privilege.api.DeadManProtectionManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
@@ -98,7 +98,7 @@ import io.github.abdurazaaqmohammed.domain.main.PropertiesFormatRules;
 public class FilePropertiesDialog {
     /** Folder-size cache through the domain port. */
     private static DirSizeStore store() {
-        return ServiceLocator.get().dirSizeStore();
+        return UiPortsFiles.dirSizeStore();
     }
 
     private final MainActivity context;
@@ -1535,6 +1535,6 @@ public class FilePropertiesDialog {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

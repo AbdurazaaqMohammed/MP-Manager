@@ -56,7 +56,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 
 /*
@@ -109,7 +109,7 @@ public class RecyclerViewAdapter extends RecyclerView.Adapter<RecyclerViewAdapte
 		this.data = data;
 		mStartDragListener = startDragListener;
 		this.context = context;
-		prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+		prefs = UiPortsPrefs.uiStore().open("editor_prefs");
 	}
 	
 	@Override

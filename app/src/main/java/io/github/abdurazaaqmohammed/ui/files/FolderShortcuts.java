@@ -14,6 +14,7 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BookmarkPrefsPort
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -50,11 +51,11 @@ public final class FolderShortcuts {
     private FolderShortcuts() {}
 
     private static BookmarkPrefsPort bookmarkPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().bookmarkPrefs();
+        return UiPortsPrefs.bookmarkPrefs();
     }
 
     private static AppSettingsPrefsPort appSettingsPrefs() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     private static String idOf(String path) {

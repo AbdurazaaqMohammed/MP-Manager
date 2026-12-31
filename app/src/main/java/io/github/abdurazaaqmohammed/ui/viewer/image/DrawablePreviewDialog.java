@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableRenderSession;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerException;
@@ -127,7 +127,7 @@ public final class DrawablePreviewDialog {
         final String entryPath;
         final Runnable viewSource;
         final String fileName;
-        final ImageViewerPort port = ServiceLocator.get().imageViewerPort();
+        final ImageViewerPort port = UiPortsViewer.imageViewerPort();
         Context dialogContext;
 
         LinearLayout stateRow;

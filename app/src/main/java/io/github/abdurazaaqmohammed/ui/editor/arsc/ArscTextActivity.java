@@ -42,7 +42,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
@@ -167,7 +167,7 @@ public class ArscTextActivity extends BaseActivity {
     }
 
     private EditorSession sessionFor(Session s, String initialText, boolean dirtyBaseline) {
-        EditorSession created = ServiceLocator.get().editorSessionFactory().create(
+        EditorSession created = UiPortsEditor.editorSessionFactory().create(
                 new DocumentId("arsc:" + getIntent().getStringExtra("arscTextSession")),
                 initialText != null ? initialText : "");
         if (dirtyBaseline) created.document().noteOutOfHistoryChange();
@@ -433,11 +433,11 @@ public class ArscTextActivity extends BaseActivity {
         final int token = ++loadToken;
         feedback( R.string.loading);
         AppExecutors.io().execute(() -> {
-            String text = spec != null ? ServiceLocator.get().arscDataLoader().typeInfoText(spec)
-                    : ServiceLocator.get().arscDataLoader().typeBlockText(tb, ArscDataLoader.TEXT_ENTRY_CAP);
+            String text = spec != null ? UiPortsEditor.arscDataLoader().typeInfoText(spec)
+                    : UiPortsEditor.arscDataLoader().typeBlockText(tb, ArscDataLoader.TEXT_ENTRY_CAP);
             int count = 0;
             try {
-                count = spec != null ? ServiceLocator.get().arscDataLoader().resourcesOf(spec).size() : tb.listEntries(true).size();
+                count = spec != null ? UiPortsEditor.arscDataLoader().resourcesOf(spec).size() : tb.listEntries(true).size();
             } catch (Exception ignored) {
             }
             final String loaded = text;
@@ -592,7 +592,7 @@ public class ArscTextActivity extends BaseActivity {
         currentHighlight = highlightName;
         bufferDirty = false;
         try {
-            String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
+            String label = UiPortsEditor.arscDataLoader().configLabel(tb);
             String pkg = "";
             try {
                 if (tb.getPackageBlock() != null) pkg = tb.getPackageBlock().getName();
@@ -894,7 +894,7 @@ public class ArscTextActivity extends BaseActivity {
         if (a == b) return true;
         if (a == null || b == null) return false;
         try {
-            if (!ServiceLocator.get().arscDataLoader().configLabel(a).equals(ServiceLocator.get().arscDataLoader().configLabel(b))) return false;
+            if (!UiPortsEditor.arscDataLoader().configLabel(a).equals(UiPortsEditor.arscDataLoader().configLabel(b))) return false;
             String pa = "";
             String pb = "";
             try {

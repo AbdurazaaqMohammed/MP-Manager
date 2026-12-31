@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.ArchivePasswordRetryPolicy;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
@@ -184,7 +184,7 @@ final class FileOperationDialogHelper {
                 pm.setText(host.context.rss.getString(R.string.extracting_to_folder, destDir.getName()));
                 pm.show();
                 FileUtils.TransferListener listener = pm.listener();
-                boolean keepTime = ServiceLocator.get().appSettingsPrefs().getBoolean("preserve_mtime", true);
+                boolean keepTime = UiPortsPrefs.appSettingsPrefs().getBoolean("preserve_mtime", true);
                 while (true) {
                     try {
                         ArchiveUtil.extract(readable, destDir, keepTime, password, listener);

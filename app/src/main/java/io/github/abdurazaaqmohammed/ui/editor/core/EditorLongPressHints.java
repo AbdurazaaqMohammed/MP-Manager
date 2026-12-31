@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -124,7 +124,7 @@ public final class EditorLongPressHints {
         Intent intent = activity.getIntent();
         boolean restoredFromMinimized = intent != null
                 && intent.getBooleanExtra(EditorTasks.EXTRA_RESTORED_FROM_MINIMIZED, false);
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(PREFS_NAME);
         String key = prefKey(editorKey);
         HintSessionViewModel sessionVm = (activity instanceof ViewModelStoreOwner owner)
                 ? new ViewModelProvider(owner).get(HintSessionViewModel.class)

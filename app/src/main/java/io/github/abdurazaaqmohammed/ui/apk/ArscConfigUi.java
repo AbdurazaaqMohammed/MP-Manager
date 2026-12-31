@@ -10,7 +10,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.reandroid.arsc.chunk.TypeBlock;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpResult;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscConfigOpStatus;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
@@ -79,7 +79,7 @@ final class ArscConfigUi {
     /** Confirms and deletes {@code tb}, invoking {@code onMutated} on success. */
     static void confirmDeleteConfig(BaseActivity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
-        String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
+        String label = UiPortsEditor.arscDataLoader().configLabel(tb);
         DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.deletex, label))
                 .setMessage(R.string.delete_entry_info)
@@ -100,7 +100,7 @@ final class ArscConfigUi {
     private static void promptQualifierOperation(BaseActivity activity, ArscDataPort data, TypeBlock tb,
                                                  boolean isCopy, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
-        String currentLabel = ServiceLocator.get().arscDataLoader().configLabel(tb);
+        String currentLabel = UiPortsEditor.arscDataLoader().configLabel(tb);
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         android.content.Context dialogContext = builder.getContext();
         TextInputLayout inputBox = MpFields.outlinedText(dialogContext,

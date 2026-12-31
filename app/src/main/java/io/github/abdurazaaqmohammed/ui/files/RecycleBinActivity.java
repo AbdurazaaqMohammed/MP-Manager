@@ -49,7 +49,7 @@ import java.util.concurrent.Future;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinDeleteProgress;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
@@ -383,7 +383,7 @@ public class RecycleBinActivity extends BaseActivity {
     private void reloadEntries() {
         loading = true;
         AppExecutors.io().execute(() -> {
-            List<RecycleBinItem> items = ServiceLocator.get().recycleBinRepository().listItems();
+            List<RecycleBinItem> items = UiPortsFiles.recycleBinRepository().listItems();
             List<RecycleBin.Entry> loaded = toEntries(items);
             AppExecutors.runOnUiIfAlive(this, () -> {
                 loading = false;
@@ -491,7 +491,7 @@ public class RecycleBinActivity extends BaseActivity {
         List<RecycleBin.Entry> targets = selectedEntries();
         if (targets.isEmpty()) return;
         AppExecutors.io().execute(() -> {
-            int count = ServiceLocator.get().recycleBinRepository().restoreAll(toItems(targets));
+            int count = UiPortsFiles.recycleBinRepository().restoreAll(toItems(targets));
             AppExecutors.runOnUiIfAlive(this, () -> {
                 if (count > 0) changed = true;
                 selectedPaths.clear();
@@ -630,7 +630,7 @@ public class RecycleBinActivity extends BaseActivity {
 
     private static void restoreSingleAsync(Activity host, RecycleBinItem item, Runnable onRestored) {
         AppExecutors.io().execute(() -> {
-            RecycleBinRepositoryPort repository = ServiceLocator.get().recycleBinRepository();
+            RecycleBinRepositoryPort repository = UiPortsFiles.recycleBinRepository();
             RecycleBinRestoreResult result = repository.restore(item);
             AppExecutors.runOnUiIfAlive(host, () -> {
                 if (result != null) {
@@ -654,7 +654,7 @@ public class RecycleBinActivity extends BaseActivity {
         pm.show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                RecycleBinRepositoryPort repository = ServiceLocator.get().recycleBinRepository();
+                RecycleBinRepositoryPort repository = UiPortsFiles.recycleBinRepository();
                 List<RecycleBinItem> items = toItems(targets);
                 RecycleBinSizeStats stats = repository.measureStats(items, pm.control());
                 final int knownTotal = stats != null ? stats.knownTotalCount() : 0;

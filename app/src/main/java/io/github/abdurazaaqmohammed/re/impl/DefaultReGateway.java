@@ -298,8 +298,8 @@ final class DefaultReGateway implements ReGateway {
     }
 
     @Override
-    public io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge newApkSignatureTools(ReHost host, io.github.abdurazaaqmohammed.ui.common.util.DialogUtil dialogUtil, io.github.abdurazaaqmohammed.ui.common.util.UIHelper uiHelper, boolean pane1) {
-        return new io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge(host, dialogUtil, uiHelper, pane1);
+    public io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge newApkSignatureTools(ReHost host, io.github.abdurazaaqmohammed.ui.common.util.DialogUtil dialogUtil, boolean pane1) {
+        return new io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge(host, new ApkSignatureDialogPortImpl(dialogUtil), pane1);
     }
 
     /** Adapter exposing the domain session through the api facade. */

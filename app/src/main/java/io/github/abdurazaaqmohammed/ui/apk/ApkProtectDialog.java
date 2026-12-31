@@ -22,7 +22,7 @@ import java.io.File;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkOpt;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDptProtectOptions;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptEditorProtectOptions;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort;
@@ -53,8 +53,8 @@ public final class ApkProtectDialog {
     }
 
     public static void show(MainActivity context, DialogUtil dialogUtil, UIHelper uiHelper, File file) {
-        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
-        ApkOptProtectPort protectPort = ServiceLocator.get().apkOptProtect();
+        ApkOptSettings settings = UiPortsApkOpt.apkOptSettings();
+        ApkOptProtectPort protectPort = UiPortsApkOpt.apkOptProtect();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         View root = LayoutInflater.from(dialogContext).inflate(R.layout.dialog_protect, null, false);

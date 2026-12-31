@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
@@ -145,7 +145,7 @@ public final class OpenWithOrder {
 
     /** Opens the named preference file that holds the order and hidden keys. */
     private static UiStorePort.Store openStore() {
-        return ServiceLocator.get().uiStore().open(PREF_FILE);
+        return UiPortsPrefs.uiStore().open(PREF_FILE);
     }
 
     /** Registry lookup by tool id; null when the id is not declared. */

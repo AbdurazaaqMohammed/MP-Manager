@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsCompare;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfChange;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfComparePort;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfDiff;
@@ -274,7 +274,7 @@ public class ElfCompareActivity extends BaseActivity {
             });
         } else if (requestCode == REQ_SAVE_REPORT) {
             final String text = pendingReport != null ? pendingReport
-                    : diff == null ? "" : ServiceLocator.get().compareElfDiff().report(diff);
+                    : diff == null ? "" : UiPortsCompare.compareElfDiff().report(diff);
             AppExecutors.io().execute(() -> writeReport(uri, text));
         }
     }
@@ -321,7 +321,7 @@ public class ElfCompareActivity extends BaseActivity {
             String error = null;
             ElfDiff result = null;
             try {
-                ElfComparePort port = ServiceLocator.get().compareElfDiff();
+                ElfComparePort port = UiPortsCompare.compareElfDiff();
                 ElfSnapshot left = port.snapshotFromFile(labelA, a);
                 postStatus(R.string.elf_compare_analyzing, 55);
                 ElfSnapshot right = port.snapshotFromFile(labelB, b);
@@ -453,7 +453,7 @@ public class ElfCompareActivity extends BaseActivity {
                     ? getString(R.string.elf_compare_tag_removed)
                     : getString(R.string.elf_compare_tag_changed);
             rows.add(new NativeReRowAdapter.Row(change.key,
-                    ServiceLocator.get().compareRules().shortText(change.detail),
+                    UiPortsCompare.compareRules().shortText(change.detail),
                     tag + " " + kindLabel, color, true, null,
                     change.key + (change.detail.isEmpty() ? "" : " · " + change.detail)));
         }
@@ -477,7 +477,7 @@ public class ElfCompareActivity extends BaseActivity {
             return true;
         }
         if (id == R.id.elf_compare_copy) {
-            copyReport(diff == null ? "" : ServiceLocator.get().compareElfDiff().report(diff));
+            copyReport(diff == null ? "" : UiPortsCompare.compareElfDiff().report(diff));
             return true;
         }
         if (id == R.id.elf_compare_export) {
@@ -504,7 +504,7 @@ public class ElfCompareActivity extends BaseActivity {
             toast(getString(R.string.elf_compare_no_result));
             return;
         }
-        pendingReport = ServiceLocator.get().compareElfDiff().report(diff);
+        pendingReport = UiPortsCompare.compareElfDiff().report(diff);
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("text/plain");

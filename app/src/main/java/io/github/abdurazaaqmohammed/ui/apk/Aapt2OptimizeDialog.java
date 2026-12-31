@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkOpt;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2Filter;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2SpecPort;
@@ -76,7 +76,7 @@ public class Aapt2OptimizeDialog {
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ApkOptSpecs scanned = ServiceLocator.get().apkOptAapt2Specs().scan(input);
+                ApkOptSpecs scanned = UiPortsApkOpt.apkOptAapt2Specs().scan(input);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 activity.handler.post(() -> {
                     if (pm.isCancelling() || activity.isFinishing() || activity.isDestroyed()) return;
@@ -101,12 +101,12 @@ public class Aapt2OptimizeDialog {
     private static void showDialog(MainActivity activity, UIHelper uiHelper, File input,
                                    Aapt2ApkSpecs.Specs specs) {
         ApkOptSpecs domainSpecs = new ApkOptSpecs(specs.densities, specs.languages, specs.abis);
-        ApkOptAapt2SpecPort specPort = ServiceLocator.get().apkOptAapt2Specs();
+        ApkOptAapt2SpecPort specPort = UiPortsApkOpt.apkOptAapt2Specs();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         View view = LayoutInflater.from(builder.getContext())
                 .inflate(R.layout.dialog_aapt2_optimize, null);
-        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
-        ApkOptProfileStore profiles = ServiceLocator.get().apkOptAapt2Profiles();
+        ApkOptSettings settings = UiPortsApkOpt.apkOptSettings();
+        ApkOptProfileStore profiles = UiPortsApkOpt.apkOptAapt2Profiles();
         CheckBox sign = view.findViewById(R.id.aapt2_autosign);
         sign.setChecked(settings.isAutosign());
         sign.setOnCheckedChangeListener((button, checked) -> settings.setAutosign(checked));
@@ -131,7 +131,7 @@ public class Aapt2OptimizeDialog {
                         String abis = selected(view, R.id.aapt2_abis);
                         String minSdk = text(view, R.id.aapt2_min_sdk);
                         String targetSdk = text(view, R.id.aapt2_target_sdk);
-                        ServiceLocator.get().apkOptAapt2Optimize().validateOptions(
+                        UiPortsApkOpt.apkOptAapt2Optimize().validateOptions(
                                 densities, configurations, abis, minSdk, targetSdk);
                         options = new ApkOptAapt2Filter(densities, configurations, abis, minSdk, targetSdk);
                     } catch (IllegalArgumentException e) {
@@ -188,7 +188,7 @@ public class Aapt2OptimizeDialog {
         });
         profileField.setOnClickListener(v -> profileField.showDropDown());
 
-        ApkOptInitialProfile initial = ServiceLocator.get().apkOptAapt2Specs().initialProfile(
+        ApkOptInitialProfile initial = UiPortsApkOpt.apkOptAapt2Specs().initialProfile(
                 list, profiles.lastSelectedIndex(), profiles.getLastUsed(),
                 activity.getString(R.string.aapt2_profile_last_used));
         profileField.setText(initial.getProfileFieldText(), false);
@@ -280,7 +280,7 @@ public class Aapt2OptimizeDialog {
 
     private static void applyProfile(ApkOptProfile profile, View view, ApkOptSpecs specs) {
         if (profile == null) return;
-        ApkOptProfileResolution resolution = ServiceLocator.get().apkOptAapt2Specs()
+        ApkOptProfileResolution resolution = UiPortsApkOpt.apkOptAapt2Specs()
                 .resolveProfile(profile, specs);
         ApkOptProfile resolved = resolution.getProfile();
         setMulti(view, R.id.aapt2_densities, resolved.getDensities());
@@ -311,7 +311,7 @@ public class Aapt2OptimizeDialog {
         View field = view.findViewById(fieldId);
         if (!(field.getTag() instanceof Aapt2MultiSelectAdapter)) return;
         Aapt2MultiSelectAdapter multi = (Aapt2MultiSelectAdapter) field.getTag();
-        multi.setSelected(ServiceLocator.get().apkOptAapt2Specs().split(values));
+        multi.setSelected(UiPortsApkOpt.apkOptAapt2Specs().split(values));
         ((TextInputEditText) field).setText(multi.getCount() == 0
                 ? view.getContext().getString(R.string.aapt2_none_in_apk)
                 : multi.getValue());
@@ -429,7 +429,7 @@ public class Aapt2OptimizeDialog {
 
     private static void ensureBinaryThenStart(MainActivity activity, File input,
                                               ApkOptAapt2Filter options, boolean shouldSign) {
-        ApkOptBinaryPort binary = ServiceLocator.get().apkOptAapt2Binary();
+        ApkOptBinaryPort binary = UiPortsApkOpt.apkOptAapt2Binary();
         if (binary.isReady()) {
             requestSignAndStart(activity, input, options, shouldSign);
             return;
@@ -463,7 +463,7 @@ public class Aapt2OptimizeDialog {
                 .show();
         AppExecutors.io().execute(() -> {
             try {
-                ServiceLocator.get().apkOptAapt2Binary().download(progress::setBytes, progress::isCancelling);
+                UiPortsApkOpt.apkOptAapt2Binary().download(progress::setBytes, progress::isCancelling);
                 progress.onFinished();
                 progress.dismiss();
                 activity.handler.post(() -> {
@@ -545,7 +545,7 @@ public class Aapt2OptimizeDialog {
                     progress.setText(activity.getString(R.string.signing, in.getName()));
                     session.signApkPreAligned(in, out, progress, 75, 100);
                 };
-                ApkOptAapt2OptimizePort optimizePort = ServiceLocator.get().apkOptAapt2Optimize();
+                ApkOptAapt2OptimizePort optimizePort = UiPortsApkOpt.apkOptAapt2Optimize();
                 output = optimizePort.optimize(input, options, session != null, signer,
                         progressCallback, control);
                 File result = output;

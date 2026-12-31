@@ -34,7 +34,6 @@ import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -70,7 +69,8 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.api.Arm64Function;
@@ -2235,7 +2235,7 @@ public class SOEditorActivity extends BaseActivity {
                 getString(p.enabled
                         ? R.string.so_editor_patch_state_enabled
                         : R.string.so_editor_patch_state_disabled),
-                ServiceLocator.get().soHexCodec().formatHexPreview(p.original, 8), ServiceLocator.get().soHexCodec().formatHexPreview(p.replacement, 8)));
+                UiPortsEditor.soHexCodec().formatHexPreview(p.original, 8), UiPortsEditor.soHexCodec().formatHexPreview(p.replacement, 8)));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setTextColor(onSurfaceVariant);
         AppFont.applyTo(sub);
@@ -2833,7 +2833,7 @@ public class SOEditorActivity extends BaseActivity {
             String raw = addrInput.getText() != null ? addrInput.getText().toString().trim() : "";
             boolean isVa = vaPos[0] == 0;
             String other = isVa ? "OFF" : "VA";
-            long parsed = ServiceLocator.get().soNumericRules().parseHexAddress(raw);
+            long parsed = UiPortsEditor.soNumericRules().parseHexAddress(raw);
             if (parsed < 0) {
                 previewTv.setText("→ " + other + " Invalid");
                 return;
@@ -2859,7 +2859,7 @@ public class SOEditorActivity extends BaseActivity {
         b.setNegativeButton("CANCEL", null);
         b.setPositiveButton("OK", (d, w) -> {
             String raw = addrInput.getText() != null ? addrInput.getText().toString().trim() : "";
-            long parsed = ServiceLocator.get().soNumericRules().parseHexAddress(raw);
+            long parsed = UiPortsEditor.soNumericRules().parseHexAddress(raw);
             if (parsed < 0) {
                 MpFeedback.show(this, "Invalid hex address", null);
                 return;
@@ -3674,7 +3674,7 @@ public class SOEditorActivity extends BaseActivity {
             try {
                 boolean rootDifferent = rootOriginal != null
                         && !rootOriginal.equals(target.getAbsolutePath());
-                if (rootDifferent && ServiceLocator.get().genBackup()
+                if (rootDifferent && UiPortsPrefs.uiPrefs().genBackup()
                         && PrivilegeManager.Files.fileOpsOn(appContext)
                         && PrivilegeManager.Files.exists(appContext, rootOriginal)
                         && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {
@@ -4361,7 +4361,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, queryBytes, idx)) >= 0) {
+            while ((idx = UiPortsEditor.soHexCodec().indexOfBytes(data, queryBytes, idx)) >= 0) {
                 int end = Math.min(idx + queryBytes.length + 32, data.length);
                 String preview = new String(data, idx, end - idx,
                         java.nio.charset.StandardCharsets.UTF_8);
@@ -4385,7 +4385,7 @@ public class SOEditorActivity extends BaseActivity {
         List<SearchResult> results = new ArrayList<>();
         byte[] pattern;
         try {
-            pattern = ServiceLocator.get().soHexCodec().parseHexBytes(query);
+            pattern = UiPortsEditor.soHexCodec().parseHexBytes(query);
         } catch (IllegalArgumentException e) {
             throw new Exception(getString(R.string.so_editor_search_invalid_hex), e);
         }
@@ -4398,7 +4398,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
+            while ((idx = UiPortsEditor.soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
                 StringBuilder sb = new StringBuilder();
                 int end = Math.min(idx + pattern.length, data.length);
                 for (int j = idx; j < end; j++) {
@@ -4424,13 +4424,13 @@ public class SOEditorActivity extends BaseActivity {
         List<SearchResult> results = new ArrayList<>();
         long value;
         try {
-            value = ServiceLocator.get().soNumericRules().parseIntegerInRange(query, Long.MIN_VALUE, Long.MAX_VALUE);
+            value = UiPortsEditor.soNumericRules().parseIntegerInRange(query, Long.MIN_VALUE, Long.MAX_VALUE);
         } catch (IllegalArgumentException e) {
             throw new Exception("Invalid integer: " + query);
         }
 
-        int width = ServiceLocator.get().soNumericRules().integerByteWidth(value);
-        byte[] pattern = ServiceLocator.get().soNumericRules().toLittleEndianBytes(value, width);
+        int width = UiPortsEditor.soNumericRules().integerByteWidth(value);
+        byte[] pattern = UiPortsEditor.soNumericRules().toLittleEndianBytes(value, width);
 
         ElfParser.Section[] sections = localElf.sections();
         for (ElfParser.Section sec : sections) {
@@ -4440,7 +4440,7 @@ public class SOEditorActivity extends BaseActivity {
 
             long secVaddr = sec.addr;
             int idx = 0;
-            while ((idx = ServiceLocator.get().soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
+            while ((idx = UiPortsEditor.soHexCodec().indexOfBytes(data, pattern, idx)) >= 0) {
                 StringBuilder sb = new StringBuilder();
                 int end = Math.min(idx + width, data.length);
                 for (int j = idx; j < end; j++) {

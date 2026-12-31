@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -102,7 +102,7 @@ final class TranslationEntriesIoHelper {
             try {
                 File parent = outFile.getParentFile();
                 String payload = encodeEntriesPayload(snapshot, format);
-                ServiceLocator.get().translationEntriesStore().writeFile(outFile.getAbsolutePath(), payload);
+                UiPortsEditor.translationEntriesStore().writeFile(outFile.getAbsolutePath(), payload);
                 rememberDir.accept(parent);
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -136,7 +136,7 @@ final class TranslationEntriesIoHelper {
             try {
                 String displayName = queryDisplayName(activity, uri);
                 String payload = encodeEntriesPayload(snapshot, format);
-                ServiceLocator.get().translationEntriesStore().writeUri(uri.toString(), payload);
+                UiPortsEditor.translationEntriesStore().writeUri(uri.toString(), payload);
                 String fileLabel = displayName != null && !displayName.isEmpty() ? displayName : defaultFileName;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
@@ -163,7 +163,7 @@ final class TranslationEntriesIoHelper {
         AppExecutors.io().execute(() -> {
             try {
                 String displayName = chosenName != null ? chosenName : queryDisplayName(activity, uri);
-                String content = ServiceLocator.get().translationEntriesStore().readUri(uri.toString());
+                String content = UiPortsEditor.translationEntriesStore().readUri(uri.toString());
                 TranslationEntriesCodec.Format format =
                         TranslationEntriesCodec.detectFormat(displayName, content);
                 List<TranslationEntriesCodec.Entry> parsed;
@@ -212,6 +212,6 @@ final class TranslationEntriesIoHelper {
     }
 
     static String queryDisplayName(Context context, Uri uri) {
-        return ServiceLocator.get().translationEntriesStore().displayName(uri.toString());
+        return UiPortsEditor.translationEntriesStore().displayName(uri.toString());
     }
 }

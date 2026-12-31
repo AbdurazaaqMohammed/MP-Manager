@@ -14,7 +14,6 @@ import java.util.List;
 import androidx.annotation.Nullable;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 
 
 /**
@@ -135,7 +134,7 @@ public interface ReGateway {
      * its constructor.
      */
     ApkSignatureToolsBridge newApkSignatureTools(ReHost host, DialogUtil dialogUtil,
-                                                 UIHelper uiHelper, boolean pane1);
+                                                 boolean pane1);
 
     /** Assembles a smali directory into a temporary mini DEX file. */
     File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)

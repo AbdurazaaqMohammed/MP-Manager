@@ -10,7 +10,7 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.HexPageCache;
 import io.github.abdurazaaqmohammed.util.misc.HexViewport;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -130,7 +130,7 @@ public class HexEditorActivity extends BaseActivity {
     /** Size of the file when it was opened / last saved; the chunk model resets to this. */
     private long originalSize;
 
-    private final HexHistory history = ServiceLocator.get().hexHistory();
+    private final HexHistory history = UiPortsEditor.hexHistory();
     // HexEditorDialogsInstrumentedTest reflects this shared ArrayDeque reference.
     private final ArrayDeque<HexHistory.EditOp> undoStack = history.undoStack();
 
@@ -1616,7 +1616,7 @@ public class HexEditorActivity extends BaseActivity {
             else finish();
             return;
         }
-        boolean needsConfirm = ServiceLocator.get().hexFileStore().needsWriteConfirm(rootOriginalPath);
+        boolean needsConfirm = UiPortsEditor.hexFileStore().needsWriteConfirm(rootOriginalPath);
         String target = rootOriginalPath != null ? rootOriginalPath
                 : (file != null ? file.getAbsolutePath() : null);
         if (DeadManWarningDialog.guardSystemWrite(this, target, needsConfirm,
@@ -1640,7 +1640,7 @@ public class HexEditorActivity extends BaseActivity {
         ParkedHexState document = (ParkedHexState) createParkedStateForMinimize();
         owner.document = document;
         owner.localCommitted = false;
-        HexFileStore store = ServiceLocator.get().hexFileStore();
+        HexFileStore store = UiPortsEditor.hexFileStore();
         File target = file;
         String original = rootOriginalPath;
         Intent result = new Intent().setData(Uri.fromFile(target));

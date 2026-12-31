@@ -35,7 +35,7 @@ import java.util.concurrent.Future;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkOpt;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBatchCallback;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBatchResult;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDeepOptimizePort;
@@ -89,7 +89,7 @@ public final class ApkOptimizeDialog {
         // activity inflater's app-font factory, and its compact rows need
         // explicit 48dp targets.
         applyBodyChrome(ll, dialogContext);
-        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
+        ApkOptSettings settings = UiPortsApkOpt.apkOptSettings();
         final boolean[] sign = {settings.isAutosign()};
         final boolean[] delFiles = {settings.isDeleteFilesEnabled()};
         final boolean[] deepOpt = {settings.isDeepOptimizeEnabled()};
@@ -319,7 +319,7 @@ public final class ApkOptimizeDialog {
 
     private static void showAddFileToDeleteDialog(MainActivity context, List<String> filesFiDel,
                                                   ArrayAdapter<String> adapter, ListView listView) {
-        ApkOptSettings settings = ServiceLocator.get().apkOptSettings();
+        ApkOptSettings settings = UiPortsApkOpt.apkOptSettings();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext, null, null, false);
@@ -420,9 +420,9 @@ public final class ApkOptimizeDialog {
                 .show();
         APKLogger logger = pm.getLogger();
         ApkOptTaskControl control = () -> pm.isCancelling() || pm.control().isCancelled();
-        ApkOptOptimizePort optimizePort = ServiceLocator.get().apkOptOptimize();
+        ApkOptOptimizePort optimizePort = UiPortsApkOpt.apkOptOptimize();
         ApkOptDeepOptimizePort deepPort = deepOpt
-                ? ServiceLocator.get().apkOptDeepOptimize() : null;
+                ? UiPortsApkOpt.apkOptDeepOptimize() : null;
 
         final int[] signRange = {0, 100};
         ApkOptSigner signer = null;

@@ -29,7 +29,6 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
@@ -58,6 +57,8 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
@@ -94,7 +95,6 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AlertDialog;
@@ -751,7 +751,7 @@ public class DexEditorActivity extends BaseActivity {
 
         initializeExplorerTabs();
         initializeFab();
-        dexPref = ServiceLocator.get().uiStore().open("dexPref");
+        dexPref = UiPortsPrefs.uiStore().open("dexPref");
     }
 
     private void initializeExplorerTabs() {
@@ -1108,7 +1108,7 @@ public class DexEditorActivity extends BaseActivity {
             MenuItem wrapItem = menu.findItem(R.id.wrap_text);
             if (wrapItem != null) {
                 wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(tabKind));
-                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
+                UiStorePort.Store ep = UiPortsPrefs.uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
             handleUndoRedo();
@@ -1260,7 +1260,7 @@ public class DexEditorActivity extends BaseActivity {
                 return true;
             } else if (id == R.id.wrap_text) {
                 item.setChecked(DexMenuActionRules.defaultInstance.nextToggleState(item.isChecked()));
-                UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
+                UiStorePort.Store ep = UiPortsPrefs.uiStore().open("editor_prefs");
                 boolean antiWordBreak = ep.getBoolean("pref_wrap_without_splitting_words", true);
                 editor.setWordwrap(item.isChecked(), antiWordBreak, true);
                 ep.edit().putBoolean("wrap_text", item.isChecked()).putBoolean("pref_word_wrap", item.isChecked()).apply();
@@ -3239,7 +3239,7 @@ public class DexEditorActivity extends BaseActivity {
         final TextInputEditText etReplace = (TextInputEditText) replaceBox.getEditText();
         final com.google.android.material.materialswitch.MaterialSwitch swMatchCase =
                 MpFields.switchControl(dialogContext, getString(R.string.match_case),
-                        ServiceLocator.get().uiStore().open("search_prefs")
+                        UiPortsPrefs.uiStore().open("search_prefs")
                                 .getBoolean("strings_replace_all_match_case", true), null);
 
         container.addView(findBox);
@@ -3262,11 +3262,11 @@ public class DexEditorActivity extends BaseActivity {
                 MpFields.setError(findBox, getString(R.string.invalid_values));
                 return;
             }
-            ServiceLocator.get().uiStore().open("search_prefs").edit()
+            UiPortsPrefs.uiStore().open("search_prefs").edit()
                     .putBoolean("strings_replace_all_match_case", swMatchCase.isChecked())
                     .apply();
             if (!find.trim().isEmpty()) {
-                ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX_STRINGS_FILTER, find);
+                UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX_STRINGS_FILTER, find);
             }
             new StringBatchTask(this, null, find, replace, swMatchCase.isChecked(), null).start();
             replaceAllDialog.dismiss();

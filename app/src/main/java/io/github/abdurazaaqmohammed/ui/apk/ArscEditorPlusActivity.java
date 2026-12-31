@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-
 import io.github.abdurazaaqmohammed.re.api.ArscWriteBack;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
@@ -11,7 +10,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
@@ -481,7 +481,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         String savedPath = prefs.getString("arsc_search_path", null);
         if (savedPath != null && !savedPath.isEmpty()) lastSearchPath = savedPath;
         if (lastSearchQuery == null || lastSearchQuery.isEmpty())
-            lastSearchQuery = ServiceLocator.get().searchHistoryStore().lastQuery("arsc_plus_search_history");
+            lastSearchQuery = UiPortsFiles.searchHistoryStore().lastQuery("arsc_plus_search_history");
         etFind.setText(lastSearchQuery == null ? "" : lastSearchQuery);
         etPath.setText(initialPath != null ? initialPath : (lastSearchPath == null ? "" : lastSearchPath));
         cbSearchSubfolders.setVisibility(View.VISIBLE);
@@ -550,7 +550,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     .putString("arsc_search_type", picked)
                     .putString("arsc_search_path", lastSearchPath)
                     .apply();
-            if (!q.trim().isEmpty()) ServiceLocator.get().searchHistoryStore().push("arsc_plus_search_history", q);
+            if (!q.trim().isEmpty()) UiPortsFiles.searchHistoryStore().push("arsc_plus_search_history", q);
             selectPage(2);
             runSearch();
             dialog.dismiss();
@@ -740,7 +740,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             saveStringsFilter();
             refreshStrings();
             if (!q.trim().isEmpty()) {
-                ServiceLocator.get().searchHistoryStore().push("arsc_strings_filter_history", q);
+                UiPortsFiles.searchHistoryStore().push("arsc_strings_filter_history", q);
             }
             dialog.dismiss();
         });
@@ -825,7 +825,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                     .putBoolean("arsc_strings_replace_exact", ex)
                     .apply();
             if (!find.trim().isEmpty()) {
-                ServiceLocator.get().searchHistoryStore().push("arsc_strings_filter_history", find);
+                UiPortsFiles.searchHistoryStore().push("arsc_strings_filter_history", find);
             }
             stageStringsReplace(find, repl, mc, rx, ex, dialog, findInput, replInput);
         });
@@ -958,7 +958,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         feedback(getString(R.string.arsc_loading_resources));
         AppExecutors.io().execute(() -> {
             try {
-                ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arsc, apk, entryPath);
+                ArscDataPort loaded = UiPortsEditor.arscDataLoader().load(arsc, apk, entryPath);
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> {
                     data = loaded;
                     rebuildTree();
@@ -1464,7 +1464,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 ArscConfigUi.promptRenameConfig(this, data, tb, this::onConfigMutated);
                 return true;
             } else if (itemId == R.id.action_export_config) {
-                exportEntriesNow(ServiceLocator.get().arscDataLoader().resourcesOf(tb));
+                exportEntriesNow(UiPortsEditor.arscDataLoader().resourcesOf(tb));
                 return true;
             } else if (itemId == R.id.action_delete_config) {
                 ArscConfigUi.confirmDeleteConfig(this, data, tb, this::onConfigMutated);
@@ -1489,7 +1489,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
 
     void openTextPage(TypeBlock tb, String highlightName) {
         if (tb == null || data == null) return;
-        String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
+        String label = UiPortsEditor.arscDataLoader().configLabel(tb);
         String pkgName = "";
         try {
             if (tb.getPackageBlock() != null) pkgName = tb.getPackageBlock().getName();
@@ -1719,16 +1719,16 @@ public class ArscEditorPlusActivity extends BaseActivity {
         for (ArscDataPort.Node n : explorerAdapter.getCheckedNodes()) {
             try {
                 if (n.tag instanceof TypeBlock) {
-                    for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf((TypeBlock) n.tag)) {
+                    for (ResourceEntry re : UiPortsEditor.arscDataLoader().resourcesOf((TypeBlock) n.tag)) {
                         if (re != null && seen.add(re.getResourceId())) out.add(re);
                     }
                 } else if (n.tag instanceof SpecTypePair) {
-                    for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf((SpecTypePair) n.tag)) {
+                    for (ResourceEntry re : UiPortsEditor.arscDataLoader().resourcesOf((SpecTypePair) n.tag)) {
                         if (re != null && seen.add(re.getResourceId())) out.add(re);
                     }
                 } else if (n.tag instanceof PackageBlock) {
                     for (SpecTypePair spec : ((PackageBlock) n.tag).listSpecTypePairs()) {
-                        for (ResourceEntry re : ServiceLocator.get().arscDataLoader().resourcesOf(spec)) {
+                        for (ResourceEntry re : UiPortsEditor.arscDataLoader().resourcesOf(spec)) {
                             if (re != null && seen.add(re.getResourceId())) out.add(re);
                         }
                     }
@@ -1860,7 +1860,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         lastSearchQuery = query == null ? "" : query;
         lastSearchPath = path == null ? "" : path;
         if (!lastSearchQuery.trim().isEmpty()) {
-            ServiceLocator.get().searchHistoryStore().push("arsc_plus_search_history", lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push("arsc_plus_search_history", lastSearchQuery);
         }
         selectPage(2);
         runSearch();
@@ -1871,7 +1871,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         lastSearchType = getString(R.string.string);
         lastSearchPath = "";
         if (!lastSearchQuery.trim().isEmpty()) {
-            ServiceLocator.get().searchHistoryStore().push("arsc_plus_search_history", lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push("arsc_plus_search_history", lastSearchQuery);
         }
         selectPage(2);
         runSearch();

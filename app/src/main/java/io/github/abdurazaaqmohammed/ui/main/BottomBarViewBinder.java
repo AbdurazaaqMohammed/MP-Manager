@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
@@ -73,8 +73,8 @@ public final class BottomBarViewBinder {
         final int generation = ++bindGeneration;
 
         BarScope scope = activity.isSelectionModeActive() ? BarScope.SELECTION : BarScope.NORMAL;
-        List<BottomBarItem> items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
-        BottomBarOverflowMode overflow = ServiceLocator.get().bottomBarItems().loadOverflowMode();
+        List<BottomBarItem> items = UiPortsPrefs.bottomBarItems().load(scope == BarScope.SELECTION);
+        BottomBarOverflowMode overflow = UiPortsPrefs.bottomBarItems().loadOverflowMode();
 
         // Cache every classic nav view so detached buttons keep listeners and findViewById targets.
         for (BottomBarButtonId button : BottomBarButtonId.values()) navView(button);
@@ -121,7 +121,7 @@ public final class BottomBarViewBinder {
             view.setOnTouchListener(activity.bottomBarTouchListener());
             if (selection != null && view instanceof ImageView image) {
                 if (scope == BarScope.NORMAL && item.isNav()
-                        && ServiceLocator.get().bottomBarItems().navButton(item.id()) == BottomBarButtonId.ADD) {
+                        && UiPortsPrefs.bottomBarItems().navButton(item.id()) == BottomBarButtonId.ADD) {
                     selection.bindAddRotation(image, 0);
                     rotationTargetBound = true;
                 } else if (scope == BarScope.SELECTION && item.kind() == BottomBarKind.SEL
@@ -203,7 +203,7 @@ public final class BottomBarViewBinder {
     }
 
     private View navView(BottomBarItem item) {
-        BottomBarButtonId button = ServiceLocator.get().bottomBarItems().navButton(item.id());
+        BottomBarButtonId button = UiPortsPrefs.bottomBarItems().navButton(item.id());
         return button == null ? null : navView(button);
     }
 

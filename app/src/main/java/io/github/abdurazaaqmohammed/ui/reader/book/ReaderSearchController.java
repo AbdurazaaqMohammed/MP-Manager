@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -65,7 +65,7 @@ public final class ReaderSearchController {
         ReaderEngine engine = session.engine;
         if (engine == null) return;
         if (engine.format() == ReaderFormat.PDF && !engine.hasPageTexts()) {
-            if (!ServiceLocator.get().readerPack().isMupdfInstalled()) {
+            if (!UiPortsReader.readerPack().isMupdfInstalled()) {
                 host.tts.showPdfTextPackConsent(() -> showSearchDialog());
                 return;
             }
@@ -144,7 +144,7 @@ public final class ReaderSearchController {
         AppExecutors.io().execute(() -> {
             Map<Integer, List<float[]>> quads;
             try {
-                quads = ServiceLocator.get().readerPack().extractPdfSearchQuads(session.bookFile, query);
+                quads = UiPortsReader.readerPack().extractPdfSearchQuads(session.bookFile, query);
             } catch (Exception | LinkageError e) {
                 quads = Collections.emptyMap();
             }

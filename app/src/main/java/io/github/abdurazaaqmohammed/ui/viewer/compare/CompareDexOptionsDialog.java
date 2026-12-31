@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.compare.dex.DexCompareOptions;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -53,7 +53,7 @@ public class CompareDexOptionsDialog {
         CheckBox ignoreRegisters = view.findViewById(R.id.cb_ignore_register_count);
         CheckBox ignoreNop = view.findViewById(R.id.cb_ignore_nop);
 
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         ignoreDebug.setChecked(prefs.getBoolean(KEY_IGNORE_DEBUG, false));
         ignoreOptimizations.setChecked(prefs.getBoolean(KEY_IGNORE_OPT, false));
         ignoreRegisters.setChecked(prefs.getBoolean(KEY_IGNORE_REGISTERS, false));

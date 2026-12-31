@@ -12,7 +12,7 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerSettings;
@@ -24,7 +24,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
 /** Configuration panel for the user-started SFTP server. */
 public final class SftpServerActivity extends BaseActivity {
-    private final SftpServerPort sftpPort = ServiceLocator.get().netSftpServerPort();
+    private final SftpServerPort sftpPort = UiPortsNetPlayer.netSftpServerPort();
 
     private TextView status;
     private TextView address;

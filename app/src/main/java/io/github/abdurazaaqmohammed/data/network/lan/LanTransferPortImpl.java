@@ -23,7 +23,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.network.common.NetworkHostSupport;
 import io.github.abdurazaaqmohammed.domain.network.common.ValidationResult;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanDiscoveryListener;
@@ -34,6 +33,7 @@ import io.github.abdurazaaqmohammed.domain.network.lan.LanProgressListener;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanReceiverListener;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanReceiverSession;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanShare;
+import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferTexts;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanSharedFile;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTarget;
 import io.github.abdurazaaqmohammed.domain.network.lan.LanTransferClient;
@@ -57,10 +57,12 @@ public final class LanTransferPortImpl implements LanTransferPort {
     private final LanNsdPort nsd;
     private final NetworkHostSupport hosts = new NetworkHostSupport();
     private final SecureRandom random = new SecureRandom();
+    private final LanTransferTexts texts;
 
-    public LanTransferPortImpl(Context context, LanNsdPort nsd) {
+    public LanTransferPortImpl(Context context, LanNsdPort nsd, LanTransferTexts texts) {
         this.appContext = NetworkHostSupport.appContext(context);
         this.nsd = nsd;
+        this.texts = texts;
     }
 
     @Override
@@ -133,13 +135,13 @@ public final class LanTransferPortImpl implements LanTransferPort {
     @Override
     public ValidationResult validateTarget(String host, int port, String pin) {
         if (host == null || host.trim().isEmpty()) {
-            return ValidationResult.error("host", appContext.getString(R.string.lan_bad_host));
+            return ValidationResult.error("host", texts.badHost());
         }
         if (!isValidPort(port)) {
-            return ValidationResult.error("port", appContext.getString(R.string.lan_bad_port));
+            return ValidationResult.error("port", texts.badPort());
         }
         if (pin == null || pin.trim().length() < 4) {
-            return ValidationResult.error("pin", appContext.getString(R.string.lan_bad_pin));
+            return ValidationResult.error("pin", texts.badPin());
         }
         return ValidationResult.ok();
     }

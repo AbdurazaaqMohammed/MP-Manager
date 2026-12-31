@@ -34,13 +34,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.function.Supplier;
 import java.util.zip.DataFormatException;
 import java.util.zip.ZipException;
 
 import javax.net.ssl.SSLException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -64,6 +64,14 @@ public class ErrorUtil {
     private static final String ENV_DEVICE_PREFIX = "Device: ";
     private static final String ENV_MODE_PREFIX = "Mode: ";
     private static final String ENV_STORAGE_PREFIX = "Storage permission granted: ";
+
+    /** Mode label source; the composition root binds the prefs-backed supplier. */
+    private static volatile Supplier<String> modeLabelSupplier = () -> ENV_MODE_UNKNOWN;
+
+    /** Binds the mode label supplier at the composition root. Null resets the default. */
+    public static void setModeLabelSupplier(Supplier<String> supplier) {
+        modeLabelSupplier = supplier != null ? supplier : () -> ENV_MODE_UNKNOWN;
+    }
 
     private enum ErrorKind {
         PERMISSION(R.string.err_title_permission, R.string.err_summary_permission),
@@ -257,7 +265,7 @@ public class ErrorUtil {
         }
         String modeLabel = ENV_MODE_UNKNOWN;
         try {
-            modeLabel = WorkingModePrefs.get(context).label;
+            modeLabel = modeLabelSupplier.get();
         } catch (Throwable ignored) {
         }
         sb.append(ENV_APP_PREFIX).append(currentVer).append('\n')

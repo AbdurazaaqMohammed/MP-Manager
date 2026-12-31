@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -47,7 +47,7 @@ public final class DictionaryUiHelper {
     /** Returns the shared dictionaries directory, creating it if needed, or {@code null} on failure. */
     @Nullable
     public static File dictionaryDir(Context context) {
-        File dir = new File(ServiceLocator.get().appPathDir(), "dictionaries");        return !dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory() ? null : dir;
+        File dir = new File(UiPortsPrefs.uiPrefs().appPathDir(), "dictionaries");        return !dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory() ? null : dir;
     }
 
     /**

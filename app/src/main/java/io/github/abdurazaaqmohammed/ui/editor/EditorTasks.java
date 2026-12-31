@@ -9,7 +9,7 @@ import android.os.Bundle;
 
 import java.lang.ref.WeakReference;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -287,7 +287,7 @@ public final class EditorTasks {
      * source of truth so both the launch flags and the Recents visibility stay in sync.
      */
     public static boolean showEditorTasksInRecents(Context context) {
-        return ServiceLocator.get().appSettingsPrefs().multiWindow();
+        return UiPortsPrefs.appSettingsPrefs().multiWindow();
     }
 
     public static void updateRecentsVisibility(Context context, boolean showInRecents) {

@@ -16,12 +16,12 @@ import java.util.Map;
 import java.util.PriorityQueue;
 
 import io.github.abdurazaaqmohammed.domain.tools.storage.DeleteSummary;
+import io.github.abdurazaaqmohammed.domain.tools.storage.ElevatedDeletePort;
 import io.github.abdurazaaqmohammed.domain.tools.storage.LargeFileEntry;
 import io.github.abdurazaaqmohammed.domain.tools.storage.StorageScanListener;
 import io.github.abdurazaaqmohammed.domain.tools.storage.StorageScanResult;
 import io.github.abdurazaaqmohammed.domain.tools.storage.StorageStatsPort;
 import io.github.abdurazaaqmohammed.domain.tools.storage.VolumeInfo;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 
 /** Storage statistics, scan, and file deletion adapter delegating existing helpers. */
@@ -34,10 +34,12 @@ public final class StorageStatsPortImpl implements StorageStatsPort {
     private static final int PROGRESS_EVERY_DIRS = 400;
 
     private final Context appContext;
+    private final ElevatedDeletePort elevated;
 
-    public StorageStatsPortImpl(android.content.Context context) {
+    public StorageStatsPortImpl(android.content.Context context, ElevatedDeletePort elevated) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
+        this.elevated = elevated;
     }
 
     @Override
@@ -169,7 +171,7 @@ public final class StorageStatsPortImpl implements StorageStatsPort {
     public boolean deleteFile(File file) {
         if (file == null) return false;
         try {
-            PrivilegeManager.Files.delete(appContext, file.getAbsolutePath(), true);
+            elevated.deleteElevated(file.getAbsolutePath());
         } catch (Exception ignored) {
         }
         if (file.exists()) {

@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogsShow;
+import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
@@ -66,31 +66,31 @@ public class HookMenuOrderTest {
     public void pluginResultMessagesClampTo512Chars() {
         StringBuilder big = new StringBuilder();
         for (int i = 0; i < 600; i++) big.append('x');
-        String clamped = MainFilesArrayAdapter.boundedPluginMessage(big.toString());
-        assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS, clamped.length());
-        assertEquals(512, MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS);
+        String clamped = ApkInfoFormatRules.defaultInstance.boundedPluginMessage(big.toString());
+        assertEquals(ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS, clamped.length());
+        assertEquals(512, ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS);
     }
 
     @Test
     public void shortAndEmptyPluginMessagesPassThrough() {
-        assertEquals("Done", MainFilesArrayAdapter.boundedPluginMessage("Done"));
-        assertEquals("", MainFilesArrayAdapter.boundedPluginMessage(null));
-        assertEquals("", MainFilesArrayAdapter.boundedPluginMessage(""));
+        assertEquals("Done", ApkInfoFormatRules.defaultInstance.boundedPluginMessage("Done"));
+        assertEquals("", ApkInfoFormatRules.defaultInstance.boundedPluginMessage(null));
+        assertEquals("", ApkInfoFormatRules.defaultInstance.boundedPluginMessage(""));
         StringBuilder exactly = new StringBuilder();
-        for (int i = 0; i < MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS; i++) {
+        for (int i = 0; i < ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS; i++) {
             exactly.append('y');
         }
-        assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS,
-                MainFilesArrayAdapter.boundedPluginMessage(exactly.toString()).length());
+        assertEquals(ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS,
+                ApkInfoFormatRules.defaultInstance.boundedPluginMessage(exactly.toString()).length());
     }
 
     @Test
     public void apkDialogClampMatchesFileMenuClamp() {
         StringBuilder big = new StringBuilder();
         for (int i = 0; i < 1000; i++) big.append('z');
-        assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS,
-                ApkInfoDialogsShow.boundedPluginMessage(big.toString()).length());
-        assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS,
-                ApkInfoDialogsShow.MAX_PLUGIN_MESSAGE_CHARS);
+        assertEquals(ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS,
+                ApkInfoFormatRules.defaultInstance.boundedPluginMessage(big.toString()).length());
+        assertEquals(ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS,
+                ApkInfoFormatRules.MAX_PLUGIN_MESSAGE_CHARS);
     }
 }

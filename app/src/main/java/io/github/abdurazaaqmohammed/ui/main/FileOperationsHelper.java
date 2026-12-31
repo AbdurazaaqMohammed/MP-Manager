@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
@@ -1600,7 +1600,7 @@ public class FileOperationsHelper implements FileOpsPort {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 
     public boolean copyToZip(List items, File zipFile, String currentPath) throws IOException {
@@ -1611,7 +1611,7 @@ public class FileOperationsHelper implements FileOpsPort {
                               boolean destinationPane1, boolean createOnly) throws IOException {
         final boolean deferStage = ArchiveStagingStore.shouldStage(context, zipFile);
         final boolean isApk = !deferStage && zipFile.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".apk");
-        final AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        final AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
         final CountDownLatch latch = new CountDownLatch(1);
         final boolean[] proceed = {false};
         final CompressionLevel[] compressionLevel = new CompressionLevel[1];

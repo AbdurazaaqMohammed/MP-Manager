@@ -1,18 +1,22 @@
-package io.github.abdurazaaqmohammed.data.files;
+package io.github.abdurazaaqmohammed.privilege.internal;
 
 import android.content.Context;
-
-import io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import java.util.List;
 import java.util.Map;
 
-/** Holds the Context so the domain layer never sees it. */
-public final class ElevatedDirSizerAdapter implements ElevatedDirSizer {
+import io.github.abdurazaaqmohammed.domain.files.ElevatedDirSizer;
+import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
+
+/**
+ * Moved from data/files/ElevatedDirSizerAdapter.java verbatim. Data must not
+ * import privilege, so the adapter lives beside PrivilegeManager. Holds the
+ * Context so the domain layer never sees it.
+ */
+public final class ElevatedDirSizerPrivImpl implements ElevatedDirSizer {
     private final Context context;
 
-    public ElevatedDirSizerAdapter(Context context) { this.context = context; }
+    public ElevatedDirSizerPrivImpl(Context context) { this.context = context; }
 
     @Override public boolean hasNativeBinary() {
         return PrivilegeManager.Native.hasNativeBinary(context);

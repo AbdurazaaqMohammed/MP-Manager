@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.viewer.image;
-
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -18,7 +17,6 @@ import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.VideoView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -46,7 +44,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.files.FolderSortPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -98,7 +98,7 @@ public class ImageViewerActivity extends BaseActivity {
     private final LruCache<String, LivePhotoInfo> livePhotoCache = new LruCache<>(128);
 
     private static ImageViewerPort imagePort() {
-        return ServiceLocator.get().imageViewerPort();
+        return UiPortsViewer.imageViewerPort();
     }
 
     private static final int MAX_ZIP_CACHE_FILES = 24;
@@ -376,7 +376,7 @@ public class ImageViewerActivity extends BaseActivity {
         });
 
         updateForPosition(currentIndex);
-        UiStorePort.Store viewerPrefs = ServiceLocator.get().uiStore().open(PREFS_NAME);
+        UiStorePort.Store viewerPrefs = UiPortsPrefs.uiStore().open(PREFS_NAME);
         comicFitHeight = viewerPrefs.getBoolean(PREF_COMIC_FIT_HEIGHT, false);
         comicSpacingDp = viewerPrefs.getInt(PREF_COMIC_SPACING_DP, 0);
         applyReadingMode(viewerPrefs.getBoolean(PREF_COMIC_MODE, false));
@@ -406,7 +406,7 @@ public class ImageViewerActivity extends BaseActivity {
         pager.invalidateItemDecorations();
         pager.scrollToPosition(currentIndex);
         pagerPage = currentIndex;
-        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
+        UiPortsPrefs.uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_MODE, comic).apply();
         View btn = findViewById(R.id.btnReadingMode);
         if (btn != null) {
@@ -441,7 +441,7 @@ public class ImageViewerActivity extends BaseActivity {
 
     private void applyComicOptions() {
         int page = comicMode ? getCurrentPage() : -1;
-        ServiceLocator.get().uiStore().open(PREFS_NAME).edit()
+        UiPortsPrefs.uiStore().open(PREFS_NAME).edit()
                 .putBoolean(PREF_COMIC_FIT_HEIGHT, comicFitHeight)
                 .putInt(PREF_COMIC_SPACING_DP, comicSpacingDp)
                 .apply();
@@ -621,7 +621,7 @@ public class ImageViewerActivity extends BaseActivity {
                         () -> new ErrorUtil(ImageViewerActivity.this).showError(e));
             }
         });
-        if (!ServiceLocator.get().appSettingsPrefs().confirmDelete()) {
+        if (!UiPortsPrefs.appSettingsPrefs().confirmDelete()) {
             stageAction.run();
             return;
         }
@@ -659,7 +659,7 @@ public class ImageViewerActivity extends BaseActivity {
                         Math.max(0L, re.size()), Math.max(0L, re.lastModified()), zipFile));
             }
             if (siblingEntries.size() <= 1) return;
-            FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+            FolderSortPrefsPort listPrefs = UiPortsFiles.folderSortPrefs();
             String folderPath = ImageSiblingOrderRules.defaultInstance.resolveArchiveSortFolderKey(
                     zipFile.getPath(), parent,
                     listPrefs.hasFolderSort(zipFile.getPath() + "!" + parent),
@@ -743,10 +743,10 @@ public class ImageViewerActivity extends BaseActivity {
             if (scannedFiles.size() <= 1) return;
             File[] arr = scannedFiles.toArray(new File[0]);
             if (dir != null) {
-                FolderSortPrefsPort listPrefs = ServiceLocator.get().folderSortPrefs();
+                FolderSortPrefsPort listPrefs = UiPortsFiles.folderSortPrefs();
                 String dirPath = dir.getAbsolutePath();
                 FileSorting.sortFiles(arr, listPrefs.sortBy(dirPath), listPrefs.sortReverse(dirPath),
-                        ServiceLocator.get().dirSizeStore(), ServiceLocator.get().elevatedDirSizer());
+                        UiPortsFiles.dirSizeStore(), UiPortsFiles.elevatedDirSizer());
             }
             List<String> scanned = new ArrayList<>(arr.length);
             for (File f : arr) {

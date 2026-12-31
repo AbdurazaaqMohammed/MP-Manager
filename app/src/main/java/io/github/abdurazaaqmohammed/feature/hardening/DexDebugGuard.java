@@ -46,7 +46,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -87,7 +86,7 @@ public final class DexDebugGuard {
         try {
             for (String entry : dexEntries) {
                 File inDex = new File(work, entry);
-                write(inDex, readEntry(apk, entry));
+                ApkZipIo.write(inDex, ApkZipIo.readEntry(apk, entry));
                 DexBackedDexFile dex = DexFileFactory.loadDexFile(inDex, null);
                 if (!containsType(dex, applicationType)) continue;
                 File outDex = new File(work, entry + ".out");
@@ -101,7 +100,7 @@ public final class DexDebugGuard {
             }
             return new Result(null, applicationType);
         } finally {
-            deleteTree(work);
+            ApkZipIo.deleteTree(work);
         }
     }
 
@@ -140,10 +139,10 @@ public final class DexDebugGuard {
                 // Omit the guard instead of failing the whole run.
                 return false;
             }
-            write(out, Arrays.copyOf(store.getData(), store.getSize()));
+            ApkZipIo.write(out, Arrays.copyOf(store.getData(), store.getSize()));
             return true;
         } finally {
-            deleteTree(work);
+            ApkZipIo.deleteTree(work);
         }
     }
 
@@ -248,7 +247,7 @@ public final class DexDebugGuard {
 
     private static ClassDef loadHelperClass(File work) throws IOException {
         File smaliFile = new File(work, "DebugGuard.smali");
-        write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
+        ApkZipIo.write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
         File dexFile = new File(work, "DebugGuard.dex");
         SmaliOptions options = new SmaliOptions();
         options.outputDexFile = dexFile.getPath();
@@ -284,32 +283,6 @@ public final class DexDebugGuard {
     private static int dexOrder(String name) {
         String tail = name.substring("classes".length(), name.length() - ".dex".length());
         return tail.isEmpty() ? 1 : Integer.parseInt(tail);
-    }
-
-    private static byte[] readEntry(File apk, String entry) throws IOException {
-        try (ZipFile zip = new ZipFile(apk)) {
-            FileHeader header = zip.getFileHeader(entry);
-            if (header == null) throw new IOException("Missing " + entry);
-            try (InputStream in = zip.getInputStream(header);
-                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                return out.toByteArray();
-            }
-        }
-    }
-
-    private static void write(File file, byte[] bytes) throws IOException {
-        File parent = file.getParentFile();
-        if (parent != null) parent.mkdirs();
-        try (OutputStream out = new FileOutputStream(file)) {
-            out.write(bytes);
-        }
-    }
-
-    private static void deleteTree(File file) {
-        FileUtils.deleteTreeParallel(file, null);
     }
 
     private static final Pattern DEX_ENTRY = Pattern.compile("classes(\\d*)\\.dex");

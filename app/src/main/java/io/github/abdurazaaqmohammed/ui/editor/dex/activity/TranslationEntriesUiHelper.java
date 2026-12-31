@@ -34,7 +34,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -199,7 +199,7 @@ final class TranslationEntriesUiHelper {
     }
 
     private File defaultExportDir() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("translation_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("translation_prefs");
         String saved = prefs.getString(PREF_LAST_EXPORT_DIR, null);
         if (saved != null && !saved.trim().isEmpty()) {
             File savedDir = new File(saved.trim());
@@ -213,7 +213,7 @@ final class TranslationEntriesUiHelper {
 
     private void rememberExportDir(File dir) {
         if (dir == null) return;
-        ServiceLocator.get().uiStore().open("translation_prefs").edit()
+        UiPortsPrefs.uiStore().open("translation_prefs").edit()
                 .putString(PREF_LAST_EXPORT_DIR, dir.getAbsolutePath())
                 .apply();
     }

@@ -38,7 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveInspectionResult;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
@@ -121,7 +121,7 @@ public class WebPreviewStudioActivity extends BaseActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         String restoredQuery = savedInstanceState == null ? null : savedInstanceState.getString(KEY_QUERY);
-        webPreviewPort = ServiceLocator.get().webPreviewPort();
+        webPreviewPort = UiPortsViewer.webPreviewPort();
         ListPageScaffold scaffold = ListPageScaffold.bind(this,
                 getString(R.string.web_preview_studio_title));
         scaffold.toolbar().setId(R.id.wp_studio_toolbar);

@@ -24,6 +24,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 
 /**
  * Unified reader for PDF, EPUB and the other book/document formats.
@@ -103,7 +104,7 @@ public class UnifiedReaderActivity extends BaseActivity {
             chrome.chromeVisible = savedInstanceState.getBoolean(KEY_CHROME, true);
             chrome.applyChromeVisibility();
         }
-        if (session.format == ReaderFormat.DJVU && !io.github.abdurazaaqmohammed.app.ServiceLocator.get().readerPack().isDjvuInstalled()) {
+        if (session.format == ReaderFormat.DJVU && !UiPortsReader.readerPack().isDjvuInstalled()) {
             tts.showDjvuPackConsent();
             return;
         }

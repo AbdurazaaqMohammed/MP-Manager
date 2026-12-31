@@ -40,7 +40,7 @@ import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
 import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
@@ -173,7 +173,7 @@ public final class ProjectFileExplorer {
     private void pushCurrentSearchQuery() {
         String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (!query.isEmpty()) {
-            ServiceLocator.get().searchHistoryPrefs()
+            UiPortsPrefs.searchHistoryPrefs()
                     .push(SearchHistoryPrefsPort.KEY_LIVE_EXPLORER_SEARCH, query);
         }
     }

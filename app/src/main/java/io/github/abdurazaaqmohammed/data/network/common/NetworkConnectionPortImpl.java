@@ -12,11 +12,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionPort;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionTexts;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkDiscoveryListener;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkDiscoveryPort;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkDiscoverySession;
@@ -34,16 +34,18 @@ public final class NetworkConnectionPortImpl implements NetworkConnectionPort {
     private final NetworkProfileLogicPort profileLogic;
     private final NetworkProfileStorePort profileStore;
     private final NetworkDiscoveryPort discovery;
+    private final NetworkConnectionTexts texts;
 
     public NetworkConnectionPortImpl(Context context, NetworkProtocolCatalogPort protocolCatalog,
                                      NetworkProfileLogicPort profileLogic,
                                      NetworkProfileStorePort profileStore,
-                                     NetworkDiscoveryPort discovery) {
+                                     NetworkDiscoveryPort discovery, NetworkConnectionTexts texts) {
         this.appContext = NetworkHostSupport.appContext(context);
         this.protocolCatalog = protocolCatalog;
         this.profileLogic = profileLogic;
         this.profileStore = profileStore;
         this.discovery = discovery;
+        this.texts = texts;
     }
 
     @Override
@@ -125,8 +127,7 @@ public final class NetworkConnectionPortImpl implements NetworkConnectionPort {
     @Override
     public ValidationResult validateFtpEndpoint(String host, int port) {
         if (port < 1 || port > 65535) {
-            return ValidationResult.error("port",
-                    appContext.getString(R.string.network_invalid_port));
+            return ValidationResult.error("port", texts.invalidPort());
         }
         String cleanHost = host == null ? "" : host.trim();
         try {
@@ -157,7 +158,7 @@ public final class NetworkConnectionPortImpl implements NetworkConnectionPort {
 
     @Override
     public List<String> ftpSecurityOptions() {
-        return Arrays.asList(appContext.getResources().getStringArray(R.array.ftp_security_options));
+        return texts.ftpSecurityOptions();
     }
 
     @Override
@@ -257,8 +258,7 @@ public final class NetworkConnectionPortImpl implements NetworkConnectionPort {
     }
 
     private ValidationResult invalidFtpHost() {
-        return ValidationResult.error("address",
-                appContext.getString(R.string.network_invalid_host));
+        return ValidationResult.error("address", texts.invalidHost());
     }
 
     private static String nz(String value) {

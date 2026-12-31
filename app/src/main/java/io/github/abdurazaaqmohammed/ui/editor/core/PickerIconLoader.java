@@ -34,6 +34,7 @@ import org.apache.commons.io.FilenameUtils;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.PathAccessRules;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 public class PickerIconLoader {
 
@@ -172,7 +173,7 @@ public class PickerIconLoader {
     private static void ensureCachedIcons(Context context) {
         Resources res = context.getResources();
         boolean night = ThemeRegistry.isDarkTheme(context);
-        String style = io.github.abdurazaaqmohammed.app.ServiceLocator.get().fileIconStyle();
+        String style = UiPortsPrefs.uiPrefs().fileIconStyle();
         int epoch = ThemeRegistry.currentEpoch();
         int bucket = (int) (res.getDisplayMetrics().density * 4);
         if (cachedNight == night && Objects.equals(cachedStyle, style) && cachedEpoch == epoch

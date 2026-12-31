@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.viewer.elf;
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -55,7 +54,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmFunction;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.ArmInstruction;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.BranchXref;
@@ -784,7 +784,7 @@ public class FunctionDetailActivity extends BaseActivity {
     // ---- Shared discovery and decode ----
 
     private static NativeInspectPort port() {
-        return ServiceLocator.get().viewerReNativeInspectPort();
+        return UiPortsViewer.viewerReNativeInspectPort();
     }
 
     private void startAnalysis() {
@@ -3218,7 +3218,7 @@ public class FunctionDetailActivity extends BaseActivity {
             try {
                 boolean rootDifferent = rootOriginal != null
                         && !rootOriginal.equals(target.getAbsolutePath());
-                if (rootDifferent && ServiceLocator.get().genBackup()
+                if (rootDifferent && UiPortsPrefs.uiPrefs().genBackup()
                         && PrivilegeManager.Files.fileOpsOn(appContext)
                         && PrivilegeManager.Files.exists(appContext, rootOriginal)
                         && !PrivilegeManager.Files.exists(appContext, rootOriginal + ".bak")) {

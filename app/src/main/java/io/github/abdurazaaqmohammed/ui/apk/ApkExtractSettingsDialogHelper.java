@@ -1,7 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkExtract;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
@@ -85,7 +86,7 @@ final class ApkExtractSettingsDialogHelper {
         });
 
         UiStorePort.Store defaultSettings =
-                ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(host.getPackageName() + "_preferences");
         CheckBox autosignBox = settingsMenu.findViewById(R.id.autosign);
         autosignBox.setChecked(defaultSettings.getBoolean("autosign", true));
         autosignBox.setOnCheckedChangeListener((buttonView, isChecked) -> defaultSettings.edit().putBoolean("autosign", isChecked).apply());
@@ -152,7 +153,7 @@ final class ApkExtractSettingsDialogHelper {
                 List<String> levels = new ArrayList<>();
                 for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
                 UiStorePort.Store defSettings =
-                        ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
+                        UiPortsPrefs.uiStore().open(host.getPackageName() + "_preferences");
                 compressTv.setText(defSettings.getString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
                 compressTv.setAdapter(new ArrayAdapter<>(host, android.R.layout.simple_dropdown_item_1line, levels));
                 compressTv.setOnItemClickListener((p, v2, pos, id) ->
@@ -175,9 +176,9 @@ final class ApkExtractSettingsDialogHelper {
 
     static void requireSigningAuth(final APKExtractorActivity host,
                                    APKExtractorActivity.SigningConfigCallback callback, Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        ApkInstallAnalysisPort analysis = UiPortsApkExtract.apkExtractInstallAnalysis();
         UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(host.getPackageName() + "_preferences");
         ApkSigningConfig base = analysis.loadSavedSigningConfig();
         String keyPath = base.keyPath;
         if (keyPath == null || keyPath.isEmpty()) {
@@ -257,9 +258,9 @@ final class ApkExtractSettingsDialogHelper {
     static void requestSigningPassword(final APKExtractorActivity host, ApkSigningConfig base,
                                        APKExtractorActivity.SigningConfigCallback callback,
                                        Runnable onAbandoned) {
-        ApkInstallAnalysisPort analysis = ServiceLocator.get().apkExtractInstallAnalysis();
+        ApkInstallAnalysisPort analysis = UiPortsApkExtract.apkExtractInstallAnalysis();
         UiStorePort.Store prefs =
-                ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
+                UiPortsPrefs.uiStore().open(host.getPackageName() + "_preferences");
         MaterialAlertDialogBuilder builder = BaseDialog.builder(host);
         android.content.Context dialogContext = builder.getContext();
         TextInputLayout pwBox = MpFields.outlinedText(dialogContext, host.getString(R.string.enter_password), null, false);

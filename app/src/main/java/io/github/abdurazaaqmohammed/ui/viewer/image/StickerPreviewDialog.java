@@ -20,7 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -92,7 +92,7 @@ public class StickerPreviewDialog {
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
 
-        ImageViewerPort port = ServiceLocator.get().imageViewerPort();
+        ImageViewerPort port = UiPortsViewer.imageViewerPort();
         AppExecutors.io().execute(() -> {
             String json = port.extractStickerJson(stickerFile);
             LottieComposition composition = null;

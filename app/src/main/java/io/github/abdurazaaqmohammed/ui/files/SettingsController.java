@@ -3,7 +3,7 @@ import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 import io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper;
 import io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksHelper;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.CacheCleanupRules;
 import io.github.abdurazaaqmohammed.domain.files.OverflowMode;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
@@ -170,7 +170,7 @@ public class SettingsController {
     }
 
     private AppSettingsPrefsPort appPrefs() {
-        return ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     /** Theme-editor launcher row: exposes the bundled alias choices without
@@ -1062,7 +1062,7 @@ public class SettingsController {
         };
 
         refresh[0] = () -> {
-            var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
+            var items = UiPortsPrefs.bottomBarItems().load(scope == BarScope.SELECTION);
             container.removeAllViews();
             for (int i = 0; i < items.size(); i++) {
                 final var item = items.get(i);
@@ -1096,7 +1096,7 @@ public class SettingsController {
                             picked -> {
                                 var updated = new ArrayList<>(items);
                                 updated.set(index, picked);
-                                ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
+                                UiPortsPrefs.bottomBarItems().save(scope == BarScope.SELECTION, updated);
                                 applyChange.run();
                             },
                             applyChange
@@ -1115,7 +1115,7 @@ public class SettingsController {
                     }
                     var updated = new ArrayList<>(items);
                     updated.remove(index);
-                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
+                    UiPortsPrefs.bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
                 container.addView(row);
@@ -1125,15 +1125,15 @@ public class SettingsController {
             }
             if (resetButton != null) {
                 boolean hasCustomShortcuts = scope == BarScope.NORMAL
-                        ? ServiceLocator.get().bottomBarShortcuts().hasAnyCustom()
-                        : ServiceLocator.get().bottomBarShortcuts().hasAnyCustomSelection();
-                resetButton.setEnabled(!ServiceLocator.get().bottomBarItems().isDefault(scope == BarScope.SELECTION, items) || hasCustomShortcuts);
+                        ? UiPortsPrefs.bottomBarShortcuts().hasAnyCustom()
+                        : UiPortsPrefs.bottomBarShortcuts().hasAnyCustomSelection();
+                resetButton.setEnabled(!UiPortsPrefs.bottomBarItems().isDefault(scope == BarScope.SELECTION, items) || hasCustomShortcuts);
             }
         };
 
         if (addButton != null) {
             addButton.setOnClickListener(v -> {
-                var items = ServiceLocator.get().bottomBarItems().load(scope == BarScope.SELECTION);
+                var items = UiPortsPrefs.bottomBarItems().load(scope == BarScope.SELECTION);
                 if (items.size() >= appPrefs().bottomBarMaxButtons()) {
                     MpFeedback.show(activity, activity.getString(R.string.bottom_bar_max_reached), null);
                     return;
@@ -1143,7 +1143,7 @@ public class SettingsController {
                 BottomBarButtonPickerDialog.showAdd(activity, scope, unavailable, picked -> {
                     var updated = new ArrayList<>(items);
                     updated.add(picked);
-                    ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
+                    UiPortsPrefs.bottomBarItems().save(scope == BarScope.SELECTION, updated);
                     applyChange.run();
                 });
             });
@@ -1155,7 +1155,7 @@ public class SettingsController {
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
-                            ServiceLocator.get().bottomBarItems().reset(scope == BarScope.SELECTION);
+                            UiPortsPrefs.bottomBarItems().reset(scope == BarScope.SELECTION);
                             applyChange.run();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
@@ -1206,7 +1206,7 @@ public class SettingsController {
         Object moved = updated.get(index);
         updated.set(index, updated.get(target));
         updated.set(target, moved);
-        ServiceLocator.get().bottomBarItems().save(scope == BarScope.SELECTION, updated);
+        UiPortsPrefs.bottomBarItems().save(scope == BarScope.SELECTION, updated);
         if (applyChange != null) applyChange.run();
     }
 
@@ -1326,7 +1326,7 @@ public class SettingsController {
                         deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
                         showPackDeleted(activity.getString(R.string.packs_item_codec), true, refresh);
                     })));
-            SettingsExtraPacksHelper.addInstalledExtras(activity, ServiceLocator.get().installedExtraPacks(), refresh, this::confirmDeletePack, this::showPackDeleted, (n, s, d) -> rows.add(new PackRow(n, "", true, s, -1L, () -> {}, d)));
+            SettingsExtraPacksHelper.addInstalledExtras(activity, UiPortsPrefs.installedExtraPacks(), refresh, this::confirmDeletePack, this::showPackDeleted, (n, s, d) -> rows.add(new PackRow(n, "", true, s, -1L, () -> {}, d)));
             // Language packs.
             rows.add(PackRow.header(activity.getString(R.string.packs_section_languages)));
             for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {
@@ -1501,7 +1501,7 @@ public class SettingsController {
                 external = ExternalActions.settingEntries(appCtx);
                 for (ExternalActions.Entry e : external) {
                     if (e != null) ExternalActions.migrateSetting(appCtx, e,
-                                ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences"));
+                                UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences"));
                 }
             } catch (Exception ignored) {
             }

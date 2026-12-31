@@ -28,7 +28,6 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package io.github.abdurazaaqmohammed.ui.editor.dex.fragment;
 
 import android.annotation.SuppressLint;
@@ -132,7 +131,8 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef;
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
@@ -448,7 +448,7 @@ public class SearchFragment extends Fragment {
     }
 
     void showExcludeListDialog() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("search_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("search_prefs");
         String savedExcludes = prefs.getString("exclude_list", "");
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(requireContext());
@@ -552,7 +552,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -591,7 +591,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -615,7 +615,7 @@ public class SearchFragment extends Fragment {
         lastIsRegex = false;
         lastExactlyMatch = false;
         try {
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_DEX, lastSearchQuery);
         } catch (Exception ignored) {
         }
         searchResults.clear();
@@ -1637,7 +1637,7 @@ public class SearchFragment extends Fragment {
 
             SearchFragment frag = fragmentRef.get();
             if (frag != null && useExcludeList && (this.path.equals("/") || this.path.isEmpty())) {
-                String savedExcludes = ServiceLocator.get().uiStore().open("search_prefs").getString("exclude_list", "");
+                String savedExcludes = UiPortsPrefs.uiStore().open("search_prefs").getString("exclude_list", "");
                 if (!savedExcludes.isEmpty()) {
                     for (String s : savedExcludes.split("\n")) {
                         String t = s.trim();

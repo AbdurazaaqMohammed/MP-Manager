@@ -47,7 +47,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /**
@@ -110,7 +109,7 @@ public final class StringEncryptor {
         try {
             for (String entry : dexEntries) {
                 File inDex = new File(work, entry);
-                write(inDex, readEntry(apk, entry));
+                ApkZipIo.write(inDex, ApkZipIo.readEntry(apk, entry));
                 DexBackedDexFile dex = DexFileFactory.loadDexFile(inDex, null);
                 if (containsHelper(dex)) {
                     throw new IOException("APK already contains " + HELPER_TYPE
@@ -142,7 +141,7 @@ public final class StringEncryptor {
                 }
                 byte[] bytes = Arrays.copyOf(store.getData(), store.getSize());
                 File outDex = new File(work, entry + ".out");
-                write(outDex, bytes);
+                ApkZipIo.write(outDex, bytes);
                 replacements.put(entry, outDex);
                 helperWritten = true;
                 methods.put(entry, 8);
@@ -156,7 +155,7 @@ public final class StringEncryptor {
             int dexFiles = replacements.size();
             return new Result(output, totalEncrypted, totalMethods, dexFiles, serializationSkippedDex);
         } finally {
-            deleteTree(work);
+            ApkZipIo.deleteTree(work);
         }
     }
 
@@ -186,10 +185,10 @@ public final class StringEncryptor {
                 if (!isBranchOffsetOverflow(e)) throw e;
                 return 0;
             }
-            write(out, Arrays.copyOf(store.getData(), store.getSize()));
+            ApkZipIo.write(out, Arrays.copyOf(store.getData(), store.getSize()));
             return encrypted;
         } finally {
-            deleteTree(work);
+            ApkZipIo.deleteTree(work);
         }
     }
 
@@ -375,7 +374,7 @@ public final class StringEncryptor {
 
     private static ClassDef loadHelperClass(File work) throws IOException {
         File smaliFile = new File(work, "AutoCrypt.smali");
-        write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
+        ApkZipIo.write(smaliFile, helperSmali().getBytes(StandardCharsets.UTF_8));
         File dexFile = new File(work, "AutoCrypt.dex");
         SmaliOptions options = new SmaliOptions();
         options.outputDexFile = dexFile.getPath();
@@ -411,32 +410,6 @@ public final class StringEncryptor {
     private static int dexOrder(String name) {
         String tail = name.substring("classes".length(), name.length() - ".dex".length());
         return tail.isEmpty() ? 1 : Integer.parseInt(tail);
-    }
-
-    private static byte[] readEntry(File apk, String entry) throws IOException {
-        try (ZipFile zip = new ZipFile(apk)) {
-            FileHeader header = zip.getFileHeader(entry);
-            if (header == null) throw new IOException("Missing " + entry);
-            try (InputStream in = zip.getInputStream(header);
-                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-                return out.toByteArray();
-            }
-        }
-    }
-
-    private static void write(File file, byte[] bytes) throws IOException {
-        File parent = file.getParentFile();
-        if (parent != null) parent.mkdirs();
-        try (OutputStream out = new FileOutputStream(file)) {
-            out.write(bytes);
-        }
-    }
-
-    private static void deleteTree(File file) {
-        FileUtils.deleteTreeParallel(file, null);
     }
 
     private static final String HELPER_SMALI = String.join("\n",

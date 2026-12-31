@@ -19,7 +19,7 @@ import java.io.File;
 import java.util.concurrent.Executor;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
 import io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -65,7 +65,7 @@ public class EpubReaderActivity extends BaseActivity {
     private TextView chapterLabel;
     private MaterialButton prevButton;
     private MaterialButton nextButton;
-    private final KeyValuePrefs prefs = ServiceLocator.get().readerKeyValuePrefs();
+    private final KeyValuePrefs prefs = UiPortsReader.readerKeyValuePrefs();
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -173,7 +173,7 @@ public class EpubReaderActivity extends BaseActivity {
             EpubBookPort opened;
             try {
                 File cache = new File(getCacheDir(), "epub");
-                opened = ServiceLocator.get().epubBookPortFactory().open(epubFile, cache);
+                opened = UiPortsReader.epubBookPortFactory().open(epubFile, cache);
             } catch (Exception e) {
                 AppExecutors.mainHandler().post(() -> {
                     if (!isCurrentOpen(generation)) return;

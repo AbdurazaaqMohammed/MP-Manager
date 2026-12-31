@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.compare.CompareTextViewMath;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineFilterMode;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineIgnoreMode;
@@ -119,7 +120,7 @@ public final class CompareTextActivityMergeHelperMenus {
         if (id == R.id.action_word_wrap) {
             host.wordWrap = !host.wordWrap;
             item.setChecked(host.wordWrap);
-            ServiceLocator.get().uiStore().open(CompareTextActivity.PREF_FILE).edit()
+            UiPortsPrefs.uiStore().open(CompareTextActivity.PREF_FILE).edit()
                     .putBoolean(CompareTextActivity.PREF_WORD_WRAP, host.wordWrap).apply();
             if (host.selectionOverlay != null) host.selectionOverlay.clearSelection();
             host.diffCanvasView.setWordWrap(host.wordWrap);
@@ -202,7 +203,7 @@ public final class CompareTextActivityMergeHelperMenus {
     public static void openSearchBar(CompareTextActivity host) {
         host.searchBar.setVisibility(View.VISIBLE);
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         String last = history.isEmpty() ? "" : history.get(0).query;
         host.searchInput.setText(last);
         host.searchInput.setSelection(last.length());
@@ -222,7 +223,7 @@ public final class CompareTextActivityMergeHelperMenus {
 
     public static void showSearchHistory(CompareTextActivity host, View anchor) {
         List<SearchHistoryStore.Item> history =
-                ServiceLocator.get().searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
+                UiPortsFiles.searchHistoryStore().load(SearchHistoryStore.KEY_COMPARE_TEXT);
         if (history.isEmpty()) {
             host.feedback(R.string.history);
             return;
@@ -237,7 +238,7 @@ public final class CompareTextActivityMergeHelperMenus {
 
             @Override
             public void onChanged(List<SearchHistoryStore.Item> items) {
-                ServiceLocator.get().searchHistoryStore().save(
+                UiPortsFiles.searchHistoryStore().save(
                         SearchHistoryStore.KEY_COMPARE_TEXT, items);
             }
         });
@@ -255,7 +256,7 @@ public final class CompareTextActivityMergeHelperMenus {
             host.activeSearchQuery = query;
             host.lastSearchIndex = direction > 0 ? -1 : host.visibleLines.size();
             host.diffCanvasView.setSearchQuery(query, host.matchCase);
-            ServiceLocator.get().searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
+            UiPortsFiles.searchHistoryStore().push(SearchHistoryStore.KEY_COMPARE_TEXT, query);
         }
         String needle = host.matchCase ? query : query.toLowerCase(Locale.ROOT);
         int found = CompareTextViewMath.defaultInstance.findNextMatch(

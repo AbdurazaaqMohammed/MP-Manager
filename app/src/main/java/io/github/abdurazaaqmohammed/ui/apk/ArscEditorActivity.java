@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
@@ -240,7 +240,7 @@ public class ArscEditorActivity extends BaseActivity {
         feedback(getString(R.string.arsc_loading_resources));
         AppExecutors.io().execute(() -> {
             try {
-                ArscDataPort loaded = ServiceLocator.get().arscDataLoader().load(arsc, apk, entryPath);
+                ArscDataPort loaded = UiPortsEditor.arscDataLoader().load(arsc, apk, entryPath);
                 AppExecutors.runOnUiIfAlive(ArscEditorActivity.this, () -> {
                     data = loaded;
                     stack.clear();
@@ -339,7 +339,7 @@ public class ArscEditorActivity extends BaseActivity {
                 for (SpecTypePair spec : pkg.listSpecTypePairs()) {
                     String typeName = spec.getTypeName();
                     if (!lq.isEmpty() && (typeName == null || !typeName.toLowerCase(Locale.US).contains(lq))) continue;
-                    out.add(new Row(Row.TYPE, ServiceLocator.get().arscDataLoader().typeIdHex(pkg, spec), typeName, null, spec));
+                    out.add(new Row(Row.TYPE, UiPortsEditor.arscDataLoader().typeIdHex(pkg, spec), typeName, null, spec));
                 }
             }
         } catch (Exception ignored) {
@@ -351,7 +351,7 @@ public class ArscEditorActivity extends BaseActivity {
         List<Row> out = new ArrayList<>();
         String lq = filter == null ? "" : filter.toLowerCase(Locale.US);
         for (TypeBlock tb : data.configsOf(s.pkg, s.type)) {
-            String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
+            String label = UiPortsEditor.arscDataLoader().configLabel(tb);
             if (!lq.isEmpty() && !label.toLowerCase(Locale.US).contains(lq)) continue;
             out.add(Row.simple(label, tb));
         }
@@ -372,11 +372,11 @@ public class ArscEditorActivity extends BaseActivity {
                     continue;
                 }
                 if (name == null) continue;
-                String value = ServiceLocator.get().arscDataLoader().entryValue(e);
+                String value = UiPortsEditor.arscDataLoader().entryValue(e);
                 if (!lq.isEmpty()
                         && !name.toLowerCase(Locale.US).contains(lq)
                         && (value == null || !value.toLowerCase(Locale.US).contains(lq))) continue;
-                out.add(new Row(Row.ENTRY, ServiceLocator.get().arscDataLoader().entryIdHex(e), name, value, e));
+                out.add(new Row(Row.ENTRY, UiPortsEditor.arscDataLoader().entryIdHex(e), name, value, e));
                 if (out.size() >= 10000) break;
             }
         } catch (Exception ignored) {
@@ -405,7 +405,7 @@ public class ArscEditorActivity extends BaseActivity {
             if (!lq.isEmpty()
                     && !name.toLowerCase(Locale.US).contains(lq)
                     && (h.value == null || !h.value.toLowerCase(Locale.US).contains(lq))) continue;
-            out.add(new Row(Row.ENTRY, ServiceLocator.get().arscDataLoader().entryIdHex(h.entry), name, h.value, h));
+            out.add(new Row(Row.ENTRY, UiPortsEditor.arscDataLoader().entryIdHex(h.entry), name, h.value, h));
         }
         return out;
     }
@@ -429,7 +429,7 @@ public class ArscEditorActivity extends BaseActivity {
         }
         if (s instanceof Configs cs) {
             if (row.tag instanceof TypeBlock tb) {
-                push(new Entries(cs.pkg, cs.type, tb, ServiceLocator.get().arscDataLoader().configLabel(tb)));
+                push(new Entries(cs.pkg, cs.type, tb, UiPortsEditor.arscDataLoader().configLabel(tb)));
             }
             return;
         }
@@ -481,7 +481,7 @@ public class ArscEditorActivity extends BaseActivity {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         android.content.Context dialogContext = builder.getContext();
         TextView preview = new TextView(dialogContext);
-        preview.setText(hex + "  " + typeName + "\n" + ServiceLocator.get().arscDataLoader().entryValue(e));
+        preview.setText(hex + "  " + typeName + "\n" + UiPortsEditor.arscDataLoader().entryValue(e));
         preview.setTypeface(Typeface.MONOSPACE);
         preview.setTextSize(13);
         preview.setTextIsSelectable(true);

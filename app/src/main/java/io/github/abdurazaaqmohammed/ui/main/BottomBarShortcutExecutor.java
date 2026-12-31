@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import android.view.View;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
@@ -32,12 +32,12 @@ public final class BottomBarShortcutExecutor {
 
     public static boolean handleLongPress(MainActivity activity, View v, BottomBarButtonId button) {
         if (activity == null || button == null) return false;
-        return executeNormalTarget(activity, v, ServiceLocator.get().bottomBarShortcuts().getTarget(button));
+        return executeNormalTarget(activity, v, UiPortsPrefs.bottomBarShortcuts().getTarget(button));
     }
 
     public static boolean handleNormalItemLongPress(MainActivity activity, View v, BottomBarItem item) {
         if (activity == null || item == null) return false;
-        return executeNormalTarget(activity, v, ServiceLocator.get().bottomBarShortcuts().getTarget(item));
+        return executeNormalTarget(activity, v, UiPortsPrefs.bottomBarShortcuts().getTarget(item));
     }
 
     private static boolean executeNormalTarget(MainActivity activity, View v, BottomBarShortcutTarget target) {
@@ -63,7 +63,7 @@ public final class BottomBarShortcutExecutor {
     public static boolean handleSelectionLongPress(MainActivity activity, View v,
                                                      BottomBarItem slotItem, MultiSelectController controller) {
         if (activity == null || slotItem == null) return false;
-        BottomBarItem target = ServiceLocator.get().bottomBarShortcuts().getSelectionTarget(slotItem);
+        BottomBarItem target = UiPortsPrefs.bottomBarShortcuts().getSelectionTarget(slotItem);
         if (target == null) return false;
 
         Haptics.perform(v, Haptics.Event.LONG_PRESS);

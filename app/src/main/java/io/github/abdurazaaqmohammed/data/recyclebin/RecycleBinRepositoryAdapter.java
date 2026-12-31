@@ -8,13 +8,13 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.privilege.PrivilegeBackend;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinDeleteProgress;
+import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinElevatedPort;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRestoreResult;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinSizeStats;
-import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
 import io.github.abdurazaaqmohammed.util.io.DirectoryStats;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -25,10 +25,12 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
     private static final long STATS_TIMEOUT_MS = 15_000L;
 
     private final Context appContext;
+    private final RecycleBinElevatedPort elevated;
 
-    public RecycleBinRepositoryAdapter(Context context) {
+    public RecycleBinRepositoryAdapter(Context context, RecycleBinElevatedPort elevated) {
         Context app = context.getApplicationContext();
         this.appContext = app != null ? app : context;
+        this.elevated = elevated;
     }
 
     @Override
@@ -68,10 +70,10 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
                                    List<Integer> dirIndices) {
         long[] result = new long[dirPaths.size()];
         for (int i = 0; i < result.length; i++) result[i] = -1L;
-        if (PrivilegeManager.Files.fileBackend(appContext) == PrivilegeManager.Backend.ROOT) {
+        if (elevated.fileBackend() == PrivilegeBackend.ROOT) {
             try {
-                List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                        appContext, dirPaths, new TransferControl(), STATS_TIMEOUT_MS);
+                List<DirectoryStats> stats = elevated.nativeStats(
+                        dirPaths, new TransferControl(), STATS_TIMEOUT_MS);
                 if (stats != null) {
                     for (int i = 0; i < result.length && i < stats.size(); i++) {
                         DirectoryStats ds = stats.get(i);
@@ -104,10 +106,10 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
         File f = fileOf(item);
         if (f == null || !f.exists()) return -1L;
         if (f.isFile()) return Math.max(0L, f.length());
-        if (PrivilegeManager.Files.fileBackend(appContext) == PrivilegeManager.Backend.ROOT) {
+        if (elevated.fileBackend() == PrivilegeBackend.ROOT) {
             try {
-                List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                        appContext, Collections.singletonList(f.getAbsolutePath()),
+                List<DirectoryStats> stats = elevated.nativeStats(
+                        Collections.singletonList(f.getAbsolutePath()),
                         new TransferControl(), STATS_TIMEOUT_MS);
                 if (stats != null && !stats.isEmpty()) {
                     DirectoryStats ds = stats.get(0);
@@ -128,8 +130,8 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
     public RecycleBinSizeStats measureStats(List<RecycleBinItem> items, io.github.abdurazaaqmohammed.util.io.TransferControl control) {
         io.github.abdurazaaqmohammed.util.io.TransferControl effectiveControl = control != null ? control : new TransferControl();
         effectiveControl.checkpoint();
-        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(appContext);
-        boolean rootBackend = backend == PrivilegeManager.Backend.ROOT;
+        PrivilegeBackend backend = elevated.fileBackend();
+        boolean rootBackend = backend == PrivilegeBackend.ROOT;
         List<String> paths = new ArrayList<>();
         if (items != null) {
             for (RecycleBinItem item : items) {
@@ -143,8 +145,8 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
         boolean computed = false;
         if (rootBackend && !paths.isEmpty()) {
             try {
-                List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                        appContext, paths, effectiveControl, STATS_TIMEOUT_MS);
+                List<DirectoryStats> stats = elevated.nativeStats(
+                        paths, effectiveControl, STATS_TIMEOUT_MS);
                 if (stats != null) {
                     computed = true;
                     for (DirectoryStats ds : stats) {
@@ -172,9 +174,9 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
 
     @Override
     public boolean supportsEntryProgress() {
-        PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(appContext);
-        return backend != PrivilegeManager.Backend.SHIZUKU
-                || PrivilegeManager.Native.isShizukuNativeReady(appContext);
+        PrivilegeBackend backend = elevated.fileBackend();
+        return backend != PrivilegeBackend.SHIZUKU
+                || elevated.shizukuNativeReady();
     }
 
     @Override
@@ -225,20 +227,7 @@ public final class RecycleBinRepositoryAdapter implements RecycleBinRepositoryPo
         effectiveControl.checkpoint();
         List<RecycleBin.Entry> entries = toEntries(items);
         if (progress == null) return RecycleBin.deleteEntries(appContext, entries, null, effectiveControl);
-        ShellProgress.Listener listener = new ShellProgress.Listener() {
-            @Override
-            public void onProgress(int filesDone, long bytesDone) {
-                effectiveControl.checkpoint();
-                progress.onProgress(filesDone, bytesDone, null);
-            }
-
-            @Override
-            public void onProgress(int filesDone, long bytesDone, String currentItem) {
-                effectiveControl.checkpoint();
-                progress.onProgress(filesDone, bytesDone, currentItem);
-            }
-        };
-        return RecycleBin.deleteEntries(appContext, entries, listener, effectiveControl);
+        return elevated.deleteBinEntries(entries, progress, effectiveControl);
     }
 
     @Override

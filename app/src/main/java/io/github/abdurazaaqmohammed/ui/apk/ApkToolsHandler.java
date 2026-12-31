@@ -32,7 +32,7 @@ public class ApkToolsHandler {
         this.uiHelper = uiHelper;
         this.pane1 = pane1;
         this.manifestEditor = manifestEditor;
-        this.signatures = ReGatewayHolder.gateway().newApkSignatureTools(context, dialogUtil, uiHelper, pane1);
+        this.signatures = ReGatewayHolder.gateway().newApkSignatureTools(context, dialogUtil, pane1);
         this.batch = new ApkBatchTools(context, dialogUtil, uiHelper, pane1);
         this.overlay = new ApkOverlayTools(context, dialogUtil, uiHelper, pane1);
         this.info = new ApkInfoDialogs(context, dialogUtil, uiHelper, pane1, manifestEditor, signatures, overlay);

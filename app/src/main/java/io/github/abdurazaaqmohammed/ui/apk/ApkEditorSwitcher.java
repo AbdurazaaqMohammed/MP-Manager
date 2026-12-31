@@ -37,7 +37,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkTools;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets.Target;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTarget;
@@ -246,7 +247,7 @@ public final class ApkEditorSwitcher {
         ApkEditorSwitchTarget switchTarget = new ApkEditorSwitchTarget(
                 target.archiveFile, target.directSiblingFile, target.dexEntryNames,
                 target.scopeKey, target.displayName);
-        List<String> labels = new ArrayList<>(ServiceLocator.get().apkToolsEditorSwitch()
+        List<String> labels = new ArrayList<>(UiPortsApkTools.apkToolsEditorSwitch()
                 .dexSelectionLabels(switchTarget));
         boolean[] checked = new boolean[entries.size()];
         Arrays.fill(checked, true);
@@ -319,7 +320,7 @@ public final class ApkEditorSwitcher {
                     if (!f.isFile()) {
                         throw new IOException("Missing extracted DEX: " + entryName);
                     }
-                    ServiceLocator.get().dexWorkspaceRepository().keepForResult(f);
+                    UiPortsEditor.dexWorkspaceRepository().keepForResult(f);
                     leasedPaths.add(f.getAbsolutePath());
                 }
 
@@ -392,7 +393,7 @@ public final class ApkEditorSwitcher {
     }
 
     private static void releaseDexLeases(List<String> paths) {
-        DexWorkspaceRepository workspaceRepository = ServiceLocator.get().dexWorkspaceRepository();
+        DexWorkspaceRepository workspaceRepository = UiPortsEditor.dexWorkspaceRepository();
         for (String p : paths) {
             workspaceRepository.finishResult(new File(p));
         }

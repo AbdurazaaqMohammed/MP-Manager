@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
@@ -85,7 +85,7 @@ public final class WebPreviewUiHelper {
     }
 
     public static void showProjectSwitcher(Activity activity, Consumer<WebProject> onSelected) {
-        List<WebProject> projects = ServiceLocator.get().webPreviewPort().getAllProjects();
+        List<WebProject> projects = UiPortsViewer.webPreviewPort().getAllProjects();
         if (projects.isEmpty()) {
             feedback(activity, R.string.wp_no_project_selected);
             return;
@@ -105,9 +105,9 @@ public final class WebPreviewUiHelper {
                                                 String activeProjectId,
                                                 Consumer<WebProject> onSelected) {
         List<io.github.abdurazaaqmohammed.domain.viewer.web.WebProject> domainRecent =
-                ServiceLocator.get().webPreviewPort().getRecentProjects();
+                UiPortsViewer.webPreviewPort().getRecentProjects();
         if (domainRecent.isEmpty()) {
-            domainRecent = ServiceLocator.get().webPreviewPort().getAllProjects();
+            domainRecent = UiPortsViewer.webPreviewPort().getAllProjects();
         }
         List<WebProject> recent = domainRecent;
         if (recent.isEmpty()) {
@@ -193,7 +193,7 @@ public final class WebPreviewUiHelper {
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String next = input.getText().toString().trim();
                     if (!next.isEmpty()) {
-                        ServiceLocator.get().webPreviewPort().renameProject(project.id, next);
+                        UiPortsViewer.webPreviewPort().renameProject(project.id, next);
                         feedback(activity, R.string.wp_renamed_toast);
                         if (onRenamed != null) onRenamed.run();
                     }

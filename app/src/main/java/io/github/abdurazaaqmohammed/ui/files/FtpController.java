@@ -62,6 +62,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.domain.files.FtpProfileRules;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
  * FTP server/client dialogs + pane loading extracted from MainActivity.
@@ -361,7 +362,7 @@ public class FtpController {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
 
     /** Evicts cached free-space reports when profile details change through the port. */

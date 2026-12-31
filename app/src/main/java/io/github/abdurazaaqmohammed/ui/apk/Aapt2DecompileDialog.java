@@ -8,7 +8,7 @@ import java.io.File;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkOpt;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2DecompilePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptDecompileResult;
@@ -37,7 +37,7 @@ public final class Aapt2DecompileDialog {
 
     /** Runs {@code onReady} now when the binary is present, else after the download prompt. */
     public static void ensureBinaryThen(MainActivity activity, Runnable onReady) {
-        ApkOptBinaryPort binary = ServiceLocator.get().apkOptAapt2Binary();
+        ApkOptBinaryPort binary = UiPortsApkOpt.apkOptAapt2Binary();
         if (binary.isReady()) {
             onReady.run();
             return;
@@ -59,7 +59,7 @@ public final class Aapt2DecompileDialog {
                 .show();
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
-                ServiceLocator.get().apkOptAapt2Binary().download((done, total) -> activity.handler.post(() -> {
+                UiPortsApkOpt.apkOptAapt2Binary().download((done, total) -> activity.handler.post(() -> {
                     if (total > 0) progress.setProgress((int) Math.min(1000, done * 1000 / total), 1000);
                 }), progress::isCancelling);
                 activity.handler.post(() -> {
@@ -97,7 +97,7 @@ public final class Aapt2DecompileDialog {
         Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 APKLogger logger = progress.getLogger();
-                ApkOptAapt2DecompilePort decompilePort = ServiceLocator.get().apkOptAapt2Decompile();
+                ApkOptAapt2DecompilePort decompilePort = UiPortsApkOpt.apkOptAapt2Decompile();
                 ApkOptDecompileResult result = decompilePort.decompileResources(
                         input, logger::logMessage, null, progress::isCancelling);
                 activity.handler.post(() -> {

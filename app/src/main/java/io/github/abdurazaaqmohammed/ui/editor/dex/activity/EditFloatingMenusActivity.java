@@ -51,7 +51,7 @@ import java.util.HashMap;
 import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.plugins.ext.EditorAction;
 import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
@@ -150,7 +150,7 @@ public class EditFloatingMenusActivity extends BaseActivity implements StartDrag
 
 
 	public void _load_shortcut_keys() {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open("editor_prefs");
         String jsonConfig = prefs.getString("menu_order", null);
         ArrayList<HashMap<String, Object>> menu_items = new Gson().fromJson(jsonConfig, new TypeToken<ArrayList<HashMap<String, Object>>>() {
         }.getType());

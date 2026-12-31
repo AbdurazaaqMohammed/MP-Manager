@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
@@ -178,7 +178,7 @@ public class EntryDialogs {
         final File zipFile = isInZip && entry != null ? entry.getZipFile() : null;
         final boolean deferStage = isInZip && ArchiveStagingStore.shouldStage(context, zipFile);
         final boolean zipIsApk = zipFile != null && !deferStage && ApkIconHelper.isApkArchiveName(zipFile.getName());
-        final AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        final AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
         final boolean[] sign = {zipIsApk && settings.getBoolean("autosign", true)};
         LinearLayout container = new LinearLayout(dialogContext);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -333,7 +333,7 @@ public class EntryDialogs {
         boolean isInZip = state.isInZip();
         MaterialAlertDialogBuilder deleteDialog = dialogUtil.getDialogBuilder();
         CharSequence filesToDisplay = getFilesToDisplay(multi, position);
-        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
         boolean[] sign = new boolean[1];
         File zipFile = isInZip ? entry.getZipFile() : null;
         TextView customMsgView = null;
@@ -931,7 +931,7 @@ public class EntryDialogs {
 
         // Inside archive (especially APK): show single confirmation dialog covering all selected files
         CharSequence filesToDisplay = getFilesToDisplay(multi, position);
-        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
         boolean[] sign = new boolean[1];
 
         MaterialAlertDialogBuilder moveDialog = dialogUtil.getDialogBuilder();
@@ -1339,7 +1339,7 @@ public class EntryDialogs {
 
         TextInputEditText filenameEditText = compressView.findViewById(R.id.filename_compress_edittext);
         filenameEditText.setText((multi ? parentFileName : FilenameUtils.removeExtension(fileName)) + ".zip");
-        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
 
         String[] archiveFormats = ArchiveUtil.getSupportedCreateExts();
         AutoCompleteTextView archiveFormatInput = compressView.findViewById(R.id.compress_format);
@@ -1441,7 +1441,7 @@ public class EntryDialogs {
         pm.setText(context.rss.getString(R.string.compressing));
         pm.setControllable(true);
         pm.show();
-        AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort settings = UiPortsPrefs.appSettingsPrefs();
         Future<?> future = AppExecutors.io().submit(() -> {
             final File[] outerStageRef = new File[1];
             try {
@@ -1655,6 +1655,6 @@ public class EntryDialogs {
     }
 
     private static UiPrefsPort uiPrefs() {
-        return ServiceLocator.get().uiPrefs();
+        return UiPortsPrefs.uiPrefs();
     }
 }

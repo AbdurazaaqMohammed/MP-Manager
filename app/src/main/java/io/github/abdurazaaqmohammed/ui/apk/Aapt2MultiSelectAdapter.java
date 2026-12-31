@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsApkOpt;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMultiSelection;
 
 /**
@@ -28,7 +28,7 @@ final public class Aapt2MultiSelectAdapter extends BaseAdapter implements Filter
 
     public Aapt2MultiSelectAdapter(Context context, List<String> values) {
         this.context = context;
-        this.selection = ServiceLocator.get().apkOptMultiSelectionFactory().create(values);
+        this.selection = UiPortsApkOpt.apkOptMultiSelectionFactory().create(values);
         this.visible.addAll(this.selection.getItems());
     }
 
