@@ -21,7 +21,6 @@ import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.widget.ActionMenuView;
 import androidx.appcompat.widget.Toolbar;
 
@@ -65,6 +64,12 @@ public final class ToolbarTitlePopup {
     private boolean toolbarTapCandidate;
     private float toolbarDownX;
     private float toolbarDownY;
+    private int shownWinX;
+    private int shownWinY;
+    private int shownWidth;
+    private int shownHeight;
+    private View.OnLayoutChangeListener toolbarLayoutListener;
+    private View.OnAttachStateChangeListener toolbarAttachListener;
 
     private final Runnable dismissTask = this::dismiss;
 
@@ -119,8 +124,8 @@ public final class ToolbarTitlePopup {
     }
 
     private static boolean isInTitleArea(@NonNull Toolbar toolbar, float x) {
-        int leftBound = toolbar.getPaddingStart();
-        int rightBound = toolbar.getWidth() - toolbar.getPaddingEnd();
+        int leftBound = toolbar.getPaddingLeft();
+        int rightBound = toolbar.getWidth() - toolbar.getPaddingRight();
         int mid = toolbar.getWidth() / 2;
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View child = toolbar.getChildAt(i);
@@ -191,6 +196,7 @@ public final class ToolbarTitlePopup {
         window.setElevation(dp(activity, 4));
         window.setOnDismissListener(() -> {
             handler.removeCallbacks(dismissTask);
+            detachWindowWatchers();
             holding = false;
             moved = false;
             if (popup == window) {
@@ -201,14 +207,58 @@ public final class ToolbarTitlePopup {
 
         int[] loc = new int[2];
         toolbar.getLocationInWindow(loc);
+        shownWinX = loc[0];
+        shownWinY = loc[1];
+        shownWidth = width;
+        shownHeight = height;
         popup = window;
         try {
             window.showAtLocation(toolbar, Gravity.NO_GRAVITY, loc[0], loc[1]);
+            attachWindowWatchers(toolbar);
             scheduleDismiss();
         } catch (Exception ignored) {
             popup = null;
             activeFullText = null;
         }
+    }
+
+    private void attachWindowWatchers(@NonNull Toolbar toolbar) {
+        detachWindowWatchers();
+        toolbarLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+            if (popup == null) return;
+            int[] loc = new int[2];
+            v.getLocationInWindow(loc);
+            if (v.getWidth() != shownWidth || v.getHeight() != shownHeight
+                    || loc[0] != shownWinX || loc[1] != shownWinY) {
+                dismiss();
+            }
+        };
+        toolbarAttachListener = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                dismiss();
+            }
+        };
+        toolbar.addOnLayoutChangeListener(toolbarLayoutListener);
+        toolbar.addOnAttachStateChangeListener(toolbarAttachListener);
+    }
+
+    private void detachWindowWatchers() {
+        Toolbar toolbar = toolbarRef.get();
+        if (toolbar != null) {
+            if (toolbarLayoutListener != null) {
+                toolbar.removeOnLayoutChangeListener(toolbarLayoutListener);
+            }
+            if (toolbarAttachListener != null) {
+                toolbar.removeOnAttachStateChangeListener(toolbarAttachListener);
+            }
+        }
+        toolbarLayoutListener = null;
+        toolbarAttachListener = null;
     }
 
     private boolean handlePopupTouch(@NonNull MotionEvent event) {
@@ -277,18 +327,43 @@ public final class ToolbarTitlePopup {
             fits = true;
         }
 
+        tv.setSingleLine(false);
+        tv.setHorizontallyScrolling(false);
+        tv.setMaxLines(MAX_LINES);
+        tv.setTextDirection(View.TEXT_DIRECTION_LTR);
         if (fits) {
-            tv.setSingleLine(false);
-            tv.setHorizontallyScrolling(false);
-            tv.setMaxLines(MAX_LINES);
             tv.setEllipsize(null);
+            tv.setText(text);
         } else {
-            // Keep the tail of long paths/class names visible while copy preserves the full text.
-            tv.setSingleLine(true);
-            tv.setTextDirection(View.TEXT_DIRECTION_LTR);
-            tv.setEllipsize(TextUtils.TruncateAt.START);
+            // Trim only the start so both lines at MIN_TEXT_SP stay filled; copy still uses full text.
+            tv.setEllipsize(null);
+            tv.setText(ellipsizeStartForTwoLines(tv, paint, text, availW, availH, chosenPx));
         }
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, chosenPx);
+    }
+
+    private static CharSequence ellipsizeStartForTwoLines(@NonNull TextView tv,
+                                                          @NonNull TextPaint paint,
+                                                          @NonNull CharSequence text,
+                                                          int availW, int availH,
+                                                          float sizePx) {
+        int len = text.length();
+        int lo = 1;
+        int hi = len;
+        CharSequence best = "…";
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            int start = mid;
+            if (start < len && Character.isLowSurrogate(text.charAt(start))) start++;
+            CharSequence candidate = "…" + text.subSequence(start, len);
+            if (fitsInside(tv, paint, candidate, availW, availH, sizePx)) {
+                best = candidate;
+                hi = mid - 1;
+            } else {
+                lo = mid + 1;
+            }
+        }
+        return best;
     }
 
     private static boolean fitsInside(@NonNull TextView tv, @NonNull TextPaint paint,
@@ -318,6 +393,7 @@ public final class ToolbarTitlePopup {
 
     public void dismiss() {
         handler.removeCallbacks(dismissTask);
+        detachWindowWatchers();
         holding = false;
         moved = false;
         PopupWindow current = popup;

@@ -996,6 +996,8 @@ public class DexEditorActivity extends BaseActivity {
             if (full.isEmpty()) full = tab.title != null ? tab.title : "";
             if (!TextUtils.isEmpty(tab.javaMethodName)) {
                 full = full.isEmpty() ? tab.javaMethodName : full + "." + tab.javaMethodName;
+            } else if (tab.type == 1 && !full.isEmpty() && !full.endsWith(".java")) {
+                full = full + ".java";
             }
             return full;
         }

@@ -47,6 +47,7 @@ import java.util.UUID;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
+import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
@@ -111,7 +112,13 @@ public class ArscTextActivity extends BaseActivity {
     public static void discardSession(Intent intent) {
         if (intent == null) return;
         String key = intent.getStringExtra("arscTextSession");
-        if (key != null) sessions.remove(key);
+        if (key != null) {
+            Session removed = sessions.remove(key);
+            if (removed != null && removed.editorSession != null) {
+                removed.editorSession.close();
+                removed.editorSession = null;
+            }
+        }
     }
 
     private void feedback(CharSequence message) {
@@ -129,7 +136,10 @@ public class ArscTextActivity extends BaseActivity {
     private SpecTypePair typeInfo;
     private MaterialToolbar toolbar;
     private MyDrawerLayout drawerLayout;
+    private LinearLayout drawerPanel;
     private MaterialToolbar drawerToolbar;
+    private ApkEditorSwitcher.DrawerSwitchRow drawerDexRowHolder;
+    private ApkEditorSwitcher.DrawerSwitchRow drawerArscRowHolder;
     private View drawerDexRow;
     private ApkEditorSwitcher.Target dexSwitchTarget;
     private ToolbarTitlePopup titlePopup;
@@ -236,7 +246,40 @@ public class ArscTextActivity extends BaseActivity {
         // ARSC edits remain in the live fragment until Apply, so never recreate it for a theme.
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyInPlace(this);
         io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry.applyEditorChrome(this);
+        applyDrawerThemeColors();
+        if (titlePopup != null) titlePopup.dismiss();
         if (fragment != null) fragment.applyThemeInPlace();
+    }
+
+    private void applyDrawerThemeColors() {
+        int onSurface = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK);
+        int surfaceColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE);
+        int selectedBg = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSecondaryContainer, surfaceColor);
+        int selectedColor = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorPrimary, onSurface);
+        if (toolbar != null && toolbar.getNavigationIcon() != null) {
+            Drawable wrapped = DrawableCompat.wrap(toolbar.getNavigationIcon().mutate());
+            DrawableCompat.setTint(wrapped, onSurface);
+            toolbar.setNavigationIcon(wrapped);
+        }
+        if (drawerPanel != null) drawerPanel.setBackgroundColor(surfaceColor);
+        if (drawerToolbar != null) {
+            drawerToolbar.setBackgroundColor(surfaceColor);
+            drawerToolbar.setTitleTextColor(onSurface);
+        }
+        if (drawerDexRowHolder != null) {
+            drawerDexRowHolder.root.setBackgroundColor(surfaceColor);
+            drawerDexRowHolder.title.setTextColor(onSurface);
+            drawerDexRowHolder.icon.setImageTintList(android.content.res.ColorStateList.valueOf(onSurface));
+        }
+        if (drawerArscRowHolder != null) {
+            drawerArscRowHolder.root.setBackgroundColor(selectedBg);
+            drawerArscRowHolder.title.setTextColor(selectedColor);
+            drawerArscRowHolder.icon.setImageTintList(android.content.res.ColorStateList.valueOf(selectedColor));
+        }
     }
 
     @Override
@@ -322,7 +365,7 @@ public class ArscTextActivity extends BaseActivity {
         drawerLayout.addView(main, new DrawerLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout drawerPanel = new LinearLayout(this);
+        drawerPanel = new LinearLayout(this);
         drawerPanel.setOrientation(LinearLayout.VERTICAL);
         drawerPanel.setBackgroundColor(surfaceColor);
         drawerPanel.setClickable(true);
@@ -340,9 +383,9 @@ public class ArscTextActivity extends BaseActivity {
         drawerPanel.addView(drawerToolbar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, actionBarHeight));
 
-        ApkEditorSwitcher.DrawerSwitchRow dexRow = ApkEditorSwitcher.buildDrawerSwitchRow(
+        drawerDexRowHolder = ApkEditorSwitcher.buildDrawerSwitchRow(
                 this, R.string.dex_editor_plus, onSurface, surfaceColor);
-        drawerDexRow = dexRow.root;
+        drawerDexRow = drawerDexRowHolder.root;
         drawerDexRow.setVisibility(View.GONE);
         drawerDexRow.setOnClickListener(v -> {
             if (dexSwitchTarget == null) return;
@@ -356,13 +399,13 @@ public class ArscTextActivity extends BaseActivity {
         drawerPanel.addView(drawerDexRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        ApkEditorSwitcher.DrawerSwitchRow arscRow = ApkEditorSwitcher.buildDrawerSwitchRow(
+        drawerArscRowHolder = ApkEditorSwitcher.buildDrawerSwitchRow(
                 this, R.string.arsc_editor_plus, selectedColor, selectedBg);
-        arscRow.root.setOnClickListener(v -> {
+        drawerArscRowHolder.root.setOnClickListener(v -> {
             drawerLayout.closeDrawer(GravityCompat.START);
             confirmExit();
         });
-        drawerPanel.addView(arscRow.root, new LinearLayout.LayoutParams(
+        drawerPanel.addView(drawerArscRowHolder.root, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         drawerLayout.addView(drawerPanel, drawerLp);
@@ -434,7 +477,7 @@ public class ArscTextActivity extends BaseActivity {
         final TypeBlock tb = block;
         currentHighlight = highlight;
         ParkedArscTextState parked = takeParkedState(ParkedArscTextState.class);
-        if (parked != null && parked.draftText != null) {
+        if (parked != null && (parked.editorSession != null || parked.draftText != null)) {
             if (parked.title != null && toolbar != null) {
                 toolbar.setTitle(parked.title);
                 if (session != null) session.title = parked.title;
@@ -442,10 +485,17 @@ public class ArscTextActivity extends BaseActivity {
             selHandler.post(() -> {
                 if (isFinishing() || isDestroyed() || fragment == null) return;
                 loadingText = true;
-                EditorSession es = null;
+                EditorSession es = parked.editorSession;
                 try {
-                    es = sessionFor(session, parked.draftText, parked.dirty);
-                    fragment.attachSessionAndProject(es, parked.draftText, true);
+                    CharSequence textToShow = parked.draftText;
+                    if (es != null) {
+                        if (session != null) session.editorSession = es;
+                        DocumentSnapshot snap = es.document().snapshot();
+                        textToShow = snap.region(0, snap.length());
+                    } else {
+                        es = sessionFor(session, parked.draftText, parked.dirty);
+                    }
+                    fragment.attachSessionAndProject(es, textToShow, true);
                     CodeEditor ed = fragment.getEditor();
                     if (ed != null && parked.cursorLine >= 0 && parked.cursorCol >= 0
                             && parked.cursorLine < ed.getLineCount()) {
@@ -498,12 +548,16 @@ public class ArscTextActivity extends BaseActivity {
         }
         String curTitle = toolbar != null && toolbar.getTitle() != null
                 ? toolbar.getTitle().toString() : null;
-        return new ParkedArscTextState(sessionKey, draft, curTitle, cursorLine, cursorCol,
+        EditorSession liveSession = fragment != null && fragment.editorSession() != null
+                ? fragment.editorSession()
+                : (session != null ? session.editorSession : null);
+        return new ParkedArscTextState(sessionKey, liveSession, draft, curTitle, cursorLine, cursorCol,
                 bufferDirty, applied, editVersion);
     }
 
     private static final class ParkedArscTextState implements MinimizedEditors.ParkedState {
         final String sessionKey;
+        final EditorSession editorSession;
         final String draftText;
         final String title;
         final int cursorLine;
@@ -512,9 +566,11 @@ public class ArscTextActivity extends BaseActivity {
         final boolean applied;
         final int editVersion;
 
-        ParkedArscTextState(String sessionKey, String draftText, String title, int cursorLine, int cursorCol,
+        ParkedArscTextState(String sessionKey, EditorSession editorSession, String draftText,
+                            String title, int cursorLine, int cursorCol,
                             boolean dirty, boolean applied, int editVersion) {
             this.sessionKey = sessionKey;
+            this.editorSession = editorSession;
             this.draftText = draftText;
             this.title = title;
             this.cursorLine = cursorLine;
@@ -526,7 +582,11 @@ public class ArscTextActivity extends BaseActivity {
 
         @Override
         public void discard() {
-            if (sessionKey != null) sessions.remove(sessionKey);
+            Session removed = sessionKey != null ? sessions.remove(sessionKey) : null;
+            EditorSession toClose = editorSession != null
+                    ? editorSession : (removed != null ? removed.editorSession : null);
+            if (toClose != null) toClose.close();
+            if (removed != null) removed.editorSession = null;
         }
     }
 
@@ -649,7 +709,7 @@ public class ArscTextActivity extends BaseActivity {
 
     private void finishWithResult() {
         setEditorResult(applied ? RESULT_OK : RESULT_CANCELED);
-        sessions.remove(getIntent().getStringExtra("arscTextSession"));
+        discardSession(getIntent());
         finish();
     }
 
@@ -1062,7 +1122,7 @@ public class ArscTextActivity extends BaseActivity {
     protected void onDestroy() {
         dismissIdPopup();
         if (titlePopup != null) titlePopup.dismiss();
-        if (shouldDiscardStateOnDestroy()) sessions.remove(getIntent().getStringExtra("arscTextSession"));
+        if (shouldDiscardStateOnDestroy()) discardSession(getIntent());
         try {
             if (fragment != null && fragment.getEditor() != null) fragment.getEditor().release();
         } catch (Exception ignored) {
