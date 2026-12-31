@@ -75,7 +75,7 @@ public class FileBackendResolutionTest {
     public void scannerWorksAndFileBackendIsInUse() throws IOException {
         // Mutation check: a planted offender must be caught (scanner is live).
         Path adapter = repoRoot().resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/ui/main/MainFilesArrayAdapter.java");
+                "app/src/main/java/io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java");
         assertTrue("scanner broken — MainFilesArrayAdapter.java missing",
                 Files.exists(adapter));
 
