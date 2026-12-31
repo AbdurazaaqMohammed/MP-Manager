@@ -125,10 +125,12 @@ public class TypeBlockArray extends BlockArray<TypeBlock>
         if (typeBlock != null) {
             return typeBlock;
         }
-        typeBlock = createNext();
+        return createConfig(resConfig);
+    }
+    private TypeBlock createConfig(ResConfig resConfig) {
+        TypeBlock typeBlock = createNext();
         typeBlock.setId(getTypeId() & 0xff);
-        ResConfig config = typeBlock.getResConfig();
-        config.copyFrom(resConfig);
+        typeBlock.getResConfig().copyFrom(resConfig);
         return typeBlock;
     }
     public TypeBlock getOrCreate(String qualifiers){
@@ -404,9 +406,35 @@ public class TypeBlockArray extends BlockArray<TypeBlock>
     public void merge(TypeBlockArray typeBlockArray) {
         if (typeBlockArray != null && typeBlockArray != this) {
             int size = typeBlockArray.size();
+            // Keep the existing cache checks after configuration edits.
+            if (size <= 1 || mQualifiersMap != null) {
+                for (int i = 0; i < size; i++) {
+                    TypeBlock block = typeBlockArray.get(i);
+                    getOrCreate(block.getResConfig()).merge(block);
+                }
+                return;
+            }
+            Map<String, TypeBlock> qualifiers = new HashMap<>(size());
+            Map<ResConfig, TypeBlock> configs = new HashMap<>(size());
+            for (TypeBlock block : listItems()) {
+                // Match the last qualifier or the first equal raw configuration.
+                qualifiers.put(block.getQualifiers(), block);
+                configs.putIfAbsent(block.getResConfig(), block);
+            }
             for (int i = 0; i < size; i++) {
                 TypeBlock typeBlock = typeBlockArray.get(i);
-                TypeBlock exist = getOrCreate(typeBlock.getResConfig());
+                ResConfig config = typeBlock.getResConfig();
+                // Creation clears the cache. Restore it only on the next lookup.
+                mQualifiersMap = qualifiers;
+                TypeBlock exist = qualifiers.get(config.getQualifiers());
+                if (exist == null) {
+                    exist = configs.get(config);
+                }
+                if (exist == null) {
+                    exist = createConfig(config);
+                    qualifiers.put(exist.getQualifiers(), exist);
+                    configs.putIfAbsent(exist.getResConfig(), exist);
+                }
                 exist.merge(typeBlock);
             }
         }

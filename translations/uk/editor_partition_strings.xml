@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="editor_enable_editing">Увімкнути редагування</string>
-    <string name="editor_enable_large_editing_warning">Редагування великих файлів може потребувати додаткової памʼяті. Збереження може тривати. Увімкнути редагування?</string>
+    <string name="editor_enable_large_editing_warning">Редагування великих файлів може потребувати додаткової памʼяті. Збереження може зайняти час. Увімкнути редагування?</string>
     <string name="editor_large_file_title">Великий текстовий файл</string>
-    <string name="editor_large_file_warning">Цей файл має розмір %1$s. Відкриття як текст може тривати та потребувати чимало памʼяті. Він відкриється лише для читання, без підсвічування синтаксису та перенесення рядків. Редагування можна ввімкнути в меню редактора. Hex-редактор використовує менше памʼяті для великих файлів, а «Відкрити за допомогою → Порядковий текстовий редактор» редагує дуже великі файли UTF-8 по сторінках.</string>
+    <string name="editor_large_file_warning">Цей файл має розмір %1$s. Відкриття як тексту може зайняти час і потребувати чимало памʼяті. Він відкриється лише для читання, без підсвічування синтаксису та перенесення рядків. Редагування можна ввімкнути в меню редактора. Hex-редактор використовує менше памʼяті для великих файлів, а «Відкрити за допомогою → Посторінковий текстовий редактор» редагує дуже великі файли UTF-8 по одній сторінці за раз.</string>
     <string name="editor_large_read_only">Великий файл відкрито лише для читання. Виберіть «Увімкнути редагування», щоб внести зміни.</string>
     <string name="editor_open_text_anyway">Відкрити як текст попри попередження</string>
     <string name="hex_atomic_save_failed">Не вдалося безпечно замінити файл. Вихідний файл не перезаписано.</string>
     <string name="paged_editor_discard">Закрити без збереження</string>
     <string name="paged_editor_jump">Перейти до сторінки</string>
     <string name="paged_editor_jump_hint">Номер сторінки (1–%1$d)</string>
-    <string name="paged_editor_jump_invalid">Введіть сторінку від 1 до %1$d</string>
+    <string name="paged_editor_jump_invalid">Введіть номер сторінки від 1 до %1$d</string>
     <string name="paged_editor_loading">Розбиття файлу на сторінки…</string>
     <string name="paged_editor_loading_page">Завантаження сторінки…</string>
     <string name="paged_editor_next_page">Наступна сторінка</string>
@@ -19,7 +19,7 @@
     <string name="paged_editor_page_counter">Сторінка %1$d / %2$d</string>
     <string name="paged_editor_previous_page">Попередня сторінка</string>
     <string name="paged_editor_reload">Перезавантажити сторінку з диска</string>
-    <string name="paged_editor_reload_discard_message">Перезавантаження відкине незбережені правки цієї сторінки. Продовжити?</string>
+    <string name="paged_editor_reload_discard_message">Перезавантаження скасує незбережені зміни цієї сторінки. Продовжити?</string>
     <string name="paged_editor_reloaded">Сторінку перезавантажено</string>
     <string name="paged_editor_save_failed">Не вдається зберегти: %1$s</string>
     <string name="paged_editor_saved">Збережено</string>
@@ -32,13 +32,13 @@
     <string name="paged_editor_search_result">Сторінка %1$d · рядок %2$d · %3$s</string>
     <string name="paged_editor_search_results">Збігів: %1$d</string>
     <string name="paged_editor_search_scanning">Пошук на сторінках…</string>
-    <string name="paged_editor_title">Порядковий текстовий редактор</string>
+    <string name="paged_editor_title">Посторінковий текстовий редактор</string>
     <string name="paged_editor_unsaved_message">Зберегти зміни в %1$s перед закриттям?</string>
     <string name="paged_editor_unsaved_title">Незбережені зміни</string>
-    <string name="paged_editor_utf8_required">Порядкове редагування потребує текстового файлу UTF-8. Для цього файлу використайте звичайний текстовий редактор.</string>
+    <string name="paged_editor_utf8_required">Посторінкове редагування потребує текстового файлу UTF-8. Для цього файлу використайте звичайний текстовий редактор.</string>
     <string name="partition_active_slot_format">%1$s (активний)</string>
-    <string name="partition_backup_confirm">Створити резервні копії розділів (%1$d) у:\n%2$s\n\nІснуючі копії не перезаписуватимуться.</string>
-    <string name="partition_backup_result">Створено резервні копії: %1$d із %2$d розділів у:\n%3$s</string>
+    <string name="partition_backup_confirm">Створити резервні копії розділів (%1$d) у:\n%2$s\n\nІснуючі резервні копії не буде перезаписано.</string>
+    <string name="partition_backup_result">Створено резервні копії %1$d із %2$d розділів у:\n%3$s</string>
     <string name="partition_backup_result_title">Результати резервного копіювання</string>
     <string name="partition_batch_start">Резервне копіювання розділів…</string>
     <string name="partition_both_slots">Обидва слоти (A і B)</string>
@@ -52,8 +52,8 @@
     <string name="partition_desc_modem">Прошивка стільникового модему.</string>
     <string name="partition_desc_odm">Налаштування виробника пристрою.</string>
     <string name="partition_desc_other">Розділ памʼяті пристрою.</string>
-    <string name="partition_desc_persist">Калібрування пристрою та стійка конфігурація.</string>
-    <string name="partition_desc_product">Застосунки продукту та налаштування.</string>
+    <string name="partition_desc_persist">Калібрування пристрою та постійна конфігурація.</string>
+    <string name="partition_desc_product">Застосунки та налаштування продукту.</string>
     <string name="partition_desc_recovery">Середовище відновлення.</string>
     <string name="partition_desc_super">Контейнер для динамічних розділів.</string>
     <string name="partition_desc_system">Операційна система Android і системні застосунки.</string>
@@ -61,7 +61,7 @@
     <string name="partition_desc_userdata">Користувацькі застосунки та внутрішнє сховище. Може містити зашифровані дані.</string>
     <string name="partition_desc_vbmeta">Метадані Android Verified Boot.</string>
     <string name="partition_desc_vendor">Драйвери та бібліотеки конкретного пристрою.</string>
-    <string name="partition_desc_vendor_boot">Ramdisk постачальника та дані завантаження пристрою.</string>
+    <string name="partition_desc_vendor_boot">Ramdisk виробника та дані завантаження конкретного пристрою.</string>
     <string name="partition_details_copied">Відомості про розділ скопійовано</string>
     <string name="partition_details_format">Назва: %1$s\nРозділ: %2$s\nБлоковий пристрій: %3$s\nЦільовий вузол: %4$s\nРозмір: %5$s\nСлот: %6$s\nТип: %7$s\n\n%8$s</string>
     <string name="partition_discovery_failed">Не вдалося виявити розділи: %1$s</string>
@@ -83,9 +83,9 @@
     <string name="partition_incomplete_dump">Неповна резервна копія %1$s. %2$s</string>
     <string name="partition_inspecting">Перевірка образу…</string>
     <string name="partition_insufficient_space">Недостатньо вільного місця для цієї резервної копії.</string>
-    <string name="partition_invalid_directory">Призначення не є папкою.</string>
+    <string name="partition_invalid_directory">Призначення не є каталогом.</string>
     <string name="partition_invalid_filename">Введіть назву файлу, а не шлях.</string>
-    <string name="partition_invalid_sparse">Неприпустимий заголовок розрідженого образу.</string>
+    <string name="partition_invalid_sparse">Некоректний заголовок розрідженого образу.</string>
     <string name="partition_logical">Логічний / динамічний</string>
     <string name="partition_no_matches">Відповідних розділів немає</string>
     <string name="partition_operation_cancelled">Операцію скасовано.</string>

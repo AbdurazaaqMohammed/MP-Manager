@@ -28,7 +28,7 @@
     <string name="lan_send_text">Надіслати текст…</string>
     <string name="lan_send_title">Надіслати</string>
     <string name="lan_sending">Надсилання %1$s…</string>
-    <string name="lan_sent">Завантажено як %1$s</string>
+    <string name="lan_sent">Надіслано як %1$s</string>
     <string name="lan_server_error">Не вдається почати отримання: %1$s</string>
     <string name="lan_server_running">Отримання на порту %1$d</string>
     <string name="lan_server_stopped">Отримання вимкнено</string>

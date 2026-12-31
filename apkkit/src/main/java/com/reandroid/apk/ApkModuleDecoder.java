@@ -52,6 +52,7 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
     private DexProfileDecoder mDexProfileDecoder;
     private boolean mLogErrors;
     private DecodeFilter mDecodeFilter;
+    private boolean sanitizePaths;
 
     public ApkModuleDecoder(ApkModule apkModule){
         super();
@@ -63,6 +64,12 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
         onProgress(0, 100);
         checkCancelled();
         initialize();
+        if (sanitizePaths) {
+            PathSanitizer sanitizer = PathSanitizer.create(getApkModule());
+            sanitizer.setCaseInsensitive(isCaseInsensitiveDirectory(mainDirectory));
+            sanitizer.setApkLogger(getApkLogger());
+            sanitizer.sanitize();
+        }
         decodeArchiveInfo(mainDirectory);
         decodeUncompressedFiles(mainDirectory);
 
@@ -286,6 +293,21 @@ public abstract class ApkModuleDecoder extends ApkModuleCoder{
         this.mDexProfileDecoder = dexProfileDecoder;
     }
 
+    public void setSanitizePaths(boolean enabled) {
+        sanitizePaths = enabled;
+    }
+    static boolean isCaseInsensitiveDirectory(File directory) {
+        if (directory == null || (!directory.isDirectory() && !directory.mkdirs())) return false;
+        File probe = null;
+        try {
+            probe = File.createTempFile(".mp_case_", ".AbC", directory);
+            return new File(directory, probe.getName().toLowerCase(java.util.Locale.ROOT)).exists();
+        } catch (IOException ignored) {
+            return false;
+        } finally {
+            if (probe != null) probe.delete();
+        }
+    }
     public void sanitizeFilePaths(){
         PathSanitizer sanitizer = PathSanitizer.create(getApkModule());
         sanitizer.sanitize();

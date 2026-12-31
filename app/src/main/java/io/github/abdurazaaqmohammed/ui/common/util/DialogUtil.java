@@ -54,6 +54,7 @@ public class DialogUtil {
     public static void applyAppFont(AlertDialog dialog) {
         if (dialog == null) return;
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
+        SmartTitleHelper.applyToDialog(dialog);
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
@@ -68,6 +69,7 @@ public class DialogUtil {
      */
     public static void keepButtonsHorizontal(AlertDialog dialog) {
         if (dialog == null) return;
+        SmartTitleHelper.applyToDialog(dialog);
         View decor = dialog.getWindow() == null ? null : dialog.getWindow().getDecorView();
         if (decor == null) return;
         LinearLayout panel = buttonPanel(dialog);

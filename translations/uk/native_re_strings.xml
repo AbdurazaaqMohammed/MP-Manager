@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="elf_compare_analyzing">Аналізування файлів…</string>
+    <string name="elf_compare_analyzing">Аналіз файлів…</string>
     <string name="elf_compare_comparing">Порівняння структур…</string>
     <string name="elf_compare_done">Змін секцій: %1$d · змін символів: %2$d · змін функцій: %3$d</string>
     <string name="elf_compare_failed">Порівняння не вдалося: %1$s</string>
@@ -22,21 +22,21 @@
     <string name="elf_compare_tag_pair">ПАРА</string>
     <string name="elf_compare_tag_removed">ПРИБРАНО</string>
     <string name="elf_compare_title">Порівняння ELF</string>
-    <string name="elf_compare_totals">Загальні зміни</string>
+    <string name="elf_compare_totals">Підсумок змін</string>
     <string name="elf_compare_totals_line">Секції +%1$d −%2$d ~%3$d\nСимволи +%4$d −%5$d ~%6$d\nФункції +%7$d −%8$d ~%9$d</string>
     <string name="elf_compare_truncated">Списки змін обмежено до %1$d записів.</string>
     <string name="native_re_address_hint">Адреса (hex, напр. 1a2b0)</string>
-    <string name="native_re_address_not_in_function">Адреса %1$s не всередині відомої функції</string>
+    <string name="native_re_address_not_in_function">Адреса %1$s не належить жодній відомій функції</string>
     <string name="native_re_analysis_capped_suffix">· аналіз обмежено</string>
     <string name="native_re_analysis_failed">Аналіз не вдався</string>
     <string name="native_re_analysis_running">Аналіз уже виконується</string>
-    <string name="native_re_arm_mode_suffix">· режим ARM/Thumb непевний (див. Огляд)</string>
+    <string name="native_re_arm_mode_suffix">· режим ARM/Thumb не визначено (див. Огляд)</string>
     <string name="native_re_build_report_first">Спочатку побудуйте звіт</string>
-    <string name="native_re_capped_note">Виконувані дані або кількість інструкцій перевищили межу; результати охоплюють проаналізований префікс.</string>
+    <string name="native_re_capped_note">Обсяг виконуваних даних або кількість інструкцій перевищили межу; результати охоплюють проаналізовану початкову частину.</string>
     <string name="native_re_cfg_block_detail">%1$s · 0x%2$x · інструкцій: %3$d</string>
     <string name="native_re_cfg_capped_short_suffix">· обмежено</string>
     <string name="native_re_cfg_capped_suffix">· обмежено до %1$d блоків</string>
-    <string name="native_re_cfg_description">Граф потоку керування. Тягніть для панорами, стискайте для масштабу, торкайтеся блоку для деталей.</string>
+    <string name="native_re_cfg_description">Граф потоку керування. Перетягуйте для панорамування, масштабуйте двома пальцями, торкніться блоку, щоб переглянути деталі.</string>
     <string name="native_re_cfg_dot">Копіювати DOT</string>
     <string name="native_re_cfg_empty">Графу потоку керування немає.</string>
     <string name="native_re_cfg_find">Знайти</string>
@@ -63,10 +63,10 @@
     <string name="native_re_decompile">Декомпілювати</string>
     <string name="native_re_decompile_failed">Декомпіляція не вдалася: %1$s</string>
     <string name="native_re_decompile_note">Нативний декомпілятор Ghidra %1$s · AArch64 · працює на цьому пристрої.</string>
-    <string name="native_re_decompiling">Декомпіляція Ghidra…</string>
+    <string name="native_re_decompiling">Декомпіляція за допомогою Ghidra…</string>
     <string name="native_re_disassembler">Дизасемблер</string>
     <string name="native_re_disassembly">Дизасемблювання</string>
-    <string name="native_re_elf_dynamic">Динаміка</string>
+    <string name="native_re_elf_dynamic">Динамічний розділ</string>
     <string name="native_re_elf_dynamic_unavailable">Динамічна інформація недоступна</string>
     <string name="native_re_elf_entry">Точка входу</string>
     <string name="native_re_elf_entry_copy_tag">копіювати</string>
@@ -74,17 +74,17 @@
     <string name="native_re_elf_machine">Машина</string>
     <string name="native_re_elf_reloc_addend_suffix">· доданок %1$d</string>
     <string name="native_re_elf_reloc_meta">%1$s · зсув %2$s</string>
-    <string name="native_re_elf_reloc_no_symbol">(без символа)</string>
+    <string name="native_re_elf_reloc_no_symbol">(без символу)</string>
     <string name="native_re_elf_relocations">Переміщення</string>
     <string name="native_re_elf_relocations_unavailable">Переміщення недоступні</string>
-    <string name="native_re_elf_section_meta">тип %1$d · прапорці %2$s · addr %3$s · розмір %4$d</string>
+    <string name="native_re_elf_section_meta">тип %1$d · прапорці %2$s · адреса %3$s · розмір %4$d</string>
     <string name="native_re_elf_sections">Секції</string>
     <string name="native_re_elf_sections_unavailable">Секції недоступні</string>
     <string name="native_re_elf_segment_meta">зсув %1$s · vaddr %2$s · filesz %3$d · memsz %4$d</string>
     <string name="native_re_elf_segments">Сегменти</string>
     <string name="native_re_elf_segments_unavailable">Сегменти недоступні</string>
     <string name="native_re_elf_symbol_versions">Версії символів</string>
-    <string name="native_re_elf_tap_to_hex_suffix">· торкніться для hex</string>
+    <string name="native_re_elf_tap_to_hex_suffix">· торкніться, щоб відкрити hex</string>
     <string name="native_re_elf_total">Разом</string>
     <string name="native_re_elf_version_defined">Визначено %1$s</string>
     <string name="native_re_elf_versions_unavailable">Дані версій недоступні</string>
@@ -114,18 +114,18 @@
     <string name="native_re_hashing_file">Обчислення хешу файлу…</string>
     <string name="native_re_hex">Hex</string>
     <string name="native_re_hex_unavailable">Hex-редактор недоступний: %1$s</string>
-    <string name="native_re_hex_view">Hex-вигляд</string>
+    <string name="native_re_hex_view">Hex-перегляд</string>
     <string name="native_re_imports_unavailable">Імпорти недоступні</string>
     <string name="native_re_jni_returns_suffix">· повертає %1$s</string>
     <string name="native_re_jni_suffix">· JNI</string>
-    <string name="native_re_jni_unavailable">Записи JNI недоступні</string>
+    <string name="native_re_jni_unavailable">Точки входу JNI недоступні</string>
     <string name="native_re_limitation">Обмеження</string>
     <string name="native_re_limitations">Обмеження</string>
     <string name="native_re_no_analysis_yet">Аналізу ще не було</string>
-    <string name="native_re_no_document_provider">Провайдера документів немає</string>
+    <string name="native_re_no_document_provider">Постачальник документів недоступний</string>
     <string name="native_re_no_file_selected">Файл не вибрано</string>
-    <string name="native_re_no_picker">Вибір документа недоступний</string>
-    <string name="native_re_not_elf">Не аналізується як ELF: %1$s</string>
+    <string name="native_re_no_picker">Засіб вибору документів недоступний</string>
+    <string name="native_re_not_elf">Не є ELF, придатним для аналізу: %1$s</string>
     <string name="native_re_not_hex_address">Не шістнадцяткова адреса</string>
     <string name="native_re_note">Примітка</string>
     <string name="native_re_nothing_to_copy">Поки нема чого копіювати</string>
@@ -135,7 +135,7 @@
     <string name="native_re_open_elf_hint">Відкрийте файл ELF, щоб побудувати звіт.</string>
     <string name="native_re_open_file">Відкрити файл ELF</string>
     <string name="native_re_pseudocode">Псевдокод</string>
-    <string name="native_re_pseudocode_note">Псевдокод відновлено з дизасемблювання, а не є виходом декомпілятора.</string>
+    <string name="native_re_pseudocode_note">Псевдокод відновлено з дизасемблювання, а не з виводу декомпілятора.</string>
     <string name="native_re_reading_headers">Читання заголовків…</string>
     <string name="native_re_reanalyze">Повторити аналіз</string>
     <string name="native_re_report_saved">Звіт збережено</string>
@@ -144,18 +144,18 @@
     <string name="native_re_status_functions">Функцій: %1$d</string>
     <string name="native_re_status_imported">імпортовані символи</string>
     <string name="native_re_status_instructions">Проаналізовано інструкцій: %1$d</string>
-    <string name="native_re_status_jni">Записи Java_* і JNI_OnLoad</string>
+    <string name="native_re_status_jni">Точки входу Java_* і JNI_OnLoad</string>
     <string name="native_re_status_strings">Рядків: %1$d</string>
     <string name="native_re_status_symbols_dyn_static">динамічні + статичні символи</string>
     <string name="native_re_status_xrefs">Перехресних посилань: %1$d</string>
     <string name="native_re_string_meta">%1$s · зсув %2$s · символів: %3$d</string>
-    <string name="native_re_string_xref_many">· xrefs: %1$d</string>
-    <string name="native_re_string_xref_one">· xref: %1$d</string>
-    <string name="native_re_subtitle">Перевіряйте бібліотеки ELF, символи, переміщення та перехресні посилання</string>
-    <string name="native_re_summary">Функцій: %1$d · інструкцій: %2$d · xrefs: %3$d</string>
+    <string name="native_re_string_xref_many">· перехресних посилань: %1$d</string>
+    <string name="native_re_string_xref_one">· перехресне посилання: %1$d</string>
+    <string name="native_re_subtitle">Досліджуйте бібліотеки ELF, символи, релокації та перехресні посилання</string>
+    <string name="native_re_summary">Функцій: %1$d · інструкцій: %2$d · перехресних посилань: %3$d</string>
     <string name="native_re_symbol_meta">значення %1$s · розмір %2$d · %3$s</string>
     <string name="native_re_symbol_section">секція %1$d</string>
-    <string name="native_re_symbol_undefined">невизначено</string>
+    <string name="native_re_symbol_undefined">невизначений</string>
     <string name="native_re_symbol_unnamed">(без назви)</string>
     <string name="native_re_symbols_unavailable">Символи недоступні</string>
     <string name="native_re_tab_failed">Не вдалося підготувати цю вкладку</string>
@@ -167,14 +167,14 @@
         <item>Імпорти</item>
         <item>Експорти</item>
         <item>Рядки</item>
-        <item>Xrefs</item>
+        <item>Посилання</item>
         <item>JNI</item>
         <item>Звіт</item>
     </string-array>
     <string name="native_re_tap_to_copy_format">%1$s · торкніться, щоб скопіювати</string>
-    <string name="native_re_title">Нативний реверсивний інжиніринг</string>
+    <string name="native_re_title">Нативний реверс-інжиніринг</string>
     <string name="re_native_continue_without">Продовжити із запасним варіантом</string>
     <string name="re_native_download_failed">Завантаження нативної бібліотеки не вдалося. Продовжуємо зі вбудованими декодерами; відкрийте файл знову, щоб спробувати ще раз.</string>
-    <string name="re_native_download_message">Повношвидкісне дизасемблювання та декомпіляція потребують нативних бібліотек Capstone і Ghidra (завантаження ~%1$s МБ), які беруться один раз із релізу MP-Manager на GitHub. Без них аналіз використовує вбудовані декодери Java.</string>
+    <string name="re_native_download_message">Дизасемблювання й декомпіляція на повній швидкості потребують нативних бібліотек Capstone і Ghidra (завантаження ~%1$s МБ), які один раз завантажуються з релізу MP-Manager на GitHub. Без них аналіз використовує вбудовані декодери Java.</string>
     <string name="re_native_download_title">Завантажити нативні бібліотеки</string>
 </resources>

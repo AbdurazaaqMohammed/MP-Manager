@@ -1122,35 +1122,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         DialogUtil.applyAppFont(dialog);
     }
 
-    void offerLargeFileWarning(EditorTab tab, int token) {
-        if (isFinishing() || isDestroyed() || tab.loadToken != token || !tabs.contains(tab)) return;
-        String path = tab.file != null ? tab.file.getAbsolutePath() : null;
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
-                .setTitle(R.string.editor_large_file_title)
-                .setMessage(getString(R.string.editor_large_file_warning,
-                        FileSize.getHumanReadableFileSize(tab.fileSize)))
-                .setPositiveButton(R.string.editor_open_text_anyway, (d, w) -> {
-                    tab.allowLargeText = true;
-                    tab.loading = false;
-                    loadTabContent(tab);
-                })
-                .setNegativeButton(android.R.string.cancel, null);
-        if (path != null) builder.setNeutralButton(R.string.hex_editor, (d, w) -> {
-                    if (path == null) return;
-                    Intent i = new Intent(this, HexEditorActivity.class)
-                            .putExtra("path", path);
-                    if (tab.rootOriginalPath != null) {
-                        i.putExtra("rootOriginalPath", tab.rootOriginalPath);
-                    }
-                    if (tab.zipFilePath != null) i.putExtra("zf", tab.zipFilePath);
-                    if (tab.zipEntryPath != null) i.putExtra("zipEntryPath", tab.zipEntryPath);
-                    startActivity(i);
-                });
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
-        dialog.setOnDismissListener(d -> { if (tab.loadToken == token) tab.loading = false; });
-        applyDialogChrome(dialog);
-    }
-
     boolean ensureReadableFile(EditorTab tab) {
         boolean stagedCopyGone = tab.file == null || !tab.file.isFile();
         if (!stagedCopyGone && tab.rootOriginalPath != null && tab.file.length() == 0

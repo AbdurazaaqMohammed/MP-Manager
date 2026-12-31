@@ -89,7 +89,8 @@ public class TarLinkExtractorTest {
 
         Path nested = new File(dest, "nested/link.txt").toPath();
         if (Files.isSymbolicLink(nested)) {
-            assertEquals("../target/file.txt", Files.readSymbolicLink(nested).toString());
+            assertEquals("../target/file.txt",
+                    Files.readSymbolicLink(nested).toString().replace('\\', '/'));
         } else {
             assertEquals("hardlink content",
                     new String(Files.readAllBytes(nested), StandardCharsets.UTF_8));

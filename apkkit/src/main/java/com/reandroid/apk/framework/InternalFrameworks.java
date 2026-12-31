@@ -220,5 +220,5 @@ public class InternalFrameworks extends FrameworkManager {
     private static final String ANDROID_PACKAGE = "android";
     private static final String FRAMEWORK_EXTENSION = ".apk";
     private static final int LOWEST_AVAILABLE_VERSION = 23;
-    private static final int HIGHEST_AVAILABLE_VERSION = 36;
+    private static final int HIGHEST_AVAILABLE_VERSION = 37;
 }

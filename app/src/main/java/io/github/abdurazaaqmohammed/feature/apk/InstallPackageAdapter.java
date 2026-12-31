@@ -147,8 +147,9 @@ public final class InstallPackageAdapter extends RecyclerView.Adapter<InstallPac
         TextView path = new TextView(ctx);
         path.setTextSize(12f);
         path.setTextColor(onSurfaceVariant);
-        path.setMaxLines(1);
-        path.setEllipsize(TextUtils.TruncateAt.END);
+        path.setSingleLine(true);
+        path.setEllipsize(TextUtils.TruncateAt.START);
+        path.setTextDirection(View.TEXT_DIRECTION_LTR);
         path.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         path.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         AppFont.applyTo(path);

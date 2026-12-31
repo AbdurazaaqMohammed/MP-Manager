@@ -114,11 +114,13 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
                 item.readTarget(reader, get(i), true);
             }
         }
+        if (isSparse() && getOffsetReferenceList().needsSort(CompareUtil.getComparableComparator())) sort();
     }
     private Entry createSparse(int entryId) {
-        EntryItemOffsetList offsetList = getOffsetReferenceList();
-        int index = offsetList.findSortPoint(entryId);
-        OffsetItem offsetItem = offsetList.createAt(index);
+        return createSparse(entryId, getOffsetReferenceList().findSortPoint(entryId));
+    }
+    private Entry createSparse(int entryId, int index) {
+        OffsetItem offsetItem = getOffsetReferenceList().createAt(index);
         offsetItem.setIdx(entryId);
         return this.createAt(index);
     }
@@ -253,14 +255,92 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
 
     public void merge(EntryItemList itemList) {
         if (itemList != null && itemList != this) {
+            boolean sparse = isSparse();
+            if (sparse && mergeSparse(itemList)) {
+                buildOffsetList();
+                return;
+            }
+            if (sparse) {
+                sort();
+            } else {
+                ensureCapacity(itemList.getHighestEntryId() + 1 - size());
+            }
             Iterator<Entry> iterator = itemList.iterator(true);
             while (iterator.hasNext()) {
                 Entry comingBlock = iterator.next();
-                Entry existingBlock = this.getOrCreate(comingBlock.getId());
+                int id = comingBlock.getId();
+                Entry existingBlock = getOrCreate(id);
                 existingBlock.merge(comingBlock);
             }
             buildOffsetList();
         }
+    }
+
+    private boolean mergeSparse(EntryItemList source) {
+        EntryItemOffsetList offsets = getOffsetReferenceList();
+        int size = size();
+        if (offsets.size() != size) {
+            return false;
+        }
+        // Check both orders before changing the destination.
+        int previous = -1;
+        for (int i = 0; i < size; i++) {
+            int id = getEntryId(i);
+            if (id <= previous || id > 0xffff) {
+                return false;
+            }
+            previous = id;
+        }
+        int length = size;
+        int left = 0;
+        previous = -1;
+        Iterator<Entry> iterator = source.iterator(true);
+        while (iterator.hasNext()) {
+            int id = iterator.next().getId();
+            if (id <= previous || id > 0xffff) {
+                return false;
+            }
+            previous = id;
+            while (left < size && getEntryId(left) < id) {
+                left++;
+            }
+            if (left == size || getEntryId(left) != id) {
+                length++;
+            }
+        }
+        if (previous == -1) {
+            return true;
+        }
+        // Keep destination objects. Let setElements create entries for new IDs.
+        Entry[] entries = new Entry[length];
+        Entry[] incoming = new Entry[length];
+        int[] ids = new int[length];
+        iterator = source.iterator(true);
+        Entry next = iterator.next();
+        left = 0;
+        for (int i = 0; i < length; i++) {
+            int oldId = left < size ? getEntryId(left) : Integer.MAX_VALUE;
+            int newId = next != null ? next.getId() : Integer.MAX_VALUE;
+            ids[i] = Math.min(oldId, newId);
+            if (oldId <= newId) {
+                entries[i] = getStored(left++);
+            }
+            if (newId <= oldId) {
+                incoming[i] = next;
+                next = iterator.hasNext() ? iterator.next() : null;
+            }
+        }
+        offsets.setSize(length);
+        for (int i = 0; i < length; i++) {
+            offsets.get(i).setIdx(ids[i]);
+        }
+        setElements(entries);
+        for (int i = 0; i < length; i++) {
+            if (incoming[i] != null) {
+                entries[i].merge(incoming[i]);
+            }
+        }
+        return true;
     }
     @Override
     public JSONArray toJson() {

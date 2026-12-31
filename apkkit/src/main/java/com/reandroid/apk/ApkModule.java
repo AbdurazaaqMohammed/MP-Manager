@@ -20,6 +20,7 @@ import com.reandroid.archive.ArchiveFile;
 import com.reandroid.archive.BlockInputSource;
 import com.reandroid.archive.FileInputSource;
 import com.reandroid.archive.InputSource;
+import com.reandroid.archive.RenamedInputSource;
 import com.reandroid.archive.WriteProgress;
 import com.reandroid.archive.ZipEntryMap;
 import com.reandroid.archive.block.ApkSignatureBlock;
@@ -190,6 +191,11 @@ public class ApkModule implements ApkFile, Closeable {
 
     public boolean hasSignatureBlock() {
         return getApkSignatureBlock() != null;
+    }
+    public void removeSignatureFiles() {
+        zipEntryMap.removeIf(java.util.regex.Pattern.compile(
+                "(?i)^META-INF/(?:MANIFEST\\.MF|[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)$"));
+        zipEntryMap.remove("stamp-cert-sha256");
     }
 
     public void dumpSignatureInfoFiles(File directory) throws IOException{
@@ -488,7 +494,7 @@ public class ApkModule implements ApkFile, Closeable {
         AndroidManifestBlock manifest;
         try {
             manifest= getAndroidManifest();
-            return !(manifest.isSplit() || manifest.getMainActivity() == null);
+            return manifest != null && manifest.getManifestElement() != null && !manifest.isSplit();
         } catch (Exception ignored) {
             return false;
         }
@@ -602,6 +608,7 @@ public class ApkModule implements ApkFile, Closeable {
         }
     }
     public void updateUncompressedFiles() {
+        if (hasTableBlock()) getUncompressedFiles().addPath(TableBlock.FILE_NAME);
         getUncompressedFiles().apply(getZipEntryMap());
         applyExtractNativeLibs();
     }
@@ -874,11 +881,8 @@ public class ApkModule implements ApkFile, Closeable {
             return null;
         }
         setManifestOriginalSource(inputSource);
-        InputStream inputStream;
-        try {
-            inputStream = inputSource.openStream();
+        try (InputStream inputStream = inputSource.openStream()) {
             AndroidManifestBlock manifestBlock = AndroidManifestBlock.load(inputStream);
-            inputStream.close();
             this.mManifestBlock = manifestBlock;
             BlockInputSource<AndroidManifestBlock> blockInputSource = new BlockInputSource<>(
                     inputSource.getName(),manifestBlock);
@@ -1086,7 +1090,9 @@ public class ApkModule implements ApkFile, Closeable {
         }
         if (resXmlDocument == null) {
             resXmlDocument = new ResXmlDocument();
-            resXmlDocument.readBytes(inputSource.openStream());
+            try (InputStream input = inputSource.openStream()) {
+                resXmlDocument.readBytes(input);
+            }
         }
         resXmlDocument.setApkFile(this);
         if (resXmlDocument.getPackageBlock() == null) {
@@ -1146,10 +1152,9 @@ public class ApkModule implements ApkFile, Closeable {
         }
         if ((inputSource instanceof ArchiveFileEntrySource)
                 ||(inputSource instanceof FileInputSource)) {
-            InputStream inputStream = inputSource.openStream();
-            TableStringPool stringPool = TableStringPool.readFromTable(inputStream);
-            inputStream.close();
-            return stringPool;
+            try (InputStream inputStream = inputSource.openStream()) {
+                return TableStringPool.readFromTable(inputStream);
+            }
         }
         return getTableBlock().getStringPool();
     }
@@ -1163,9 +1168,9 @@ public class ApkModule implements ApkFile, Closeable {
             tableBlock = (TableBlock) ((BlockInputSource<?>) inputSource).getBlock();
         } else {
             setTableOriginalSource(inputSource);
-            InputStream inputStream = inputSource.openStream();
-            tableBlock = TableBlock.load(inputStream);
-            inputStream.close();
+            try (InputStream inputStream = inputSource.openStream()) {
+                tableBlock = TableBlock.load(inputStream);
+            }
         }
         BlockInputSource<TableBlock> blockInputSource = new BlockInputSource<>(
                 inputSource.getName(), tableBlock);
@@ -1229,15 +1234,18 @@ public class ApkModule implements ApkFile, Closeable {
         merge(module, false);
     }
     public void merge(ApkModule module, boolean force) throws IOException {
+        merge(module, force, true);
+    }
+    void merge(ApkModule module, boolean force, boolean refreshTable) throws IOException {
         if (module == null || module == this) {
             return;
         }
         logMessage("Merging: " + module.getModuleName());
         validateMerge(module, force);
         mergeDexFiles(module);
-        mergeTable(module);
+        mergeTable(module, refreshTable);
         mergeFiles(module);
-        getUncompressedFiles().merge(module.getUncompressedFiles());
+        getUncompressedFiles().mergeNonDex(module.getUncompressedFiles());
         mergeFusedModules(module);
     }
     private void mergeFusedModules(ApkModule module) {
@@ -1300,7 +1308,7 @@ public class ApkModule implements ApkFile, Closeable {
         }
         logMessage(msg);
     }
-    private void mergeTable(ApkModule module) {
+    private void mergeTable(ApkModule module, boolean refreshTable) {
         if (!module.hasTableBlock()) {
             return;
         }
@@ -1313,33 +1321,29 @@ public class ApkModule implements ApkFile, Closeable {
             exist=getTableBlock();
         }
         TableBlock coming=module.getTableBlock();
-        exist.merge(coming);
+        exist.merge(coming, refreshTable);
     }
     private void mergeFiles(ApkModule module) {
         ZipEntryMap entryMapExist = getZipEntryMap();
-        ZipEntryMap entryMapComing = module.getZipEntryMap();
-        Map<String, InputSource> comingAlias = entryMapComing.toAliasMap();
-        Map<String, InputSource> existAlias = entryMapExist.toAliasMap();
-        UncompressedFiles uncompressedFiles = module.getUncompressedFiles();
-        for (InputSource inputSource:comingAlias.values()) {
-            if (existAlias.containsKey(inputSource.getAlias())
-                    || existAlias.containsKey(inputSource.getName())) {
+        for (InputSource inputSource : module.getInputSources()) {
+            String alias = inputSource.getAlias();
+            if (DexFileInputSource.isDexName(alias) || entryMapExist.contains(alias)
+                    || entryMapExist.contains(inputSource.getName())) {
                 continue;
             }
-            if (DexFileInputSource.isDexName(inputSource.getName())) {
-                continue;
+            logVerbose("Added: " + alias);
+            if (alias.startsWith("lib/") && alias.endsWith(".so")) {
+                // Keep the output extraction policy separate from the source module.
+                inputSource = new RenamedInputSource<>(alias, inputSource);
             }
-            if (inputSource.getAlias().startsWith("lib/")) {
-                uncompressedFiles.removePath(inputSource.getAlias());
-            }
-            logVerbose("Added: " + inputSource.getAlias());
             entryMapExist.add(inputSource);
         }
     }
     private void mergeDexFiles(ApkModule module) {
-        UncompressedFiles uncompressedFiles = module.getUncompressedFiles();
-        List<DexFileInputSource> existList = listDexFiles();
         List<DexFileInputSource> comingList = module.listDexFiles();
+        if (comingList.isEmpty()) return;
+        UncompressedFiles uncompressedFiles = getUncompressedFiles();
+        List<DexFileInputSource> existList = listDexFiles();
         ZipEntryMap zipEntryMap = getZipEntryMap();
         int index=0;
         if (existList.size()>0) {
@@ -1351,9 +1355,11 @@ public class ApkModule implements ApkFile, Closeable {
             }
         }
         for (DexFileInputSource source : comingList) {
-            uncompressedFiles.removePath(source.getAlias());
             String name = DexFileInputSource.getDexName(index);
             DexFileInputSource add = new DexFileInputSource(name, source.getInputSource());
+            add.setMethod(source.getMethod());
+            if (add.isUncompressed()) uncompressedFiles.addPath(name);
+            else uncompressedFiles.removePath(name);
             zipEntryMap.add(add);
             logMessage("Added [" + module.getModuleName() +"] "
                     + source.getAlias() + " -> " + name);
@@ -1391,6 +1397,7 @@ public class ApkModule implements ApkFile, Closeable {
     public void close() throws IOException {
         Closeable closeable = this.mCloseable;
         if (closeable != null) {
+            this.mCloseable = null;
             closeable.close();
         }
     }
@@ -1403,33 +1410,44 @@ public class ApkModule implements ApkFile, Closeable {
     }
     public static ApkModule loadApkFile(File apkFile, String moduleName) throws IOException {
         ArchiveFile archive = new ArchiveFile(apkFile);
-        ApkModule apkModule = new ApkModule(moduleName, archive.createZipEntryMap());
-        apkModule.setApkSignatureBlock(archive.getApkSignatureBlock());
-        apkModule.setCloseable(archive);
-        return apkModule;
+        try {
+            ApkModule apkModule = new ApkModule(moduleName, archive.createZipEntryMap());
+            apkModule.setApkSignatureBlock(archive.getApkSignatureBlock());
+            apkModule.setCloseable(archive);
+            return apkModule;
+        } catch (RuntimeException | Error failure) {
+            closeFailedLoad(archive, failure);
+            throw failure;
+        }
     }
     public static ApkModule loadApkFile(File apkFile, File ... externalFrameworks) throws IOException {
         return loadApkFile(null, apkFile, externalFrameworks);
     }
     public static ApkModule loadApkFile(APKLogger logger, File apkFile, File ... externalFrameworks) throws IOException {
-        ArchiveFile archive = new ArchiveFile(apkFile);
-        ApkModule apkModule = new ApkModule(ApkUtil.DEF_MODULE_NAME, archive.createZipEntryMap());
-        apkModule.setAPKLogger(logger);
-        apkModule.setApkSignatureBlock(archive.getApkSignatureBlock());
-        apkModule.setCloseable(archive);
-        if (externalFrameworks == null || externalFrameworks.length == 0) {
+        ApkModule apkModule = loadApkFile(apkFile, ApkUtil.DEF_MODULE_NAME);
+        try {
+            apkModule.setAPKLogger(logger);
+            if (externalFrameworks != null) {
+                for (File frameworkFile : externalFrameworks) {
+                    if (frameworkFile == null) continue;
+                    if (apkFile.equals(frameworkFile)) {
+                        throw new IOException("External framework should be different: " + apkFile);
+                    }
+                    apkModule.addExternalFramework(frameworkFile);
+                }
+            }
             return apkModule;
+        } catch (IOException | RuntimeException | Error failure) {
+            closeFailedLoad(apkModule, failure);
+            throw failure;
         }
-        for (File frameworkFile : externalFrameworks) {
-            if (frameworkFile == null) {
-                continue;
-            }
-            if (apkFile.equals(frameworkFile)) {
-                throw new IOException("External framework should be different: " + apkFile);
-            }
-            apkModule.addExternalFramework(frameworkFile);
+    }
+    private static void closeFailedLoad(Closeable resource, Throwable failure) {
+        try {
+            resource.close();
+        } catch (IOException | RuntimeException | Error error) {
+            if (failure != error) failure.addSuppressed(error);
         }
-        return apkModule;
     }
     public static ApkModule readApkBytes(byte[] bytes) throws IOException {
         ArchiveBytes archiveBytes = new ArchiveBytes(bytes);

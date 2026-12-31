@@ -176,7 +176,7 @@ public class FileUtils {
             ".txt", ".log", ".xml", ".json", ".html", ".xhtml", ".css", ".js", ".mjs", ".cjs", ".ts", ".jsx", ".tsx",
             ".java", ".kt", ".kts", ".md", ".markdown", ".mdown", ".mkd", ".mkdn", ".mdwn", ".smali", ".pro", ".gradle", ".properties", ".prop",
             ".conf", ".cfg", ".ini", ".yaml", ".yml", ".toml", ".rc", ".csv", ".tsv", ".bash", ".zsh",
-            ".py", ".pyw", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".hh", ".rs", ".go",
+            ".py", ".pyw", ".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx", ".hh", ".cs", ".rs", ".go",
             ".swift", ".dart", ".lua", ".php", ".rb", ".pl", ".sql", ".scss", ".sass", ".less",
             ".vue", ".svelte", ".twig", ".hbs", ".liquid", ".srt", ".vtt", ".ass", ".lrc",
             ".env", ".diff", ".patch", ".service", ".graphql", ".proto", ".pbtxt", ".lock",

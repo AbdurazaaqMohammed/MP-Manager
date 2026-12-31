@@ -440,7 +440,7 @@ public class CompareTextActivity extends BaseActivity {
         if ((empty || !unified) && selectionOverlay != null) {
             selectionOverlay.clearSelection();
         }
-        diffCanvasView.setVisibility(!empty && !unified ? View.VISIBLE : View.GONE);
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.setCanvasVisible(diffCanvasView, !empty && !unified);
         if (diffListWrap != null) {
             diffListWrap.setVisibility(!empty && unified ? View.VISIBLE : View.GONE);
         } else {
@@ -774,7 +774,7 @@ public class CompareTextActivity extends BaseActivity {
         if (textLeft == null || textRight == null) return;
         if (selectionOverlay != null) selectionOverlay.clearSelection();
         progressBar.setVisibility(View.VISIBLE);
-        diffCanvasView.setVisibility(View.GONE);
+        io.github.abdurazaaqmohammed.ui.editor.diff.DualDiffCanvasSelectionOverlay.setCanvasVisible(diffCanvasView, false);
         if (diffListWrap != null) diffListWrap.setVisibility(View.GONE);
         else diffListView.setVisibility(View.GONE);
         AppExecutors.io().execute(() -> {

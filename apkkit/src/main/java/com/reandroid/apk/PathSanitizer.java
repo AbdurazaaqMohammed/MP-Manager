@@ -129,14 +129,14 @@ public class PathSanitizer {
         mCaseInsensitive = caseInsensitive;
     }
     private void sanitizeCaseInsensitiveOs(){
-        if(!Identifier.CASE_INSENSITIVE_FS){
+        if(!isCaseInsensitive()){
             return;
         }
         logMessage("[WIN/MAC] Checking duplicate case insensitive paths ...");
         mUniqueName = 0;
         Map<String, InputSource> uniqueMap = new HashMap<>();
         for(InputSource inputSource : sourceList){
-            String path = inputSource.getAlias().toLowerCase();
+            String path = inputSource.getAlias().toLowerCase(Locale.ROOT);
             InputSource exist = uniqueMap.get(path);
             if(exist == null){
                 uniqueMap.put(path, inputSource);

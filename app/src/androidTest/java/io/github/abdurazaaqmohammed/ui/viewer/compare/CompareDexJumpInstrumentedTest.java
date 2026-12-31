@@ -101,6 +101,8 @@ public class CompareDexJumpInstrumentedTest {
         prefsBefore = new HashMap<>(prefs.getAll());
         comparePrefs = context.getSharedPreferences("compare_dex_prefs", Context.MODE_PRIVATE);
         comparePrefsBefore = new HashMap<>(comparePrefs.getAll());
+        // These legs exercise RecyclerView rows and scroll state, which are shown in unified mode.
+        assertTrue(comparePrefs.edit().putString("view_mode", "UNIFIED").commit());
         // BaseActivity may redirect without the all-files grant; the fixture
         // files live in cacheDir, so this is a safety grant only.
         try (ParcelFileDescriptor descriptor = instrumentation.getUiAutomation().executeShellCommand(

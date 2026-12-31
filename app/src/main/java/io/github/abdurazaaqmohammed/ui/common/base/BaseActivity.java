@@ -32,6 +32,8 @@ import io.github.abdurazaaqmohammed.i18n.TranslationViews;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPalette;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.SmartTitleHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
@@ -49,7 +51,10 @@ public abstract class BaseActivity extends AppCompatActivity {
     private Runnable themeListener;
     private volatile boolean resumed;
     private boolean explicitFinish;
+    private boolean dialogOwnsIme;
     private boolean minimizedFinish;
+    private boolean lastAppliedImePadding;
+    private boolean imeSuppressedWhileUnfocused;
     private MinimizedEditors.ParkedState pendingParkedState;
     private volatile Resources localizedResources;
     private volatile int localizedLoaderGen = -1;
@@ -193,15 +198,19 @@ public abstract class BaseActivity extends AppCompatActivity {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout());
-                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-                Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+                Insets ime = dialogOwnsIme ? Insets.NONE : insets.getInsets(WindowInsetsCompat.Type.ime());
+                Insets sys = Insets.max(bars, ime);
                 boolean hasSettingsBottomNav = findViewById(R.id.settingsBottomNav) != null;
-                v.setPadding(sys.left, sys.top, sys.right, hasSettingsBottomNav ? 0 : sys.bottom);
+                boolean applyIme = !hasSettingsBottomNav && hasWindowFocus();
+                int bottomPad = hasSettingsBottomNav ? 0 : (applyIme ? sys.bottom : bars.bottom);
+                lastAppliedImePadding = applyIme && ime.bottom > 0;
+                imeSuppressedWhileUnfocused = !hasSettingsBottomNav && !applyIme && ime.bottom > 0;
+                v.setPadding(sys.left, sys.top, sys.right, bottomPad);
                 if (themeAppliesSystemBars()) {
                     int bottomScrim = (ime.bottom > 0 || hasSettingsBottomNav) ? 0 : bars.bottom;
                     ThemeRegistry.updateSystemBarScrimInsets(this, bars.top, bottomScrim);
                 }
+                v.post(() -> KeyboardUtil.notifyHostImeChanged(this));
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);
@@ -214,6 +223,29 @@ public abstract class BaseActivity extends AppCompatActivity {
             ThemeRegistry.applyWindowBackground(this);
         }
         ThemeRegistry.applyActivityBackgroundSmart(this);
+    }
+
+    public final void setDialogOwnsIme(boolean ownsIme) {
+        dialogOwnsIme = ownsIme;
+        ViewCompat.requestApplyInsets(getWindow().getDecorView());
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && imeSuppressedWhileUnfocused) {
+            View focused = getCurrentFocus();
+            if (focused != null && focused.onCheckIsTextEditor()) {
+                imeSuppressedWhileUnfocused = false;
+                View content = getWindow() == null ? null
+                        : getWindow().getDecorView().findViewById(android.R.id.content);
+                if (content != null) ViewCompat.requestApplyInsets(content);
+            }
+        } else if (!hasFocus && lastAppliedImePadding) {
+            View content = getWindow() == null ? null
+                    : getWindow().getDecorView().findViewById(android.R.id.content);
+            if (content != null) ViewCompat.requestApplyInsets(content);
+        }
     }
 
     @Override
@@ -242,13 +274,22 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (view instanceof Toolbar toolbar) {
             CharSequence title = toolbar.getTitle();
             CharSequence subtitle = toolbar.getSubtitle();
+            TextView titleView = null;
             for (int i = 0; i < toolbar.getChildCount(); i++) {
                 View child = toolbar.getChildAt(i);
-                if (child instanceof TextView textView
-                        && (TextUtils.equals(title, textView.getText())
-                            || TextUtils.equals(subtitle, textView.getText()))) {
-                    AppFont.applyTo(textView);
+                if (child instanceof TextView textView) {
+                    boolean matchesTitle = !TextUtils.isEmpty(title) && TextUtils.equals(title, textView.getText());
+                    boolean matchesSub = !TextUtils.isEmpty(subtitle) && TextUtils.equals(subtitle, textView.getText());
+                    if (matchesTitle || matchesSub) {
+                        AppFont.applyTo(textView);
+                        if (matchesTitle && titleView == null) {
+                            titleView = textView;
+                        }
+                    }
                 }
+            }
+            if (titleView != null) {
+                SmartTitleHelper.fitToolbar(toolbar, titleView);
             }
         }
         if (view instanceof RecyclerView) return; // toolbars are never list items; keep resume walks cheap
