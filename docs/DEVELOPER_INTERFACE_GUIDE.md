@@ -127,36 +127,17 @@ Selection keys must use `RecycleBinItem.key()` consistently.
 
 Get project and workspace data through `WebPreviewPort`.
 Use `ServiceLocator.get().webPreviewPort()` to obtain the port.
-`WebPreviewDataMapper` belongs to `data/` and remains package-private; UI must not import it.
-
-When a legacy feature engine or picker still expects feature model records, use `WebPreviewModelMapper`.
-The mapper lives in `feature/webpreview/model/` and uses no Android types.
+The port returns domain `WebProject` values from `domain/viewer/web/`.
+Work with these domain types in UI and feature code.
 
 ```java
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
-import io.github.abdurazaaqmohammed.feature.webpreview.model.WebPreviewModelMapper;
 
 WebPreviewPort port = ServiceLocator.get().webPreviewPort();
-WebProject domainProject = port.resolveInitialProject(requestedProjectId);
-
-io.github.abdurazaaqmohammed.feature.webpreview.model.WebProject legacyProject =
-        WebPreviewModelMapper.toFeatureProject(domainProject);
+WebProject project = port.resolveInitialProject(requestedProjectId);
 ```
-
-Choose mapper methods by direction:
-
-| Source object | Target object | Mapper method |
-| --- | --- | --- |
-| Feature `WebProject` | Domain `WebProject` | `toDomainProject(src)` |
-| Domain `WebProject` | Feature `WebProject` | `toFeatureProject(src)` |
-| `List<domain WebProject>` | `List<feature WebProject>` | `toFeatureProjects(src)` |
-| Domain `ProjectStructureReport` | Feature `ProjectStructureReport` | `toFeatureReport(src)` |
-| Feature `ProjectStructureReport` | Domain `ProjectStructureReport` | `toDomainReport(src)` |
-
-Mapper conversions copy list containers and return `null` for a `null` DTO.
-They convert null lists to new empty `ArrayList` instances.
 
 ## 5. Mutate and save editor documents through `EditorSession`
 
@@ -416,7 +397,6 @@ Existing test models to copy:
 | Pure filtering and immutable output checks | `domain/recyclebin/RecycleBinFilterRulesTest.java` |
 | Fake repository/port workflow | `domain/player/media/MediaQueueBuilderFakePortWorkflowTest.java` |
 | Real editor session save semantics | Search `app/src/test/java` for existing `SaveDocument` tests |
-| Production mapper contract | `feature/webpreview/model/WebPreviewModelMapperTest.java` |
 
 Test behavior and outcomes rather than source strings.
 Make sure each new rule method has a real production caller before merge.
@@ -837,7 +817,6 @@ Developers on `upstream/main` cannot call any branch-only row until PR #362 merg
 | `DialogUtil.applyAppFont`, `KeyboardUtil.boundedScroll` | Yes | Yes |
 | `ApkSignatureRules` with production install-analysis callers | Yes | No |
 | `RecycleBinFilterRules` and `RecycleBin.Entry` as `RecycleBinItem` | Yes | No |
-| `WebPreviewModelMapper` public feature mapper | Yes | No |
 | `HashUtil.newSha256` and strict `FileUtils.hasElfMagic` | Yes | No |
 | `boundedHeightSpec` button-overflow compensation on both bounds | Yes | No |
 

@@ -6,7 +6,7 @@ import android.os.Bundle;
 import androidx.annotation.StringRes;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
@@ -23,7 +23,7 @@ public final class ToolShortcutActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         String id = getIntent().getStringExtra(ToolShortcuts.EXTRA_TOOL_ID);
-        ToolCatalogPort catalog = ServiceLocator.get().toolCatalog();
+        ToolCatalogPort catalog = UiPortsTools.toolCatalog();
         if (catalog.findById(id) != null && !catalog.isAvailable(id)) {
             feedback(R.string.tool_requires_root);
             finish();

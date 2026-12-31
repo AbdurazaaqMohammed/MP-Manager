@@ -70,7 +70,7 @@ import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 /**
  * MCP APK tools — the app's specialty. Wraps the same engines the GUI uses:
@@ -653,7 +653,7 @@ public final class McpApkTools {
             throw new McpJson.McpToolException("Class not found in APK: " + className);
         }
         try {
-            String code = Smali2Java.decompileClassFromFile(dexFile, className);
+            String code = ReGatewayHolder.gateway().dexDecompiler().decompileClassFromFile(dexFile, className);
             if (code.startsWith("// Class not found:")) {
                 throw new McpJson.McpToolException("Class not found in dex: " + className);
             }

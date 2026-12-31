@@ -55,7 +55,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;

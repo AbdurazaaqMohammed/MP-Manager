@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.Cell;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor.RowKey;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteEditor;
@@ -205,12 +205,12 @@ final class SqliteViewerDialogHelper {
                         String text = formField.field.input.getText().toString();
                         if (key == null) {
                             if (!text.isEmpty()) {
-                                values.put(name, ServiceLocator.get().cellValueRules().autoValue(
+                                values.put(name, UiPortsEditor.cellValueRules().autoValue(
                                         formField.column.typeLabel(), text));
                             }
                         } else {
                             if (old != null && !old.isNull() && text.equals(old.text)) continue;
-                            values.put(name, ServiceLocator.get().cellValueRules().autoValue(
+                            values.put(name, UiPortsEditor.cellValueRules().autoValue(
                                     formField.column.typeLabel(), text));
                         }
                     }

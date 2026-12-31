@@ -33,7 +33,7 @@ import java.util.Date;
 import java.util.concurrent.Callable;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsDetailInfo;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsEntryInfo;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPermissionInfo;
@@ -60,7 +60,7 @@ public class AppOpsDetailActivity extends BaseActivity {
     }
 
     private final Handler mainHandler = AppExecutors.mainHandler();
-    private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
+    private final AppOpsPort appOpsPort = UiPortsTools.toolAppOpsPort();
 
     private String packageName;
     private AppOpsDetailInfo data;

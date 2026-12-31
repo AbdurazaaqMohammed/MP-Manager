@@ -16,7 +16,7 @@ import com.google.android.material.color.MaterialColors;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
 /**

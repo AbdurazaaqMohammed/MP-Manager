@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
+import io.github.abdurazaaqmohammed.domain.apk.SplitBaseHelper;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.re.api.RepackOptimizeBridgeHolder;
@@ -14,7 +16,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.misc.RunUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.RunUtil;
 
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -27,19 +29,7 @@ import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.apkeditor.Util;
-import com.reandroid.apkeditor.common.AndroidManifestHelper;
-import com.reandroid.app.AndroidManifest;
 import com.reandroid.archive.ArchiveFile;
-import com.reandroid.archive.ZipEntryMap;
-import com.reandroid.arsc.chunk.TableBlock;
-import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
-import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
-import com.reandroid.arsc.chunk.xml.ResXmlElement;
-import com.reandroid.arsc.container.SpecTypePair;
-import com.reandroid.arsc.model.ResourceEntry;
-import com.reandroid.arsc.value.Entry;
-import com.reandroid.arsc.value.ResValue;
-import com.reandroid.arsc.value.ValueType;
 
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.model.FileHeader;
@@ -67,10 +57,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.zip.Deflater;
 
 public class MergeUtil {
-    public static final String APK_COMPRESS_LEVEL_KEY = "apk_compress_level";
+    /** Thin alias; the domain class owns the value. */
+    public static final String APK_COMPRESS_LEVEL_KEY = ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY;
 
     private static void feedback(MergeUtilHost activity, CharSequence message) {
         if (activity == null || !activity.uiAlive()) return;
@@ -92,22 +82,6 @@ public class MergeUtil {
         }
     }
 
-    public static int toDeflaterLevel(CompressionLevel level) {
-        if (level == null) return Deflater.DEFAULT_COMPRESSION;
-        return switch (level) {
-            case NO_COMPRESSION -> Deflater.NO_COMPRESSION;
-            case FASTEST -> Deflater.BEST_SPEED;
-            case FASTER -> 2;
-            case FAST -> 3;
-            case MEDIUM_FAST -> 4;
-            case NORMAL -> Deflater.DEFAULT_COMPRESSION;
-            case HIGHER -> 7;
-            case MAXIMUM -> 8;
-            case PRE_ULTRA, ULTRA -> Deflater.BEST_COMPRESSION;
-            default -> Deflater.DEFAULT_COMPRESSION;
-        };
-    }
-
     public static ZipParameters newPreferredZipParameters(Context context) {
         CompressionLevel level = getPreferredCompressionLevel(context);
         ZipParameters zp = new ZipParameters();
@@ -119,7 +93,7 @@ public class MergeUtil {
 
     public static void applyPreferredCompression(ApkBundle bundle, Context context) {
         try {
-            bundle.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context)));
+            bundle.setCompressionLevel(ApkOptCompressionRules.defaultInstance.toDeflaterLevel(getPreferredCompressionLevel(context)));
         } catch (Exception ignored) { }
     }
 
@@ -194,7 +168,7 @@ public class MergeUtil {
                 context.mainHandler().post(() -> feedback(context, R.string.antisplit_no_splits));
                 return;
             }
-            String baseName = findBaseSplit(splits);
+            String baseName = SplitBaseHelper.findBaseSplit(splits);
             String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
             context.mainHandler().post(() -> {
                 if (!protectionSummary.isEmpty()) {
@@ -210,28 +184,6 @@ public class MergeUtil {
                 }
             });
         });
-    }
-
-    private static String findBaseSplit(List<FileHeader> splits) {
-        for (FileHeader fh : splits) {
-            String name = new File(fh.getFileName()).getName();
-            if (name.equalsIgnoreCase("base.apk")) return fh.getFileName();
-        }
-        String fallback = null;
-        long biggest = -1;
-        for (FileHeader fh : splits) {
-            String name = new File(fh.getFileName()).getName().toLowerCase(Locale.US);
-            if (!name.contains("split") && !name.startsWith("config.")) return fh.getFileName();
-            try {
-                long size = fh.getUncompressedSize();
-                if (size > biggest) {
-                    biggest = size;
-                    fallback = fh.getFileName();
-                }
-            } catch (Exception ignored) {
-            }
-        }
-        return fallback != null ? fallback : splits.get(0).getFileName();
     }
 
     private static boolean matchesDevice(String entryName, MergeUtilHost context) {
@@ -524,7 +476,7 @@ public class MergeUtil {
                     System.gc();
                     try(ApkModule mergedModule = bundle.mergeModules(false)) {
                         mergedModule.setAPKLogger(pm.getLogger(40, 100));
-                        sanitizeManifest(mergedModule);
+                        SplitBaseHelper.sanitizeManifest(mergedModule);
                         try {
                             mergedModule.setExtractNativeLibs(options.extractNativeLibs);
                         } catch (Exception e) {
@@ -600,9 +552,9 @@ public class MergeUtil {
         }
         System.gc();
         try(ApkModule mergedModule = bundle.mergeModules(false)) {
-            sanitizeManifest(mergedModule);
+            SplitBaseHelper.sanitizeManifest(mergedModule);
             if (context != null) {
-                try { mergedModule.setCompressionLevel(toDeflaterLevel(getPreferredCompressionLevel(context))); }
+                try { mergedModule.setCompressionLevel(ApkOptCompressionRules.defaultInstance.toDeflaterLevel(getPreferredCompressionLevel(context))); }
                 catch (Exception ignored) { }
             }
             mergedModule.refreshTable();
@@ -611,87 +563,5 @@ public class MergeUtil {
             mergedModule.writeApk(outputFile);
             return outputFile;
         }
-    }
-
-    private static void sanitizeManifest(ApkModule apkModule) {
-        if(!apkModule.hasAndroidManifest()){
-            return;
-        }
-        AndroidManifestBlock manifest = apkModule.getAndroidManifest();
-        //logMessage("Sanitizing manifest ...");
-
-        AndroidManifestHelper.removeAttributeFromManifestById(manifest,
-                AndroidManifest.ID_requiredSplitTypes, null);
-        AndroidManifestHelper.removeAttributeFromManifestById(manifest,
-                AndroidManifest.ID_splitTypes, null);
-        AndroidManifestHelper.removeAttributeFromManifestByName(manifest,
-                AndroidManifest.NAME_splitTypes, null);
-
-        AndroidManifestHelper.removeAttributeFromManifestByName(manifest,
-                AndroidManifest.NAME_requiredSplitTypes, null);
-        AndroidManifestHelper.removeAttributeFromManifestByName(manifest,
-                AndroidManifest.NAME_splitTypes, null);
-        AndroidManifestHelper.removeAttributeFromManifestAndApplication(manifest,
-                AndroidManifest.ID_extractNativeLibs,
-                null, AndroidManifest.NAME_extractNativeLibs);
-        AndroidManifestHelper.removeAttributeFromManifestAndApplication(manifest,
-                AndroidManifest.ID_isSplitRequired,
-                null, AndroidManifest.NAME_isSplitRequired);
-        ResXmlElement application = manifest.getApplicationElement();
-        List<ResXmlElement> splitMetaDataElements =
-                AndroidManifestHelper.listSplitRequired(application);
-        boolean splits_removed = false;
-        for(ResXmlElement meta : splitMetaDataElements){
-            if(!splits_removed){
-                splits_removed = removeSplitsTableEntry(meta, apkModule);
-            }
-            // logMessage("Removed-element : <" + meta.getName() + "> name=\""                    + AndroidManifestBlock.getAndroidNameValue(meta) + "\"");
-            application.remove(meta);
-        }
-        manifest.refresh();
-    }
-    private static boolean removeSplitsTableEntry(ResXmlElement metaElement, ApkModule apkModule) {
-        ResXmlAttribute nameAttribute = metaElement.searchAttributeByResourceId(AndroidManifest.ID_name);
-        if(nameAttribute == null){
-            return false;
-        }
-        if(!"com.android.vending.splits".equals(nameAttribute.getValueAsString())){
-            return false;
-        }
-        ResXmlAttribute valueAttribute=metaElement.searchAttributeByResourceId(
-                AndroidManifest.ID_value);
-        if(valueAttribute==null){
-            valueAttribute=metaElement.searchAttributeByResourceId(
-                    AndroidManifest.ID_resource);
-        }
-        if(valueAttribute == null
-                || valueAttribute.getValueType() != ValueType.REFERENCE){
-            return false;
-        }
-        if(!apkModule.hasTableBlock()){
-            return false;
-        }
-        TableBlock tableBlock = apkModule.getTableBlock();
-        ResourceEntry resourceEntry = tableBlock.getResource(valueAttribute.getData());
-        if(resourceEntry == null){
-            return false;
-        }
-        ZipEntryMap zipEntryMap = apkModule.getZipEntryMap();
-        for(Entry entry : resourceEntry){
-            if(entry == null){
-                continue;
-            }
-            ResValue resValue = entry.getResValue();
-            if(resValue == null){
-                continue;
-            }
-            String path = resValue.getValueAsString();
-            zipEntryMap.remove(path);
-            entry.setNull(true);
-            SpecTypePair specTypePair = entry.getTypeBlock()
-                    .getParentSpecTypePair();
-            specTypePair.removeNullEntries(entry.getId());
-        }
-        return true;
     }
 }

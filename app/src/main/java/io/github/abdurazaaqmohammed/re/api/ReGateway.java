@@ -13,6 +13,9 @@ import java.util.List;
 
 import androidx.annotation.Nullable;
 
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
+
 
 /**
  * The seam between the host application (file manager shell) and the
@@ -125,6 +128,14 @@ public interface ReGateway {
     @Nullable
     DexToolsFacade newDexTools(android.content.Context host, ReHost capabilities,
                                boolean pane1, DexToolsFacade.OpenWith openWith);
+
+    /**
+     * Signature tool workflows bound to one host pane. The gateway
+     * implementation constructs the seam type, so host code never calls
+     * its constructor.
+     */
+    ApkSignatureToolsBridge newApkSignatureTools(ReHost host, DialogUtil dialogUtil,
+                                                 UIHelper uiHelper, boolean pane1);
 
     /** Assembles a smali directory into a temporary mini DEX file. */
     File assembleMiniDex(File smaliDir, int apiLevel, @Nullable APKLogger logger)

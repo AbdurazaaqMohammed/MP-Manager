@@ -20,6 +20,16 @@ public interface DexDecompiler {
      */
     String decompileClass(List<File> inputFiles, String classNameOrDesc) throws IOException;
 
+    /**
+     * Decompiles one class out of a single dex file. Returns engine output
+     * when the engine decompiles cleanly. Returns a structured fallback view
+     * when the class is present but the engine fails on it. Returns the
+     * sentinel string "// Class not found: " plus the class name when the
+     * class is absent. Throws IOException when the file is missing or the
+     * engine fails and no fallback is available.
+     */
+    String decompileClassFromFile(File dexFile, String className) throws IOException;
+
     /** Receives one decompiled class. */
     interface ClassExportConsumer {
         void accept(String entryName, String code, int completed, int total) throws IOException;

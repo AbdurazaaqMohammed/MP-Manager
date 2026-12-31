@@ -16,4 +16,7 @@ public interface NetworkProfileStorePort {
 
     /** Removes every stored profile. */
     void clear() throws Exception;
+
+    /** Pins the learned host key on the stored profile with the same identity. */
+    boolean pinHostKey(NetworkConnectionProfile connected) throws Exception;
 }

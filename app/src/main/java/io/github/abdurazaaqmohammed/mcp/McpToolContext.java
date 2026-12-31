@@ -20,6 +20,13 @@ public class McpToolContext {
         this.apkSessions = new McpApkSessions(this);
     }
 
+    /** Policy-only seam for JVM unit tests; context stays null (Android-only paths). */
+    public McpToolContext(McpPathPolicy policy) {
+        this.context = null;
+        this.policy = policy;
+        this.apkSessions = new McpApkSessions(this);
+    }
+
     public File home() {
         return policy.getHome();
     }

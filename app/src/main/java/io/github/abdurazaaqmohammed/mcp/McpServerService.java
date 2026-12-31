@@ -1,9 +1,5 @@
 package io.github.abdurazaaqmohammed.mcp;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -13,13 +9,12 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
 
-import androidx.core.app.NotificationCompat;
-
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-import io.github.abdurazaaqmohammed.ui.mcp.McpServerActivity;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.mcp.api.McpFeedbackPort;
+import io.github.abdurazaaqmohammed.mcp.api.McpNotificationPort;
 
 /**
  * Foreground service hosting the MCP HTTP server (mirrors the FTP server
@@ -31,12 +26,21 @@ public class McpServerService extends Service {
 
     public static final String EXTRA_RESTART = "restart";
 
-    private static final String CHANNEL_ID = "McpChannel";
     private static final int NOTIFICATION_ID = 2;
+
+    private McpFeedbackPort feedback;
+    private McpNotificationPort<Service> notifications;
 
     private static volatile McpHttpServer server;
     private static volatile McpToolContext toolContext;
     private static volatile McpProtocol protocol;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        feedback = ServiceLocator.get().mcpFeedbackPort();
+        notifications = ServiceLocator.get().mcpNotificationPort();
+    }
 
     public static boolean isRunning() {
         McpHttpServer s = server;
@@ -59,18 +63,17 @@ public class McpServerService extends Service {
         // Must be the very first thing: Android kills the service with
         // ForegroundServiceDidNotStartInTimeException if startForeground() is
         // not called promptly after startForegroundService().
-        createNotificationChannel();
-        Notification notification = buildNotification();
+        notifications.createChannel();
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(NOTIFICATION_ID, notification,
+                notifications.startForeground(this, NOTIFICATION_ID,
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
             } else {
-                startForeground(NOTIFICATION_ID, notification);
+                notifications.startForeground(this, NOTIFICATION_ID);
             }
         } catch (Exception e) {
             // Fall back to the pre-Q signature if the type check rejects it.
-            startForeground(NOTIFICATION_ID, notification);
+            notifications.startForeground(this, NOTIFICATION_ID);
         }
         if (intent != null && intent.getBooleanExtra(EXTRA_RESTART, false)) {
             stopServer();
@@ -78,7 +81,7 @@ public class McpServerService extends Service {
         if (!isRunning()) {
             startServer();
         }
-        updateNotification();
+        notifications.update(this, NOTIFICATION_ID);
         return START_STICKY;
     }
 
@@ -91,8 +94,7 @@ public class McpServerService extends Service {
         if (previous != null) previous.stop();
         File home = McpPrefs.getHome(this);
         if (!home.isDirectory() && !home.mkdirs() && !home.isDirectory()) {
-            MpFeedback.show(this,
-                    getString(R.string.mcp_home_create_failed, home.getPath()), null);
+            feedback.showError(getString(R.string.mcp_home_create_failed, home.getPath()));
         }
         McpPathPolicy policy = new McpPathPolicy(home, McpPrefs.getRulesJson(this));
         toolContext = new McpToolContext(this, policy);
@@ -111,8 +113,7 @@ public class McpServerService extends Service {
         try {
             httpServer.start();
         } catch (Exception e) {
-            MpFeedback.show(this,
-                    getString(R.string.mcp_start_failed, String.valueOf(e.getMessage())), null);
+            feedback.showError(getString(R.string.mcp_start_failed, String.valueOf(e.getMessage())));
             stopSelf();
             return;
         }
@@ -126,44 +127,6 @@ public class McpServerService extends Service {
         McpToolContext tc = toolContext;
         toolContext = null;
         if (tc != null) tc.apkSessions.closeAll();
-    }
-
-    private void updateNotification() {
-        Notification notification = buildNotification();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm != null) {
-            nm.notify(NOTIFICATION_ID, notification);
-        }
-    }
-
-    private Notification buildNotification() {
-        String url = "http://" + currentUrl(this);
-        Intent stopIntent = new Intent(this, McpStopReceiver.class);
-        PendingIntent stopPendingIntent = PendingIntent.getBroadcast(this, 0, stopIntent, PendingIntent.FLAG_IMMUTABLE);
-        Intent openIntent = new Intent(this, McpServerActivity.class);
-        PendingIntent openPendingIntent = PendingIntent.getActivity(this, 0, openIntent,
-                PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle(getString(R.string.mcp_notification_title))
-                .setContentText(getString(R.string.mcp_notification_text, url))
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText(getString(R.string.mcp_notification_text, url)))
-                .setSmallIcon(R.drawable.cloud_upload_24px)
-                .setOngoing(true)
-                .setContentIntent(openPendingIntent)
-                .addAction(R.drawable.stop_circle_24px, getString(R.string.mcp_stop), stopPendingIntent)
-                .build();
-    }
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID, getString(R.string.mcp_channel_name), NotificationManager.IMPORTANCE_LOW);
-            NotificationManager manager = getSystemService(NotificationManager.class);
-            if (manager != null) {
-                manager.createNotificationChannel(channel);
-            }
-        }
     }
 
     @Override

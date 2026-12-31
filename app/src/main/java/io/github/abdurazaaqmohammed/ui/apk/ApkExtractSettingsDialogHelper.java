@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 
+import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -152,10 +153,10 @@ final class ApkExtractSettingsDialogHelper {
                 for (CompressionLevel cl : CompressionLevel.values()) levels.add(cl.name());
                 UiStorePort.Store defSettings =
                         ServiceLocator.get().uiStore().open(host.getPackageName() + "_preferences");
-                compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
+                compressTv.setText(defSettings.getString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY, CompressionLevel.NORMAL.name()), false);
                 compressTv.setAdapter(new ArrayAdapter<>(host, android.R.layout.simple_dropdown_item_1line, levels));
                 compressTv.setOnItemClickListener((p, v2, pos, id) ->
-                        defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply());
+                        defSettings.edit().putString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY, levels.get(pos)).apply());
             }
         } catch (Exception ignored) { }
 

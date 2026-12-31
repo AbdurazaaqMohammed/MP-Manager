@@ -741,11 +741,11 @@
                 android:name="io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver"
                 android:exported="false" />
             <service
-                android:name="io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService"
+                android:name="io.github.abdurazaaqmohammed.ui.common.util.BackgroundOperationService"
                 android:foregroundServiceType="dataSync"
                 android:exported="false" />
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService"
+                android:name="io.github.abdurazaaqmohammed.ui.system.ScreenCaptureService"
                 android:enabled="true"
                 android:exported="false"
                 android:foregroundServiceType="mediaProjection" />

@@ -87,7 +87,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.data.prefs.SearchHistoryHelper;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.system.StorageManagerActivity;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;

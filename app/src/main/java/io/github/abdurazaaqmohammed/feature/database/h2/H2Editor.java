@@ -20,9 +20,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.domain.database.h2.H2FileRules;
+import io.github.abdurazaaqmohammed.domain.database.h2.H2Filter;
+import io.github.abdurazaaqmohammed.domain.database.h2.H2FilterRules;
+import io.github.abdurazaaqmohammed.domain.database.h2.H2SqlRules;
+import io.github.abdurazaaqmohammed.domain.database.SqlQueryRules;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
 
@@ -64,7 +68,7 @@ public final class H2Editor implements Closeable {
     public void open() throws Exception {
         // H2 is not packaged; it is downloaded and registered on first use.
         DatabaseRuntimeLibs.ensureH2Driver(appContext);
-        String base = baseName(file);
+        String base = H2FileRules.baseName(file);
         String url = "jdbc:h2:file:" + base + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE";
         try {
             connection = DriverManager.getConnection(url, "sa", "");
@@ -75,16 +79,6 @@ public final class H2Editor implements Closeable {
             connection.setAutoCommit(true);
             readOnly = true;
         }
-    }
-
-    /** Strips the H2 suffix so the JDBC URL names the database, not the file. */
-    public static String baseName(File file) {
-        String path = file.getAbsolutePath();
-        String lower = path.toLowerCase(Locale.ROOT);
-        if (lower.endsWith(".mv.db")) return path.substring(0, path.length() - 6);
-        if (lower.endsWith(".h2.db")) return path.substring(0, path.length() - 6);
-        if (lower.endsWith(".db")) return path.substring(0, path.length() - 3);
-        return path;
     }
 
     // ---------------------------------------------------------------- schema
@@ -106,20 +100,6 @@ public final class H2Editor implements Closeable {
             this.primaryKey = primaryKey;
             this.primaryKeyOrder = primaryKeyOrder;
         }
-
-        public boolean binary() {
-            String upper = type.toUpperCase(Locale.ROOT);
-            return upper.contains("BLOB") || upper.contains("BINARY")
-                    || upper.contains("VARBINARY") || upper.contains("RAW");
-        }
-
-        public String describe() {
-            StringBuilder out = new StringBuilder(type);
-            if (primaryKey) out.append(" · PRIMARY KEY");
-            if (!nullable) out.append(" · NOT NULL");
-            if (defaultValue != null) out.append(" · DEFAULT ").append(defaultValue);
-            return out.toString();
-        }
     }
 
     public static final class Table {
@@ -138,10 +118,6 @@ public final class H2Editor implements Closeable {
             this.columns = Collections.unmodifiableList(columns);
             this.primaryKey = Collections.unmodifiableList(primaryKey);
             this.editable = editable;
-        }
-
-        public String qualified() {
-            return SqlNames.quote(schema) + "." + SqlNames.quote(name);
         }
 
         public String label() {
@@ -287,21 +263,21 @@ public final class H2Editor implements Closeable {
     public Page loadPage(Table table, String filter, @Nullable String sortColumn,
                          boolean ascending, int requestedPage) throws SQLException {
         requireOpen();
-        Filter where = buildFilter(table, filter);
+        H2Filter where = buildFilter(table, filter);
         int total = count(table, where);
         int base = where.sql.isEmpty() ? total : count(table, buildFilter(table, ""));
         int pageCount = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int page = Math.max(0, Math.min(requestedPage, pageCount - 1));
 
-        StringBuilder sql = new StringBuilder("SELECT * FROM ").append(table.qualified());
+        StringBuilder sql = new StringBuilder("SELECT * FROM ").append(H2SqlRules.qualified(table.schema, table.name));
         if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
         if (sortColumn != null && table.column(sortColumn) != null) {
-            sql.append(" ORDER BY ").append(SqlNames.quote(sortColumn))
+            sql.append(" ORDER BY ").append(SqlQueryRules.defaultInstance.quoteIdentifier(sortColumn))
                     .append(ascending ? " ASC" : " DESC");
         }
         for (Column key : table.primaryKey) {
             sql.append(sql.toString().contains(" ORDER BY ") ? ", " : " ORDER BY ")
-                    .append(SqlNames.quote(key.name)).append(" ASC");
+                    .append(SqlQueryRules.defaultInstance.quoteIdentifier(key.name)).append(" ASC");
         }
         sql.append(" LIMIT ").append(PAGE_SIZE).append(" OFFSET ").append(page * PAGE_SIZE);
 
@@ -336,40 +312,18 @@ public final class H2Editor implements Closeable {
         return new Page(table, names, rows, keys, total, base, page, pageCount);
     }
 
-    private static final class Filter {
-        final String sql;
-        final String[] args;
-
-        Filter(String sql, String[] args) {
-            this.sql = sql;
-            this.args = args;
-        }
-    }
-
-    private Filter buildFilter(Table table, String filter) {
-        if (filter == null || filter.trim().isEmpty() || table.columns.isEmpty()) {
-            return new Filter("", new String[0]);
-        }
-        List<Column> searchable = new ArrayList<>();
+    private H2Filter buildFilter(Table table, String filter) {
+        List<String> names = new ArrayList<>();
+        List<String> types = new ArrayList<>();
         for (Column column : table.columns) {
-            if (!column.binary()) searchable.add(column);
+            names.add(column.name);
+            types.add(column.type);
         }
-        if (searchable.isEmpty()) return new Filter("1=0", new String[0]);
-        String pattern = "%" + filter.trim().replace("\\", "\\\\")
-                .replace("%", "\\%").replace("_", "\\_") + "%";
-        StringBuilder sql = new StringBuilder();
-        String[] args = new String[searchable.size()];
-        for (int i = 0; i < searchable.size(); i++) {
-            if (i > 0) sql.append(" OR ");
-            sql.append("CAST(").append(SqlNames.quote(searchable.get(i).name))
-                    .append(" AS VARCHAR) LIKE ? ESCAPE '\\'");
-            args[i] = pattern;
-        }
-        return new Filter(sql.toString(), args);
+        return H2FilterRules.buildFilter(names, types, filter);
     }
 
-    private int count(Table table, Filter filter) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM " + table.qualified()
+    private int count(Table table, H2Filter filter) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM " + H2SqlRules.qualified(table.schema, table.name)
                 + (filter.sql.isEmpty() ? "" : " WHERE " + filter.sql);
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             int index = 1;
@@ -404,10 +358,10 @@ public final class H2Editor implements Closeable {
                 columns.append(", ");
                 marks.append(", ");
             }
-            columns.append(SqlNames.quote(column));
+            columns.append(SqlQueryRules.defaultInstance.quoteIdentifier(column));
             marks.append('?');
         }
-        String sql = "INSERT INTO " + table.qualified() + " (" + columns + ") VALUES (" + marks + ")";
+        String sql = "INSERT INTO " + H2SqlRules.qualified(table.schema, table.name) + " (" + columns + ") VALUES (" + marks + ")";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             int index = 1;
             for (Object value : bound.values()) setValue(ps, index++, value);
@@ -423,7 +377,7 @@ public final class H2Editor implements Closeable {
             throws SQLException {
         requireEditable(table);
         if (values == null || values.isEmpty()) return;
-        StringBuilder sql = new StringBuilder("UPDATE ").append(table.qualified()).append(" SET ");
+        StringBuilder sql = new StringBuilder("UPDATE ").append(H2SqlRules.qualified(table.schema, table.name)).append(" SET ");
         int index = 1;
         List<Object> args = new ArrayList<>();
         boolean first = true;
@@ -433,11 +387,11 @@ public final class H2Editor implements Closeable {
             if (column.primaryKey) continue;
             if (!first) sql.append(", ");
             first = false;
-            sql.append(SqlNames.quote(column.name)).append(" = ?");
+            sql.append(SqlQueryRules.defaultInstance.quoteIdentifier(column.name)).append(" = ?");
             args.add(entry.getValue());
         }
         if (first) return;
-        sql.append(" WHERE ").append(wherePrimaryKey(table));
+        sql.append(" WHERE ").append(H2SqlRules.primaryKeyWhere(primaryKeyNames(table)));
         for (Object value : key) args.add(value);
         try (PreparedStatement ps = connection.prepareStatement(sql.toString())) {
             for (Object arg : args) setValue(ps, index++, arg);
@@ -451,7 +405,7 @@ public final class H2Editor implements Closeable {
 
     public void deleteRow(Table table, Object[] key) throws SQLException {
         requireEditable(table);
-        String sql = "DELETE FROM " + table.qualified() + " WHERE " + wherePrimaryKey(table);
+        String sql = "DELETE FROM " + H2SqlRules.qualified(table.schema, table.name) + " WHERE " + H2SqlRules.primaryKeyWhere(primaryKeyNames(table));
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             for (int i = 0; i < key.length; i++) setValue(ps, i + 1, key[i]);
             ps.executeUpdate();
@@ -462,13 +416,10 @@ public final class H2Editor implements Closeable {
         }
     }
 
-    private static String wherePrimaryKey(Table table) {
-        StringBuilder sql = new StringBuilder();
-        for (Column column : table.primaryKey) {
-            if (sql.length() > 0) sql.append(" AND ");
-            sql.append(SqlNames.quote(column.name)).append(" = ?");
-        }
-        return sql.toString();
+    private static List<String> primaryKeyNames(Table table) {
+        List<String> names = new ArrayList<>();
+        for (Column column : table.primaryKey) names.add(column.name);
+        return names;
     }
 
     private void requireEditable(Table table) {
@@ -643,13 +594,4 @@ public final class H2Editor implements Closeable {
         return value;
     }
 
-    /** Double-quoted identifiers with embedded quotes escaped. */
-    public static final class SqlNames {
-        private SqlNames() {
-        }
-
-        public static String quote(String name) {
-            return '"' + (name == null ? "" : name.replace("\"", "\"\"")) + '"';
-        }
-    }
 }

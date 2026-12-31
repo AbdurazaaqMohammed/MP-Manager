@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallComparison;
 import io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.WorkingModePrefsPort;
-import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.feature.apk.AppReinstaller;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.re.api.ApkInspectionApi;
@@ -15,7 +15,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 

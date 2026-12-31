@@ -21,7 +21,7 @@ import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**

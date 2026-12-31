@@ -3,11 +3,9 @@ package io.github.abdurazaaqmohammed.ui.apk.privacy;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -613,7 +611,7 @@ public final class PrivacyAuditDialog {
     private static CharSequence createModeSpan(String title, String desc) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         sb.append(title);
-        sb.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(AppFont.boldSpan(), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.append("\n");
         int descStart = sb.length();
         sb.append(desc);

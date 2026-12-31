@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -52,7 +52,7 @@ public class ToolRunnerActivity extends BaseActivity {
         }
         String toolTitle = getIntent().getStringExtra("tool_title");
         if (toolTitle == null || toolTitle.isEmpty()) {
-            ToolInfo found = ServiceLocator.get().toolCatalog().findById(toolId);
+            ToolInfo found = UiPortsTools.toolCatalog().findById(toolId);
             toolTitle = found == null ? getString(R.string.tool_default_title) : found.title();
         }
         if (toolId == null) {

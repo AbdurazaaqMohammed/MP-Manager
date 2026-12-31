@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import io.github.abdurazaaqmohammed.domain.files.RemoteEntry;
 
 import java.io.File;
@@ -36,16 +38,16 @@ public final class RemoteFile extends File implements RemoteEntry {
     }
 
     public final Connection connection;
-    public final io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry entry;
+    public final io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry entry;
 
-    public RemoteFile(Connection connection, io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry entry) {
+    public RemoteFile(Connection connection, io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry entry) {
         super("/network/" + connection.id + "/" + entry.path);
         this.connection = connection;
         this.entry = entry;
     }
 
     public static RemoteFile root(Connection connection) {
-        return new RemoteFile(connection, new io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry("", true, 0, 0));
+        return new RemoteFile(connection, new io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry("", true, 0, 0));
     }
 
     @Override
@@ -60,7 +62,7 @@ public final class RemoteFile extends File implements RemoteEntry {
     @Override public String getName() { return entry.path.isEmpty() ? connection.address : entry.name(); }
     @Override public RemoteFile getParentFile() {
         return entry.path.isEmpty() ? null : new RemoteFile(connection,
-                new io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry(RemotePath.parent(entry.path), true, 0, 0));
+                new io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry(RemotePath.parent(entry.path), true, 0, 0));
     }
     @Override public String getParent() { File p = getParentFile(); return p == null ? null : p.getPath(); }
     @Override public boolean isDirectory() { return entry.directory; }

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.re.apk;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
@@ -141,11 +142,7 @@ public class SignWrapper {
         feedback(activity, activity.getString(resId));
     }
 
-    /**
-     * The saved password, or {@code null} when the stored blob can no longer
-     * be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped
-     * so it is not retried (and, in prefill code, shown) on every operation.
-     */
+    /** The saved password, or {@code null} when the stored blob can no longer be decrypted (AndroidKeyStore key invalidated). A stale blob is dropped so it is not retried (and, in prefill code, shown) on every operation. */
     private static String storedPassword(SharedPreferences prefs) {
         String stored = PasswordEncryptor.tryDecryptString(prefs.getString("keyPass", ""));
         if (stored == null) {
@@ -457,7 +454,7 @@ public class SignWrapper {
             builder.setProgressCallback((done, total) -> {
                 checkpoint();
                 pm.control().checkpoint();
-                pm.setScaledProgress(done, Math.max(1, total), startPct, endPct);
+                pm.setProgress(ProgressMath.scaledPercent(done, Math.max(1, total), startPct, endPct), 100);
             });
         }
         if (v4File != null) {

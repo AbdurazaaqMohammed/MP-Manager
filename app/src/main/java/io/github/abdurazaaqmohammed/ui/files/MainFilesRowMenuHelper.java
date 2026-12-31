@@ -19,7 +19,7 @@ import io.github.abdurazaaqmohammed.plugins.ext.ExtensionRegistry;
 import io.github.abdurazaaqmohammed.plugins.ext.FileMenuAction;
 import io.github.abdurazaaqmohammed.plugins.ipc.ExternalActions;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.domain.apk.ApkBuildTypeDetector;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.SplitArchiveUtil;
@@ -398,7 +398,7 @@ final class MainFilesRowMenuHelper {
 
         String decompiledApkBuildType = null;
         if (!multi && !host.isInZip && file != null && !(file instanceof SafFile) && file.isDirectory() && file.canRead()) {
-            decompiledApkBuildType = MainActivity.detectDecompiledApkBuildType(file);
+            decompiledApkBuildType = ApkBuildTypeDetector.detectDecompiledApkBuildType(file);
             if (decompiledApkBuildType != null) {
                 visibleMenu.add(new FileMenuOrder.MenuItem(FileMenuOrder.COMPILE,
                         FileMenuOrder.labelFor(host.context, FileMenuOrder.COMPILE, direction)));

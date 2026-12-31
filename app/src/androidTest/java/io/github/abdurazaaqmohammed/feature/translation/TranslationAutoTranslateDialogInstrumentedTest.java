@@ -46,7 +46,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 
 /**
  * TranslationMode auto-translate dialogs (Wave E, guarded modder tree, two

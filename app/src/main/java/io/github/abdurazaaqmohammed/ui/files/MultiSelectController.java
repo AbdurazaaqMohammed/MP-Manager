@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.files.MultiSelectAction;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
@@ -138,21 +139,22 @@ public class MultiSelectController {
 
     /** Runs a built-in {@code sel:*} selection bar action and returns true if recognized. */
     public boolean executeSelectionAction(String actionId) {
-        if (actionId == null) return false;
-        switch (actionId) {
-            case "select_all":
+        MultiSelectAction action = MultiSelectAction.fromKey(actionId);
+        if (action == null) return false;
+        switch (action) {
+            case SELECT_ALL:
                 for (MainFilesArrayAdapter adapter : activeMultiSelectAdapters()) adapter.selectAll();
                 return true;
-            case "invert":
+            case INVERT:
                 for (MainFilesArrayAdapter adapter : activeMultiSelectAdapters()) adapter.invertSelection();
                 return true;
-            case "same_type":
+            case SAME_TYPE:
                 for (MainFilesArrayAdapter adapter : activeMultiSelectAdapters()) adapter.selectSameType();
                 return true;
-            case "help":
+            case HELP:
                 showHelp();
                 return true;
-            case "exit":
+            case EXIT:
                 exitAll();
                 return true;
             default:

@@ -79,7 +79,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.DexSaveProgress;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.SmaliSearchText;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.domain.editor.TranslationMatchRules;

@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.database;
-
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -62,7 +61,8 @@ import java.util.Locale;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseBackups;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
@@ -1503,7 +1503,7 @@ public class SqliteViewerActivity extends BaseActivity {
                     int selected = selectedMode[0];
                     final Object value;
                     try {
-                        value = ServiceLocator.get().cellValueRules().parseSqliteCell(column.typeLabel(),
+                        value = UiPortsEditor.cellValueRules().parseSqliteCell(column.typeLabel(),
                                 field.input.getText().toString(), selected);
                     } catch (IllegalArgumentException e) {
                         field.layout.setError(getString(selected == CellValueRules.MODE_INTEGER
@@ -2256,7 +2256,7 @@ public class SqliteViewerActivity extends BaseActivity {
                 .setMessage(R.string.sqlite_saving)
                 .setCancelable(false), false);
 
-        final boolean backup = ServiceLocator.get().genBackup();
+        final boolean backup = UiPortsPrefs.uiPrefs().genBackup();
         AppExecutors.io().execute(() -> {
             String failure = null;
             SqliteSave.SaveResult result = null;
@@ -2409,11 +2409,11 @@ public class SqliteViewerActivity extends BaseActivity {
 
     private String rowAsInsert(List<String> names, Cell[] cells) {
         StringBuilder out = new StringBuilder("INSERT INTO ")
-                .append(ServiceLocator.get().cellValueRules().quoteIdentifier(table == null ? "table" : table.name))
+                .append(UiPortsEditor.cellValueRules().quoteIdentifier(table == null ? "table" : table.name))
                 .append(" (");
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) out.append(", ");
-            out.append(ServiceLocator.get().cellValueRules().quoteIdentifier(names.get(i)));
+            out.append(UiPortsEditor.cellValueRules().quoteIdentifier(names.get(i)));
         }
         out.append(") VALUES (");
         for (int i = 0; i < cells.length; i++) {
@@ -2424,7 +2424,7 @@ public class SqliteViewerActivity extends BaseActivity {
             } else if (cell.numeric) {
                 out.append(cell.text);
             } else {
-                out.append(ServiceLocator.get().cellValueRules().quoteStringLiteral(cell.text));
+                out.append(UiPortsEditor.cellValueRules().quoteStringLiteral(cell.text));
             }
         }
         return out.append(");").toString();

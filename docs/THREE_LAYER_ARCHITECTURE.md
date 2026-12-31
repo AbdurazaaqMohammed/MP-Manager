@@ -45,6 +45,8 @@ ui/viewer/elf/      SO editor screens, CFG views, and function detail screens
 re/api/             Re-family gateway services, contracts, and shared data classes
 re/cfg/             Adapter for legacy CFG models used by the gateway
 ui/apk/             APK tool screens, including ARSC editor and query screens
+mcp/                Business services exposed through ports; keep them screen-free
+util/               Shared floor; keep pure helpers here, re-home UI-bound helpers to ui/
 ```
 
 Put every Activity, Fragment, Dialog, and screen interaction under `ui/`.
@@ -383,3 +385,23 @@ Add these placement rules to `AGENTS.md`:
 Require every contributor to read the standard before editing.
 Require every delegated editor task to name the standard as its first input.
 Reject code that places editor responsibilities outside these homes.
+
+## 21. Gradle module ownership
+
+The end state is three Gradle modules plus the app host.
+Split the modules in small slices and verify each slice with the gate scan.
+
+| Module | Ownership |
+| --- | --- |
+| `:mp-ui` | `ui/**` + `res` |
+| `:mp-core` | `domain/`, `re/`, `feature/`, `mcp/`, pure `util`, `nativelib`, `i18n` |
+| `:mp-data` | `data/**` |
+| `:app` | Host + composition root |
+
+Keep dependencies one-way: `:mp-ui -> :mp-core <- :mp-data`.
+Do not add a direct `:mp-ui -> :mp-data` edge.
+Make `ServiceLocator` in `:app` the single meeting point for composition.
+Update gate scan roots in the same commit as each module slice.
+Keep package names frozen during the split.
+Reflection reads frozen FQCNs, so do not rename packages mid-split.
+Keep vendored trees in `:app`.

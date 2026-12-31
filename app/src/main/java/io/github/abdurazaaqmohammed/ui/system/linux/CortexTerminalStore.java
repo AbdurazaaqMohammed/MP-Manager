@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import androidx.annotation.Nullable;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.domain.system.linux.TerminalHistory;
 import io.github.abdurazaaqmohammed.domain.system.linux.TerminalHistoryRepository;
 import io.github.abdurazaaqmohammed.domain.system.linux.TerminalInputGate;
@@ -51,7 +51,7 @@ final class CortexTerminalStore {
     private void loadHistoryOnce() {
         if (historyLoading || historyLoaded) return;
         historyLoading = true;
-        historyRepository = ServiceLocator.get().terminalHistoryRepository();
+        historyRepository = UiPortsFiles.terminalHistoryRepository();
         historyIo.execute(() -> {
             List<String> read = historyRepository.load();
             main.post(() -> {

@@ -5,6 +5,7 @@ import io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksHelper;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.CacheCleanupRules;
+import io.github.abdurazaaqmohammed.domain.files.OverflowMode;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.i18n.LanguagePacks;
@@ -48,20 +49,19 @@ import io.github.abdurazaaqmohammed.ui.files.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
-import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
+import io.github.abdurazaaqmohammed.ui.common.util.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupParser;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.util.misc.CloudBackupTrigger;
 import io.github.abdurazaaqmohammed.util.misc.SettingsAutoBackupManager;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
-import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
+import io.github.abdurazaaqmohammed.ui.system.UpdateUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.text.PackageGuards;
-
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -1173,10 +1173,10 @@ public class SettingsController {
         final boolean[] programmatic = {false};
         Runnable syncSelection = () -> {
             programmatic[0] = true;
-            String mode = appPrefs().bottomBarOverflowMode();
+            OverflowMode mode = OverflowMode.fromStored(appPrefs().bottomBarOverflowMode());
             int targetId = switch (mode) {
-                case "two_rows" -> R.id.overflowModeTwoRows;
-                case "shrink" -> R.id.overflowModeShrink;
+                case TWO_ROWS -> R.id.overflowModeTwoRows;
+                case SHRINK -> R.id.overflowModeShrink;
                 default -> R.id.overflowModeScroll;
             };
             if (group.getCheckedRadioButtonId() != targetId) {

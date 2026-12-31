@@ -7,7 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 
@@ -35,7 +35,7 @@ public final class MenuEditTipDialog {
 
     public static void show(@Nullable Activity activity, @NonNull String surfaceId) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         if (prefs.getBoolean(PREF_DONT_SHOW_AGAIN, false)) return;
         String seenKey = PREF_SEEN_PREFIX + surfaceId;
         if (prefs.getBoolean(seenKey, false)) return;

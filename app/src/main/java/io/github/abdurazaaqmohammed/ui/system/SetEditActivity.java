@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
-
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -53,7 +52,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
@@ -139,7 +139,7 @@ public class SetEditActivity extends BaseActivity {
         initViews();
         setupListeners();
 
-        if (ServiceLocator.get().readerKeyValuePrefs().getBoolean(PREF_WARNED_SETEDIT, false)) {
+        if (UiPortsReader.readerKeyValuePrefs().getBoolean(PREF_WARNED_SETEDIT, false)) {
             loadAllSettings();
         } else {
             showOpeningWarning();
@@ -176,14 +176,14 @@ public class SetEditActivity extends BaseActivity {
                 .setCancelable(false)
                 .setPositiveButton(R.string.warning_proceed, (d, w) -> {
                     if (cbDontShow.isChecked()) {
-                        ServiceLocator.get().readerKeyValuePrefs().putBoolean(PREF_WARNED_SETEDIT, true);
+                        UiPortsReader.readerKeyValuePrefs().putBoolean(PREF_WARNED_SETEDIT, true);
                     }
                     loadAllSettings();
                 }));
     }
 
     private void loadFavorites() {
-        UiStorePort.Store sp = ServiceLocator.get().uiStore().open("setedit_prefs");
+        UiStorePort.Store sp = UiPortsPrefs.uiStore().open("setedit_prefs");
         Set<String> set = sp.getStringSet(PREF_SETEDIT_FAVS, null);
         favoriteKeys.clear();
         if (set != null) {
@@ -192,7 +192,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void saveFavorites() {
-        UiStorePort.Store sp = ServiceLocator.get().uiStore().open("setedit_prefs");
+        UiStorePort.Store sp = UiPortsPrefs.uiStore().open("setedit_prefs");
         sp.edit().putStringSet(PREF_SETEDIT_FAVS, new HashSet<>(favoriteKeys)).apply();
     }
 

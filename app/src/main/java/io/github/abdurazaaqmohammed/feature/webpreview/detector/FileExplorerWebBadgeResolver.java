@@ -1,11 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.webpreview.detector;
 
 import java.io.File;
-import java.util.Locale;
-import java.util.Set;
 
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectFileFacts;
 
 /**
  * Provides lightweight folder classification helpers for event-driven web project detection.
@@ -29,17 +28,6 @@ public final class FileExplorerWebBadgeResolver {
     }
 
     private static final int MAX_ROOT_SCAN_ENTRIES = 250;
-
-    private static final Set<String> SYSTEM_BUCKET_NAMES = Set.of(
-            "download", "downloads", "documents", "dcim", "pictures",
-            "music", "movies", "alarms", "notifications", "podcasts",
-            "ringtones", "audiobooks", "android", "backups", "crash"
-    );
-
-    private static final Set<String> SYSTEM_BUCKET_PATHS = Set.of(
-            "/", "/storage", "/storage/emulated", "/storage/emulated/0",
-            "/sdcard", "/mnt", "/mnt/sdcard"
-    );
 
     private FileExplorerWebBadgeResolver() {}
 
@@ -97,25 +85,9 @@ public final class FileExplorerWebBadgeResolver {
         return BadgeType.NONE;
     }
 
+    /** Body moved verbatim to {@link WebProjectFileFacts#isSystemOrStorageBucket(File)} (origin :100-119). */
     public static boolean isSystemOrStorageBucket(File folder) {
-        if (folder == null) return true;
-        String normPath = normalizePath(folder.getAbsolutePath()).toLowerCase(Locale.ROOT);
-        if (SYSTEM_BUCKET_PATHS.contains(normPath)) return true;
-
-        String name = folder.getName().toLowerCase(Locale.ROOT);
-        if (name.startsWith(".")) return true;
-        if (SYSTEM_BUCKET_NAMES.contains(name)) {
-            File parent = folder.getParentFile();
-            if (parent == null) return true;
-            String parentPath = normalizePath(parent.getAbsolutePath()).toLowerCase(Locale.ROOT);
-            if (SYSTEM_BUCKET_PATHS.contains(parentPath)
-                    || "0".equals(parent.getName())
-                    || "sdcard".equals(parent.getName().toLowerCase(Locale.ROOT))) {
-                return true;
-            }
-            return "download".equals(name) || "downloads".equals(name) || "dcim".equals(name);
-        }
-        return false;
+        return WebProjectFileFacts.isSystemOrStorageBucket(folder);
     }
 
     /**
@@ -137,14 +109,5 @@ public final class FileExplorerWebBadgeResolver {
             }
         }
         return false;
-    }
-
-    private static String normalizePath(String path) {
-        if (path == null) return "";
-        String p = path.replace('\\', '/');
-        while (p.length() > 1 && p.endsWith("/")) {
-            p = p.substring(0, p.length() - 1);
-        }
-        return p;
     }
 }

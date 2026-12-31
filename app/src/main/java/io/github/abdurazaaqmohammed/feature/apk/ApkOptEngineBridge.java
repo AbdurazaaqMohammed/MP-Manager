@@ -1,6 +1,4 @@
 package io.github.abdurazaaqmohammed.feature.apk;
-import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
-import io.github.abdurazaaqmohammed.ui.apk.MergeUtil;
 import io.github.abdurazaaqmohammed.feature.apk.DptShellPack;
 
 import android.content.Context;
@@ -12,9 +10,6 @@ import net.lingala.zip4j.model.FileHeader;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -22,6 +17,8 @@ import java.util.Locale;
 import java.util.concurrent.CancellationException;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.RegexRuleHelper;
+import io.github.abdurazaaqmohammed.domain.apk.SplitBaseHelper;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBuildHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderHelperPort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergeHelperPort;
@@ -40,8 +37,8 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 
 /**
  * Bridges APK optimize domain ports to the owning feature engines.
- * Same-package package-private members are called directly. Private members use
- * class-literal member lookups because Java denies same-package access to them.
+ * Same-package members are called directly. Domain-owned logic is called
+ * through the domain.apk helper classes.
  */
 public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptResourceEntryPort,
         ApkOptSpecQueryPort, ApkOptFolderHelperPort, ApkOptMergeHelperPort,
@@ -203,10 +200,6 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
         }
     }
 
-    /**
-     * MergeUtil.findBaseSplit is a private method, so Java denies direct same-package calls.
-     * Use a class-literal method lookup and keep the original cause mapping.
-     */
     @Override
     public String findBaseSplit(File archive) throws IOException {
         List<FileHeader> splits = new ArrayList<>();
@@ -219,37 +212,12 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
             }
         }
         if (splits.isEmpty()) return null;
-        try {
-            Method method = MergeUtil.class.getDeclaredMethod("findBaseSplit", List.class);
-            method.setAccessible(true);
-            return (String) method.invoke(null, splits);
-        } catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
-            if (cause instanceof IOException) throw (IOException) cause;
-            throw new IOException("findBaseSplit failed", cause);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IOException("findBaseSplit failed", e);
-        }
+        return SplitBaseHelper.findBaseSplit(splits);
     }
 
-    /**
-     * MergeUtil.sanitizeManifest is a private method, so Java denies direct same-package calls.
-     * Use a class-literal method lookup and keep the original cause mapping.
-     */
     @Override
     public void sanitizeMergedModule(Object module) throws Exception {
-        Method method = MergeUtil.class.getDeclaredMethod("sanitizeManifest", ApkModule.class);
-        method.setAccessible(true);
-        try {
-            method.invoke(null, module);
-        } catch (InvocationTargetException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof Exception) throw (Exception) cause;
-            if (cause instanceof Error) throw (Error) cause;
-            throw new IOException(cause);
-        }
+        SplitBaseHelper.sanitizeManifest((ApkModule) module);
     }
 
     @Override
@@ -310,38 +278,17 @@ public final class ApkOptEngineBridge implements ApkOptBuildHelperPort, ApkOptRe
         if (transfer != null) transfer.checkpoint();
     }
 
-    /**
-     * DptShellPack declares the pinned pack constants as private fields.
-     * Read them through a class-literal field lookup so values keep one owner.
-     */
     @Override
     public ApkOptPackSpec dptPackSpec() throws Exception {
         return new ApkOptPackSpec(
-                (String) staticField("PACK_URL"),
-                ((Number) staticField("PACK_SIZE")).longValue(),
-                (String) staticField("PACK_SHA256"),
-                (String) staticField("PACK_CACHE_NAME"));
+                DptShellPack.PACK_URL,
+                DptShellPack.PACK_SIZE,
+                DptShellPack.PACK_SHA256,
+                DptShellPack.PACK_CACHE_NAME);
     }
 
-    private static Object staticField(String name) throws Exception {
-        Field field = DptShellPack.class.getDeclaredField(name);
-        field.setAccessible(true);
-        return field.get(null);
-    }
-
-    /**
-     * ApkOptimizeDialog.regexRuleBody is a private method, so Java denies direct same-package calls.
-     * Use a class-literal method lookup and keep the original exception mapping.
-     */
     @Override
     public String regexRuleBody(String entry) {
-        try {
-            Method method = ApkOptimizeDialog.class.getDeclaredMethod("regexRuleBody", String.class);
-            method.setAccessible(true);
-            return (String) method.invoke(null, entry);
-        } catch (Exception e) {
-            if (e instanceof RuntimeException) throw (RuntimeException) e;
-            throw new IllegalStateException("regexRuleBody failed", e);
-        }
+        return RegexRuleHelper.regexRuleBody(entry);
     }
 }

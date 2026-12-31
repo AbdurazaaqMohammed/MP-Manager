@@ -64,7 +64,7 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsReader;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -95,7 +95,7 @@ public class WifiManagerActivity extends BaseActivity {
 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        showPass = !ServiceLocator.get().readerKeyValuePrefs().getBoolean("wifi_hide_pass", false);
+        showPass = !UiPortsReader.readerKeyValuePrefs().getBoolean("wifi_hide_pass", false);
         Intent launching = getIntent();
         if (launching != null && DnsManager.APPLY_ACTION.equals(launching.getAction())) {
             String id = launching.getStringExtra(DnsManager.EXTRA_PROFILE_ID);
@@ -531,7 +531,7 @@ public class WifiManagerActivity extends BaseActivity {
         });
         hide.setOnCheckedChangeListener((b, checked) -> {
             showPass = !checked;
-            ServiceLocator.get().readerKeyValuePrefs().putBoolean("wifi_hide_pass", checked);
+            UiPortsReader.readerKeyValuePrefs().putBoolean("wifi_hide_pass", checked);
             passAdapter.notifyDataSetChanged();
         });
         search.addTextChangedListener(new TextWatcher() {

@@ -4,7 +4,7 @@ import io.github.abdurazaaqmohammed.feature.dumper.PartitionItem;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 import android.content.ClipData;
@@ -97,7 +97,7 @@ public final class PartitionDumperDialog {
 
     public static void show(AppCompatActivity activity) {
         if (!alive(activity)) return;
-        var prefs = ServiceLocator.get().uiStore().open(activity.getPackageName() + "_preferences");
+        var prefs = UiPortsPrefs.uiStore().open(activity.getPackageName() + "_preferences");
         if (!prefs.getBoolean("pref_warned_dumper_danger", false)) {
             MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
             Context dialogContext = builder.getContext();

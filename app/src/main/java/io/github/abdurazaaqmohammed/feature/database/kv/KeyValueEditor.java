@@ -18,7 +18,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.domain.database.kv.KvByteRules;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
+import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
 
 /**
  * Key-value access for LevelDB and RocksDB directories.
@@ -160,7 +162,7 @@ public final class KeyValueEditor implements Closeable {
                 else iterator.seek(prefixBytes);
                 while (iterator.hasNext()) {
                     Map.Entry<byte[], byte[]> next = iterator.next();
-                    if (prefixBytes != null && !startsWith(next.getKey(), prefixBytes)) break;
+                    if (prefixBytes != null && !KvByteRules.startsWith(next.getKey(), prefixBytes)) break;
                     if (index >= start && entries.size() < PAGE_SIZE) {
                         entries.add(new Entry(next.getKey(), next.getValue()));
                     }
@@ -177,7 +179,7 @@ public final class KeyValueEditor implements Closeable {
                 if (prefixBytes == null) iterator.seekToFirst();
                 else iterator.seek(prefixBytes);
                 while (iterator.isValid()) {
-                    if (prefixBytes != null && !startsWith(iterator.key(), prefixBytes)) break;
+                    if (prefixBytes != null && !KvByteRules.startsWith(iterator.key(), prefixBytes)) break;
                     if (index >= start && entries.size() < PAGE_SIZE) {
                         entries.add(new Entry(iterator.key(), iterator.value()));
                     }
@@ -191,14 +193,6 @@ public final class KeyValueEditor implements Closeable {
             }
         }
         return new Page(entries, start, index, capped);
-    }
-
-    private static boolean startsWith(byte[] key, byte[] prefix) {
-        if (key.length < prefix.length) return false;
-        for (int i = 0; i < prefix.length; i++) {
-            if (key[i] != prefix[i]) return false;
-        }
-        return true;
     }
 
     /** Looks up one key; null when it is not present. */
@@ -317,50 +311,24 @@ public final class KeyValueEditor implements Closeable {
     // ---------------------------------------------------------------- display
 
     /** UTF-8 text when the bytes are printable, hex otherwise. */
+    /** Moved to {@link KvByteRules#preview(byte[])} (A2.md row 24). */
     public static String preview(@Nullable byte[] bytes) {
-        if (bytes == null) return null;
-        if (bytes.length == 0) return "(empty)";
-        if (isPrintable(bytes)) {
-            String text = new String(bytes, StandardCharsets.UTF_8);
-            return text.length() > 512 ? text.substring(0, 512) + "…" : text;
-        }
-        return hex(bytes, 64);
+        return KvByteRules.preview(bytes);
     }
 
+    /** Moved to {@link KvByteRules#isPrintable(byte[])} (A2.md row 25). */
     public static boolean isPrintable(byte[] bytes) {
-        if (bytes.length == 0) return true;
-        int check = Math.min(bytes.length, 256);
-        for (int i = 0; i < check; i++) {
-            int b = bytes[i] & 0xff;
-            if (b == 0) return false;
-            if (b < 0x20 && b != '\n' && b != '\r' && b != '\t') return false;
-        }
-        return true;
+        return KvByteRules.isPrintable(bytes);
     }
 
+    /** Moved to {@link KvByteRules#hex(byte[], int)} (A2.md row 26). */
     public static String hex(byte[] bytes, int limit) {
-        int count = Math.min(bytes.length, limit);
-        StringBuilder out = new StringBuilder(count * 2 + 4);
-        for (int i = 0; i < count; i++) {
-            out.append(String.format(Locale.ROOT, "%02x", bytes[i] & 0xff));
-        }
-        if (bytes.length > count) out.append('…');
-        return out.toString();
+        return KvByteRules.hex(bytes, limit);
     }
 
-    /** Parses hex text; returns null when the input is not valid hex. */
+    /** Moved to {@link SqliteSqlUtils#parseHex(String)} (A2.md row 27). */
     @Nullable
     public static byte[] parseHex(String text) {
-        String clean = text.replaceAll("\\s+", "");
-        if (clean.isEmpty()) return new byte[0];
-        if (clean.length() % 2 != 0) return null;
-        byte[] out = new byte[clean.length() / 2];
-        for (int i = 0; i < out.length; i++) {
-            int hi = Character.digit(clean.charAt(i * 2), 16);
-            int lo = Character.digit(clean.charAt(i * 2 + 1), 16);
-            if (hi < 0 || lo < 0) return null;
-            out[i] = (byte) ((hi << 4) | lo);
-        }
-        return out;
+        return SqliteSqlUtils.parseHex(text);
     }
 }

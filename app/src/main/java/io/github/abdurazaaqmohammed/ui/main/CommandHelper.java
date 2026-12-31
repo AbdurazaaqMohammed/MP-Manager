@@ -36,7 +36,7 @@ import io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 
 public class CommandHelper {
 

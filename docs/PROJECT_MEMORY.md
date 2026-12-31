@@ -3,8 +3,8 @@
 Persistent recovery reference for every active ticket. Update this file at the end
 of every work session and after every shipped stage.
 
-Last updated: 2026-12-29.
-Branch: `fix/layer-compliance`.
+Last updated: 2026-12-31.
+Branch: `local/three-layer-wave2` (uncommitted; main at 701ad4fa0).
 Production code baseline: `fbffab214` (not pushed to upstream).
 CI workflow gate commit: `75ee16e4f` (adds the explicit CI line-count gate).
 Upstream: https://github.com/Abdurazaaqmohammed/MP-Manager
@@ -35,12 +35,33 @@ This table describes the current source layout and remaining migration boundarie
 | `app/src/main/java/io/github/abdurazaaqmohammed/privilege/` | Privileged operations and shell backends | Run privileged commands through `PrivilegeManager`. |
 | `plugin-sdk/`, `sdk/`, `apkkit/` | Plugin contracts, SDK APIs, and APK signing utilities | Keep host internals out of public SDK contracts. |
 
+### Wave local/three-layer-wave2 — structure changes (2026-12-31, uncommitted)
+
+Closed families this wave (origin burn-down, all parse-verified):
+
+| Origin | Result | New/updated classes |
+| --- | --- | --- |
+| `feature/apk/OverlayInjectorUtil.java` | 730 -> 354 lines (cap 354) | `domain/apk/OverlayPatchModel` 165, `feature/apk/OverlayPatchRunner` 359 (delegators + qualified calls) |
+| `feature/crypto/FileCryptoEngine.java` | 1131 -> 284 lines (cap 284) | CryptoPipeline/CryptoCiphers/CryptoDetectors delegate rows; 4 javax.crypto imports swept |
+| `ui/main/MainActivity.java` | 6217 lines (cap 6217) | `ui/apk/BuildApkDialogHelper` 317, `domain/apk/ApkBuildTypeDetector` 106, `ui/main/AppExitCoordinator` (in flight) |
+
+New tests: OverlayPatchModelTest 81/3, OverlayPatchRunnerTest 142/4, ApkBuildTypeDetectorTest 20,
+CryptoPipelineTest 122/8, CryptoCiphersTest 17/1, TESTGAP 8 files/16 tests (1 JVM-blocked archived).
+
+In flight: P4 micro-chains (TRANS/DEXT/ASIG+SIGNW/AOPT), W3M MainActivity chains (42 cards),
+SLBURN split, MICRO2 pre-resolved card conversion, DEDUP merge census, TESTGAP-2 emission.
+CP-1 repair lane: ~100 resolution errors from parse-only debt (AxmlBulkReplaceEngine 59,
+OverlayInjectorUtil 11, SmbClient 7, NetworkController 6, DexEditorActivity 6, H2Editor 4 + singles).
+
+Resolved user decisions: module namespaces io.github.abdu.{mpui,mpcore,mpdata} (R/BuildConfig only;
+Java packages untouchable); privilege/plugins + manifest stay in :app; mid-chain red accepted;
+vendored ratul/topactivity 2 Activities = TEMPORARY exemption; long-package rename VOID.
+
 ### Architecture cleanup committed in this branch
 
 - Nine production cleanup commits after `3e3fc51fd` cover structural cleanup through `fbffab214`.
 - Replaced repeated SHA-256, hex, ELF, and dialog font helpers with shared entry points.
 - Moved signature trust and recycle-bin list rules into domain packages.
-- Centralized WebPreview model conversion behind `WebPreviewModelMapper` in `feature/webpreview/model/`.
 - Unified standard bounded dialog scroll blocks through `KeyboardUtil.boundedScroll`.
 - Preserved feedback wrappers that own lifecycle guards or context fallbacks.
 - Removed three zero-reference compatibility and adapter classes.
@@ -55,7 +76,6 @@ Use these entry points instead of new private copies. Details live in [PUBLIC_AP
 | --- | --- |
 | `ApkSignatureRules.defaultInstance` | `ApkInstallAnalysis` and `ApkInstallAnalysisBridge` |
 | `RecycleBinFilterRules.defaultInstance` | `RecycleBinDialog` and `RecycleBinActivity` |
-| `WebPreviewModelMapper` | `WebPreviewDataMapper` and web preview screens |
 | `HashUtil.newSha256` and `HashUtil.toHex` | Native, Rive, database, SQLCipher, and OCR downloaders |
 | `FileUtils.hasElfMagic` | Native RE, Rive, database, and SQLCipher runtime checks |
 | `DialogUtil.applyAppFont` | Shared dialog title, message, and button font application |
@@ -153,9 +173,9 @@ Never touch the files/PRs of T1–T3 while working T6.
 - Prebuilt native libs in `app/src/main/jniLibs/<abi>/`: `libmp_aapt2_jni.so`,
   `libmp_zstd.so`. CMake `app/src/main/cpp` (`mpio/mpio.c`) is built by
   `tools/build-mpio.py` via `BuildMpioNativeTask`.
-- Existing ELF/parsers to reuse: `feature/apk/nativelib/ElfParser.java`
+- Existing ELF/parsers to reuse: `nativelib/ElfParser.java`
   (ELF32/64, symbols, dynamic entries, build-id, vaddr mapping;
-  `RandomAccessFile`-backed). Also `feature/apk/nativelib/InstructionDecoder.java`
+  `RandomAccessFile`-backed). Also `nativelib/InstructionDecoder.java`
   (pure-Java AArch64/A32/Thumb-2 subsets; x86 raw bytes only). Both feed only
   `mcp/McpNativeTools.java`.
 - Existing disassembler to extend, not replace:

@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
@@ -10,8 +11,8 @@ import java.util.List;
 
 /** Static conversion and copy helpers for overlay widget and profile spec types. */
 public class ApkOverlayToolsConversion {
-    public static void pasteStyle(OverlayInjectorUtil.AdvWidget dst,
-                                   OverlayInjectorUtil.AdvWidget src) {
+    public static void pasteStyle(OverlayOptions.AdvWidget dst,
+                                   OverlayOptions.AdvWidget src) {
         if (dst == null || src == null) return;
         dst.text = src.text;
         dst.textSizeSp = src.textSizeSp;
@@ -35,20 +36,20 @@ public class ApkOverlayToolsConversion {
         dst.btnAnimRainbow = src.btnAnimRainbow;
     }
 
-    public static OverlayInjectorUtil.AdvWidget copyAdvWidget(OverlayInjectorUtil.AdvWidget w) {
+    public static OverlayOptions.AdvWidget copyAdvWidget(OverlayOptions.AdvWidget w) {
         if (w == null) return null;
         return toAdvWidget(ServiceLocator.get().apkToolsOverlayInjector().copyWidget(toWidgetSpec(w)));
     }
 
-    public static OverlayToastSpec toToastSpec(OverlayInjectorUtil.ToastOptions s) {
+    public static OverlayToastSpec toToastSpec(OverlayOptions.ToastOptions s) {
         if (s == null) return null;
         return new OverlayToastSpec(s.message, s.longDuration, s.gravity, s.xOffset, s.yOffset,
                 s.html, s.base64, s.hookMethod, s.protectCode);
     }
 
-    public static OverlayInjectorUtil.ToastOptions toToastOptions(OverlayToastSpec s) {
+    public static OverlayOptions.ToastOptions toToastOptions(OverlayToastSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.ToastOptions o = new OverlayInjectorUtil.ToastOptions();
+        OverlayOptions.ToastOptions o = new OverlayOptions.ToastOptions();
         o.message = s.message();
         o.longDuration = s.longDuration();
         o.gravity = s.gravity();
@@ -61,7 +62,7 @@ public class ApkOverlayToolsConversion {
         return o;
     }
 
-    public static OverlayWidgetSpec toWidgetSpec(OverlayInjectorUtil.AdvWidget s) {
+    public static OverlayWidgetSpec toWidgetSpec(OverlayOptions.AdvWidget s) {
         if (s == null) return null;
         return new OverlayWidgetSpec(s.kind, s.text, s.textSizeSp, s.textColor, s.fontStyle,
                 s.font, s.fontPath, s.imageB64, s.btnAction, s.url, s.btnBg, s.btnBg2,
@@ -69,9 +70,9 @@ public class ApkOverlayToolsConversion {
                 s.btnAnim, s.btnAnimColors, s.btnAnimSpeedMs, s.btnAnimRainbow, s.leftDp, s.topDp);
     }
 
-    public static OverlayInjectorUtil.AdvWidget toAdvWidget(OverlayWidgetSpec s) {
+    public static OverlayOptions.AdvWidget toAdvWidget(OverlayWidgetSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.AdvWidget o = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget o = new OverlayOptions.AdvWidget();
         o.kind = s.kind();
         o.text = s.text();
         o.textSizeSp = s.textSizeSp();
@@ -97,12 +98,12 @@ public class ApkOverlayToolsConversion {
         return o;
     }
 
-    public static OverlayDialogSpec toDialogSpec(OverlayInjectorUtil.DialogOptions s) {
+    public static OverlayDialogSpec toDialogSpec(OverlayOptions.DialogOptions s) {
         if (s == null) return null;
         List<OverlayWidgetSpec> widgets = null;
         if (s.widgets != null) {
             widgets = new ArrayList<>();
-            for (OverlayInjectorUtil.AdvWidget w : s.widgets) widgets.add(toWidgetSpec(w));
+            for (OverlayOptions.AdvWidget w : s.widgets) widgets.add(toWidgetSpec(w));
         }
         return new OverlayDialogSpec(s.title, s.message, s.positive, s.negative, s.neutral,
                 s.positiveUrl, s.negativeUrl, s.neutralUrl, s.cancelable, s.html, s.base64,
@@ -114,9 +115,9 @@ public class ApkOverlayToolsConversion {
                 s.countdown, s.countdownSeconds, s.hookMethod, s.protectCode);
     }
 
-    public static OverlayInjectorUtil.DialogOptions toDialogOptions(OverlayDialogSpec s) {
+    public static OverlayOptions.DialogOptions toDialogOptions(OverlayDialogSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = s.title();
         o.message = s.message();
         o.positive = s.positive();
@@ -158,7 +159,7 @@ public class ApkOverlayToolsConversion {
         if (s.widgets() == null) {
             o.widgets = null;
         } else {
-            List<OverlayInjectorUtil.AdvWidget> list = new ArrayList<>();
+            List<OverlayOptions.AdvWidget> list = new ArrayList<>();
             for (OverlayWidgetSpec item : s.widgets()) list.add(toAdvWidget(item));
             o.widgets = list;
         }

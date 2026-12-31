@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import io.github.abdurazaaqmohammed.domain.database.RuntimeLibCatalog;
+import io.github.abdurazaaqmohammed.domain.database.RuntimeLibProvisionRules;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
@@ -84,64 +86,12 @@ public final class DatabaseRuntimeLibs {
             "libzstd.so", "librocksdb.so", "librocksdbjni.so",
     };
 
-    // SHA-256 of jni/<abi>/librealm-jni.so inside the pinned Realm AAR.
-    private static final Map<String, String> REALM_LIB_SHA256 = new LinkedHashMap<>();
-
-    // SHA-256 of jni/<abi>/<lib> inside the pinned RocksDB AAR, keyed "<abi>/<lib>".
-    private static final Map<String, String> ROCKSDB_LIB_SHA256 = new LinkedHashMap<>();
-
-    static {
-        REALM_LIB_SHA256.put("arm64-v8a", "7693a9d21679f3e230f9f634459ff8102e30bd7ec73a764d7360df216d3099e0");
-        REALM_LIB_SHA256.put("armeabi-v7a", "eac1baf6b53bc93a58113c9499540bad38182845893a3309ef69c66016f5959e");
-        REALM_LIB_SHA256.put("x86", "28bb4f6174f32eeb9c7f8c5849b7483902d95aa42d9ec71326467b9d360309fb");
-        REALM_LIB_SHA256.put("x86_64", "177ecc1fe13a7da1225c9b3ced87da66e7e6099675419d15dc6f09272193c6c9");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/libbz2.so", "cfc529b20b6f348b535ec5c98d7aa1b544a68a30fb74d77fa50ad10702b3d7a5");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/libc++_shared.so", "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/liblz4.so", "3ab07cba6312eecff9c186e68a69ce983f92d6be8b8149d9b1344adc259ba27a");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/librocksdb.so", "62ecfd151cb30a00bcedf4b31de56b901859e331d16e215fe747d679122aaefb");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/librocksdbjni.so", "9b360c7015d032ffc9cd217cbb7f7b05d1c258bb45fc1a944e01f82c8daff4ab");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/libsnappy.so", "949d748a4fa743773f6304518cdf978b2780373c24d06a1ef00a3f96f6364c84");
-        ROCKSDB_LIB_SHA256.put("arm64-v8a/libzstd.so", "007266696a7ee1e45e5e77c1c2a5f281b3f02c3641092f8a29d8380d7396c895");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/libbz2.so", "57272252cf127ede80bc5b7c9c44f381609654b78b192eb7e3606054e219197a");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/libc++_shared.so", "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/liblz4.so", "4b423ab9ce76eb4c75b6b0ffab7829e2e27628214428224409c1ee1b14477f12");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/librocksdb.so", "f866049fc79f6494146fe4cbc581a3109c5bc3051b146d289914a6080b653588");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/librocksdbjni.so", "418f72fc8e82440457bc6f6eba5c17777d55291e1af75007458955a71ed8f90f");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/libsnappy.so", "1b844c64152767c23abfb5a83a7227800a8719080ee761c8745cac22ce374230");
-        ROCKSDB_LIB_SHA256.put("armeabi-v7a/libzstd.so", "40a5a2118f22ae1ab337fa694c0538cae7355aefbfcf337d387fbd9f2fb47bf8");
-        ROCKSDB_LIB_SHA256.put("x86/libbz2.so", "45a8e0c762f60ba7d30bc30fa3bc0a66fe5f615a16cafa6c3eb7fb0850aa9a27");
-        ROCKSDB_LIB_SHA256.put("x86/libc++_shared.so", "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7");
-        ROCKSDB_LIB_SHA256.put("x86/liblz4.so", "4db36a95fbc991c4d4a2f0751a6b51e26148ac99fd29dfd4bdd4524931df0488");
-        ROCKSDB_LIB_SHA256.put("x86/librocksdb.so", "8c50cc705505657bd208b7a2227ed3f066b03da610a2d5480fba87e159cbd884");
-        ROCKSDB_LIB_SHA256.put("x86/librocksdbjni.so", "d19db3fd3cd75f8a3d972efa0045b8d3571f5ac143b75f3887d858da718f651c");
-        ROCKSDB_LIB_SHA256.put("x86/libsnappy.so", "edf1e2b65739ce63ea73e65721469996ed23c615f8961ed0dd3242f61cbc1fcc");
-        ROCKSDB_LIB_SHA256.put("x86/libzstd.so", "c561c4bef06e89b64cc769b904d9c20efae00d3e3db1cde120e8e73914db7f99");
-        ROCKSDB_LIB_SHA256.put("x86_64/libbz2.so", "1039b10733e7b03942e42e5fa743a3640df03397779108ff16f7274793a23df7");
-        ROCKSDB_LIB_SHA256.put("x86_64/libc++_shared.so", "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd");
-        ROCKSDB_LIB_SHA256.put("x86_64/liblz4.so", "255f8f9acd9be960a2dc7b9722e94966b2b82f8034cbab3003395c5a9768b6ca");
-        ROCKSDB_LIB_SHA256.put("x86_64/librocksdb.so", "0a6ea1ac56cd5f959c31db9c932f4493ad44a9f65c96ea4aa9ee9dc77acbe944");
-        ROCKSDB_LIB_SHA256.put("x86_64/librocksdbjni.so", "8c2e8e85e16bf3d8d818c2e52ca9350842a3dfd171d4fde3de2f2a894847faea");
-        ROCKSDB_LIB_SHA256.put("x86_64/libsnappy.so", "f161f0e1af523e85f8b5861c020653680991e6e8e1c5f26604d2e2e28ea28f02");
-        ROCKSDB_LIB_SHA256.put("x86_64/libzstd.so", "448f149e31c98ad23d2f3a3d28cb05048ad2b2b7fd104977c4b2e5b9c8e731eb");
-    }
-
     private static final Object LOCK = new Object();
     private static volatile boolean realmLoaded;
     private static volatile boolean rocksDbLoaded;
     private static volatile boolean h2DriverReady;
 
     private DatabaseRuntimeLibs() {
-    }
-
-    /** A runtime library could not be provisioned; the message is user-readable. */
-    public static final class UnavailableException extends IOException {
-        public UnavailableException(String message) {
-            super(message);
-        }
-
-        public UnavailableException(String message, Throwable cause) {
-            super(message, cause);
-        }
     }
 
     // ------------------------------------------------------------- Realm
@@ -164,53 +114,47 @@ public final class DatabaseRuntimeLibs {
                 // Not packaged (the normal case) — provision below.
             }
             if (context == null) {
-                throw new UnavailableException("Realm is needed to open this database "
+                throw new RuntimeLibCatalog.UnavailableException("Realm is needed to open this database "
                         + "but its library is not available and cannot be downloaded "
                         + "without an application context.");
             }
             Context app = context.getApplicationContext();
             String abi = pickAbi(Build.SUPPORTED_ABIS);
-            String expected = abi == null ? null : REALM_LIB_SHA256.get(abi);
+            String expected = abi == null ? null : RuntimeLibCatalog.REALM_LIB_SHA256.get(abi);
             if (abi == null || expected == null) {
-                throw new UnavailableException("Realm is not available for this device's "
+                throw new RuntimeLibCatalog.UnavailableException("Realm is not available for this device's "
                         + "CPU architecture (" + String.join(", ", Build.SUPPORTED_ABIS) + ").");
             }
             File dir = realmDir(app, abi);
             File lib = new File(dir, "librealm-jni.so");
-            if (!isFileWithHash(lib, expected) || !looksLikeElf(lib)) {
+            if (!RuntimeLibProvisionRules.isFileWithHash(lib, expected) || !looksLikeElf(lib)) {
                 File aar = aarFile(app, REALM_AAR);
-                if (!isFileWithHash(aar, REALM_AAR_SHA256)) {
-                    deleteQuietly(aar);
-                    downloadVerified(REALM_AAR_URL, aar, REALM_AAR_SHA256,
+                if (!RuntimeLibProvisionRules.isFileWithHash(aar, REALM_AAR_SHA256)) {
+                    FileUtils.deleteQuietly(aar);
+                    RuntimeLibProvisionRules.downloadVerified(REALM_AAR_URL, aar, REALM_AAR_SHA256,
                             MAX_REALM_AAR_BYTES, "Realm");
                 }
                 Map<String, String> wanted = new LinkedHashMap<>();
                 wanted.put("librealm-jni.so", expected);
-                extractLibraries(aar, abi, wanted, dir, "Realm");
+                RuntimeLibProvisionRules.extractLibraries(aar, abi, wanted, dir, "Realm");
             }
             makeReadOnly(lib);
             try {
                 System.load(lib.getAbsolutePath());
             } catch (UnsatisfiedLinkError | SecurityException e) {
-                throw new UnavailableException("The Realm library was downloaded and "
+                throw new RuntimeLibCatalog.UnavailableException("The Realm library was downloaded and "
                         + "verified but could not be loaded on this device. "
                         + "Check the connection and try again.", e);
             }
-            markRealmCoreLoaded();
+            RuntimeLibProvisionRules.markRealmCoreLoaded();
             realmLoaded = true;
             Log.i(TAG, "Realm " + REALM_VERSION + " loaded from " + lib.getAbsolutePath());
         }
     }
 
+    /** Moved to {@link RuntimeLibProvisionRules#markRealmCoreLoaded()} (A2.md row 3). */
     private static void markRealmCoreLoaded() {
-        try {
-            Class<?> core = Class.forName("io.realm.internal.RealmCore");
-            Field field = core.getDeclaredField("libraryIsLoaded");
-            field.setAccessible(true);
-            field.setBoolean(null, true);
-        } catch (Exception ignored) {
-            // Realm.init will surface its own error if the flag could not be set.
-        }
+        RuntimeLibProvisionRules.markRealmCoreLoaded();
     }
 
     // ------------------------------------------------------------- RocksDB
@@ -235,37 +179,37 @@ public final class DatabaseRuntimeLibs {
                 // Not packaged (the normal case) — provision below.
             }
             if (context == null) {
-                throw new UnavailableException("RocksDB is needed to open this database "
+                throw new RuntimeLibCatalog.UnavailableException("RocksDB is needed to open this database "
                         + "but its library is not available and cannot be downloaded "
                         + "without an application context.");
             }
             Context app = context.getApplicationContext();
             String abi = pickAbi(Build.SUPPORTED_ABIS);
-            if (abi == null || !ROCKSDB_LIB_SHA256.containsKey(abi + "/librocksdb.so")) {
-                throw new UnavailableException("RocksDB is not available for this device's "
+            if (abi == null || !RuntimeLibCatalog.ROCKSDB_LIB_SHA256.containsKey(abi + "/librocksdb.so")) {
+                throw new RuntimeLibCatalog.UnavailableException("RocksDB is not available for this device's "
                         + "CPU architecture (" + String.join(", ", Build.SUPPORTED_ABIS) + ").");
             }
             File dir = rocksDbDir(app, abi);
             Map<String, String> wanted = new LinkedHashMap<>();
             for (String libName : ROCKSDB_LIBS) {
-                wanted.put(libName, ROCKSDB_LIB_SHA256.get(abi + "/" + libName));
+                wanted.put(libName, RuntimeLibCatalog.ROCKSDB_LIB_SHA256.get(abi + "/" + libName));
             }
             boolean allPresent = true;
             for (Map.Entry<String, String> e : wanted.entrySet()) {
                 File f = new File(dir, e.getKey());
-                if (!isFileWithHash(f, e.getValue()) || !looksLikeElf(f)) {
+                if (!RuntimeLibProvisionRules.isFileWithHash(f, e.getValue()) || !looksLikeElf(f)) {
                     allPresent = false;
                     break;
                 }
             }
             if (!allPresent) {
                 File aar = aarFile(app, ROCKSDB_AAR);
-                if (!isFileWithHash(aar, ROCKSDB_AAR_SHA256)) {
-                    deleteQuietly(aar);
-                    downloadVerified(ROCKSDB_AAR_URL, aar, ROCKSDB_AAR_SHA256,
+                if (!RuntimeLibProvisionRules.isFileWithHash(aar, ROCKSDB_AAR_SHA256)) {
+                    FileUtils.deleteQuietly(aar);
+                    RuntimeLibProvisionRules.downloadVerified(ROCKSDB_AAR_URL, aar, ROCKSDB_AAR_SHA256,
                             MAX_ROCKSDB_AAR_BYTES, "RocksDB");
                 }
-                extractLibraries(aar, abi, wanted, dir, "RocksDB");
+                RuntimeLibProvisionRules.extractLibraries(aar, abi, wanted, dir, "RocksDB");
             }
             for (String libName : ROCKSDB_LIBS) {
                 makeReadOnly(new File(dir, libName));
@@ -277,17 +221,17 @@ public final class DatabaseRuntimeLibs {
                     System.load(new File(dir, libName).getAbsolutePath());
                 }
             } catch (UnsatisfiedLinkError | SecurityException e) {
-                throw new UnavailableException("The RocksDB library was downloaded and "
+                throw new RuntimeLibCatalog.UnavailableException("The RocksDB library was downloaded and "
                         + "verified but could not be loaded on this device. "
                         + "Check the connection and try again.", e);
             }
             String jniName = rocksJniFileName(System.getProperty("os.arch", ""));
             File jniCopy = new File(dir, jniName);
             try {
-                copyVerified(new File(dir, "librocksdbjni.so"), jniCopy,
-                        ROCKSDB_LIB_SHA256.get(abi + "/librocksdbjni.so"));
+                RuntimeLibProvisionRules.copyVerified(new File(dir, "librocksdbjni.so"), jniCopy,
+                        RuntimeLibCatalog.ROCKSDB_LIB_SHA256.get(abi + "/librocksdbjni.so"));
             } catch (IOException e) {
-                throw new UnavailableException("The RocksDB library could not be prepared "
+                throw new RuntimeLibCatalog.UnavailableException("The RocksDB library could not be prepared "
                         + "in app storage.", e);
             }
             makeReadOnly(jniCopy);
@@ -297,9 +241,9 @@ public final class DatabaseRuntimeLibs {
             } catch (Throwable hookFailure) {
                 try {
                     System.load(jniCopy.getAbsolutePath());
-                    markRocksDbLoaded();
+                    RuntimeLibProvisionRules.markRocksDbLoaded();
                 } catch (Throwable manualFailure) {
-                    UnavailableException failure = new UnavailableException(
+                    RuntimeLibCatalog.UnavailableException failure = new RuntimeLibCatalog.UnavailableException(
                             "The RocksDB library was downloaded and verified but could not "
                                     + "be loaded on this device. Check the connection "
                                     + "and try again.", manualFailure);
@@ -312,21 +256,9 @@ public final class DatabaseRuntimeLibs {
         }
     }
 
+    /** Moved to {@link RuntimeLibProvisionRules#markRocksDbLoaded()} (A2.md row 4). */
     private static void markRocksDbLoaded() throws Exception {
-        Class<?> rocksDb = Class.forName("org.rocksdb.RocksDB");
-        Field state = rocksDb.getDeclaredField("libraryLoaded");
-        state.setAccessible(true);
-        @SuppressWarnings("unchecked")
-        java.util.concurrent.atomic.AtomicReference<Object> ref =
-                (java.util.concurrent.atomic.AtomicReference<Object>) state.get(null);
-        Class<?> stateType = Class.forName("org.rocksdb.RocksDB$LibraryState");
-        for (Object constant : stateType.getEnumConstants()) {
-            if ("LOADED".equals(((Enum<?>) constant).name())) {
-                ref.set(constant);
-                return;
-            }
-        }
-        throw new IllegalStateException("LibraryState.LOADED not found");
+        RuntimeLibProvisionRules.markRocksDbLoaded();
     }
 
     // ------------------------------------------------------------- H2
@@ -349,18 +281,18 @@ public final class DatabaseRuntimeLibs {
                 // Not on the classpath — provision below.
             }
             if (context == null) {
-                throw new UnavailableException("The H2 database library is not available "
+                throw new RuntimeLibCatalog.UnavailableException("The H2 database library is not available "
                         + "and cannot be downloaded without an application context.");
             }
             Context app = context.getApplicationContext();
             File jar = aarFile(app, H2_JAR);
-            if (!isFileWithHash(jar, H2_JAR_SHA256)) {
-                deleteQuietly(jar);
-                downloadVerified(H2_JAR_URL, jar, H2_JAR_SHA256, MAX_H2_JAR_BYTES, "H2");
+            if (!RuntimeLibProvisionRules.isFileWithHash(jar, H2_JAR_SHA256)) {
+                FileUtils.deleteQuietly(jar);
+                RuntimeLibProvisionRules.downloadVerified(H2_JAR_URL, jar, H2_JAR_SHA256, MAX_H2_JAR_BYTES, "H2");
             }
             File dexDir = new File(new File(app.getCacheDir(), "runtime-libs"), "h2-dex");
             if (!dexDir.isDirectory() && !dexDir.mkdirs() && !dexDir.isDirectory()) {
-                throw new UnavailableException("Cannot create the H2 library directory.");
+                throw new RuntimeLibCatalog.UnavailableException("Cannot create the H2 library directory.");
             }
             DexClassLoader loader = new DexClassLoader(jar.getAbsolutePath(),
                     dexDir.getAbsolutePath(), null,
@@ -372,7 +304,7 @@ public final class DatabaseRuntimeLibs {
                     java.sql.DriverManager.registerDriver((Driver) instance);
                 }
             } catch (Exception e) {
-                throw new UnavailableException("The H2 library was downloaded and verified "
+                throw new RuntimeLibCatalog.UnavailableException("The H2 library was downloaded and verified "
                         + "but could not be loaded on this device. "
                         + "Check the connection and try again.", e);
             }
@@ -391,193 +323,7 @@ public final class DatabaseRuntimeLibs {
 
     // ------------------------------------------------------------- download
 
-    private static void downloadVerified(String urlText, File dest, String expectedSha,
-                                         long maxBytes, String label) throws IOException {
-        File dir = dest.getParentFile();
-        if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) {
-            throw new UnavailableException("Cannot create the " + label + " cache directory.");
-        }
-        File partial = new File(dir, dest.getName() + ".part");
-        IOException last = null;
-        for (int attempt = 1; attempt <= 2; attempt++) {
-            HttpURLConnection connection = null;
-            try {
-                URL url = new URL(urlText);
-                for (int redirect = 0; redirect <= 5; redirect++) {
-                    if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                        throw new IOException(label + " download requires HTTPS");
-                    }
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setConnectTimeout(15000);
-                    connection.setReadTimeout(60000);
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setRequestProperty("Accept-Encoding", "identity");
-                    int status = connection.getResponseCode();
-                    if (status == 301 || status == 302 || status == 303
-                            || status == 307 || status == 308) {
-                        String location = connection.getHeaderField("Location");
-                        connection.disconnect();
-                        connection = null;
-                        if (location == null || redirect == 5) {
-                            throw new IOException("Too many " + label + " download redirects");
-                        }
-                        URL next = new URL(url, location);
-                        if (!"https".equalsIgnoreCase(next.getProtocol())
-                                || !isMavenHost(next.getHost())) {
-                            throw new IOException(label + " download redirected to an "
-                                    + "untrusted host");
-                        }
-                        url = next;
-                        continue;
-                    }
-                    if (status != 200) throw new IOException("Server returned HTTP " + status);
-                    break;
-                }
-                long total = connection.getContentLengthLong();
-                if (total > maxBytes) {
-                    throw new IOException(label + " package is larger than expected");
-                }
-                if (total > 0 && dir.getUsableSpace() < total + 2L * 1024 * 1024) {
-                    throw new UnavailableException("Not enough free storage to download "
-                            + label + ".");
-                }
-                MessageDigest digest = HashUtil.newSha256();
-                long bytes = 0;
-                try (InputStream in = new BufferedInputStream(connection.getInputStream());
-                     FileOutputStream out = new FileOutputStream(partial)) {
-                    byte[] buffer = new byte[64 * 1024];
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        bytes += read;
-                        if (bytes > maxBytes) {
-                            throw new IOException(label + " package is larger than expected");
-                        }
-                        out.write(buffer, 0, read);
-                        digest.update(buffer, 0, read);
-                    }
-                    out.getFD().sync();
-                }
-                if (bytes == 0 || (total > 0 && bytes != total)) {
-                    throw new IOException(label + " download was incomplete");
-                }
-                if (!expectedSha.equals(HashUtil.toHex(digest.digest()))) {
-                    deleteQuietly(partial);
-                    throw new UnavailableException("The downloaded " + label + " package "
-                            + "failed its integrity check and was discarded.");
-                }
-                if (!partial.renameTo(dest)) {
-                    throw new IOException("Could not store the " + label + " package");
-                }
-                return;
-            } catch (UnavailableException e) {
-                throw e;
-            } catch (UnknownHostException | java.net.ConnectException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException(label + " is needed for this database "
-                            + "and is not downloaded yet. No network connection is "
-                            + "available; connect and try again.", e);
-                }
-            } catch (SocketTimeoutException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException("The " + label + " download timed out. "
-                            + "Check the connection and try again.", e);
-                }
-            } catch (IOException e) {
-                last = e;
-                if (attempt == 2) {
-                    throw new UnavailableException("Could not download " + label + ": "
-                            + e.getMessage() + ". Check the connection and try again.", e);
-                }
-            } finally {
-                if (connection != null) connection.disconnect();
-                if (attempt == 2) deleteQuietly(partial);
-            }
-        }
-        throw new UnavailableException("Could not download " + label + ".", last);
-    }
 
-    private static void extractLibraries(File aar, String abi, Map<String, String> wanted,
-                                         File destDir, String label) throws IOException {
-        if (!destDir.isDirectory() && !destDir.mkdirs() && !destDir.isDirectory()) {
-            throw new UnavailableException("Cannot create the " + label + " library directory.");
-        }
-        Map<String, String> remaining = new LinkedHashMap<>(wanted);
-        try (ZipInputStream zip = new ZipInputStream(new FileInputStream(aar))) {
-            ZipEntry entry;
-            byte[] buffer = new byte[64 * 1024];
-            while ((entry = zip.getNextEntry()) != null) {
-                String name = entry.getName();
-                String libName = null;
-                for (String candidate : remaining.keySet()) {
-                    if (name.equals("jni/" + abi + "/" + candidate)) {
-                        libName = candidate;
-                        break;
-                    }
-                }
-                if (libName == null) continue;
-                File dest = new File(destDir, libName);
-                File staging = new File(destDir, libName + ".part");
-                MessageDigest digest = HashUtil.newSha256();
-                long bytes = 0;
-                try (FileOutputStream out = new FileOutputStream(staging)) {
-                    int read;
-                    while ((read = zip.read(buffer)) != -1) {
-                        out.write(buffer, 0, read);
-                        digest.update(buffer, 0, read);
-                        bytes += read;
-                    }
-                    out.getFD().sync();
-                }
-                if (bytes == 0 || !remaining.get(libName).equals(HashUtil.toHex(digest.digest()))) {
-                    deleteQuietly(staging);
-                    deleteQuietly(aar);
-                    throw new UnavailableException("The " + label + " library failed its "
-                            + "integrity check and was discarded.");
-                }
-                deleteQuietly(dest);
-                if (!staging.renameTo(dest)) {
-                    deleteQuietly(staging);
-                    throw new UnavailableException("Could not store the " + label
-                            + " library in app storage.");
-                }
-                remaining.remove(libName);
-                if (remaining.isEmpty()) break;
-            }
-        } catch (UnavailableException e) {
-            throw e;
-        } catch (IOException e) {
-            deleteQuietly(aar);
-            throw new UnavailableException("The " + label + " package is corrupted and was "
-                    + "discarded. Try again.", e);
-        }
-        if (!remaining.isEmpty()) {
-            throw new UnavailableException("The " + label + " package does not contain the "
-                    + "libraries for this device (" + abi + ").");
-        }
-    }
-
-    private static void copyVerified(File from, File to, String expectedSha) throws IOException {
-        if (isFileWithHash(to, expectedSha)) return;
-        File staging = new File(to.getParentFile(), to.getName() + ".part");
-        try (InputStream in = new BufferedInputStream(new FileInputStream(from));
-             FileOutputStream out = new FileOutputStream(staging)) {
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
-            out.getFD().sync();
-        }
-        if (!isFileWithHash(staging, expectedSha)) {
-            deleteQuietly(staging);
-            throw new IOException("Prepared library copy failed verification");
-        }
-        deleteQuietly(to);
-        if (!staging.renameTo(to)) {
-            deleteQuietly(staging);
-            throw new IOException("Could not store the prepared library copy");
-        }
-    }
 
     // ---------------------------------------------------------------- helpers
 
@@ -596,40 +342,12 @@ public final class DatabaseRuntimeLibs {
     }
 
     static String pickAbi(String[] supportedAbis) {
-        if (supportedAbis == null) return null;
-        for (String abi : supportedAbis) {
-            if (REALM_LIB_SHA256.containsKey(abi) || ROCKSDB_LIB_SHA256.containsKey(abi + "/librocksdb.so")) {
-                return abi;
-            }
-        }
-        return null;
+        return RuntimeLibCatalog.pickAbi(supportedAbis);
     }
 
     /** File name RocksDB's loader hook expects for the JNI library on this device. */
     static String rocksJniFileName(String osArch) {
-        String arch = osArch == null ? "" : osArch.toLowerCase(Locale.ROOT);
-        return "librocksdbjni-linux-" + arch + ".so";
-    }
-
-    private static boolean isFileWithHash(File file, String expectedSha) {
-        if (file == null || expectedSha == null || !file.isFile() || file.length() <= 0) {
-            return false;
-        }
-        try {
-            return expectedSha.equals(sha256(file));
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    static String sha256(File file) throws IOException {
-        MessageDigest digest = HashUtil.newSha256();
-        try (InputStream in = new FileInputStream(file)) {
-            byte[] buffer = new byte[64 * 1024];
-            int read;
-            while ((read = in.read(buffer)) != -1) digest.update(buffer, 0, read);
-        }
-        return HashUtil.toHex(digest.digest());
+        return RuntimeLibCatalog.rocksJniFileName(osArch);
     }
 
     static boolean looksLikeElf(File file) {
@@ -644,24 +362,14 @@ public final class DatabaseRuntimeLibs {
             // Fall back to File#setReadOnly below.
         }
         if (file.canWrite() && !file.setReadOnly()) {
-            throw new UnavailableException("Cannot mark the downloaded library read-only "
+            throw new RuntimeLibCatalog.UnavailableException("Cannot mark the downloaded library read-only "
                     + "before loading it.");
         }
         if (file.canWrite()) {
-            throw new UnavailableException("The downloaded library is still writable; "
+            throw new RuntimeLibCatalog.UnavailableException("The downloaded library is still writable; "
                     + "refusing to load it.");
         }
         return file;
     }
 
-    private static boolean isMavenHost(String host) {
-        return "repo1.maven.org".equalsIgnoreCase(host)
-                || "repo.maven.apache.org".equalsIgnoreCase(host);
-    }
-
-    private static void deleteQuietly(File file) {
-        if (file != null && file.exists() && !file.delete()) {
-            file.deleteOnExit();
-        }
-    }
 }

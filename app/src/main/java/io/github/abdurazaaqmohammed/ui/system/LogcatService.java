@@ -37,11 +37,10 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.PrivilegeChannelPrefsPort;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -116,18 +115,8 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
     private static final Object recordingLock = new Object();
     private static final List<RecordingListener> recordingListeners = new ArrayList<>();
 
-    /** Single-thread recording writer; see the shortcut note above. */
-    // shortcut: dedicated single-thread writer; batches must stay in
-    // arrival order and a stop must enqueue its flush behind already
-    // submitted batches. Shared cached pools can reorder. Upgrade when
-    // AppExecutors offers a serial ordered queue.
-    private static final ExecutorService recordingExecutor =
-            Executors.newSingleThreadExecutor(r -> {
-                // shortcut: factory thread of the FIFO recording pool above.
-                Thread t = new Thread(r, "logcat-recording");
-                t.setDaemon(true);
-                return t;
-            });
+    /** Single-thread FIFO recording writer backed by a dedicated worker. */
+    private static final ExecutorService recordingExecutor = AppExecutors.dedicatedWorker();
 
     /** Notified (on the recording thread) when a recording stops or fails. */
     public interface RecordingListener {
@@ -239,7 +228,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     /** Enabled crash types from stored prefs (all on by default). */
     public static EnumSet<CrashType> crashTypesFromPrefs(Context context) {
-        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
         EnumSet<CrashType> enabled = EnumSet.noneOf(CrashType.class);
         if (prefs.getBoolean(PREF_CRASH_JAVA, true)) enabled.add(CrashType.JAVA);
         if (prefs.getBoolean(PREF_CRASH_JNI, true)) enabled.add(CrashType.JNI);
@@ -254,7 +243,7 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
 
     /** Persists one crash-type toggle and applies it to the detector immediately. */
     public static void setCrashTypeEnabled(Context context, CrashType type, boolean enabled) {
-        ServiceLocator.get().appSettingsPrefs().putBoolean(crashPrefKey(type), enabled);
+        UiPortsPrefs.appSettingsPrefs().putBoolean(crashPrefKey(type), enabled);
         crashDetector.setTypeEnabled(type, enabled);
     }
 
@@ -406,12 +395,12 @@ public class LogcatService extends Service implements LogcatReader.Listener, Cra
         try {
             // Root > Shizuku; Dhizuku has no logcat reader (device-owner
             // grants don't cover the log kernel buffer).
-            if (ServiceLocator.get().privilegeChannelPrefs()
+            if (UiPortsPrefs.privilegeChannelPrefs()
                     .enabled(PrivilegeChannelPrefsPort.Channel.ROOT)
                     && PrivilegeManager.Root.isRootAvailable(context)) {
                 return LogcatReader.Mode.ROOT;
             }
-            if (ServiceLocator.get().privilegeChannelPrefs()
+            if (UiPortsPrefs.privilegeChannelPrefs()
                     .enabled(PrivilegeChannelPrefsPort.Channel.SHIZUKU)
                     && PrivilegeManager.Shizuku.ready()) {
                 return LogcatReader.Mode.SHIZUKU;

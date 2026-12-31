@@ -16,7 +16,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;

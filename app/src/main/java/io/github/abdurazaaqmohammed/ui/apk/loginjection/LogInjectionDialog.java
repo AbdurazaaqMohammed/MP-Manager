@@ -36,16 +36,14 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
-/**
- * APK "more" menu entry for log injection: scans the APK, shows what can be
- * instrumented, runs the patch and offers the normal signing flow.
- */
+/** APK "more" menu entry for log injection: scans the APK, shows what can be instrumented, runs the patch and offers the normal signing flow. */
 public final class LogInjectionDialog {
 
     private static final String PREF_CONSTRUCTORS = "log_inject_constructors";
@@ -96,7 +94,7 @@ public final class LogInjectionDialog {
             try {
                 scan = LogInjector.scan(file, options, (done, total) -> {
                     scanPm.control().checkpoint();
-                    scanPm.setScaledProgress(done, Math.max(1, total), 0, 100);
+                    scanPm.setProgress(ProgressMath.scaledPercent(done, Math.max(1, total), 0, 100), 100);
                 });
                 if (scanPm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                 context.uiHandler().post(() -> {
@@ -320,11 +318,11 @@ public final class LogInjectionDialog {
                 result = LogInjector.inject(file, workDir, options, logger, scan, pm.control(),
                         (completed, total) -> {
                             pm.control().checkpoint();
-                            pm.setScaledProgress(completed, Math.max(1, total), 15, 90);
+                            pm.setProgress(ProgressMath.scaledPercent(completed, Math.max(1, total), 15, 90), 100);
                         },
                         (completed, total, name) -> {
                             pm.control().checkpoint();
-                            pm.setScaledProgress(completed, Math.max(1, total), 90, 98);
+                            pm.setProgress(ProgressMath.scaledPercent(completed, Math.max(1, total), 90, 98), 100);
                         });
                 pm.control().checkpoint();
                 pm.setProgress(100, 100);

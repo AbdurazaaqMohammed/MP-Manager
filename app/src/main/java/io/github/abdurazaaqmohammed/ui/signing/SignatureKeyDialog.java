@@ -74,7 +74,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import mt.signature.generate.KeyStoreMakerDialog;
 
@@ -83,12 +82,7 @@ public class SignatureKeyDialog {
     // Password saves must stay in keystroke order: the shared io pool runs
     // tasks concurrently, so an earlier keystroke could finish last and
     // overwrite the final password with a prefix.
-    // shortcut: needs single-thread FIFO order; upgrade when AppExecutors adds a serial executor.
-    private static final ExecutorService PASSWORD_SAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "password-save");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService PASSWORD_SAVE_EXECUTOR = AppExecutors.dedicatedWorker();
 
     private static void feedback(AppCompatActivity activity, CharSequence message) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;

@@ -33,7 +33,7 @@ import java.util.Set;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
@@ -142,7 +142,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
     }
 
     private UiStorePort.Store prefs() {
-        return ServiceLocator.get().uiStore().open(PREFS);
+        return UiPortsPrefs.uiStore().open(PREFS);
     }
 
     private Set<String> grantedTrees() {
@@ -153,7 +153,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
     /** Records a persisted SAF tree grant so it also appears in Documents providers. */
     public static void recordGrantedTree(Context context, Uri treeUri) {
         if (context == null || treeUri == null) return;
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(PREFS);
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(PREFS);
         Set<String> granted = new LinkedHashSet<>(
                 prefs.getStringSet(KEY_TREES, Collections.emptySet()));
         if (granted.add(treeUri.toString())) {
@@ -321,7 +321,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
 
     /** Hands the location to the file manager: it browses it in a pane. */

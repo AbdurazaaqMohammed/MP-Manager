@@ -7,6 +7,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoAnalysis;
+import io.github.abdurazaaqmohammed.domain.crypto.CryptoBytes;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoExtractResult;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFilePort;
 import io.github.abdurazaaqmohammed.domain.crypto.CryptoFinding;
@@ -34,12 +36,12 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
     @Override
     public List<CryptoFinding> scan(File source, boolean includeAll, CryptoProgress progress) {
-        FileCryptoEngine.Progress engineProgress = progress == null
+        CryptoAnalysis.Progress engineProgress = progress == null
                 ? null : progress::onProgress;
-        List<FileCryptoEngine.Finding> raw = FileCryptoEngine.scan(source, includeAll, engineProgress);
+        List<CryptoAnalysis.Finding> raw = FileCryptoEngine.scan(source, includeAll, engineProgress);
         List<CryptoFinding> out = new ArrayList<>(raw == null ? 0 : raw.size());
         if (raw != null) {
-            for (FileCryptoEngine.Finding f : raw) {
+            for (CryptoAnalysis.Finding f : raw) {
                 out.add(new FindingView(f));
             }
         }
@@ -58,24 +60,24 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
     @Override
     public byte[] readFindingData(CryptoFinding finding) throws IOException {
-        FileCryptoEngine.Finding f = toEngineFinding(finding);
+        CryptoAnalysis.Finding f = toEngineFinding(finding);
         if (f == null) throw new IOException("No file selected.");
         if (f.archivePath != null && !f.archivePath.isEmpty()
                 && f.entryName != null && !f.entryName.isEmpty()) {
             return readZipEntry(new File(f.archivePath), f.entryName, FileCryptoEngine.MAX_SCAN_BYTES);
         }
         if (f.path == null || f.path.isEmpty()) throw new IOException("File path not available.");
-        return FileCryptoEngine.readFile(new File(f.path));
+        return CryptoBytes.readFile(new File(f.path));
     }
 
     @Override
     public byte[] readStream(InputStream in, int maxBytes) throws IOException {
-        return FileCryptoEngine.readLimited(in, maxBytes);
+        return CryptoBytes.readLimited(in, maxBytes);
     }
 
     @Override
     public byte[] readFile(File file) throws IOException {
-        return FileCryptoEngine.readFile(file);
+        return CryptoBytes.readFile(file);
     }
 
     @Override
@@ -85,7 +87,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
         for (FileHeader h : z.getFileHeaders()) {
             if (h != null && entryName != null && entryName.equals(h.getFileName())) {
                 try (InputStream in = z.getInputStream(h)) {
-                    return FileCryptoEngine.readLimited(in, maxBytes);
+                    return CryptoBytes.readLimited(in, maxBytes);
                 }
             }
         }
@@ -101,9 +103,9 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
     @Override
     public CryptoResult decryptZipEntry(CryptoFinding finding, String password) {
-        FileCryptoEngine.Finding target = toEngineFinding(finding);
+        CryptoAnalysis.Finding target = toEngineFinding(finding);
         if (target == null) {
-            return new ResultView(FileCryptoEngine.Result.fail("No file selected.", false));
+            return new ResultView(CryptoAnalysis.Result.fail("No file selected.", false));
         }
         return new ResultView(FileCryptoEngine.decryptZipEntry(target, password));
     }
@@ -118,7 +120,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
             byte[] content = finding.zipEncrypted() ? null : readFindingData(finding);
             return decrypt(finding, content, password, keyText, ivText);
         } catch (Exception e) {
-            return new ResultView(FileCryptoEngine.Result.fail(Exceptions.briefMessage(e), false));
+            return new ResultView(CryptoAnalysis.Result.fail(Exceptions.briefMessage(e), false));
         }
     }
 
@@ -249,7 +251,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
 
     @Override
     public String baseName(String path) {
-        return FileCryptoEngine.baseName(path);
+        return CryptoBytes.baseName(path);
     }
 
     @Override
@@ -263,7 +265,7 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
     }
 
     /** Assembles the legacy status prose from a typed engine status code. */
-    private static String statusText(FileCryptoEngine.Status status, String encoding, String type) {
+    private static String statusText(CryptoAnalysis.Status status, String encoding, String type) {
         if (status == null) return "Unknown";
         switch (status) {
             case ENCRYPTED_ZIP_PASSWORD: return "Encrypted ZIP - Password required";
@@ -288,39 +290,39 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
     }
 
     /** Maps restored prose back to a typed engine status code. */
-    private static FileCryptoEngine.Status statusFromProse(String prose) {
-        if (prose == null) return FileCryptoEngine.Status.UNKNOWN;
+    private static CryptoAnalysis.Status statusFromProse(String prose) {
+        if (prose == null) return CryptoAnalysis.Status.UNKNOWN;
         switch (prose) {
-            case "Encrypted ZIP - Password required": return FileCryptoEngine.Status.ENCRYPTED_ZIP_PASSWORD;
-            case "Exceeds scan limit": return FileCryptoEngine.Status.SCAN_LIMIT_EXCEEDED;
-            case "Failed to read entry": return FileCryptoEngine.Status.ENTRY_READ_FAILED;
-            case "Failed to open archive": return FileCryptoEngine.Status.ARCHIVE_OPEN_FAILED;
-            case "Scan failed": return FileCryptoEngine.Status.SCAN_FAILED;
-            case "Empty file": return FileCryptoEngine.Status.EMPTY_FILE;
-            case "Inspectable archive": return FileCryptoEngine.Status.ARCHIVE_INSPECTABLE;
-            case "Encrypted - Requires key": return FileCryptoEngine.Status.ENCRYPTED_REQUIRES_KEY;
-            case "Known unencrypted file": return FileCryptoEngine.Status.KNOWN_UNENCRYPTED;
-            case "Plain text": return FileCryptoEngine.Status.PLAIN_TEXT;
-            case "Potential XOR - Heuristic guess": return FileCryptoEngine.Status.XOR_HEURISTIC;
-            case "Potential encryption - Requires key/info": return FileCryptoEngine.Status.ENCRYPTION_POTENTIAL;
-            case "Dense unknown data": return FileCryptoEngine.Status.DENSE_UNKNOWN;
-            case "Unencrypted binary data": return FileCryptoEngine.Status.UNENCRYPTED_BINARY;
+            case "Encrypted ZIP - Password required": return CryptoAnalysis.Status.ENCRYPTED_ZIP_PASSWORD;
+            case "Exceeds scan limit": return CryptoAnalysis.Status.SCAN_LIMIT_EXCEEDED;
+            case "Failed to read entry": return CryptoAnalysis.Status.ENTRY_READ_FAILED;
+            case "Failed to open archive": return CryptoAnalysis.Status.ARCHIVE_OPEN_FAILED;
+            case "Scan failed": return CryptoAnalysis.Status.SCAN_FAILED;
+            case "Empty file": return CryptoAnalysis.Status.EMPTY_FILE;
+            case "Inspectable archive": return CryptoAnalysis.Status.ARCHIVE_INSPECTABLE;
+            case "Encrypted - Requires key": return CryptoAnalysis.Status.ENCRYPTED_REQUIRES_KEY;
+            case "Known unencrypted file": return CryptoAnalysis.Status.KNOWN_UNENCRYPTED;
+            case "Plain text": return CryptoAnalysis.Status.PLAIN_TEXT;
+            case "Potential XOR - Heuristic guess": return CryptoAnalysis.Status.XOR_HEURISTIC;
+            case "Potential encryption - Requires key/info": return CryptoAnalysis.Status.ENCRYPTION_POTENTIAL;
+            case "Dense unknown data": return CryptoAnalysis.Status.DENSE_UNKNOWN;
+            case "Unencrypted binary data": return CryptoAnalysis.Status.UNENCRYPTED_BINARY;
             default: break;
         }
-        if (prose.startsWith("Encoded (")) return FileCryptoEngine.Status.ENCODED_DECODABLE;
-        if (prose.startsWith("Compressed (")) return FileCryptoEngine.Status.COMPRESSED_DECODABLE;
-        if (prose.startsWith("Potential text transform (")) return FileCryptoEngine.Status.TRANSFORM_POTENTIAL;
-        return FileCryptoEngine.Status.UNKNOWN;
+        if (prose.startsWith("Encoded (")) return CryptoAnalysis.Status.ENCODED_DECODABLE;
+        if (prose.startsWith("Compressed (")) return CryptoAnalysis.Status.COMPRESSED_DECODABLE;
+        if (prose.startsWith("Potential text transform (")) return CryptoAnalysis.Status.TRANSFORM_POTENTIAL;
+        return CryptoAnalysis.Status.UNKNOWN;
     }
 
-    private static CryptoFinding wrap(FileCryptoEngine.Finding f) {
+    private static CryptoFinding wrap(CryptoAnalysis.Finding f) {
         return f == null ? null : new FindingView(f);
     }
 
-    private static FileCryptoEngine.Finding toEngineFinding(CryptoFinding f) {
+    private static CryptoAnalysis.Finding toEngineFinding(CryptoFinding f) {
         if (f == null) return null;
         if (f instanceof FindingView) return ((FindingView) f).engine;
-        FileCryptoEngine.Finding out = new FileCryptoEngine.Finding();
+        CryptoAnalysis.Finding out = new CryptoAnalysis.Finding();
         out.path = f.path();
         out.name = f.name();
         out.container = f.container();
@@ -333,10 +335,10 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
         out.entryName = f.entryName();
         out.textPreview = f.textPreview();
         try {
-            out.kind = f.kind() == null ? FileCryptoEngine.Kind.UNKNOWN
-                    : FileCryptoEngine.Kind.valueOf(f.kind());
+            out.kind = f.kind() == null ? CryptoAnalysis.Kind.UNKNOWN
+                    : CryptoAnalysis.Kind.valueOf(f.kind());
         } catch (IllegalArgumentException e) {
-            out.kind = FileCryptoEngine.Kind.UNKNOWN;
+            out.kind = CryptoAnalysis.Kind.UNKNOWN;
         }
         out.size = f.size();
         out.entropy = f.entropy();
@@ -351,9 +353,9 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
     }
 
     private static final class FindingView implements CryptoFinding {
-        private final FileCryptoEngine.Finding engine;
+        private final CryptoAnalysis.Finding engine;
 
-        FindingView(FileCryptoEngine.Finding engine) {
+        FindingView(CryptoAnalysis.Finding engine) {
             this.engine = engine;
         }
 
@@ -475,9 +477,9 @@ public final class CryptoFilePortAdapter implements CryptoFilePort {
     }
 
     private static final class ResultView implements CryptoResult {
-        private final FileCryptoEngine.Result engine;
+        private final CryptoAnalysis.Result engine;
 
-        ResultView(FileCryptoEngine.Result engine) {
+        ResultView(CryptoAnalysis.Result engine) {
             this.engine = engine;
         }
 

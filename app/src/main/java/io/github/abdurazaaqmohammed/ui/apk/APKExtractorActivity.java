@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.ui.apk.AppDetailsDialog;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractedApksIndex;
 import io.github.abdurazaaqmohammed.feature.apk.ExtractorIconCache;
 import io.github.abdurazaaqmohammed.feature.apk.InstallPackage;
-import io.github.abdurazaaqmohammed.feature.apk.InstallPackageAdapter;
+import io.github.abdurazaaqmohammed.ui.apk.InstallPackageAdapter;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.apk.extract.CachedPackageSnapshot;

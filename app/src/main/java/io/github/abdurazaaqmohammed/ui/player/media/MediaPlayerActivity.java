@@ -9,7 +9,6 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.Typeface;
 import android.media.MediaMetadataRetriever;
 import android.os.Build;
 import android.os.Bundle;
@@ -54,7 +53,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
@@ -167,8 +168,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_media_player);
 
-        playerSession = ServiceLocator.get().playerSession();
-        prefs = ServiceLocator.get().appSettingsPrefs();
+        playerSession = UiPortsNetPlayer.playerSession();
+        prefs = UiPortsPrefs.appSettingsPrefs();
         playerSession.addListener(this);
 
         initViews();
@@ -1112,7 +1113,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         int bgMode = prefs.getInt("subtitle_bg", 0);
         subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, Math.max(10, Math.min(40, sizeSp)));
         subtitleView.setTextColor(color);
-        subtitleView.setTypeface(null, bold ? Typeface.BOLD : Typeface.NORMAL);
+        AppFont.setBold(subtitleView, bold);
         subtitleView.setShadowLayer(3f, 1f, 1f, Color.BLACK);
         switch (bgMode) {
             case 1:
@@ -1602,8 +1603,8 @@ public class MediaPlayerActivity extends BaseActivity implements
                         boolean sortReverse = prefs.getBoolean("sort_reverse_" + dirPath,
                                 prefs.getBoolean("sort_reverse", false));
                         FileSorting.sortFiles(arr, sortBy, sortReverse,
-                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().dirSizeStore(),
-                                io.github.abdurazaaqmohammed.app.ServiceLocator.get().elevatedDirSizer());
+                                UiPortsFiles.dirSizeStore(),
+                                UiPortsFiles.elevatedDirSizer());
                         if (arr.length > 0) {
                             List<PlayerQueueItem> q = new ArrayList<>();
                             int start = 0;

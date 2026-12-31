@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.common.theme;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -691,8 +691,8 @@ public final class ThemeEditorDialog {
                 @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                 @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
                 @Override public void afterTextChanged(Editable s) {
-                    Integer parsed = ServiceLocator.get().themeColors().parseHex(
-                            s.toString(), ServiceLocator.get().themeColors().alpha(chosen[0]));
+                    Integer parsed = UiPortsEditor.themeColors().parseHex(
+                            s.toString(), UiPortsEditor.themeColors().alpha(chosen[0]));
                     if (parsed != null && parsed != chosen[0]) {
                         chosen[0] = parsed;
                         wheel.setColor(parsed);
@@ -1644,7 +1644,7 @@ public final class ThemeEditorDialog {
         }
 
         private int blend(int overlay, int base) {
-            return ServiceLocator.get().themeColors().blend(overlay, base);
+            return UiPortsEditor.themeColors().blend(overlay, base);
         }
 
         private void drawIconTile(Canvas canvas, float left, float top, float size,
@@ -1888,7 +1888,7 @@ public final class ThemeEditorDialog {
     }
 
     private static String hex(int argb) {
-        return ServiceLocator.get().themeColors().toHex(argb);
+        return UiPortsEditor.themeColors().toHex(argb);
     }
 
     private static int dp(Context context, int value) {

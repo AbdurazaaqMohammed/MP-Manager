@@ -28,7 +28,6 @@
  * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-
 package io.github.abdurazaaqmohammed.ui.editor.dex.activity;
 
 import android.animation.Animator;
@@ -64,6 +63,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -155,7 +155,7 @@ import io.github.abdurazaaqmohammed.domain.editor.dex.DexVersionOption;
 import io.github.abdurazaaqmohammed.domain.editor.dex.EditorTabKind;
 import io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliInstructionHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodBody;
@@ -268,7 +268,7 @@ public class DexEditorActivity extends BaseActivity {
     ImageView drawerArscSwitchIcon;
     TextView drawerDexHomeTitle;
     TextView drawerArscSwitchTitle;
-    private ApkEditorSwitcher.Target arscSwitchTarget;
+    private ApkEditorSwitchTargets.Target arscSwitchTarget;
     private ActionBarDrawerToggle drawerToggle;
     ViewPager2 viewPager;
     private TabAdapter tabAdapter;
@@ -618,7 +618,6 @@ public class DexEditorActivity extends BaseActivity {
         progress.bindFuture(task);
     }
 
-
     // ==========================================
     // Initialization & UI Setup
     // ==========================================
@@ -685,7 +684,7 @@ public class DexEditorActivity extends BaseActivity {
         updateDrawerHomeState();
         final Intent launchIntentForSwitch = getIntent();
         AppExecutors.io().execute(() -> {
-            ApkEditorSwitcher.Target resolvedArsc = ApkEditorSwitcher.resolveArscFromDex(launchIntentForSwitch);
+            ApkEditorSwitchTargets.Target resolvedArsc = ApkEditorSwitcher.resolveArscFromDex(launchIntentForSwitch);
             if (resolvedArsc != null) {
                 AppExecutors.runOnUiIfAlive(DexEditorActivity.this, () -> {
                     arscSwitchTarget = resolvedArsc;
@@ -814,7 +813,8 @@ public class DexEditorActivity extends BaseActivity {
         });
         int openTab = getIntent().getIntExtra("openTab", -1);
         openTabRequested = openTab;
-        if (openTab >= 0 && openTab < 4 && explorerViewPager != null) explorerViewPager.setCurrentItem(openTab, false);
+        io.github.abdurazaaqmohammed.domain.editor.core.EditorTab tab = io.github.abdurazaaqmohammed.domain.editor.core.EditorTab.fromCode(openTab);
+        if (tab != io.github.abdurazaaqmohammed.domain.editor.core.EditorTab.UNSET && explorerViewPager != null) explorerViewPager.setCurrentItem(tab.wireCode(), false);
     }
 
     private void initializeLogic() {

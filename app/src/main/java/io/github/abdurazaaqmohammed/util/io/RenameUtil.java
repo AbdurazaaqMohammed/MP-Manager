@@ -4,6 +4,9 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.domain.io.RenameConflicts;
+import io.github.abdurazaaqmohammed.domain.io.RenamePlan;
+import io.github.abdurazaaqmohammed.domain.io.RenameRules;
 import io.github.abdurazaaqmohammed.util.io.BatchRenameNaturalSorter;
 import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
@@ -18,6 +21,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -65,13 +69,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
+
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
+
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
+
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -88,19 +92,7 @@ public class RenameUtil {
         feedback(activity, activity.getString(resId));
     }
 
-    private static class RenamePlan {
-        final Object item;
-        final String originalName;
-        String newName;
-        String error;
-        boolean noop;
 
-        RenamePlan(Object item, String originalName, String newName) {
-            this.item = item;
-            this.originalName = originalName;
-            this.newName = newName;
-        }
-    }
 
     public static void showMultiRenameDialog(MainActivity context, Set<Integer> selectedPositions, boolean isInZip, Object[] values, boolean pane1, String currentZipPath) {
         List<Integer> sorted = new ArrayList<>(selectedPositions);
@@ -247,14 +239,14 @@ public class RenameUtil {
             Pattern compiledFind = validateFindAndReplacement(context, findInput, replaceInput,
                     find, replace, regex, caseSensitive);
             if (regex && !TextUtils.isEmpty(find) && compiledFind == null) return;
-            executeRename(context, buildRenamePlan(new ArrayList<>(workingOrder),
+            executeRename(context, RenameRules.buildPlans(new ArrayList<>(workingOrder),
                     patternInput.getText().toString(), find, replace, regex, caseSensitive, compiledFind), pane1, currentZipPath, sign[0]);
         });
     }
 
     private static void showRenamePreview(MainActivity context, List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, boolean pane1, String currentZipPath, boolean sign, Pattern compiledFind) {
-        List<RenamePlan> plans = buildRenamePlan(items, pattern, find, replace, regex, caseSensitive, compiledFind);
-        resolveConflicts(plans);
+        List<RenamePlan> plans = RenameRules.buildPlans(items, pattern, find, replace, regex, caseSensitive, compiledFind);
+        RenameConflicts.resolve(plans);
 
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
         Context dialogContext = builder.getContext();
@@ -278,7 +270,7 @@ public class RenameUtil {
     }
 
     private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath, boolean sign) {
-        resolveConflicts(plans);
+        RenameConflicts.resolve(plans);
         for (RenamePlan p : plans) {
             if (p.error != null) {
                 feedback(context, R.string.invalid_names);
@@ -295,59 +287,9 @@ public class RenameUtil {
         else executeRenameFiles(context, plans, pane1);
     }
 
-    private static List<RenamePlan> buildRenamePlan(List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive) {
-        Pattern compiledFind = regex && !TextUtils.isEmpty(find)
-                ? Pattern.compile(find, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE) : null;
-        return buildRenamePlan(items, pattern, find, replace, regex, caseSensitive, compiledFind);
-    }
 
-    private static List<RenamePlan> buildRenamePlan(List<Object> items, String pattern, String find, String replace, boolean regex, boolean caseSensitive, Pattern compiledFind) {
-        List<RenamePlan> plans = new ArrayList<>();
-        int startNumber = extractStartNumber(pattern);
-        for (int i = 0; i < items.size(); i++) {
-            Object item = items.get(i);
-            String original = item instanceof File ? ((File) item).getName() : ((ZipEntryInfo) item).getName();
-            String processed = applyFindReplace(original, find, replace, regex, caseSensitive, compiledFind);
-            String newName = applyRenameTemplate(pattern, processed, i, startNumber, items.size());
-            plans.add(new RenamePlan(item, original, newName));
-        }
-        return plans;
-    }
 
-    private static void resolveConflicts(List<RenamePlan> plans) {
-        Set<String> originalNames = new HashSet<>();
-        Set<String> used = new HashSet<>();
-        File parent = null;
-        for (RenamePlan p : plans) {
-            originalNames.add(p.originalName);
-            if (p.item instanceof File) parent = ((File) p.item).getParentFile();
-            // Untouched files are never staged by the worker. Reserve their
-            // destinations before assigning any names, regardless of row order.
-            p.noop = p.originalName.equals(p.newName);
-            if (p.noop) used.add(p.originalName);
-        }
-        Set<String> existing = new HashSet<>();
-        File[] files = parent == null ? null : parent.listFiles();
-        if (files != null) for (File f : files) existing.add(f.getName());
-        for (RenamePlan p : plans) {
-            String name = p.newName;
-            if (name == null || name.isEmpty() || name.equals(".") || name.equals("..")
-                    || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || name.indexOf('\0') >= 0) {
-                p.error = "Invalid file name";
-                continue;
-            }
-            if (p.noop) continue;
-            String candidate = name;
-            int counter = 1;
-            while (used.contains(candidate) || (existing.contains(candidate) && !originalNames.contains(candidate))) {
-                candidate = name + " (" + counter + ")";
-                counter++;
-            }
-            used.add(candidate);
-            if (!candidate.equals(name)) p.newName = candidate;
-            p.noop = candidate.equals(p.originalName);
-        }
-    }
+
 
     private static void executeRenameFiles(MainActivity context, List<RenamePlan> plans, boolean pane1) {
         File parent = ((File) plans.get(0).item).getParentFile();
@@ -479,7 +421,7 @@ public class RenameUtil {
             return;
         }
         RenamePlan plan = new RenamePlan(entry, entry.getName(), newName);
-        resolveConflicts(Collections.singletonList(plan));
+        RenameConflicts.resolve(Collections.singletonList(plan));
         if (plan.error != null) {
             feedback(context, R.string.invalid_names);
             return;
@@ -571,12 +513,9 @@ public class RenameUtil {
                         ZipEntryInfo ze = (ZipEntryInfo) p.item;
                         String oldPath = ze.getFullPath();
                         if (oldPath == null) continue;
-                        String cleanPath = oldPath.replaceAll("/+$", "");
-                        String parentPath = "";
-                        int slash = cleanPath.lastIndexOf('/');
-                        if (slash >= 0) parentPath = cleanPath.substring(0, slash + 1);
+                        String parentPath = RenameRules.splitParentPath(oldPath);
                         boolean isDir = ze.isDirectory();
-                        String newPath = parentPath + p.newName + (isDir ? "/" : "");
+                        String newPath = RenameRules.joinEntryPath(parentPath, p.newName, isDir);
                         session.stageRename(oldPath, newPath, isDir);
                         newNames.add(p.newName);
                     }
@@ -619,13 +558,10 @@ public class RenameUtil {
                 for (RenamePlan p : plans) {
                     if (p.noop || p.error != null) continue;
                     pm.control().checkpoint();
-                    pm.setScaledProgress(idx++, Math.max(1, totalPlans), 0, 20);
+                    pm.setProgress(ProgressMath.scaledPercent(idx++, Math.max(1, totalPlans), 0, 20), 100);
                     ZipEntryInfo ze = (ZipEntryInfo) p.item;
                     String oldPath = ze.getFullPath();
-                    String cleanPath = oldPath.replaceAll("/+$", "");
-                    String parentPath = "";
-                    int slash = cleanPath.lastIndexOf('/');
-                    if (slash >= 0) parentPath = cleanPath.substring(0, slash + 1);
+                    String parentPath = RenameRules.splitParentPath(oldPath);
                     String tempBase = parentPath + "__MP_RENAME_TMP_" + (t++) + "_";
                     if (ze.isDirectory()) {
                         String dirEntry = oldPath.endsWith("/") ? oldPath : oldPath + "/";
@@ -723,78 +659,9 @@ public class RenameUtil {
         return pattern;
     }
 
-    private static String applyFindReplace(String name, String find, String replace, boolean regex, boolean caseSensitive) {
-        return applyFindReplace(name, find, replace, regex, caseSensitive, null);
-    }
 
-    private static String applyFindReplace(String name, String find, String replace, boolean regex, boolean caseSensitive, Pattern compiledFind) {
-        if (find == null || find.isEmpty()) return name;
-        String replacement = replace == null ? "" : replace;
-        if (!regex) return name.replace(find, replacement);
-        Pattern pattern = compiledFind != null ? compiledFind
-                : Pattern.compile(find, caseSensitive ? 0 : Pattern.CASE_INSENSITIVE);
-        return pattern.matcher(name).replaceAll(replacement);
-    }
 
-    private static String applyRenameTemplate(String pattern, String name, int index, int startNumber, int total) {
-        if (pattern == null || pattern.isEmpty()) return name;
-        String prefix = FilenameUtils.getBaseName(name);
-        String ext = FilenameUtils.getExtension(name);
-        String suffix = ext.isEmpty() ? "" : "." + ext;
-        StringBuilder sb = new StringBuilder();
-        int i = 0, len = pattern.length();
-        while (i < len) {
-            char c = pattern.charAt(i);
-            if (c == '{') {
-                int close = pattern.indexOf('}', i + 1);
-                if (close > i) {
-                    String token = pattern.substring(i + 1, close);
-                    if (token.equals("P")) {
-                        sb.append(prefix);
-                        i = close + 1;
-                        continue;
-                    }
-                    if (token.equals("S")) {
-                        sb.append(suffix);
-                        i = close + 1;
-                        continue;
-                    }
-                    if (token.startsWith("z") && token.length() > 1 && isDigits(token.substring(1))) {
-                        int start = Integer.parseInt(token.substring(1));
-                        int num = start + index;
-                        int width = Math.max(2, String.valueOf(start + total - 1).length());
-                        sb.append(String.format(Locale.US, "%0" + width + "d", num));
-                        i = close + 1;
-                        continue;
-                    }
-                    if (isDigits(token)) {
-                        int start = Integer.parseInt(token);
-                        sb.append(start + index);
-                        i = close + 1;
-                        continue;
-                    }
-                }
-            }
-            sb.append(c);
-            i++;
-        }
-        return sb.toString();
-    }
 
-    private static int extractStartNumber(String pattern) {
-        if (pattern == null) return 0;
-        Matcher m = Pattern.compile("\\{(z?)(\\d+)\\}").matcher(pattern);
-        return m.find() ? Integer.parseInt(m.group(2)) : 0;
-    }
-
-    private static boolean isDigits(String s) {
-        if (s.isEmpty()) return false;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c < '0' || c > '9') return false;
-        }
-        return true;
-    }
 
     private static void insertAtCursor(EditText editText, String s) {
         int start = Math.max(editText.getSelectionStart(), 0);
@@ -940,9 +807,6 @@ public class RenameUtil {
             }, item -> moveBy(holder, item.getItemId() == R.id.rename_order_move_up ? -1 : 1));
         }
 
-        private static String nameOf(Object item) {
-            return item instanceof File ? ((File) item).getName() : ((ZipEntryInfo) item).getName();
-        }
 
         @NonNull
         @Override
@@ -952,10 +816,10 @@ public class RenameUtil {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            holder.name.setText(nameOf(rows.get(position)));
+            holder.name.setText(RenameRules.itemNameOf(rows.get(position)));
             holder.position.setText(String.valueOf(position + 1));
             holder.handle.setContentDescription(holder.handle.getContext().getString(
-                    R.string.batch_rename_reorder_item, nameOf(rows.get(position)), position + 1, rows.size()));
+                    R.string.batch_rename_reorder_item, RenameRules.itemNameOf(rows.get(position)), position + 1, rows.size()));
             holder.handle.setEnabled(rows.size() > 1);
             holder.handle.setOnClickListener(v -> showMoveMenu(holder));
             ViewCompat.removeAccessibilityAction(holder.handle, R.id.rename_order_move_up);

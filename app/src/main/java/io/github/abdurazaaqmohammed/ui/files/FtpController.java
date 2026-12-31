@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.ftp.FtpsCertificateUtil;
 import io.github.abdurazaaqmohammed.ui.ftp.ProfileHelper;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteSpace;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
 import java.io.File;

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.domain.database.RuntimeLibCatalog;
 import io.github.abdurazaaqmohammed.util.hash.HashUtil;
 
 import org.junit.Rule;
@@ -26,7 +27,7 @@ public class DatabaseRuntimeLibsTest {
         File file = temp.newFile("abc.bin");
         Files.write(file.toPath(), "abc".getBytes(StandardCharsets.US_ASCII));
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-                DatabaseRuntimeLibs.sha256(file));
+                RuntimeLibCatalog.sha256(file));
     }
 
     @Test

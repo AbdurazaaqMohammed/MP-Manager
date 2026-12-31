@@ -21,6 +21,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePlugin;
@@ -74,10 +75,8 @@ public final class ThemeDialogs {
         String current = null;
         int currentCustomColor = 0;
         try {
-            current = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .themePrefs().accentMode();
-            currentCustomColor = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .themePrefs().customAccent(0);
+            current = UiPortsPrefs.themePrefs().accentMode();
+            currentCustomColor = UiPortsPrefs.themePrefs().customAccent(0);
         } catch (Exception ignored) {
         }
 
@@ -224,8 +223,7 @@ public final class ThemeDialogs {
     private static void showCustomAccentPicker(final Context context) {
         final int initial;
         try {
-            initial = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .themePrefs().customAccent(0xFF6750A4);
+            initial = UiPortsPrefs.themePrefs().customAccent(0xFF6750A4);
         } catch (Exception e) {
             return;
         }

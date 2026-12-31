@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.util.io;
 
 import io.github.abdurazaaqmohammed.util.misc.AppLogs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.BackgroundOperationService;
+import io.github.abdurazaaqmohammed.ui.common.util.BackgroundOperationService;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -10,6 +10,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -86,10 +87,6 @@ public class ProgressManager {
      * remaining bytes by it produces absurd estimates like "come back tomorrow".
      */
     private static final long STALL_LIMIT_MS = 3000L;
-    /** Weight of the newest sample in the exponential moving average. */
-    private static final double SPEED_SMOOTHING = 0.45d;
-    /** Determinate byte bars use 10,000 steps for fine granularity without int overflow past 2 GB. */
-    private static final int BYTE_BAR_SCALE = 10000;
 
     private static final long BACK_CANCEL_WINDOW_MS = 2000L;
 
@@ -410,7 +407,8 @@ public class ProgressManager {
             progressText = isBlank(progressText) ? speed : progressText + " • " + speed;
         }
         return new TaskSnapshot(this, title, operationLabel, fileName, status, progressText,
-                percent(), !hasBytes() && maxVal <= 0);
+                ProgressMath.percentOf(bytesDone.get(), bytesTotal, progressVal, maxVal),
+                !hasBytes() && maxVal <= 0);
     }
 
     public static boolean hasHidden() {
@@ -923,7 +921,7 @@ public class ProgressManager {
         synchronized (streamedItemsDone) {
             this.maxVal = total;
             int next = Math.max(done, Math.max(progressVal, streamedItemsDone.get()));
-            int clamped = total > 0 ? Math.min(next, total) : next;
+            int clamped = ProgressMath.clampToTotal(next, total);
             this.progressVal = clamped;
             this.streamedItemsDone.set(Math.max(0, clamped));
         }
@@ -956,10 +954,7 @@ public class ProgressManager {
 
     /** Scales {@code done / total} into {@code [startPct..endPct]} out of 100. */
     public ProgressManager setScaledProgress(int done, int total, int startPct, int endPct) {
-        int clampedTotal = Math.max(1, total);
-        int clampedDone = Math.max(0, Math.min(done, clampedTotal));
-        int pct = startPct + (int) (((long) clampedDone * (endPct - startPct)) / clampedTotal);
-        return setProgress(pct, 100);
+        return setProgress(ProgressMath.scaledPercent(done, total, startPct, endPct), 100);
     }
 
     /** Declares the work size up front so the dialog opens already determinate. */
@@ -1000,7 +995,7 @@ public class ProgressManager {
                 // (copy/move/extract write it), otherwise the source (delete,
                 // compress reading a file).
                 File shown = destination != null ? destination : source;
-                if (shown != null) fileName = formatDisplayFile(shown);
+                if (shown != null) fileName = ProgressMath.formatDisplayFile(shown, displayBasePath);
                 if (source != null) fromPath = source.getAbsolutePath();
                 if (destination != null) toPath = destination.getAbsolutePath();
                 currentFileBytesDone.set(0L);
@@ -1009,7 +1004,7 @@ public class ProgressManager {
                     synchronized (streamedItemsDone) {
                         int next = streamedItemsDone.incrementAndGet();
                         int limit = maxVal;
-                        progressVal = limit > 0 ? Math.min(next, limit) : next;
+                        progressVal = ProgressMath.clampToTotal(next, limit);
                     }
                 }
             }
@@ -1027,7 +1022,7 @@ public class ProgressManager {
             @Override
             public void onPinnedFile(File source, File destination, long totalBytes) {
                 File shown = destination != null ? destination : source;
-                if (shown != null) fileName = formatDisplayFile(shown);
+                if (shown != null) fileName = ProgressMath.formatDisplayFile(shown, displayBasePath);
                 if (source != null) fromPath = source.getAbsolutePath();
                 if (destination != null) toPath = destination.getAbsolutePath();
                 currentFileBytesDone.set(0L);
@@ -1040,7 +1035,7 @@ public class ProgressManager {
                     synchronized (streamedItemsDone) {
                         int next = streamedItemsDone.incrementAndGet();
                         int limit = maxVal;
-                        progressVal = limit > 0 ? Math.min(next, limit) : next;
+                        progressVal = ProgressMath.clampToTotal(next, limit);
                     }
                 }
             }
@@ -1241,10 +1236,8 @@ public class ProgressManager {
 
         double instantBytes = dBytes * 1000.0d / dt;
         double instantItems = dItems * 1000.0d / dt;
-        speedBps = speedBps <= 0d ? instantBytes
-                : speedBps * (1d - SPEED_SMOOTHING) + instantBytes * SPEED_SMOOTHING;
-        itemRate = itemRate <= 0d ? instantItems
-                : itemRate * (1d - SPEED_SMOOTHING) + instantItems * SPEED_SMOOTHING;
+        speedBps = ProgressMath.smoothRate(speedBps, instantBytes);
+        itemRate = ProgressMath.smoothRate(itemRate, instantItems);
 
         lastSampleMs = now;
         lastSampleBytes = curBytes;
@@ -1274,20 +1267,6 @@ public class ProgressManager {
 
     private boolean hasBytes() {
         return bytesTotal > 0;
-    }
-
-    private int percent() {
-        long total = bytesTotal;
-        if (total > 0) {
-            long done = Math.min(bytesDone.get(), total);
-            return clampPercent((int) ((done * 100.0d) / total));
-        }
-        if (maxVal > 0) return clampPercent((int) (progressVal * 100L / maxVal));
-        return 0;
-    }
-
-    private static int clampPercent(int p) {
-        return Math.min(100, Math.max(0, p));
     }
 
     private void bind(View v) {
@@ -1332,9 +1311,9 @@ public class ProgressManager {
                 long cfTotal = currentFileBytesTotal;
                 long cfDone = currentFileBytesDone.get();
                 if (cfTotal > 0L) {
-                    int cfTarget = (int) ((BYTE_BAR_SCALE * (double) Math.min(cfDone, cfTotal)) / cfTotal);
+                    int cfTarget = ProgressMath.barUnits(Math.min(cfDone, cfTotal), cfTotal);
                     if (cfBar.isIndeterminate()) cfBar.setIndeterminate(false);
-                    if (cfBar.getMax() != BYTE_BAR_SCALE) cfBar.setMax(BYTE_BAR_SCALE);
+                    if (cfBar.getMax() != ProgressMath.BYTE_BAR_SCALE) cfBar.setMax(ProgressMath.BYTE_BAR_SCALE);
                     if (cfBar.getProgress() != cfTarget) cfBar.setProgress(cfTarget);
                 } else if (cfDone > 0L) {
                     if (!cfBar.isIndeterminate()) cfBar.setIndeterminate(true);
@@ -1380,9 +1359,9 @@ public class ProgressManager {
         long total = bytesTotal;
         if (total > 0) {
             long done = Math.min(bytesDone.get(), total);
-            int targetProgress = (int) ((BYTE_BAR_SCALE * (double) done) / total);
+            int targetProgress = ProgressMath.barUnits(done, total);
             if (pb.isIndeterminate()) pb.setIndeterminate(false);
-            if (pb.getMax() != BYTE_BAR_SCALE) pb.setMax(BYTE_BAR_SCALE);
+            if (pb.getMax() != ProgressMath.BYTE_BAR_SCALE) pb.setMax(ProgressMath.BYTE_BAR_SCALE);
             if (pb.getProgress() != targetProgress) pb.setProgress(targetProgress);
         } else if (maxVal > 0) {
             int targetProgress = Math.min(progressVal, maxVal);
@@ -1409,24 +1388,6 @@ public class ProgressManager {
             setTextIfChanged(views.speed, rate);
         }
         bindControlState(views);
-    }
-
-    private String formatDisplayFile(File shown) {
-        String base = displayBasePath;
-        if (!isBlank(base)) {
-            String abs = shown.getAbsolutePath().replace('\\', '/');
-            String normBase = base.replace('\\', '/');
-            if (normBase.endsWith("/") && normBase.length() > 1) {
-                normBase = normBase.substring(0, normBase.length() - 1);
-            }
-            String prefix = normBase + "/";
-            if (abs.startsWith(prefix)) {
-                String baseName = new File(normBase).getName();
-                String rel = abs.substring(prefix.length());
-                return baseName.isEmpty() ? rel : baseName + "/" + rel;
-            }
-        }
-        return shown.getName();
     }
 
     private static void setTextIfChanged(TextView tv, CharSequence text) {
@@ -1496,14 +1457,16 @@ public class ProgressManager {
         long total = bytesTotal;
         if (total > 0) {
             sb.append(activity.getString(R.string.progress_stat_bytes,
-                    percent(), formatSize(done), formatSize(total)));
+                    ProgressMath.percentOf(bytesDone.get(), bytesTotal, progressVal, maxVal),
+                    formatSize(done), formatSize(total)));
             long left = total - done;
             if (left > 0) {
                 sb.append(" • ").append(activity.getString(R.string.progress_left_bytes, formatSize(left)));
             }
         } else if (maxVal > 0) {
             sb.append(activity.getString(R.string.progress_stat_items,
-                    Math.min(progressVal, maxVal), maxVal, percent()));
+                    Math.min(progressVal, maxVal), maxVal,
+                    ProgressMath.percentOf(bytesDone.get(), bytesTotal, progressVal, maxVal)));
             int leftItems = maxVal - Math.min(progressVal, maxVal);
             if (leftItems > 0) {
                 sb.append(" • ").append(activity.getString(R.string.progress_left_items, leftItems));
@@ -1511,7 +1474,7 @@ public class ProgressManager {
         } else {
             long elapsed = elapsedSeconds();
             if (elapsed <= 0) return "";
-            return activity.getString(R.string.progress_stat_elapsed, formatEta(elapsed));
+            return activity.getString(R.string.progress_stat_elapsed, ProgressMath.formatEta(elapsed));
         }
         return sb.toString();
     }
@@ -1534,9 +1497,7 @@ public class ProgressManager {
                 long left = bytesTotal - bytesDone.get();
                 // Only show ETA after a brief settling period (at least 1.5s elapsed and reasonable speed) to avoid wild initial spikes
                 if (left > 0 && elapsed >= 1 && speedBps >= 1024d) {
-                    eta = (long) (left / speedBps);
-                    // Cap unreasonable ETA (over 48 hours)
-                    if (eta > 172800L) eta = -1L;
+                    eta = ProgressMath.etaSeconds(left, speedBps);
                 }
             }
         } else if (!hasBytes() && maxVal > 0 && itemRate >= 0.2d) {
@@ -1546,15 +1507,14 @@ public class ProgressManager {
                 sb.append(activity.getString(R.string.progress_speed_items, Math.round(itemRate)));
                 int leftItems = maxVal - Math.min(progressVal, maxVal);
                 if (leftItems > 0 && elapsed >= 1) {
-                    eta = (long) (leftItems / itemRate);
-                    if (eta > 172800L) eta = -1L;
+                    eta = ProgressMath.etaSeconds(leftItems, itemRate);
                 }
             }
         }
 
         if (eta > 0) {
             if (sb.length() > 0) sb.append(" • ");
-            sb.append(activity.getString(R.string.progress_eta, formatEta(eta)));
+            sb.append(activity.getString(R.string.progress_eta, ProgressMath.formatEta(eta)));
         }
         return sb.toString();
     }
@@ -1567,18 +1527,6 @@ public class ProgressManager {
     private String formatSize(long bytes) {
         if (bytes < 0) bytes = 0;
         return Formatter.formatShortFileSize(activity, bytes);
-    }
-
-    private static String formatEta(long seconds) {
-        if (seconds < 60) return seconds + "s";
-        if (seconds < 3600) {
-            long m = seconds / 60;
-            long s = seconds % 60;
-            return s == 0 ? m + "m" : m + "m " + s + "s";
-        }
-        long h = seconds / 3600;
-        long m = (seconds % 3600) / 60;
-        return m == 0 ? h + "h" : h + "h " + m + "m";
     }
 
     private static boolean isBlank(String s) {
@@ -1651,8 +1599,8 @@ public class ProgressManager {
         long total = bytesTotal;
         if (total > 0) {
             long done = Math.min(bytesDone.get(), total);
-            b.setProgress(BYTE_BAR_SCALE,
-                    (int) ((BYTE_BAR_SCALE * (double) done) / total), false);
+            b.setProgress(ProgressMath.BYTE_BAR_SCALE,
+                    ProgressMath.barUnits(done, total), false);
         } else if (maxVal > 0) {
             b.setProgress(maxVal, Math.min(progressVal, maxVal), false);
         } else {

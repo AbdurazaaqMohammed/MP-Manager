@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
+import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
@@ -12,9 +13,9 @@ final class OverlaySpecMapper {
     private OverlaySpecMapper() {
     }
 
-    static OverlayInjectorUtil.ToastOptions toToast(OverlayToastSpec s) {
+    static OverlayOptions.ToastOptions toToast(OverlayToastSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.ToastOptions o = new OverlayInjectorUtil.ToastOptions();
+        OverlayOptions.ToastOptions o = new OverlayOptions.ToastOptions();
         o.message = s.message();
         o.longDuration = s.longDuration();
         o.gravity = s.gravity();
@@ -27,14 +28,14 @@ final class OverlaySpecMapper {
         return o;
     }
 
-    static OverlayToastSpec fromToast(OverlayInjectorUtil.ToastOptions s) {
+    static OverlayToastSpec fromToast(OverlayOptions.ToastOptions s) {
         if (s == null) return null;
         return new OverlayToastSpec(s.message, s.longDuration, s.gravity, s.xOffset, s.yOffset, s.html, s.base64, s.hookMethod, s.protectCode);
     }
 
-    static OverlayInjectorUtil.AdvWidget toWidget(OverlayWidgetSpec s) {
+    static OverlayOptions.AdvWidget toWidget(OverlayWidgetSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.AdvWidget o = new OverlayInjectorUtil.AdvWidget();
+        OverlayOptions.AdvWidget o = new OverlayOptions.AdvWidget();
         o.kind = s.kind();
         o.text = s.text();
         o.textSizeSp = s.textSizeSp();
@@ -60,14 +61,14 @@ final class OverlaySpecMapper {
         return o;
     }
 
-    static OverlayWidgetSpec fromWidget(OverlayInjectorUtil.AdvWidget s) {
+    static OverlayWidgetSpec fromWidget(OverlayOptions.AdvWidget s) {
         if (s == null) return null;
         return new OverlayWidgetSpec(s.kind, s.text, s.textSizeSp, s.textColor, s.fontStyle, s.font, s.fontPath, s.imageB64, s.btnAction, s.url, s.btnBg, s.btnBg2, s.btnCornerRadiusDp, s.btnBorderWidthDp, s.btnBorderColor, s.btnPaddingDp, s.btnAnim, s.btnAnimColors, s.btnAnimSpeedMs, s.btnAnimRainbow, s.leftDp, s.topDp);
     }
 
-    static OverlayInjectorUtil.DialogOptions toDialog(OverlayDialogSpec s) {
+    static OverlayOptions.DialogOptions toDialog(OverlayDialogSpec s) {
         if (s == null) return null;
-        OverlayInjectorUtil.DialogOptions o = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions o = new OverlayOptions.DialogOptions();
         o.title = s.title();
         o.message = s.message();
         o.positive = s.positive();
@@ -109,7 +110,7 @@ final class OverlaySpecMapper {
         if (s.widgets() == null) {
             o.widgets = null;
         } else {
-            List<OverlayInjectorUtil.AdvWidget> list = new ArrayList<>();
+            List<OverlayOptions.AdvWidget> list = new ArrayList<>();
             for (OverlayWidgetSpec item : s.widgets()) list.add(toWidget(item));
             o.widgets = list;
         }
@@ -120,7 +121,7 @@ final class OverlaySpecMapper {
         return o;
     }
 
-    static OverlayDialogSpec fromDialog(OverlayInjectorUtil.DialogOptions s) {
+    static OverlayDialogSpec fromDialog(OverlayOptions.DialogOptions s) {
         if (s == null) return null;
         return new OverlayDialogSpec(
                 s.title,
@@ -169,10 +170,10 @@ final class OverlaySpecMapper {
         );
     }
 
-    private static List<OverlayWidgetSpec> fromWidgets(List<OverlayInjectorUtil.AdvWidget> src) {
+    private static List<OverlayWidgetSpec> fromWidgets(List<OverlayOptions.AdvWidget> src) {
         if (src == null) return null;
         List<OverlayWidgetSpec> out = new ArrayList<>();
-        for (OverlayInjectorUtil.AdvWidget item : src) out.add(fromWidget(item));
+        for (OverlayOptions.AdvWidget item : src) out.add(fromWidget(item));
         return out;
     }
 }

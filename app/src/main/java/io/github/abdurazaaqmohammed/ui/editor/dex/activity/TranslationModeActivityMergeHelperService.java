@@ -33,7 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.AutoTranslateClient;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 

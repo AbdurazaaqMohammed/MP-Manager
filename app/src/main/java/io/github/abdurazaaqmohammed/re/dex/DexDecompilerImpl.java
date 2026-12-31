@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.dex;
 
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -18,6 +20,11 @@ public final class DexDecompilerImpl implements DexDecompiler {
             if (match == null) return null;
             return JadxLoader.decompileSource(match);
         }
+    }
+
+    @Override
+    public String decompileClassFromFile(File dexFile, String className) throws IOException {
+        return Smali2Java.decompileClassFromFile(dexFile, className);
     }
 
     @Override

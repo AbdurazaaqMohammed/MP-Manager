@@ -44,7 +44,8 @@ import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -707,7 +708,7 @@ public class ApkInfoDialogs {
                                                 }
                                                 @Override public void update(long done, long total) {
                                                     pm.control().checkpoint();
-                                                    pm.setScaledProgress((int) done, (int) total, 0, sign[0] ? 75 : 100);
+                                                    pm.setProgress(ProgressMath.scaledPercent((int) done, (int) total, 0, sign[0] ? 75 : 100), 100);
                                                 }
                                             });
                                     pm.control().checkpoint();

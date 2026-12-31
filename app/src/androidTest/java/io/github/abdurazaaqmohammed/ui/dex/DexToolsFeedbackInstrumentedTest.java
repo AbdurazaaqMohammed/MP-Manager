@@ -36,6 +36,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.impl.DexDialogApiImpl;
 
 /**
  * DexTools feedback routing: every former `Extensions.showMessage` site
@@ -81,7 +82,7 @@ public class DexToolsFeedbackInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        dexTools = new DexTools(host, null, true, null);
+        dexTools = new DexTools(host, null, true, null, new DexDialogApiImpl(host, true));
     }
 
     @After public void tearDown() throws Exception {

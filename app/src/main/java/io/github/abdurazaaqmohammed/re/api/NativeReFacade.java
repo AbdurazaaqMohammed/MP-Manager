@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 
 /**
@@ -20,7 +21,7 @@ import io.github.abdurazaaqmohammed.nativelib.ElfParser;
  * {@code re.disasm}, {@code re.arm64}, {@code re.pseudocode}) remain behind
  * this interface and its implementation under {@code re.impl}.</p>
  */
-public interface NativeReFacade {
+public interface NativeReFacade extends McpNativeRePort {
 
     /** Populates Dart AOT or native function counts on {@code result}. */
     void addInspectAnalysis(File file, ElfParser elf, JsonObject result);

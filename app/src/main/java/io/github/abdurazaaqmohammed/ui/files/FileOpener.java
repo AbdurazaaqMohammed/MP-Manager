@@ -18,7 +18,7 @@ import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.feature.boot.BootImageEngine;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.feature.reader.OfficeDiagnosticLog;
-import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
+import io.github.abdurazaaqmohammed.ui.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;

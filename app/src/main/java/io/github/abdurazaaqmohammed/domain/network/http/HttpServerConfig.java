@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.domain.network.http;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 /** Validated settings for the HTTP file server; writes require explicit opt-in. */
 public final class HttpServerConfig {
@@ -49,5 +51,19 @@ public final class HttpServerConfig {
 
     public static boolean isValidRoot(File root) {
         return root != null && root.isDirectory() && root.canRead();
+    }
+
+    /** Parsed from feature/httpserv/FileHttpServer.java:102-104. */
+    public static void requireValidPort(int port) {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("Choose a port from 1024 to 65535");
+        }
+    }
+
+    /** Parsed from feature/httpserv/FileHttpServer.java:804-808. */
+    public static boolean pinMatches(String expected, String supplied) {
+        if (supplied == null) return false;
+        return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                supplied.getBytes(StandardCharsets.UTF_8));
     }
 }

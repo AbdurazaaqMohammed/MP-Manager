@@ -39,11 +39,7 @@ import java.util.Locale;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 
 public class FileUtils {
-    /**
-     * Called from the copying thread as work advances, so a progress dialog can
-     * show the current item, its endpoints and a live byte rate.
-     * Both methods are cheap and must never block.
-     */
+    /** Called from the copying thread as work advances, so a progress dialog can show the current item, its endpoints and a live byte rate. Both methods are cheap and must never block. */
     public interface TransferListener {
         /** A new item is about to be written. {@code destination} may be null. */
         void onFile(File source, File destination);
@@ -55,10 +51,7 @@ public class FileUtils {
         default void onFileSize(long totalBytes) {
         }
 
-        /**
-         * Returns true when this listener supports separate pinned-label and
-         * per-file-count callbacks for parallel recursive transfers.
-         */
+        /** Returns true when this listener supports separate pinned-label and per-file-count callbacks for parallel recursive transfers. */
         default boolean supportsPinnedProgress() {
             return false;
         }
@@ -875,5 +868,10 @@ public class FileUtils {
             total += child.isDirectory() ? countFilesForProgress(child, cap - total) : 1;
         }
         return total;
+    }
+
+    /** Body verbatim from {@code feature/database/DatabaseRuntimeLibs.java} lines 662-666. */
+    public static void deleteQuietly(File file) {
+        if (file != null && file.exists() && !file.delete()) file.deleteOnExit();
     }
 }

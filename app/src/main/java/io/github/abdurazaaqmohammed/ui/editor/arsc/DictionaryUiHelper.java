@@ -19,7 +19,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
-import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
+import io.github.abdurazaaqmohammed.domain.translation.SavedDictionaryHelper;
 
 /**
  * Shared UI helpers for locating, inspecting, applying, and deleting saved translation

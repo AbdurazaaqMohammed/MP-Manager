@@ -206,3 +206,4 @@ Reuse existing engines through interfaces and adapters. Do not rewrite working a
 Obtain rule and engine instances through `ServiceLocator` or the documented factory interface.
 Do not reference concrete `*Impl` classes from consumer code.
 `ArchRulesTest` enforces these layer boundaries.
+The end state is three Gradle modules `:mp-ui`, `:mp-core`, `:mp-data`. Keep package names stable during the split.

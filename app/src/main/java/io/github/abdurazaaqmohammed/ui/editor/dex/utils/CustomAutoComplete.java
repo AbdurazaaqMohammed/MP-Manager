@@ -189,7 +189,7 @@ public class CustomAutoComplete extends EmptyLanguage {
 
 	@Override
 	public io.github.rosemoe.sora.lang.format.Formatter getFormatter() {
-		return io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forSmali();
+		return io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter.forSmali();
 	}
 
 	/** Exposes the underlying language (e.g. {@link TextMateLanguage}) for shared editor preferences. */

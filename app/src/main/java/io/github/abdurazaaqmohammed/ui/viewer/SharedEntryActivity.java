@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.viewer;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.internal.InstallerConfig;
 import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveProjectAnalyzer;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;

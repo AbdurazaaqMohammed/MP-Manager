@@ -40,7 +40,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
 
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 
 import android.content.Context;
@@ -108,7 +108,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.AIOverViewActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
-import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliFieldAccessParser;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodBody;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.SmaliMethodInvokeParser;

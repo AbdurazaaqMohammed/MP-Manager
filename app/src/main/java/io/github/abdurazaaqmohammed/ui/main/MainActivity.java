@@ -3,14 +3,16 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgDialog;
 import io.github.abdurazaaqmohammed.re.api.CfgGraph;
-import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
+import io.github.abdurazaaqmohammed.ui.media.BatchImageTools;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.UpdateController;
+import io.github.abdurazaaqmohammed.ui.system.UpdateController;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.DirSizeStore;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
+import io.github.abdurazaaqmohammed.domain.apk.ApkBuildTypeDetector;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
-import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
+import io.github.abdurazaaqmohammed.ui.apk.ApkResultHandler;
+import io.github.abdurazaaqmohammed.ui.apk.BuildApkDialogHelper;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
 import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.ui.files.BookmarksController;
@@ -26,7 +28,7 @@ import io.github.abdurazaaqmohammed.ui.files.RightMenuController;
 import io.github.abdurazaaqmohammed.ui.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
 import io.github.abdurazaaqmohammed.ui.files.network.NetworkController;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.ui.files.network.SftpServerService;
 import io.github.abdurazaaqmohammed.feature.files.network.SmbClient;
@@ -35,7 +37,7 @@ import io.github.abdurazaaqmohammed.ui.files.FtpForegroundService;
 import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
 import io.github.abdurazaaqmohammed.ui.system.DeadManProtectedRulesDialog;
 import io.github.abdurazaaqmohammed.ui.system.LogcatService;
-import io.github.abdurazaaqmohammed.feature.system.ScreenCaptureService;
+import io.github.abdurazaaqmohammed.ui.system.ScreenCaptureService;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.mcp.McpServerService;
@@ -49,7 +51,6 @@ import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 import io.github.abdurazaaqmohammed.privilege.internal.RootFile;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuListingCache;
-import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
@@ -78,7 +79,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveUtil;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.ArchiveLocationDisplay;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.PathGuards;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -87,9 +88,9 @@ import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.misc.UpdateUtil;
+import io.github.abdurazaaqmohammed.ui.system.UpdateUtil;
 
 import static io.github.abdurazaaqmohammed.util.io.FileUtils.doesNotHaveStoragePerm;
 
@@ -147,7 +148,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GestureDetectorCompat;
-import androidx.core.widget.NestedScrollView;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -159,16 +159,12 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkBuilder;
 import io.github.abdurazaaqmohammed.feature.apk.FolderCompiler;
 import io.github.abdurazaaqmohammed.ui.apk.Aapt2DecompileDialog;
 import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.lilincpp.github.libezftp.EZFtpFile;
-import com.reandroid.apk.APKLogger;
 import com.reandroid.apkeditor.compile.BuildOptions;
-import com.reandroid.apkeditor.compile.Builder;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -220,26 +216,25 @@ import io.github.abdurazaaqmohammed.domain.main.FolderAnimRules;
 import io.github.abdurazaaqmohammed.domain.main.StartupFolderRules;
 import io.github.abdurazaaqmohammed.domain.main.TouchDispatchRules;
 import io.github.abdurazaaqmohammed.domain.main.StartupRestoreRules;
-import io.github.abdurazaaqmohammed.domain.settings.SettingsOptionsRules;
 import io.github.abdurazaaqmohammed.domain.main.BackExitRules;
 import io.github.abdurazaaqmohammed.domain.main.ExitConfirmRules;
 import io.github.abdurazaaqmohammed.domain.main.ElevatedListingPolicy;
 import io.github.abdurazaaqmohammed.domain.player.media.MediaQueueBuilder;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs;
 import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
-        io.github.abdurazaaqmohammed.re.api.ReHost, io.github.abdurazaaqmohammed.feature.media.BatchImageTools.Host,
+        io.github.abdurazaaqmohammed.re.api.ReHost, io.github.abdurazaaqmohammed.ui.media.BatchImageTools.Host,
         io.github.abdurazaaqmohammed.ui.files.FileOpener.Host, io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools.Host,
         io.github.abdurazaaqmohammed.ui.files.BookmarksController.Host,
         io.github.abdurazaaqmohammed.ui.files.SidebarController.Host,
         io.github.abdurazaaqmohammed.ui.files.RightMenuHost,
         io.github.abdurazaaqmohammed.feature.files.SettingsHost,
         io.github.abdurazaaqmohammed.ui.apk.MergeUtilHost,
-        io.github.abdurazaaqmohammed.feature.apk.ApkResultHandlerHost,
+        io.github.abdurazaaqmohammed.ui.apk.ApkResultHandlerHost,
         io.github.abdurazaaqmohammed.ui.files.network.NetworkController.Host {
     /** Row metric and folder behavior prefs through the domain port. */
     private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
@@ -1873,7 +1868,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             });
             View addButton = findViewById(R.id.addButton);
-            bindBottomLongPress(addButton, BottomBarButtonId.ADD);
+            BottomBarLongPressHelper.bindBottomLongPress(this, addButton, BottomBarButtonId.ADD);
             if (addButton != null) addButton.setOnClickListener(v -> {
                 if (getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter) {
                     MpFeedback.show(this, getString(R.string.network_ftp_create_unsupported), findViewById(R.id.bottomBar));
@@ -1964,7 +1959,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 }
             });
             View syncPaneButton = findViewById(R.id.syncPaneButton);
-            bindBottomLongPress(syncPaneButton, BottomBarButtonId.SYNC);
+            BottomBarLongPressHelper.bindBottomLongPress(this, syncPaneButton, BottomBarButtonId.SYNC);
             if (syncPaneButton != null) syncPaneButton.setOnClickListener(v -> {
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
                 final boolean destPane1 = lastPaneSelected != 1;
@@ -2000,12 +1995,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             });
 
             View moreOptionsMenu = findViewById(R.id.moreOptionsMenu);
-            moreOptionsMenu.setOnLongClickListener(this::showMsgOnLongPress);
+            moreOptionsMenu.setOnLongClickListener(v -> BottomBarLongPressHelper.showMsgOnLongPress(this, v));
             moreOptionsMenu.setOnClickListener(v -> toggleRightMenuDrawer());
             setupPluginToolbarButton();
 
             View upButton = findViewById(R.id.upButton);
-            bindBottomLongPress(upButton, BottomBarButtonId.UP);
+            BottomBarLongPressHelper.bindBottomLongPress(this, upButton, BottomBarButtonId.UP);
             if (upButton != null) upButton.setOnClickListener(v -> {
                 boolean isPane1 = lastPaneSelected == 1;
                 RecyclerView.Adapter a = getCurrentPane().getAdapter();
@@ -2266,11 +2261,11 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         View backButton = findViewById(R.id.backButton);
         View forwardButton = findViewById(R.id.forwardButton);
         if (backButton != null) {
-            bindBottomLongPress(backButton, BottomBarButtonId.BACK);
+            BottomBarLongPressHelper.bindBottomLongPress(this, backButton, BottomBarButtonId.BACK);
             backButton.setOnClickListener(v -> navigateBack(lastPaneSelected == 1));
         }
         if (forwardButton != null) {
-            bindBottomLongPress(forwardButton, BottomBarButtonId.FORWARD);
+            BottomBarLongPressHelper.bindBottomLongPress(this, forwardButton, BottomBarButtonId.FORWARD);
             forwardButton.setOnClickListener(v -> navigateForward(lastPaneSelected == 1));
         }
         buildPane1Button = findViewById(R.id.buildPane1);
@@ -2703,9 +2698,9 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     public void applyNavButtons(boolean canGoBack, boolean canGoForward) {
         lastCanGoBack = canGoBack;
         lastCanGoForward = canGoForward;
-        applyBottomButtonEnabled(R.id.backButton, canGoBack, BottomBarButtonId.BACK);
-        applyBottomButtonEnabled(R.id.forwardButton, canGoForward, BottomBarButtonId.FORWARD);
-        applyBottomButtonEnabled(R.id.addButton,
+        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.backButton, canGoBack, BottomBarButtonId.BACK);
+        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.forwardButton, canGoForward, BottomBarButtonId.FORWARD);
+        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.addButton,
                 !(getCurrentPane().getAdapter() instanceof FtpFilesArrayAdapter),
                 BottomBarButtonId.ADD);
     }
@@ -2783,7 +2778,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (files == null) return;
         sortFiles(files, folder.getPath());
         setPaneBuildType(pane1, isPlainLocalBuildFolder(folder)
-                ? detectDecompiledApkBuildType(files) : null);
+                ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null);
         bindListedFolder(folder, files, pane1, addToHistory);
         if (saved != null) restorePaneScroll(pane1, saved);
     }
@@ -3537,7 +3532,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         File[] files = pane1 ? currentPane1Files : currentPane2Files;
         String cachedBuildType = pane1 ? pane1BuildType : pane2BuildType;
         String currentBuildType = isPlainLocalPaneShown(pane1)
-                ? detectDecompiledApkBuildType(files) : null;
+                ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null;
         if (currentBuildType == null || cachedBuildType == null
                 || !currentBuildType.equals(cachedBuildType)) {
             // Stale cache: sync to what the pane actually shows, refresh, bail
@@ -3550,362 +3545,22 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     }
 
     /**
-     * Returns the matching {@link BuildOptions} type constant when {@code files}
-     * represents a decompiled APK root directory, or {@code null} otherwise.
-     */
-    public static String detectDecompiledApkBuildType(File[] files) {
-        if (files == null || files.length == 0) return null;
-        boolean hasXmlManifest = false;
-        boolean hasBinManifest = false;
-        boolean hasCode = false;
-        boolean hasResourcesDir = false;
-        boolean hasResDir = false;
-        boolean hasUncompressedJson = false;
-        boolean hasArsc = false;
-        for (File f : files) {
-            if (f == null) continue;
-            String n = f.getName();
-            if ("AndroidManifest.xml.json".equals(n)) return BuildOptions.TYPE_JSON;
-            else if ("AndroidManifest.xml.bin".equals(n)) hasBinManifest = true;
-            else if ("AndroidManifest.xml".equals(n)) hasXmlManifest = true;
-            else if ("dex".equals(n) || "classes.dex".equals(n) || "classes".equals(n) || "smali".equals(n) || n.startsWith("smali_classes")) hasCode = true;
-            else if ("resources".equals(n)) hasResourcesDir = true;
-            else if ("res".equals(n)) hasResDir = true;
-            else if ("uncompressed-files.json".equals(n)) hasUncompressedJson = true;
-            else if ("resources.arsc".equals(n)) hasArsc = true;
-        }
-        boolean hasAnyRes = hasResourcesDir || hasResDir;
-        if (hasBinManifest) {
-            if (hasArsc) return BuildOptions.TYPE_RAW;
-            if (hasAnyRes) return BuildOptions.TYPE_XML;
-            if (hasUncompressedJson || hasCode) return BuildOptions.TYPE_RAW;
-            return null;
-        }
-        if (!hasXmlManifest) return null;
-        if (hasResourcesDir && hasUncompressedJson) return BuildOptions.TYPE_XML;
-        if (!hasCode) return null;
-        if (hasAnyRes || hasUncompressedJson) return BuildOptions.TYPE_XML;
-        if (hasArsc) return BuildOptions.TYPE_RAW;
-        return null;
-    }
-
-    /**
-     * Checks whether {@code folder} is a decompiled APK root without listing
-     * unrelated directories (returns immediately if no manifest marker is present).
-     */
-    public static String detectDecompiledApkBuildType(File folder) {
-        if (folder == null || !folder.isDirectory() || !folder.canRead()) return null;
-        if (new File(folder, "AndroidManifest.xml.json").isFile()) {
-            return BuildOptions.TYPE_JSON;
-        }
-        boolean hasBinManifest = new File(folder, "AndroidManifest.xml.bin").isFile();
-        boolean hasXmlManifest = !hasBinManifest && new File(folder, "AndroidManifest.xml").isFile();
-        if (!hasBinManifest && !hasXmlManifest) return null;
-
-        boolean hasResourcesDir = new File(folder, "resources").exists();
-        boolean hasAnyRes = hasResourcesDir || new File(folder, "res").exists();
-        boolean hasUncompressedJson = new File(folder, "uncompressed-files.json").exists();
-        boolean hasArsc = new File(folder, "resources.arsc").exists();
-
-        if (hasBinManifest) {
-            if (hasArsc) return BuildOptions.TYPE_RAW;
-            if (hasAnyRes) return BuildOptions.TYPE_XML;
-            if (hasUncompressedJson || hasDecompiledCodeDir(folder)) return BuildOptions.TYPE_RAW;
-            return null;
-        }
-        if (hasResourcesDir && hasUncompressedJson) {
-            return BuildOptions.TYPE_XML;
-        }
-        if (!hasDecompiledCodeDir(folder)) return null;
-        if (hasAnyRes || hasUncompressedJson) return BuildOptions.TYPE_XML;
-        if (hasArsc) return BuildOptions.TYPE_RAW;
-        return null;
-    }
-
-    private static boolean hasDecompiledCodeDir(File folder) {
-        if (new File(folder, "dex").exists()
-                || new File(folder, "classes.dex").exists()
-                || new File(folder, "classes").exists()
-                || new File(folder, "smali").exists()) {
-            return true;
-        }
-        String[] names = folder.list();
-        if (names != null) {
-            for (String n : names) {
-                if (n != null && n.startsWith("smali_classes")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
      * Shows the Build Options dialog for a decompiled APK folder and builds/signs the output APK.
      */
     public void showBuildApkDialog(File folder, String buildType, boolean saveNextToFolder) {
-        BuildOptions bo = new BuildOptions();
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
-        io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
-
-        // Flag checkboxes and the res-dir field are MpFields controls built in
-        // builder context (48dp targets, app font) and slotted into the layout
-        // containers. Each slot's gone placeholder only declares the preserved
-        // stable ID, so it is dropped and the control takes that same ID.
-        ViewGroup cbVrdSlot = content.findViewById(R.id.container_cb_vrd);
-        cbVrdSlot.removeAllViews();
-        MaterialCheckBox cbVrd = MpFields.checkBox(dialogContext,
-                getString(R.string.validate_rss_dir_name), bo.validateResDir, null);
-        cbVrd.setId(R.id.cb_vrd);
-        cbVrdSlot.addView(cbVrd, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ViewGroup cbNoCacheSlot = content.findViewById(R.id.container_cb_no_cache);
-        cbNoCacheSlot.removeAllViews();
-        MaterialCheckBox cbNoCache = MpFields.checkBox(dialogContext,
-                getString(R.string.ignore_built_cached_dex), bo.noCache, null);
-        cbNoCache.setId(R.id.cb_no_cache);
-        cbNoCacheSlot.addView(cbNoCache, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ViewGroup cbDexProfileSlot = content.findViewById(R.id.container_cb_dex_profile);
-        cbDexProfileSlot.removeAllViews();
-        MaterialCheckBox cbDexProfile = MpFields.checkBox(dialogContext,
-                getString(R.string.encode_dex_profile_json), bo.dexProfile, null);
-        cbDexProfile.setId(R.id.cb_dex_profile);
-        cbDexProfileSlot.addView(cbDexProfile, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        ViewGroup resDirSlot = content.findViewById(R.id.container_res_dir);
-        resDirSlot.removeAllViews();
-        TextInputLayout resDirField = MpFields.outlinedText(dialogContext,
-                getString(R.string.rss_root_dir), null, false);
-        TextInputEditText etResDir = (TextInputEditText) resDirField.getEditText();
-        etResDir.setId(R.id.et_res_dir);
-        if (bo.resDirName != null) etResDir.setText(bo.resDirName);
-        resDirSlot.addView(resDirField, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        String[] extractValues = {"manifest", "none", "false", "true"};
-        String[] extractLabels = {getString(R.string.build_extract_default), getString(R.string.build_extract_none),
-                getString(R.string.build_false), getString(R.string.build_true)};
-        String[] extractHolder = {bo.extractNativeLibs != null ? bo.extractNativeLibs : "manifest"};
-        slotDropdown(content, R.id.container_extract_native_libs, R.id.extract_native_libs,
-                getString(R.string.set_extract_native_libs), extractLabels,
-                indexOfValue(extractValues, extractHolder[0], 0),
-                index -> extractHolder[0] = extractValues[index]);
-
-        String[] dexLibValues = {BuildOptions.DEX_LIB_INTERNAL, BuildOptions.DEX_LIB_JF};
-        String[] dexLibLabels = {getString(R.string.build_dex_lib_internal), getString(R.string.build_dex_lib_developer)};
-        String[] dexLibHolder = {bo.dexLib != null ? bo.dexLib : BuildOptions.DEX_LIB_INTERNAL};
-        TextInputLayout dexLibField = slotDropdown(content, R.id.container_dex_lib, R.id.dex_lib,
-                getString(R.string.dex_library_to_use), dexLibLabels,
-                indexOfValue(dexLibValues, dexLibHolder[0], 0),
-                index -> dexLibHolder[0] = dexLibValues[index]);
-
-        String[] resEngineValues = {"reandroid", "aapt2"};
-        String[] resEngineLabels = {getString(R.string.build_res_engine_reandroid),
-                getString(R.string.build_res_engine_aapt2)};
-        String[] resEngineHolder = {settings.getString("build_res_engine", "reandroid")};
-        if (!"aapt2".equals(resEngineHolder[0])) resEngineHolder[0] = "reandroid";
-        TextInputLayout resEngineField = slotDropdown(content, R.id.container_res_engine, R.id.res_engine,
-                getString(R.string.build_res_engine), resEngineLabels,
-                indexOfValue(resEngineValues, resEngineHolder[0], 0),
-                index -> {
-                    resEngineHolder[0] = resEngineValues[index];
-                    settings.putString("build_res_engine", resEngineHolder[0]);
-                    dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
-                });
-        dexLibField.setEnabled(!"aapt2".equals(resEngineHolder[0]));
-        final boolean[] sign = new boolean[1];
-        boolean autosignChecked = settings.getBoolean("autosign", true);
-        ViewGroup autosignSlot = content.findViewById(R.id.container_autosign);
-        autosignSlot.removeAllViews();
-        MaterialCheckBox autosign = MpFields.checkBox(dialogContext,
-                getString(R.string.auto_sign), autosignChecked, null);
-        autosign.setId(R.id.autosign);
-        autosignSlot.addView(autosign, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        autosign.setChecked(sign[0] = autosignChecked);
-        autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
-                settings.putBoolean("autosign", sign[0] = isChecked));
-        content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-        NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
-
-        // Material's default portrait background insets (80dp top/bottom) eat
-        // most of a short window before the title/actions get any room. Use
-        // the 24dp insets Material itself uses for land/small configurations.
-        int backgroundInset = Extensions.dp2px(dialogContext, 24);
-        builder.setBackgroundInsetTop(backgroundInset)
-                .setBackgroundInsetBottom(backgroundInset);
-
-        AlertDialog buildOptionsDialog = DialogUtil.showStyled(builder
-                .setTitle(getString(R.string.build_options))
-                .setView(scroll)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    SigningKey[] wrapper = new SigningKey[1];
-                    boolean useAapt2 = "aapt2".equals(resEngineHolder[0]);
-                    Runnable doBuild = () -> {
-                        ProgressManager pm = new ProgressManager(this, false)
-                                .setOperation(R.string.build_options)
-                                .setFile(folder.getName() + ".apk")
-                                .setProgress(0, 100)
-                                .setCancellable(true)
-                                .setHideable(true)
-                                .show();
-                        bo.type = buildType;
-                        bo.extractNativeLibs = extractHolder[0];
-                        bo.dexLib = dexLibHolder[0];
-                        bo.validateResDir = cbVrd.isChecked();
-                        bo.noCache = cbNoCache.isChecked();
-                        bo.dexProfile = cbDexProfile.isChecked();
-                        CharSequence resDirName = etResDir.getText();
-                        String resDir = TextUtils.isEmpty(resDirName) ? "" : resDirName.toString().trim();
-                        bo.resDirName = resDir.isEmpty() ? null : resDir;
-                        File outputDir = (saveNextToFolder && folder.getParentFile() != null)
-                                ? folder.getParentFile()
-                                : folder;
-                        bo.inputFile = folder;
-                        java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
-                            APKLogger logger = pm.getLogger(0, sign[0] ? 80 : 100);
-                            File builtApk = null;
-                            try {
-                                File outputApk = new File(outputDir, folder.getName() + ".apk");
-                                if (outputApk.exists()) {
-                                    String base = folder.getName() + "_built";
-                                    outputApk = new File(outputDir, base + ".apk");
-                                    int idx = 2;
-                                    while (outputApk.exists()) {
-                                        outputApk = new File(outputDir, base + "_" + idx++ + ".apk");
-                                    }
-                                }
-                                bo.outputFile = outputApk;
-                                builtApk = outputApk;
-                                pm.control().checkpoint();
-                                if (useAapt2) {
-                                    Aapt2ApkBuilder.build(MainActivity.this, bo, logger, pm.control());
-                                } else {
-                                    new Builder(bo, logger).runCommand();
-                                }
-                                logger.close();
-                                pm.control().checkpoint();
-                                if (sign[0]) {
-                                    wrapper[0].setControl(pm.control());
-                                    wrapper[0].signApk(bo.outputFile, pm, 80, 100);
-                                }
-                                final String builtName = bo.outputFile.getName();
-                                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
-                                    MpFeedback.show(MainActivity.this,
-                                            getString(R.string.saved) + ": " + builtName, null);
-                                    reloadCurrentFolder();
-                                });
-                            } catch (OutOfMemoryError oom) {
-                                if (builtApk != null) //noinspection ResultOfMethodCallIgnored
-                                    builtApk.delete();
-                                System.gc();
-                                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                        new ErrorUtil(MainActivity.this).showError(
-                                                new OutOfMemoryError(getString(R.string.out_of_memory_operation))));
-                            } catch (Exception e) {
-                                try {
-                                    logger.close();
-                                } catch (Exception ignored) {
-                                }
-                                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                                    if (builtApk != null) //noinspection ResultOfMethodCallIgnored
-                                        builtApk.delete();
-                                    AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                            MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
-                                    return;
-                                }
-                                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                                        new ErrorUtil(MainActivity.this).showError(e));
-                            } finally {
-                                try {
-                                    logger.close();
-                                } catch (Exception ignored) {
-                                }
-                                pm.onFinished();
-                                pm.dismiss();
-                            }
-                        });
-                        pm.bindFuture(future);
-                    };
-                    Runnable afterGates = () -> {
-                        if (sign[0]) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(this, sw -> {
-                            wrapper[0] = sw;
-                            doBuild.run();
-                        }); else doBuild.run();
-                    };
-                    if (useAapt2) Aapt2DecompileDialog.ensureBinaryThen(this, afterGates);
-                    else afterGates.run();
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> dialog.dismiss()));
-        KeyboardUtil.resizeForIme(buildOptionsDialog);
+        BuildApkDialogHelper.showBuildApkDialog(this, folder, buildType, saveNextToFolder,
+                uiHelper.showSignSettingsDialog(), this::reloadCurrentFolder);
     }
 
     /** Compiles a res/resources folder to resources.arsc beside it (AAPT2). */
     public void compileResourceFolder(File folder) {
-        Aapt2DecompileDialog.ensureBinaryThen(this, () -> runFolderCompile(folder, true));
+        Aapt2DecompileDialog.ensureBinaryThen(this, () ->
+                BuildApkDialogHelper.runFolderCompile(this, folder, true, this::reloadCurrentFolder));
     }
 
     /** Assembles a smali folder to classes.dex beside it. */
     public void compileSmaliFolder(File folder) {
-        runFolderCompile(folder, false);
-    }
-
-    private void runFolderCompile(File folder, boolean resources) {
-        ProgressManager pm = new ProgressManager(this, true).setControllable(true).show();
-        pm.setText(getString(resources ? R.string.compile_resources : R.string.compile_smali));
-        AppExecutors.io().execute(() -> {
-            APKLogger logger = pm.getLogger();
-            try {
-                File out = resources
-                        ? FolderCompiler.compileResources(this, folder, logger, pm.control())
-                        : FolderCompiler.compileSmali(folder, logger);
-                logger.close();
-                pm.dismiss();
-                final String savedName = out.getName();
-                AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
-                    MpFeedback.show(MainActivity.this, getString(R.string.saved) + ": " + savedName, null);
-                    reloadCurrentFolder();
-                });
-            } catch (TransferCancelledException e) {
-                try {
-                    logger.close();
-                } catch (Exception ignored) {
-                }
-                pm.dismiss();
-                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                        MpFeedback.show(MainActivity.this, getString(R.string.cancelled), null));
-            } catch (Exception e) {
-                try {
-                    logger.close();
-                } catch (Exception ignored) {
-                }
-                pm.dismiss();
-                AppExecutors.runOnUiIfAlive(MainActivity.this, () ->
-                        new ErrorUtil(MainActivity.this).showError(e));
-            }
-        });
-    }
-
-    /** Slots an MpFields dropdown into a build-dialog container (placeholder pattern). */
-    private static TextInputLayout slotDropdown(View content, int containerId, int fieldId, String label,
-                                                String[] labels, int selectedIndex,
-                                                MpFields.ValueListener<Integer> onSelected) {
-        ViewGroup slot = content.findViewById(containerId);
-        slot.removeAllViews();
-        TextInputLayout field = MpFields.exposedSelect(slot.getContext(), label, labels, selectedIndex, onSelected);
-        field.setId(fieldId);
-        slot.addView(field, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return field;
-    }
-
-    private static int indexOfValue(String[] values, String value, int fallback) {
-        return SettingsOptionsRules.defaultInstance.indexOfValue(values, value, fallback);
+        BuildApkDialogHelper.runFolderCompile(this, folder, false, this::reloadCurrentFolder);
     }
 
     public void loadZipFolderInPane(File zipFile, String path, boolean pane1, boolean addToHistory) {
@@ -4380,7 +4035,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
             if (gen != (pane1 ? paneLoadGen1 : paneLoadGen2)) return;
             final String detectedBuildType = isPlainLocalBuildFolder(folder)
-                    ? detectDecompiledApkBuildType(files) : null;
+                    ? ApkBuildTypeDetector.detectDecompiledApkBuildType(files) : null;
             if (gen == (pane1 ? paneLoadGen1 : paneLoadGen2)) {
                 setPaneBuildType(pane1, detectedBuildType);
             }
@@ -4534,30 +4189,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    private void bindBottomLongPress(View view, BottomBarButtonId buttonId) {
-        if (view == null) return;
-        view.setOnLongClickListener(v -> {
-            if (BottomBarShortcutExecutor.handleLongPress(this, v, buttonId)) {
-                return true;
-            }
-            return showMsgOnLongPress(v);
-        });
-    }
-
-    private void applyBottomButtonEnabled(int viewId, boolean normalEnabled, BottomBarButtonId buttonId) {
-        View v = findViewById(viewId);
-        if (v != null) {
-            v.setEnabled(normalEnabled || ServiceLocator.get().bottomBarShortcuts().hasCustom(buttonId));
-        }
-    }
-
-    boolean showMsgOnLongPress(View v) {
-        Haptics.perform(v, Haptics.Event.LONG_PRESS);
-        CharSequence contentDescription = v.getContentDescription();
-        if(!TextUtils.isEmpty(contentDescription)) MpFeedback.show(this, contentDescription, findViewById(R.id.bottomBar));
-        return false;
-    }
-
     // ---------- native toolbar.actions hook surface ----------
 
     /** Programmatic top-bar button hosting the generic toolbar.actions hook. */
@@ -4594,7 +4225,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             if (index < 0) index = topBar.getChildCount();
             topBar.addView(button, index, lp);
             button.setOnClickListener(v -> showToolbarActionsMenu(v));
-            button.setOnLongClickListener(this::showMsgOnLongPress);
+            button.setOnLongClickListener(v -> BottomBarLongPressHelper.showMsgOnLongPress(this, v));
             pluginToolbarButton = button;
         } catch (Exception ignored) {
             pluginToolbarButton = null;
@@ -5342,7 +4973,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override
     public String resolvePermissionShortComment(String permission) {
         if (permission == null) return null;
-        return ApkPermissionAnalyzer.resolveShortComment(this, permission);
+        return ApkPermissionAnalysis.resolveShortComment(this, permission);
     }
 
     @Override
@@ -5645,7 +5276,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         paneHighlight.onPaneSelected(pane, true);
         RecyclerView.Adapter a = getCurrentPane().getAdapter();
         boolean b = a instanceof MainFilesArrayAdapter;
-        applyBottomButtonEnabled(R.id.syncPaneButton,
+        BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.syncPaneButton,
                 b || a instanceof RemoteFilesArrayAdapter,
                 BottomBarButtonId.SYNC);
         if (b) {
@@ -5827,7 +5458,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         try {
             applyNavButtons(lastCanGoBack, lastCanGoForward);
             RecyclerView.Adapter<?> cur = getCurrentPane().getAdapter();
-            applyBottomButtonEnabled(R.id.syncPaneButton,
+            BottomBarLongPressHelper.applyBottomButtonEnabled(this, R.id.syncPaneButton,
                     cur instanceof MainFilesArrayAdapter || cur instanceof RemoteFilesArrayAdapter,
                     BottomBarButtonId.SYNC);
             updateArchiveSaveButtons();
@@ -6141,68 +5772,27 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (isFinishing()) return;
         // Cancel transfers and file operations first: this unwinds Java workers
         // and signals elevated shells before the process goes away.
-        try {
-            ProgressManager.cancelAll();
-        } catch (Exception ignored) {
-        }
-        try {
-            CacheCleaner.stopQuiet();
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.cancelProgress();
+        AppExitCoordinator.stopCacheCleaner();
         // Player: release the MediaPlayer, then drop the foreground service and
         // its media notification.
-        try {
-            ServiceLocator.get().playerSession().clearQueue();
-        } catch (Exception ignored) {
-        }
-        try {
-            stopService(new Intent(this, MusicService.class));
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.clearPlayerQueue();
+        AppExitCoordinator.stopMusicService(this);
         // FTP server: the service only owns the notification; the server socket
         // lives in FtpController, so both must be torn down.
-        try {
-            stopService(new Intent(this, FtpForegroundService.class));
-            stopService(new Intent(this, SftpServerService.class));
-        } catch (Exception ignored) {
-        }
-        try {
-            if (FtpController.ftpServer != null) {
-                FtpController.ftpServer.stop();
-                FtpController.ftpServer = null;
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            ftp.close();
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopFileServerServices(this);
+        AppExitCoordinator.stopFtpServerSocket();
+        AppExitCoordinator.closeFtpController(ftp);
         // MCP HTTP server foreground service.
-        try {
-            stopService(new Intent(this, McpServerService.class));
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopMcpServerService(this);
         // Logcat capture service (its reader can keep root/Shizuku pipes open).
-        try {
-            LogcatService.stop(this);
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopLogcatService(this);
         // Screen recording foreground service.
-        try {
-            startService(new Intent(this, ScreenCaptureService.class)
-                    .setAction(ScreenCaptureService.ACTION_STOP));
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopScreenCapture(this);
         // Color picker overlay + media projection.
-        try {
-            ServiceState.getInstance().stopColorPickerService(this);
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopColorPicker(this);
         // Layout inspector: stop its UsageStats polling and hide its notification.
-        try {
-            DataRepository.getInstance().updateStatus(false);
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopLayoutInspector();
         try {
             if (isServiceBound) {
                 unbindService(serviceConnection);
@@ -6210,29 +5800,17 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
         } catch (Exception ignored) {
         }
-        try {
-            stopService(new Intent(this, PackageMonitoringService.class));
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.stopPackageMonitoring(this);
         // Remote/SMB/WebDAV sessions and their worker pool.
-        try {
-            network.close();
-        } catch (Exception ignored) {
-        }
-        try {
-            updates.unregister();
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.closeNetwork(network);
+        AppExitCoordinator.unregisterUpdates(updates);
         // Remove every notification this app posted (progress, music, FTP, MCP,
         // logcat, screen capture, color picker, inspector, ...).
         try {
             NotificationManagerCompat.from(this).cancelAll();
         } catch (Exception ignored) {
         }
-        try {
-            PrivilegeManager.Staging.cleanup(this, 0L);
-        } catch (Exception ignored) {
-        }
+        AppExitCoordinator.cleanupStaging(this);
         finishAffinity();
         // Let onPause/onDestroy and service teardown run, then kill the process
         // so nothing can keep running in the background after "Exit".

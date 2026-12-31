@@ -56,7 +56,6 @@ public final class ServiceLocator {
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
     }
-
     public static ServiceLocator init(Context context) {
         if (instance == null) {
             synchronized (ServiceLocator.class) {
@@ -65,12 +64,10 @@ public final class ServiceLocator {
         }
         return instance;
     }
-
     public static ServiceLocator get() {
         if (instance == null) throw new IllegalStateException("ServiceLocator.init() not called");
         return instance;
     }
-
     public Context appContext() { return appContext; }
     public io.github.abdurazaaqmohammed.domain.settings.InstalledExtraPacks installedExtraPacks() { return new io.github.abdurazaaqmohammed.data.settings.InstalledExtraPacksFileAdapter(() -> io.github.abdurazaaqmohammed.feature.reader.DjvuPack.libdjvuFile(appContext).getParentFile(), () -> io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(appContext, "native-re", new java.io.File(appContext.getNoBackupFilesDir(), "native-re")), io.github.abdurazaaqmohammed.feature.reader.DjvuPack.LIBDJVU_NAME, io.github.abdurazaaqmohammed.feature.reader.DjvuPack.JNI_NAME); }
     public io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesStore translationEntriesStore() { return new io.github.abdurazaaqmohammed.data.editor.text.TranslationEntriesStoreAdapter(appContext.getContentResolver()); }
@@ -179,7 +176,6 @@ public final class ServiceLocator {
     public DocumentRepository textDocumentRepository(Path target, Supplier<TextFileEncoding> encoding, BooleanSupplier genBackup, TransferControl control) {
         return new TextFileDocumentRepository(target, encoding, genBackup, control, null);
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.text.PagedDocumentFactory pagedDocumentFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.text.PagedDocumentFactoryImpl();
     }
@@ -250,35 +246,27 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRules accessFlagRules() {
         return new io.github.abdurazaaqmohammed.domain.editor.bytecode.AccessFlagRulesImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRules annotationValueRules() {
         return new io.github.abdurazaaqmohammed.domain.editor.bytecode.AnnotationValueRulesImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules manifestRules() {
         return new io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRulesImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.database.CellValueRules cellValueRules() {
         return new io.github.abdurazaaqmohammed.domain.editor.database.CellValueRulesImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidator organizerRuleValidator() {
         return new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerRuleValidatorImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcher organizerConditionMatcher() {
         return new io.github.abdurazaaqmohammed.domain.editor.organizer.OrganizerConditionMatcherImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRules ninePatchRules() {
         return new io.github.abdurazaaqmohammed.domain.editor.image.NinePatchRulesImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColors themeColors() {
         return new io.github.abdurazaaqmohammed.domain.editor.theme.ThemeColorsImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodec soHexCodec() {
         return new io.github.abdurazaaqmohammed.domain.editor.so.SoHexCodecImpl();
     }
@@ -347,26 +335,26 @@ public final class ServiceLocator {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkExtractInstallAnalysisPort(appContext);
     }
     public io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort apkExtractOperations() {
-        return new io.github.abdurazaaqmohammed.data.apk.extract.ApkExtractImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.extract.ApkExtractImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
     }
     public io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort apkExtractPackageInstallQuery() {
         return new io.github.abdurazaaqmohammed.data.apk.extract.PackageInstallQueryImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptBinaryPort apkOptAapt2Binary() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptBinaryImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptBinaryImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2BuildPort apkOptAapt2Build() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2BuildImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2BuildImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2DecompilePort apkOptAapt2Decompile() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2DecompileImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2DecompileImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptAapt2OptimizePort apkOptAapt2Optimize() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2OptimizeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptAapt2OptimizeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProfileStore apkOptAapt2Profiles() {
@@ -390,11 +378,11 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptFolderCompilePort apkOptFolderCompile() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptFolderCompileImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptFolderCompileImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMergePort apkOptMerge() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptMergeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptMergeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptMultiSelectionFactory apkOptMultiSelectionFactory() {
@@ -402,11 +390,11 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptOptimizePort apkOptOptimize() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptOptimizeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptOptimizeImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectPort apkOptProtect() {
-        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptProtectImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.optimize.ApkOptProtectImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEngineBridge(), new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext, new io.github.abdurazaaqmohammed.data.apk.optimize.ApkMergeEngineImpl(appContext, () -> apkExtractOperations().getOutputFolder())));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.optimize.ApkOptProtectionInspectPort apkOptProtectionInspect() {
@@ -516,7 +504,7 @@ public final class ServiceLocator {
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.tools.ApkOverlayInjector apkToolsOverlayInjector() {
-        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkOverlayInjectorImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.OverlayEngineAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkOverlayInjectorImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.OverlayEngineAdapter(appContext), new io.github.abdurazaaqmohammed.data.apk.tools.ToastToolTextPortImpl(appContext));
     }
 
     public io.github.abdurazaaqmohammed.domain.apk.tools.OverlayProfileStore apkToolsOverlayProfiles() {
@@ -670,13 +658,12 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.mcp.tools.McpJiaguToolPort mcpToolJiagu() {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().mcpToolJiagu(appContext);
     }
+    public io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort mcpNativeRe() { return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().nativeRe(); }
 
-    public io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort netFtpProfilePort() {
-        return new io.github.abdurazaaqmohammed.data.network.common.FtpProfilePortImpl(appContext, new io.github.abdurazaaqmohammed.feature.ftp.FtpProfileStorePortAdapter(appContext));
-    }
+    public io.github.abdurazaaqmohammed.domain.network.common.FtpProfilePort netFtpProfilePort() { return new io.github.abdurazaaqmohammed.data.network.common.FtpProfilePortImpl(appContext, new io.github.abdurazaaqmohammed.feature.ftp.FtpProfileStorePortAdapter(appContext)); }
 
     public io.github.abdurazaaqmohammed.domain.network.http.HttpFileServerPort netHttpFileServerPort() {
-        return new io.github.abdurazaaqmohammed.data.network.http.HttpFileServerPortImpl(appContext, new io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerRuntimePortAdapter(appContext));
+        return new io.github.abdurazaaqmohammed.data.network.http.HttpFileServerPortImpl(appContext, new io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerRuntimePortAdapter(appContext));
     }
 
     public io.github.abdurazaaqmohammed.domain.network.lan.LanTransferPort netLanTransferPort() {
@@ -686,9 +673,13 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionPort netNetworkConnectionPort() {
         return new io.github.abdurazaaqmohammed.data.network.common.NetworkConnectionPortImpl(appContext, new io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolCatalogPortAdapter(appContext), new io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileLogicPortAdapter(), new io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStorePortAdapter(appContext), new io.github.abdurazaaqmohammed.feature.files.network.NetworkDiscoveryPortAdapter(appContext));
     }
-    public io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort netSftpServerPort() {
-        return new io.github.abdurazaaqmohammed.data.network.sftp.SftpServerPortImpl(appContext, new io.github.abdurazaaqmohammed.feature.files.network.SftpServerRuntimePortAdapter(appContext));
+    public io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort netProfileStorePort() {
+        return new io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStorePortAdapter(appContext);
     }
+    public io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerPort netSftpServerPort() {
+        return new io.github.abdurazaaqmohammed.data.network.sftp.SftpServerPortImpl(appContext, new io.github.abdurazaaqmohammed.ui.files.network.SftpServerRuntimePortAdapter(appContext));
+    }
+    public io.github.abdurazaaqmohammed.domain.network.common.RemoteClientPort netRemoteClientPort() { return new io.github.abdurazaaqmohammed.data.network.common.RemoteClientPortImpl(); }
     public io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort playerSession() {
         return io.github.abdurazaaqmohammed.ui.viewer.PlayerManager.getInstance(appContext);
     }
@@ -708,7 +699,15 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.feature.tools.registry.SidebarToolSelectionPortImpl();
     }
     public io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort toolLogcatPort() {
-        return new io.github.abdurazaaqmohammed.feature.tools.logcat.LogcatPortImpl(appContext);
+        return new io.github.abdurazaaqmohammed.data.system.LogcatPortImpl(appContext, () -> io.github.abdurazaaqmohammed.ui.system.LogcatService.determineMode(appContext));
+    }
+
+    public io.github.abdurazaaqmohammed.mcp.api.McpFeedbackPort mcpFeedbackPort() {
+        return new io.github.abdurazaaqmohammed.ui.mcp.McpFeedbackPortAdapter(appContext);
+    }
+
+    public io.github.abdurazaaqmohammed.mcp.api.McpNotificationPort<android.app.Service> mcpNotificationPort() {
+        return new io.github.abdurazaaqmohammed.ui.mcp.McpNotificationPortAdapter(appContext);
     }
     public io.github.abdurazaaqmohammed.domain.tools.ocr.OcrModelsPort toolOcrModels() {
         return new io.github.abdurazaaqmohammed.feature.tools.ocr.OcrModelsPortImpl(appContext);

@@ -40,7 +40,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.privilege.api.SafetyPathResolver;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -98,7 +98,7 @@ public final class PartitionSafetyGuard {
 
     public static boolean isEnabled(@Nullable Context context) {
         if (context == null) return true;
-        return ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences")
+        return UiPortsPrefs.uiStore().open(context.getPackageName() + "_preferences")
                 .getBoolean(PREF_DEAD_MAN_ENABLED, true);
     }
 

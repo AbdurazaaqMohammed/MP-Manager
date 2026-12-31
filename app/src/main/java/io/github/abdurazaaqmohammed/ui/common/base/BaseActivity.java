@@ -33,7 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPalette;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 
 /**
  * Single place for activity-wide UI behaviour.

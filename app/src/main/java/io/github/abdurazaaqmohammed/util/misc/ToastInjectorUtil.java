@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
-import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
 import io.github.abdurazaaqmohammed.re.api.UtilToolBridgeHolder;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
@@ -79,15 +79,15 @@ public class ToastInjectorUtil {
 
     public static File addToastToActivities(Context context, File inputApk,
                                             List<String> activityClassNames, String toastMessage,
-                                            APKLogger logger) throws Exception {
-        Set<String> targetEntries = findDexEntriesForClasses(context, inputApk, activityClassNames, logger);
+                                            ToastToolTextPort text, APKLogger logger) throws Exception {
+        Set<String> targetEntries = findDexEntriesForClasses(context, inputApk, activityClassNames, text, logger);
         if (targetEntries.isEmpty()) {
             throw new IOException("Could not locate the selected activities in any dex file");
         }
         Map<String, byte[]> patchedDexBytes = new LinkedHashMap<>();
         for (String entryName : targetEntries) {
-            if (logger != null) logger.logMessage(context.getString(R.string.logger_patching, entryName));
-            byte[] patched = patchDexEntryForToast(context, inputApk, entryName, activityClassNames, toastMessage, logger);
+            if (logger != null) logger.logMessage(text.patching(entryName));
+            byte[] patched = patchDexEntryForToast(context, inputApk, entryName, activityClassNames, toastMessage, text, logger);
             if (patched != null) patchedDexBytes.put(entryName, patched);
         }
         if (patchedDexBytes.isEmpty()) {
@@ -105,7 +105,7 @@ public class ToastInjectorUtil {
             }
             File outputFile = FileUtils.getUnusedFile(new File(inputApk.getParentFile(),
                     FilenameUtils.getBaseName(inputApk.getName()) + "_toast.apk"));
-            if (logger != null) logger.logMessage(context.getString(R.string.logger_saved_to, outputFile.getName()));
+            if (logger != null) logger.logMessage(text.savedTo(outputFile.getName()));
             return outputFile;
         } finally {
             deleteDirectory(workDir);
@@ -114,7 +114,7 @@ public class ToastInjectorUtil {
 
     private static byte[] patchDexEntryForToast(Context context, File inputApk, String entryName,
                                                 List<String> classNames, String toastMessage,
-                                                APKLogger logger) throws Exception {
+                                                ToastToolTextPort text, APKLogger logger) throws Exception {
         byte[] dexBytes = readZipEntry(inputApk, entryName);
         Opcodes opcodes = Opcodes.getDefault();
         DexBackedDexFile dexFile = new DexBackedDexFile(opcodes, dexBytes);
@@ -128,7 +128,7 @@ public class ToastInjectorUtil {
             if (classDescriptors.contains(classDef.getType())) {
                 classDef = patchActivityClass(classDef, toastMessage);
                 modified = true;
-                if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_injected_toast, classDef.getType()));
+                if (logger != null && context != null) logger.logMessage(text.injectedToast(classDef.getType()));
             }
             newClasses.add(classDef);
         }
@@ -279,7 +279,8 @@ public class ToastInjectorUtil {
         }
     }
 
-    public static File removeAllToasts(Context context, File inputApk, APKLogger logger) throws Exception {
+    public static File removeAllToasts(Context context, File inputApk, ToastToolTextPort text,
+                                       APKLogger logger) throws Exception {
         File workDir = createTempDir(context, "remove_toast");
         try {
             Opcodes opcodes = Opcodes.getDefault();
@@ -308,7 +309,7 @@ public class ToastInjectorUtil {
                     if (!edited.equals(content)) {
                         writeFile(smaliFile, edited);
                         changed = true;
-                        if (logger != null) logger.logMessage(context.getString(R.string.logger_removed_toast, smaliFile.getName()));
+                        if (logger != null) logger.logMessage(text.removedToast(smaliFile.getName()));
                     } else {
                         smaliFile.delete();
                     }
@@ -329,11 +330,11 @@ public class ToastInjectorUtil {
             if (replacements.isEmpty()) {
                 throw new IOException("No Toast calls found");
             }
-            if (logger != null) logger.logMessage(context.getString(R.string.logger_modified_dex, replacements.size()));
+            if (logger != null) logger.logMessage(text.modifiedDex(replacements.size()));
             File outputFile = FileUtils.getUnusedFile(new File(inputApk.getParentFile(),
                     FilenameUtils.getBaseName(inputApk.getName()) + "_no_toast.apk"));
             ApkZipAlignUtil.rebuildApk(inputApk, outputFile, replacements, null, null, null);
-            if (logger != null) logger.logMessage(context.getString(R.string.logger_saved_to, outputFile.getName()));
+            if (logger != null) logger.logMessage(text.savedTo(outputFile.getName()));
             return outputFile;
         } finally {
             deleteDirectory(workDir);
@@ -361,7 +362,8 @@ public class ToastInjectorUtil {
     }
 
     private static Set<String> findDexEntriesForClasses(Context context, File inputApk,
-                                                        List<String> classNames, APKLogger logger) throws IOException {
+                                                        List<String> classNames, ToastToolTextPort text,
+                                                        APKLogger logger) throws IOException {
         Set<String> result = new LinkedHashSet<>();
         if (classNames == null || classNames.isEmpty()) return result;
         Opcodes opcodes =  Opcodes.getDefault();
@@ -380,7 +382,7 @@ public class ToastInjectorUtil {
                 }
             }
         }
-        if (logger != null && context != null) logger.logMessage(context.getString(R.string.logger_target_dex, result.size()));
+        if (logger != null && context != null) logger.logMessage(text.targetDex(result.size()));
         return result;
     }
 

@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 
 import android.content.Context;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogsShow;
+import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuItem;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkMoreMenuStore;
@@ -108,7 +108,7 @@ public final class ApkMoreMenuStoreImpl implements ApkMoreMenuStore {
 
     @Override
     public String boundedPluginMessage(String message) {
-        return ApkInfoDialogsShow.boundedPluginMessage(message);
+        return ApkInfoFormatRules.defaultInstance.boundedPluginMessage(message);
     }
 
     @Override

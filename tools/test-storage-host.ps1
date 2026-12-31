@@ -114,7 +114,7 @@ public class StorageSourceParser {
 }
 '@)
 & java $parser `
-    "$main/feature/apk/ApkResultHandler.java" `
+    "$main/ui/apk/ApkResultHandler.java" `
     "$main/ui/main/FileOperationsHelper.java" `
     "$main/ui/main/MainActivity.java" `
     "$main/feature/files/network/NetworkConnectionsDialog.java" `

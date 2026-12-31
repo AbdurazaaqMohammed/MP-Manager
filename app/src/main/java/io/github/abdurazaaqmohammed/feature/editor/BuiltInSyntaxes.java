@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdurazaaqmohammed.domain.editor.text.MtsxGrammarConverter;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -93,7 +94,7 @@ public final class BuiltInSyntaxes {
         if (!asMtsx) {
             return grammar.toString(2);
         }
-        return CustomSyntaxManager.convertTextMateToMtsx(
+        return MtsxGrammarConverter.convertTextMateToMtsx(
                 grammar, displayName, Collections.emptyMap(), Collections.emptyMap());
     }
 

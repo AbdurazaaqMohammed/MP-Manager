@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
 
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LivePreviewSyncEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.PreviewElementHighlighter;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LivePreviewSyncEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.PreviewElementHighlighter;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.util.TypedValue;
@@ -14,7 +14,7 @@ import android.widget.TextView;
 import androidx.core.widget.ImageViewCompat;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.domain.viewer.web.JavaScriptConsole;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 

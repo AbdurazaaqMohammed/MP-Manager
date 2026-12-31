@@ -17,6 +17,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceMode;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceOptions;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceOutcome;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceProgress;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -60,8 +64,8 @@ public class AxmlBulkReplaceEngineTest {
             addEntry(zos, "data.bin", binary, ZipEntry.DEFLATED, ENTRY_TIME);
         }
 
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(zip, null,
-                new AxmlBulkReplaceEngine.Options(AxmlBulkReplaceEngine.Mode.TEXT,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(zip, null,
+                new AxmlReplaceOptions(AxmlReplaceMode.TEXT,
                         "hello", "hi there", false, true),
                 true, null);
 
@@ -110,7 +114,7 @@ public class AxmlBulkReplaceEngineTest {
             addEntry(zos, "META-INF/SIG-TEST", "hello sig", ZipEntry.DEFLATED, ENTRY_TIME);
         }
 
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(apk, null,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(apk, null,
                 textOptions("hello", "bye"), true, null);
 
         assertFalse("error: " + outcome.error(), outcome.failed());
@@ -131,7 +135,7 @@ public class AxmlBulkReplaceEngineTest {
                     ZipEntry.DEFLATED, ENTRY_TIME);
             addEntry(zos, "META-INF/CERT.SF", "hello sf", ZipEntry.DEFLATED, ENTRY_TIME);
         }
-        AxmlBulkReplaceEngine.Outcome zipOutcome = AxmlBulkReplaceEngine.run(zip, null,
+        AxmlReplaceOutcome zipOutcome = AxmlBulkReplaceEngine.run(zip, null,
                 textOptions("hello", "bye"), true, null);
         assertFalse("error: " + zipOutcome.error(), zipOutcome.failed());
         try (ZipFile zf = new ZipFile(zip)) {
@@ -153,7 +157,7 @@ public class AxmlBulkReplaceEngineTest {
         }
         byte[] before = Files.readAllBytes(zip.toPath());
 
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(zip, null,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(zip, null,
                 textOptions("hello", "bye"), true, null);
 
         assertTrue("expected failed outcome, error=" + outcome.error(), outcome.failed());
@@ -171,7 +175,7 @@ public class AxmlBulkReplaceEngineTest {
         }
         byte[] before = Files.readAllBytes(zip.toPath());
 
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(zip, null,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(zip, null,
                 textOptions("hello", "bye"), true, null);
 
         assertTrue("expected failed outcome, error=" + outcome.error(), outcome.failed());
@@ -189,7 +193,7 @@ public class AxmlBulkReplaceEngineTest {
 
         // 8-byte cap seam: the header's uncompressed size alone rejects the
         // entry before any bytes are inflated.
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(zip, null,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(zip, null,
                 textOptions("hello", "bye"), true, null, 8);
 
         assertFalse("error: " + outcome.error(), outcome.failed());
@@ -207,17 +211,17 @@ public class AxmlBulkReplaceEngineTest {
                     ZipEntry.DEFLATED, ENTRY_TIME);
         }
         byte[] before = Files.readAllBytes(zip.toPath());
-        AxmlBulkReplaceEngine.Options bad = new AxmlBulkReplaceEngine.Options(
-                AxmlBulkReplaceEngine.Mode.TEXT, "([0-9]+)", "$2", true, true);
+        AxmlReplaceOptions bad = new AxmlReplaceOptions(
+                AxmlReplaceMode.TEXT, "([0-9]+)", "$2", true, true);
 
-        AxmlBulkReplaceEngine.Outcome applied = AxmlBulkReplaceEngine.run(
+        AxmlReplaceOutcome applied = AxmlBulkReplaceEngine.run(
                 zip, null, bad, true, null);
         assertTrue("expected failed outcome, error=" + applied.error(), applied.failed());
         assertNotNull(applied.error());
         assertEquals(0, applied.filesScanned());
         assertArrayEquals(before, Files.readAllBytes(zip.toPath()));
 
-        AxmlBulkReplaceEngine.Outcome scanned = AxmlBulkReplaceEngine.run(
+        AxmlReplaceOutcome scanned = AxmlBulkReplaceEngine.run(
                 zip, null, bad, false, null);
         assertTrue(scanned.failed());
         assertArrayEquals(before, Files.readAllBytes(zip.toPath()));
@@ -232,7 +236,7 @@ public class AxmlBulkReplaceEngineTest {
         }
         byte[] before = Files.readAllBytes(zip.toPath());
 
-        AxmlBulkReplaceEngine.Outcome outcome = AxmlBulkReplaceEngine.run(zip, null,
+        AxmlReplaceOutcome outcome = AxmlBulkReplaceEngine.run(zip, null,
                 textOptions("hello", "bye"), true, cancellingProgress(2));
 
         assertTrue("expected cancelled outcome", outcome.cancelled());
@@ -242,13 +246,13 @@ public class AxmlBulkReplaceEngineTest {
 
     // --------------------------------------------------------------- helpers
 
-    private static AxmlBulkReplaceEngine.Options textOptions(String find, String replacement) {
-        return new AxmlBulkReplaceEngine.Options(AxmlBulkReplaceEngine.Mode.TEXT,
+    private static AxmlReplaceOptions textOptions(String find, String replacement) {
+        return new AxmlReplaceOptions(AxmlReplaceMode.TEXT,
                 find, replacement, false, true);
     }
 
-    private static AxmlBulkReplaceEngine.Progress cancellingProgress(int throwOnCall) {
-        return new AxmlBulkReplaceEngine.Progress() {
+    private static AxmlReplaceProgress cancellingProgress(int throwOnCall) {
+        return new AxmlReplaceProgress() {
             private int calls;
 
             @Override

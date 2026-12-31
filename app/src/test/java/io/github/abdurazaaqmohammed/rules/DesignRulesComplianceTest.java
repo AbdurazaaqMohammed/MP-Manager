@@ -106,7 +106,7 @@ public class DesignRulesComplianceTest {
      */
     private static final int RAW_BUTTON_RATCHET = 0;
     private static final int RAW_FIELD_ROW_RATCHET = 8;
-    private static final int BOLD_OVERRIDE_RATCHET = 14;
+    private static final int BOLD_OVERRIDE_RATCHET = 9;
 
     /** Theme preview machinery may build preview buttons directly. */
     private static final Set<String> BUTTON_OWNERS = Set.of(

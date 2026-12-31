@@ -25,6 +25,15 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Dex tool session | `DexToolsFacade` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/DexToolsFacade.java` | Drive the per-pane dex dialog flows | Dex dialog construction in host code | `DexToolsFacade` + the host binding |
 | Dex open-with routing | `DexToolsFacade.OpenWith` | nested in `DexToolsFacade` | Route a file into the dex tool session | A second open-with decision table | `DexToolsFacade.OpenWith` |
 | Native analysis | `NativeReFacade` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/NativeReFacade.java` | Expose ELF, Dart AOT, CFG and decompiler analysis outside `re/` | Direct `re.*` internal imports from tools | `NativeReFacade` + `re/impl` |
+| APK signature tools | `ReGateway.newApkSignatureTools` | nested in `ReGateway` | Bind signature tool workflows to one host pane | Constructing `ApkSignatureToolsBridge` in host code | `ReGateway` + `re/impl/DefaultReGateway` |
+| DEX class decompile | `DexDecompiler.decompileClassFromFile` | `app/src/main/java/io/github/abdurazaaqmohammed/re/api/DexDecompiler.java` | Decompile one class from a DEX file | Direct `Smali2Java` or `re.dex` internal calls | `ReGateway.dexDecompiler` |
+
+## MCP services — mcp.api
+
+| Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
+| --- | --- | --- | --- | --- | --- |
+| MCP feedback port | `McpFeedbackPort` | `app/src/main/java/io/github/abdurazaaqmohammed/mcp/api/McpFeedbackPort.java` | Deliver feedback from MCP services to the UI | Toast or snackbar code inside MCP services | `ui/mcp/McpFeedbackPortAdapter` + `ServiceLocator.mcpFeedbackPort` |
+| MCP notification port | `McpNotificationPort<T>` | `app/src/main/java/io/github/abdurazaaqmohammed/mcp/api/McpNotificationPort.java` | Deliver typed notifications from MCP services to a host service | Direct host service access from MCP code | `ui/mcp/McpNotificationPortAdapter` + `ServiceLocator.mcpNotificationPort` |
 
 ## Privilege — privilege.api
 
@@ -51,7 +60,7 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | Capability | Entry point | Path | Use it for | Do not re-implement | Extend at |
 | --- | --- | --- | --- | --- | --- |
 | SQLite access | `SqliteSession` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/sqlite/SqliteSession.java` | The SQLite slice the editor needs | A second SQLite wrapper | `SqliteSession` implementations |
-| Database routing | `DatabaseOpen` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/database/DatabaseOpen.java` | Send a database file to its editor | A second database router | `DatabaseOpen` detection table |
+| Database routing | `DatabaseOpen` | `app/src/main/java/io/github/abdurazaaqmohammed/ui/database/DatabaseOpen.java` | Send a database file to its editor | A second database router | `DatabaseOpen` detection table |
 
 ## Archives — util.archive
 
@@ -83,12 +92,18 @@ For naming and signature rules, read [INTERFACE_STYLE.md](INTERFACE_STYLE.md).
 | --- | --- | --- | --- | --- | --- |
 | APK signature trust | `ApkSignatureRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ApkSignatureRules.java` | Shared by ApkInstallAnalysis and ApkInstallAnalysisBridge | Another v1-only or debug-certificate check | `ApkSignatureRules` with its JUnit tests |
 | Recycle bin list rules | `RecycleBinFilterRules.defaultInstance` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/recyclebin/RecycleBinFilterRules.java` | Shared by RecycleBinDialog and RecycleBinActivity | Another recycle-bin filter or sort loop | `RecycleBinFilterRules` with its JUnit tests |
-| Web project model conversion | `WebPreviewModelMapper` | `app/src/main/java/io/github/abdurazaaqmohammed/feature/webpreview/model/WebPreviewModelMapper.java` | Shared by WebPreviewDataMapper and web preview screens | A screen-local WebProject converter | `WebPreviewModelMapper` with its JUnit tests |
 | Terminal history storage | `ServiceLocator.terminalHistoryRepository()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistoryRepository.java` | Load and save history for `CortexTerminalStore` | UI-owned history files | `data/system/linux/TerminalHistoryFileAdapter` |
 | Terminal transcript rules | `TerminalTranscript` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalTranscript.java` | Bound and render output for `CortexTerminalSession` | A second transcript engine | `TerminalTranscript` with its JUnit tests |
 | Terminal history rules | `TerminalHistory` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/system/linux/TerminalHistory.java` | Merge and recall commands for `CortexTerminalStore` | A second command history | `TerminalHistory` with its JUnit tests |
 | Translation entry storage | `ServiceLocator.translationEntriesStore()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/editor/text/TranslationEntriesStore.java` | Read and write entries for `TranslationEntriesIoHelper` | UI-owned streams and provider access | `data/editor/text/TranslationEntriesStoreAdapter` |
 | Installed extra packs | `ServiceLocator.installedExtraPacks()` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/settings/InstalledExtraPacks.java` | Supply removable engine packs to `SettingsExtraPacksHelper` | UI-owned pack storage operations | `data/settings/InstalledExtraPacksFileAdapter` |
+| APK regex rules | `RegexRuleHelper` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/RegexRuleHelper.java` | Shared by `ApkOptEngineBridge` | Another regex install check | `RegexRuleHelper` with its JUnit tests |
+| Split base rules | `SplitBaseHelper` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/SplitBaseHelper.java` | Shared by `MergeUtil` and `ApkOptEngineBridge` | A second split base lookup | `SplitBaseHelper` with its JUnit tests |
+| APK optimization compression rules | `ApkOptCompressionRules` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ApkOptCompressionRules.java` | Shared by `MergeUtil` and `ApkOptEnginesAdapter` | A second compression decision table | `ApkOptCompressionRules` with its JUnit tests |
+| Archive store method rules | `ArchiveStoreMethodRules` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ArchiveStoreMethodRules.java` | Shared by `ApkResultHandler` | A second store method decision | `ArchiveStoreMethodRules` with its JUnit tests |
+| Modified entry rules | `ModifiedEntryRules` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/ModifiedEntryRules.java` | Shared by `ApkResultHandler` | A second modified entry decision | `ModifiedEntryRules` with its JUnit tests |
+| Staged entry rules | `StagedEntryRules` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/StagedEntryRules.java` | Shared by `ApkResultHandler` | A second staged entry decision | `StagedEntryRules` with its JUnit tests |
+| Install queue policy | `InstallQueuePolicy` | `app/src/main/java/io/github/abdurazaaqmohammed/domain/apk/InstallQueuePolicy.java` | Shared by `ApkInstallDialogHelper` | A second install queue decision | `InstallQueuePolicy` with its JUnit tests |
 
 ## Shared utilities — util
 

@@ -33,11 +33,9 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.views;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
@@ -210,7 +208,7 @@ public class SmaliInstructionsDialog {
 			String textLower = text.toLowerCase(), queryLower = query.toLowerCase();
 			int index = textLower.indexOf(queryLower);
 			while (index >= 0) {
-				spannable.setSpan(new StyleSpan(Typeface.BOLD), index, index + query.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+				spannable.setSpan(AppFont.boldSpan(), index, index + query.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 				index = textLower.indexOf(queryLower, index + query.length());
 			}
 			return spannable;

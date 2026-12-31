@@ -11,6 +11,8 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceMode;
+import io.github.abdurazaaqmohammed.domain.files.AxmlValueParseRules;
 import io.github.abdurazaaqmohammed.util.io.BatchTextReplaceEngine;
 
 /**
@@ -55,7 +57,7 @@ public final class AxmlStringPoolPatcher {
      * @return patched document, or null when the input is not a binary XML or
      * the pool cannot be parsed safely
      */
-    public static Result replace(byte[] doc, AxmlBulkReplaceEngine.Mode mode,
+    public static Result replace(byte[] doc, AxmlReplaceMode mode,
             String find, String replacement, boolean regex, boolean matchCase) {
         if (!isBinary(doc) || doc.length > MAX_DOC_BYTES) return null;
         int pool = findStringPool(doc);
@@ -99,10 +101,10 @@ public final class AxmlStringPoolPatcher {
         } else {
             normFind = matchCase ? find : find.toLowerCase(Locale.ROOT);
         }
-        long targetId = mode == AxmlBulkReplaceEngine.Mode.RES_ID
-                ? valueOrZero(AxmlBulkReplaceEngine.parseResourceId(find)) : -1;
-        Integer targetColor = mode == AxmlBulkReplaceEngine.Mode.COLOR
-                ? AxmlBulkReplaceEngine.parseColor(find) : null;
+        long targetId = mode == AxmlReplaceMode.RES_ID
+                ? valueOrZero(AxmlValueParseRules.parseResourceId(find)) : -1;
+        Integer targetColor = mode == AxmlReplaceMode.COLOR
+                ? AxmlValueParseRules.parseColor(find) : null;
 
         List<byte[]> entries = new ArrayList<>(stringCount);
         // Duplicate offsets are indices into one inline entry. Parse and
@@ -174,7 +176,7 @@ public final class AxmlStringPoolPatcher {
 
     // ------------------------------------------------------------- transforms
 
-    private static String replaceString(String value, AxmlBulkReplaceEngine.Mode mode,
+    private static String replaceString(String value, AxmlReplaceMode mode,
             String find, String replacement, boolean matchCase, Pattern pattern,
             String normFind, long targetId, Integer targetColor) {
         switch (mode) {
@@ -184,7 +186,7 @@ public final class AxmlStringPoolPatcher {
                 return matchesWhole(value, find, matchCase, pattern, normFind)
                         ? replacement : null;
             case RES_ID: {
-                Long id = AxmlBulkReplaceEngine.parseResourceId(value);
+                Long id = AxmlValueParseRules.parseResourceId(value);
                 if (id != null && id == targetId) {
                     String prefix = value.trim().startsWith("?") ? "?"
                             : value.trim().startsWith("@") ? "@" : "";
@@ -193,7 +195,7 @@ public final class AxmlStringPoolPatcher {
                 return null;
             }
             case COLOR: {
-                Integer color = AxmlBulkReplaceEngine.parseColor(value);
+                Integer color = AxmlValueParseRules.parseColor(value);
                 if (color != null && color.equals(targetColor)) return replacement;
                 return null;
             }
@@ -236,9 +238,9 @@ public final class AxmlStringPoolPatcher {
 
     // ---------------------------------------------------------- typed values
 
-    private static int patchTypedAttributes(byte[] doc, AxmlBulkReplaceEngine.Mode mode,
+    private static int patchTypedAttributes(byte[] doc, AxmlReplaceMode mode,
             long targetId, Integer targetColor, String replacementText) {
-        if (mode != AxmlBulkReplaceEngine.Mode.RES_ID && mode != AxmlBulkReplaceEngine.Mode.COLOR) {
+        if (mode != AxmlReplaceMode.RES_ID && mode != AxmlReplaceMode.COLOR) {
             return 0;
         }
         int limit = Math.min(u32(doc, 4), doc.length);
@@ -259,16 +261,16 @@ public final class AxmlStringPoolPatcher {
                         if (off + 20 > pos + size) break;
                         int dataType = doc[off + 15] & 0xff;
                         int data = u32(doc, off + 16);
-                        if (mode == AxmlBulkReplaceEngine.Mode.RES_ID) {
+                        if (mode == AxmlReplaceMode.RES_ID) {
                             boolean ref = dataType == TYPE_REFERENCE || dataType == TYPE_ATTRIBUTE;
                             if (!ref || (data & 0xffffffffL) != targetId) continue;
                             writeU32(doc, off + 16,
-                                    (int) valueOrZero(AxmlBulkReplaceEngine.parseResourceId(replacementText)));
+                                    (int) valueOrZero(AxmlValueParseRules.parseResourceId(replacementText)));
                             replaced++;
                         } else {
                             if (dataType < TYPE_COLOR_MIN || dataType > TYPE_COLOR_MAX) continue;
                             if (data != (targetColor == null ? 0 : targetColor)) continue;
-                            Integer next = AxmlBulkReplaceEngine.parseColor(replacementText);
+                            Integer next = AxmlValueParseRules.parseColor(replacementText);
                             if (next == null) continue;
                             writeU32(doc, off + 16, next);
                             doc[off + 15] = (byte) TYPE_COLOR_MIN;

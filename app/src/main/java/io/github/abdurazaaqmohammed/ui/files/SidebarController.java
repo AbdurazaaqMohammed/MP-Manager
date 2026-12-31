@@ -1,8 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-
 import static android.app.Activity.RESULT_OK;
-
-
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 
 import android.content.BroadcastReceiver;
@@ -44,6 +41,7 @@ import com.google.gson.reflect.TypeToken;
 import android.net.Uri;
 
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
+import io.github.abdurazaaqmohammed.domain.files.SidebarTarget;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
@@ -85,8 +83,7 @@ import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.util.io.StorageUtil;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteSpace;
 import io.github.abdurazaaqmohammed.ui.files.RecycleBinActivity;
 import io.github.abdurazaaqmohammed.ui.files.RecycleBinDialog;
 
@@ -899,7 +896,7 @@ public class SidebarController {
         data.pinned = new ArrayList<>();
         Map<String, NetworkProfile> networkProfiles = new LinkedHashMap<>();
         try {
-            for (NetworkProfile profile : new NetworkProfileStore(host.hostContext()).load()) networkProfiles.put(profile.pinId(), profile);
+            for (var dto : profileStore().load()) networkProfiles.put(dto.pinId(), io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileMapper.toFeature(dto));
         } catch (Exception ignored) { /* Keystore failures must not hide local/provider storage. */ }
         Map<String, FtpProfile> ftpProfiles = new LinkedHashMap<>();
         try {
@@ -1183,6 +1180,7 @@ public class SidebarController {
     private static SidebarPinsPort sidebarPins() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
+    private static io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort profileStore() { return io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort(); }
 
     private static AppSettingsPrefsPort appSettings() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
@@ -1515,15 +1513,17 @@ public class SidebarController {
 
     /** Main-host.hostContext()-owned dialogs used by the shared hub/shortcut launcher. */
     public boolean openBuiltInTool(String id) {
-        switch (id) {
-            case "recycle_bin": showRecycleBinDialog(); break;
-            case "ftp_server": host.showFtpServerDialog(); break;
-            case "network_client": host.getNetwork().showConnections(); break;
-            case "archive_passwords":
+        SidebarTarget target = SidebarTarget.fromKey(id);
+        if (target == null) return false;
+        switch (target) {
+            case RECYCLE_BIN: showRecycleBinDialog(); break;
+            case FTP_SERVER: host.showFtpServerDialog(); break;
+            case NETWORK_CLIENT: host.getNetwork().showConnections(); break;
+            case ARCHIVE_PASSWORDS:
                 host.showArchivePasswords();
                 break;
-            case "color_picker": host.openColorPickerTool(); break;
-            case "layout": host.openLayoutInspectorTool(); break;
+            case COLOR_PICKER: host.openColorPickerTool(); break;
+            case LAYOUT: host.openLayoutInspectorTool(); break;
             default: return false;
         }
         return true;

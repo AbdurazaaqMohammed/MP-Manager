@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.ftp;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 import io.github.abdurazaaqmohammed.ui.network.ftp.ProfileAdapter;
 import android.content.Context;
@@ -195,11 +196,11 @@ public class ProfileHelper {
     }
 
     private static SidebarPinsPort sidebarPins() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+        return UiPortsPrefs.sidebarPins();
     }
 
     private static AppSettingsPrefsPort appSettings() {
-        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
+        return UiPortsPrefs.appSettingsPrefs();
     }
 
     private void showEditProfileDialog(boolean allowDelete, FtpProfile profile) {

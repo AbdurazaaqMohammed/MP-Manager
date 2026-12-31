@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /** Semantic view haptics respect both the app toggle and the device's touch-feedback setting. */
 public final class Haptics {
@@ -22,8 +22,8 @@ public final class Haptics {
     private Haptics() {}
 
     public static boolean enabled(Context context, Event event) {
-        return ServiceLocator.get().hapticsPrefs().hapticsEnabled()
-                && ServiceLocator.get().hapticsPrefs().eventEnabled(event.key, event.defaultEnabled);
+        return UiPortsPrefs.hapticsPrefs().hapticsEnabled()
+                && UiPortsPrefs.hapticsPrefs().eventEnabled(event.key, event.defaultEnabled);
     }
 
     public static void perform(View view, Event event) {

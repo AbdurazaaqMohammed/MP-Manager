@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdurazaaqmohammed.ui.editor.FormatterRegistry;
 
 /**
  * Device proof for the Python/Lua formatter slice: the Lua fast syntax spec is

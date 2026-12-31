@@ -3,6 +3,8 @@ package io.github.abdurazaaqmohammed.domain.network.lan;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
+
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -129,11 +131,7 @@ public final class LanTransferServer implements AutoCloseable {
             close();
             throw new IOException("Receiver stopped during startup");
         }
-        // shortcut: one acceptor thread blocked in accept() for the
-        // listener lifetime; a server acceptor cannot share a pool.
-        acceptThread = new Thread(this::acceptLoop, "mp-lan-accept");
-        acceptThread.setDaemon(true);
-        acceptThread.start();
+        acceptThread = AppExecutors.startDaemon("mp-lan-accept", this::acceptLoop);
     }
 
     public boolean isRunning() {

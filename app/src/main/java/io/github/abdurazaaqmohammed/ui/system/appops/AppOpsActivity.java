@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsItemInfo;
 import io.github.abdurazaaqmohammed.domain.tools.appops.AppOpsPort;
 import io.github.abdurazaaqmohammed.util.misc.PackageMetaCache;
@@ -50,7 +50,7 @@ import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 public class AppOpsActivity extends BaseActivity {
 
     private final Handler mainHandler = AppExecutors.mainHandler();
-    private final AppOpsPort appOpsPort = ServiceLocator.get().toolAppOpsPort();
+    private final AppOpsPort appOpsPort = UiPortsTools.toolAppOpsPort();
 
     private ListPageScaffold scaffold;
     private ChipGroup chipGroup;

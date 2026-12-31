@@ -1,9 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.ApkBatchTools;
+import io.github.abdurazaaqmohammed.ui.apk.ApkBatchTools;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 import io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
@@ -31,7 +32,7 @@ public class ApkToolsHandler {
         this.uiHelper = uiHelper;
         this.pane1 = pane1;
         this.manifestEditor = manifestEditor;
-        this.signatures = new ApkSignatureToolsBridge(context, dialogUtil, uiHelper, pane1);
+        this.signatures = ReGatewayHolder.gateway().newApkSignatureTools(context, dialogUtil, uiHelper, pane1);
         this.batch = new ApkBatchTools(context, dialogUtil, uiHelper, pane1);
         this.overlay = new ApkOverlayTools(context, dialogUtil, uiHelper, pane1);
         this.info = new ApkInfoDialogs(context, dialogUtil, uiHelper, pane1, manifestEditor, signatures, overlay);

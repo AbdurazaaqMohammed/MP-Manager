@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 
 import com.google.gson.Gson;
 
+import io.github.abdurazaaqmohammed.data.network.sftp.SftpClient;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;

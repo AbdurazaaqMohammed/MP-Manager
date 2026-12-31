@@ -1,5 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 
 import org.junit.Rule;

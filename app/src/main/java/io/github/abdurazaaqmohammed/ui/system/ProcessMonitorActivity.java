@@ -38,7 +38,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.process.ForegroundTrackerPort;
 import io.github.abdurazaaqmohammed.domain.tools.process.MemSummary;
 import io.github.abdurazaaqmohammed.domain.tools.process.PrivilegeMode;
@@ -66,8 +66,8 @@ public class ProcessMonitorActivity extends BaseActivity {
     private static final String KEY_SCROLL_POS = "process_monitor_scroll_pos";
     private static final String KEY_QUERY = "process_monitor_query";
 
-    private final ProcessMetricsPort processMetrics = ServiceLocator.get().toolProcessMetrics();
-    private final ForegroundTrackerPort foregroundTracker = ServiceLocator.get().toolProcessForegroundTracker();
+    private final ProcessMetricsPort processMetrics = UiPortsTools.toolProcessMetrics();
+    private final ForegroundTrackerPort foregroundTracker = UiPortsTools.toolProcessForegroundTracker();
     private final Handler handler = AppExecutors.mainHandler();
     private final List<ProcessEntry> allEntries = new ArrayList<>();
     private final List<ProcessEntry> displayedEntries = new ArrayList<>();

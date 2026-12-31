@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -114,12 +113,7 @@ public class SortDirectionToggle extends MaterialButtonToggleGroup {
     private static void styleSegment(
             MaterialButton button, boolean active,
             int activeTextColor, int activeIconTint, int inactiveColor) {
-        // Derive the style from a clean base: Typeface.create cannot remove bold
-        // from an already bold typeface, so reusing button.getTypeface() would
-        // keep the inactive segment bold forever.
-        Typeface base = AppFont.typeface(button.getContext());
-        button.setTypeface(base != null ? base : Typeface.DEFAULT,
-                active ? Typeface.BOLD : Typeface.NORMAL);
+        AppFont.setBold(button, active);
         button.setTextColor(active ? activeTextColor : inactiveColor);
         button.setIconTint(ColorStateList.valueOf(active ? activeIconTint : inactiveColor));
         button.setAlpha(1f);

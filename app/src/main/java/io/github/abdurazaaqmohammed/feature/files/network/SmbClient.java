@@ -1,5 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteSpace;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteStreams;
 import com.hierynomus.msdtyp.AccessMask;
 import com.hierynomus.mserref.NtStatus;
 import com.hierynomus.msfscc.FileAttributes;
@@ -123,30 +128,30 @@ public final class SmbClient implements RemoteClient {
                 EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN, EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE));
              InputStream input = file.getInputStream()) {
-            WebDavClient.copy(input, destination);
+            RemoteStreams.copy(input, destination);
         } catch (Exception e) { throw error(e); }
     }
 
     @Override public synchronized void upload(String path, InputStream source, long size) throws IOException {
-        WebDavClient.requireNonRoot(path);
+        RemotePath.requireNonRoot(path);
         try (File file = share.openFile(smbPath(path),
                 EnumSet.of(AccessMask.GENERIC_WRITE), EnumSet.of(FileAttributes.FILE_ATTRIBUTE_NORMAL),
                 SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_CREATE,
                 EnumSet.of(SMB2CreateOptions.FILE_NON_DIRECTORY_FILE));
              OutputStream output = file.getOutputStream()) {
-            WebDavClient.copy(source, output);
+            RemoteStreams.copy(source, output);
         } catch (Exception e) { throw error(e); }
     }
 
     @Override public synchronized void mkdir(String path) throws IOException {
-        WebDavClient.requireNonRoot(path);
+        RemotePath.requireNonRoot(path);
         try { share.mkdir(smbPath(path)); }
         catch (Exception e) { throw error(e); }
     }
 
     @Override public synchronized void rename(String path, String destination) throws IOException {
-        WebDavClient.requireNonRoot(path);
-        WebDavClient.requireNonRoot(destination);
+        RemotePath.requireNonRoot(path);
+        RemotePath.requireNonRoot(destination);
         try (DiskEntry entry = share.open(smbPath(path), EnumSet.of(AccessMask.DELETE), null,
                 SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null)) {
             entry.rename(smbPath(destination), false);
@@ -154,7 +159,7 @@ public final class SmbClient implements RemoteClient {
     }
 
     @Override public synchronized void delete(String path, boolean directory) throws IOException {
-        WebDavClient.requireNonRoot(path);
+        RemotePath.requireNonRoot(path);
         try {
             if (directory) {
                 // Enumerate ourselves so reparse points are never followed.

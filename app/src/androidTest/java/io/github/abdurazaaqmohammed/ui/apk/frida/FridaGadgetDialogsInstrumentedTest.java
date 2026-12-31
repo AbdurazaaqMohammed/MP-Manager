@@ -5,10 +5,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -20,13 +18,11 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.view.inspector.WindowInspector;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.appcompat.view.WindowCallbackWrapper;
 import androidx.preference.PreferenceManager;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -43,10 +39,7 @@ import org.junit.Test;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.net.ConnectException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,14 +48,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.re.api.FridaGadgetApi;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -209,101 +201,83 @@ public class FridaGadgetDialogsInstrumentedTest {
         configureAppearance(BuiltInThemes.LIGHT_ID, false);
         launch();
 
-        AtomicBoolean ready = new AtomicBoolean(false);
-        instrumentation.runOnMainSync(() -> FridaGadgetBundleDialogs.ensureBundle(host, () -> ready.set(true)));
-        View prompt = requireDialog(context.getString(R.string.frida_download_required));
-        awaitButtonHeight(prompt, android.R.id.button1);
-        instrumentation.runOnMainSync(() -> {
-            TextView title = prompt.findViewById(androidx.appcompat.R.id.alertTitle);
-            TextView message = prompt.findViewById(android.R.id.message);
-            TextView download = prompt.findViewById(android.R.id.button1);
-            TextView cancel = prompt.findViewById(android.R.id.button2);
-            assertEquals("Exact download title", context.getString(R.string.frida_download_required),
-                    title.getText().toString());
-            assertEquals("Exact download message",
-                    context.getString(R.string.frida_download_message, "~25"),
-                    message.getText().toString());
-            assertEquals("Download action", context.getString(R.string.download),
-                    download.getText().toString());
-            assertHorizontalActions(download, cancel);
-            assertNotNull("Download title font present", title.getTypeface());
-            assertNotNull("Download message font present", message.getTypeface());
-            assertNotNull("Download action font present", download.getTypeface());
-        });
-        clickButton(prompt, android.R.id.button2);
-        assertFalse("Cancelling the download prompt never signals ready", ready.get());
-
-        // Progress dialog against a refused loopback URL: construction is
-        // captured synchronously, then the future fails and the dialog goes.
-        AtomicReference<CompletableFuture<Boolean>> futureRef = new AtomicReference<>();
-        AtomicReference<View> progressRoot = new AtomicReference<>();
-        File tmp = new File(fixtureDirectory, "engine.zip");
-        Class<?> consumerType = downloadConsumerType();
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Method download = FridaGadgetBundleDialogs.class.getDeclaredMethod("downloadWithUi",
-                        Activity.class, String.class, String.class, File.class, consumerType);
-                download.setAccessible(true);
-                Object consumer = Proxy.newProxyInstance(
-                        FridaGadgetBundleDialogs.class.getClassLoader(),
-                        new Class<?>[]{consumerType},
-                        (proxy, method, args) -> null);
-                @SuppressWarnings("unchecked")
-                CompletableFuture<Boolean> future = (CompletableFuture<Boolean>) download.invoke(
-                        null, host, "Test download", "https://127.0.0.1:1/engine.zip", tmp, consumer);
-                futureRef.set(future);
-                progressRoot.set(findDialog("Test download"));
-                assertNotNull("Progress dialog showing synchronously", progressRoot.get());
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
-        });
-        View progress = progressRoot.get();
-        instrumentation.runOnMainSync(() -> {
-            TextView title = progress.findViewById(androidx.appcompat.R.id.alertTitle);
-            assertEquals("Exact progress title", "Test download", title.getText().toString());
-            assertNotNull("Progress title font present", title.getTypeface());
-            assertNotNull("Progress status bar present", first(progress, ProgressBar.class));
-            TextView cancel = progress.findViewById(android.R.id.button2);
-            assertEquals("Cancel action", host.getString(android.R.string.cancel),
-                    cancel.getText().toString());
-            assertNotNull("Cancel font present", cancel.getTypeface());
-        });
+        // The stub api serves a refused loopback bundle URL, so the public
+        // Download button drives the real progress dialog and the failure
+        // reaches the public connectivity-error dialog. No real download.
+        ReGateway realGateway = ReGatewayHolder.gateway();
+        ReGatewayHolder.bind(stubFridaGatewayWithRefusedBundle());
         try {
-            futureRef.get().get(30, java.util.concurrent.TimeUnit.SECONDS);
-            fail("Refused download must complete exceptionally");
-        } catch (ExecutionException expected) {
-            // Connection refused surfaces as the download failure.
+            AtomicBoolean ready = new AtomicBoolean(false);
+            instrumentation.runOnMainSync(() -> FridaGadgetBundleDialogs.ensureBundle(host, () -> ready.set(true)));
+            View prompt = requireDialog(context.getString(R.string.frida_download_required));
+            awaitButtonHeight(prompt, android.R.id.button1);
+            instrumentation.runOnMainSync(() -> {
+                TextView title = prompt.findViewById(androidx.appcompat.R.id.alertTitle);
+                TextView message = prompt.findViewById(android.R.id.message);
+                TextView download = prompt.findViewById(android.R.id.button1);
+                TextView cancel = prompt.findViewById(android.R.id.button2);
+                assertEquals("Exact download title", context.getString(R.string.frida_download_required),
+                        title.getText().toString());
+                assertEquals("Exact download message",
+                        context.getString(R.string.frida_download_message, "~25"),
+                        message.getText().toString());
+                assertEquals("Download action", context.getString(R.string.download),
+                        download.getText().toString());
+                assertHorizontalActions(download, cancel);
+                assertNotNull("Download title font present", title.getTypeface());
+                assertNotNull("Download message font present", message.getTypeface());
+                assertNotNull("Download action font present", download.getTypeface());
+            });
+            clickButton(prompt, android.R.id.button2);
+            assertFalse("Cancelling the download prompt never signals ready", ready.get());
+
+            // Public refused-download flow: the Download button opens the
+            // progress dialog, the refused URL fails, and the connectivity
+            // error dialog reports the failure.
+            instrumentation.runOnMainSync(() -> FridaGadgetBundleDialogs.ensureBundle(host, () -> ready.set(true)));
+            View retryPrompt = requireDialog(context.getString(R.string.frida_download_required));
+            String progressTitle = context.getString(R.string.frida_downloading_engine);
+            clickButton(retryPrompt, android.R.id.button1);
+
+            AtomicReference<View> progressRef = new AtomicReference<>();
+            await("Progress dialog did not appear", () -> {
+                View root = findProgressDialog(progressTitle);
+                if (root == null) return false;
+                progressRef.set(root);
+                return true;
+            });
+            View progress = progressRef.get();
+            instrumentation.runOnMainSync(() -> {
+                TextView operation = progress.findViewById(R.id.operationLabel);
+                assertEquals("Exact progress operation label", progressTitle, operation.getText().toString());
+                TextView title = progress.findViewById(R.id.dialogTitle);
+                assertEquals("Exact progress title", progressTitle, title.getText().toString());
+                TextView file = progress.findViewById(R.id.currentFile);
+                assertEquals("Progress file name", "frida-gadget-bundle.zip", file.getText().toString());
+                assertNotNull("Progress bar present", first(progress, ProgressBar.class));
+                TextView cancel = progress.findViewById(R.id.cancelButton);
+                assertEquals("Cancel action", context.getString(R.string.cancel), cancel.getText().toString());
+            });
+            await("Progress dialog did not dismiss after failure",
+                    () -> findProgressDialog(progressTitle) == null);
+            assertFalse("Failed download temp file cleaned up",
+                    new File(host.getCacheDir(), "frida-gadget-bundle.zip").exists());
+
+            View errorDialog = requireDialog(context.getString(R.string.frida_download_required));
+            awaitButtonHeight(errorDialog, android.R.id.button2);
+            instrumentation.runOnMainSync(() -> {
+                TextView message = errorDialog.findViewById(android.R.id.message);
+                // The reason segment carries the real socket failure message.
+                // Assert the template host argument instead of a synthetic reason.
+                assertTrue("Failure message reports the connectivity template",
+                        message.getText().toString().contains("github.com"));
+                assertNotNull("Failure message font present", message.getTypeface());
+            });
+            clickButton(errorDialog, android.R.id.button2);
+            assertFalse("Refused download never signals ready", ready.get());
+        } finally {
+            ReGatewayHolder.bind(realGateway);
         }
-        await("Progress dialog did not dismiss after failure",
-                () -> findDialog("Test download") == null);
-        assertFalse("Failed download temp file cleaned up", tmp.exists());
-
-        instrumentation.runOnMainSync(() -> {
-            try {
-                Method showError = FridaGadgetBundleDialogs.class.getDeclaredMethod("showDownloadError",
-                        Activity.class, Throwable.class);
-                showError.setAccessible(true);
-                showError.invoke(null, host, new ConnectException("refused-test"));
-            } catch (ReflectiveOperationException e) {
-                throw new AssertionError(e);
-            }
-        });
-        View errorDialog = requireDialog(context.getString(R.string.frida_download_required));
-        awaitButtonHeight(errorDialog, android.R.id.button2);
-        instrumentation.runOnMainSync(() -> {
-            TextView message = errorDialog.findViewById(android.R.id.message);
-            assertEquals("Exact connectivity failure message",
-                    context.getString(R.string.frida_download_failed, "refused-test", "github.com"),
-                    message.getText().toString());
-            assertNotNull("Failure message font present", message.getTypeface());
-        });
-        clickButton(errorDialog, android.R.id.button2);
-    }
-
-    private static Class<?> downloadConsumerType() throws Exception {
-        return Class.forName(
-                "io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetBundleDialogs$ThrowingConsumer");
     }
 
     /**
@@ -335,6 +309,31 @@ public class FridaGadgetDialogsInstrumentedTest {
                     case "il2CppListTargets" -> targets;
                     case "fridaHasNativeLibDir" -> false;
                     case "toString" -> "stub-frida-gateway";
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+    }
+
+    /** Stub gateway whose engine bundle URL refuses on loopback port 1. */
+    private static ReGateway stubFridaGatewayWithRefusedBundle() {
+        FridaGadgetApi refusedBundle = (FridaGadgetApi) Proxy.newProxyInstance(
+                FridaGadgetApi.class.getClassLoader(),
+                new Class<?>[]{FridaGadgetApi.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "isBundleReady" -> false;
+                    case "bundleUrl" -> "https://127.0.0.1:1/engine.zip";
+                    case "toString" -> "stub-refused-bundle-api";
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    default -> throw new UnsupportedOperationException(method.getName());
+                });
+        return (ReGateway) Proxy.newProxyInstance(
+                ReGateway.class.getClassLoader(),
+                new Class<?>[]{ReGateway.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "fridaGadgetApi" -> refusedBundle;
+                    case "toString" -> "stub-frida-gateway-refused-bundle";
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "equals" -> proxy == args[0];
                     default -> throw new UnsupportedOperationException(method.getName());
@@ -488,29 +487,13 @@ public class FridaGadgetDialogsInstrumentedTest {
         MainActivity closing = host;
         if (closing == null) return;
         if (!closing.isDestroyed()) {
-            instrumentation.runOnMainSync(() -> {
-                dismissHostDialogs(closing);
-                closing.finishAndRemoveTask();
-            });
+            // No public API maps a window root back to its Dialog.
+            // finishAndRemoveTask tears down every window the host owns.
+            instrumentation.runOnMainSync(closing::finishAndRemoveTask);
             await("Main host did not finish destroying", closing::isDestroyed);
             instrumentation.waitForIdleSync();
         }
         host = null;
-    }
-
-    private void dismissHostDialogs(MainActivity closing) {
-        for (View root : WindowInspector.getGlobalWindowViews()) {
-            if (ownerActivity(root) != closing || root == closing.getWindow().peekDecorView()) continue;
-            try {
-                Field field = root.getClass().getDeclaredField("mWindow");
-                field.setAccessible(true);
-                if (!(field.get(root) instanceof Window window)) continue;
-                Window.Callback callback = window.getCallback();
-                while (callback instanceof WindowCallbackWrapper wrapper) callback = wrapper.getWrapped();
-                if (callback instanceof Dialog dialog) dialog.dismiss();
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
-            }
-        }
     }
 
     private static Activity ownerActivity(View root) {
@@ -541,6 +524,16 @@ public class FridaGadgetDialogsInstrumentedTest {
         for (View root : WindowInspector.getGlobalWindowViews()) {
             if (ownerActivity(root) != host || !root.isShown() || root == host.getWindow().peekDecorView()) continue;
             TextView candidate = root.findViewById(androidx.appcompat.R.id.alertTitle);
+            if (candidate != null && title.contentEquals(candidate.getText())) return root;
+        }
+        return null;
+    }
+
+    /** Locates the transfer progress window by its custom dialog title view. */
+    private View findProgressDialog(String title) {
+        for (View root : WindowInspector.getGlobalWindowViews()) {
+            if (ownerActivity(root) != host || !root.isShown()) continue;
+            TextView candidate = root.findViewById(R.id.dialogTitle);
             if (candidate != null && title.contentEquals(candidate.getText())) return root;
         }
         return null;

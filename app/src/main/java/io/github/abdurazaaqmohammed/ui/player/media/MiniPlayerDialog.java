@@ -12,7 +12,7 @@ import android.widget.TextView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
@@ -60,7 +60,7 @@ public class MiniPlayerDialog {
 
     public MiniPlayerDialog(Activity activity) {
         this.activity = activity;
-        this.playerSession = ServiceLocator.get().playerSession();
+        this.playerSession = UiPortsNetPlayer.playerSession();
     }
 
     public void show() {

@@ -49,19 +49,14 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
-/**
- * Interactive archive diff dialog comparing two ZIP/APK/JAR archives.
- *
- * <p>Header enumeration and nested entry extraction both run off the main thread
- * behind {@link ProgressManager}, and tapping a modified entry routes cleanly to
- * the matching specialized comparator (DEX, ARSC, AXML, nested ZIP, Text, or Hex).
- */
+/** Interactive archive diff dialog comparing two ZIP/APK/JAR archives. Header enumeration and nested entry extraction both run off the main thread behind {@link ProgressManager}, and tapping a modified entry routes cleanly to the matching specialized comparator (DEX, ARSC, AXML, nested ZIP, Text, or Hex). */
 public class CompareZipDialog {
 
     private static final int FALLBACK_DIFF_ADDED = 0xFF2E7D32;
@@ -151,7 +146,7 @@ public class CompareZipDialog {
 
             @Override
             public void onScaledProgress(int done, int total, int startPercent, int endPercent) {
-                pm.setScaledProgress(done, total, startPercent, endPercent);
+                pm.setProgress(ProgressMath.scaledPercent(done, total, startPercent, endPercent), 100);
             }
 
             @Override

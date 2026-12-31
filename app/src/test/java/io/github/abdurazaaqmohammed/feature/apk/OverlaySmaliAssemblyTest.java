@@ -2,6 +2,8 @@ package io.github.abdurazaaqmohammed.feature.apk;
 
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.domain.apk.OverlayMediaSmali;
+
 import com.android.tools.smali.smali.Smali;
 import com.android.tools.smali.smali.SmaliOptions;
 import org.junit.Test;
@@ -28,7 +30,7 @@ public class OverlaySmaliAssemblyTest {
         File dir = Files.createTempDirectory("mp-audio-smali").toFile();
         File smaliFile = new File(dir, "TestActivity$mpAudio.smali");
         Files.write(smaliFile.toPath(),
-                OverlayInjectorUtil.audioPlayerSmali(AUDIO).getBytes(StandardCharsets.UTF_8));
+                OverlayMediaSmali.audioPlayerSmali(AUDIO).getBytes(StandardCharsets.UTF_8));
         File outDex = new File(dir, "out.dex");
 
         SmaliOptions options = new SmaliOptions();

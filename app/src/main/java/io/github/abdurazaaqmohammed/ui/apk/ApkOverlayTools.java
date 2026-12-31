@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
-import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
+
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayToolsConversion;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -86,7 +87,6 @@ import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
 
 /** Toast/dialog overlay injection UI extracted from ApkToolsHandler. */
 public class ApkOverlayTools {
-
     /** UI surface the overlay workflows need from the host activity. */
     public interface Host {
         boolean uiAlive();
@@ -131,7 +131,7 @@ public class ApkOverlayTools {
     private android.media.MediaPlayer audioPreviewPlayer;
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
-    private static OverlayInjectorUtil.AdvWidget styleClipboard;
+    private static OverlayOptions.AdvWidget styleClipboard;
 
     private void renderAdvSafe() {
         if (activeAdvRender != null) activeAdvRender.run();
@@ -451,8 +451,8 @@ public class ApkOverlayTools {
         return s.equals(host.rss().getString(R.string.open_url)) || "Open URL".equals(s);
     }
 
-    private OverlayInjectorUtil.ToastOptions collectToast(OverlayForm f) {
-        OverlayInjectorUtil.ToastOptions toast = new OverlayInjectorUtil.ToastOptions();
+    private OverlayOptions.ToastOptions collectToast(OverlayForm f) {
+        OverlayOptions.ToastOptions toast = new OverlayOptions.ToastOptions();
         toast.message = textOf(f.messageInput);
         String durText = f.durationTv.getText() == null ? "" : f.durationTv.getText().toString();
         toast.longDuration = durText.isEmpty()
@@ -483,7 +483,7 @@ public class ApkOverlayTools {
         return "onResume".equals(textOf(f.hookMethodTv)) ? "onResume" : "onCreate";
     }
 
-    private void applyBehaviorToOptions(OverlayForm f, OverlayInjectorUtil.DialogOptions dlg) {
+    private void applyBehaviorToOptions(OverlayForm f, OverlayOptions.DialogOptions dlg) {
         String showMode = textOf(f.showModeTv);
         String showOnceLabel = host.rss().getString(R.string.show_once);
         String dontShowLabel = host.rss().getString(R.string.don_t_show_again_button);
@@ -494,8 +494,8 @@ public class ApkOverlayTools {
         dlg.protectCode = f.protectCodeSwitch != null && f.protectCodeSwitch.isChecked();
     }
 
-    private OverlayInjectorUtil.DialogOptions collectDialog(OverlayForm f) {
-        OverlayInjectorUtil.DialogOptions dlg = new OverlayInjectorUtil.DialogOptions();
+    private OverlayOptions.DialogOptions collectDialog(OverlayForm f) {
+        OverlayOptions.DialogOptions dlg = new OverlayOptions.DialogOptions();
         dlg.title = textOf(f.titleInput);
         dlg.message = textOf(f.msgInput);
         dlg.positive = f.posBox.getVisibility() == View.VISIBLE ? textOf(f.posInput).trim() : "";
@@ -580,17 +580,17 @@ public class ApkOverlayTools {
         return dlg;
     }
 
-    private OverlayInjectorUtil.DialogOptions collectAdvanced(OverlayForm f,
-                                                              List<OverlayInjectorUtil.AdvWidget> widgets) {
+    private OverlayOptions.DialogOptions collectAdvanced(OverlayForm f,
+                                                              List<OverlayOptions.AdvWidget> widgets) {
         if (widgets == null || widgets.isEmpty()) {
             feedback(host.hostContext().getString(R.string.overlay_add_widget_first));
             return null;
         }
-        OverlayInjectorUtil.DialogOptions dlg = new OverlayInjectorUtil.DialogOptions();
+        OverlayOptions.DialogOptions dlg = new OverlayOptions.DialogOptions();
         dlg.advanced = true;
         dlg.widgets = new ArrayList<>();
-        for (OverlayInjectorUtil.AdvWidget w : widgets) {
-            OverlayInjectorUtil.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
+        for (OverlayOptions.AdvWidget w : widgets) {
+            OverlayOptions.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
             if (copy != null) dlg.widgets.add(copy);
         }
         if (dlg.widgets.isEmpty()) {
@@ -602,7 +602,7 @@ public class ApkOverlayTools {
         dlg.dlgFontPath = f.advFontPath;
         dlg.cancelable = f.cancelSwitch.isChecked();
         boolean hasButton = false;
-        for (OverlayInjectorUtil.AdvWidget w : dlg.widgets) {
+        for (OverlayOptions.AdvWidget w : dlg.widgets) {
             if (w != null && "button".equals(w.kind)) {
                 hasButton = true;
                 break;
@@ -628,7 +628,7 @@ public class ApkOverlayTools {
         return dlg;
     }
 
-    private void collectStyle(OverlayForm f, OverlayInjectorUtil.DialogOptions dlg) {
+    private void collectStyle(OverlayForm f, OverlayOptions.DialogOptions dlg) {
         dlg.bgEnabled = f.bgSwitch.isChecked();
         dlg.bgColor1 = f.bgC1;
         dlg.bgColor2 = f.bgC2;
@@ -654,14 +654,14 @@ public class ApkOverlayTools {
         dlg.animSpeedMs = Math.max(100, parseIntSafe(textOf(f.speedInput), 2500));
     }
 
-    private void applyAdvanced(OverlayForm f, List<OverlayInjectorUtil.AdvWidget> widgets,
-                               OverlayInjectorUtil.AdvWidget[] selected,
-                               OverlayInjectorUtil.DialogOptions o) {
+    private void applyAdvanced(OverlayForm f, List<OverlayOptions.AdvWidget> widgets,
+                               OverlayOptions.AdvWidget[] selected,
+                               OverlayOptions.DialogOptions o) {
         applyDialog(f, o);
         widgets.clear();
         if (o.widgets != null) {
-            for (OverlayInjectorUtil.AdvWidget w : o.widgets) {
-                OverlayInjectorUtil.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
+            for (OverlayOptions.AdvWidget w : o.widgets) {
+                OverlayOptions.AdvWidget copy = ApkOverlayToolsConversion.copyAdvWidget(w);
                 if (copy != null) widgets.add(copy);
             }
         }
@@ -684,7 +684,7 @@ public class ApkOverlayTools {
         }
     }
 
-    private void applyToast(OverlayForm f, OverlayInjectorUtil.ToastOptions o) {
+    private void applyToast(OverlayForm f, OverlayOptions.ToastOptions o) {
         setText(f.messageInput, o.message);
         f.durationTv.setText(host.rss().getString(o.longDuration ? R.string.longs : R.string.shorts), false);
         f.gravityTv.setText(host.rss().getString(
@@ -698,7 +698,7 @@ public class ApkOverlayTools {
         applyProtectionUi(f, o.hookMethod, o.protectCode);
     }
 
-    private void applyDialog(OverlayForm f, OverlayInjectorUtil.DialogOptions o) {
+    private void applyDialog(OverlayForm f, OverlayOptions.DialogOptions o) {
         setText(f.titleInput, o.title);
         setText(f.msgInput, o.message);
         setupButtonBox(f.posBox, R.id.overlayPosAddBtn, f.posInput, o.positive, f.posAction, f.posUrl, o.positiveUrl);
@@ -1342,7 +1342,7 @@ public class ApkOverlayTools {
     }
 
     private GradientDrawable buildButtonDrawable(
-            OverlayInjectorUtil.AdvWidget w) {
+            OverlayOptions.AdvWidget w) {
         float density = host.hostContext().getResources().getDisplayMetrics().density;
         GradientDrawable gd =
                 new GradientDrawable();
@@ -1362,7 +1362,7 @@ public class ApkOverlayTools {
         return gd;
     }
 
-    private static int[] snapWidget(OverlayInjectorUtil.AdvWidget self, View dragged,
+    private static int[] snapWidget(OverlayOptions.AdvWidget self, View dragged,
                                     int lPx, int tPx, FrameLayout canvas, float density) {
         int thresh = (int) (8 * density + 0.5f);
 
@@ -1592,26 +1592,26 @@ public class ApkOverlayTools {
         }
     }
 
-    private String widgetFontLabel(OverlayInjectorUtil.AdvWidget w) {
+    private String widgetFontLabel(OverlayOptions.AdvWidget w) {
         if (w == null) return host.rss().getString(R.string.font_default);
         if (!TextUtils.isEmpty(w.fontPath)) return host.rss().getString(R.string.dialog_font_x, baseName(w.fontPath));
         if (TextUtils.isEmpty(w.font)) return host.rss().getString(R.string.font_dialog);
         return fontLabel(w.font);
     }
 
-    private static String effectivePreviewFont(OverlayInjectorUtil.AdvWidget w, OverlayForm f) {
+    private static String effectivePreviewFont(OverlayOptions.AdvWidget w, OverlayForm f) {
         if (w != null && !TextUtils.isEmpty(w.font)) return w.font;
         if (f != null && !TextUtils.isEmpty(f.advFont)) return f.advFont;
         return "";
     }
 
-    private static String effectivePreviewFontPath(OverlayInjectorUtil.AdvWidget w, OverlayForm f) {
+    private static String effectivePreviewFontPath(OverlayOptions.AdvWidget w, OverlayForm f) {
         if (w != null && !TextUtils.isEmpty(w.fontPath)) return w.fontPath;
         if (f != null && !TextUtils.isEmpty(f.advFontPath)) return f.advFontPath;
         return "";
     }
 
-    private static void applyWidgetTypeface(TextView tv, OverlayInjectorUtil.AdvWidget w, OverlayForm f) {
+    private static void applyWidgetTypeface(TextView tv, OverlayOptions.AdvWidget w, OverlayForm f) {
         if (tv == null || w == null) return;
         try {
             Typeface tf = loadTypeface(
@@ -1656,7 +1656,7 @@ public class ApkOverlayTools {
                 }).show();
     }
 
-    private void showFontPicker(OverlayInjectorUtil.AdvWidget w, MaterialButton fontBtn) {
+    private void showFontPicker(OverlayOptions.AdvWidget w, MaterialButton fontBtn) {
         showFontPickerDialog((font, path) -> {
             w.font = font;
             w.fontPath = path;
@@ -1681,8 +1681,8 @@ public class ApkOverlayTools {
         LinearLayout advancedSection = view.findViewById(R.id.overlayAdvancedSection);
         FrameLayout advCanvas = view.findViewById(R.id.overlayCanvas);
         LinearLayout advProps = view.findViewById(R.id.overlayPropsBox);
-        final List<OverlayInjectorUtil.AdvWidget> advWidgets = new ArrayList<>();
-        final OverlayInjectorUtil.AdvWidget[] advSelected = new OverlayInjectorUtil.AdvWidget[1];
+        final List<OverlayOptions.AdvWidget> advWidgets = new ArrayList<>();
+        final OverlayOptions.AdvWidget[] advSelected = new OverlayOptions.AdvWidget[1];
         final float advDensity = host.hostContext().getResources().getDisplayMetrics().density;
         final Runnable[] renderAdv = new Runnable[1];
         final Runnable[] showAdvProps = new Runnable[1];
@@ -1690,7 +1690,7 @@ public class ApkOverlayTools {
 
         showAdvProps[0] = () -> {
             advProps.removeAllViews();
-            OverlayInjectorUtil.AdvWidget w = advSelected[0];
+            OverlayOptions.AdvWidget w = advSelected[0];
             if (w == null) {
                 TextView hint = new TextView(host.hostContext());
                 hint.setText(host.hostContext().getString(R.string.tap_widget_hint));
@@ -2120,7 +2120,7 @@ public class ApkOverlayTools {
         renderAdv[0] = () -> {
             advCanvas.removeAllViews();
             boolean richText = form.dlgHtml != null && form.dlgHtml.isChecked();
-            for (OverlayInjectorUtil.AdvWidget w : new ArrayList<>(advWidgets)) {
+            for (OverlayOptions.AdvWidget w : new ArrayList<>(advWidgets)) {
                 View vw;
                 if (w.kind.equals("image")) {
                     ImageView iv = new ImageView(host.hostContext());
@@ -2251,7 +2251,7 @@ public class ApkOverlayTools {
         };
 
         view.findViewById(R.id.advAddText).setOnClickListener(v -> {
-            OverlayInjectorUtil.AdvWidget w = new OverlayInjectorUtil.AdvWidget();
+            OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
             w.kind = "text";
             w.text = host.rss().getString(R.string.text);
             w.textSizeSp = 16f;
@@ -2263,7 +2263,7 @@ public class ApkOverlayTools {
             showAdvProps[0].run();
         });
         view.findViewById(R.id.advAddImage).setOnClickListener(v -> {
-            OverlayInjectorUtil.AdvWidget w = new OverlayInjectorUtil.AdvWidget();
+            OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
             w.kind = "image";
             w.leftDp = 16;
             w.topDp = 16 * advWidgets.size();
@@ -2278,7 +2278,7 @@ public class ApkOverlayTools {
             });
         });
         view.findViewById(R.id.advAddButton).setOnClickListener(v -> {
-            OverlayInjectorUtil.AdvWidget w = new OverlayInjectorUtil.AdvWidget();
+            OverlayOptions.AdvWidget w = new OverlayOptions.AdvWidget();
             w.kind = "button";
             w.text = "Button";
             w.textSizeSp = 14f;
@@ -2463,7 +2463,7 @@ public class ApkOverlayTools {
         }
         if (form.advFontApplyAllBtn != null) {
             form.advFontApplyAllBtn.setOnClickListener(v -> {
-                for (OverlayInjectorUtil.AdvWidget w : advWidgets) {
+                for (OverlayOptions.AdvWidget w : advWidgets) {
                     if (w == null || w.kind.equals("image")) continue;
                     w.font = form.advFont == null ? "" : form.advFont;
                     w.fontPath = form.advFontPath == null ? "" : form.advFontPath;
@@ -2478,14 +2478,14 @@ public class ApkOverlayTools {
             String name = profileTv.getText() == null ? "" : profileTv.getText().toString();
             if (name.isEmpty()) return;
             if (toastSection.getVisibility() == View.VISIBLE) {
-                OverlayInjectorUtil.ToastOptions opts =
+                OverlayOptions.ToastOptions opts =
                         ApkOverlayToolsConversion.toToastOptions(ServiceLocator.get().apkToolsOverlayProfiles().getToast(name));
                 if (opts != null) {
                     applyToast(form, opts);
                     updatePreview.run();
                 }
             } else {
-                OverlayInjectorUtil.DialogOptions opts =
+                OverlayOptions.DialogOptions opts =
                         ApkOverlayToolsConversion.toDialogOptions(ServiceLocator.get().apkToolsOverlayProfiles().getDialog(name));
                 if (opts != null) {
                     if (advancedSection.getVisibility() == View.VISIBLE) {
@@ -2519,15 +2519,15 @@ public class ApkOverlayTools {
                             return;
                         }
                         if (isToast) {
-                            OverlayInjectorUtil.ToastOptions opts = collectToast(form);
+                            OverlayOptions.ToastOptions opts = collectToast(form);
                             if (opts == null) return;
                             ServiceLocator.get().apkToolsOverlayProfiles().putToast(profileName, ApkOverlayToolsConversion.toToastSpec(opts));
                         } else if (isAdvanced) {
-                            OverlayInjectorUtil.DialogOptions opts = collectAdvanced(form, advWidgets);
+                            OverlayOptions.DialogOptions opts = collectAdvanced(form, advWidgets);
                             if (opts == null) return;
                             ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         } else {
-                            OverlayInjectorUtil.DialogOptions opts = collectDialog(form);
+                            OverlayOptions.DialogOptions opts = collectDialog(form);
                             if (opts == null) return;
                             ServiceLocator.get().apkToolsOverlayProfiles().putDialog(profileName, ApkOverlayToolsConversion.toDialogSpec(opts));
                         }
@@ -2719,8 +2719,8 @@ public class ApkOverlayTools {
                 .setTitle(R.string.toast_dialog)
                 .setView(view)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    OverlayInjectorUtil.ToastOptions to = null;
-                    OverlayInjectorUtil.DialogOptions dlg = null;
+                    OverlayOptions.ToastOptions to = null;
+                    OverlayOptions.DialogOptions dlg = null;
                     if (advancedSection.getVisibility() == View.VISIBLE) {
                         dlg = collectAdvanced(form, advWidgets);
                         if (dlg == null) return;
@@ -3021,14 +3021,14 @@ public class ApkOverlayTools {
     }
 
     private void runAddToast(File file, List<String> selectedActivities, String message, boolean sign) {
-        OverlayInjectorUtil.ToastOptions toast = new OverlayInjectorUtil.ToastOptions();
+        OverlayOptions.ToastOptions toast = new OverlayOptions.ToastOptions();
         toast.message = message;
         runAddOverlay(file, selectedActivities, toast, null, sign);
     }
 
     private void runAddOverlay(File file, List<String> selectedActivities,
-                               OverlayInjectorUtil.ToastOptions toast,
-                               OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
+                               OverlayOptions.ToastOptions toast,
+                               OverlayOptions.DialogOptions dialog, boolean sign) {
         ApkSigningApi.SigningKey[] signer = new ApkSigningApi.SigningKey[1];
         Runnable doAdd = () -> {
             ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)

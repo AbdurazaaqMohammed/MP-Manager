@@ -267,12 +267,12 @@ public final class BottomBarViewBinder {
                     activity, v, item, activity.getMultiSelectController())) {
                 return true;
             }
-            return activity.showMsgOnLongPress(v);
+            return BottomBarLongPressHelper.showMsgOnLongPress(activity, v);
         }
         if (BottomBarShortcutExecutor.handleNormalItemLongPress(activity, v, item)) {
             return true;
         }
-        return activity.showMsgOnLongPress(v);
+        return BottomBarLongPressHelper.showMsgOnLongPress(activity, v);
     }
 
     private void tintOnSurface(ImageView view) {

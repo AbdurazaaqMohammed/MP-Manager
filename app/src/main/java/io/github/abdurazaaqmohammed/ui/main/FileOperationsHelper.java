@@ -27,7 +27,7 @@ import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveEntryCreation;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
-import io.github.abdurazaaqmohammed.util.archive.CompressionLevelLabels;
+import io.github.abdurazaaqmohammed.ui.common.util.CompressionLevelLabels;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
 import io.github.abdurazaaqmohammed.util.archive.ZipCompat;
 import io.github.abdurazaaqmohammed.util.io.DestSizePoller;

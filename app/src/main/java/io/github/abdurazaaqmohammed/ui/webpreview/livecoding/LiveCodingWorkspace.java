@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.CodePreviewMapper;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LivePreviewSyncEngine;
+import io.github.abdurazaaqmohammed.domain.viewer.web.CodePreviewMapping;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlCursorMapper;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LivePreviewSyncEngine;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveWebPreview;
 import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
@@ -32,7 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
@@ -53,7 +54,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;
 
 /**
  * Top-level orchestrator combining {@link LiveWebPreview}, {@link LiveCodeEditor},
- * {@link ProjectFileExplorer}, {@link LivePreviewSyncEngine}, {@link CodePreviewMapper},
+ * {@link ProjectFileExplorer}, {@link LivePreviewSyncEngine}, {@link CodePreviewMapping},
  * {@link PreviewElementHighlighter}, {@link WorkspacePanelController}, {@link WorkspaceStateManager},
  * and {@link ErudaDevToolsController} inside {@link LiveReloadActivity}.
  */
@@ -673,8 +674,8 @@ public final class LiveCodingWorkspace {
 
         int line1 = codeEditor.getCodeEditor().getCursor().getLeftLine() + 1;
         int col0 = codeEditor.getCodeEditor().getCursor().getLeftColumn();
-        CodePreviewMapper.MappingResult mapping =
-                CodePreviewMapper.mapCursorToPreview(active.relativePath, active.content, line1, col0);
+        CodePreviewMapping.MappingResult mapping =
+                CodePreviewMapping.mapCursorToPreview(active.relativePath, active.content, line1, col0);
 
         if (mapping.visualMappable) {
             webPreview.getHighlighter().highlightSelector(
@@ -694,7 +695,7 @@ public final class LiveCodingWorkspace {
                     });
         } else {
             webPreview.getHighlighter().clearHighlight();
-            if (mapping.sourceKind == CodePreviewMapper.SourceKind.JS) {
+            if (mapping.sourceKind == CodePreviewMapping.SourceKind.JS) {
                 String label = activity.getString(R.string.wp_lc_tracking_fallback_js, mapping.sourceLine1Based);
                 if (!mapping.displayLabel.isEmpty()) {
                     label = mapping.displayLabel + " · " + label;
@@ -706,7 +707,7 @@ public final class LiveCodingWorkspace {
         }
     }
 
-    private void handlePreviewElementTapped(CodePreviewMapper.HtmlElementTarget target) {
+    private void handlePreviewElementTapped(CodePreviewMapping.HtmlElementTarget target) {
         String currentRel = HtmlEntryPointResolver.normalizeRelativePath(webPreview.getEngine().getCurrentRelativePath());
         if (currentRel.isEmpty() && stateManager.getProject() != null) {
             currentRel = HtmlEntryPointResolver.normalizeRelativePath(stateManager.getProject().safeEntryPath());
@@ -723,7 +724,7 @@ public final class LiveCodingWorkspace {
         openFileInEditor(targetHtmlRel, () -> {
             WorkspaceStateManager.FileBufferState buf = stateManager.getBuffer(targetHtmlRel);
             if (buf == null) return;
-            CodePreviewMapper.SourceLocation loc = CodePreviewMapper.findHtmlSourceLocation(buf.content, target);
+            CodePreviewMapping.SourceLocation loc = HtmlCursorMapper.findHtmlSourceLocation(buf.content, target);
             if (loc != null) {
                 codeEditor.jumpToLocation(loc.line1Based, loc.column0Based);
                 String pill = "<" + loc.tagName + ">";
@@ -810,7 +811,6 @@ public final class LiveCodingWorkspace {
                 .setPositiveButton(android.R.string.ok, null));
         DialogUtil.applyAppFont(helpDialog);
     }
-
 
     // This layout has no bottom bar, so feedback is unanchored. A null
     // message (exception without one) shows nothing, matching the former

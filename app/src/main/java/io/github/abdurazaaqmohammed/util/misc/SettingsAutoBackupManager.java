@@ -21,7 +21,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 
 /**
@@ -175,12 +176,13 @@ public final class SettingsAutoBackupManager {
     }
 
     public static File getAutoBackupFile(Context context) {
-        return new File(new File(UiPrefs.appPathDir(context, UiPrefs.defaultAppDir())),
+        AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+        return new File(new File(prefs.appPathDir(prefs.defaultAppDir())),
                 SettingsBackupHelper.AUTO_BACKUP_FILENAME);
     }
 
     public static File getDefaultAutoBackupFile() {
-        return new File(new File(UiPrefs.defaultAppDir()), SettingsBackupHelper.AUTO_BACKUP_FILENAME);
+        return new File(new File(ServiceLocator.get().appSettingsPrefs().defaultAppDir()), SettingsBackupHelper.AUTO_BACKUP_FILENAME);
     }
 
     public static boolean isFirstRunHandled(Context context) {

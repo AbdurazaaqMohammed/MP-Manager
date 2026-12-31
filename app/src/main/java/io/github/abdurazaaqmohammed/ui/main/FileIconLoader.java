@@ -70,7 +70,6 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -85,30 +84,19 @@ public class FileIconLoader {
     private static DirSizeStore store() {
         return ServiceLocator.get().dirSizeStore();
     }
-    // shortcut: dedicated bounded icon pool; AppExecutors.io() is shared with the
-    // shell-spawning stat pool below. Upgrade when AppExecutors adds a dedicated small fixed pool.
-    private static final ExecutorService iconLoaderService = Executors.newFixedThreadPool(4);
+    private static final ExecutorService iconLoaderService = AppExecutors.fixedWorkerPool(4);
     /**
      * Backend (root/Shizuku) stat lookups run here instead of on the icon pool.
      * Each one may spawn a shell process, and sharing the pool let a listing of
      * stat requests starve real icon work.
      */
-    // shortcut: stays a private pool; mapping it onto the shared icon/io pool would reopen
-    // the starvation this split fixed. Upgrade when AppExecutors adds a backend-stat pool.
-    private static final ExecutorService backendStatService = Executors.newFixedThreadPool(2);
+    private static final ExecutorService backendStatService = AppExecutors.fixedWorkerPool(2);
     /**
      * Folder-size walks run alone, delayed and at minimum priority. A recursive
      * walk of a big tree hammers storage; racing it against listing and icon
      * I/O on cold start is what made opening the app feel slow.
      */
-    // shortcut: private scheduled pool; AppExecutors has no scheduled executor,
-    // and these walks need the delay plus single-thread MIN_PRIORITY isolation.
-    private static final ScheduledExecutorService folderSizeService =
-            Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "folder-size");
-                t.setPriority(Thread.MIN_PRIORITY);
-                return t;
-            });
+    private static final ScheduledExecutorService folderSizeService = AppExecutors.dedicatedScheduler("folder-size");
     private static final Object STATS_LOCK = new Object();
     private static final SyncCache<Drawable> iconCache = new SyncCache<>(300);
     private static final SyncCache<Drawable> badgeCache = new SyncCache<>(500);

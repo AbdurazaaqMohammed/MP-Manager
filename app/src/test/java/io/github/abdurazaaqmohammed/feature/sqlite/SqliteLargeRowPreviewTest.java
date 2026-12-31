@@ -15,7 +15,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.Collections;
 
-import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
+import io.github.abdurazaaqmohammed.ui.database.DatabaseOpen;
 
 public class SqliteLargeRowPreviewTest {
 

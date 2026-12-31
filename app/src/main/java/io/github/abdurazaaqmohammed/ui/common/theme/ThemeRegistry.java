@@ -23,7 +23,7 @@ import androidx.core.os.ConfigurationCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginTheme;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePackContracts;
@@ -159,7 +159,7 @@ public final class ThemeRegistry {
         try {
             ThemePacks.Snapshot pack = ThemePacks.active(context);
             String themeId = getCurrentId(context);
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             String accentMode = prefs.getString(ACCENT_PREF_KEY, null);
             String monetStyle = ThemePackPalette.supportsDynamicPalette()
                     ? MonetPalette.normalizeStyle(
@@ -241,7 +241,7 @@ public final class ThemeRegistry {
      *  in the persisted palette, which was just rewritten from the theme. */
     private static void clearAccentPref(Context context) {
         try {
-            ServiceLocator.get().appSettingsPrefs().remove(ACCENT_PREF_KEY);
+            UiPortsPrefs.appSettingsPrefs().remove(ACCENT_PREF_KEY);
         } catch (Exception ignored) {
         }
     }
@@ -387,7 +387,7 @@ public final class ThemeRegistry {
 
     public static String getCurrentId(Context context) {
         try {
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             String id = prefs.getString(PREF_KEY, null);
             if (id != null) return id;
             // One-way bridge from the legacy int "theme" pref (style res id)
@@ -413,7 +413,7 @@ public final class ThemeRegistry {
 
     public static void setCurrentId(Context context, String id) {
         try {
-            ServiceLocator.get().appSettingsPrefs().putString(PREF_KEY, id);
+            UiPortsPrefs.appSettingsPrefs().putString(PREF_KEY, id);
         } catch (Exception ignored) {
         }
         // Deliberately NOT calling AppCompatDelegate.setDefaultNightMode:
@@ -468,7 +468,7 @@ public final class ThemeRegistry {
     public static String getMonetStyle(Context context) {
         if (!ThemePackPalette.supportsDynamicPalette()) return MonetPalette.STYLE_TONAL;
         try {
-            String raw = ServiceLocator.get().appSettingsPrefs()
+            String raw = UiPortsPrefs.appSettingsPrefs()
                     .getString(ACCENT_STYLE_PREF_KEY, MonetPalette.STYLE_TONAL);
             return MonetPalette.normalizeStyle(raw);
         } catch (Exception ignored) {
@@ -504,7 +504,7 @@ public final class ThemeRegistry {
         }
         String current = null;
         try {
-            current = ServiceLocator.get().appSettingsPrefs()
+            current = UiPortsPrefs.appSettingsPrefs()
                     .getString(ACCENT_PREF_KEY, null);
         } catch (Exception ignored) {
         }
@@ -517,7 +517,7 @@ public final class ThemeRegistry {
         if ("custom".equalsIgnoreCase(current)) {
             int custom = 0;
             try {
-                custom = ServiceLocator.get().appSettingsPrefs()
+                custom = UiPortsPrefs.appSettingsPrefs()
                         .getInt(ACCENT_CUSTOM_PREF_KEY, 0);
             } catch (Exception ignored) {
             }
@@ -630,7 +630,7 @@ public final class ThemeRegistry {
     /** Moves the color to the front of the recent-accents history (max 5). */
     public static void pushAccentHistory(Context context, int argb) {
         try {
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             List<Integer> history = new ArrayList<>();
             try {
                 String json = prefs.getString(ACCENT_HISTORY_PREF_KEY, "[]");
@@ -653,7 +653,7 @@ public final class ThemeRegistry {
     public static List<Integer> getAccentHistory(Context context) {
         List<Integer> out = new ArrayList<>();
         try {
-            String json = ServiceLocator.get().appSettingsPrefs()
+            String json = UiPortsPrefs.appSettingsPrefs()
                     .getString(ACCENT_HISTORY_PREF_KEY, "[]");
             for (int value : new Gson().fromJson(json, int[].class)) {
                 out.add(value);
@@ -725,7 +725,7 @@ public final class ThemeRegistry {
 
         private static Map<String, Integer> loadPalette(Context context) {
         try {
-            String json = ServiceLocator.get().appSettingsPrefs()
+            String json = UiPortsPrefs.appSettingsPrefs()
                     .getString(PALETTE_PREF_KEY, null);
             if (json == null || json.isEmpty()) return null;
             Map<String, Integer> map = new Gson().fromJson(json,
@@ -739,7 +739,7 @@ public final class ThemeRegistry {
 
     private static void savePalette(Context context, Map<String, Integer> colors) {
         try {
-            ServiceLocator.get().appSettingsPrefs()
+            UiPortsPrefs.appSettingsPrefs()
                     .putString(PALETTE_PREF_KEY, new Gson().toJson(colors));
         } catch (Exception ignored) {
         }
@@ -753,7 +753,7 @@ public final class ThemeRegistry {
     /** True when the user selected the achromatic Monochrome color scheme. */
     public static boolean isMonochromeAccent(Context context) {
         try {
-            String mode = ServiceLocator.get().appSettingsPrefs()
+            String mode = UiPortsPrefs.appSettingsPrefs()
                     .getString(ACCENT_PREF_KEY, null);
             return ACCENT_MONOCHROME.equalsIgnoreCase(mode);
         } catch (Exception ignored) {
@@ -1485,13 +1485,13 @@ public final class ThemeRegistry {
     /** The user's accent pref as ARGB, or 0 when following material color. */
     private static int resolveUserAccent(Context context) {
         try {
-            String mode = ServiceLocator.get().appSettingsPrefs()
+            String mode = UiPortsPrefs.appSettingsPrefs()
                     .getString(ACCENT_PREF_KEY, null);
             if (mode == null || mode.isEmpty() || "follow".equals(mode)
                     || ACCENT_MONOCHROME.equalsIgnoreCase(mode)) return 0;
             if (mode.startsWith("preset:")) return presetArgb(mode.substring("preset:".length()));
             if ("custom".equals(mode)) {
-                return ServiceLocator.get().appSettingsPrefs()
+                return UiPortsPrefs.appSettingsPrefs()
                         .getInt(ACCENT_CUSTOM_PREF_KEY, 0);
             }
             return presetArgb(mode);
@@ -1523,7 +1523,7 @@ public final class ThemeRegistry {
         String resolvedStyle = !dynamicSupported ? MonetPalette.STYLE_TONAL
                 : (monetStyle == null ? getMonetStyle(context) : MonetPalette.normalizeStyle(monetStyle));
         try {
-            AppSettingsPrefsPort prefs = ServiceLocator.get().appSettingsPrefs();
+            AppSettingsPrefsPort prefs = UiPortsPrefs.appSettingsPrefs();
             if (normalized == null) {
                 prefs.remove(ACCENT_PREF_KEY);
             } else {

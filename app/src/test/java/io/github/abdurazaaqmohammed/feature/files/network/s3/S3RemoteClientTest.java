@@ -1,6 +1,8 @@
 package io.github.abdurazaaqmohammed.feature.files.network.s3;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.data.network.s3.S3RemoteClient;
+import io.github.abdurazaaqmohammed.data.network.s3.S3Signer;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 
 import okhttp3.HttpUrl;

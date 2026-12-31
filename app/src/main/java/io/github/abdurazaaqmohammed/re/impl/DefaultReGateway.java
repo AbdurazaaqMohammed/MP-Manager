@@ -293,8 +293,13 @@ final class DefaultReGateway implements ReGateway {
                                          Runnable fallback) {
                 openWith.openWithDefaults(file, name, archive, entry, fallback);
             }
-        });
+        }, new DexDialogApiImpl(capabilities, pane1));
         return new DexToolsFacadeImpl(dex);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge newApkSignatureTools(ReHost host, io.github.abdurazaaqmohammed.ui.common.util.DialogUtil dialogUtil, io.github.abdurazaaqmohammed.ui.common.util.UIHelper uiHelper, boolean pane1) {
+        return new io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge(host, dialogUtil, uiHelper, pane1);
     }
 
     /** Adapter exposing the domain session through the api facade. */

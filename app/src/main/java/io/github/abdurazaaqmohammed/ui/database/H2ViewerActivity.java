@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.database;
-
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -42,7 +41,8 @@ import java.util.Map;
 import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsEditor;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFiles;
 import io.github.abdurazaaqmohammed.feature.database.DatabaseFingerprint;
 import io.github.abdurazaaqmohammed.feature.database.h2.H2Editor.Column;
@@ -658,7 +658,7 @@ public class H2ViewerActivity extends BaseActivity {
                         if (text.isEmpty() && column.nullable && !column.primaryKey) {
                             values.put(column.name, null);
                         } else if (!insert || !text.isEmpty()) {
-                            values.put(column.name, ServiceLocator.get().cellValueRules().parseH2Value(column.type, text));
+                            values.put(column.name, UiPortsEditor.cellValueRules().parseH2Value(column.type, text));
                         }
                     }
                     dialog.dismiss();
@@ -911,7 +911,7 @@ public class H2ViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        final boolean backup = ServiceLocator.get().genBackup();
+        final boolean backup = UiPortsPrefs.uiPrefs().genBackup();
         ProgressManager saving = new ProgressManager(this, true)
                 .setOperation(R.string.database_saving)
                 .setText(getString(R.string.database_saving))

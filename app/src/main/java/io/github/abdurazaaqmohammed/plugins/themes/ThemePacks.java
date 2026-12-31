@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.plugins.themes;
-
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -15,6 +14,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 
 import io.github.abdurazaaqmohammed.plugins.ipc.PluginHost;
+import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 import java.io.File;
 import java.io.InputStream;
@@ -61,15 +61,7 @@ public final class ThemePacks {
     private static volatile Discovery discovered;
 
     /** Single-thread worker for background package-update refreshes. */
-    // shortcut: strict single-thread ordering for refreshes cannot be
-    // expressed on the shared pools; upgrade when AppExecutors adds a
-    // serialized dispatcher with a daemon factory.
-    private static final java.util.concurrent.ExecutorService REFRESH_EXECUTOR =
-            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
-                Thread thread = new Thread(r, "theme-pack-refresh");
-                thread.setDaemon(true);
-                return thread;
-            });
+    private static final java.util.concurrent.ExecutorService REFRESH_EXECUTOR = AppExecutors.dedicatedWorker();
 
     /** Observed by ThemeRegistry (never called while holding a lock, and
      *  never before the store/prefs have settled). */

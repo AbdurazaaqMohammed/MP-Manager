@@ -16,10 +16,11 @@ import java.util.Objects;
 
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
+import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxInfo;
 import io.github.abdurazaaqmohammed.feature.editor.BuiltInSyntaxes;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
-import io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter;
+import io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter;
 import io.github.abdurazaaqmohammed.feature.editor.SyntaxApplyPolicy;
 import io.github.abdurazaaqmohammed.ui.editor.dex.utils.CustomAutoComplete;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -68,9 +69,9 @@ public final class FastSyntaxRegistry {
     public static boolean hasCustomSyntax(@NonNull Context context,
                                           @NonNull String scope,
                                           @Nullable Runnable onLoadedNonEmpty) {
-        List<CustomSyntaxManager.CustomSyntaxInfo> list = getSyntaxesNonBlocking(context, onLoadedNonEmpty);
+        List<CustomSyntaxInfo> list = getSyntaxesNonBlocking(context, onLoadedNonEmpty);
         if (list == null) return false;
-        for (CustomSyntaxManager.CustomSyntaxInfo info : list) {
+        for (CustomSyntaxInfo info : list) {
             if (scope.equals(info.scopeName)) return true;
         }
         return false;
@@ -89,9 +90,9 @@ public final class FastSyntaxRegistry {
         int dot = lower.lastIndexOf('.');
         if (dot < 0 || dot == lower.length() - 1) return null;
         String ext = lower.substring(dot + 1);
-        List<CustomSyntaxManager.CustomSyntaxInfo> list = getSyntaxesNonBlocking(context, onLoadedNonEmpty);
+        List<CustomSyntaxInfo> list = getSyntaxesNonBlocking(context, onLoadedNonEmpty);
         if (list == null) return null;
-        for (CustomSyntaxManager.CustomSyntaxInfo info : list) {
+        for (CustomSyntaxInfo info : list) {
             for (String supported : info.extensions) {
                 if (ext.equalsIgnoreCase(supported)) return info.scopeName;
             }
@@ -100,10 +101,10 @@ public final class FastSyntaxRegistry {
     }
 
     @Nullable
-    private static List<CustomSyntaxManager.CustomSyntaxInfo> getSyntaxesNonBlocking(
+    private static List<CustomSyntaxInfo> getSyntaxesNonBlocking(
             @NonNull Context context,
             @Nullable Runnable onLoadedNonEmpty) {
-        List<CustomSyntaxManager.CustomSyntaxInfo> cached = CustomSyntaxManager.getCachedSyntaxes();
+        List<CustomSyntaxInfo> cached = CustomSyntaxManager.getCachedSyntaxes();
         if (cached != null) return cached;
         if (Looper.myLooper() == Looper.getMainLooper()) {
             preloadCustomSyntaxesAsync(context.getApplicationContext(), onLoadedNonEmpty);
@@ -128,7 +129,7 @@ public final class FastSyntaxRegistry {
         }
         if (!start) return;
         AppExecutors.io().execute(() -> {
-            List<CustomSyntaxManager.CustomSyntaxInfo> loaded = Collections.emptyList();
+            List<CustomSyntaxInfo> loaded = Collections.emptyList();
             try {
                 loaded = CustomSyntaxManager.listCustomSyntaxes(appContext);
             } catch (RuntimeException ignored) {

@@ -19,12 +19,12 @@ import io.github.abdurazaaqmohammed.feature.reader.ReaderPackDownloader;
 public final class DptShellPack {
 
     /** Release asset with dex/classes.dex and libs/&lt;abi&gt;/libd6ffc260aec818c8.so. */
-    private static final String PACK_URL =
+    public static final String PACK_URL =
             "https://github.com/AbdurazaaqMohammed/MP-Manager/releases/download/tool-packs-v1/dpt-shell-pack.zip";
-    private static final long PACK_SIZE = 1106886L;
-    private static final String PACK_SHA256 =
+    public static final long PACK_SIZE = 1106886L;
+    public static final String PACK_SHA256 =
             "08fb981eb2c37579ff0657955dd3d7df4ce736566c9e08013a4594a1a0c3916a";
-    private static final String PACK_CACHE_NAME = "dpt-shell-pack";
+    public static final String PACK_CACHE_NAME = "dpt-shell-pack";
 
     private static final String RUNTIME_DIR = "dpt-shell-runtime";
     private static final String SHELL_DIR = "shell-files";

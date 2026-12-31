@@ -5,7 +5,7 @@ import android.content.pm.PackageInfo;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionCounts;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionItem;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
@@ -36,31 +36,31 @@ public final class ApkPermissionQueryImpl implements ApkPermissionQuery {
     public List<ApkPermissionItem> analyzePermissions(File apkFile) {
         if (appContext == null || apkFile == null) return Collections.emptyList();
         PackageInfo pi = ApkInfoUtil.getPackageInfo(appContext, apkFile);
-        return fromFeatureEntries(ApkPermissionAnalyzer.analyze(appContext, pi));
+        return fromFeatureEntries(ApkPermissionAnalysis.analyze(appContext, pi));
     }
 
     @Override
     public ApkPermissionItem analyzeSinglePermission(String permission, List<String> declaredByApk) {
         if (appContext == null || permission == null) return null;
         Set<String> declared = declaredByApk == null ? Collections.<String>emptySet() : new HashSet<>(declaredByApk);
-        return fromFeatureEntry(ApkPermissionAnalyzer.analyzeSingle(appContext, permission, declared));
+        return fromFeatureEntry(ApkPermissionAnalysis.analyzeSingle(appContext, permission, declared));
     }
 
     @Override
     public ApkPermissionCounts countByRisk(List<ApkPermissionItem> items) {
-        int[] counts = ApkPermissionAnalyzer.countByRisk(toFeatureEntries(items));
+        int[] counts = ApkPermissionAnalysis.countByRisk(toFeatureEntries(items));
         return new ApkPermissionCounts(counts[0], counts[1], counts[2]);
     }
 
     @Override
     public String formatPlainSummary(List<ApkPermissionItem> items) {
-        return ApkPermissionAnalyzer.formatPlainSummary(toFeatureEntries(items));
+        return ApkPermissionAnalysis.formatPlainSummary(toFeatureEntries(items));
     }
 
     @Override
     public String shortComment(String permission) {
         if (appContext == null || permission == null) return null;
-        return ApkPermissionAnalyzer.resolveShortComment(appContext, permission);
+        return ApkPermissionAnalysis.resolveShortComment(appContext, permission);
     }
 
     @Override
@@ -71,26 +71,26 @@ public final class ApkPermissionQueryImpl implements ApkPermissionQuery {
         return appContext != null ? appContext.getString(res) : (risk != null ? risk.name() : "");
     }
 
-    private static List<ApkPermissionItem> fromFeatureEntries(List<ApkPermissionAnalyzer.Entry> entries) {
+    private static List<ApkPermissionItem> fromFeatureEntries(List<ApkPermissionAnalysis.Entry> entries) {
         List<ApkPermissionItem> out = new ArrayList<>();
         if (entries != null) {
-            for (ApkPermissionAnalyzer.Entry e : entries) out.add(fromFeatureEntry(e));
+            for (ApkPermissionAnalysis.Entry e : entries) out.add(fromFeatureEntry(e));
         }
         return Collections.unmodifiableList(out);
     }
 
-    private static ApkPermissionItem fromFeatureEntry(ApkPermissionAnalyzer.Entry e) {
+    private static ApkPermissionItem fromFeatureEntry(ApkPermissionAnalysis.Entry e) {
         if (e == null) return null;
         return new ApkPermissionItem(e.fullName, e.shortName, e.title, e.description,
                 e.protectionSummary, toDomainRisk(e.risk), e.declaredByApk);
     }
 
-    private static List<ApkPermissionAnalyzer.Entry> toFeatureEntries(List<ApkPermissionItem> items) {
-        List<ApkPermissionAnalyzer.Entry> out = new ArrayList<>();
+    private static List<ApkPermissionAnalysis.Entry> toFeatureEntries(List<ApkPermissionItem> items) {
+        List<ApkPermissionAnalysis.Entry> out = new ArrayList<>();
         if (items != null) {
             for (ApkPermissionItem item : items) {
                 if (item == null) continue;
-                out.add(new ApkPermissionAnalyzer.Entry(
+                out.add(new ApkPermissionAnalysis.Entry(
                         item.fullName(), item.shortName(), item.title(), item.description(),
                         item.protectionSummary(), toFeatureRisk(item.risk()), item.declaredByApk()));
             }
@@ -98,15 +98,15 @@ public final class ApkPermissionQueryImpl implements ApkPermissionQuery {
         return out;
     }
 
-    private static ApkPermissionRisk toDomainRisk(ApkPermissionAnalyzer.Risk risk) {
-        if (risk == ApkPermissionAnalyzer.Risk.HIGH) return ApkPermissionRisk.HIGH;
-        if (risk == ApkPermissionAnalyzer.Risk.MEDIUM) return ApkPermissionRisk.MEDIUM;
+    private static ApkPermissionRisk toDomainRisk(ApkPermissionAnalysis.Risk risk) {
+        if (risk == ApkPermissionAnalysis.Risk.HIGH) return ApkPermissionRisk.HIGH;
+        if (risk == ApkPermissionAnalysis.Risk.MEDIUM) return ApkPermissionRisk.MEDIUM;
         return ApkPermissionRisk.NORMAL;
     }
 
-    private static ApkPermissionAnalyzer.Risk toFeatureRisk(ApkPermissionRisk risk) {
-        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalyzer.Risk.HIGH;
-        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalyzer.Risk.MEDIUM;
-        return ApkPermissionAnalyzer.Risk.NORMAL;
+    private static ApkPermissionAnalysis.Risk toFeatureRisk(ApkPermissionRisk risk) {
+        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalysis.Risk.HIGH;
+        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalysis.Risk.MEDIUM;
+        return ApkPermissionAnalysis.Risk.NORMAL;
     }
 }

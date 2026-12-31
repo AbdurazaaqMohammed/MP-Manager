@@ -18,7 +18,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 import com.google.android.material.color.MaterialColors;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
@@ -35,14 +35,14 @@ public final class ShortcutIcons {
 
     public static boolean showAppBadge(Context context) {
         try {
-            return ServiceLocator.get().shortcutPrefs().appBadgeEnabled();
+            return UiPortsPrefs.shortcutPrefs().appBadgeEnabled();
         } catch (Exception e) {
             return true;
         }
     }
 
     public static void setShowAppBadge(Context context, boolean enabled) {
-        ServiceLocator.get().shortcutPrefs().setAppBadgeEnabled(enabled);
+        UiPortsPrefs.shortcutPrefs().setAppBadgeEnabled(enabled);
     }
 
     /** Resolves the shortcut icon background color from the caller's live theme. */

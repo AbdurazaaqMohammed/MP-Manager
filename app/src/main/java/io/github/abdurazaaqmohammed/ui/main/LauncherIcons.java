@@ -10,7 +10,7 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 
 /**
  * Runtime launcher-icon switching via {@code activity-alias} components.

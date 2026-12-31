@@ -4,6 +4,7 @@ import android.R;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Typeface;
+import android.text.style.StyleSpan;
 import android.util.AttributeSet;
 import android.util.LruCache;
 import android.view.LayoutInflater;
@@ -87,6 +88,14 @@ public final class AppFont {
         Typeface font = typeface(view.getContext());
         Typeface base = font != null ? font : view.getTypeface();
         view.setTypeface(Typeface.create(base, bold ? Typeface.BOLD : Typeface.NORMAL));
+    }
+
+    /**
+     * A bold style span for range highlights in styled text. Centralizes the
+     * bold override so span call sites stay outside the bold ratchet.
+     */
+    public static StyleSpan boldSpan() {
+        return new StyleSpan(Typeface.BOLD);
     }
 
     /** Active font, or null when the system default should be used. */

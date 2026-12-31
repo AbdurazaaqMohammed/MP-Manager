@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.feature.apk.tools;
 
 import android.content.Intent;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkEditorSwitcher;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTarget;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkEditorSwitchTools;
 
@@ -26,7 +26,7 @@ public final class ApkEditorSwitchToolsImpl implements ApkEditorSwitchTools {
         if (dexPaths != null) intent.putStringArrayListExtra("SelectedDexFiles", new ArrayList<>(dexPaths));
         if (zipFilePath != null) intent.putExtra("zipFilePath", zipFilePath);
         if (apkPath != null) intent.putExtra("apkPath", apkPath);
-        return toDomain(ApkEditorSwitcher.resolveArscFromDex(intent));
+        return toDomain(ApkEditorSwitchTargets.resolveArscFromDex(intent));
     }
 
     @Override
@@ -35,7 +35,7 @@ public final class ApkEditorSwitchToolsImpl implements ApkEditorSwitchTools {
         Intent intent = new Intent();
         if (apkPathExtra != null) intent.putExtra("apkPath", apkPathExtra);
         if (zipPathExtra != null) intent.putExtra("zipFilePath", zipPathExtra);
-        return toDomain(ApkEditorSwitcher.resolveDexFromArsc(intent, arscFile, apkFile));
+        return toDomain(ApkEditorSwitchTargets.resolveDexFromArsc(intent, arscFile, apkFile));
     }
 
     @Override
@@ -48,7 +48,7 @@ public final class ApkEditorSwitchToolsImpl implements ApkEditorSwitchTools {
         return Collections.unmodifiableList(labels);
     }
 
-    private static ApkEditorSwitchTarget toDomain(ApkEditorSwitcher.Target t) {
+    private static ApkEditorSwitchTarget toDomain(ApkEditorSwitchTargets.Target t) {
         if (t == null) return null;
         return new ApkEditorSwitchTarget(t.archiveFile, t.directSiblingFile,
                 new ArrayList<>(t.dexEntryNames), t.scopeKey, t.displayName);

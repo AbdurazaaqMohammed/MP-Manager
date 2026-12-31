@@ -8,7 +8,6 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -73,13 +72,7 @@ public final class ProjectFileMonitor {
             scanMtimes(rootDir, "", 0, snapshotMtimes);
         }
         startObserver();
-        // shortcut: fixed-delay scheduling needs a scheduled pool; AppExecutors
-        // has none. Upgrade when AppExecutors adds a scheduled executor.
-        poller = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "wp-file-monitor");
-            t.setPriority(Thread.MIN_PRIORITY + 1);
-            return t;
-        });
+        poller = AppExecutors.dedicatedScheduler("wp-file-monitor");
         poller.scheduleWithFixedDelay(this::pollOnce, POLL_INTERVAL_MS, POLL_INTERVAL_MS, TimeUnit.MILLISECONDS);
     }
 

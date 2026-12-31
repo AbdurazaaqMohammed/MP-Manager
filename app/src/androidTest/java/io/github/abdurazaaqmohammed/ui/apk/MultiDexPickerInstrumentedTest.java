@@ -33,6 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.ui.common.components.gallery.ComponentGalleryActivity;
 
 /**
@@ -46,7 +47,7 @@ public class MultiDexPickerInstrumentedTest {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private Context context;
     private ComponentGalleryActivity host;
-    private ApkEditorSwitcher.Target target;
+    private ApkEditorSwitchTargets.Target target;
 
     @Before public void setUp() {
         context = instrumentation.getTargetContext();
@@ -56,7 +57,7 @@ public class MultiDexPickerInstrumentedTest {
                 new Intent(context, ComponentGalleryActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        target = new ApkEditorSwitcher.Target(
+        target = new ApkEditorSwitchTargets.Target(
                 new File(context.getCacheDir(), "fixture.apk"), null,
                 List.of("classes.dex", "classes2.dex"),
                 "apk:/cache/fixture.apk", "fixture.apk");

@@ -18,9 +18,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 import io.github.abdurazaaqmohammed.nativelib.InstructionDecoder;
-import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import java.util.Locale;
 
 /**
@@ -38,10 +39,11 @@ import java.util.Locale;
 public class McpNativeTools {
 
     private final McpToolContext ctx;
+    private final java.util.function.Supplier<McpNativeRePort> rePort;
 
-    public McpNativeTools(McpToolContext ctx) {
-        this.ctx = ctx;
-    }
+    public McpNativeTools(McpToolContext ctx) { this(ctx, () -> ServiceLocator.get().mcpNativeRe()); }
+    McpNativeTools(McpToolContext ctx, java.util.function.Supplier<McpNativeRePort> rePort) { this.ctx = ctx; this.rePort = rePort; }
+    private McpNativeRePort re() { return rePort.get(); }
 
     private static final class OpenLib {
         final ElfParser elf;
@@ -179,7 +181,7 @@ public class McpNativeTools {
                 result.addProperty("text_size", text.size);
             }
             // SO editor parity: Dart AOT detection and function counts.
-            ReGatewayHolder.gateway().nativeRe().addInspectAnalysis(lib.file, elf, result);
+            re().addInspectAnalysis(lib.file, elf, result);
             return result;
         } catch (IOException e) {
             throw new McpJson.McpToolException("ELF read failed: " + e.getMessage());
@@ -246,8 +248,7 @@ public class McpNativeTools {
                     int minLen = Math.max(0, McpJson.intVal(args, "min_length", 0));
                     int offset = Math.max(0, McpJson.intVal(args, "offset", 0));
                     String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-                    return ReGatewayHolder.gateway().nativeRe().listStrings(
-                            lib.file, elf, libLabel, filter, minLen, offset, max);
+                    return re().listStrings(lib.file, elf, libLabel, filter, minLen, offset, max);
                 }
                 default: { // symbols (.symtab, falls back to .dynsym)
                     List<ElfParser.Symbol> symbols = elf.symbols(".symtab");
@@ -330,8 +331,7 @@ public class McpNativeTools {
             long offset = elf.addrToOffset(startAddr);
             if (offset < 0) throw new McpJson.McpToolException("Address 0x" + Long.toHexString(startAddr) + " is not mapped");
             byte[] code = elf.readBytes(offset, (int) Math.min(sizeHint, 512 * 1024));
-            JsonArray list = ReGatewayHolder.gateway().nativeRe().disassemble(
-                    machine, code, startAddr, thumb, count, byAddr);
+            JsonArray list = re().disassemble(machine, code, startAddr, thumb, count, byAddr);
             JsonObject result = new JsonObject();
             result.addProperty("lib", lib.entryName != null ? lib.entryName : lib.file.getPath());
             result.addProperty("start", "0x" + Long.toHexString(startAddr));
@@ -530,7 +530,7 @@ public class McpNativeTools {
             String addrArg = McpJson.str(args, "address", null);
             long size = McpJson.longVal(args, "size", 0L);
             String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-            return ReGatewayHolder.gateway().nativeRe().controlFlow(
+            return re().controlFlow(
                     lib.file, elf, libLabel, machine, thumb, symbolArg, addrArg, size, all);
         } catch (IllegalArgumentException e) {
             throw new McpJson.McpToolException(e.getMessage());
@@ -649,7 +649,7 @@ public class McpNativeTools {
         int max = Math.max(1, Math.min(2000, McpJson.intVal(args, "max_results", 200)));
         try {
             String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-            return ReGatewayHolder.gateway().nativeRe().listFunctions(
+            return re().listFunctions(
                     lib.file, lib.elf, libLabel, filter, qLower, offset, max);
         } catch (IOException e) {
             throw new McpJson.McpToolException("Function discovery failed: " + e.getMessage());
@@ -667,7 +667,7 @@ public class McpNativeTools {
         int max = Math.max(1, Math.min(2000, McpJson.intVal(args, "max_results", 200)));
         try {
             String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-            return ReGatewayHolder.gateway().nativeRe().searchDart(
+            return re().searchDart(
                     lib.file, lib.elf, libLabel, category, qLower, offset, max);
         } catch (IOException e) {
             throw new McpJson.McpToolException("Dart AOT parse failed: " + e.getMessage());
@@ -683,7 +683,7 @@ public class McpNativeTools {
             String addrArg = McpJson.str(args, "address", null);
             long sizeOverride = McpJson.longVal(args, "size", 0L);
             String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-            return ReGatewayHolder.gateway().nativeRe().decompile(
+            return re().decompile(
                     lib.file, lib.elf, libLabel, symbolArg, addrArg, sizeOverride);
         } catch (IllegalArgumentException e) {
             throw new McpJson.McpToolException(e.getMessage());
@@ -699,8 +699,7 @@ public class McpNativeTools {
         long poolOffset = parseAddr(McpJson.reqStr(args, "pool_offset"));
         try {
             String libLabel = lib.entryName != null ? lib.entryName : lib.file.getPath();
-            return ReGatewayHolder.gateway().nativeRe().readDartObject(
-                    lib.file, lib.elf, libLabel, poolOffset);
+            return re().readDartObject(lib.file, lib.elf, libLabel, poolOffset);
         } catch (IllegalArgumentException e) {
             throw new McpJson.McpToolException(e.getMessage());
         } catch (IOException e) {

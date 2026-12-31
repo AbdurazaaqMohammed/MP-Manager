@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.system;
-
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;
@@ -66,7 +65,8 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatCaptureMode;
 import io.github.abdurazaaqmohammed.domain.tools.logcat.LogcatPort;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
@@ -114,7 +114,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     };
 
     private final Handler handler = AppExecutors.mainHandler();
-    private final LogcatPort logcatPort = ServiceLocator.get().toolLogcatPort();
+    private final LogcatPort logcatPort = UiPortsTools.toolLogcatPort();
     private final List<LogcatReader.LogLine> visible = new ArrayList<>();
     private final LogcatAdapter adapter = new LogcatAdapter();
 
@@ -454,7 +454,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         LogcatService.removeRecordingListener(this);
         // Never stop capture while recording is active - the recording would be lost.
         if (!LogcatService.isRecording()) {
-            var appSettings = ServiceLocator.get().appSettingsPrefs();
+            var appSettings = UiPortsPrefs.appSettingsPrefs();
             if (!appSettings.getBoolean(LogcatService.PREF_KEEP_RUNNING, true)) {
                 LogcatService.stop(this);
             }
@@ -944,7 +944,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
      * stored prefs on start.
      */
     private void showCrashTypeSettingsDialog() {
-        var appSettings = ServiceLocator.get().appSettingsPrefs();
+        var appSettings = UiPortsPrefs.appSettingsPrefs();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         LinearLayout box = new LinearLayout(dialogContext);
@@ -971,7 +971,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
     }
 
     private void showSettingsDialog() {
-        var appSettings = ServiceLocator.get().appSettingsPrefs();
+        var appSettings = UiPortsPrefs.appSettingsPrefs();
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         LinearLayout box = new LinearLayout(dialogContext);

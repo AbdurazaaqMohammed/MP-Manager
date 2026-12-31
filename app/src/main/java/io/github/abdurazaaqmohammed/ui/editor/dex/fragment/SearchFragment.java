@@ -135,7 +135,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.TreeAdapter;
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;

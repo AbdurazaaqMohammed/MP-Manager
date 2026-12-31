@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.util.misc;
 
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
-import io.github.abdurazaaqmohammed.data.prefs.WorkingModePrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 
 
 import android.content.Context;
@@ -34,10 +34,23 @@ public class AppLogs {
         }
     }
 
+    /** Resolves the settings port from the composition root. Returns null before ServiceLocator.init runs. */
+    private static AppSettingsPrefsPort portOrNull() {
+        try {
+            return ServiceLocator.get().appSettingsPrefs();
+        } catch (IllegalStateException e) {
+            return null;
+        }
+    }
+
     public static File getLogsDir() {
-        String defaultDir = new File(UiPrefs.appPathDir(appContext,
-                new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath()), "logs").getPath();
-        File dir = new File(UiPrefs.logsDir(appContext, defaultDir));
+        String externalDefault = new File(Environment.getExternalStorageDirectory(), "MP Manager").getPath();
+        String defaultDir = new File(externalDefault, "logs").getPath();
+        AppSettingsPrefsPort prefs = portOrNull();
+        if (prefs != null) {
+            defaultDir = prefs.logsDir(new File(prefs.appPathDir(externalDefault), "logs").getPath());
+        }
+        File dir = new File(defaultDir);
         dir.mkdirs();
         return dir;
     }
@@ -72,7 +85,7 @@ public class AppLogs {
                 if (context != null) {
                     try {
                         fw.write("\nMode ");
-                        fw.write(WorkingModePrefs.get(context).label);
+                        fw.write(ServiceLocator.get().appSettingsPrefs().workingModeLabel());
                     } catch (Exception ignored) {
                     }
                 }

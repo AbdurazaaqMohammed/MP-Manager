@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.re.api.ArscWriteBack;
-
+import io.github.abdurazaaqmohammed.feature.apk.ApkEditorSwitchTargets;
 import io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 
@@ -152,7 +152,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     private TextView batchLabel;
     private MyDrawerLayout drawerLayout;
     private MaterialToolbar drawerToolbar;
-    private ApkEditorSwitcher.Target dexSwitchTarget;
+    private ApkEditorSwitchTargets.Target dexSwitchTarget;
     /** Registered once in buildShell(); building it on a click would hit the STARTED-state rule. */
     private TranslationExportDialog translationExportDialog;
 
@@ -211,7 +211,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
                 : (apkPath == null ? null : new File(apkPath));
         final Intent launchIntent = getIntent();
         AppExecutors.io().execute(() -> {
-            ApkEditorSwitcher.Target target = ApkEditorSwitcher.resolveDexFromArsc(
+            ApkEditorSwitchTargets.Target target = ApkEditorSwitcher.resolveDexFromArsc(
                     launchIntent, initialArscFile, initialApkFile);
             if (target != null) {
                 AppExecutors.runOnUiIfAlive(ArscEditorPlusActivity.this, () -> enableDexSwitchDrawer(target));
@@ -343,7 +343,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         if (MODE_TRANSLATE.equals(mode)) pager.setCurrentItem(3, false);
     }
 
-    private void enableDexSwitchDrawer(ApkEditorSwitcher.Target target) {
+    private void enableDexSwitchDrawer(ApkEditorSwitchTargets.Target target) {
         dexSwitchTarget = target;
         if (drawerLayout != null) {
             drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);

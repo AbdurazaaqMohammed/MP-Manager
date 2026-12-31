@@ -97,6 +97,12 @@ public interface UiPrefsPort {
     /** Signing keys directory (app dir + "keys"). */
     File keysDir();
 
+    /** Tight-screen button font shrink flag; mirrors data.prefs.UiPrefs. */
+    boolean smallerFontInTightButtons();
+
+    /** Configured app data dir; mirrors UiPrefs.appPathDir(ctx, defaultAppDir()). */
+    String appPathDir();
+
     /** Saved startup pane mode for the given pane; "last" or a folder path. */
     String startupMode(boolean pane1);
 

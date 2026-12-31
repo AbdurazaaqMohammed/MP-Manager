@@ -81,6 +81,6 @@ verifies every `languages.json` entry (15) has a loadable TM4E configuration.
 the registry resolves `source.lua`.
 
 Files: `feature/editor/ScriptIndentFormatter.java`,
-`feature/editor/FormatterRegistry.java`, `ui/editor/UnifiedEditorFragment.java`.
+`ui/editor/FormatterRegistry.java`, `ui/editor/UnifiedEditorFragment.java`.
 Also: `assets/syntaxes/grammars/lua.tmLanguage.json`,
 `assets/syntaxes/configs/lua.json`, `assets/languages.json`.

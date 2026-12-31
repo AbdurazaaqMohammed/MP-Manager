@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
+import io.github.abdurazaaqmohammed.ui.apk.ApkPermissionAnalyzer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
@@ -11,7 +12,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionQuery;
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkPermissionRisk;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -259,9 +260,9 @@ final class ApkInfoSecondaryDialogHelper {
         Chip chipNormal = display.findViewById(R.id.chipPermNormal);
         LinearLayout listContainer = display.findViewById(R.id.apkPermissionsList);
 
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalyzer.Risk.HIGH);
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalyzer.Risk.MEDIUM);
-        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalyzer.Risk.NORMAL);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipHigh, ApkPermissionAnalysis.Risk.HIGH);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipMedium, ApkPermissionAnalysis.Risk.MEDIUM);
+        ApkPermissionAnalyzer.applyFilterChipStyle(chipNormal, ApkPermissionAnalysis.Risk.NORMAL);
 
         int onSurface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorOnSurface, 0xFFE6E1E5);
         int surface = MaterialColors.getColor(searchEdit, com.google.android.material.R.attr.colorSurface, 0xFF121212);
@@ -289,7 +290,7 @@ final class ApkInfoSecondaryDialogHelper {
                 if (activeRisk[0] != null && entry.risk() != activeRisk[0]) continue;
                 if (!entry.matchesQuery(q)) continue;
                 View card = inflater.inflate(R.layout.item_apk_permission, listContainer, false);
-                ApkPermissionAnalyzer.Risk uiRisk = toUiRisk(entry.risk());
+                ApkPermissionAnalysis.Risk uiRisk = toUiRisk(entry.risk());
                 ApkPermissionAnalyzer.applyCardBackground(card, uiRisk);
                 TextView titleView = card.findViewById(R.id.permTitle);
                 TextView badgeView = card.findViewById(R.id.permRiskBadge);
@@ -425,9 +426,9 @@ final class ApkInfoSecondaryDialogHelper {
         });
     }
 
-    private static ApkPermissionAnalyzer.Risk toUiRisk(ApkPermissionRisk risk) {
-        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalyzer.Risk.HIGH;
-        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalyzer.Risk.MEDIUM;
-        return ApkPermissionAnalyzer.Risk.NORMAL;
+    private static ApkPermissionAnalysis.Risk toUiRisk(ApkPermissionRisk risk) {
+        if (risk == ApkPermissionRisk.HIGH) return ApkPermissionAnalysis.Risk.HIGH;
+        if (risk == ApkPermissionRisk.MEDIUM) return ApkPermissionAnalysis.Risk.MEDIUM;
+        return ApkPermissionAnalysis.Risk.NORMAL;
     }
 }

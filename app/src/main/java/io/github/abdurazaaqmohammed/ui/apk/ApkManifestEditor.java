@@ -4,7 +4,8 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.manifest.ManifestRules;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalyzer;
+import io.github.abdurazaaqmohammed.feature.apk.ApkPermissionAnalysis;
+import io.github.abdurazaaqmohammed.ui.apk.ApkPermissionAnalyzer;
 
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi.SigningKey;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
@@ -15,13 +16,14 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
+import io.github.abdurazaaqmohammed.domain.io.ProgressMath;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.ColorUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.util.misc.RunUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.RunUtil;
 import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 import android.annotation.SuppressLint;
@@ -75,6 +77,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 import io.github.abdurazaaqmohammed.domain.apk.ManifestAttrRules;
 import io.github.abdurazaaqmohammed.domain.apk.XmlBlockIndentRules;
 
@@ -108,12 +111,7 @@ public class ApkManifestEditor {
         List<ResEntry> res;
     }
 
-    /**
-     * True when the row is one inlined element line that carries its own
-     * attributes inside the tag text (the decoder merges short elements such
-     * as {@code <uses-sdk android:minSdkVersion="21" ... />} into a single
-     * entry whose value is empty).
-     */
+    /** True when the row is one inlined element line that carries its own attributes inside the tag text (the decoder merges short elements such as {@code <uses-sdk android:minSdkVersion="21" ... />} into a single entry whose value is empty). */
     static boolean isInlinedElement(XMLEntry e) {
         return XmlBlockIndentRules.defaultInstance.isInlinedElement(e.getTag(), e.getMiddleTag());
     }
@@ -310,11 +308,11 @@ public class ApkManifestEditor {
                     : CompressionLevel.values()) levels.add(cl.name());
             UiStorePort.Store defSettings =
                     ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
-            compressTv.setText(defSettings.getString(MergeUtil.APK_COMPRESS_LEVEL_KEY,
+            compressTv.setText(defSettings.getString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY,
                     CompressionLevel.NORMAL.name()), false);
             compressTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, levels));
             compressTv.setOnItemClickListener((parent, view, position, id) ->
-                    defSettings.edit().putString(MergeUtil.APK_COMPRESS_LEVEL_KEY, levels.get(position)).apply());
+                    defSettings.edit().putString(ApkOptCompressionRules.APK_COMPRESS_LEVEL_KEY, levels.get(position)).apply());
         } catch (Exception ignored) { }
     }
 
@@ -1629,10 +1627,10 @@ public class ApkManifestEditor {
     private static final class PermEditItem {
         final String baseName;
         final boolean origDisabled;
-        final ApkPermissionAnalyzer.Entry entry;
+        final ApkPermissionAnalysis.Entry entry;
         boolean wantEnabled;
 
-        PermEditItem(String baseName, boolean origDisabled, ApkPermissionAnalyzer.Entry entry) {
+        PermEditItem(String baseName, boolean origDisabled, ApkPermissionAnalysis.Entry entry) {
             this.baseName = baseName;
             this.origDisabled = origDisabled;
             this.entry = entry;
@@ -1657,17 +1655,17 @@ public class ApkManifestEditor {
                         apkFile.getPath(), PackageManager.GET_PERMISSIONS);
                 String[] perms = pi == null ? null : pi.requestedPermissions;
                 if (perms == null || perms.length == 0) throw new IOException("No permissions found");
-                Set<String> declaredSet = ApkPermissionAnalyzer.collectDeclaredNames(pi);
+                Set<String> declaredSet = ApkPermissionAnalysis.collectDeclaredNames(pi);
                 items = new ArrayList<>(perms.length);
                 int idx = 0;
                 for (String raw : perms) {
                     if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
                     idx++;
-                    pm.setScaledProgress(idx, perms.length, 10, 95);
+                    pm.setProgress(ProgressMath.scaledPercent(idx, perms.length, 10, 95), 100);
                     if (raw == null || raw.trim().isEmpty()) continue;
                     boolean disabled = raw.startsWith(DISABLED_PREFIX);
                     String base = disabled ? raw.substring(DISABLED_PREFIX.length()) : raw;
-                    ApkPermissionAnalyzer.Entry entry = ApkPermissionAnalyzer.analyzeSingle(context, base, declaredSet);
+                    ApkPermissionAnalysis.Entry entry = ApkPermissionAnalysis.analyzeSingle(context, base, declaredSet);
                     items.add(new PermEditItem(base, disabled, entry));
                 }
                 if (items.isEmpty()) throw new IOException("No permissions found");

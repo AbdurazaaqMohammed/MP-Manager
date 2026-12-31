@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
+import io.github.abdurazaaqmohammed.domain.editor.text.CustomSyntaxInfo;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
 import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
@@ -29,7 +30,7 @@ import io.github.abdurazaaqmohammed.ui.editor.symbols.SoraSymbolActionHost;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerActivity;
 import io.github.abdurazaaqmohammed.ui.editor.symbols.SymbolDrawerMigration;
 import io.github.abdurazaaqmohammed.util.Exceptions;
-import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.CopyUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
@@ -229,7 +230,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 final Context appContext = ctx.getApplicationContext();
                 final android.net.Uri uri = result.getData().getData();
                 AppExecutors.io().execute(() -> {
-                    CustomSyntaxManager.CustomSyntaxInfo imported = null;
+                    CustomSyntaxInfo imported = null;
                     Exception error = null;
                     try {
                         imported = CustomSyntaxManager.importSyntax(appContext, uri);
@@ -237,7 +238,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                         error = e;
                         Log.e("UnifiedEditor", "Syntax import failed", e);
                     }
-                    final CustomSyntaxManager.CustomSyntaxInfo info = imported;
+                    final CustomSyntaxInfo info = imported;
                     final Exception err = error;
                     if (act != null && !act.isFinishing() && !act.isDestroyed()) {
                         AppExecutors.runOnUiIfAlive(act, () -> {
@@ -1085,7 +1086,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             ? new CustomAutoComplete(editor, smaliInstr, language)
                             : language;
                     ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
-                            innerLang, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(targetScope))
+                            innerLang, editor, io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter.forScope(targetScope))
                             .setHighlightSmaliMethods(targetScope.contains("smali"));
                     editor.setEditorLanguage(wrapper);
                     lastTextMateRegistry = customLang != null ? editorRegistry : null;
@@ -2740,8 +2741,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 entries.add(new SyntaxEntry(SYNTAX_LABELS[i], SYNTAX_SCOPES[i], false));
             }
         }
-        List<CustomSyntaxManager.CustomSyntaxInfo> customList = CustomSyntaxManager.listCustomSyntaxes(context);
-        for (CustomSyntaxManager.CustomSyntaxInfo info : customList) {
+        List<CustomSyntaxInfo> customList = CustomSyntaxManager.listCustomSyntaxes(context);
+        for (CustomSyntaxInfo info : customList) {
             entries.add(new SyntaxEntry(info.displayName, info.scopeName, true));
         }
         return entries;
@@ -2988,7 +2989,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 ? new CustomAutoComplete(editor, smaliInstr, language)
                 : language;
         ColorPreviewLanguageWrapper wrapper = new ColorPreviewLanguageWrapper(
-                langToWrap, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(reqScope));
+                langToWrap, editor, io.github.abdurazaaqmohammed.ui.editor.StructuredCodeFormatter.forScope(reqScope));
         if (isSmali || (reqScope != null && reqScope.contains("smali"))) {
             wrapper.setHighlightSmaliMethods(true);
         }

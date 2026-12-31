@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import java.io.IOException;
 
 /**

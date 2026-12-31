@@ -17,10 +17,7 @@ import io.github.abdurazaaqmohammed.re.apk.DexStringUtil;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 import io.github.abdurazaaqmohammed.ui.common.ArchivePasswordPrompt;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.dex.DexBrowserActivity;
 import io.github.abdurazaaqmohammed.ui.files.ChecksumDialogs;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
@@ -48,7 +45,6 @@ import android.graphics.Color;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 
 
 import com.apk.axml.aXMLDecoder;
@@ -100,6 +96,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
+import io.github.abdurazaaqmohammed.re.api.DexDialogApi;
 import io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 
@@ -131,13 +128,16 @@ public class DexTools {
     private final DialogUtil dialogUtil;
     private final boolean pane1;
     private final OpenWith openWith;
+    private final DexDialogApi dexDialogApi;
 
     public DexTools(ReHost context,
-                    DialogUtil dialogUtil, boolean pane1, OpenWith openWith) {
+                    DialogUtil dialogUtil, boolean pane1, OpenWith openWith,
+                    DexDialogApi dexDialogApi) {
         this.context = context;
         this.dialogUtil = dialogUtil;
         this.pane1 = pane1;
         this.openWith = openWith;
+        this.dexDialogApi = dexDialogApi;
         cleanupDexWorkDirs(context.context());
     }
 
@@ -153,8 +153,8 @@ public class DexTools {
     }
 
 
-    private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        return DialogUtil.showStyled(builder);
+    private void showDialog(MaterialAlertDialogBuilder builder) {
+        dexDialogApi.showDialog(builder);
     }
 
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {
@@ -624,21 +624,7 @@ public class DexTools {
             boolean[] selectedItems,
             Runnable onDismiss,
             java.util.function.Consumer<boolean[]> onConfirm) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
-        LinearLayout panel = UiButtons.createMultiChoicePanel(
-                builder.getContext(),
-                names,
-                selectedItems,
-                context.context().getString(android.R.string.selectAll),
-                context.context().getString(R.string.invert_selection));
-        AlertDialog dialog = showDialog(builder
-                .setTitle(context.context().getString(R.string.fo_multidex))
-                .setView(panel)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, which) -> onConfirm.accept(selectedItems)));
-        if (onDismiss != null) {
-            dialog.setOnDismissListener(d -> onDismiss.run());
-        }
+        dexDialogApi.showMultiDexPicker(names, selectedItems, onDismiss, onConfirm);
     }
 
     private void proceedWithSelectedDex(File zipFile, DexPreExtract session, List<String> selectedNames) {
@@ -862,10 +848,7 @@ public class DexTools {
                         + "\nMethods: " + methods
                         + "\nFields: " + fields;
                 String title = dexFile.getName();
-                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
-                        .setTitle(title)
-                        .setMessage(info)
-                        .setPositiveButton(android.R.string.ok, null)));
+                dexDialogApi.showDexPropertiesResult(title, info);
             } catch (TransferCancelledException ignored) {
             } catch (Exception e) {
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
@@ -1170,161 +1153,11 @@ public class DexTools {
     }
 
     private void showDexStringReplaceDialog(File dexFile, File zipFileOrNull) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
-        Context dialogContext = builder.getContext();
-        TextInputLayout findLayout = MpFields.outlinedText(dialogContext,
-                dialogContext.getString(R.string.find), null, false);
-        com.google.android.material.textfield.TextInputEditText findInput =
-                (com.google.android.material.textfield.TextInputEditText) findLayout.getEditText();
-        findInput.setSingleLine(true);
-        TextInputLayout replaceLayout = MpFields.outlinedText(dialogContext,
-                dialogContext.getString(R.string.replace_with), null, false);
-        com.google.android.material.textfield.TextInputEditText replaceInput =
-                (com.google.android.material.textfield.TextInputEditText) replaceLayout.getEditText();
-        replaceInput.setSingleLine(true);
-        com.google.android.material.checkbox.MaterialCheckBox matchCase = MpFields.checkBox(dialogContext,
-                dialogContext.getString(R.string.match_case), true, null);
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        layout.setPadding(pad, pad, pad, pad);
-        layout.addView(findLayout);
-        layout.addView(replaceLayout, layoutParams(UiButtons.dp(dialogContext, 8)));
-        layout.addView(matchCase);
-        showDialog(builder
-                .setTitle(dexFile.getName())
-                .setView(layout)
-                .setPositiveButton(context.context().getString(R.string.replace), (d, w) -> {
-                    String find = findInput.getText().toString();
-                    String replacement = replaceInput.getText().toString();
-                    boolean cs = matchCase.isChecked();
-                    if (find.isEmpty()) {
-                        feedback(context.context().getString(R.string.fo_enter_find));
-                        return;
-                    }
-                    runDexStringReplace(dexFile, zipFileOrNull, find, replacement, cs);
-                })
-                .setNegativeButton(android.R.string.cancel, null));
-    }
-
-    private LinearLayout.LayoutParams layoutParams(int bottomMargin) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = bottomMargin;
-        return lp;
-    }
-
-    private void runDexStringReplace(File dexFile, File zipFileOrNull, String find, String replacement, boolean matchCase) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            File tmpOut = null;
-            try {
-                tmpOut = File.createTempFile("dexstr", ".dex", context.context().getCacheDir());
-                int count = DexStringUtil.replaceStrings(dexFile, tmpOut, find, replacement, matchCase);
-                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
-                    tmpOut.delete();
-                    return;
-                }
-                final File finalTmp = tmpOut;
-                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
-                        .setMessage(context.context().getString(R.string.fo_replacements_apply, count))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
-                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
-            } catch (Exception e) {
-                if (tmpOut != null) tmpOut.delete();
-                if (!pm.isCancelling()) {
-                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
-                }
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
-    }
-
-    private void applyDexStringReplace(File dexFile, File zipFileOrNull, File tmpOut) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
-                .setOperation(R.string.saving)
-                .setText(context.context().getString(R.string.saving))
-                .setBytes(0, tmpOut.length())
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            File staged = new File(dexFile.getParentFile(), "." + dexFile.getName() + "." + System.nanoTime() + ".tmp");
-            try {
-                pm.control().checkpoint();
-                FileUtils.copyFile(tmpOut, staged, pm.listener());
-                pm.control().checkpoint();
-                if (zipFileOrNull != null) {
-                    if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
-                    //noinspection ResultOfMethodCallIgnored
-                    tmpOut.delete();
-                    context.uiHandler().post(() -> context.handleModifiedFileResult(Uri.fromFile(dexFile)));
-                } else {
-                    if (ServiceLocator.get().genBackup()) FileUtils.backupOnce(dexFile);
-                    if (!staged.renameTo(dexFile)) FileUtils.copyFile(staged, dexFile);
-                    //noinspection ResultOfMethodCallIgnored
-                    tmpOut.delete();
-                    context.uiHandler().post(() -> {
-                        feedback(context.context().getString(R.string.fo_replaced, dexFile.getName()));
-                        context.loadFolderInPane(dexFile.getParentFile(), pane1);
-                    });
-                }
-            } catch (Exception e) {
-                if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    //noinspection ResultOfMethodCallIgnored
-                    tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.cancelled)));
-                    return;
-                }
-                new ErrorUtil((android.app.Activity) context.context()).showError(e);
-            } finally {
-                //noinspection ResultOfMethodCallIgnored
-                staged.delete();
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
+        dexDialogApi.showStringReplace(dexFile, zipFileOrNull);
     }
 
     private void showDexStringDecryptDialog(File dexFile, File zipFileOrNull) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
-        Context dialogContext = builder.getContext();
-        TextInputLayout methodLayout = MpFields.outlinedText(dialogContext, null,
-                "Custom method or signature (optional)", false);
-        com.google.android.material.textfield.TextInputEditText methodInput =
-                (com.google.android.material.textfield.TextInputEditText) methodLayout.getEditText();
-        methodInput.setSingleLine(true);
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        layout.setPadding(pad, pad, pad, pad);
-        TextView desc = new TextView(dialogContext);
-        desc.setText("Scans and decrypts static encrypted strings (Base64, XOR, Caesar, or custom decryptor) and replaces them with plaintext const-strings.");
-        desc.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        AppFont.applyTo(desc);
-        desc.setPadding(0, 0, 0, pad / 2);
-        layout.addView(desc);
-        layout.addView(methodLayout);
-
-        showDialog(builder
-                .setTitle(context.context().getString(R.string.dex_decrypt_strings))
-                .setView(layout)
-                .setPositiveButton("Decrypt", (d, w) -> {
-                    String custom = methodInput.getText().toString().trim();
-                    runDexStringDecrypt(dexFile, zipFileOrNull, custom);
-                })
-                .setNegativeButton(android.R.string.cancel, null));
+        dexDialogApi.showStringDecrypt(dexFile, zipFileOrNull);
     }
 
     /**
@@ -1336,119 +1169,7 @@ public class DexTools {
      * (nothing written, honest toast) when the dex carries no junk.
      */
     private void showDexAntiConfuseDialog(File dexFile, File zipFileOrNull) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
-        Context dialogContext = builder.getContext();
-        LinearLayout layout = new LinearLayout(dialogContext);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        layout.setPadding(pad, pad, pad, pad);
-        TextView desc = new TextView(dialogContext);
-        desc.setText("Removes the unreachable array-data payload junk that Protect/confuse (APKEditor) appends to every method (odd element width 3-19, nothing references it). No mappings needed. It does NOT reverse renamed classes/methods or encrypted strings — de-renaming needs the original mapping file, and other string fog needs its algorithm and key.");
-        desc.setTextColor(com.google.android.material.color.MaterialColors.getColor(
-                dialogContext, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY));
-        AppFont.applyTo(desc);
-        desc.setPadding(0, 0, 0, pad / 2);
-        layout.addView(desc);
-
-        showDialog(builder
-                .setTitle("Anti Confuse")
-                .setView(layout)
-                .setPositiveButton("Scan", (d, w) -> runDexAntiConfuse(dexFile, zipFileOrNull))
-                .setNegativeButton(android.R.string.cancel, null));
-    }
-
-    private void runDexAntiConfuse(File dexFile, File zipFileOrNull) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            File tmpOut = null;
-            try {
-                tmpOut = File.createTempFile("dexanti", ".dex", context.context().getCacheDir());
-                DexAntiConfuse.Result result = DexAntiConfuse.cleanDex(dexFile, tmpOut);
-                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
-                    tmpOut.delete();
-                    tmpOut = null;
-                    return;
-                }
-                if (!result.changed()) {
-                    // Honest no-op: nothing was written, the dex on disk is untouched.
-                    File noopOut = tmpOut;
-                    tmpOut = null;
-                    noopOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(
-                            R.string.dex_anti_confuse_noop, result.methodsScanned)));
-                    return;
-                }
-                final File applyOut = tmpOut;
-                tmpOut = null; // ownership: Apply hands the file to applyDexStringReplace (deletes after copy);
-                               // any other dialog exit deletes it via the dismiss listener.
-                AtomicBoolean applied = new AtomicBoolean(false);
-                context.uiHandler().post(() -> {
-                    AlertDialog resultDialog = showDialog(BaseDialog.builder(context.context())
-                            .setMessage(result.summary())
-                            .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> {
-                                applied.set(true);
-                                applyDexStringReplace(dexFile, zipFileOrNull, applyOut);
-                            })
-                            .setNegativeButton(android.R.string.cancel, null));
-                    resultDialog.setOnDismissListener(d2 -> {
-                        if (!applied.get()) applyOut.delete();
-                    });
-                });
-            } catch (Exception e) {
-                if (tmpOut != null) tmpOut.delete();
-                if (!pm.isCancelling()) {
-                    context.uiHandler().post(() -> new ErrorUtil((android.app.Activity) context.context()).showError(e));
-                }
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
-    }
-
-    private void runDexStringDecrypt(File dexFile, File zipFileOrNull, String customSig) {
-        ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), true)
-                .setOperation(R.string.loading)
-                .setText(context.context().getString(R.string.loading))
-                .setCancellable(true)
-                .setHideable(false)
-                .show();
-        Future<?> future = AppExecutors.io().submit(() -> {
-            File tmpOut = null;
-            try {
-                tmpOut = File.createTempFile("dexdec", ".dex", context.context().getCacheDir());
-                int count = DexStringDecryptor.decryptDexStrings(dexFile, tmpOut, customSig);
-                if (pm.isCancelling() || Thread.currentThread().isInterrupted()) {
-                    tmpOut.delete();
-                    return;
-                }
-                if (count == 0) {
-                    tmpOut.delete();
-                    context.uiHandler().post(() -> feedback(context.context().getString(R.string.dex_no_strings_decrypted)));
-                    return;
-                }
-                final File finalTmp = tmpOut;
-                context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
-                        .setMessage(context.context().getString(R.string.dex_decrypted_n, count, dexFile.getName()))
-                        .setPositiveButton(context.context().getString(R.string.apply), (d2, w2) -> applyDexStringReplace(dexFile, zipFileOrNull, finalTmp))
-                        .setNegativeButton(android.R.string.cancel, (d2, w2) -> finalTmp.delete())));
-            } catch (Exception e) {
-                if (tmpOut != null) tmpOut.delete();
-                if (!pm.isCancelling()) {
-                    new ErrorUtil((android.app.Activity) context.context()).showError(e);
-                }
-            } finally {
-                pm.onFinished();
-                pm.dismiss();
-            }
-        });
-        pm.bindFuture(future);
+        dexDialogApi.showAntiConfuse(dexFile, zipFileOrNull);
     }
 
     private void mergeDexOption(File dexFile, File zipFile) {

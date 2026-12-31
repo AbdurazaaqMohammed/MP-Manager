@@ -26,7 +26,7 @@ import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.re.api.ReToolActionsHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 import io.github.abdurazaaqmohammed.ui.reader.library.ReaderLibraryActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.JavaScriptConsoleActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.web.LiveReloadActivity;

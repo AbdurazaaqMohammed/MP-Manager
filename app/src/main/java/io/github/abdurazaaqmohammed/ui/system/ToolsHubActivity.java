@@ -3,7 +3,6 @@ import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
-
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
@@ -48,7 +47,8 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.tools.ToolCatalog;
 import io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort;
@@ -128,7 +128,7 @@ public class ToolsHubActivity extends BaseActivity {
             }
         });
         scaffold.list().setLayoutManager(layout);
-        allTools = ServiceLocator.get().toolCatalog().visibleTools();
+        allTools = UiPortsTools.toolCatalog().visibleTools();
         catalog = sCachedCatalog != null ? new ArrayList<>(sCachedCatalog) : new ArrayList<>();
         if (sCachedExternalPlugins != null && sCachedExternalEpoch == PackageMetaCache.packageEpoch()) {
             installedExternal.clear();
@@ -176,7 +176,7 @@ public class ToolsHubActivity extends BaseActivity {
     /** Ready-to-use tools first; plugin management below. */
     private List<Object> displayRows() {
         List<Object> tools = new ArrayList<>();
-        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        ToolCatalogPort catalogPort = UiPortsTools.toolCatalog();
         for (ToolInfo tool : allTools) {
             if (matches(tool.id(), tool.title(), tool.subtitle(), tool.category())) tools.add(tool);
         }
@@ -350,7 +350,7 @@ public class ToolsHubActivity extends BaseActivity {
         AppExecutors.io().execute(() -> {
             List<PackDescriptor> freshCatalog = PackCatalog.load(appCtx);
             sCachedCatalog = Collections.unmodifiableList(new ArrayList<>(freshCatalog));
-            List<ToolInfo> freshTools = ServiceLocator.get().toolCatalog().visibleTools();
+            List<ToolInfo> freshTools = UiPortsTools.toolCatalog().visibleTools();
             int epoch = PackageMetaCache.packageEpoch();
             List<PluginHost.ExternalPlugin> freshExternal;
             if (sCachedExternalPlugins != null && sCachedExternalEpoch == epoch) {
@@ -381,7 +381,7 @@ public class ToolsHubActivity extends BaseActivity {
         for (PackDescriptor pack : catalog) {
             if (PackManager.isInstalled(this, pack.id)) {
                 for (PackDescriptor.ToolMeta tool : pack.tools) {
-                    if (ServiceLocator.get().toolCatalog().findById(tool.id) == null) installedTools++;
+                    if (UiPortsTools.toolCatalog().findById(tool.id) == null) installedTools++;
                 }
             }
         }
@@ -435,7 +435,7 @@ public class ToolsHubActivity extends BaseActivity {
 
     private List<Object> buildRows(List<Object> items) {
         Map<String, List<Object>> grouped = new LinkedHashMap<>();
-        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        ToolCatalogPort catalogPort = UiPortsTools.toolCatalog();
         for (String cat : catalogPort.categoriesInOrder()) grouped.put(cat, new ArrayList<>());
         for (Object item : items) {
             String category = item instanceof ToolInfo tool ? tool.category()
@@ -458,52 +458,52 @@ public class ToolsHubActivity extends BaseActivity {
 
     /** Canonical ids of hub tools the user explicitly added to the sidebar. */
     private Set<String> addedSidebarTools() {
-        return ServiceLocator.get().toolCatalogSidebarSelection().sanitizeAdded(
-                ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
+        return UiPortsTools.toolCatalogSidebarSelection().sanitizeAdded(
+                UiPortsPrefs.uiStore().open(getPackageName() + "_preferences")
                         .getStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, java.util.Collections.emptySet()));
     }
 
     private boolean isSidebarAdded(String sidebarId) {
-        return ServiceLocator.get().toolCatalogSidebarSelection().isAdded(addedSidebarTools(), sidebarId);
+        return UiPortsTools.toolCatalogSidebarSelection().isAdded(addedSidebarTools(), sidebarId);
     }
 
     /** True when the row carries the same hide key organize mode writes. */
     private boolean isSidebarHidden(String sidebarId) {
-        Set<String> hidden = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences")
+        Set<String> hidden = UiPortsPrefs.uiStore().open(getPackageName() + "_preferences")
                 .getStringSet("sidebar_hidden_items", java.util.Collections.emptySet());
         return hidden != null && hidden.contains(
-                ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId));
+                UiPortsTools.toolCatalogSidebarSelection().hiddenKey(sidebarId));
     }
 
     private void setHiddenSidebar(String sidebarId, boolean hidden) {
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+        UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(getPackageName() + "_preferences");
         Set<String> keys = new HashSet<>(prefs.getStringSet(
                 "sidebar_hidden_items", java.util.Collections.emptySet()));
-        String key = ServiceLocator.get().toolCatalogSidebarSelection().hiddenKey(sidebarId);
+        String key = UiPortsTools.toolCatalogSidebarSelection().hiddenKey(sidebarId);
         if (hidden) keys.add(key);
         else keys.remove(key);
         prefs.edit().putStringSet("sidebar_hidden_items", keys).apply();
     }
 
     private boolean hasExplicitMembership(String sidebarId) {
-        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        ToolCatalogPort catalogPort = UiPortsTools.toolCatalog();
         boolean registryTool = catalogPort.findById(sidebarId) != null;
-        return ServiceLocator.get().toolCatalogSidebarSelection().membershipIsExplicit(sidebarId, registryTool,
+        return UiPortsTools.toolCatalogSidebarSelection().membershipIsExplicit(sidebarId, registryTool,
                 registryTool && catalogPort.isDefaultSidebarTool(sidebarId));
     }
 
     /** The state the sidebar actually renders (membership plus organize hides). */
     private boolean isSidebarPresent(String sidebarId) {
         boolean autoShown;
-        ToolCatalogPort catalogPort = ServiceLocator.get().toolCatalog();
+        ToolCatalogPort catalogPort = UiPortsTools.toolCatalog();
         if (catalogPort.findById(sidebarId) != null) {
             autoShown = catalogPort.isDefaultSidebarTool(sidebarId);
         } else if (sidebarId.startsWith(SidebarToolSelection.PACK_TOOL_PREFIX)) {
-            autoShown = ServiceLocator.get().appSettingsPrefs().getBoolean("sidebar_show_plugins", false);
+            autoShown = UiPortsPrefs.appSettingsPrefs().getBoolean("sidebar_show_plugins", false);
         } else {
             autoShown = true; // custom rows need explicit adds; extensions always render
         }
-        return ServiceLocator.get().toolCatalogSidebarSelection().isRendered(hasExplicitMembership(sidebarId),
+        return UiPortsTools.toolCatalogSidebarSelection().isRendered(hasExplicitMembership(sidebarId),
                 isSidebarAdded(sidebarId), autoShown, isSidebarHidden(sidebarId));
     }
 
@@ -514,9 +514,9 @@ public class ToolsHubActivity extends BaseActivity {
      */
     private void addSidebarTool(String sidebarId) {
         if (hasExplicitMembership(sidebarId)) {
-            UiStorePort.Store prefs = ServiceLocator.get().uiStore().open(getPackageName() + "_preferences");
+            UiStorePort.Store prefs = UiPortsPrefs.uiStore().open(getPackageName() + "_preferences");
             Set<String> added = addedSidebarTools();
-            if (ServiceLocator.get().toolCatalogSidebarSelection().ensureAdded(added, sidebarId)) {
+            if (UiPortsTools.toolCatalogSidebarSelection().ensureAdded(added, sidebarId)) {
                 prefs.edit().putStringSet(SidebarToolSelectionPort.PREF_ADDED_TOOLS, added).apply();
             }
         }

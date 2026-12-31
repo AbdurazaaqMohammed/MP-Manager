@@ -19,7 +19,7 @@ import android.util.LruCache;
 
 import androidx.core.graphics.ColorUtils;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 
 /**
@@ -41,7 +41,7 @@ public final class FileIconArt {
 
     /** Returns a {@link Drawable} for {@code spec} in the active icon style. */
     public static Drawable drawable(Context context, FileIconSpec spec) {
-        return switch (ServiceLocator.get().fileIconStyle()) {
+        return switch (UiPortsPrefs.uiPrefs().fileIconStyle()) {
             case "modern" -> FileIconModernArt.drawable(context, spec, false);
             case "3d" -> drawable(context, spec, false);
             default -> spec.flatDrawable(context);
@@ -50,7 +50,7 @@ public final class FileIconArt {
 
     /** Returns the parent folder ("..") drawable in the active icon style. */
     public static Drawable parentFolderDrawable(Context context) {
-        return switch (ServiceLocator.get().fileIconStyle()) {
+        return switch (UiPortsPrefs.uiPrefs().fileIconStyle()) {
             case "modern" -> FileIconModernArt.drawable(context, FileIconSpec.FOLDER, true);
             case "3d" -> drawable(context, FileIconSpec.FOLDER, true);
             default -> FileIconSpec.flatParentDrawable(context);
@@ -62,7 +62,7 @@ public final class FileIconArt {
                                     boolean parentUp, float sizePx,
                                     boolean includeCardBg, int customCardBg) {
         if (canvas == null || spec == null || sizePx <= 0f) return;
-        String style = ServiceLocator.get().fileIconStyle();
+        String style = UiPortsPrefs.uiPrefs().fileIconStyle();
         if ("modern".equals(style)) {
             FileIconModernArt.drawToCanvas(context, canvas, spec, parentUp, sizePx, includeCardBg, customCardBg);
             return;

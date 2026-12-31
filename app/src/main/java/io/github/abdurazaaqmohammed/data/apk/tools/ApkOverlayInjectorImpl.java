@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
 import io.github.abdurazaaqmohammed.util.misc.ToastInjectorUtil;
 
 import java.io.File;
@@ -23,11 +24,13 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
 
     private final Context appContext;
     private final OverlayEnginePort overlayEngine;
+    private final ToastToolTextPort text;
 
-    public ApkOverlayInjectorImpl(Context context, OverlayEnginePort overlayEngine) {
+    public ApkOverlayInjectorImpl(Context context, OverlayEnginePort overlayEngine, ToastToolTextPort text) {
         this.appContext = context != null && context.getApplicationContext() != null
                 ? context.getApplicationContext() : context;
         this.overlayEngine = overlayEngine;
+        this.text = text;
     }
 
     @Override
@@ -46,7 +49,7 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
     public File addToastToActivities(File inputApk, List<String> activityClassNames,
                                      String toastMessage) throws Exception {
         return ToastInjectorUtil.addToastToActivities(appContext, inputApk, activityClassNames,
-                toastMessage, ApkToolLoggers.NOOP);
+                toastMessage, text, ApkToolLoggers.NOOP);
     }
 
     @Override
@@ -59,12 +62,12 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
 
     @Override
     public File removeAllToasts(File inputApk) throws Exception {
-        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, ApkToolLoggers.NOOP);
+        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, text, ApkToolLoggers.NOOP);
     }
 
     @Override
     public File removeAllToasts(File inputApk, java.util.function.Consumer<String> log) throws Exception {
-        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, toLogger(log));
+        return ToastInjectorUtil.removeAllToasts(appContext, inputApk, text, toLogger(log));
     }
 
     private static com.reandroid.apk.APKLogger toLogger(java.util.function.Consumer<String> log) {

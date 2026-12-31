@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 
 /**
  * Shared preference toggle for preserving symlinks during image inspection and packing.
@@ -14,7 +14,7 @@ public final class ImageInspectorPrefs {
 
     public static boolean isPreserveSymlinks() {
         try {
-            return ServiceLocator.get().appSettingsPrefs()
+            return UiPortsPrefs.appSettingsPrefs()
                     .getBoolean(PREF_PRESERVE_SYMLINKS, true);
         } catch (Exception ignored) {
             return true;
@@ -23,7 +23,7 @@ public final class ImageInspectorPrefs {
 
     public static void setPreserveSymlinks(boolean preserve) {
         try {
-            ServiceLocator.get().appSettingsPrefs()
+            UiPortsPrefs.appSettingsPrefs()
                     .putBoolean(PREF_PRESERVE_SYMLINKS, preserve);
         } catch (Exception ignored) {
         }

@@ -9,7 +9,7 @@ import com.luoye.dpt.util.ProgressListener;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkBundle;
 import com.reandroid.apkeditor.compile.BuildOptions;
-import io.github.abdurazaaqmohammed.ui.apk.MergeUtil;
+import io.github.abdurazaaqmohammed.domain.apk.ApkOptCompressionRules;
 
 import net.lingala.zip4j.model.enums.CompressionLevel;
 
@@ -42,47 +42,49 @@ public final class ApkOptEnginesAdapter implements ApkMergeEnginePort, ApkOptBui
         ApkOptBinaryEnginePort, ApkOptProtectEnginePort, ApkOptOptimizeEnginePort {
 
     private final Context appContext;
+    private final ApkMergeEnginePort mergeEngine;
 
-    public ApkOptEnginesAdapter(Context context) {
+    public ApkOptEnginesAdapter(Context context, ApkMergeEnginePort mergeEngine) {
         Context app = context != null ? context.getApplicationContext() : null;
         this.appContext = app != null ? app : context;
+        this.mergeEngine = mergeEngine;
     }
 
-    // ---- MergeUtil merge engine ----
+    // ---- Merge engine (delegates to the injected ApkMergeEnginePort) ----
 
     @Override
     public String compressionLevelKey() {
-        return MergeUtil.APK_COMPRESS_LEVEL_KEY;
+        return mergeEngine.compressionLevelKey();
     }
 
     @Override
     public String preferredCompressionLevelName() {
-        return MergeUtil.getPreferredCompressionLevel(appContext).name();
+        return mergeEngine.preferredCompressionLevelName();
     }
 
     @Override
     public CompressionLevel preferredCompressionLevel() {
-        return MergeUtil.getPreferredCompressionLevel(appContext);
+        return mergeEngine.preferredCompressionLevel();
     }
 
     @Override
     public int toDeflaterLevel(CompressionLevel level) {
-        return MergeUtil.toDeflaterLevel(level);
+        return mergeEngine.toDeflaterLevel(level);
     }
 
     @Override
     public int preferredDeflaterLevel() {
-        return MergeUtil.toDeflaterLevel(MergeUtil.getPreferredCompressionLevel(appContext));
+        return mergeEngine.preferredDeflaterLevel();
     }
 
     @Override
     public void applyPreferredCompression(ApkBundle bundle) {
-        MergeUtil.applyPreferredCompression(bundle, appContext);
+        mergeEngine.applyPreferredCompression(bundle);
     }
 
     @Override
     public File mergeBundle(ApkBundle bundle) throws IOException {
-        return MergeUtil.mergeBundle(bundle, appContext);
+        return mergeEngine.mergeBundle(bundle);
     }
 
     // ---- Aapt2ApkBuilder build engine ----

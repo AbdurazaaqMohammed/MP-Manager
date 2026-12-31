@@ -55,7 +55,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheEntry;
 import io.github.abdurazaaqmohammed.domain.tools.storage.AppCacheListResult;
 import io.github.abdurazaaqmohammed.domain.tools.storage.CacheCleanerPort;
@@ -82,8 +82,8 @@ public class StorageManagerActivity extends BaseActivity {
     private static final String KEY_CHECKED_FILES = "storage_checked_files";
     private static final String KEY_CHECKED_PACKAGES = "storage_checked_packages";
 
-    private final StorageStatsPort storageStats = ServiceLocator.get().toolStorageStats();
-    private final CacheCleanerPort cacheCleaner = ServiceLocator.get().toolStorageCacheCleaner();
+    private final StorageStatsPort storageStats = UiPortsTools.toolStorageStats();
+    private final CacheCleanerPort cacheCleaner = UiPortsTools.toolStorageCacheCleaner();
     private final Handler handler = AppExecutors.mainHandler();
     private LinearLayout volumeBox;
     private LinearLayout typeBox;

@@ -10,6 +10,7 @@ import java.io.File;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
+import io.github.abdurazaaqmohammed.domain.apk.OverlayOptions;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
@@ -29,7 +30,7 @@ public final class OverlayEngineAdapter implements OverlayEnginePort {
     public OverlayWidgetSpec copyWidget(OverlayWidgetSpec widget) {
         if (widget == null) return null;
         return OverlaySpecMapper.fromWidget(
-                OverlayInjectorUtil.copyWidget(OverlaySpecMapper.toWidget(widget)));
+                OverlayOptions.copyWidget(OverlaySpecMapper.toWidget(widget)));
     }
 
     @Override

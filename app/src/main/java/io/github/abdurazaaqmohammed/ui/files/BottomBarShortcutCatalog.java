@@ -24,7 +24,7 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcut
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.SidebarPinsPort;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort;
 import io.github.abdurazaaqmohammed.ui.system.DocumentsBrowserActivity;
 import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
@@ -63,6 +63,10 @@ public final class BottomBarShortcutCatalog {
 
     private static SidebarPinsPort sidebarPins() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
+    }
+
+    private static NetworkProfileStorePort profileStore() {
+        return ServiceLocator.get().netProfileStorePort();
     }
 
     private static BottomBarShortcutsPort shortcutsPort() {
@@ -436,8 +440,8 @@ public final class BottomBarShortcutCatalog {
         try {
             Map<String, NetworkProfile> networkProfiles = new LinkedHashMap<>();
             try {
-                for (NetworkProfile profile : new NetworkProfileStore(context).load()) {
-                    networkProfiles.put(profile.pinId(), profile);
+                for (var dto : profileStore().load()) {
+                    networkProfiles.put(dto.pinId(), io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileMapper.toFeature(dto));
                 }
             } catch (Exception ignored) {}
 

@@ -26,6 +26,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.detector.DetectionCacheSt
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectFileFacts;
 
 public class WebProjectDetectorTest {
 
@@ -46,8 +47,8 @@ public class WebProjectDetectorTest {
         File js = temp.newFile("bundle.js");
         writeFile(js, "console.log('hi');");
 
-        assertFalse(WebProjectDetector.isQuickCandidate(css));
-        assertFalse(WebProjectDetector.isQuickCandidate(js));
+        assertFalse(WebProjectFileFacts.isQuickCandidate(css));
+        assertFalse(WebProjectFileFacts.isQuickCandidate(js));
 
         ProjectStructureReport cssReport = WebProjectDetector.detectSync(css);
         assertEquals(DetectionStatus.UNSUPPORTED, cssReport.status);
@@ -125,7 +126,7 @@ public class WebProjectDetectorTest {
         writeFile(js, "console.log(1);");
         writeFile(html, "<script src=\"app.js\"></script>");
 
-        assertTrue(WebProjectDetector.isQuickCandidate(html));
+        assertTrue(WebProjectFileFacts.isQuickCandidate(html));
         ProjectStructureReport report = WebProjectDetector.detectSync(html);
         assertEquals(DetectionStatus.SUPPORTED, report.status);
         assertEquals("demo.htm", report.selectedEntry);
@@ -219,7 +220,7 @@ public class WebProjectDetectorTest {
     }
 
     private static boolean WebPreviewCandidate(File downloadBucket) {
-        return WebProjectDetector.isQuickCandidate(downloadBucket);
+        return WebProjectFileFacts.isQuickCandidate(downloadBucket);
     }
 
     private static void writeFile(File f, String content) throws Exception {

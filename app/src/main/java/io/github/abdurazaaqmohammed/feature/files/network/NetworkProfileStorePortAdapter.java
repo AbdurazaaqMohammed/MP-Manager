@@ -44,4 +44,8 @@ public final class NetworkProfileStorePortAdapter implements NetworkProfileStore
         List<NetworkProfile> stored = new ArrayList<>(store.load());
         for (NetworkProfile profile : stored) store.remove(profile);
     }
+
+    @Override public boolean pinHostKey(NetworkConnectionProfile c) throws Exception {
+        return new NetworkProfileStore(appContext).pinHostKey(NetworkProfileMapper.toFeature(c));
+    }
 }

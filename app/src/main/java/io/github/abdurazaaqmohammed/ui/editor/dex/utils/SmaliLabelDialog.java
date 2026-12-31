@@ -38,7 +38,6 @@ package io.github.abdurazaaqmohammed.ui.editor.dex.utils;
 import android.annotation.SuppressLint;
 import android.app.Dialog;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -50,13 +49,13 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.ArrayList;
 import java.util.List;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
 
 /*
 Author @developer-krushna
@@ -141,7 +140,7 @@ public class SmaliLabelDialog extends Dialog {
 				int index = lowerItem.indexOf(lowerQuery);
 				
 				while (index >= 0) {
-					spannable.setSpan(new StyleSpan(Typeface.BOLD), 
+					spannable.setSpan(AppFont.boldSpan(), 
 					index, index + currentQuery.length(), 
 					Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
 					index = lowerItem.indexOf(lowerQuery, index + currentQuery.length());

@@ -24,7 +24,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetect
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.SharedWebPreviewHelper;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebProjectEntryResolver;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebProjectEntryResolver;
 
 public class WebPreviewIntegrationLogicTest {
 

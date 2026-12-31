@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.feature.files.network;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionProfile;
 
 /** Converts between the domain profile DTO and the backend profile. */
-final class NetworkProfileMapper {
+public final class NetworkProfileMapper {
 
     private NetworkProfileMapper() {
     }
@@ -12,7 +12,7 @@ final class NetworkProfileMapper {
         return value == null ? "" : value;
     }
 
-    static NetworkProfile toFeature(NetworkConnectionProfile dto) {
+    public static NetworkProfile toFeature(NetworkConnectionProfile dto) {
         NetworkProfile p = new NetworkProfile();
         p.name = nz(dto.name);
         p.protocol = nz(dto.protocol);
@@ -29,7 +29,7 @@ final class NetworkProfileMapper {
         return p;
     }
 
-    static NetworkConnectionProfile toDto(NetworkProfile p) {
+    public static NetworkConnectionProfile toDto(NetworkProfile p) {
         NetworkConnectionProfile dto = new NetworkConnectionProfile();
         copyBack(p, dto);
         return dto;

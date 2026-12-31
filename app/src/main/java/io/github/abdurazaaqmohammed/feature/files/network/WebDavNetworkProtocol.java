@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import java.io.IOException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -42,7 +44,8 @@ final class WebDavNetworkProtocol implements NetworkProtocol {
 
     @Override
     public RemoteClient connect(NetworkProfile profile) throws IOException {
-        return new WebDavClient(profile.address, profile.username, profile.password);
+        return ServiceLocator.get().netRemoteClientPort()
+                .webdav(profile.address, profile.username, profile.password);
     }
 
     @Override

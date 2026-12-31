@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.util.io;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.privilege.api.ShellProgress;
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.util.text.AppGson;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -118,7 +118,7 @@ public final class RecycleBin {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         String custom = prefs.getString("recycle_bin_dir", "");
         if (custom != null && !custom.trim().isEmpty()) return new File(custom.trim());
-        return new File(UiPrefs.appPathDir(context, UiPrefs.defaultAppDir()), "Recycle Bin");
+        return new File(ServiceLocator.get().appSettingsPrefs().appPathDir(ServiceLocator.get().appSettingsPrefs().defaultAppDir()), "Recycle Bin");
     }
 
     /** Custom bin location, or {@code <app dir>/Recycle Bin} by default (ensuring it exists). */

@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -369,8 +370,7 @@ public final class ColorSchemeDialog {
 
     private static float loadCustomHue(Context context) {
         try {
-            int saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .themePrefs().customAccent(0);
+            int saved = UiPortsPrefs.themePrefs().customAccent(0);
             if (saved != 0) {
                 Hct hct = Hct.fromInt(saved | 0xFF000000);
                 if (hct.getChroma() >= MIN_CHROMATIC_CHROMA) {
@@ -418,8 +418,7 @@ public final class ColorSchemeDialog {
     private static int resolveSelected(String[][] presets, Context context, boolean dynamicSupported) {
         String current = null;
         try {
-            current = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                    .themePrefs().accentMode();
+            current = UiPortsPrefs.themePrefs().accentMode();
         } catch (Exception ignored) {
         }
         if (current == null || current.isEmpty() || "follow".equals(current)) return INDEX_SYSTEM;
@@ -428,8 +427,7 @@ public final class ColorSchemeDialog {
             if (dynamicSupported) return presets.length + 2;
             int saved = 0;
             try {
-                saved = io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                        .themePrefs().customAccent(0);
+                saved = UiPortsPrefs.themePrefs().customAccent(0);
             } catch (Exception ignored) {
             }
             return saved != 0 ? (ThemeRegistry.closestPresetIndex(saved) + 2) : INDEX_SYSTEM;

@@ -5,7 +5,7 @@ import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession.CommitPlan;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession.EntrySnapshot;
@@ -62,7 +62,7 @@ public final class ArchiveStagingStore {
     /** True when user pref enables deferred save AND {@code zipFile} is editable and writable. */
     public static boolean isEligible(@Nullable Context context, @Nullable File zipFile) {
         return context != null
-                && UiPrefs.deferredArchiveSave(context)
+                && ServiceLocator.get().appSettingsPrefs().deferredArchiveSave()
                 && isWritableEditableArchive(zipFile);
     }
 

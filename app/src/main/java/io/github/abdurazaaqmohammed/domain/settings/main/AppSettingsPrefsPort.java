@@ -33,6 +33,14 @@ public interface AppSettingsPrefsPort {
     /** Returns the legacy mode key: {@code non_root}, {@code root} or {@code shizuku}. */
     String workingMode();
 
+    /** Returns the human-readable mode label. Mirrors the legacy labels; an unknown key maps to the non-root label. */
+    default String workingModeLabel() {
+        String mode = workingMode();
+        if ("root".equals(mode)) return "Root";
+        if ("shizuku".equals(mode)) return "Shizuku";
+        return "Non-root";
+    }
+
     void setWorkingMode(String mode);
 
     void refreshWorkingModeMirror();

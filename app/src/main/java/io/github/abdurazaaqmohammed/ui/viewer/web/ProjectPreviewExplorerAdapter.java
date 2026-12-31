@@ -20,8 +20,7 @@ import java.util.function.Consumer;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
-import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
+import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
 
 /** List adapter for the project file explorer drawer. */
 public class ProjectPreviewExplorerAdapter extends RecyclerView.Adapter<ProjectPreviewExplorerAdapter.VH> {

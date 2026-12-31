@@ -18,6 +18,7 @@ import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
 import com.jcraft.jsch.SftpException;
 
+import io.github.abdurazaaqmohammed.data.network.sftp.SftpClient;
 import io.github.abdurazaaqmohammed.domain.network.sftp.SftpServerConfig;
 
 import org.junit.Test;

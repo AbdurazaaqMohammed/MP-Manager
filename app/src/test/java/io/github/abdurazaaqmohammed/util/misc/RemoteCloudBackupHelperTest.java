@@ -21,8 +21,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 
 public class RemoteCloudBackupHelperTest {
 

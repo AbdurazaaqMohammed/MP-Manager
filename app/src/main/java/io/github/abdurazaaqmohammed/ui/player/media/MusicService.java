@@ -25,7 +25,7 @@ import java.io.File;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsNetPlayer;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
@@ -52,7 +52,7 @@ public class MusicService extends Service implements PlayerSessionListener {
     @Override
     public void onCreate() {
         super.onCreate();
-        playerSession = ServiceLocator.get().playerSession();
+        playerSession = UiPortsNetPlayer.playerSession();
         playerSession.addListener(this);
         notifManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         createNotificationChannel();

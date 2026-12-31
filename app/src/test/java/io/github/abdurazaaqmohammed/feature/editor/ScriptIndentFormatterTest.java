@@ -4,6 +4,8 @@ import org.junit.Test;
 
 import java.util.function.UnaryOperator;
 
+import io.github.abdurazaaqmohammed.ui.editor.FormatterRegistry;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 

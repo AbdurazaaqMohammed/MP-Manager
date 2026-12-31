@@ -69,6 +69,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
+import io.github.abdurazaaqmohammed.re.impl.DexDialogApiImpl;
 
 /**
  * DexTools dialog chrome: dex options single-choice dialog into the
@@ -176,7 +177,7 @@ public class DexToolsDialogsInstrumentedTest {
             for (boolean customFont : new boolean[]{false, true}) {
                 configureAppearance(theme, customFont);
                 launch();
-                tools = new DexTools(host, new DialogUtil(host), true, null);
+                tools = new DexTools(host, new DialogUtil(host), true, null, new DexDialogApiImpl(host, true));
 
                 instrumentation.runOnMainSync(() -> tools.showDexOptionsDialog(
                         dexFile, null, "classes.dex", "classes.dex"));
@@ -206,7 +207,7 @@ public class DexToolsDialogsInstrumentedTest {
     @Test public void multiDexPickerTogglesSelectionAndDismisses() throws Exception {
         configureAppearance(BuiltInThemes.LIGHT_ID, false);
         launch();
-        tools = new DexTools(host, new DialogUtil(host), true, null);
+        tools = new DexTools(host, new DialogUtil(host), true, null, new DexDialogApiImpl(host, true));
         boolean[] selected = {true, false, true};
         AtomicInteger dismissals = new AtomicInteger();
         AtomicReference<boolean[]> confirmed = new AtomicReference<>();

@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LivePreviewSyncEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LivePreviewSyncEngine;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 import android.app.Activity;
@@ -42,9 +42,9 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPointResolver;
-import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
+import io.github.abdurazaaqmohammed.ui.webpreview.engine.WebViewEngine;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;

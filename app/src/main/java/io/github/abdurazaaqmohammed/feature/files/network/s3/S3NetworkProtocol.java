@@ -2,11 +2,12 @@ package io.github.abdurazaaqmohammed.feature.files.network.s3;
 
 import java.io.IOException;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocol;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import okhttp3.HttpUrl;
 
 /**
@@ -57,8 +58,8 @@ public final class S3NetworkProtocol implements NetworkProtocol {
     @Override
     public RemoteClient connect(NetworkProfile profile) throws IOException {
         Target target = parse(profile.address);
-        return new S3RemoteClient(target.endpoint(), target.bucket(), target.prefix(),
-                profile.domain, profile.username, profile.password);
+        return ServiceLocator.get().netRemoteClientPort().s3(target.endpoint(), target.bucket(),
+                target.prefix(), profile.domain, profile.username, profile.password);
     }
 
     @Override

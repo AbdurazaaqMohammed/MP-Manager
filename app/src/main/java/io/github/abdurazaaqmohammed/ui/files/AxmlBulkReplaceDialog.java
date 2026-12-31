@@ -23,6 +23,10 @@ import java.io.File;
 import java.util.regex.PatternSyntaxException;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceMode;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceOptions;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceOutcome;
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceProgress;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -62,11 +66,11 @@ public final class AxmlBulkReplaceDialog {
         feedback(activity, activity.getString(resId));
     }
 
-    private static final AxmlBulkReplaceEngine.Mode[] MODES = {
-            AxmlBulkReplaceEngine.Mode.TEXT,
-            AxmlBulkReplaceEngine.Mode.STRING,
-            AxmlBulkReplaceEngine.Mode.RES_ID,
-            AxmlBulkReplaceEngine.Mode.COLOR
+    private static final AxmlReplaceMode[] MODES = {
+            AxmlReplaceMode.TEXT,
+            AxmlReplaceMode.STRING,
+            AxmlReplaceMode.RES_ID,
+            AxmlReplaceMode.COLOR
     };
 
     public static void show(MainActivity activity) {
@@ -182,8 +186,8 @@ public final class AxmlBulkReplaceDialog {
                 findBox.setError(activity.getString(R.string.axml_replace_empty_find));
                 return;
             }
-            AxmlBulkReplaceEngine.Mode selected = MODES[mode[0]];
-            if (selected == AxmlBulkReplaceEngine.Mode.RES_ID) {
+            AxmlReplaceMode selected = MODES[mode[0]];
+            if (selected == AxmlReplaceMode.RES_ID) {
                 if (AxmlBulkReplaceEngine.parseResourceId(find) == null) {
                     findBox.setError(activity.getString(R.string.axml_replace_invalid_res_id));
                     return;
@@ -192,7 +196,7 @@ public final class AxmlBulkReplaceDialog {
                     replaceBox.setError(activity.getString(R.string.axml_replace_invalid_res_id));
                     return;
                 }
-            } else if (selected == AxmlBulkReplaceEngine.Mode.COLOR) {
+            } else if (selected == AxmlReplaceMode.COLOR) {
                 if (AxmlBulkReplaceEngine.parseColor(find) == null) {
                     findBox.setError(activity.getString(R.string.axml_replace_invalid_color));
                     return;
@@ -206,7 +210,7 @@ public final class AxmlBulkReplaceDialog {
                     // TEXT feeds the replacement to Matcher.replaceAll, so
                     // its group references are validated too; STRING mode
                     // only compiles the pattern (replacement is literal).
-                    if (selected == AxmlBulkReplaceEngine.Mode.TEXT) {
+                    if (selected == AxmlReplaceMode.TEXT) {
                         BatchTextReplaceEngine.validateReplacement(find, replacement, true,
                                 caseCheck.isChecked());
                     } else {
@@ -226,7 +230,7 @@ public final class AxmlBulkReplaceDialog {
             }
             boolean matchCase = caseCheck.isChecked();
             boolean regex = regexCheck.isChecked();
-            AxmlBulkReplaceEngine.Options options = new AxmlBulkReplaceEngine.Options(
+            AxmlReplaceOptions options = new AxmlReplaceOptions(
                     selected, find, replacement, regex, matchCase);
 
             ProgressManager pm = new ProgressManager(activity, false)
@@ -236,21 +240,21 @@ public final class AxmlBulkReplaceDialog {
                     .show();
             TransferControl control = pm.control();
             java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
-                AxmlBulkReplaceEngine.Outcome outcome;
+                AxmlReplaceOutcome outcome;
                 try {
                     outcome = AxmlBulkReplaceEngine.run(targetArchive, activity,
                             ArchiveStagingStore.getSession(targetArchive), options,
                             false, progress(pm, control));
                 } catch (TransferCancelledException e) {
-                    outcome = AxmlBulkReplaceEngine.Outcome.cancelled(0, 0, 0, 0);
+                    outcome = AxmlReplaceOutcome.cancelled(0, 0, 0, 0);
                 } catch (Exception e) {
-                    outcome = new AxmlBulkReplaceEngine.Outcome(0, 0, 0, 0, false, true,
+                    outcome = new AxmlReplaceOutcome(0, 0, 0, 0, false, true,
                             e.getMessage());
                 } finally {
                     pm.onFinished();
                     pm.dismiss();
                 }
-                final AxmlBulkReplaceEngine.Outcome counted = outcome;
+                final AxmlReplaceOutcome counted = outcome;
                 AppExecutors.runOnUiIfAlive(activity, () -> {
                     if (counted.cancelled() || control.isCancelled()) {
                         feedback(activity, R.string.axml_replace_cancelled);
@@ -285,7 +289,7 @@ public final class AxmlBulkReplaceDialog {
     }
 
     private static void runApply(MainActivity activity, File archive,
-            AxmlBulkReplaceEngine.Options options, boolean isPane1) {
+            AxmlReplaceOptions options, boolean isPane1) {
         ProgressManager pm = new ProgressManager(activity, false)
                 .setOperation(R.string.axml_replace)
                 .setControllable(true)
@@ -294,7 +298,7 @@ public final class AxmlBulkReplaceDialog {
         TransferControl control = pm.control();
         final boolean deferStage = archive != null && ArchiveStagingStore.shouldStage(activity, archive);
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
-            AxmlBulkReplaceEngine.Outcome outcome;
+            AxmlReplaceOutcome outcome;
             ArchiveStagingSession stagingSession = null;
             try {
                 if (deferStage) {
@@ -308,15 +312,15 @@ public final class AxmlBulkReplaceDialog {
                 outcome = AxmlBulkReplaceEngine.run(archive, activity, stagingSession, options, true,
                         progress(pm, control));
             } catch (TransferCancelledException e) {
-                outcome = AxmlBulkReplaceEngine.Outcome.cancelled(0, 0, 0, 0);
+                outcome = AxmlReplaceOutcome.cancelled(0, 0, 0, 0);
             } catch (Exception e) {
-                outcome = new AxmlBulkReplaceEngine.Outcome(0, 0, 0, 0, false, true,
+                outcome = new AxmlReplaceOutcome(0, 0, 0, 0, false, true,
                         e.getMessage());
             } finally {
                 pm.onFinished();
                 pm.dismiss();
             }
-            final AxmlBulkReplaceEngine.Outcome applied = outcome;
+            final AxmlReplaceOutcome applied = outcome;
             final ArchiveStagingSession finalStaged = stagingSession;
             AppExecutors.runOnUiIfAlive(activity, () -> {
                 if (applied.cancelled() || control.isCancelled()) {
@@ -346,15 +350,15 @@ public final class AxmlBulkReplaceDialog {
         pm.bindFuture(future);
     }
 
-    private static void showFailed(MainActivity activity, AxmlBulkReplaceEngine.Outcome outcome) {
+    private static void showFailed(MainActivity activity, AxmlReplaceOutcome outcome) {
         String detail = outcome.error();
         feedback(activity, detail != null && !detail.isEmpty()
                 ? activity.getString(R.string.axml_replace_failed, detail)
                 : activity.getString(R.string.axml_replace_failed_generic));
     }
 
-    private static AxmlBulkReplaceEngine.Progress progress(ProgressManager pm, TransferControl control) {
-        return new AxmlBulkReplaceEngine.Progress() {
+    private static AxmlReplaceProgress progress(ProgressManager pm, TransferControl control) {
+        return new AxmlReplaceProgress() {
             @Override
             public void onFile(String entryName, int scanned) {
                 pm.setText(entryName);

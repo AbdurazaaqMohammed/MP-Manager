@@ -3,11 +3,8 @@ package io.github.abdurazaaqmohammed.feature.webpreview.detector;
 import android.content.Context;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -24,6 +21,8 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEli
 import io.github.abdurazaaqmohammed.domain.viewer.web.DetectionStatus;
 import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlEntryPoint;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
+import io.github.abdurazaaqmohammed.domain.viewer.web.HtmlProjectAnalyzer;
+import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectFileFacts;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
@@ -175,7 +174,7 @@ public final class WebProjectDetector {
             return null;
         }
         long mtime = target.lastModified();
-        long parentMtime = resolveParentMtime(target);
+        long parentMtime = WebProjectFileFacts.resolveParentMtime(target);
         long len = target.isDirectory() ? 0L : target.length();
 
         CacheRecord rec;
@@ -223,12 +222,7 @@ public final class WebProjectDetector {
     }
 
     public static boolean isQuickCandidate(File target) {
-        if (target == null) return false;
-        if (target.isDirectory()) {
-            return !FileExplorerWebBadgeResolver.isSystemOrStorageBucket(target);
-        }
-        String name = target.getName().toLowerCase(Locale.ROOT);
-        return HtmlEntryPointResolver.isHtmlFileName(name) || name.endsWith(".zip");
+        return WebProjectFileFacts.isQuickCandidate(target);
     }
 
     /**
@@ -340,7 +334,7 @@ public final class WebProjectDetector {
 
         String canonicalKey = resolveCanonicalPath(target);
         long mtime = target.lastModified();
-        long parentMtime = resolveParentMtime(target);
+        long parentMtime = WebProjectFileFacts.resolveParentMtime(target);
         long len = target.isDirectory() ? 0L : target.length();
 
         ProjectStructureReport report = new ProjectStructureReport();
@@ -352,8 +346,8 @@ public final class WebProjectDetector {
             String lower = target.getName().toLowerCase(Locale.ROOT);
             String ext = HtmlEntryPointResolver.extensionOf(lower);
             if (HtmlEntryPointResolver.isHtmlFileName(lower)) {
-                if (target.isFile() && target.canRead() && !looksLikeBinary(target)) {
-                    report = analyzeHtmlFile(target);
+                if (target.isFile() && target.canRead() && !WebProjectFileFacts.looksLikeBinary(target)) {
+                    report = HtmlProjectAnalyzer.analyzeHtmlFile(target);
                 } else {
                     report.type = WebProjectType.HTML_FILE;
                     report.rootPath = target.getAbsolutePath();
@@ -423,7 +417,7 @@ public final class WebProjectDetector {
             long cachedEntrySize) {
         if (!isTargetAccessible(target)) return false;
         long mtime = target.lastModified();
-        long parentMtime = resolveParentMtime(target);
+        long parentMtime = WebProjectFileFacts.resolveParentMtime(target);
         long len = target.isDirectory() ? 0L : target.length();
         if (mtime != cachedMtime || parentMtime != cachedParentMtime || len != cachedLength) {
             return false;
@@ -442,58 +436,13 @@ public final class WebProjectDetector {
     }
 
     public static boolean looksLikeBinary(File file) {
-        if (file == null || !file.isFile() || !file.canRead()) return true;
-        long len = file.length();
-        if (len == 0L) return false;
-        byte[] buf = new byte[(int) Math.min(1024L, len)];
-        try (FileInputStream fis = new FileInputStream(file)) {
-            int n = fis.read(buf);
-            for (int i = 0; i < n; i++) {
-                if (buf[i] == 0) return true;
-            }
-            return false;
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
-    private static long resolveParentMtime(File target) {
-        if (target == null || target.isDirectory()) return 0L;
-        File parent = target.getParentFile();
-        return parent != null ? parent.lastModified() : 0L;
+        return WebProjectFileFacts.looksLikeBinary(file);
     }
 
     private static String buildFlightKey(File target) {
-        long mtime = target.lastModified(), parentMtime = resolveParentMtime(target);
+        long mtime = target.lastModified(), parentMtime = WebProjectFileFacts.resolveParentMtime(target);
         long len = target.isDirectory() ? 0L : target.length();
         return resolveCanonicalPath(target) + "|" + mtime + "|" + parentMtime + "|" + len;
-    }
-
-    private static ProjectStructureReport analyzeHtmlFile(File htmlFile) {
-        ProjectStructureReport report = new ProjectStructureReport();
-        report.type = WebProjectType.HTML_FILE;
-        File parent = htmlFile.getParentFile();
-        report.rootPath = parent != null ? parent.getAbsolutePath() : htmlFile.getAbsolutePath();
-        report.displayTitle = htmlFile.getName();
-
-        List<String> filesInParent = parent != null ? scanLocalFilesBounded(parent, 3, 600) : List.of(htmlFile.getName());
-        if (!filesInParent.contains(htmlFile.getName())) {
-            filesInParent = new ArrayList<>(filesInParent);
-            filesInParent.add(0, htmlFile.getName());
-        }
-        report.allFiles = filesInParent;
-        HtmlEntryPointResolver.populateAssetCounts(report, filesInParent);
-
-        HtmlEntryPoint primary = new HtmlEntryPoint(htmlFile.getName(), htmlFile.getName(), 1000,
-                htmlFile.getName().equalsIgnoreCase("index.html") || htmlFile.getName().equalsIgnoreCase("index.htm"));
-        report.entryPoints = new ArrayList<>(Collections.singletonList(primary));
-        report.selectedEntry = htmlFile.getName();
-
-        String content = HtmlEntryPointResolver.readTextCapped(htmlFile);
-        report.missingDependencies = HtmlEntryPointResolver.findMissingDependencies(
-                htmlFile.getName(), content, new HashSet<>(filesInParent), parent);
-        report.status = HtmlEntryPointResolver.computeStatus(report.entryPoints, report.missingDependencies);
-        return report;
     }
 
     private static ProjectStructureReport analyzeLocalFolder(File folder) {
@@ -509,12 +458,12 @@ public final class WebProjectDetector {
 
         // Fast fail O(direct children): a folder is ONLY an actual web project if it has a
         // direct depth-0 readable HTML/HTM entry point at its root (never nested subfolder hits).
-        if (!hasDirectRootHtmlFile(folder)) {
+        if (!WebProjectFileFacts.hasDirectRootHtmlFile(folder)) {
             report.status = DetectionStatus.UNSUPPORTED;
             return report;
         }
 
-        List<String> files = scanLocalFilesBounded(folder, MAX_DIR_DEPTH, MAX_DIR_FILES);
+        List<String> files = WebProjectFileFacts.scanLocalFilesBounded(folder, MAX_DIR_DEPTH, MAX_DIR_FILES);
         report.allFiles = files;
         HtmlEntryPointResolver.populateAssetCounts(report, files);
         report.entryPoints = HtmlEntryPointResolver.findAndRankEntries(files);
@@ -529,18 +478,6 @@ public final class WebProjectDetector {
         }
         report.status = HtmlEntryPointResolver.computeStatus(report.entryPoints, report.missingDependencies);
         return report;
-    }
-
-    private static boolean hasDirectRootHtmlFile(File folder) {
-        File[] children = folder.listFiles();
-        if (children == null) return false;
-        for (File child : children) {
-            if (child != null && child.isFile() && child.canRead()
-                    && HtmlEntryPointResolver.isHtmlFileName(child.getName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static ProjectStructureReport analyzeSafFile(SafFile safFile) {
@@ -656,32 +593,6 @@ public final class WebProjectDetector {
     }
 
     public static List<String> scanLocalFilesBounded(File root, int maxDepth, int maxFiles) {
-        List<String> out = new ArrayList<>();
-        if (root == null || !root.isDirectory()) return out;
-
-        record Node(File dir, String prefix, int depth) {}
-        ArrayDeque<Node> queue = new ArrayDeque<>();
-        queue.add(new Node(root, "", 0));
-
-        while (!queue.isEmpty() && out.size() < maxFiles) {
-            Node cur = queue.poll();
-            File[] children = cur.dir.listFiles();
-            if (children == null) continue;
-            for (File child : children) {
-                if (out.size() >= maxFiles) break;
-                String name = child.getName();
-                if (name.startsWith(".")) continue;
-                String rel = cur.prefix.isEmpty() ? name : cur.prefix + "/" + name;
-                if (child.isDirectory()) {
-                    if ("node_modules".equals(name) || ".git".equals(name)) continue;
-                    if (cur.depth + 1 <= maxDepth) {
-                        queue.add(new Node(child, rel, cur.depth + 1));
-                    }
-                } else {
-                    out.add(rel);
-                }
-            }
-        }
-        return out;
+        return WebProjectFileFacts.scanLocalFilesBounded(root, maxDepth, maxFiles);
     }
 }

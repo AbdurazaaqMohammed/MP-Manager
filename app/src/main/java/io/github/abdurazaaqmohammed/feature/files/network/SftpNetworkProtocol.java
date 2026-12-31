@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -72,11 +74,12 @@ final class SftpNetworkProtocol implements NetworkProtocol {
             byte[] passphrase = profile.privateKeyPassphrase == null
                     || profile.privateKeyPassphrase.isEmpty()
                     ? null : profile.privateKeyPassphrase.getBytes(StandardCharsets.UTF_8);
-            return new SftpClient(NetworkProfile.hostOf(uri), port, profile.username,
+            return ServiceLocator.get().netRemoteClientPort().sftpWithKey(
+                    NetworkProfile.hostOf(uri), port, profile.username,
                     key, passphrase, profile.privateKeyName, pin);
         }
-        return new SftpClient(NetworkProfile.hostOf(uri), port, profile.username,
-                profile.password, pin);
+        return ServiceLocator.get().netRemoteClientPort().sftp(NetworkProfile.hostOf(uri), port,
+                profile.username, profile.password, pin);
     }
 
     @Override

@@ -9,15 +9,17 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileMapper;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProtocolRegistry;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 
 /**
@@ -37,7 +39,11 @@ public final class RemoteCloudBackupHelper {
     @NonNull
     public static List<NetworkProfile> loadProfiles(@NonNull Context context) {
         try {
-            return new NetworkProfileStore(context).load();
+            List<NetworkProfile> profiles = new ArrayList<>();
+            for (NetworkConnectionProfile dto : io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort().load()) {
+                profiles.add(NetworkProfileMapper.toFeature(dto));
+            }
+            return profiles;
         } catch (Exception ignored) {
             return Collections.emptyList();
         }

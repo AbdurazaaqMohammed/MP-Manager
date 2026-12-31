@@ -5,6 +5,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;

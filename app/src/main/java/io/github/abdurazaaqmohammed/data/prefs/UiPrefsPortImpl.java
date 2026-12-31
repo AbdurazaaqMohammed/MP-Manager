@@ -139,4 +139,14 @@ public final class UiPrefsPortImpl implements UiPrefsPort {
     public boolean deferredArchiveSave() {
         return UiPrefs.deferredArchiveSave(ctx);
     }
+
+    @Override
+    public boolean smallerFontInTightButtons() {
+        return UiPrefs.smallerFontInTightButtons(ctx);
+    }
+
+    @Override
+    public String appPathDir() {
+        return UiPrefs.appPathDir(ctx, UiPrefs.defaultAppDir());
+    }
 }

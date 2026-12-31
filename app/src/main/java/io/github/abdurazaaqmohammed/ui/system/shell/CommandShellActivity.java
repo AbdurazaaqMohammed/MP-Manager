@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.ui.system.shell;
-
 import io.github.abdurazaaqmohammed.privilege.api.ShellSession;
 
 import android.content.ClipData;
@@ -73,7 +72,8 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.TimeUnit;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
+import io.github.abdurazaaqmohammed.app.UiPortsTools;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.shell.ShellSingleFlightPolicy;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort;
@@ -148,7 +148,7 @@ public class CommandShellActivity extends BaseActivity {
     UiStorePort.Store prefs;
     private final Set<String> bookmarkSet = new HashSet<>();
     final List<String> historyList = new ArrayList<>();
-    final ShellCommandPort shellCommandPort = ServiceLocator.get().toolShellCommandPort();
+    final ShellCommandPort shellCommandPort = UiPortsTools.toolShellCommandPort();
 
     ExecutorService executor = AppExecutors.dedicatedWorker();
     private final ExecutorService stdinExecutor = AppExecutors.dedicatedWorker();
@@ -273,7 +273,7 @@ public class CommandShellActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_command_shell);
 
-        prefs = ServiceLocator.get().uiStore().open(PREF_NAME);
+        prefs = UiPortsPrefs.uiStore().open(PREF_NAME);
         wordWrap = prefs.getBoolean(KEY_WORD_WRAP, false);
         runAsRootOverride = prefs.contains(KEY_RUN_AS_ROOT)
                 ? prefs.getBoolean(KEY_RUN_AS_ROOT, false)
@@ -1187,7 +1187,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     boolean isDhizukuChannelEnabled() {
-        return ServiceLocator.get().appSettingsPrefs().isDhizukuChannelEnabled();
+        return UiPortsPrefs.appSettingsPrefs().isDhizukuChannelEnabled();
     }
 
     private String currentModeLabel() {

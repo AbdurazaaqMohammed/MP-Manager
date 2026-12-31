@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsViewer;
 import io.github.abdurazaaqmohammed.domain.viewer.dex.DexBrowsePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -59,7 +59,7 @@ public class DexBrowserActivity extends BaseActivity {
     private EditText search;
 
     private DexBrowsePort port() {
-        return ServiceLocator.get().viewerReDexBrowsePort();
+        return UiPortsViewer.viewerReDexBrowsePort();
     }
 
     @Override

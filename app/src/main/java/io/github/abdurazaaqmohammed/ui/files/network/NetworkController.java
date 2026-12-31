@@ -2,14 +2,15 @@ package io.github.abdurazaaqmohammed.ui.files.network;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
-import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteSpace;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkProfileStorePort;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileMapper;
+import io.github.abdurazaaqmohammed.domain.network.common.NetworkConnectionProfile;
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
-import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteTransfers;
-import io.github.abdurazaaqmohammed.feature.files.network.SftpClient;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;
@@ -34,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -178,7 +180,8 @@ public final class NetworkController {
         if (closed) return;
         workers.execute(() -> {
             try {
-                List<NetworkProfile> profiles = new NetworkProfileStore(host.hostContext()).load();
+                List<NetworkProfile> profiles = new ArrayList<>();
+                for (NetworkConnectionProfile dto : profileStore().load()) profiles.add(NetworkProfileMapper.toFeature(dto));
                 host.mainHandler().post(() -> {
                     if (!closed && host.uiAlive()) loaded.accept(profiles);
                 });
@@ -191,7 +194,7 @@ public final class NetworkController {
     }
 
     private void persist(NetworkProfile profile, boolean pin, boolean learnedHostKey) throws Exception {
-        new NetworkProfileStore(host.hostContext()).put(profile, learnedHostKey);
+        profileStore().put(NetworkProfileMapper.toDto(profile), learnedHostKey);
         spaceReports.remove(profile.pinId());
         if (profile.previousName != null) spaceReports.remove(profile.protocol + ":" + profile.previousName);
         if (pin) sidebarPins().add(profile.pinId());
@@ -202,6 +205,10 @@ public final class NetworkController {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().sidebarPins();
     }
 
+    private static NetworkProfileStorePort profileStore() {
+        return io.github.abdurazaaqmohammed.app.ServiceLocator.get().netProfileStorePort();
+    }
+
     public void save(NetworkProfile profile, boolean pin, Runnable onSuccess) {
         runOperation(host.hostContext().getString(R.string.save), () -> persist(profile, pin), () -> {
             host.refreshSidebarAsync(host.getSidebarSectionOrder());
@@ -210,7 +217,7 @@ public final class NetworkController {
     }
 
     public void deleteProfile(NetworkProfile profile, Runnable onSuccess) {
-        runOperation(host.hostContext().getString(R.string.delete), () -> new NetworkProfileStore(host.hostContext()).remove(profile), () -> {
+        runOperation(host.hostContext().getString(R.string.delete), () -> profileStore().remove(profile.protocol, profile.name), () -> {
             spaceReports.remove(profile.pinId());
             host.refreshSidebarAsync(host.getSidebarSectionOrder());
             if (onSuccess != null) onSuccess.run();
@@ -301,7 +308,7 @@ public final class NetworkController {
      * leaving the stored name, password and sidebar pin untouched.
      */
     private boolean persistFingerprint(NetworkProfile profile) throws Exception {
-        return new NetworkProfileStore(host.hostContext()).pinHostKey(profile);
+        return profileStore().pinHostKey(NetworkProfileMapper.toDto(profile));
     }
 
     /**
@@ -309,10 +316,8 @@ public final class NetworkController {
      * nothing was learned. Only a first-use connection reports a new key.
      */
     private static String adoptHostKey(NetworkProfile profile, RemoteClient client) {
-        if (!(client instanceof SftpClient)) return null;
-        SftpClient sftp = (SftpClient) client;
-        if (!sftp.learnedHostKey()) return null;
-        String learned = sftp.hostKeyFingerprint();
+        if (!client.learnedHostKey()) return null;
+        String learned = client.hostKeyFingerprint();
         if (learned == null || learned.isEmpty()) return null;
         profile.hostKeyFingerprint = learned;
         return learned;

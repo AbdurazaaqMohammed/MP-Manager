@@ -137,7 +137,7 @@ public class App extends Application {
         // Signature probe lives above the privilege layer (feature.apk);
         // inject it so privilege/ stays free of upward imports.
         io.github.abdurazaaqmohammed.privilege.internal.PrivilegedInstaller.setSignatureMismatchProbe(
-                (context, apkFile) -> io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis
+                (context, apkFile) -> io.github.abdurazaaqmohammed.ui.apk.ApkInstallAnalysis
                         .analyze(context, apkFile).isDifferentSigner());
         // Cold-start optimization: each pack costs an asset read, a signature
         // check (PackageManager IPC), a resources.arsc parse and a

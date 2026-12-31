@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.feature.files.network;
 
+import io.github.abdurazaaqmohammed.domain.network.common.RemoteClient;
+import io.github.abdurazaaqmohammed.domain.network.common.RemotePath;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;

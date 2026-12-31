@@ -42,7 +42,7 @@ import java.util.Map;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
-import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
+import io.github.abdurazaaqmohammed.ui.editor.EditorTasks;
 
 /**
  * Tests save-all through action_compile (SaveAndExitClickListener).

@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.integration;
-import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebProjectEntryResolver;
+import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebProjectEntryResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.FileTypeResolver;
 import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEligibilityChecker;
 
@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
+import io.github.abdurazaaqmohammed.ui.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ArchiveSubProject;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;

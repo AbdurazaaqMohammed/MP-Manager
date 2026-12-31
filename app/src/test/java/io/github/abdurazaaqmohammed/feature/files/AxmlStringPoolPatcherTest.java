@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import io.github.abdurazaaqmohammed.domain.files.AxmlReplaceMode;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -22,7 +24,7 @@ public class AxmlStringPoolPatcherTest {
         byte[] doc = document(false, "hello", "android", "widget");
         assertEquals("hello", readPool(doc)[0]);
         AxmlStringPoolPatcher.Result result = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.TEXT, "hello", "hi there", false, false);
+                AxmlReplaceMode.TEXT, "hello", "hi there", false, false);
         assertNotNull(result);
         assertEquals(1, result.replacements());
         assertTrue(result.changed());
@@ -37,16 +39,16 @@ public class AxmlStringPoolPatcherTest {
     public void wholeValueModeIgnoresPartialMatches() {
         byte[] doc = document(false, "hello", "android");
         assertEquals(0, AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.STRING, "ell", "x", false, false).replacements());
+                AxmlReplaceMode.STRING, "ell", "x", false, false).replacements());
         assertEquals(1, AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.STRING, "hello", "x", false, false).replacements());
+                AxmlReplaceMode.STRING, "hello", "x", false, false).replacements());
     }
 
     @Test
     public void utf16PoolIsPatchedInPlace() {
         byte[] doc = document(true, "alpha", "beta");
         AxmlStringPoolPatcher.Result result = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.TEXT, "alpha", "omega", false, true);
+                AxmlReplaceMode.TEXT, "alpha", "omega", false, true);
         assertNotNull(result);
         assertEquals(1, result.replacements());
         String[] strings = readPool(result.bytes());
@@ -58,7 +60,7 @@ public class AxmlStringPoolPatcherTest {
     public void colorTypedAttributeIsPatched() {
         byte[] doc = documentWithColorAttribute(0xFFFF0000);
         AxmlStringPoolPatcher.Result result = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.COLOR, "#FF0000", "#00FF00", false, false);
+                AxmlReplaceMode.COLOR, "#FF0000", "#00FF00", false, false);
         assertNotNull(result);
         assertEquals(1, result.replacements());
         int data = readInt(result.bytes(), result.bytes().length - 4);
@@ -78,7 +80,7 @@ public class AxmlStringPoolPatcherTest {
         }
         assertTrue(AxmlStringPoolPatcher.isBinary(manifest));
         AxmlStringPoolPatcher.Result result = AxmlStringPoolPatcher.replace(manifest,
-                AxmlBulkReplaceEngine.Mode.TEXT, "mpmanager", "mpmanagerx", false, false);
+                AxmlReplaceMode.TEXT, "mpmanager", "mpmanagerx", false, false);
         assertNotNull(result);
         assertTrue("expected replacements", result.replacements() > 0);
     }
@@ -87,7 +89,7 @@ public class AxmlStringPoolPatcherTest {
     public void plainTextIsRejected() {
         byte[] plain = "<xml>hello</xml>".getBytes(StandardCharsets.UTF_8);
         assertNull(AxmlStringPoolPatcher.replace(plain,
-                AxmlBulkReplaceEngine.Mode.TEXT, "hello", "x", false, false));
+                AxmlReplaceMode.TEXT, "hello", "x", false, false));
     }
 
     @Test
@@ -98,7 +100,7 @@ public class AxmlStringPoolPatcherTest {
         // Untouched duplicates keep their exact inline bytes when another
         // entry forces a pool rebuild.
         AxmlStringPoolPatcher.Result untouched = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.TEXT, "other", "changed!", false, true);
+                AxmlReplaceMode.TEXT, "other", "changed!", false, true);
         assertNotNull(untouched);
         assertEquals(1, untouched.replacements());
         org.junit.Assert.assertArrayEquals(rawEntry(doc, 0), rawEntry(untouched.bytes(), 0));
@@ -111,7 +113,7 @@ public class AxmlStringPoolPatcherTest {
 
         // A replaced duplicate applies to both indices (one shared entry).
         AxmlStringPoolPatcher.Result replaced = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.TEXT, "hello", "bye", false, true);
+                AxmlReplaceMode.TEXT, "hello", "bye", false, true);
         assertNotNull(replaced);
         assertEquals(1, replaced.replacements());
         String[] strings = readPool(replaced.bytes());
@@ -127,7 +129,7 @@ public class AxmlStringPoolPatcherTest {
 
         // Decoding the two-unit length keeps the untouched long entry intact.
         AxmlStringPoolPatcher.Result untouched = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.TEXT, "small", "tiny!", false, true);
+                AxmlReplaceMode.TEXT, "small", "tiny!", false, true);
         assertNotNull(untouched);
         String[] kept = readPool(untouched.bytes());
         assertEquals(longText, kept[0]);
@@ -136,7 +138,7 @@ public class AxmlStringPoolPatcherTest {
         // Encoding a replacement at/above 0x8000 also uses two units.
         String longer = repeat('y', 0x8001);
         AxmlStringPoolPatcher.Result replaced = AxmlStringPoolPatcher.replace(doc,
-                AxmlBulkReplaceEngine.Mode.STRING, longText, longer, false, true);
+                AxmlReplaceMode.STRING, longText, longer, false, true);
         assertNotNull(replaced);
         assertEquals(1, replaced.replacements());
         String[] strings = readPool(replaced.bytes());

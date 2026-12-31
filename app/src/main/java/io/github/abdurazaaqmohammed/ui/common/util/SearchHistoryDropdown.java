@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
-import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.app.UiPortsFiles;
 import io.github.abdurazaaqmohammed.domain.editor.SearchHistoryStore;
 
 
@@ -61,7 +61,7 @@ public final class SearchHistoryDropdown {
     public static void showForInput(Context context, View anchor, EditText input, String historyKey,
                                     @Nullable Activity activity, @Nullable Dialog messageDialog) {
         if (context == null || anchor == null || input == null) return;
-        List<SearchHistoryStore.Item> hist = ServiceLocator.get().searchHistoryStore().load(historyKey);
+        List<SearchHistoryStore.Item> hist = UiPortsFiles.searchHistoryStore().load(historyKey);
         if (hist.isEmpty()) {
             Activity host = activity != null ? activity
                     : findActivity(messageDialog != null ? messageDialog.getContext() : context);
@@ -83,7 +83,7 @@ public final class SearchHistoryDropdown {
 
             @Override
             public void onChanged(List<SearchHistoryStore.Item> items) {
-                ServiceLocator.get().searchHistoryStore().save(historyKey, items);
+                UiPortsFiles.searchHistoryStore().save(historyKey, items);
             }
         });
     }

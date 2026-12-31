@@ -15,6 +15,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.domain.database.SqliteColumnRules;
+import io.github.abdurazaaqmohammed.domain.database.SqliteFormatRules;
+import io.github.abdurazaaqmohammed.domain.database.SqlitePageRules;
+import io.github.abdurazaaqmohammed.domain.database.SqlQueryRules;
 import io.github.abdurazaaqmohammed.feature.sqlite.SqliteSqlUtils;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -328,44 +332,24 @@ public final class SqliteEditor implements Closeable {
 
         /** SQLite treats only an exact INTEGER PRIMARY KEY as the rowid alias. */
         public boolean isIntegerPrimaryKey() {
-            return primaryKey == 1 && "INTEGER".equalsIgnoreCase(declaredType.trim());
+            return SqliteColumnRules.isIntegerPrimaryKey(declaredType, primaryKey);
         }
 
         public String typeLabel() {
-            if (declaredType.isEmpty()) return "ANY";
-            return declaredType.toUpperCase(Locale.ROOT);
+            return SqliteColumnRules.typeLabel(declaredType);
         }
 
         public boolean isBlobType() {
-            return typeLabel().contains("BLOB");
+            return SqliteColumnRules.isBlobType(declaredType);
         }
 
         public String describe() {
-            StringBuilder sb = new StringBuilder(typeLabel());
-            if (primaryKey > 0) sb.append(" · PRIMARY KEY");
-            if (notNull) sb.append(" · NOT NULL");
-            if (generated) sb.append(" · GENERATED");
-            if (defaultValue != null) sb.append(" · DEFAULT ").append(defaultValue);
-            return sb.toString();
+            return SqliteColumnRules.describe(declaredType, primaryKey, notNull, generated, defaultValue);
         }
 
         /** Constraint-only description for the Structure tab's own Type column. */
         public String constraints() {
-            StringBuilder sb = new StringBuilder();
-            if (primaryKey > 0) sb.append("PRIMARY KEY");
-            if (notNull) {
-                if (sb.length() > 0) sb.append(" · ");
-                sb.append("NOT NULL");
-            }
-            if (generated) {
-                if (sb.length() > 0) sb.append(" · ");
-                sb.append("GENERATED");
-            }
-            if (defaultValue != null) {
-                if (sb.length() > 0) sb.append(" · ");
-                sb.append("DEFAULT ").append(defaultValue);
-            }
-            return sb.length() == 0 ? "\u2014" : sb.toString();
+            return SqliteColumnRules.constraints(primaryKey, notNull, generated, defaultValue);
         }
     }
 
@@ -468,7 +452,7 @@ public final class SqliteEditor implements Closeable {
         pk.sort((a, b) -> Integer.compare(a.primaryKey, b.primaryKey));
 
         String rowIdAlias = null;
-        if (!view && !withoutRowId) rowIdAlias = chooseRowIdAlias(all);
+        if (!view && !withoutRowId) rowIdAlias = SqlitePageRules.chooseRowIdAlias(columnNames(all));
         boolean hasIdentity = rowIdAlias != null || !pk.isEmpty();
         boolean editable = !view && !readOnly && hasIdentity;
         return new TableInfo(name, type, sql, view, virtual, withoutRowId,
@@ -535,21 +519,6 @@ public final class SqliteEditor implements Closeable {
             throw new IllegalStateException(statement + " returned no usable columns");
         }
         return columns;
-    }
-
-    private static String chooseRowIdAlias(List<Column> columns) {
-        String[] candidates = {"rowid", "_rowid_", "oid"};
-        for (String candidate : candidates) {
-            boolean shadowed = false;
-            for (Column column : columns) {
-                if (column.name.equalsIgnoreCase(candidate)) {
-                    shadowed = true;
-                    break;
-                }
-            }
-            if (!shadowed) return candidate;
-        }
-        return null;
     }
 
     public static final class SchemaObject {
@@ -810,71 +779,26 @@ public final class SqliteEditor implements Closeable {
             while (hasColumn(table, ridAlias)) ridAlias += "_";
         }
 
-        String sql = buildRawPageSql(table, where, sortColumn, sortAscending, page, pageSize, ridAlias);
+        String sql = SqlitePageRules.buildRawPageSql(table.name, columnNames(table.columns), where.sql,
+                validSortColumn(table, sortColumn), sortAscending, page, pageSize, ridAlias,
+                table.rowIdAlias, pkColumnNames(table));
         try {
             return executePageQuery(table, sql, where.args, ridAlias, total, base, page, pageCount, pageSize, false);
         } catch (RuntimeException e) {
             if (!isCursorWindowOverflow(e) || table.columns.isEmpty()) throw e;
-            String safeSql = buildSafePageSql(table, where, sortColumn, sortAscending, page, pageSize, ridAlias);
+            String safeSql = SqlitePageRules.buildSafePageSql(table.name, columnNames(table.columns), where.sql,
+                    validSortColumn(table, sortColumn), sortAscending, page, pageSize, ridAlias,
+                    table.rowIdAlias, pkColumnNames(table), SqlitePageRules.TRUNC_PREFIX);
             return executePageQuery(table, safeSql, where.args, ridAlias, total, base, page, pageCount, pageSize, true);
         }
-    }
-
-    private static final int PREVIEW_MAX_BYTES = 16384;
-    private static final int PREVIEW_TEXT_CHARS = 4096;
-    private static final String TRUNC_PREFIX = "_mp_trunc_";
-
-    private static String buildRawPageSql(TableInfo table, Filter where, @Nullable String sortColumn,
-                                          boolean sortAscending, int page, int pageSize,
-                                          @Nullable String ridAlias) {
-        StringBuilder sql = new StringBuilder("SELECT ");
-        if (ridAlias != null) {
-            sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
-                    .append(" AS ").append(SqliteSqlUtils.quoteIdentifier(ridAlias)).append(", ");
-        }
-        sql.append("* FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
-        if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
-        appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
-        sql.append(" LIMIT ").append(pageSize).append(" OFFSET ").append(page * pageSize);
-        return sql.toString();
     }
 
     static String buildSafePageSql(TableInfo table, Filter where, @Nullable String sortColumn,
                                            boolean sortAscending, int page, int pageSize,
                                            @Nullable String ridAlias) {
-        String truncPrefix = TRUNC_PREFIX;
-        outer:
-        while (true) {
-            for (int i = 0; i < table.columns.size(); i++) {
-                if (hasColumn(table, truncPrefix + i)) { truncPrefix += "_"; continue outer; }
-            }
-            break;
-        }
-        StringBuilder sql = new StringBuilder("SELECT ");
-        if (ridAlias != null) {
-            sql.append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias))
-                    .append(" AS ").append(SqliteSqlUtils.quoteIdentifier(ridAlias)).append(", ");
-        }
-        for (int i = 0; i < table.columns.size(); i++) {
-            if (i > 0) sql.append(", ");
-            String qCol = SqliteSqlUtils.quoteIdentifier(table.columns.get(i).name);
-            sql.append("CASE WHEN typeof(").append(qCol).append(") = 'text' AND length(CAST(")
-                    .append(qCol).append(" AS BLOB)) > ").append(PREVIEW_MAX_BYTES)
-                    .append(" THEN substr(").append(qCol).append(", 1, ").append(PREVIEW_TEXT_CHARS).append(")")
-                    .append(" WHEN typeof(").append(qCol).append(") = 'blob' AND length(")
-                    .append(qCol).append(") > ").append(PREVIEW_MAX_BYTES)
-                    .append(" THEN zeroblob(0) ELSE ").append(qCol).append(" END AS ").append(qCol);
-            sql.append(", CASE WHEN (typeof(").append(qCol).append(") = 'text' OR typeof(")
-                    .append(qCol).append(") = 'blob') AND length(CAST(").append(qCol)
-                    .append(" AS BLOB)) > ").append(PREVIEW_MAX_BYTES)
-                    .append(" THEN length(CAST(").append(qCol).append(" AS BLOB)) ELSE -1 END AS ")
-                    .append(SqliteSqlUtils.quoteIdentifier(truncPrefix + i));
-        }
-        sql.append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
-        if (!where.sql.isEmpty()) sql.append(" WHERE ").append(where.sql);
-        appendOrder(sql, table, sortColumn, sortAscending, ridAlias);
-        sql.append(" LIMIT ").append(pageSize).append(" OFFSET ").append(page * pageSize);
-        return sql.toString();
+        return SqlitePageRules.buildSafePageSql(table.name, columnNames(table.columns), where.sql,
+                validSortColumn(table, sortColumn), sortAscending, page, pageSize, ridAlias,
+                table.rowIdAlias, pkColumnNames(table), SqlitePageRules.TRUNC_PREFIX);
     }
 
     private Page executePageQuery(TableInfo table, String sql, @Nullable String[] args,
@@ -933,16 +857,7 @@ public final class SqliteEditor implements Closeable {
     }
 
     static boolean isCursorWindowOverflow(@Nullable Throwable t) {
-        while (t != null) {
-            String name = t.getClass().getSimpleName();
-            String msg = t.getMessage();
-            if ("SQLiteBlobTooBigException".equals(name)
-                    || (msg != null && (msg.contains("CursorWindow") || msg.contains("Row too big")))) {
-                return true;
-            }
-            t = t.getCause();
-        }
-        return false;
+        return SqlitePageRules.isCursorWindowOverflow(t);
     }
 
     private static boolean hasColumn(TableInfo table, String name) {
@@ -971,15 +886,13 @@ public final class SqliteEditor implements Closeable {
             if (!column.isBlobType()) searchable.add(column);
         }
         if (searchable.isEmpty()) return new Filter("0", null);
-        StringBuilder sql = new StringBuilder();
+        String[] names = new String[searchable.size()];
         String[] args = new String[searchable.size()];
         for (int i = 0; i < searchable.size(); i++) {
-            if (i > 0) sql.append(" OR ");
-            sql.append("CAST(").append(SqliteSqlUtils.quoteIdentifier(searchable.get(i).name))
-                    .append(" AS TEXT) LIKE ? ESCAPE '\\'");
+            names[i] = searchable.get(i).name;
             args[i] = pattern;
         }
-        return new Filter(sql.toString(), args);
+        return new Filter(SqlQueryRules.defaultInstance.buildFilterClause(names, filter.trim()), args);
     }
 
     private int count(TableInfo table, Filter filter) {
@@ -990,29 +903,22 @@ public final class SqliteEditor implements Closeable {
         }
     }
 
-    private static void appendOrder(StringBuilder sql, TableInfo table, @Nullable String sortColumn,
-                                    boolean asc, @Nullable String ridAlias) {
-        List<String> identity = new ArrayList<>();
-        if (ridAlias != null) {
-            identity.add(SqliteSqlUtils.quoteIdentifier(ridAlias));
-        } else {
-            for (Column column : table.primaryKeyColumns) {
-                identity.add(SqliteSqlUtils.quoteIdentifier(column.name));
-            }
-        }
-        boolean sorted = false;
-        if (sortColumn != null && table.column(sortColumn) != null) {
-            sql.append(" ORDER BY ").append(SqliteSqlUtils.quoteIdentifier(sortColumn))
-                    .append(asc ? " ASC" : " DESC");
-            sorted = true;
-        }
-        if (!identity.isEmpty()) {
-            sql.append(sorted ? ", " : " ORDER BY ");
-            for (int i = 0; i < identity.size(); i++) {
-                if (i > 0) sql.append(", ");
-                sql.append(identity.get(i)).append(" ASC");
-            }
-        }
+    /** Returns the column names in order, for the de-typed page rules. */
+    private static List<String> columnNames(List<Column> columns) {
+        List<String> names = new ArrayList<>(columns.size());
+        for (Column column : columns) names.add(column.name);
+        return names;
+    }
+
+    /** Returns the primary-key names in order. Null names select the rowid form. */
+    private static List<String> pkColumnNames(TableInfo table) {
+        return columnNames(table.primaryKeyColumns);
+    }
+
+    /** Returns sortColumn when the table declares it, otherwise null. */
+    @Nullable
+    private static String validSortColumn(TableInfo table, @Nullable String sortColumn) {
+        return sortColumn != null && table.column(sortColumn) != null ? sortColumn : null;
     }
 
     private RowKey readRowKey(Cursor c, TableInfo table, @Nullable String ridAlias) {
@@ -1108,8 +1014,8 @@ public final class SqliteEditor implements Closeable {
         StringBuilder sql = new StringBuilder("UPDATE ")
                 .append(SqliteSqlUtils.quoteIdentifier(table.name))
                 .append(" SET ").append(SqliteSqlUtils.quoteIdentifier(column.name)).append(" = ?");
-        Object[] identity = identityArguments(table, key);
-        appendIdentityWhere(sql, table, key);
+        Object[] identity = SqlitePageRules.identityArguments(key.rowId, key.primaryKeyValues);
+        SqlitePageRules.appendIdentityWhere(sql, table.rowIdAlias, key.usesRowId() ? null : pkColumnNames(table));
         Object[] args = new Object[identity.length + 1];
         args[0] = value;
         System.arraycopy(identity, 0, args, 1, identity.length);
@@ -1179,7 +1085,7 @@ public final class SqliteEditor implements Closeable {
         requireEditable(table, key);
         StringBuilder sql = new StringBuilder("DELETE FROM ")
                 .append(SqliteSqlUtils.quoteIdentifier(table.name));
-        appendIdentityWhere(sql, table, key);
+        SqlitePageRules.appendIdentityWhere(sql, table.rowIdAlias, key.usesRowId() ? null : pkColumnNames(table));
         SqliteSession.Statement statement = db.compile(sql.toString());
         try {
             bindIdentity(statement, table, key);
@@ -1206,10 +1112,10 @@ public final class SqliteEditor implements Closeable {
         StringBuilder sql = new StringBuilder("SELECT ")
                 .append(SqliteSqlUtils.quoteIdentifier(column.name))
                 .append(" FROM ").append(SqliteSqlUtils.quoteIdentifier(table.name));
-        appendIdentityWhere(sql, table, key);
+        SqlitePageRules.appendIdentityWhere(sql, table.rowIdAlias, key.usesRowId() ? null : pkColumnNames(table));
         sql.append(" LIMIT 1");
         try (Cursor c = db.rawQuery(sql.toString(),
-                stringArguments(identityArguments(table, key)))) {
+                SqliteFormatRules.stringArguments(SqlitePageRules.identityArguments(key.rowId, key.primaryKeyValues)))) {
             if (!c.moveToFirst()) return null;
             return c.getBlob(0);
         }
@@ -1271,7 +1177,7 @@ public final class SqliteEditor implements Closeable {
                 out.write("  {");
                 for (int i = 0; i < names.length; i++) {
                     if (i > 0) out.write(", ");
-                    out.write(jsonString(names[i]));
+                    out.write(SqliteFormatRules.jsonString(names[i]));
                     out.write(": ");
                     switch (c.getType(i)) {
                         case Cursor.FIELD_TYPE_NULL:
@@ -1284,10 +1190,10 @@ public final class SqliteEditor implements Closeable {
                             out.write(Double.toString(c.getDouble(i)));
                             break;
                         case Cursor.FIELD_TYPE_BLOB:
-                            out.write(jsonString(SqliteSqlUtils.hex(c.getBlob(i))));
+                            out.write(SqliteFormatRules.jsonString(SqliteSqlUtils.hex(c.getBlob(i))));
                             break;
                         default:
-                            out.write(jsonString(c.getString(i)));
+                            out.write(SqliteFormatRules.jsonString(c.getString(i)));
                     }
                 }
                 out.write('}');
@@ -1360,26 +1266,6 @@ public final class SqliteEditor implements Closeable {
         return rows;
     }
 
-    private static String jsonString(@Nullable String value) {
-        if (value == null) return "null";
-        StringBuilder out = new StringBuilder(value.length() + 2);
-        out.append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            switch (c) {
-                case '"': out.append("\\\""); break;
-                case '\\': out.append("\\\\"); break;
-                case '\n': out.append("\\n"); break;
-                case '\r': out.append("\\r"); break;
-                case '\t': out.append("\\t"); break;
-                default:
-                    if (c < 0x20) out.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
-                    else out.append(c);
-            }
-        }
-        return out.append('"').toString();
-    }
-
     /** Streams every row of a table to a writer as CSV. */
     public int exportCsv(TableInfo table, java.io.Writer out) throws java.io.IOException {
         return exportCsv(table, out, ',');
@@ -1402,7 +1288,7 @@ public final class SqliteEditor implements Closeable {
             String[] names = c.getColumnNames();
             for (int i = 0; i < names.length; i++) {
                 if (i > 0) out.write(delimiter);
-                out.write(csvField(names[i], delimiter));
+                out.write(SqliteFormatRules.csvField(names[i], delimiter));
             }
             out.write("\r\n");
             while (c.moveToNext()) {
@@ -1423,7 +1309,7 @@ public final class SqliteEditor implements Closeable {
                             break;
                         }
                         default:
-                            out.write(csvField(c.getString(i), delimiter));
+                            out.write(SqliteFormatRules.csvField(c.getString(i), delimiter));
                     }
                 }
                 out.write("\r\n");
@@ -1432,26 +1318,6 @@ public final class SqliteEditor implements Closeable {
         }
         out.flush();
         return rows;
-    }
-
-    private static String csvField(@Nullable String value) {
-        return csvField(value, ',');
-    }
-
-    private static String csvField(@Nullable String value, char delimiter) {
-        if (value == null) return "";
-        boolean needsQuotes = value.indexOf(delimiter) >= 0 || value.indexOf('"') >= 0
-                || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0;
-        String escaped = value.replace("\"", "\"\"");
-        return needsQuotes ? '"' + escaped + '"' : escaped;
-    }
-
-    private static String[] stringArguments(Object[] args) {
-        String[] out = new String[args.length];
-        for (int i = 0; i < args.length; i++) {
-            out[i] = args[i] == null ? null : String.valueOf(args[i]);
-        }
-        return out;
     }
 
     /** Copies a row in place, omitting an INTEGER PRIMARY KEY so it auto-assigns. */
@@ -1491,30 +1357,8 @@ public final class SqliteEditor implements Closeable {
         if (key == null) throw new IllegalArgumentException("Row has no stable identity");
     }
 
-    private static void appendIdentityWhere(StringBuilder sql, TableInfo table, RowKey key) {
-        if (key.usesRowId()) {
-            sql.append(" WHERE ").append(SqliteSqlUtils.quoteIdentifier(table.rowIdAlias)).append(" = ?");
-            return;
-        }
-        sql.append(" WHERE ");
-        for (int i = 0; i < table.primaryKeyColumns.size(); i++) {
-            if (i > 0) sql.append(" AND ");
-            sql.append(SqliteSqlUtils.quoteIdentifier(table.primaryKeyColumns.get(i).name))
-                    .append(" IS ?");
-        }
-    }
-
-    private static Object[] identityArguments(TableInfo table, RowKey key) {
-        if (key.usesRowId()) return new Object[]{key.rowId};
-        Object[] values = new Object[table.primaryKeyColumns.size()];
-        for (int i = 0; i < values.length; i++) {
-            values[i] = i < key.primaryKeyValues.length ? key.primaryKeyValues[i] : null;
-        }
-        return values;
-    }
-
     private static void bindIdentity(SqliteSession.Statement statement, TableInfo table, RowKey key) {
-        Object[] values = identityArguments(table, key);
+        Object[] values = SqlitePageRules.identityArguments(key.rowId, key.primaryKeyValues);
         for (int i = 0; i < values.length; i++) {
             bindValue(statement, i + 1, values[i]);
         }
@@ -1588,7 +1432,7 @@ public final class SqliteEditor implements Closeable {
                     int affected = runMutation(statement, keyword);
                     changed = true;
                     last = new SqlResult(Collections.emptyList(), Collections.emptyList(),
-                            affected, true, describeMutation(keyword, affected));
+                            affected, true, SqliteFormatRules.describeMutation(keyword, affected));
                 }
             } catch (Exception e) {
                 String message = Exceptions.briefMessage(e);
@@ -1653,13 +1497,5 @@ public final class SqliteEditor implements Closeable {
         }
         db.execSQL(statement);
         return 0;
-    }
-
-    private static String describeMutation(String keyword, int affected) {
-        if ("INSERT".equals(keyword) || "REPLACE".equals(keyword)
-                || "UPDATE".equals(keyword) || "DELETE".equals(keyword)) {
-            return affected + (affected == 1 ? " row affected" : " rows affected");
-        }
-        return "Statement executed";
     }
 }

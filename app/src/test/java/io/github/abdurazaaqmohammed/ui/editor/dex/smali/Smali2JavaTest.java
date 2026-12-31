@@ -19,6 +19,7 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.domain.dex.Smali2Java;
 import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 public class Smali2JavaTest {
