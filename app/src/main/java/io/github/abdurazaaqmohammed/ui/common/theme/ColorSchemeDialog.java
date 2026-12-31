@@ -330,8 +330,9 @@ public final class ColorSchemeDialog {
     }
 
     private static MaterialButton buildStyleButton(Context ctx, int id, int textRes) {
-        MaterialButton btn = new MaterialButton(
-                ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        // UiButtons.create keeps the themed outlined style; the pill shape below
+        // overrides corners, insets, and padding for the segmented style row.
+        MaterialButton btn = UiButtons.create(ctx, textRes, UiButtons.Variant.OUTLINED);
         btn.setId(id);
         btn.setText(textRes);
         btn.setAllCaps(false);

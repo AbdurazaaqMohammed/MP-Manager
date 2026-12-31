@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewConsolePort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewPort;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
@@ -318,16 +319,16 @@ public class JavaScriptConsoleActivity extends BaseActivity {
         header.addView(chipRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextInputLayout searchLayout = new TextInputLayout(
-                new ContextThemeWrapper(this, R.style.Widget_MPManager_SearchField), null, 0);
-        searchLayout.setHint(R.string.wp_jc_search_hint);
-        searchInput = new TextInputEditText(searchLayout.getContext());
+        // MpFields.searchField inflates the same Widget.MPManager.SearchField
+        // template the raw construction styled: start search icon and clear action.
+        TextInputLayout searchLayout = MpFields.searchField(
+                this, getString(R.string.wp_jc_search_hint), null);
+        searchInput = (TextInputEditText) searchLayout.getEditText();
+        // The instrumented tests find this field by its fixed identifier.
         searchInput.setId(R.id.jc_search_input);
         searchInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
         searchInput.setSingleLine(true);
-        searchLayout.addView(searchInput, new TextInputLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         int sideMargin = getResources().getDimensionPixelSize(R.dimen.mp_space_md_sm);

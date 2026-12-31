@@ -50,6 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.icon.FileIconArt;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
 import io.github.abdurazaaqmohammed.plugins.themes.LocalThemes;
@@ -1806,10 +1807,8 @@ public final class ThemeEditorDialog {
     }
 
     private static MaterialButton outlinedButton(Context context, int textRes) {
-        MaterialButton button = new MaterialButton(context, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        button.setText(textRes);
-        button.setMinimumHeight(dp(context, 48));
+        // UiButtons.create keeps the 48dp touch target and the themed outlined style.
+        MaterialButton button = UiButtons.create(context, textRes, UiButtons.Variant.OUTLINED);
         AppFont.applyTo(button);
         return button;
     }

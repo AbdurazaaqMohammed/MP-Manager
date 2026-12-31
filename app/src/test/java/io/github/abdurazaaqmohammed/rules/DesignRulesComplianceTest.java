@@ -433,8 +433,7 @@ public class DesignRulesComplianceTest {
     @Test
     public void rawButtonRatchet() throws IOException {
         Scan s = scan();
-        // Scanner sanity. Relax this check when the ratchet burns to zero.
-        assertFalse("scanner found no button hits", s.buttons.isEmpty());
+        // Scanner sanity retired: the raw button ratchet burned to zero.
         assertRatchet("rawButtonRatchet (build buttons with UiButtons)",
                 RAW_BUTTON_RATCHET, withoutFiles(s.buttons, BUTTON_OWNERS));
     }
