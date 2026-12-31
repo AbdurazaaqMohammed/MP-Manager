@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.apk;
-import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogsResGuard;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -57,7 +57,7 @@ public class ResGuardFileCommitTest {
         Files.write(mappingTemp, "new-mapping".getBytes(StandardCharsets.UTF_8));
 
         assertThrows(IOException.class,
-                () -> ApkInfoDialogs.commitResGuardPair(apkTemp, output, mappingTemp, mapping, false));
+                () -> ApkInfoDialogsResGuard.commitResGuardPair(apkTemp, output, mappingTemp, mapping, false));
 
         assertEquals("old-apk", read(output));
         assertEquals("old-mapping", read(mapping));
@@ -78,7 +78,7 @@ public class ResGuardFileCommitTest {
         Files.write(apkTemp, "new-apk".getBytes(StandardCharsets.UTF_8));
         Files.write(mappingTemp, "new-mapping".getBytes(StandardCharsets.UTF_8));
 
-        ApkInfoDialogs.commitResGuardPair(apkTemp, output, mappingTemp, mapping, true);
+        ApkInfoDialogsResGuard.commitResGuardPair(apkTemp, output, mappingTemp, mapping, true);
 
         assertEquals("new-apk", read(output));
         assertEquals("new-mapping", read(mapping));
@@ -97,7 +97,7 @@ public class ResGuardFileCommitTest {
         Files.write(apkTemp, "new-apk".getBytes(StandardCharsets.UTF_8));
         Files.write(mappingTemp, "new-mapping".getBytes(StandardCharsets.UTF_8));
 
-        ApkInfoDialogs.commitResGuardPair(apkTemp, output, mappingTemp, mapping, false);
+        ApkInfoDialogsResGuard.commitResGuardPair(apkTemp, output, mappingTemp, mapping, false);
 
         assertEquals("new-apk", read(output));
         assertEquals("new-mapping", read(mapping));
@@ -113,7 +113,7 @@ public class ResGuardFileCommitTest {
         Files.write(temp, "new-apk".getBytes(StandardCharsets.UTF_8));
 
         assertThrows(IOException.class,
-                () -> ApkInfoDialogs.commitResGuardFile(temp, output, false));
+                () -> ApkInfoDialogsResGuard.commitResGuardFile(temp, output, false));
 
         assertEquals("old-apk", read(output));
         assertFalse(Files.exists(temp));
@@ -127,7 +127,7 @@ public class ResGuardFileCommitTest {
         Path temp = dir.toPath().resolve("staged.tmp");
         Files.write(temp, "new-apk".getBytes(StandardCharsets.UTF_8));
 
-        ApkInfoDialogs.commitResGuardFile(temp, output, true);
+        ApkInfoDialogsResGuard.commitResGuardFile(temp, output, true);
 
         assertEquals("new-apk", read(output));
         assertEquals(List.of("app-restored.apk"), fileNames(dir));
@@ -139,14 +139,14 @@ public class ResGuardFileCommitTest {
         File mapping = new File(dir, "app-resguard.apk.mapping.txt");
         write(mapping, "old-mapping");
 
-        Path temp = ApkInfoDialogs.writeResGuardMappingTemp(mapping, "new-mapping");
+        Path temp = ApkInfoDialogsResGuard.writeResGuardMappingTemp(mapping, "new-mapping");
 
         // Staging alone must not destroy the only copy of the previous mapping.
         assertEquals("old-mapping", read(mapping));
         assertTrue(Files.exists(temp));
         assertEquals("new-mapping", read(temp.toFile()));
 
-        ApkInfoDialogs.commitResGuardFile(temp, mapping, true);
+        ApkInfoDialogsResGuard.commitResGuardFile(temp, mapping, true);
         assertEquals("new-mapping", read(mapping));
         assertEquals(List.of("app-resguard.apk.mapping.txt"), fileNames(dir));
     }

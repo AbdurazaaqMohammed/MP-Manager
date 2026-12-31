@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
+import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogsShow;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 
@@ -88,8 +88,8 @@ public class HookMenuOrderTest {
         StringBuilder big = new StringBuilder();
         for (int i = 0; i < 1000; i++) big.append('z');
         assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS,
-                ApkInfoDialogs.boundedPluginMessage(big.toString()).length());
+                ApkInfoDialogsShow.boundedPluginMessage(big.toString()).length());
         assertEquals(MainFilesArrayAdapter.MAX_PLUGIN_MESSAGE_CHARS,
-                ApkInfoDialogs.MAX_PLUGIN_MESSAGE_CHARS);
+                ApkInfoDialogsShow.MAX_PLUGIN_MESSAGE_CHARS);
     }
 }
