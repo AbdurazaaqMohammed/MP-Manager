@@ -61,6 +61,19 @@ public interface ReHost {
         return null;
     }
 
+    /**
+     * Intent for the ARSC editor screens; null when unsupported.
+     * Editor mode targets the standalone editor screen; plus and querier
+     * modes target the plus screen. Translate is handled by callers through
+     * {@link #arscTranslationIntent}. Host owns extras.
+     */
+    @Nullable
+    default android.content.Intent arscEditorIntentForFile(Context context, String mode, java.io.File arscFile,
+                                                           @Nullable java.io.File apkFile, @Nullable String entryPath,
+                                                           @Nullable String sourceFilePath) {
+        return null;
+    }
+
     /** Shows the native CFG dialog for a built graph; no-op when unsupported. */
     default void showNativeCfgDialog(android.app.Activity activity, String title, CfgGraph cfg) {
     }

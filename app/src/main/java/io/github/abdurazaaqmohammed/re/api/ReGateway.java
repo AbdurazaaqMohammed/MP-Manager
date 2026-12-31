@@ -5,8 +5,11 @@ import android.content.Intent;
 
 import com.reandroid.apk.APKLogger;
 
+import com.apk.axml.serializableItems.XMLEntry;
+
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import androidx.annotation.Nullable;
 
@@ -229,4 +232,70 @@ public interface ReGateway {
     ApkXmlTranslationDoc scanApkXmlTranslation(
             File apkFile,
             io.github.abdurazaaqmohammed.util.io.TransferControl control) throws IOException;
+
+    /** Package names of the installed apps, for the jiagu dumper picker. */
+    List<String> jiaguInstalledPackages(Context context);
+
+    /** True when {@code pkg} looks like a safe dump target. */
+    boolean jiaguValidPackage(String pkg);
+
+    /** Latest jiagu dump output directory for {@code pkg}, or {@code null}. */
+    @Nullable
+    File jiaguLatestDump(Context context, String pkg);
+
+    /** True when {@code apk} carries the jiagu stub marker. */
+    boolean jiaguIsProtected(File apk);
+
+    /** Dumps the dex files of a running jiagu-protected app; engine-owned flow. */
+    File jiaguDump(Context context, String pkg, int waitSec, JiaguLogSink sink) throws Exception;
+
+    /** Rebuilds an installable APK from an original APK plus a dump directory. */
+    File jiaguRebuild(Context context, File apk, File dumpDir, JiaguLogSink sink) throws Exception;
+
+    /** Decoded manifest view of {@code apk}, for the jiagu probe. */
+    JiaguManifest jiaguDecodeManifest(File apk) throws Exception;
+
+    /** Reads one attribute from a decoded jiagu manifest, or {@code null}. */
+    @Nullable
+    String jiaguManifestAttr(JiaguManifest manifest, String attr);
+
+    /** Unpacks a jiagu APK over a dump directory; engine-owned flow. */
+    JiaguUnpackResult jiaguUnpack(Context context, File apk, List<File> dumpDexes,
+                                  APKLogger logger) throws Exception;
+
+    /** Progress sink for the jiagu dump and rebuild flows. */
+    interface JiaguLogSink {
+
+        /** Receives one progress or log line. */
+        void log(String line);
+    }
+
+    /** Manifest entries of a decoded APK manifest (jiagu probe view). */
+    final class JiaguManifest {
+
+        /** AXML entries of the manifest, or {@code null} when absent. */
+        public final List<XMLEntry> entries;
+
+        /** Wraps the engine decode result. */
+        public JiaguManifest(@Nullable List<XMLEntry> entries) {
+            this.entries = entries;
+        }
+    }
+
+    /** Result view of {@link #jiaguUnpack}. */
+    final class JiaguUnpackResult {
+
+        /** Rebuilt APK, or {@code null} when the run failed. */
+        @Nullable
+        public final File apk;
+
+        /** Engine log lines of the run. */
+        public final List<String> log;
+
+        /** Wraps the engine unpack result. */
+        public JiaguUnpackResult(@Nullable File apk, List<String> log) {
+            this.apk = apk;
+            this.log = log;
+        }
+    }
 }

@@ -6,9 +6,8 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexToolsRules;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexWorkspaceRepository;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
+import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.re.apk.DexAntiConfuse;
 import io.github.abdurazaaqmohammed.re.apk.DexDebugStripper;
 import io.github.abdurazaaqmohammed.re.apk.DexMergeUtil;
@@ -161,15 +160,15 @@ public class DexTools {
     private void showArscOpenWith(File arscFile, File zipFile, String entryPath) {
         String[] options = {context.context().getString(R.string.arsc_editor_plus), context.context().getString(R.string.arsc_editor), context.context().getString(R.string.translation_mode), context.context().getString(R.string.querier_title)};
         String[] modes = {
-                ArscEditorPlusActivity.MODE_PLUS,
-                ArscEditorPlusActivity.MODE_EDITOR,
-                ArscEditorPlusActivity.MODE_TRANSLATE,
-                ArscEditorPlusActivity.MODE_QUERIER};
+                ReContract.ARSC_MODE_PLUS,
+                ReContract.ARSC_MODE_EDITOR,
+                ReContract.ARSC_MODE_TRANSLATE,
+                ReContract.ARSC_MODE_QUERIER};
         showDialog(BaseDialog.builder(context.context())
                 .setTitle(context.context().getString(R.string.open_with))
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
-                    if (ArscEditorPlusActivity.MODE_TRANSLATE.equals(modes[which])) {
+                    if (ReContract.ARSC_MODE_TRANSLATE.equals(modes[which])) {
                         Intent arscIntent = new Intent(context.context(), ArscTranslationActivity.class)
                                 .putExtra("path", arscFile.getAbsolutePath())
                                 .putExtra("apkPath", zipFile == null ? null : zipFile.getAbsolutePath())
@@ -178,16 +177,12 @@ public class DexTools {
                         else context.context().startActivity(arscIntent);
                         return;
                     }
-                    // Simple MT-style "ARSC Editor" lives in its own activity;
-                    // Plus / Translation / Querier stay in ArscEditorPlusActivity.
-                    Class<?> target = ArscEditorPlusActivity.MODE_EDITOR.equals(modes[which])
-                            ? ArscEditorActivity.class
-                            : ArscEditorPlusActivity.class;
-                    Intent arscIntent = new Intent(context.context(), target)
-                            .putExtra("path", arscFile.getAbsolutePath())
-                            .putExtra("apkPath", zipFile == null ? null : zipFile.getAbsolutePath())
-                            .putExtra("zipEntryPath", entryPath)
-                            .putExtra("arscMode", modes[which]);
+                    // The host owns the ARSC editor intent and its extras
+                    // (ReHost.arscEditorIntentForFile); null means an
+                    // unsupported mode: refuse rather than guess.
+                    Intent arscIntent = context.arscEditorIntentForFile(
+                            context.context(), modes[which], arscFile, zipFile, entryPath, null);
+                    if (arscIntent == null) return;
                     // Inside an archive the editor only edits the extracted copy and
                     // returns it via setResult(757); MainActivity then shows the
                     // "APK/ZIP updated" prompt and injects the file itself.

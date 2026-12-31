@@ -1,13 +1,11 @@
-package io.github.abdurazaaqmohammed.re.apk;
+package io.github.abdurazaaqmohammed.ui.apk.signing;
 
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
-import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
 
 import androidx.preference.PreferenceManager;
 
@@ -46,9 +44,9 @@ public final class JiaguUnpackDialog {
             String pkg = null;
             boolean jiagu;
             try {
-                jiagu = JiaguUnpackEngine.isJiagu(file);
-                JiaguUnpackEngine.ManifestData md = JiaguUnpackEngine.decodeManifest(file);
-                pkg = md.entries != null ? JiaguUnpackEngine.manifestAttr(md.entries, "package") : null;
+                jiagu = ReGatewayHolder.gateway().jiaguIsProtected(file);
+                ReGateway.JiaguManifest md = ReGatewayHolder.gateway().jiaguDecodeManifest(file);
+                pkg = md.entries != null ? ReGatewayHolder.gateway().jiaguManifestAttr(md, "package") : null;
             } catch (Exception e) {
                 new ErrorUtil((android.app.Activity) context.context()).showError(e);
                 return;
@@ -61,7 +59,7 @@ public final class JiaguUnpackDialog {
                 return;
             }
             String packageName = pkg;
-            File dump = JiaguDumpEngine.latestDump(context.context(), packageName);
+            File dump = ReGatewayHolder.gateway().jiaguLatestDump(context.context(), packageName);
             if (dump == null) {
                 context.uiHandler().post(() -> showDialog(BaseDialog.builder(context.context())
                         .setTitle(R.string.jiagu_unpack)
@@ -108,11 +106,11 @@ public final class JiaguUnpackDialog {
                 .show();
         APKLogger logger = pm.getLogger();
         Future<?> future = AppExecutors.io().submit(() -> {
-            JiaguUnpackEngine.Result result = null;
+            ReGateway.JiaguUnpackResult result = null;
             try {
                 pm.control().checkpoint();
                 pm.setProgress(15, 100);
-                result = JiaguUnpackEngine.unpack(context.context(), file, dexes, logger);
+                result = ReGatewayHolder.gateway().jiaguUnpack(context.context(), file, dexes, logger);
                 pm.control().checkpoint();
                 pm.setProgress(90, 100);
                 for (String line : result.log) logger.logMessage(line);
@@ -125,7 +123,7 @@ public final class JiaguUnpackDialog {
                 pm.dismiss();
                 final File unpackedApk = result.apk;
                 if (autosign) {
-                    context.uiHandler().post(() -> SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), wrapper -> {
+                    context.uiHandler().post(() -> ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.context(), wrapper -> {
                         ProgressManager signPm = new ProgressManager((android.app.Activity) context.context(), false)
                                 .setCancellable(true)
                                 .setProgress(0, 100)

@@ -590,7 +590,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         LinearLayout panesRow = findViewById(R.id.panesRow);
         View dividerHandle = findViewById(R.id.panesDividerHandle);
         if (panesRow == null || dividerHandle == null) return;
-
         UiStorePort.Store preferences = ServiceLocator.get().uiStore()
                         .open(this.getPackageName() + "_preferences");
         float storedRatio = preferences.getFloat(PREF_PANE_SPLIT_RATIO, DEFAULT_PANE_SPLIT_RATIO);
@@ -657,7 +656,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (stopButton != null) {
             stopButton.setVisibility(enabled ? View.VISIBLE : View.GONE);
         }
-
         LinearLayout panesRow = findViewById(R.id.panesRow);
         if (panesRow != null) {
             applyPaneSplitRatio();
@@ -822,7 +820,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 .putBoolean("systemTheme", systemTheme)
                 .putBoolean("checkForUpdates", checkForUpdates)
                 .putInt("theme", theme);
-        
         try {
             RecyclerView pane1View = findViewById(R.id.listViewPane1);
             if (pane1View != null && pane1View.getAdapter() instanceof MainFilesArrayAdapter adapter1) {
@@ -1267,7 +1264,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 public void stopUiAnalysisService() {
                     stopUiAnalysisServiceInternal();
                 }
-
                 @Override
                 public void requestNotificationPermission() {
                     MainActivity.this.requestNotificationPermission(null);
@@ -1579,7 +1575,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // (see SettingsController.setupLanguageSettings + res/xml/locales_config.xml).
         // Translated strings come from the active downloadable language pack.
         rss = getResources();
-
         AppExecutors.io().execute(() -> {
             Security.addProvider(new BouncyCastleProvider());
             Security.addProvider(new JavaKeyStoreProvider());
@@ -1605,7 +1600,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         bottomSheetBehavior.setHideable(true); // allows fully hidden state
         bottomSheetBehavior.setSkipCollapsed(true); // swipe down dismisses directly without leaving a strip
         bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN); // truly hidden at start
-
         bottomSheetBehavior.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
             @Override
             public void onStateChanged(@NonNull View bottomSheet, int newState) {
@@ -1674,7 +1668,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 isSidebarDrawerOpen = true;
                 sidebar.setDrawerVisible(true);
             }
-
             @Override
             public void onDrawerClosed(View drawerView) {
                 if (drawerView.getId() == R.id.right_menu_drawer) {
@@ -1712,7 +1705,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // sidebar follows the same deferred pattern via ensureSidebarReady()).
         handler.postDelayed(this::refreshRightMenuDrawer, 600);
         setupBottomBarGestures();
-
         LinearLayout bottomBar = findViewById(R.id.bottomBar);
         bottomBar.setOnTouchListener(bottomBarTouchListener);
         for (int i = 0; i < bottomBar.getChildCount(); i++) {
@@ -1744,7 +1736,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         // signatureKeyPath intentionally NOT resolved here: getDebugKeystore()
         // does KeyStore I/O on the caller thread and nothing reads this field
         // (sign flows read the "keyPath" pref directly). Resolved lazily if ever needed.
-
         RecyclerView pane1 = findViewById(R.id.listViewPane1);
         RecyclerView pane2 = findViewById(R.id.listViewPane2);
 
@@ -1974,7 +1965,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     });
                 }
             });
-
             View syncPaneButton = findViewById(R.id.syncPaneButton);
             bindBottomLongPress(syncPaneButton, BottomBarButtonId.SYNC);
             if (syncPaneButton != null) syncPaneButton.setOnClickListener(v -> {
@@ -2354,7 +2344,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         final float[] downRaw = new float[2];
         final float[] scrollOriginRaw = new float[2];
         final boolean[] swipeTriggered = new boolean[1];
-
         final java.util.function.Consumer<Boolean> triggerDrawerSwipe = openRight -> {
             swipeTriggered[0] = true;
             if (openRight) {
@@ -2418,7 +2407,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                         return false;
                     }
                 });
-
         final java.util.function.Predicate<MotionEvent> observeSwipeEvent = event -> {
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
@@ -3078,7 +3066,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             } catch (Exception ignored) {
             }
         }
-
         // 1. Root (mpio serve) is used only when active backend is ROOT and root is available.
         File[] files = null;
         if (rootAvailable && (rootListingPath || !folder.canRead())) {
@@ -3118,7 +3105,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 files = filterNotHidden(viaShizuku);
             }
         }
-
         // Last-resort app listing on restricted path when neither Root nor Shizuku succeeded
         // (e.g. own app package directory inside Android/data without elevated privileges).
         if (files == null && restrictedAppData) {
@@ -3204,7 +3190,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
         }
         if (pane1 == (lastPaneSelected == 1)) setCurrentFolder(folder, files);
-        
         try {
             UiStorePort.Store settings = ServiceLocator.get().uiStore()
                             .open(this.getPackageName() + "_preferences");
@@ -3511,7 +3496,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
                     ? pane1Folder : null;
             String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
-
             MainFilesArrayAdapter a2 = paneFilesAdapter(false);
             File p2Zip = (a2 != null && a2.isInZip && ArchiveStagingStore.hasPendingChanges(pane2Folder))
                     ? pane2Folder : null;
@@ -3665,7 +3649,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
         Context dialogContext = builder.getContext();
         View content = BaseDialog.inflate(dialogContext, R.layout.dialog_build_options_content);
-
         io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort settings = ServiceLocator.get().appSettingsPrefs();
 
         // Flag checkboxes and the res-dir field are MpFields controls built in
@@ -3695,7 +3678,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         cbDexProfile.setId(R.id.cb_dex_profile);
         cbDexProfileSlot.addView(cbDexProfile, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
         ViewGroup resDirSlot = content.findViewById(R.id.container_res_dir);
         resDirSlot.removeAllViews();
         TextInputLayout resDirField = MpFields.outlinedText(dialogContext,
@@ -3750,7 +3732,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 settings.putBoolean("autosign", sign[0] = isChecked));
         content.findViewById(R.id.sign_settings).setOnClickListener(uiHelper.showSignSettingsDialog());
-
         NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, content);
 
         // Material's default portrait background insets (80dp top/bottom) eat
@@ -4152,7 +4133,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             }
             parent = new ZipEntryInfo("..", parentFull, true, 0L, 0L, zipFile);
             entries.add(parent);
-
             String prefix = parentPath;
             // Single pass: direct children are appended as they are met, and
             // child directories accumulate stats plus one synthetic entry.
@@ -5207,7 +5187,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             if (name != null) pm.setFile(name);
                         });
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
-
                 Map<String, Integer> colorMap = new HashMap<>();
                 for (Map.Entry<String, FolderDiffEngine.DiffStatus> entry : res.statusByName.entrySet()) {
                     if (entry.getValue() == FolderDiffEngine.DiffStatus.ADDED) {
@@ -5387,6 +5366,27 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             intent.putExtra("zf", archive.getAbsolutePath());
         }
         if (entry != null) intent.putExtra(SOEditorActivity.EXTRA_ZIP_ENTRY, entry);
+        return intent;
+    }
+
+    @Override
+    public android.content.Intent arscEditorIntentForFile(android.content.Context context, String mode,
+                                                          java.io.File arscFile, java.io.File apkFile,
+                                                          String entryPath, String sourceFilePath) {
+        if (arscFile == null || mode == null) return null;
+        boolean editor = io.github.abdurazaaqmohammed.re.api.ReContract.ARSC_MODE_EDITOR.equals(mode);
+        // Plus / querier stay in ArscEditorPlusActivity (legacy DexTools
+        // behavior); callers route translate through arscTranslationIntent.
+        android.content.Intent intent = new android.content.Intent(context,
+                editor ? io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity.class
+                        : io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity.class)
+                .putExtra("path", arscFile.getAbsolutePath())
+                .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
+                .putExtra("zipEntryPath", entryPath)
+                .putExtra("arscMode", mode);
+        if (apkFile == null && sourceFilePath != null) {
+            intent.putExtra("sourceFilePath", sourceFilePath);
+        }
         return intent;
     }
 

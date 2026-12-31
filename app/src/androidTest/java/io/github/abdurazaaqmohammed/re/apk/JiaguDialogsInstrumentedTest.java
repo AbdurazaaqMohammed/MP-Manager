@@ -64,6 +64,8 @@ import io.github.abdurazaaqmohammed.ui.common.theme.BuiltInThemes;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguDumpDialog;
+import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.util.misc.SettingsBackupHelper;
 
 /**

@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.re.impl;
 import io.github.abdurazaaqmohammed.re.api.ApkToolsDialogApi;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
-import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackDialog;
+import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
 import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;

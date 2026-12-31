@@ -7,8 +7,6 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile;
 import com.reandroid.apk.APKLogger;
 
 import io.github.abdurazaaqmohammed.re.api.UtilToolBridge;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
 
 import java.io.File;
@@ -24,8 +22,8 @@ import java.util.Set;
 final class UtilToolBridgeImpl implements UtilToolBridge {
 
     /** Same names the ARSC editor intents use as manifest components. */
-    private static final String ARSC_EDITOR_CLASS = ArscEditorActivity.class.getName();
-    private static final String ARSC_EDITOR_PLUS_CLASS = ArscEditorPlusActivity.class.getName();
+    private static final String ARSC_EDITOR_CLASS = "io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity";
+    private static final String ARSC_EDITOR_PLUS_CLASS = "io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity";
 
     @Override
     public boolean isArscEditorClassName(String className) {

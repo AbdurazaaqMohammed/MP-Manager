@@ -8,7 +8,7 @@ import java.io.IOException;
 import io.github.abdurazaaqmohammed.re.api.ReToolActions;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpDialog;
+import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguDumpDialog;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
 import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;

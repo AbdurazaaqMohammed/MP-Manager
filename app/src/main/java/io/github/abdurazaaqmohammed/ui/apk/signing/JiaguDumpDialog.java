@@ -1,8 +1,7 @@
-package io.github.abdurazaaqmohammed.re.apk;
+package io.github.abdurazaaqmohammed.ui.apk.signing;
 
-import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
-
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 import android.content.pm.PackageManager;
 import android.text.InputType;
@@ -42,7 +41,7 @@ import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
 /**
- * Root Jiagu Dumper (tools hub). UI over {@link JiaguDumpEngine}: dump the real
+ * Root Jiagu Dumper (tools hub). UI over the Jiagu dump engine: dump the real
  * DEX files of a running Jiagu-protected app out of process memory, optionally
  * rebuilding the unpacked APK right away when an original APK path is given.
  */
@@ -70,7 +69,7 @@ public final class JiaguDumpDialog {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, 0);
 
-        List<String> packages = JiaguDumpEngine.installedPackages(activity);
+        List<String> packages = ReGatewayHolder.gateway().jiaguInstalledPackages(activity);
         ArrayAdapter<String> suggestions = new ArrayAdapter<>(dialogContext,
                 android.R.layout.simple_dropdown_item_1line, packages);
 
@@ -136,7 +135,7 @@ public final class JiaguDumpDialog {
             logView.setText(logBuf.toString());
             logScroll.post(() -> logScroll.fullScroll(ScrollView.FOCUS_DOWN));
         };
-        JiaguDumpEngine.LogSink sink = line -> AppExecutors.runOnUiIfAlive(activity, () -> {
+        ReGateway.JiaguLogSink sink = line -> AppExecutors.runOnUiIfAlive(activity, () -> {
             logBuf.append(line).append('\n');
             rerender.run();
         });
@@ -149,7 +148,7 @@ public final class JiaguDumpDialog {
         dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             if (!busy.compareAndSet(false, true)) return;
             final String pkg = pkgInput.getText() == null ? "" : pkgInput.getText().toString().trim();
-            if (!JiaguDumpEngine.isValidPackage(pkg)) {
+            if (!ReGatewayHolder.gateway().jiaguValidPackage(pkg)) {
                 pkgLayout.setError(activity.getString(R.string.jiagu_invalid_package));
                 busy.set(false);
                 return;
@@ -173,18 +172,19 @@ public final class JiaguDumpDialog {
             };
             AppExecutors.io().execute(() -> {
                 try {
-                    File outDir = JiaguDumpEngine.dump(activity, pkg, waitSec, sink);
+                    File outDir = ReGatewayHolder.gateway().jiaguDump(activity, pkg, waitSec, sink);
                     if (!TextUtils.isEmpty(apkPath)) {
                         File apk = new File(apkPath);
                         if (!apk.isFile()) {
                             sink.log("APK path not found: " + apkPath);
                         } else {
                             sink.log("== Rebuilding " + apk.getName() + " ...");
-                            File rebuilt = JiaguDumpEngine.rebuild(activity, apk, outDir, sink);
+                            File rebuilt = ReGatewayHolder.gateway().jiaguRebuild(activity, apk, outDir, sink);
                             sink.log("Built " + rebuilt.getAbsolutePath());
                             if (PreferenceManager.getDefaultSharedPreferences(activity)
                                     .getBoolean("autosign", true)) {
-                                AppExecutors.runOnUiIfAlive(activity, () -> SignWrapper.requireAuth(activity, wrapper -> {
+                                AppExecutors.runOnUiIfAlive(activity, () -> ReGatewayHolder.gateway()
+                                        .apkSigningApi().requireSigningKey(activity, wrapper -> {
                                     ProgressManager pm = new ProgressManager(activity, false)
                                             .setOperation(R.string.signing_card)
                                             .setFile(rebuilt.getName())

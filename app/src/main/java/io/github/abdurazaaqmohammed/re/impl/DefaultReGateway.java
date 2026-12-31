@@ -8,6 +8,7 @@ import com.reandroid.apk.APKLogger;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 import androidx.annotation.Nullable;
 
@@ -28,10 +29,10 @@ import io.github.abdurazaaqmohammed.re.api.ReContract;
 import io.github.abdurazaaqmohammed.re.api.NativeReFacade;
 import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity;
-import io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
+import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 
@@ -198,15 +199,10 @@ final class DefaultReGateway implements ReGateway {
         boolean editor = ReContract.ARSC_MODE_EDITOR.equals(mode);
         boolean plus = ReContract.ARSC_MODE_PLUS.equals(mode);
         if (!editor && !plus) return null; // unknown mode: refuse rather than guess
-        Intent intent = new Intent(context, editor ? ArscEditorActivity.class : ArscEditorPlusActivity.class)
-                .putExtra("path", arscFile.getAbsolutePath())
-                .putExtra("apkPath", apkFile == null ? null : apkFile.getAbsolutePath())
-                .putExtra("zipEntryPath", entryPath)
-                .putExtra("arscMode", mode);
-        if (apkFile == null && sourceFilePath != null) {
-            intent.putExtra("sourceFilePath", sourceFilePath);
-        }
-        return intent;
+        io.github.abdurazaaqmohammed.re.api.ReHost host =
+                io.github.abdurazaaqmohammed.re.api.ReHostHolder.host();
+        if (host == null) return null;
+        return host.arscEditorIntentForFile(context, mode, arscFile, apkFile, entryPath, sourceFilePath);
     }
 
     @Override
@@ -512,6 +508,57 @@ final class DefaultReGateway implements ReGateway {
             File apkFile,
             io.github.abdurazaaqmohammed.util.io.TransferControl control) throws IOException {
         return io.github.abdurazaaqmohammed.re.translation.ApkAxmlTranslationEngine.scan(apkFile, control);
+    }
+
+    @Override
+    public List<String> jiaguInstalledPackages(Context context) {
+        return JiaguDumpEngine.installedPackages(context);
+    }
+
+    @Override
+    public boolean jiaguValidPackage(String pkg) {
+        return JiaguDumpEngine.isValidPackage(pkg);
+    }
+
+    @Override
+    public File jiaguLatestDump(Context context, String pkg) {
+        return JiaguDumpEngine.latestDump(context, pkg);
+    }
+
+    @Override
+    public boolean jiaguIsProtected(File apk) {
+        return JiaguUnpackEngine.isJiagu(apk);
+    }
+
+    @Override
+    public File jiaguDump(Context context, String pkg, int waitSec,
+                          io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguLogSink sink) throws Exception {
+        return JiaguDumpEngine.dump(context, pkg, waitSec, sink::log);
+    }
+
+    @Override
+    public File jiaguRebuild(Context context, File apk, File dumpDir,
+                             io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguLogSink sink) throws Exception {
+        return JiaguDumpEngine.rebuild(context, apk, dumpDir, sink::log);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguManifest jiaguDecodeManifest(File apk) throws Exception {
+        return new io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguManifest(
+                JiaguUnpackEngine.decodeManifest(apk).entries);
+    }
+
+    @Override
+    public String jiaguManifestAttr(io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguManifest manifest,
+                                    String attr) {
+        return JiaguUnpackEngine.manifestAttr(manifest.entries, attr);
+    }
+
+    @Override
+    public io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguUnpackResult jiaguUnpack(
+            Context context, File apk, List<File> dumpDexes, APKLogger logger) throws Exception {
+        JiaguUnpackEngine.Result result = JiaguUnpackEngine.unpack(context, apk, dumpDexes, logger);
+        return new io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguUnpackResult(result.apk, result.log);
     }
 
 }
