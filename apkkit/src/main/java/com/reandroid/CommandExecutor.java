@@ -9,11 +9,9 @@ import com.reandroid.apk.APKLogger;
 import com.reandroid.apk.ApkModule;
 import com.reandroid.apkeditor.Options;
 import com.reandroid.apkeditor.Util;
-import com.reandroid.archive.ZipEntryMap;
 import com.reandroid.arsc.coder.xml.XmlCoderLogger;
 import java.io.File;
 import java.io.IOException;
-import java.util.regex.Pattern;
 
 public class CommandExecutor<T extends Options> implements APKLogger, XmlCoderLogger {
     private final T options;
@@ -134,8 +132,6 @@ public class CommandExecutor<T extends Options> implements APKLogger, XmlCoderLo
     }
 
     protected static void removeSignature(ApkModule module) {
-        ZipEntryMap archive = module.getZipEntryMap();
-        archive.removeIf(Pattern.compile("^META-INF/.+\\.(([MS]F)|(RSA))"));
-        archive.remove("stamp-cert-sha256");
+        module.removeSignatureFiles();
     }
 }

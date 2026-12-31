@@ -172,11 +172,17 @@ public class UncompressedFiles implements JSONConvert<JSONObject> {
         }
     }
     public void merge(UncompressedFiles uf){
+        merge(uf, true);
+    }
+    void mergeNonDex(UncompressedFiles uf) {
+        merge(uf, false);
+    }
+    private void merge(UncompressedFiles uf, boolean includeDex){
         if(uf==null||uf==this){
             return;
         }
         for(String path: uf.mPathList){
-            addPath(path);
+            if (includeDex || !DexFileInputSource.isDexName(path)) addPath(path);
         }
         for(String ext:uf.mExtensionList){
             addExtension(ext);

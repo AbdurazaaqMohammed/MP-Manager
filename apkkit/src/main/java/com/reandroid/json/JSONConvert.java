@@ -5,7 +5,7 @@
 */
 package com.reandroid.json;
 
-public interface JSONConvert<T extends JSONItem> {
+public interface JSONConvert<T> {
     T toJson();
     void fromJson(T json);
 }

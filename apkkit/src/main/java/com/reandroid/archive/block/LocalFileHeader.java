@@ -202,7 +202,7 @@ public class LocalFileHeader extends CommonHeader {
     public static LocalFileHeader fromCentralEntryHeader(CentralEntryHeader ceh){
         LocalFileHeader lfh = new LocalFileHeader();
         lfh.setSignature(ZipSignature.LOCAL_FILE);
-        lfh.setVersionMadeBy(ceh.getVersionMadeBy());
+        lfh.setVersionMadeBy(ceh.getVersionExtract());
         lfh.getGeneralPurposeFlag().setValue(ceh.getGeneralPurposeFlag().getValue());
         lfh.setMethod(ceh.getMethod());
         lfh.setDosTime(ceh.getDosTime());
