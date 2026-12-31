@@ -3,4 +3,3 @@
 # Never grow. One entry per line: path -> fully.qualified.Target
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity
 io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity
-io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog
