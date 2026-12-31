@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.common.util;
 
 import android.app.Activity;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.ActivityNotFoundException;
 import android.graphics.Typeface;
@@ -243,6 +244,29 @@ public class DialogUtil {
      */
     public static AlertDialog confirm(MaterialAlertDialogBuilder builder) {
         return showStyled(builder);
+    }
+
+    /**
+     * Shows a form dialog: a title, the given rows in one vertical body,
+     * and OK and Cancel buttons. The body scrolls inside a bounded view.
+     * The buttons stay on one row and the app font applies. Pass rows that
+     * the caller already built with the builder context. Returns the dialog.
+     */
+    public static AlertDialog formShell(MaterialAlertDialogBuilder builder, CharSequence title,
+            List<View> rows, DialogInterface.OnClickListener onPositive) {
+        Context dialogContext = builder.getContext();
+        LinearLayout root = new LinearLayout(dialogContext);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = UiButtons.dp(dialogContext, 16);
+        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        for (View row : rows) {
+            root.addView(row);
+        }
+        builder.setTitle(title)
+                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, onPositive);
+        return showStyled(builder, true);
     }
 
     /** Avoid depending on java.util.function at the app's minSdk. */

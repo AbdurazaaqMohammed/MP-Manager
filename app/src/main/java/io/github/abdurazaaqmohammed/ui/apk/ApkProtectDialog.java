@@ -160,28 +160,22 @@ public final class ApkProtectDialog {
             }
         });
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.protect)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.protect, null)
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-                    if (tabs.getSelectedTabPosition() == 1) {
-                        if (!validateDptOutput(context, protectPort, settings, file)) return;
-                        dialog.dismiss();
-                        ensureDptPackInstalled(context, protectPort,
-                                () -> startDptProtect(context, protectPort, settings, file));
-                    } else {
-                        dialog.dismiss();
-                        startEditorProtect(context, protectPort, settings, file);
-                    }
-                }));
-        KeyboardUtil.resizeForIme(dialog);
-        dialogUtil.styleAlertDialog(dialog);
-        dialog.show();
-        DialogUtil.applyAppFont(dialog);
+                .setPositiveButton(R.string.protect, null), true);
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (tabs.getSelectedTabPosition() == 1) {
+                if (!validateDptOutput(context, protectPort, settings, file)) return;
+                dialog.dismiss();
+                ensureDptPackInstalled(context, protectPort,
+                        () -> startDptProtect(context, protectPort, settings, file));
+            } else {
+                dialog.dismiss();
+                startEditorProtect(context, protectPort, settings, file);
+            }
+        });
     }
 
     private static boolean validateDptOutput(MainActivity context, ApkOptProtectPort protectPort,
@@ -201,15 +195,12 @@ public final class ApkProtectDialog {
             onReady.run();
             return;
         }
-        AlertDialog dialog = BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.dpt_pack_title)
                 .setMessage(R.string.dpt_pack_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.dpt_pack_download,
-                        (d, which) -> downloadDptPack(context, protectPort, onReady))
-                .create();
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+                        (d, which) -> downloadDptPack(context, protectPort, onReady)));
     }
 
     private static void downloadDptPack(MainActivity context,

@@ -67,46 +67,24 @@ public final class TranslationModeActivityMergeHelperNav {
 
     public static void showJumpDialog(Activity activity, StringAdapter adapter, int visibleCount,
                                       IntConsumer scrollToPosition, Consumer<String> openItem) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        Context dialogContext = builder.getContext();
-
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Extensions.dp2px(dialogContext, 16);
-        root.setPadding(pad, Extensions.dp2px(dialogContext, 8), pad, 0);
-
-        TextInputLayout inputBox = MpFields.outlinedText(dialogContext,
-                activity.getString(R.string.translation_jump_hint, visibleCount), null, false);
-        EditText input = inputBox.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        root.addView(inputBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TranslationModeActivityMergeHelper.applyDialogInsets(builder, dialogContext);
-
-        AlertDialog dialog = builder
-                .setTitle(R.string.translation_jump)
-                .setView(TranslationModeActivityMergeHelper.boundedDialogScroll(dialogContext, root))
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        TranslationModeActivityMergeHelper.applyChrome(dialog);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String val = input.getText() == null ? "" : input.getText().toString().trim();
+        DialogUtil.NumberInputHandles handles = DialogUtil.numberInputDialog(activity,
+                activity.getString(R.string.translation_jump),
+                activity.getString(R.string.translation_jump_hint, visibleCount),
+                null, null, false, true, null);
+        handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String val = handles.input.getText() == null ? "" : handles.input.getText().toString().trim();
             int n;
             try {
                 n = Integer.parseInt(val);
             } catch (NumberFormatException e) {
-                Extensions.showMessage(dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
+                Extensions.showMessage(handles.dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
                 return;
             }
             if (n < 1 || n > visibleCount) {
-                Extensions.showMessage(dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
+                Extensions.showMessage(handles.dialog, activity.getString(R.string.translation_jump_out_of_range, visibleCount));
                 return;
             }
-            dialog.dismiss();
+            handles.dialog.dismiss();
             String item = adapter.getDisplayedStringAt(n - 1);
             int rowPos = adapter.displayedIndexOf(item);
             if (rowPos >= 0) scrollToPosition.accept(rowPos);

@@ -31,6 +31,7 @@ import org.json.JSONObject;
 import org.json.JSONTokener;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
@@ -288,37 +289,31 @@ public final class FridaModuleDialog {
         if (values == null) values = FridaConfig.defaultValues(module.valuesKey);
         if (values == null) values = new JSONObject();
         JSONObject current = values;
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        List<View> rows = new ArrayList<>();
         List<TextInputEditText> inputs = new ArrayList<>();
         for (String key : keys) {
             TextInputLayout layout = MpFields.outlinedText(dialogContext, prettyKey(key), null, false);
             TextInputEditText input = (TextInputEditText) layout.getEditText();
             input.setText(current.optString(key, ""));
             input.setTextSize(14f);
-            root.addView(layout, new LinearLayout.LayoutParams(
+            layout.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rows.add(layout);
             inputs.add(input);
         }
-        showDialog(builder
-                .setTitle(module.titleRes)
-                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    JSONObject updated = new JSONObject();
-                    for (int i = 0; i < keys.length; i++) {
-                        String text = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
-                        try {
-                            updated.put(keys[i], text);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    config.putValues(module.valuesKey, updated);
-                    config.save(context);
-                    if (onChanged != null) onChanged.run();
-                }));
+        DialogUtil.formShell(builder, dialogContext.getString(module.titleRes), rows, (d, w) -> {
+            JSONObject updated = new JSONObject();
+            for (int i = 0; i < keys.length; i++) {
+                String text = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
+                try {
+                    updated.put(keys[i], text);
+                } catch (Exception ignored) {
+                }
+            }
+            config.putValues(module.valuesKey, updated);
+            config.save(context);
+            if (onChanged != null) onChanged.run();
+        });
     }
 
     /** An open-ended key/value map rendered as editable rows. */
@@ -332,13 +327,9 @@ public final class FridaModuleDialog {
         List<String> keys = new ArrayList<>();
         for (Iterator<String> it = values.keys(); it.hasNext(); ) keys.add(it.next());
 
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
         LinearLayout rows = new LinearLayout(dialogContext);
         rows.setOrientation(LinearLayout.VERTICAL);
-        root.addView(rows);
+        int pad = UiButtons.dp(dialogContext, 16);
 
         final List<String[]> pairs = new ArrayList<>();
         for (String k : keys) pairs.add(new String[]{k, values.optString(k)});
@@ -420,13 +411,8 @@ public final class FridaModuleDialog {
                 if (lastKey != null) lastKey.requestFocus();
             }
         });
-        root.addView(add);
-
-        showDialog(builder
-                .setTitle(module.titleRes)
-                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+        DialogUtil.formShell(builder, dialogContext.getString(module.titleRes),
+                Arrays.asList(rows, add), (d, w) -> {
                     flushInputs.run();
                     JSONObject updated = new JSONObject();
                     for (String[] pair : pairs) {
@@ -440,7 +426,7 @@ public final class FridaModuleDialog {
                     config.putValues(module.valuesKey, updated);
                     config.save(context);
                     if (onChanged != null) onChanged.run();
-                }));
+                });
     }
 
     /** A string list rendered as one entry per line. */
@@ -456,38 +442,28 @@ public final class FridaModuleDialog {
                 sb.append(array.optString(i));
             }
         }
-        int pad = UiButtons.dp(dialogContext, 16);
         TextInputLayout inputLayout = MpFields.outlinedText(dialogContext, null, null, true);
         TextInputEditText input = (TextInputEditText) inputLayout.getEditText();
         input.setText(sb.toString());
         input.setMinLines(4);
         input.setTextSize(14f);
         input.setHorizontallyScrolling(false);
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
         TextView hint = new TextView(dialogContext);
         hint.setText(R.string.frida_cfg_one_per_line);
         hint.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
         AppFont.applyTo(hint);
         hint.setAlpha(0.7f);
-        root.addView(hint);
-        root.addView(inputLayout);
-        showDialog(builder
-                .setTitle(title)
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    JSONArray updated = new JSONArray();
-                    String text = input.getText() == null ? "" : input.getText().toString();
-                    for (String line : text.split("\n")) {
-                        line = line.trim();
-                        if (!line.isEmpty()) updated.put(line);
-                    }
-                    config.putArray(valuesKey, updated);
-                    config.save(context);
-                    if (onChanged != null) onChanged.run();
-                }));
+        DialogUtil.formShell(builder, title, Arrays.asList(hint, inputLayout), (d, w) -> {
+            JSONArray updated = new JSONArray();
+            String text = input.getText() == null ? "" : input.getText().toString();
+            for (String line : text.split("\n")) {
+                line = line.trim();
+                if (!line.isEmpty()) updated.put(line);
+            }
+            config.putArray(valuesKey, updated);
+            config.save(context);
+            if (onChanged != null) onChanged.run();
+        });
     }
 
     /** Raw JSON editor for the advanced value objects (hooks, patches, nested maps). */
@@ -507,16 +483,11 @@ public final class FridaModuleDialog {
             }
         } catch (Exception ignored) {
         }
-        int pad = UiButtons.dp(dialogContext, 16);
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
         TextView hint = new TextView(dialogContext);
         hint.setText(jsonHint(module.valuesKey));
         hint.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
         AppFont.applyTo(hint);
         hint.setAlpha(0.7f);
-        root.addView(hint);
         TextInputLayout inputLayout = MpFields.outlinedText(dialogContext, null, null, true);
         TextInputEditText input = (TextInputEditText) inputLayout.getEditText();
         input.setText(text);
@@ -525,12 +496,8 @@ public final class FridaModuleDialog {
         // Intentional monospace JSON data, not app-font chrome.
         input.setTypeface(Typeface.MONOSPACE);
         input.setHorizontallyScrolling(false);
-        root.addView(inputLayout);
-        showDialog(builder
-                .setTitle(module.titleRes)
-                .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+        DialogUtil.formShell(builder, dialogContext.getString(module.titleRes),
+                Arrays.asList(hint, inputLayout), (d, w) -> {
                     String value = input.getText() == null ? "" : input.getText().toString().trim();
                     try {
                         Object parsed = new JSONTokener(value).nextValue();
@@ -548,7 +515,7 @@ public final class FridaModuleDialog {
                         feedback(findActivity(context), context.getString(
                                 R.string.frida_cfg_invalid_json) + "\n" + e.getMessage());
                     }
-                }));
+                });
     }
 
     private static String jsonHint(String valuesKey) {
@@ -577,10 +544,7 @@ public final class FridaModuleDialog {
         if (values == null) values = FridaConfig.defaultValues("deviceIdSpoofValues");
         if (values == null) values = new JSONObject();
         JSONObject current = values;
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        List<View> rows = new ArrayList<>();
 
         LinearLayout randomRow = new LinearLayout(dialogContext);
         randomRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -595,13 +559,13 @@ public final class FridaModuleDialog {
         MaterialSwitch randomSwitch = new MaterialSwitch(dialogContext);
         randomSwitch.setChecked(config.getBoolean(FridaConfig.DEVICE_ID_RANDOM_KEY, false));
         randomRow.addView(randomSwitch);
-        root.addView(randomRow);
+        rows.add(randomRow);
         TextView randomHint = new TextView(dialogContext);
         randomHint.setText(R.string.frida_cfg_random_device_id_desc);
         randomHint.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
         AppFont.applyTo(randomHint);
         randomHint.setAlpha(0.7f);
-        root.addView(randomHint);
+        rows.add(randomHint);
 
         List<TextInputEditText> inputs = new ArrayList<>();
         for (String key : FridaConfig.DEVICE_ID_KEYS) {
@@ -609,28 +573,25 @@ public final class FridaModuleDialog {
             TextInputEditText input = (TextInputEditText) layout.getEditText();
             input.setText(current.optString(key, ""));
             input.setTextSize(14f);
-            root.addView(layout, new LinearLayout.LayoutParams(
+            layout.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rows.add(layout);
             inputs.add(input);
         }
-        showDialog(builder
-                .setTitle(module.titleRes)
-                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    config.putBoolean(FridaConfig.DEVICE_ID_RANDOM_KEY, randomSwitch.isChecked());
-                    JSONObject updated = new JSONObject();
-                    for (int i = 0; i < FridaConfig.DEVICE_ID_KEYS.length; i++) {
-                        String text = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
-                        try {
-                            updated.put(FridaConfig.DEVICE_ID_KEYS[i], text);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    config.putValues("deviceIdSpoofValues", updated);
-                    config.save(context);
-                    if (onChanged != null) onChanged.run();
-                }));
+        DialogUtil.formShell(builder, dialogContext.getString(module.titleRes), rows, (d, w) -> {
+            config.putBoolean(FridaConfig.DEVICE_ID_RANDOM_KEY, randomSwitch.isChecked());
+            JSONObject updated = new JSONObject();
+            for (int i = 0; i < FridaConfig.DEVICE_ID_KEYS.length; i++) {
+                String text = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
+                try {
+                    updated.put(FridaConfig.DEVICE_ID_KEYS[i], text);
+                } catch (Exception ignored) {
+                }
+            }
+            config.putValues("deviceIdSpoofValues", updated);
+            config.save(context);
+            if (onChanged != null) onChanged.run();
+        });
     }
 
     /** RegisterNatives discovery: class filter list plus the libart locator override. */
@@ -641,22 +602,19 @@ public final class FridaModuleDialog {
         JSONObject locator = config.getValues(FridaConfig.REGISTER_NATIVES_LOCATOR_KEY);
         if (locator == null) locator = new JSONObject();
         JSONObject current = locator;
-        LinearLayout root = new LinearLayout(dialogContext);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(dialogContext, 16);
-        root.setPadding(pad, UiButtons.dp(dialogContext, 8), pad, 0);
+        List<View> rows = new ArrayList<>();
 
         TextView filterLabel = new TextView(dialogContext);
         filterLabel.setText(R.string.frida_cfg_class_filter);
         filterLabel.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
         AppFont.applyTo(filterLabel);
-        root.addView(filterLabel);
+        rows.add(filterLabel);
         TextView filterHint = new TextView(dialogContext);
         filterHint.setText(R.string.frida_cfg_one_per_line);
         filterHint.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
         AppFont.applyTo(filterHint);
         filterHint.setAlpha(0.7f);
-        root.addView(filterHint);
+        rows.add(filterHint);
         TextInputLayout filterLayout = MpFields.outlinedText(dialogContext, null, null, true);
         TextInputEditText filterInput = (TextInputEditText) filterLayout.getEditText();
         StringBuilder sb = new StringBuilder();
@@ -670,48 +628,45 @@ public final class FridaModuleDialog {
         filterInput.setText(sb.toString());
         filterInput.setMinLines(2);
         filterInput.setTextSize(14f);
-        root.addView(filterLayout);
+        rows.add(filterLayout);
 
         TextView locatorLabel = new TextView(dialogContext);
         locatorLabel.setText(R.string.frida_cfg_locator);
         locatorLabel.setTextAppearance(dialogContext, com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
         AppFont.applyTo(locatorLabel);
         locatorLabel.setPadding(0, UiButtons.dp(dialogContext, 12), 0, 0);
-        root.addView(locatorLabel);
+        rows.add(locatorLabel);
         List<TextInputEditText> inputs = new ArrayList<>();
         for (String key : FridaConfig.REGISTER_NATIVES_KEYS) {
             TextInputLayout layout = MpFields.outlinedText(dialogContext, prettyKey(key), null, false);
             TextInputEditText input = (TextInputEditText) layout.getEditText();
             input.setText(current.optString(key, ""));
             input.setTextSize(14f);
-            root.addView(layout, new LinearLayout.LayoutParams(
+            layout.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rows.add(layout);
             inputs.add(input);
         }
-        showDialog(builder
-                .setTitle(module.titleRes)
-                .setView(KeyboardUtil.boundedScroll(dialogContext, root))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    JSONArray updatedFilter = new JSONArray();
-                    String text = filterInput.getText() == null ? "" : filterInput.getText().toString();
-                    for (String line : text.split("\n")) {
-                        line = line.trim();
-                        if (!line.isEmpty()) updatedFilter.put(line);
-                    }
-                    config.putArray(FridaConfig.REGISTER_NATIVES_FILTER_KEY, updatedFilter);
-                    JSONObject updatedLocator = new JSONObject();
-                    for (int i = 0; i < FridaConfig.REGISTER_NATIVES_KEYS.length; i++) {
-                        String value = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
-                        try {
-                            updatedLocator.put(FridaConfig.REGISTER_NATIVES_KEYS[i], value);
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    config.putValues(FridaConfig.REGISTER_NATIVES_LOCATOR_KEY, updatedLocator);
-                    config.save(context);
-                    if (onChanged != null) onChanged.run();
-                }));
+        DialogUtil.formShell(builder, dialogContext.getString(module.titleRes), rows, (d, w) -> {
+            JSONArray updatedFilter = new JSONArray();
+            String text = filterInput.getText() == null ? "" : filterInput.getText().toString();
+            for (String line : text.split("\n")) {
+                line = line.trim();
+                if (!line.isEmpty()) updatedFilter.put(line);
+            }
+            config.putArray(FridaConfig.REGISTER_NATIVES_FILTER_KEY, updatedFilter);
+            JSONObject updatedLocator = new JSONObject();
+            for (int i = 0; i < FridaConfig.REGISTER_NATIVES_KEYS.length; i++) {
+                String value = inputs.get(i).getText() == null ? "" : inputs.get(i).getText().toString().trim();
+                try {
+                    updatedLocator.put(FridaConfig.REGISTER_NATIVES_KEYS[i], value);
+                } catch (Exception ignored) {
+                }
+            }
+            config.putValues(FridaConfig.REGISTER_NATIVES_LOCATOR_KEY, updatedLocator);
+            config.save(context);
+            if (onChanged != null) onChanged.run();
+        });
     }
 
     private static String prettyKey(String key) {

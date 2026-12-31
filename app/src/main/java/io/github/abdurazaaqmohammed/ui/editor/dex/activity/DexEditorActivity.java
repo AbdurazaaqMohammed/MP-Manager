@@ -1535,39 +1535,20 @@ public class DexEditorActivity extends BaseActivity {
     private void showJumpToLineDialog(UnifiedEditorFragment fragment) {
         CodeEditor smaliEditor = fragment.getEditor();
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
-        Context dialogContext = builder.getContext();
-        TextInputLayout field = MpFields.outlinedText(dialogContext,
+        DialogUtil.NumberInputHandles handles = DialogUtil.numberInputDialog(this,
+                getString(R.string.jump_to_line),
                 getString(R.string.enter_line_to_jump_to),
-                "1⋯" + smaliEditor.getLineCount(), false);
-        final TextInputEditText input = (TextInputEditText) field.getEditText();
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        AppFont.applyTo(input);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(dialogContext);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(field, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        builder.setTitle(R.string.jump_to_line)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null);
-
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            CharSequence text = input.getText();
+                "1⋯" + smaliEditor.getLineCount(), null, false, true, null);
+        handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            CharSequence text = handles.input.getText();
             if (TextUtils.isEmpty(text)) {
-                field.setError(getString(R.string.enter_line_to_jump_to));
+                handles.field.setError(getString(R.string.enter_line_to_jump_to));
             } else {
                 try {
                     smaliEditor.jumpToLine(Integer.parseInt(text.toString()) - 1);
-                    dialog.dismiss();
+                    handles.dialog.dismiss();
                 } catch (Exception e) {
-                    field.setError(getString(R.string.value_is_out_of_range));
+                    handles.field.setError(getString(R.string.value_is_out_of_range));
                 }
             }
 
