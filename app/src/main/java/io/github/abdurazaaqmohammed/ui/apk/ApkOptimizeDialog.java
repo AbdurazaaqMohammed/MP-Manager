@@ -212,15 +212,12 @@ public final class ApkOptimizeDialog {
                                 .setMessage(R.string.deep_optimize_warning)
                                 .setPositiveButton(R.string.opt, (d2, w2) -> startOpt.run())
                                 .setNegativeButton(android.R.string.cancel, null);
-                        AlertDialog confirm = DialogUtil.showStyled(confirmBuilder);
-                        DialogUtil.applyAppFont(confirm);
+                        DialogUtil.showStyled(confirmBuilder);
                     } else {
                         startOpt.run();
                     }
                 });
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        KeyboardUtil.resizeForIme(dialog);
-        DialogUtil.applyAppFont(dialog);
+        DialogUtil.showStyled(builder, true);
     }
 
     private static void showFilesToDeleteDialog(MainActivity context, DialogUtil dialogUtil,
@@ -274,8 +271,7 @@ public final class ApkOptimizeDialog {
                         adapter.notifyDataSetChanged();
                         updateListHeight(listView, filesFiDel.size(), dialogContext);
                     });
-            AlertDialog resetDialog = DialogUtil.showStyled(resetBuilder);
-            DialogUtil.applyAppFont(resetDialog);
+            DialogUtil.showStyled(resetBuilder);
         });
         container.addView(resetBtn);
 
@@ -297,7 +293,6 @@ public final class ApkOptimizeDialog {
                 .setView(container);
         AlertDialog listDialog = DialogUtil.showStyled(builder);
         if (listDialog != null) {
-            DialogUtil.applyAppFont(listDialog);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps Add open-ended
             // (the neutral button must not dismiss the list dialog).
@@ -342,9 +337,7 @@ public final class ApkOptimizeDialog {
                 .setView(KeyboardUtil.boundedScroll(dialogContext, column))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, null);
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        KeyboardUtil.resizeForIme(dialog);
-        DialogUtil.applyAppFont(dialog);
+        AlertDialog dialog = DialogUtil.showStyled(builder, true);
         if (dialog != null && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 field.setError(null);

@@ -337,11 +337,10 @@ public class KeyValueViewerActivity extends BaseActivity {
                 String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_kv_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
-                    DialogUtil.applyAppFont(dialog);
                 });
             }
         });
@@ -573,14 +572,13 @@ public class KeyValueViewerActivity extends BaseActivity {
 
     private void showEntryMenu(int index) {
         if (page == null || index < 0 || index >= page.entries.size()) return;
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_entry_actions)
                 .setItems(new String[]{getString(R.string.database_edit_entry),
                         getString(R.string.database_delete_entry)}, (d, which) -> {
                     if (which == 0) showEntryForm(index);
                     else deleteEntry(index);
                 }));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void insertEntry(byte[] key, byte[] value) {
@@ -642,7 +640,7 @@ public class KeyValueViewerActivity extends BaseActivity {
         if (active == null) return;
         byte[] key = page.entries.get(index).key;
         String label = KeyValueEditor.preview(key);
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_entry_title)
                 .setMessage(getString(R.string.database_delete_entry_message)
                         + (label == null ? "" : "\n\n" + label))
@@ -667,7 +665,6 @@ public class KeyValueViewerActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     // ------------------------------------------------------------------ save
@@ -741,21 +738,19 @@ public class KeyValueViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    AlertDialog savedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
                                 if (finishAfter) finish();
                             }));
-                    DialogUtil.applyAppFont(savedDialog);
                 } else {
-                    AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_kv_title)) : error)
                             .setPositiveButton(android.R.string.ok, null));
-                    DialogUtil.applyAppFont(failedDialog);
                 }
             });
         });
@@ -768,7 +763,7 @@ public class KeyValueViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -777,7 +772,6 @@ public class KeyValueViewerActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(R.string.sqlite_keep_editing, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void closeAndFinish() {
@@ -823,11 +817,10 @@ public class KeyValueViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_kv_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
 

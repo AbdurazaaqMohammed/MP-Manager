@@ -143,7 +143,7 @@ public class Aapt2OptimizeDialog {
                     List<String> missing = specPort.findMissingFilters(options.getDensities(),
                             options.getConfigurations(), specPort.split(options.getAbis()), domainSpecs);
                     if (!missing.isEmpty()) {
-                        AlertDialog mismatch = DialogUtil.showStyled(BaseDialog.builder(activity)
+                        DialogUtil.showStyled(BaseDialog.builder(activity)
                                 .setTitle(R.string.aapt2_profile_mismatch_title)
                                 .setMessage(activity.getString(R.string.aapt2_profile_mismatch,
                                         TextUtils.join(", ", dedupe(missing))))
@@ -152,7 +152,6 @@ public class Aapt2OptimizeDialog {
                                     dialog.dismiss();
                                     ensureBinaryThenStart(activity, input, options, sign.isChecked());
                                 }));
-                        DialogUtil.applyAppFont(mismatch);
                         return;
                     }
                     dialog.dismiss();
@@ -339,7 +338,7 @@ public class Aapt2OptimizeDialog {
                                            ApkOptSpecs specs) {
         List<ApkOptProfile> profiles = manager.getProfiles();
         CharSequence[] names = profileNames(profiles).toArray(new String[0]);
-        AlertDialog managerDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_profile_manage)
                 .setItems(names, (dialog, which) -> {
                     dialog.dismiss();
@@ -357,7 +356,6 @@ public class Aapt2OptimizeDialog {
                 .setNeutralButton(R.string.aapt2_profile_add, (d, w) ->
                         showEditProfile(activity, manager, view, profileAdapter, -1, specs))
                 .setPositiveButton(android.R.string.ok, null));
-        DialogUtil.applyAppFont(managerDialog);
     }
 
     private static void showEditProfile(MainActivity activity, ApkOptProfileStore manager,
@@ -393,7 +391,7 @@ public class Aapt2OptimizeDialog {
                 });
         if (existing != null && !existing.isDeviceDefault()) {
             builder.setNeutralButton(R.string.aapt2_profile_delete, (d, w) -> {
-                AlertDialog deleteDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+                DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setMessage(activity.getString(R.string.aapt2_profile_delete_confirm,
                                 existing.getName()))
                         .setNegativeButton(android.R.string.cancel, null)
@@ -401,13 +399,9 @@ public class Aapt2OptimizeDialog {
                             manager.delete(index);
                             refreshProfiles(activity, manager, view, profileAdapter, 0, specs);
                         }));
-                DialogUtil.applyAppFont(deleteDialog);
             });
         }
-        AlertDialog editDialog = builder.show();
-        KeyboardUtil.resizeForIme(editDialog);
-        DialogUtil.keepButtonsHorizontal(editDialog);
-        DialogUtil.applyAppFont(editDialog);
+        DialogUtil.showStyled(builder, true);
     }
 
     private static void refreshProfiles(MainActivity activity, ApkOptProfileStore manager,
@@ -440,14 +434,13 @@ public class Aapt2OptimizeDialog {
             requestSignAndStart(activity, input, options, shouldSign);
             return;
         }
-        AlertDialog installDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         binary.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) ->
                         downloadAndStart(activity, input, options, shouldSign)));
-        DialogUtil.applyAppFont(installDialog);
     }
 
     private static void requestSignAndStart(MainActivity activity, File input,
@@ -489,12 +482,11 @@ public class Aapt2OptimizeDialog {
                         feedback(activity, activity.getString(R.string.op_cancelled));
                         return;
                     }
-                    AlertDialog failed = DialogUtil.showStyled(BaseDialog.builder(activity)
+                    DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
-                    DialogUtil.applyAppFont(failed);
                 });
             }
         });

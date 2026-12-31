@@ -111,10 +111,8 @@ public final class FileEncryptionDialog {
         builder.setView(KeyboardUtil.boundedScroll(dialogContext, column));
 
         AlertDialog dialog = DialogUtil.showStyled(
-                builder.setPositiveButton(R.string.encrypt_file, null));
+                builder.setPositiveButton(R.string.encrypt_file, null), true);
         if (dialog != null) {
-            KeyboardUtil.resizeForIme(dialog);
-            DialogUtil.applyAppFont(dialog);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
@@ -175,10 +173,8 @@ public final class FileEncryptionDialog {
         builder.setView(KeyboardUtil.boundedScroll(dialogContext, column));
 
         AlertDialog dialog = DialogUtil.showStyled(
-                builder.setPositiveButton(R.string.decrypt_file, null));
+                builder.setPositiveButton(R.string.decrypt_file, null), true);
         if (dialog != null) {
-            KeyboardUtil.resizeForIme(dialog);
-            DialogUtil.applyAppFont(dialog);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {

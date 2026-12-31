@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 
@@ -209,20 +210,19 @@ public final class OrganizerActivity extends BaseActivity {
     }
 
     private void confirmDelete(OrganizerRule rule) {
-        BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.organizer_delete_title)
                 .setMessage(getString(R.string.organizer_delete_msg, rule.name))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.organizer_delete, (d, w) -> {
                     store.delete(rule.id);
                     reload();
-                })
-                .show();
+                }));
     }
 
     /** Long-press a rule: duplicate it into a new, independent rule. */
     private void confirmDuplicate(OrganizerRule rule) {
-        BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.organizer_duplicate)
                 .setMessage(getString(R.string.organizer_duplicate_msg, rule.name))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -233,16 +233,14 @@ public final class OrganizerActivity extends BaseActivity {
                     store.upsert(copy);
                     reload();
                     feedback(getString(R.string.organizer_duplicate_done, copy.name));
-                })
-                .show();
+                }));
     }
 
     private void showHelp() {
-        BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.organizer_help_title)
                 .setMessage(R.string.organizer_help_msg)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
+                .setPositiveButton(android.R.string.ok, null));
     }
 
     private void runAllRules() {
@@ -277,7 +275,7 @@ public final class OrganizerActivity extends BaseActivity {
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.organizer_confirm_run, null);
-        final AlertDialog dialog = builder.show();
+        final AlertDialog dialog = DialogUtil.showStyled(builder);
 
         final Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         final Runnable refresh = () -> {

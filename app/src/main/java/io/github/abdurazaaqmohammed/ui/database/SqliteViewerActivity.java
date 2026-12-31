@@ -2252,13 +2252,9 @@ public class SqliteViewerActivity extends BaseActivity {
             return;
         }
         setBusy(true);
-        AlertDialog saving = BaseDialog.builder(this)
+        AlertDialog saving = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setMessage(R.string.sqlite_saving)
-                .setCancelable(false)
-                .create();
-        saving.show();
-        DialogUtil.keepButtonsHorizontal(saving);
-        DialogUtil.applyAppFont(saving);
+                .setCancelable(false), false);
 
         final boolean backup = ServiceLocator.get().genBackup();
         AppExecutors.io().execute(() -> {

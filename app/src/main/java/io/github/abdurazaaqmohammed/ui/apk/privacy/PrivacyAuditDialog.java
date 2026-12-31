@@ -327,7 +327,6 @@ public final class PrivacyAuditDialog {
 
         AlertDialog dialog = DialogUtil.showStyled(builder);
         if (dialog != null) {
-            DialogUtil.applyAppFont(dialog);
             if (hasAnyExcisable) {
                 // Override via setOnShowListener: showStyled already showed the dialog, so
                 // also install now; on any re-show the listener reinstalls. The overridden

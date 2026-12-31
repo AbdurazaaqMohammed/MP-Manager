@@ -169,10 +169,8 @@ public final class QuickTransferDialog {
     }
 
     private void open() {
-        dialog = DialogUtil.showStyled(builder);
+        dialog = DialogUtil.showStyled(builder, true);
         if (dialog != null) {
-            KeyboardUtil.resizeForIme(dialog);
-            DialogUtil.applyAppFont(dialog);
             dialog.setOnDismissListener(d -> stopDiscovery());
         }
         startDiscovery();
@@ -266,10 +264,8 @@ public final class QuickTransferDialog {
                 .setBackgroundInsetBottom(backgroundInset);
         pinBuilder.setView(KeyboardUtil.boundedScroll(pinContext, column));
         AlertDialog pinDialog = DialogUtil.showStyled(
-                pinBuilder.setPositiveButton(R.string.quick_transfer_send, null));
+                pinBuilder.setPositiveButton(R.string.quick_transfer_send, null), true);
         if (pinDialog != null) {
-            KeyboardUtil.resizeForIme(pinDialog);
-            DialogUtil.applyAppFont(pinDialog);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
@@ -325,10 +321,8 @@ public final class QuickTransferDialog {
         manualBuilder.setView(KeyboardUtil.boundedScroll(manualContext, column));
 
         AlertDialog manual = DialogUtil.showStyled(
-                manualBuilder.setPositiveButton(R.string.quick_transfer_send, null));
+                manualBuilder.setPositiveButton(R.string.quick_transfer_send, null), true);
         if (manual != null) {
-            KeyboardUtil.resizeForIme(manual);
-            DialogUtil.applyAppFont(manual);
             // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {

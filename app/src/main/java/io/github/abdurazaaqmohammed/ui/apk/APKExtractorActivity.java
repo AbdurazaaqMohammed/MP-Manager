@@ -1188,13 +1188,13 @@ public class APKExtractorActivity extends BaseActivity {
             File apkDirectory = baseApk.getParentFile();
             ProtectionInfo prot = ServiceLocator.get().apkExtractInstallAnalysis().checkProtection(apkDirectory);
             if (prot.isProtected) {
-                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.protected_app_warning_title)
                         .setMessage(getString(R.string.antisplit_protected_warning_msg, prot.summary))
                         .setIcon(R.drawable.ic_circle_exclamation_24)
                         .setNegativeButton(R.string.cancel, null)
                         .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
-                                performExtract(ai, true, showFinishedDialog))));
+                                performExtract(ai, true, showFinishedDialog)));
                 return;
             }
         }

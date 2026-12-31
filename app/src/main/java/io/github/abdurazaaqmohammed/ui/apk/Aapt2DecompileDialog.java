@@ -2,8 +2,6 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 import android.app.Activity;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.reandroid.apk.APKLogger;
 
 import java.io.File;
@@ -44,13 +42,12 @@ public final class Aapt2DecompileDialog {
             onReady.run();
             return;
         }
-        AlertDialog installDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         binary.approximateSizeMb()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.download, (d, w) -> downloadAndStart(activity, onReady)));
-        DialogUtil.applyAppFont(installDialog);
     }
 
     private static void downloadAndStart(MainActivity activity, Runnable onReady) {
@@ -77,12 +74,11 @@ public final class Aapt2DecompileDialog {
                     return;
                 }
                 activity.handler.post(() -> {
-                    AlertDialog failed = DialogUtil.showStyled(BaseDialog.builder(activity)
+                    DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))
                             .setPositiveButton(android.R.string.ok, null));
-                    DialogUtil.applyAppFont(failed);
                 });
             } finally {
                 progress.onFinished();

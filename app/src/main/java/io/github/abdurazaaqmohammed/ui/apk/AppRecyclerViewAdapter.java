@@ -29,7 +29,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -417,14 +416,10 @@ public class AppRecyclerViewAdapter extends RecyclerView.Adapter<AppRecyclerView
 
         scroll.addView(container);
 
-        AlertDialog dialog = builder
+        DialogUtil.showStyled(builder
                 .setTitle(apkExtractorActivity.getString(R.string.extracted_versions) + " - " + appInfo.name)
                 .setView(scroll)
-                .setPositiveButton(R.string.close, null)
-                .create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                .setPositiveButton(R.string.close, null));
 
         // Calculate SHA-256 hash asynchronously ONLY after long click dialog opens
         if (!sameVersionStatusViews.isEmpty() && appInfo.filePath != null && new File(appInfo.filePath).exists()) {

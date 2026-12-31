@@ -10,7 +10,6 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -138,10 +137,7 @@ final class ApkInfoDetailDialogHelper {
                 .setView(dialogView)
                 .setPositiveButton(R.string.decompile, null)
                 .setNegativeButton(android.R.string.cancel, null);
-        AlertDialog decompileDialog = builder.show();
-        KeyboardUtil.resizeForIme(decompileDialog);
-        DialogUtil.keepButtonsHorizontal(decompileDialog);
-        ApkInfoDialogs.applyChrome(decompileDialog);
+        AlertDialog decompileDialog = DialogUtil.showStyled(builder, true);
         ApkInfoDialogs.applyBodyChrome(dialogView);
         // Decode type "aapt2" runs REAndroid in raw mode (no resource
         // decoding) and then fills res/ with the AAPT2 decode in the same
@@ -313,14 +309,14 @@ final class ApkInfoDetailDialogHelper {
                 if (FrameworkExtractor.isFrameworkAvailable(host.context, selectedFwVer)) {
                     startDecompile.run();
                 } else {
-                    ApkInfoDialogs.applyChrome(DialogUtil.showStyled(BaseDialog.builder(host.context)
+                    DialogUtil.showStyled(BaseDialog.builder(host.context)
                             .setTitle(R.string.framework_download_title)
                             .setMessage(R.string.framework_download_message)
                             .setPositiveButton(R.string.download,
                                     (downloadDialog, w) -> host.downloadFrameworksThen(startDecompile))
                             .setNeutralButton(R.string.framework_continue_without,
                                     (continueDialog, w) -> startDecompile.run())
-                            .setNegativeButton(android.R.string.cancel, null)));
+                            .setNegativeButton(android.R.string.cancel, null));
                 }
             };
             if (doAapt2) {

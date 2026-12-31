@@ -45,7 +45,6 @@ import com.lilincpp.github.libezftp.EZFtpServer.Builder;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -154,14 +153,11 @@ public class FtpController {
 
         String start = activity.rss.getString(R.string.start);
         String stop = activity.rss.getString(R.string.stop);
-        AlertDialog ad = activity.dialogUtil.getDialogBuilder()
+        AlertDialog ad = DialogUtil.showStyled(activity.dialogUtil.getDialogBuilder()
                 .setTitle(activity.rss.getString(R.string.ftp_server))
                 .setView(view)
                 .setOnDismissListener(null)
-                .setPositiveButton(serverNotStarted ? start : stop, null)
-                .show();
-        KeyboardUtil.resizeForIme(ad);
-        DialogUtil.applyAppFont(ad);
+                .setPositiveButton(serverNotStarted ? start : stop, null), true);
 
         TextView toggleButton = ad.getButton(DialogInterface.BUTTON_POSITIVE);
 
@@ -311,14 +307,14 @@ public class FtpController {
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
+            DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.sftp_server_continue, (dialog, which) -> {
                         SftpServerService.markSharedRootConfirmed(activity, config.root);
                         startSftp(config, toggleButton);
-                    })));
+                    }));
             return;
         }
         startSftp(config, toggleButton);

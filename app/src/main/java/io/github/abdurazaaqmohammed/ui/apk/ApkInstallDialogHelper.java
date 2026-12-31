@@ -497,7 +497,6 @@ public class ApkInstallDialogHelper {
             .setNegativeButton(android.R.string.ok, null);
         AppExecutors.runOnUiIfAlive(activity, () -> {
             androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(b);
-            DialogUtil.applyAppFont(dialog);
             if (hasWarning) {
                 TextView msgView = dialog.findViewById(android.R.id.message);
                 if (msgView != null) {
