@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 import io.github.abdurazaaqmohammed.ui.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import io.github.abdurazaaqmohammed.ui.files.RightMenuHost;

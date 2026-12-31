@@ -1,5 +1,6 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.files;
 
+import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -35,16 +36,16 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
- * NetworkController feedback routing: every former
+ * RightMenuController feedback routing: every former
  * `Extensions.showMessage` site now routes through `MpFeedback` helpers
  * anchored at the MainActivity bottom bar. Driven through the shared
- * helper directly and through the real missing-profile guard of
- * `editFtpProfile`.
+ * helper directly and through the real no-search-results guard of
+ * `executeAction`.
  */
 @SdkSuppress(minSdkVersion = 29)
-public class NetworkControllerFeedbackInstrumentedTest {
+public class RightMenuControllerFeedbackInstrumentedTest {
 
-    private static final String MARKER = "probe-network-controller-marker";
+    private static final String MARKER = "probe-right-menu-marker";
 
     private final android.app.Instrumentation instrumentation =
             InstrumentationRegistry.getInstrumentation();
@@ -52,7 +53,7 @@ public class NetworkControllerFeedbackInstrumentedTest {
     private SharedPreferences prefs;
     private Map<String, ?> prefsBefore;
     private MainActivity host;
-    private NetworkController network;
+    private RightMenuController rightMenu;
 
     @Before public void setUp() throws Exception {
         context = instrumentation.getTargetContext();
@@ -74,8 +75,8 @@ public class NetworkControllerFeedbackInstrumentedTest {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                                 | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         instrumentation.waitForIdleSync();
-        network = host.getNetwork();
-        assertTrue("Network controller available", network != null);
+        rightMenu = host.getRightMenu();
+        assertTrue("Right menu controller available", rightMenu != null);
     }
 
     @After public void tearDown() throws Exception {
@@ -94,12 +95,12 @@ public class NetworkControllerFeedbackInstrumentedTest {
     }
 
     @Test public void feedbackHelperShowsAnchoredSnackbar() throws Exception {
-        Method feedback = NetworkController.class.getDeclaredMethod(
+        Method feedback = RightMenuController.class.getDeclaredMethod(
                 "feedback", CharSequence.class);
         feedback.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                feedback.invoke(network, MARKER);
+                feedback.invoke(rightMenu, MARKER);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -107,12 +108,14 @@ public class NetworkControllerFeedbackInstrumentedTest {
         pollUntil(() -> findTextInHost(MARKER) != null, "Feedback Snackbar shown");
     }
 
-    @Test public void missingFtpProfileGuardShowsFeedback() throws Exception {
+    @Test public void noSearchResultsGuardShowsFeedback() throws Exception {
+        boolean[] handled = {false};
         instrumentation.runOnMainSync(() ->
-                network.editFtpProfile("probe-missing-profile"));
+                handled[0] = rightMenu.executeAction(RightMenuOrder.SEARCH_RESULTS));
+        assertTrue("Guarded action reports handled", handled[0]);
         pollUntil(() -> findTextInHost(
-                        context.getString(R.string.network_saved_connection_missing)) != null,
-                "Missing-connection feedback shown");
+                        context.getString(R.string.shortcut_action_unavailable)) != null,
+                "Shortcut-unavailable feedback shown");
     }
 
     private TextView findTextInHost(String text) {

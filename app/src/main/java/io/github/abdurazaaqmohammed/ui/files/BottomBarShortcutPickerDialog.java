@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutCatalog;
 
 import android.app.Activity;
 import android.text.Editable;
@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutCategory;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutTarget;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarShortcutCatalog.ActionItem;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutCatalog.ActionItem;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;

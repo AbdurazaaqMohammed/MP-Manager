@@ -32,8 +32,8 @@ public final class SelectionBarItems {
         for (String token : tokens) {
             String value = token.trim();
             if (value.isEmpty()) return defaults();
-            BottomBarItem item = BottomBarItemRules.parseItem(value);
-            if (item == null || !BottomBarItemRules.isAllowedInSelectionBar(item.kind())
+            BottomBarItem item = BottomBarItemRules.defaultInstance.parseItem(value);
+            if (item == null || !BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(item.kind())
                     || items.contains(item)) {
                 return defaults();
             }
@@ -58,7 +58,7 @@ public final class SelectionBarItems {
         List<BottomBarItem> clean = new ArrayList<>();
         if (items == null) return clean;
         for (BottomBarItem item : items) {
-            if (item == null || !BottomBarItemRules.isAllowedInSelectionBar(item.kind())
+            if (item == null || !BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(item.kind())
                     || !isValidSelectionOrFile(item) || clean.contains(item)) {
                 continue;
             }
@@ -69,8 +69,8 @@ public final class SelectionBarItems {
     }
 
     private static boolean isValidSelectionOrFile(BottomBarItem item) {
-        if (item.kind() == BottomBarKind.SEL) return BottomBarItemRules.isKnownSelectionAction(item.id());
-        if (item.kind() == BottomBarKind.FILE) return BottomBarItemRules.isKnownFileAction(item.id());
+        if (item.kind() == BottomBarKind.SEL) return BottomBarItemRules.defaultInstance.isKnownSelectionAction(item.id());
+        if (item.kind() == BottomBarKind.FILE) return BottomBarItemRules.defaultInstance.isKnownFileAction(item.id());
         return false;
     }
 

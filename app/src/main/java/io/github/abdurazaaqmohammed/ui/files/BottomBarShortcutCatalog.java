@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import android.content.Context;
@@ -234,16 +234,16 @@ public final class BottomBarShortcutCatalog {
             if (BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD.equals(payload)) {
                 return context.getString(R.string.shortcut_expand_left_menu);
             }
-            String path = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX);
-            if (path == null) path = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX);
+            String path = BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX);
+            if (path == null) path = BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX);
             if (path != null) {
                 File f = SafFs.wrap(new File(path));
                 String name = f.getName();
                 return TextUtils.isEmpty(name) ? SafFile.displayPathOf(f) : name;
             }
-            String pin = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX);
+            String pin = BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX);
             if (pin != null) return pin;
-            String tool = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
+            String tool = BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
             if (tool != null) {
                 if ("tools".equals(tool)) return context.getString(R.string.sidebar_tools);
                 ToolRegistry.ToolItem ti = ToolRegistry.findById(context, tool);
@@ -270,18 +270,18 @@ public final class BottomBarShortcutCatalog {
             if (BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD.equals(payload)) {
                 return R.drawable.keyboard_double_arrow_right_24px;
             }
-            String tool = BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
+            String tool = BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_TOOL_PREFIX);
             if (tool != null) {
                 ToolRegistry.ToolItem ti = context != null ? ToolRegistry.findById(context, tool) : null;
                 return ti != null && ti.iconRes() != 0 ? ti.iconRes() : R.drawable.tools_24px;
             }
-            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX) != null) {
+            if (BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_STORAGE_PREFIX) != null) {
                 return R.drawable.ic_disk_drive_24px;
             }
-            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX) != null) {
+            if (BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX) != null) {
                 return R.drawable.baseline_bookmark_24;
             }
-            if (BottomBarShortcutRules.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX) != null) {
+            if (BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, BottomBarShortcutRules.LEFT_PIN_PREFIX) != null) {
                 return R.drawable.keep_24px;
             }
             return R.drawable.tools_24px;
@@ -317,13 +317,13 @@ public final class BottomBarShortcutCatalog {
         out.add(new ActionItem(
                 BottomBarShortcutCategory.RIGHT_MENU,
                 BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD,
-                BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD),
+                BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.RIGHT_MENU, BottomBarShortcutRules.RIGHT_EXPAND_PAYLOAD),
                 context.getString(R.string.shortcut_expand_right_menu),
                 cat,
                 R.drawable.keyboard_double_arrow_left_24px));
         for (String id : RightMenuOrder.DEFAULT_ORDER) {
             String title = RightMenuOrder.labelFor(context, id);
-            String encoded = BottomBarShortcutRules.encode(BottomBarShortcutCategory.RIGHT_MENU, id);
+            String encoded = BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.RIGHT_MENU, id);
             out.add(new ActionItem(BottomBarShortcutCategory.RIGHT_MENU, id, encoded, title, cat, RightMenuOrder.iconFor(id)));
         }
     }
@@ -487,7 +487,7 @@ public final class BottomBarShortcutCatalog {
 
     private static void addLeftAction(List<ActionItem> out, String payload, String title,
                                       String subtitle, int iconRes) {
-        String encoded = BottomBarShortcutRules.encode(BottomBarShortcutCategory.LEFT_MENU, payload);
+        String encoded = BottomBarShortcutRules.defaultInstance.encode(BottomBarShortcutCategory.LEFT_MENU, payload);
         out.add(new ActionItem(BottomBarShortcutCategory.LEFT_MENU, payload, encoded, title, subtitle,
                 iconRes != 0 ? iconRes : R.drawable.tools_24px));
     }

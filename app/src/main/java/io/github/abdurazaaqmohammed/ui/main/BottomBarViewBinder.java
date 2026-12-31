@@ -25,8 +25,8 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarOverflowMode;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog.BarScope;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog.BarScope;
 import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 

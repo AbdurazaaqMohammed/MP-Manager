@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import android.content.Context;
 
@@ -46,7 +46,7 @@ public final class BottomBarButtonCatalog {
 
     public static List<BottomBarItem> load(Context context, BarScope scope) {
         if (context == null) {
-            return scope == BarScope.SELECTION ? SelectionBarItems.defaults() : BottomBarItemRules.defaults();
+            return scope == BarScope.SELECTION ? SelectionBarItems.defaults() : BottomBarItemRules.defaultInstance.defaults();
         }
         return itemsPort().load(scope == BarScope.SELECTION);
     }
@@ -63,7 +63,7 @@ public final class BottomBarButtonCatalog {
     public static boolean isDefault(BarScope scope, List<BottomBarItem> items) {
         return scope == BarScope.SELECTION
                 ? SelectionBarItems.isDefault(items)
-                : BottomBarItemRules.isDefault(items);
+                : BottomBarItemRules.defaultInstance.isDefault(items);
     }
 
     public static void reset(Context context) {
@@ -104,7 +104,7 @@ public final class BottomBarButtonCatalog {
         if (context == null || item == null) return "";
         return switch (item.kind()) {
             case NAV -> {
-                BottomBarButtonId button = BottomBarItemRules.navButton(item.id());
+                BottomBarButtonId button = BottomBarItemRules.defaultInstance.navButton(item.id());
                 yield button == null ? item.id()
                         : context.getString(BottomBarShortcutCatalog.buttonLabelRes(button));
             }
@@ -148,7 +148,7 @@ public final class BottomBarButtonCatalog {
         if (item == null) return R.drawable.baseline_info_24;
         return switch (item.kind()) {
             case NAV -> {
-                BottomBarButtonId button = BottomBarItemRules.navButton(item.id());
+                BottomBarButtonId button = BottomBarItemRules.defaultInstance.navButton(item.id());
                 yield button == null ? R.drawable.baseline_info_24
                         : BottomBarShortcutCatalog.buttonIconRes(button);
             }
@@ -225,7 +225,7 @@ public final class BottomBarButtonCatalog {
 
         String navCategory = context.getString(R.string.bottom_bar_cat_nav);
         for (BottomBarButtonId button : BottomBarButtonId.values()) {
-            String id = BottomBarItemRules.navId(button);
+            String id = BottomBarItemRules.defaultInstance.navId(button);
             actions.add(new ButtonAction(BottomBarKind.NAV, id, BottomBarKind.NAV.prefix + id,
                     context.getString(BottomBarShortcutCatalog.buttonLabelRes(button)),
                     navCategory, BottomBarShortcutCatalog.buttonIconRes(button)));

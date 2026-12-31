@@ -47,31 +47,31 @@ public interface BottomBarShortcutsPort {
     void resetAllSelection();
 
     default String encode(BottomBarShortcutCategory category, String payload) {
-        return BottomBarShortcutRules.encode(category, payload);
+        return BottomBarShortcutRules.defaultInstance.encode(category, payload);
     }
 
     default BottomBarShortcutTarget decode(String raw) {
-        return BottomBarShortcutRules.decode(raw);
+        return BottomBarShortcutRules.defaultInstance.decode(raw);
     }
 
     default String stripLeftPrefix(String payload, String subPrefix) {
-        return BottomBarShortcutRules.stripLeftPrefix(payload, subPrefix);
+        return BottomBarShortcutRules.defaultInstance.stripLeftPrefix(payload, subPrefix);
     }
 
     default String prefKeyForNormalItem(BottomBarItem item) {
-        return BottomBarShortcutRules.prefKeyForNormalItem(item);
+        return BottomBarShortcutRules.defaultInstance.prefKeyForNormalItem(item);
     }
 
     default String prefKeyForSelectionItem(BottomBarItem item) {
-        return BottomBarShortcutRules.prefKeyForSelectionItem(item);
+        return BottomBarShortcutRules.defaultInstance.prefKeyForSelectionItem(item);
     }
 
     default String encodeSelectionTarget(BottomBarItem target) {
-        return BottomBarShortcutRules.encodeSelectionTarget(target);
+        return BottomBarShortcutRules.defaultInstance.encodeSelectionTarget(target);
     }
 
     default BottomBarItem decodeSelectionTarget(String raw) {
-        return BottomBarShortcutRules.decodeSelectionTarget(raw);
+        return BottomBarShortcutRules.defaultInstance.decodeSelectionTarget(raw);
     }
 
     default boolean matchesFilter(BottomBarShortcutCategory itemCategory,
@@ -79,7 +79,7 @@ public interface BottomBarShortcutsPort {
                                   String title,
                                   String subtitle,
                                   String query) {
-        return BottomBarShortcutRules.matchesFilter(
+        return BottomBarShortcutRules.defaultInstance.matchesFilter(
                 itemCategory, selectedFilter, title, subtitle, query);
     }
 }

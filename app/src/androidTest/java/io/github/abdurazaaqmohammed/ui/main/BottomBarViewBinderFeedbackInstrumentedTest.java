@@ -33,7 +33,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarItem;
 import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarKind;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 

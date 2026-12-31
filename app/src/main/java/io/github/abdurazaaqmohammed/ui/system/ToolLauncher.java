@@ -15,7 +15,7 @@ import io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerActivity;
 import io.github.abdurazaaqmohammed.ui.network.lan.LanTransferActivity;
 import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
 import io.github.abdurazaaqmohammed.ui.dumper.PartitionDumperDialog;
-import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
 import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
 import io.github.abdurazaaqmohammed.ui.system.SetEditActivity;
 import io.github.abdurazaaqmohammed.ui.system.WifiManagerActivity;

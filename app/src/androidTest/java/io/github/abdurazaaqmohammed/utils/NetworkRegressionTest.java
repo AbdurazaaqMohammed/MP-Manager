@@ -50,7 +50,7 @@ import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.feature.ftp.ProfileManager;
 import io.github.abdurazaaqmohammed.data.prefs.SidebarPins;
 import com.lilincpp.github.libezftp.EZFtpFile;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
+import io.github.abdurazaaqmohammed.ui.files.network.NetworkController;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkDiscovery;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
 import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;

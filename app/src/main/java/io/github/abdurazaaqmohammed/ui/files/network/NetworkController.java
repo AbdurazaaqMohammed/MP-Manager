@@ -1,6 +1,15 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.files.network;
 
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfile;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteClient;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteSpace;
+import io.github.abdurazaaqmohammed.feature.files.network.NetworkProfileStore;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
+import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
+import io.github.abdurazaaqmohammed.feature.files.network.RemoteTransfers;
+import io.github.abdurazaaqmohammed.feature.files.network.SftpClient;
 import io.github.abdurazaaqmohammed.domain.network.common.FtpProfile;
 import io.github.abdurazaaqmohammed.domain.network.common.NetworkAccess;
 import io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter;

@@ -111,67 +111,67 @@ public class BottomBarOverflowAndSelectionTest {
 
     @Test
     public void barKindFiltering_andLegacyResetPrompt() {
-        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.NAV));
-        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.RIGHT));
-        assertTrue(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.LEFT));
-        assertFalse(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.FILE));
-        assertFalse(BottomBarItemRules.isAllowedInNormalBar(BottomBarKind.SEL));
+        assertTrue(BottomBarItemRules.defaultInstance.isAllowedInNormalBar(BottomBarKind.NAV));
+        assertTrue(BottomBarItemRules.defaultInstance.isAllowedInNormalBar(BottomBarKind.RIGHT));
+        assertTrue(BottomBarItemRules.defaultInstance.isAllowedInNormalBar(BottomBarKind.LEFT));
+        assertFalse(BottomBarItemRules.defaultInstance.isAllowedInNormalBar(BottomBarKind.FILE));
+        assertFalse(BottomBarItemRules.defaultInstance.isAllowedInNormalBar(BottomBarKind.SEL));
 
-        assertTrue(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.SEL));
-        assertTrue(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.FILE));
-        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.NAV));
-        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.RIGHT));
-        assertFalse(BottomBarItemRules.isAllowedInSelectionBar(BottomBarKind.LEFT));
+        assertTrue(BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(BottomBarKind.SEL));
+        assertTrue(BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(BottomBarKind.FILE));
+        assertFalse(BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(BottomBarKind.NAV));
+        assertFalse(BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(BottomBarKind.RIGHT));
+        assertFalse(BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(BottomBarKind.LEFT));
 
-        assertTrue(BottomBarItemRules.isKnownSelectionAction("same_type"));
-        assertFalse(BottomBarItemRules.isKnownSelectionAction("copy"));
-        assertFalse(BottomBarItemRules.isKnownSelectionAction(null));
+        assertTrue(BottomBarItemRules.defaultInstance.isKnownSelectionAction("same_type"));
+        assertFalse(BottomBarItemRules.defaultInstance.isKnownSelectionAction("copy"));
+        assertFalse(BottomBarItemRules.defaultInstance.isKnownSelectionAction(null));
 
-        assertFalse(BottomBarItemRules.needsLegacyResetPrompt(false, false, false));
-        assertFalse(BottomBarItemRules.needsLegacyResetPrompt(true, true, true));
-        assertTrue(BottomBarItemRules.needsLegacyResetPrompt(false, true, false));
-        assertTrue(BottomBarItemRules.needsLegacyResetPrompt(false, false, true));
+        assertFalse(BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(false, false, false));
+        assertFalse(BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(true, true, true));
+        assertTrue(BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(false, true, false));
+        assertTrue(BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(false, false, true));
     }
 
     @Test
     public void shortcuts_prefKeysAndSelectionTargetEncoding() {
         assertEquals(
                 BottomBarButtonId.BACK.prefKey,
-                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.NAV, "back"))
+                BottomBarShortcutRules.defaultInstance.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.NAV, "back"))
         );
         assertEquals(
                 BottomBarShortcutRules.DYNAMIC_NORMAL_PREFIX + "right:filter",
-                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.RIGHT, "filter"))
+                BottomBarShortcutRules.defaultInstance.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.RIGHT, "filter"))
         );
         assertEquals(
                 BottomBarShortcutRules.DYNAMIC_NORMAL_PREFIX + "left:tool:editor",
-                BottomBarShortcutRules.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.LEFT, "tool:editor"))
+                BottomBarShortcutRules.defaultInstance.prefKeyForNormalItem(new BottomBarItem(BottomBarKind.LEFT, "tool:editor"))
         );
-        assertNull(BottomBarShortcutRules.prefKeyForNormalItem(null));
+        assertNull(BottomBarShortcutRules.defaultInstance.prefKeyForNormalItem(null));
 
         assertEquals(
                 BottomBarShortcutRules.SELECTION_SHORTCUT_PREFIX + "sel:select_all",
-                BottomBarShortcutRules.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.SEL, "select_all"))
+                BottomBarShortcutRules.defaultInstance.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.SEL, "select_all"))
         );
         assertEquals(
                 BottomBarShortcutRules.SELECTION_SHORTCUT_PREFIX + "file:copy",
-                BottomBarShortcutRules.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.FILE, "copy"))
+                BottomBarShortcutRules.defaultInstance.prefKeyForSelectionItem(new BottomBarItem(BottomBarKind.FILE, "copy"))
         );
-        assertNull(BottomBarShortcutRules.prefKeyForSelectionItem(null));
+        assertNull(BottomBarShortcutRules.defaultInstance.prefKeyForSelectionItem(null));
 
         BottomBarItem copyTarget = new BottomBarItem(BottomBarKind.FILE, "copy");
-        String encoded = BottomBarShortcutRules.encodeSelectionTarget(copyTarget);
+        String encoded = BottomBarShortcutRules.defaultInstance.encodeSelectionTarget(copyTarget);
         assertEquals("file:copy", encoded);
-        assertEquals(copyTarget, BottomBarShortcutRules.decodeSelectionTarget(encoded));
+        assertEquals(copyTarget, BottomBarShortcutRules.defaultInstance.decodeSelectionTarget(encoded));
 
         BottomBarItem selTarget = new BottomBarItem(BottomBarKind.SEL, "invert");
-        assertEquals(selTarget, BottomBarShortcutRules.decodeSelectionTarget(" sel:invert "));
+        assertEquals(selTarget, BottomBarShortcutRules.defaultInstance.decodeSelectionTarget(" sel:invert "));
 
-        assertNull(BottomBarShortcutRules.encodeSelectionTarget(new BottomBarItem(BottomBarKind.NAV, "back")));
-        assertNull(BottomBarShortcutRules.encodeSelectionTarget(new BottomBarItem(BottomBarKind.RIGHT, "filter")));
-        assertNull(BottomBarShortcutRules.decodeSelectionTarget("nav:back"));
-        assertNull(BottomBarShortcutRules.decodeSelectionTarget("right:filter"));
-        assertNull(BottomBarShortcutRules.decodeSelectionTarget(""));
-        assertNull(BottomBarShortcutRules.decodeSelectionTarget(null));
+        assertNull(BottomBarShortcutRules.defaultInstance.encodeSelectionTarget(new BottomBarItem(BottomBarKind.NAV, "back")));
+        assertNull(BottomBarShortcutRules.defaultInstance.encodeSelectionTarget(new BottomBarItem(BottomBarKind.RIGHT, "filter")));
+        assertNull(BottomBarShortcutRules.defaultInstance.decodeSelectionTarget("nav:back"));
+        assertNull(BottomBarShortcutRules.defaultInstance.decodeSelectionTarget("right:filter"));
+        assertNull(BottomBarShortcutRules.defaultInstance.decodeSelectionTarget(""));
+        assertNull(BottomBarShortcutRules.defaultInstance.decodeSelectionTarget(null));
     }
 }

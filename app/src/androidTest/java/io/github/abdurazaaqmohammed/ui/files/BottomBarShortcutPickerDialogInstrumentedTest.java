@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files;
+package io.github.abdurazaaqmohammed.ui.files;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarShortcutPickerDialog;
 
 import static org.junit.Assert.assertNotNull;

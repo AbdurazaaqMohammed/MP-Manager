@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.files.network;
+package io.github.abdurazaaqmohammed.ui.files.network;
 
 import org.junit.Test;
 

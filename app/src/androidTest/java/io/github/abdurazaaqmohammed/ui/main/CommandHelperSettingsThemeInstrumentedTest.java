@@ -53,7 +53,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.BottomBarButtonCatalog;
+import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonCatalog;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager;
 import io.github.abdurazaaqmohammed.feature.text.ProfileManager.Profile;
 import io.github.abdurazaaqmohammed.plugins.themes.ThemePacks;

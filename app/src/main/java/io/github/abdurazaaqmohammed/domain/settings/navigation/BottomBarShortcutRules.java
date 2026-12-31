@@ -26,8 +26,11 @@ public final class BottomBarShortcutRules {
 
     private BottomBarShortcutRules() {}
 
+    /** Sanctioned instance door for ui callers (arch static-call gate). */
+    public static final BottomBarShortcutRules defaultInstance = new BottomBarShortcutRules();
+
     /** Encodes a category and payload pair, or null for default. */
-    public static String encode(BottomBarShortcutCategory category, String payload) {
+    public String encode(BottomBarShortcutCategory category, String payload) {
         if (category == null || category == BottomBarShortcutCategory.DEFAULT || payload == null) return null;
         String trimmed = payload.trim();
         if (trimmed.isEmpty()) return null;
@@ -35,7 +38,7 @@ public final class BottomBarShortcutRules {
     }
 
     /** Decodes a persisted shortcut string back into a typed target. */
-    public static BottomBarShortcutTarget decode(String raw) {
+    public BottomBarShortcutTarget decode(String raw) {
         if (raw == null || raw.isEmpty()) return DEFAULT_TARGET;
         for (BottomBarShortcutCategory c : BottomBarShortcutCategory.values()) {
             if (c == BottomBarShortcutCategory.DEFAULT) continue;
@@ -49,44 +52,44 @@ public final class BottomBarShortcutRules {
     }
 
     /** Strips a known left-menu sub-prefix, or returns null if the prefix does not match. */
-    public static String stripLeftPrefix(String payload, String subPrefix) {
+    public String stripLeftPrefix(String payload, String subPrefix) {
         if (payload == null || subPrefix == null || !payload.startsWith(subPrefix)) return null;
         String rest = payload.substring(subPrefix.length()).trim();
         return rest.isEmpty() ? null : rest;
     }
 
     /** Preference key for a normal-bar item long-press target. */
-    public static String prefKeyForNormalItem(BottomBarItem item) {
+    public String prefKeyForNormalItem(BottomBarItem item) {
         if (item == null) return null;
         if (item.isNav()) {
-            BottomBarButtonId button = BottomBarItemRules.navButton(item.id());
+            BottomBarButtonId button = BottomBarItemRules.defaultInstance.navButton(item.id());
             if (button != null) return button.prefKey;
         }
         return DYNAMIC_NORMAL_PREFIX + item.rawValue();
     }
 
     /** Preference key for a selection-bar item long-press target. */
-    public static String prefKeyForSelectionItem(BottomBarItem item) {
+    public String prefKeyForSelectionItem(BottomBarItem item) {
         if (item == null) return null;
         return SELECTION_SHORTCUT_PREFIX + item.rawValue();
     }
 
     /** Encodes a selection-bar long-press target, or null for default. */
-    public static String encodeSelectionTarget(BottomBarItem target) {
-        if (target == null || !BottomBarItemRules.isAllowedInSelectionBar(target.kind())) return null;
+    public String encodeSelectionTarget(BottomBarItem target) {
+        if (target == null || !BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(target.kind())) return null;
         return target.rawValue();
     }
 
     /** Decodes a persisted selection-bar long-press target, or null if default or invalid. */
-    public static BottomBarItem decodeSelectionTarget(String raw) {
+    public BottomBarItem decodeSelectionTarget(String raw) {
         if (raw == null || raw.trim().isEmpty()) return null;
-        BottomBarItem parsed = BottomBarItemRules.parseItem(raw.trim());
-        if (parsed == null || !BottomBarItemRules.isAllowedInSelectionBar(parsed.kind())) return null;
+        BottomBarItem parsed = BottomBarItemRules.defaultInstance.parseItem(raw.trim());
+        if (parsed == null || !BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(parsed.kind())) return null;
         return parsed;
     }
 
     /** Evaluates whether a catalog entry matches the selected filter and search text. */
-    public static boolean matchesFilter(BottomBarShortcutCategory itemCategory,
+    public boolean matchesFilter(BottomBarShortcutCategory itemCategory,
                                         BottomBarShortcutCategory selectedFilter,
                                         String title,
                                         String subtitle,

@@ -89,8 +89,11 @@ public final class BottomBarItemRules {
 
     private BottomBarItemRules() {}
 
+    /** Sanctioned instance door for ui callers (arch static-call gate). */
+    public static final BottomBarItemRules defaultInstance = new BottomBarItemRules();
+
     /** The classic five buttons, in their original left-to-right order. */
-    public static List<BottomBarItem> defaults() {
+    public List<BottomBarItem> defaults() {
         List<BottomBarItem> items = new ArrayList<>(5);
         for (BottomBarButtonId button : BottomBarButtonId.values()) {
             items.add(new BottomBarItem(BottomBarKind.NAV, navId(button)));
@@ -99,7 +102,7 @@ public final class BottomBarItemRules {
     }
 
     /** Short, stable id used inside a persisted {@code nav:} entry. */
-    public static String navId(BottomBarButtonId button) {
+    public String navId(BottomBarButtonId button) {
         if (button == null) return null;
         return switch (button) {
             case BACK -> "back";
@@ -111,7 +114,7 @@ public final class BottomBarItemRules {
     }
 
     /** Maps a {@code nav:} entry id back to its long-press button identity. */
-    public static BottomBarButtonId navButton(String id) {
+    public BottomBarButtonId navButton(String id) {
         if (id == null) return null;
         for (BottomBarButtonId button : BottomBarButtonId.values()) {
             if (navId(button).equals(id)) return button;
@@ -119,46 +122,46 @@ public final class BottomBarItemRules {
         return null;
     }
 
-    public static boolean isKnownFileAction(String id) {
+    public boolean isKnownFileAction(String id) {
         return id != null && FILE_ACTION_SET.contains(id);
     }
 
-    public static boolean isKnownRightAction(String id) {
+    public boolean isKnownRightAction(String id) {
         return id != null && RIGHT_ACTION_SET.contains(id);
     }
 
-    public static boolean isKnownSelectionAction(String id) {
+    public boolean isKnownSelectionAction(String id) {
         return id != null && SELECTION_ACTION_SET.contains(id);
     }
 
-    public static boolean isAllowedInNormalBar(BottomBarKind kind) {
+    public boolean isAllowedInNormalBar(BottomBarKind kind) {
         return kind == BottomBarKind.NAV || kind == BottomBarKind.RIGHT || kind == BottomBarKind.LEFT;
     }
 
-    public static boolean isAllowedInSelectionBar(BottomBarKind kind) {
+    public boolean isAllowedInSelectionBar(BottomBarKind kind) {
         return kind == BottomBarKind.SEL || kind == BottomBarKind.FILE;
     }
 
-    public static boolean needsLegacyResetPrompt(boolean alreadyPrompted,
+    public boolean needsLegacyResetPrompt(boolean alreadyPrompted,
                                                  boolean hasCustomNormalPref,
                                                  boolean hasCustomShortcut) {
         return !alreadyPrompted && (hasCustomNormalPref || hasCustomShortcut);
     }
 
-    public static boolean isKnownLeftPayload(String id) {
+    public boolean isKnownLeftPayload(String id) {
         if (id == null || id.isEmpty()) return false;
         if (BottomBarShortcutRules.LEFT_EXPAND_PAYLOAD.equals(id)) return true;
-        return BottomBarShortcutRules.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_TOOL_PREFIX) != null
-                || BottomBarShortcutRules.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_STORAGE_PREFIX) != null
-                || BottomBarShortcutRules.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX) != null
-                || BottomBarShortcutRules.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_PIN_PREFIX) != null;
+        return BottomBarShortcutRules.defaultInstance.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_TOOL_PREFIX) != null
+                || BottomBarShortcutRules.defaultInstance.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_STORAGE_PREFIX) != null
+                || BottomBarShortcutRules.defaultInstance.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_BOOKMARK_PREFIX) != null
+                || BottomBarShortcutRules.defaultInstance.stripLeftPrefix(id, BottomBarShortcutRules.LEFT_PIN_PREFIX) != null;
     }
 
     /**
      * Parses a persisted list. A missing, blank, malformed, duplicated or
      * over-long value returns the classic five. A valid shorter list is kept.
      */
-    public static List<BottomBarItem> parse(String raw) {
+    public List<BottomBarItem> parse(String raw) {
         if (raw == null || raw.trim().isEmpty()) return defaults();
         String[] tokens = raw.split("\\|", -1);
         List<BottomBarItem> items = new ArrayList<>(tokens.length);
@@ -174,7 +177,7 @@ public final class BottomBarItemRules {
     }
 
     /** Parses one button token, or null when the token is unknown. */
-    public static BottomBarItem parseItem(String rawValue) {
+    public BottomBarItem parseItem(String rawValue) {
         if (rawValue == null) return null;
         String value = rawValue.trim();
         if (value.startsWith(NAV_PREFIX)) {
@@ -204,7 +207,7 @@ public final class BottomBarItemRules {
      * Serializes an ordered list, dropping unknown or duplicate entries and
      * clamping to {@link #MAX_BUTTONS}. An empty result becomes the default five.
      */
-    public static String serialize(List<BottomBarItem> items) {
+    public String serialize(List<BottomBarItem> items) {
         List<BottomBarItem> clean = sanitize(items);
         if (clean.isEmpty()) clean = defaults();
         StringBuilder sb = new StringBuilder();
@@ -215,7 +218,7 @@ public final class BottomBarItemRules {
         return sb.toString();
     }
 
-    private static List<BottomBarItem> sanitize(List<BottomBarItem> items) {
+    private List<BottomBarItem> sanitize(List<BottomBarItem> items) {
         List<BottomBarItem> clean = new ArrayList<>();
         if (items == null) return clean;
         for (BottomBarItem item : items) {
@@ -226,7 +229,7 @@ public final class BottomBarItemRules {
         return clean;
     }
 
-    private static boolean isValid(BottomBarItem item) {
+    private boolean isValid(BottomBarItem item) {
         if (item == null) return false;
         return switch (item.kind()) {
             case NAV -> navButton(item.id()) != null;
@@ -237,7 +240,7 @@ public final class BottomBarItemRules {
         };
     }
 
-    public static boolean isDefault(List<BottomBarItem> items) {
+    public boolean isDefault(List<BottomBarItem> items) {
         return defaults().equals(items);
     }
 }

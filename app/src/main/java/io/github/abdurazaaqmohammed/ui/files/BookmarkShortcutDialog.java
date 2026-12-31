@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 

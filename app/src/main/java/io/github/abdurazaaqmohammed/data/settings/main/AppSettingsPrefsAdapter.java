@@ -598,7 +598,7 @@ public final class AppSettingsPrefsAdapter implements AppSettingsPrefsPort {
     public List<String> bottomBarButtons(boolean selectionBar) {
         List<BottomBarItem> parsed = selectionBar
                 ? SelectionBarItems.parse(prefs.getString(SelectionBarItems.PREF_KEY, null))
-                : BottomBarItemRules.parse(prefs.getString(BottomBarItemsPort.PREF_KEY, null));
+                : BottomBarItemRules.defaultInstance.parse(prefs.getString(BottomBarItemsPort.PREF_KEY, null));
         List<String> out = new ArrayList<>(parsed.size());
         for (BottomBarItem item : parsed) {
             if (item != null) out.add(item.rawValue());

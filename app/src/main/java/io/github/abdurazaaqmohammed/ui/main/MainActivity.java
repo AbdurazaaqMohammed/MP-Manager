@@ -12,20 +12,20 @@ import io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarButtonId
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.apk.ApkResultHandler;
 import io.github.abdurazaaqmohammed.ui.boot.BootInspectManager;
-import io.github.abdurazaaqmohammed.feature.files.BookmarkShortcuts;
-import io.github.abdurazaaqmohammed.feature.files.BookmarksController;
+import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcuts;
+import io.github.abdurazaaqmohammed.ui.files.BookmarksController;
 import io.github.abdurazaaqmohammed.ui.files.BookmarksAdapter;
 import io.github.abdurazaaqmohammed.ui.files.FileSearchController;
 import io.github.abdurazaaqmohammed.feature.files.FolderDiffEngine;
 import io.github.abdurazaaqmohammed.ui.files.FtpController;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.files.MultiSelectController;
-import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
-import io.github.abdurazaaqmohammed.feature.files.PaneNavigationController;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuController;
+import io.github.abdurazaaqmohammed.ui.files.NavigationHistoryEntry;
+import io.github.abdurazaaqmohammed.ui.files.PaneNavigationController;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuController;
 import io.github.abdurazaaqmohammed.ui.files.SidebarController;
 import io.github.abdurazaaqmohammed.ui.files.SortFilterController;
-import io.github.abdurazaaqmohammed.feature.files.network.NetworkController;
+import io.github.abdurazaaqmohammed.ui.files.network.NetworkController;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteEntry;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.ui.files.network.SftpServerService;
@@ -234,13 +234,13 @@ import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 public class MainActivity extends BaseActivity implements PaneNavigationController.Host,
         io.github.abdurazaaqmohammed.re.api.ReHost, io.github.abdurazaaqmohammed.feature.media.BatchImageTools.Host,
         io.github.abdurazaaqmohammed.ui.files.FileOpener.Host, io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools.Host,
-        io.github.abdurazaaqmohammed.feature.files.BookmarksController.Host,
+        io.github.abdurazaaqmohammed.ui.files.BookmarksController.Host,
         io.github.abdurazaaqmohammed.ui.files.SidebarController.Host,
         io.github.abdurazaaqmohammed.ui.files.RightMenuHost,
         io.github.abdurazaaqmohammed.feature.files.SettingsHost,
         io.github.abdurazaaqmohammed.ui.apk.MergeUtilHost,
         io.github.abdurazaaqmohammed.feature.apk.ApkResultHandlerHost,
-        io.github.abdurazaaqmohammed.feature.files.network.NetworkController.Host {
+        io.github.abdurazaaqmohammed.ui.files.network.NetworkController.Host {
     /** Row metric and folder behavior prefs through the domain port. */
     private static io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort uiPrefs() {
         return ServiceLocator.get().uiPrefs();
@@ -5957,7 +5957,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         openBookmarkShortcut();
         // Keep long-press folder shortcuts in sync with bookmark edits. The
         // digest guard makes this a cheap no-op unless the folder set changed.
-        io.github.abdurazaaqmohammed.feature.files.FolderShortcuts.refresh(this);
+        io.github.abdurazaaqmohammed.ui.files.FolderShortcuts.refresh(this);
         Intent toolIntent = getIntent();
         String requestedTool = toolIntent == null ? null : toolIntent.getStringExtra(
                 ToolLauncher.EXTRA_MAIN_TOOL);

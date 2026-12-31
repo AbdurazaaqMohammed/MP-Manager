@@ -36,7 +36,7 @@ public interface BottomBarItemsPort {
     void resetLegacyAndMarkHandled();
 
     default List<BottomBarItem> defaults() {
-        return BottomBarItemRules.defaults();
+        return BottomBarItemRules.defaultInstance.defaults();
     }
 
     default List<BottomBarItem> selectionDefaults() {
@@ -44,69 +44,69 @@ public interface BottomBarItemsPort {
     }
 
     default String navId(BottomBarButtonId button) {
-        return BottomBarItemRules.navId(button);
+        return BottomBarItemRules.defaultInstance.navId(button);
     }
 
     default BottomBarButtonId navButton(String id) {
-        return BottomBarItemRules.navButton(id);
+        return BottomBarItemRules.defaultInstance.navButton(id);
     }
 
     default boolean isKnownFileAction(String id) {
-        return BottomBarItemRules.isKnownFileAction(id);
+        return BottomBarItemRules.defaultInstance.isKnownFileAction(id);
     }
 
     default boolean isKnownRightAction(String id) {
-        return BottomBarItemRules.isKnownRightAction(id);
+        return BottomBarItemRules.defaultInstance.isKnownRightAction(id);
     }
 
     default boolean isKnownSelectionAction(String id) {
-        return BottomBarItemRules.isKnownSelectionAction(id);
+        return BottomBarItemRules.defaultInstance.isKnownSelectionAction(id);
     }
 
     default boolean isAllowedInNormalBar(BottomBarKind kind) {
-        return BottomBarItemRules.isAllowedInNormalBar(kind);
+        return BottomBarItemRules.defaultInstance.isAllowedInNormalBar(kind);
     }
 
     default boolean isAllowedInSelectionBar(BottomBarKind kind) {
-        return BottomBarItemRules.isAllowedInSelectionBar(kind);
+        return BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(kind);
     }
 
     default boolean needsLegacyResetPrompt(boolean alreadyPrompted,
                                            boolean hasCustomNormalPref,
                                            boolean hasCustomShortcut) {
-        return BottomBarItemRules.needsLegacyResetPrompt(
+        return BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(
                 alreadyPrompted, hasCustomNormalPref, hasCustomShortcut);
     }
 
     default boolean isKnownLeftPayload(String id) {
-        return BottomBarItemRules.isKnownLeftPayload(id);
+        return BottomBarItemRules.defaultInstance.isKnownLeftPayload(id);
     }
 
     default List<BottomBarItem> parse(String raw) {
-        return BottomBarItemRules.parse(raw);
+        return BottomBarItemRules.defaultInstance.parse(raw);
     }
 
     default BottomBarItem parseItem(String rawValue) {
-        return BottomBarItemRules.parseItem(rawValue);
+        return BottomBarItemRules.defaultInstance.parseItem(rawValue);
     }
 
     default String serialize(List<BottomBarItem> items) {
-        return BottomBarItemRules.serialize(items);
+        return BottomBarItemRules.defaultInstance.serialize(items);
     }
 
     default boolean isDefault(List<BottomBarItem> items) {
-        return BottomBarItemRules.isDefault(items);
+        return BottomBarItemRules.defaultInstance.isDefault(items);
     }
 
     default List<BottomBarItem> parse(boolean selectionBar, String raw) {
-        return selectionBar ? SelectionBarItems.parse(raw) : BottomBarItemRules.parse(raw);
+        return selectionBar ? SelectionBarItems.parse(raw) : BottomBarItemRules.defaultInstance.parse(raw);
     }
 
     default String serialize(boolean selectionBar, List<BottomBarItem> items) {
-        return selectionBar ? SelectionBarItems.serialize(items) : BottomBarItemRules.serialize(items);
+        return selectionBar ? SelectionBarItems.serialize(items) : BottomBarItemRules.defaultInstance.serialize(items);
     }
 
     default boolean isDefault(boolean selectionBar, List<BottomBarItem> items) {
-        return selectionBar ? SelectionBarItems.isDefault(items) : BottomBarItemRules.isDefault(items);
+        return selectionBar ? SelectionBarItems.isDefault(items) : BottomBarItemRules.defaultInstance.isDefault(items);
     }
 }

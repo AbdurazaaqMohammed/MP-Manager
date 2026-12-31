@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuAdapter;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuAdapter;
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.content.SharedPreferences;

@@ -21,9 +21,9 @@ public final class AppSettingsPrefsAdapterCapHelper {
         List<BottomBarItem> items = new ArrayList<>();
         if (rawItems != null) {
             for (String raw : rawItems) {
-                BottomBarItem item = BottomBarItemRules.parseItem(raw);
+                BottomBarItem item = BottomBarItemRules.defaultInstance.parseItem(raw);
                 if (item == null) continue;
-                if (selectionBar && !BottomBarItemRules.isAllowedInSelectionBar(item.kind())) continue;
+                if (selectionBar && !BottomBarItemRules.defaultInstance.isAllowedInSelectionBar(item.kind())) continue;
                 items.add(item);
             }
         }
@@ -35,10 +35,10 @@ public final class AppSettingsPrefsAdapterCapHelper {
                 editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
             }
         } else {
-            if (BottomBarItemRules.isDefault(items)) {
+            if (BottomBarItemRules.defaultInstance.isDefault(items)) {
                 editor.remove(BottomBarItemsPort.PREF_KEY);
             } else {
-                editor.putString(BottomBarItemsPort.PREF_KEY, BottomBarItemRules.serialize(items));
+                editor.putString(BottomBarItemsPort.PREF_KEY, BottomBarItemRules.defaultInstance.serialize(items));
             }
         }
         editor.apply();

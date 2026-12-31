@@ -35,7 +35,7 @@ public final class BottomBarItemsPortImpl implements BottomBarItemsPort {
         if (selectionBar) {
             return SelectionBarItems.parse(p == null ? null : p.getString(SelectionBarItems.PREF_KEY, null));
         }
-        return BottomBarItemRules.parse(p == null ? null : p.getString(PREF_KEY, null));
+        return BottomBarItemRules.defaultInstance.parse(p == null ? null : p.getString(PREF_KEY, null));
     }
 
     @Override
@@ -50,10 +50,10 @@ public final class BottomBarItemsPortImpl implements BottomBarItemsPort {
                 editor.putString(SelectionBarItems.PREF_KEY, SelectionBarItems.serialize(items));
             }
         } else {
-            if (BottomBarItemRules.isDefault(items)) {
+            if (BottomBarItemRules.defaultInstance.isDefault(items)) {
                 editor.remove(PREF_KEY);
             } else {
-                editor.putString(PREF_KEY, BottomBarItemRules.serialize(items));
+                editor.putString(PREF_KEY, BottomBarItemRules.defaultInstance.serialize(items));
             }
         }
         editor.apply();
@@ -100,9 +100,9 @@ public final class BottomBarItemsPortImpl implements BottomBarItemsPort {
         if (alreadyPrompted) return false;
         String rawNormal = p.getString(PREF_KEY, null);
         boolean hasCustomNormal = rawNormal != null && !rawNormal.trim().isEmpty()
-                && !BottomBarItemRules.isDefault(BottomBarItemRules.parse(rawNormal));
+                && !BottomBarItemRules.defaultInstance.isDefault(BottomBarItemRules.defaultInstance.parse(rawNormal));
         boolean hasCustomShortcut = shortcutsPort.hasAnyCustom();
-        return BottomBarItemRules.needsLegacyResetPrompt(false, hasCustomNormal, hasCustomShortcut);
+        return BottomBarItemRules.defaultInstance.needsLegacyResetPrompt(false, hasCustomNormal, hasCustomShortcut);
     }
 
     @Override

@@ -137,7 +137,7 @@ public class SidebarController {
         void showBookmarkMenu(String key, int index, View anchor);
         void saveBookmarkOrder(String key, List<File> ordered);
         io.github.abdurazaaqmohammed.ui.files.FtpController getFtp();
-        io.github.abdurazaaqmohammed.feature.files.network.NetworkController getNetwork();
+        io.github.abdurazaaqmohammed.ui.files.network.NetworkController getNetwork();
         boolean openToolLauncher(String toolId);
         void pinToolShortcut(ToolRegistry.ToolItem tool);
         void showMinimizedProcessesList();

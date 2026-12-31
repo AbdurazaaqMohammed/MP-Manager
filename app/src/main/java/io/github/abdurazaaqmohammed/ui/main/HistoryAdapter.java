@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.NavigationHistoryEntry;
+import io.github.abdurazaaqmohammed.ui.files.NavigationHistoryEntry;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 
 public class HistoryAdapter extends ArrayAdapter<NavigationHistoryEntry> {
