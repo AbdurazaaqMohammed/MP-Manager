@@ -11,7 +11,6 @@ import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 
@@ -30,10 +29,8 @@ import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 

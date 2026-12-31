@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.files;
 import io.github.abdurazaaqmohammed.ui.files.FileEncryptionDialog;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;

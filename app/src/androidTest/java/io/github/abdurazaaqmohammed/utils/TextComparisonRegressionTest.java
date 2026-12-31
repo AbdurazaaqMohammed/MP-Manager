@@ -42,7 +42,6 @@ import java.util.function.Supplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
-import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;

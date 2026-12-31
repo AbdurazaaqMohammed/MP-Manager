@@ -22,7 +22,6 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inspector.WindowInspector;

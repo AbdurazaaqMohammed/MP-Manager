@@ -1,13 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.test.filters.SdkSuppress;

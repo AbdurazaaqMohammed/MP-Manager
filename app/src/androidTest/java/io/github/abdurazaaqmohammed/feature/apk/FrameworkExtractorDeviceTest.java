@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkFiles;
 import android.content.Context;
 
 import androidx.test.platform.app.InstrumentationRegistry;

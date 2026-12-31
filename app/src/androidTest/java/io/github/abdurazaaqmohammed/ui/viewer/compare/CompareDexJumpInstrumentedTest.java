@@ -66,7 +66,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.dex.DexCompareEngine;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexActivity;
 
 /**

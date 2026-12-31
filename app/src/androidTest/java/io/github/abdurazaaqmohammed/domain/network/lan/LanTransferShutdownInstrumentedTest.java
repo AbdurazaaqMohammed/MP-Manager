@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.lan;
+package io.github.abdurazaaqmohammed.domain.network.lan;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -6,6 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.feature.lan.LanTransferNsd;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Instrumentation;

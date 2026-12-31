@@ -155,7 +155,11 @@ public class FridaModuleDialogsInstrumentedTest {
     @Test public void moduleRowChevronPaddingIsRelative() throws Exception {
         launch();
         FridaConfig config = FridaConfig.load(host);
-        FridaConfig.Module module = new FridaConfig.Module("probeFlag",
+        java.lang.reflect.Constructor<FridaConfig.Module> moduleCtor =
+                FridaConfig.Module.class.getDeclaredConstructor(
+                        String.class, int.class, int.class, String.class, FridaConfig.Editor.class);
+        moduleCtor.setAccessible(true);
+        FridaConfig.Module module = moduleCtor.newInstance("probeFlag",
                 R.string.frida_mod_ssl, R.string.frida_mod_ssl_desc, null,
                 FridaConfig.Editor.LIST);
         Method moduleRow = FridaModuleDialog.class.getDeclaredMethod("moduleRow",

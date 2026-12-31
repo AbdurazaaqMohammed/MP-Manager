@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.viewer.web;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 

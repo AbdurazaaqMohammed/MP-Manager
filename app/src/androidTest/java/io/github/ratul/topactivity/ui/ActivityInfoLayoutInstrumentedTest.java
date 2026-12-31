@@ -1,6 +1,5 @@
 package io.github.ratul.topactivity.ui;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;

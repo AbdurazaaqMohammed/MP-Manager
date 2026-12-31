@@ -24,7 +24,6 @@ import androidx.preference.PreferenceManager;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.After;
 import org.junit.Before;

@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.editor.arsc;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;

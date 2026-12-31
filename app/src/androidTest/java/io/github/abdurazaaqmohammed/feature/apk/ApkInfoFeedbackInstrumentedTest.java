@@ -1,12 +1,10 @@
 package io.github.abdurazaaqmohammed.feature.apk;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;

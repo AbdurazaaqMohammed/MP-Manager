@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.re.apk.privacy;
 
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.ui.apk.privacy.PrivacyAuditDialog;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;

@@ -40,8 +40,22 @@ import io.github.abdurazaaqmohammed.util.io.SafFile;
 import io.github.abdurazaaqmohammed.util.io.SafFs;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.*;
-import static org.junit.Assert.*;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.INSTRUMENTATION;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.awaitMain;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.delete;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.elf;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.field;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.invoke;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.recreate;
+import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.workspace;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
 import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
 

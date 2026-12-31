@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.util.net;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;

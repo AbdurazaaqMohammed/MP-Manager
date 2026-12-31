@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
+import io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialog;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;

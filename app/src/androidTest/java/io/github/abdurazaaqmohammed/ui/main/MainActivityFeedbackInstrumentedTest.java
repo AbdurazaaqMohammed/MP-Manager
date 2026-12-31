@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.view.accessibility.AccessibilityEvent;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
