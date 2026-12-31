@@ -1,4 +1,7 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.files;
+
+import io.github.abdurazaaqmohammed.ui.main.FilePropertiesDialog;
+
 
 import androidx.appcompat.app.AlertDialog;
 

@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.apk.ApkInfoFormatRules;
@@ -39,6 +39,14 @@ import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexOptionsDialog;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareHexActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareTextActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareZipDialog;
+import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
+import io.github.abdurazaaqmohammed.ui.main.ArchiveIntegrityDialog;
+import io.github.abdurazaaqmohammed.ui.main.CommandHelper;
+import io.github.abdurazaaqmohammed.ui.main.FileOperationsHelper;
+import io.github.abdurazaaqmohammed.ui.main.FilePropertiesDialog;
+import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
+import io.github.abdurazaaqmohammed.ui.main.FileMenuDialog;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
@@ -95,7 +103,6 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.ui.network.lan.QuickTransferDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-
 public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAdapter.ViewHolder> {
     /** Pane folder pins through the domain port. */
     static FolderPinsPort folderPins() {
@@ -116,11 +123,9 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
      */
     public final boolean archiveMutable;
     boolean isSearchResultsMode = false;
-
     public void setSearchResultsMode(boolean mode) {
         this.isSearchResultsMode = mode;
     }
-
     public boolean isSearchResultsMode() {
         return isSearchResultsMode;
     }
@@ -151,20 +156,15 @@ public class MainFilesArrayAdapter extends RecyclerView.Adapter<MainFilesArrayAd
     /** Memoized isDir per listing (one adapter instance == one listing). */
     private final Map<String, Boolean> dirMemo = new HashMap<>();
     final Set<String> pinnedFolders;
-
     public void setMultiSelectMode(boolean multiSelectMode) {
         context.setMultiSelectModeUI(isMultiSelectMode = multiSelectMode);
     }
-
     private boolean isMultiSelectMode = false;
-
     public boolean isMultiSelectMode() {
         return isMultiSelectMode;
     }
-
     public final Set<Integer> selectedPositions = new HashSet<>();
     private Integer rangeStartPosition = null;
-
     public void restoreSelection(Set<Integer> positions) {
         if (positions != null && !positions.isEmpty()) {
             Set<Integer> valid = sanitizeSelectionPositions(positions, values.length);

@@ -1,4 +1,9 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.files;
+
+import io.github.abdurazaaqmohammed.ui.main.FilePropertiesDialog;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter.MenuSelectionSnapshot;
+import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter.RowMenuState;
+
 
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -38,8 +43,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter.MenuSelectionSnapshot;
-import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter.RowMenuState;
 
 /**
  * Builds the long-press row menu model for {@link MainFilesArrayAdapter}.
