@@ -8,44 +8,28 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
-
+import io.github.abdurazaaqmohammed.ui.files.FileMenuCustomizer;
 
 import android.app.Activity;
-import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.ItemTouchHelper;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
-
 public final class ApkMoreMenuCustomizer {
 
     private ApkMoreMenuCustomizer() {}
-
-    private static void feedback(Activity activity, CharSequence message) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        MpFeedback.show(activity, message, activity.findViewById(R.id.bottomBar));
-    }
-
-    private static void feedback(Activity activity, @androidx.annotation.StringRes int resId) {
-        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        feedback(activity, activity.getString(resId));
-    }
 
     public static void show(Activity context, Runnable onDismiss) {
         DialogUtil dialogUtil = new DialogUtil(context);
@@ -53,47 +37,12 @@ public final class ApkMoreMenuCustomizer {
         List<ApkMoreMenuItem> items = new ArrayList<>(menuStore.loadItems());
         Set<String> hidden = new HashSet<>(menuStore.getHiddenIds());
 
-        RecyclerView list = new RecyclerView(context);
-        list.setLayoutManager(new LinearLayoutManager(context));
-        int pad = (int) (4 * context.getResources().getDisplayMetrics().density + 0.5f);
-        list.setPadding(0, pad, 0, pad);
-        list.setClipToPadding(false);
+        RecyclerView list = FileMenuCustomizer.newSingleColumnList(context);
 
         OrderAdapter adapter = new OrderAdapter(context, items, hidden);
         list.setAdapter(adapter);
 
-        ItemTouchHelper helper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
-            @Override
-            public int getMovementFlags(@NonNull RecyclerView recyclerView,
-                                        @NonNull RecyclerView.ViewHolder viewHolder) {
-                return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
-            }
-
-            @Override
-            public boolean onMove(@NonNull RecyclerView recyclerView,
-                                  @NonNull RecyclerView.ViewHolder from,
-                                  @NonNull RecyclerView.ViewHolder to) {
-                int a = from.getBindingAdapterPosition();
-                int b = to.getBindingAdapterPosition();
-                if (a < 0 || b < 0) return false;
-                Collections.swap(items, a, b);
-                adapter.notifyItemMoved(a, b);
-                return true;
-            }
-
-            @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {}
-
-            @Override
-            public boolean isLongPressDragEnabled() {
-                return true;
-            }
-
-            @Override
-            public int interpolateOutOfBoundsScroll(@NonNull RecyclerView recyclerView, int viewSize, int viewSizeOutOfBounds, int totalSize, long msSinceStartScroll) {
-                return io.github.abdurazaaqmohammed.ui.common.util.ProgressiveEdgeScroller.interpolateOutOfBoundsScroll(viewSize, viewSizeOutOfBounds, totalSize, msSinceStartScroll);
-            }
-        });
+        ItemTouchHelper helper = FileMenuCustomizer.createVerticalSwapDragHelper(items, adapter);
         helper.attachToRecyclerView(list);
         adapter.setTouchHelper(helper);
 
@@ -109,7 +58,7 @@ public final class ApkMoreMenuCustomizer {
                     items.clear();
                     items.addAll(menuStore.loadItems());
                     adapter.notifyDataSetChanged();
-                    feedback(context, R.string.menu_order_reset);
+                    FileMenuCustomizer.feedback(context, R.string.menu_order_reset);
                 })
                 .create();
         dialog.setOnDismissListener(d -> {
@@ -122,11 +71,7 @@ public final class ApkMoreMenuCustomizer {
         });
         dialog.show();
         dialogUtil.styleAlertDialog(dialog);
-        Window window = dialog.getWindow();
-        if (window != null) {
-            DisplayMetrics dm = context.getResources().getDisplayMetrics();
-            window.setLayout((int) (dm.widthPixels * 0.95f), (int) (dm.heightPixels * 0.8f));
-        }
+        FileMenuCustomizer.applyDialogWindowSize(context, dialog);
         MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_APK_MORE);
     }
 
