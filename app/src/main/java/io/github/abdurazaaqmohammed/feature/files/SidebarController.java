@@ -149,7 +149,7 @@ public class SidebarController {
         void showArchivePasswords();
         void ensurePluginTrusted(io.github.abdurazaaqmohammed.plugins.ipc.PluginHost.ExternalPlugin plugin, Runnable onTrusted);
         void showRecycleBinDialog(java.util.function.Consumer<String> onJump, Runnable onChanged);
-        ProgressManager createProgress(boolean indeterminate);
+        androidx.appcompat.app.AppCompatActivity hostActivity();
     }
 
     /** Built-in hideable bookmark pointing to the app's fast internal {@code code_cache} directory. */
@@ -1705,7 +1705,7 @@ public class SidebarController {
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
         if (toDel == null || toDel.isEmpty()) return;
-        ProgressManager pm = host.createProgress(false);
+        ProgressManager pm = new ProgressManager(host.hostActivity(), false);
         pm.setText(host.hostContext().getString(R.string.deleting));
         pm.setOperation(R.string.op_deleting);
         pm.setControllable(true);

@@ -321,7 +321,6 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     @Override public void showArchivePasswords() { io.github.abdurazaaqmohammed.ui.common.ArchivePasswordsDialog.show(this); }
     @Override public void ensurePluginTrusted(io.github.abdurazaaqmohammed.plugins.ipc.PluginHost.ExternalPlugin plugin, Runnable onTrusted) { PluginTrust.ensureTrusted(this, plugin, onTrusted); }
     @Override public void showRecycleBinDialog(Consumer<String> onJump, Runnable onChanged) { io.github.abdurazaaqmohammed.ui.files.RecycleBinDialog.show(this, onJump, onChanged); }
-    @Override public ProgressManager createProgress(boolean indeterminate) { return new ProgressManager(this, indeterminate); }
     @Override public void closeRightMenuDrawer() { drawerLayout.closeDrawer(GravityCompat.END); }
     @Override public void swapPaneFolders() { File temp = pane1Folder; pane1Folder = pane2Folder; pane2Folder = temp; }
     @Override public void showBatchReplaceDialog() { io.github.abdurazaaqmohammed.ui.files.BatchTextReplaceDialog.show(this); }

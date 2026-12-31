@@ -177,7 +177,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileIconLoader.java", 2271);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FileOperationsHelper.java", 2501);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/FilePropertiesDialog.java", 1541);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainActivity.java", 6568);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/main/MainActivity.java", 6567);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/MainFilesArrayAdapter.java", 2193);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/RightMenuAdapter.java", 662);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/files/SidebarAdapter.java", 1064);

@@ -59,7 +59,7 @@ public final class NetworkController {
         void refreshSidebarAsync(List<String> sectionOrder);
         void refreshAllPanes();
         io.github.abdurazaaqmohammed.ui.files.FtpController getFtp();
-        ProgressManager createProgress(boolean indeterminate);
+        androidx.appcompat.app.AppCompatActivity hostActivity();
         MainFilesArrayAdapter paneFilesAdapter(boolean pane1);
         File pane1Folder();
         File pane2Folder();
@@ -392,7 +392,7 @@ public final class NetworkController {
 
     public void runOperation(String title, Operation operation, Runnable onSuccess) {
         if (closed) return;
-        final ProgressManager pm = host.createProgress(true)
+        final ProgressManager pm = new ProgressManager(host.hostActivity(), true)
                 .setOperation(title)
                 .setText(host.hostContext().getString(R.string.network_transfer_safety))
                 .setCancellable(true)
