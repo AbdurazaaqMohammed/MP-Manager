@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.arch;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -48,13 +49,14 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
  * to relocate into the domain in later batches are allow-listed until their
  * move lands.</p>
  *
- * <p>The allow-lists below are exact-pair ratchets
- * ({@code source/file/Path.java -> fully.qualified.Target}): a live violation
- * must match exactly one entry, and an entry that no longer matches any live
- * violation fails the test. Prune every stale entry in the same PR that
- * resolves the edge. Each entry names its resolving batch per
- * docs/ARCH_ROLLOUT_PLAN.md}. Seed the lists only from a fresh scan of
- * the current tree — never from the stale counts in the plan documents.
+ * <p>The allow-lists are exact-pair ratchets
+ * ({@code source/file/Path.java -> fully.qualified.Target}). Each rule keeps
+ * its entries in {@code app/src/test/resources/arch/<RULE>.txt}. A live
+ * violation must match exactly one store entry. An entry with no live
+ * violation prunes itself: the test rewrites the store file, fails once, and
+ * the integrator commits the shrunken file. Seed an entry only from a fresh
+ * scan of the current tree — never from the stale counts in the plan
+ * documents.
  *
  * <p>Central-UI ratchets (UI-centralization W1, seeded 2026-12-26): the
  * {@code featureNoMainUi}, {@code featureNoUiMainImports} and
@@ -62,7 +64,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
  * {@code feature/} + {@code mcp/} + {@code re/} main-UI surface, the
  * {@code ui.main} imports of those trees, and the upward leaks of
  * {@code ui/common}. Entries go stale as the cleanup lanes land; the
- * integrator prunes them.</p>
+ * store prunes them and fails once.</p>
  *
  * <p>Gates D1 to D4 (docs/THREE_LAYER_ARCHITECTURE.md and the
  * frozen contracts section 6): the editor business packages stay
@@ -78,22 +80,10 @@ public class ArchRulesTest {
     /** Root of the main source tree, resolved relative to the checkout. */
     private static final Path SRC = findSrcRoot();
 
-    /**
-     * Rule 1 exceptions — outside files that still reference re-internal
-     * classes. Each entry must disappear in the batch named in its comment.
-     */
-    private static final List<String> RULE1_ALLOWED = List.of(
-            "io/github/ratul/topactivity/App.java -> io.github.abdurazaaqmohammed.re.impl.ReBinder"
-            );
-
-    /**
-     * Rule 2 exceptions — domain files still referencing the host shell or
-     * {@code feature.apk}. Each entry must disappear in the batch named in its
-     * comment.
-     */
-        private static final List<String> RULE2_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/re/impl/compare/ElfCompareBridge.java -> io.github.abdurazaaqmohammed.ui.viewer.compare.ElfComparer"
-            );
+    /** Package-private view of the source root for sibling test helpers. */
+    static Path srcRoot() {
+        return SRC;
+    }
 
     /**
      * Rule 2 bans, in {@code startsWith} form. The trailing dot keeps
@@ -107,84 +97,6 @@ public class ArchRulesTest {
             "io.github.abdurazaaqmohammed.ui.reader.",
             "io.github.abdurazaaqmohammed.feature.system.",
             "io.github.abdurazaaqmohammed.feature.apk.");
-
-    /**
-     * Rule A exceptions — {@code feature/}, {@code mcp/} and {@code re/}
-     * files that still declare or import a main-UI type. Each entry names
-     * its resolving batch ("UI-centralization W1"). Seeded from a fresh
-     * scan of the tree at a60e679ea.
-     */
-    private static final List<String> RULE_A_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/feature/system/ToolsHubActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscConfigUi.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/apk/ArscQuerier.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguDumpDialog.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/apk/JiaguUnpackDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity",
-            "io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Activity",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> android.app.Dialog",
-            "io/github/abdurazaaqmohammed/re/ui/CfgDialog.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> com.google.android.material.bottomsheet.BottomSheetDialog",
-            "io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> androidx.appcompat.app.AlertDialog",
-            "io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/AppReinstaller.java -> android.app.Activity"
-            );
-
-    /**
-     * Rule B exceptions — {@code feature/}, {@code mcp/} and {@code re/}
-     * files that still reference {@code ui.main.*}. Every entry is a
-     * pre-existing edge at seed time (2026-12-26); add no new entry.
-     * Seeded from a fresh scan of the tree at a60e679ea.
-     */
-    private static final List<String> RULE_B_ALLOWED = List.of(
-            "io/github/abdurazaaqmohammed/feature/apk/ApkBatchTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkOverlayTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/apk/MergeUtil.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.BookmarksAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.HistoryAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/BookmarksController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/FileOpener.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/RightMenuController.java -> io.github.abdurazaaqmohammed.ui.main.RightMenuAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIconDialog",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.LauncherIcons",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SettingsController.java -> io.github.abdurazaaqmohammed.ui.main.PaneHighlightView",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/SidebarController.java -> io.github.abdurazaaqmohammed.ui.main.SidebarAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/files/network/NetworkController.java -> io.github.abdurazaaqmohammed.ui.main.RemoteFilesArrayAdapter",
-            "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.CopyReceiver",
-            "io/github/abdurazaaqmohammed/feature/ftp/FtpForegroundService.java -> io.github.abdurazaaqmohammed.ui.main.StopReceiver",
-            "io/github/abdurazaaqmohammed/feature/media/BatchImageTools.java -> io.github.abdurazaaqmohammed.ui.main.MainActivity"
-            );
-
-    private static final List<String> RULE_C_ALLOWED = List.of(
-    );
-
 
     /**
      * Simple names banned as an {@code extends} target by rule A
@@ -283,41 +195,39 @@ public class ArchRulesTest {
 
     @Test
     public void outsideCodeMayImportOnlyReApi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE1");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scan(false, (rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE1_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE1_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files outside the re/ domain reference re internals"
                         + " (only re.api.* is allowed):\n  " + String.join("\n  ", violations)
                         + "\nEither route through io.github.abdurazaaqmohammed.re.api"
-                        + " (see docs/DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1_ALLOWED.",
+                        + " (see docs/DOMAIN_BOUNDARIES_PLAN.md) or shrink, never grow, RULE1 store.",
                 violations,
-                "Stale RULE1_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE1 store prune:",
+                pruneStale("RULE1", allowList, live));
     }
 
     @Test
     public void reDomainMayNotImportHostShell() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE2");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scan(true, (rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE2_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE2_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files inside the re/ domain reference the host shell"
                         + " (ui.main / feature.files / ui.viewer / feature.system"
                         + " / feature.apk):\n  " + String.join("\n  ", violations)
                         + "\nRoute through io.github.abdurazaaqmohammed.re.api.ReHost"
-                        + " or shrink, never grow, RULE2_ALLOWED.",
+                        + " or shrink, never grow, RULE2 store.",
                 violations,
-                "Stale RULE2_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE2 store prune:",
+                pruneStale("RULE2", allowList, live));
     }
 
     /**
@@ -330,22 +240,21 @@ public class ArchRulesTest {
      */
     @Test
     public void featureDomainsDeclareNoMainUi() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_A");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleA((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_A_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_A_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under feature/, mcp/ and re/ declare or import main UI types"
                         + " (Activity / Fragment / Dialog and subclasses):\n  "
                         + String.join("\n  ", violations)
                         + "\nMove the screen under ui/ or compose it from ui/common."
                         + " See docs/UI_STANDARD.md and docs/DOMAIN_BOUNDARIES_PLAN.md.",
                 violations,
-                "Stale RULE_A_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_A store prune:",
+                pruneStale("RULE_A", allowList, live));
     }
 
     /**
@@ -356,21 +265,20 @@ public class ArchRulesTest {
      */
     @Test
     public void featureDomainsDoNotImportUiMain() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_B");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleB((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_B_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_B_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under feature/, mcp/ and re/ reference ui.main.*:\n  "
                         + String.join("\n  ", violations)
                         + "\nRoute through the host callbacks or a ui/common contract."
                         + " See docs/PUBLIC_APIS.md.",
                 violations,
-                "Stale RULE_B_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_B store prune:",
+                pruneStale("RULE_B", allowList, live));
     }
 
     /**
@@ -382,21 +290,49 @@ public class ArchRulesTest {
      */
     @Test
     public void uiCommonStaysIndependent() throws IOException {
+        List<String> allowList = ViolationStore.load("RULE_C");
         List<String> violations = new ArrayList<>();
-        List<String> stale = new ArrayList<>();
         Set<String> live = new HashSet<>();
         scanRuleC((rel, target) -> {
             live.add(pair(rel, target));
-            if (!allowed(RULE_C_ALLOWED, rel, target)) violations.add(pair(rel, target));
+            if (!allowed(allowList, rel, target)) violations.add(pair(rel, target));
         });
-        for (String entry : RULE_C_ALLOWED) if (!live.contains(entry)) stale.add(entry);
         report("Files under ui/common reference feature/re/mcp/ui.main:\n  "
                         + String.join("\n  ", violations)
                         + "\nBreak the edge or move the component; ui/common is the"
                         + " shared layer. See docs/PUBLIC_APIS.md.",
                 violations,
-                "Stale RULE_C_ALLOWED entries (match no live violation; prune them):",
-                stale);
+                "RULE_C store prune:",
+                pruneStale("RULE_C", allowList, live));
+    }
+
+    /**
+     * Prunes stale entries through the store. Returns an empty list when
+     * every entry still matches a live violation. Fails once after a
+     * rewrite so the integrator commits the shrunken store file. Refuses
+     * the prune when the live scan returns no violations.
+     */
+    private static List<String> pruneStale(String rule, List<String> allowList,
+            Set<String> live) throws IOException {
+        List<String> stale = new ArrayList<>();
+        for (String entry : allowList) {
+            if (!live.contains(entry)) {
+                stale.add(entry);
+            }
+        }
+        if (stale.isEmpty()) {
+            return stale;
+        }
+        if (live.isEmpty()) {
+            throw new AssertionError("Live scan for " + rule
+                    + " returned no violations; refuse the store shrink."
+                    + " Stale entries:\n  " + String.join("\n  ", stale));
+        }
+        List<String> pruned = ViolationStore.shrink(rule, live);
+        throw new AssertionError("Auto-pruned " + pruned.size() + " stale "
+                + rule + " store entries. Commit"
+                + " app/src/test/resources/arch/" + rule + ".txt and rerun:\n  "
+                + String.join("\n  ", pruned));
     }
 
     private static void scanRuleA(EdgeVisitor visitor) throws IOException {
@@ -1258,19 +1194,19 @@ public class ArchRulesTest {
      * retain every originally enrolled entry. Zero new exemptions for new code.
      */
     @Test
-    public void threeLayerRatchetsNeverShrinkOrGrow() {
-        assertTrue("RULE1_ALLOWED must not exceed frozen cap 1 (current "
-                        + RULE1_ALLOWED.size() + ")",
-                RULE1_ALLOWED.size() <= 1);
-        assertTrue("RULE2_ALLOWED must not exceed frozen cap 1 (current "
-                        + RULE2_ALLOWED.size() + ")",
-                RULE2_ALLOWED.size() <= 1);
-        assertTrue("RULE_A_ALLOWED must not exceed frozen cap 32 (current "
-                        + RULE_A_ALLOWED.size() + ")",
-                RULE_A_ALLOWED.size() <= 30);
-        assertTrue("RULE_B_ALLOWED must not exceed frozen cap 26 (current "
-                        + RULE_B_ALLOWED.size() + ")",
-                RULE_B_ALLOWED.size() <= 26);
+    public void threeLayerRatchetsNeverShrinkOrGrow() throws IOException {
+        assertTrue("RULE1 store must not exceed frozen cap 1 (current "
+                        + ViolationStore.load("RULE1").size() + ")",
+                ViolationStore.load("RULE1").size() <= 1);
+        assertTrue("RULE2 store must not exceed frozen cap 1 (current "
+                        + ViolationStore.load("RULE2").size() + ")",
+                ViolationStore.load("RULE2").size() <= 1);
+        assertTrue("RULE_A store must not exceed frozen cap 32 (current "
+                        + ViolationStore.load("RULE_A").size() + ")",
+                ViolationStore.load("RULE_A").size() <= 30);
+        assertTrue("RULE_B store must not exceed frozen cap 26 (current "
+                        + ViolationStore.load("RULE_B").size() + ")",
+                ViolationStore.load("RULE_B").size() <= 26);
         List<String> mandatoryD3 = List.of(
                 "ui.editor.dex", "ui.editor.core", "ui.editor.symbols",
                 "ui.editor.diff", "ui.editor.text", "ui.editor.hex",
