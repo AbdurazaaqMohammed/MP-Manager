@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lan_add_share">Поділитися файлом…</string>
+    <string name="lan_address_label">Адреса: %1$s</string>
+    <string name="lan_bad_host">Введіть адресу іншого пристрою</string>
+    <string name="lan_bad_pin">PIN має містити щонайменше 4 символи</string>
+    <string name="lan_bad_port">Виберіть порт від 1024 до 65535</string>
+    <string name="lan_browse">Переглянути спільні файли</string>
+    <string name="lan_devices">Пристрої</string>
+    <string name="lan_discover">Знайти пристрої</string>
+    <string name="lan_downloaded">Збережено в %1$s</string>
+    <string name="lan_downloading">Завантаження %1$s…</string>
+    <string name="lan_error">Передача не вдалася: %1$s</string>
+    <string name="lan_host_hint">Адреса пристрою або IP</string>
+    <string name="lan_incoming_label">Збережено в: %1$s</string>
+    <string name="lan_no_peers">Пристроїв не знайдено</string>
+    <string name="lan_no_shares">Інший пристрій не поділився жодним файлом</string>
+    <string name="lan_peer_info">%1$s · протокол v%2$d</string>
+    <string name="lan_peer_label">%1$s (%2$s:%3$d)</string>
+    <string name="lan_permission_denied">Дозвольте доступ до локальної мережі, щоб надсилати, отримувати або знаходити пристрої</string>
+    <string name="lan_pin_hint">PIN спарювання</string>
+    <string name="lan_pin_label">PIN спарювання: %1$s</string>
+    <string name="lan_port_hint">Порт</string>
+    <string name="lan_receive_title">Отримати</string>
+    <string name="lan_remove_share">Прибрати</string>
+    <string name="lan_searching">Пошук у локальній мережі…</string>
+    <string name="lan_send_file">Надіслати файл…</string>
+    <string name="lan_send_text">Надіслати текст…</string>
+    <string name="lan_send_title">Надіслати</string>
+    <string name="lan_sending">Надсилання %1$s…</string>
+    <string name="lan_sent">Завантажено як %1$s</string>
+    <string name="lan_server_error">Не вдається почати отримання: %1$s</string>
+    <string name="lan_server_running">Отримання на порту %1$d</string>
+    <string name="lan_server_stopped">Отримання вимкнено</string>
+    <string name="lan_server_stopping">Зупинення отримання…</string>
+    <string name="lan_server_switch">Отримувати файли, поки цей екран відкрито</string>
+    <string name="lan_shares_empty">Іще нічого не поділено</string>
+    <string name="lan_shares_title">Спільні файли</string>
+    <string name="lan_text_empty">Введіть текст для надсилання</string>
+    <string name="lan_text_hint">Текст для надсилання</string>
+    <string name="lan_text_name_hint">Назва файлу на іншому пристрої</string>
+    <string name="lan_transfer_subtitle">Надсилайте файли та текст між пристроями в одній мережі</string>
+    <string name="lan_transfer_title">Швидка передача LAN</string>
+    <string name="lan_upload_received">Отримано %1$s</string>
+</resources>

@@ -28,39 +28,38 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.textfield.TextInputLayout;
 
-import org.eclipse.tm4e.core.registry.IThemeSource;
-
 import java.util.List;
 import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
 import io.github.abdurazaaqmohammed.ui.common.util.SearchHistoryDropdown;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.settings.main.SearchHistoryPrefsPort;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage;
+import io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxRegistry;
 import io.github.rosemoe.sora.event.ClickEvent;
 import io.github.rosemoe.sora.event.ContentChangeEvent;
 import io.github.rosemoe.sora.event.ScrollEvent;
 import io.github.rosemoe.sora.event.SelectionChangeEvent;
 import io.github.rosemoe.sora.lang.EmptyLanguage;
-import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
-import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
-import io.github.rosemoe.sora.langs.textmate.registry.FileProviderRegistry;
-import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
-import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver;
 import io.github.rosemoe.sora.text.CharPosition;
 import io.github.rosemoe.sora.text.Cursor;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.DirectAccessProps;
 import io.github.rosemoe.sora.widget.EditorSearcher;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
+import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
+import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
 import io.github.abdurazaaqmohammed.ui.viewer.web.WebPreviewStudioActivity;
 
 /**
- * Syntax-highlighted live code editor panel powered by Sora CodeEditor + bundled TextMate grammars
+ * Syntax-highlighted live code editor panel powered by Sora CodeEditor + fast single-pass specs
  * (HTML, CSS, JS, JSON), supporting multi-file tabs, search, undo/redo, symbol bar, auto-indent,
  * native engine cursor-following with manual-scroll pause, and full viewport/selection restoration.
  */
@@ -82,10 +81,6 @@ public final class LiveCodeEditor {
     private static final String[] QUICK_SYMBOLS = {
             "⇥", "<", ">", "/", "\"", "'", "{", "}", "(", ")", ":", ";", "#", ".", "=", "-", "_"
     };
-
-    private static final Object TM_LOCK = new Object();
-    private static boolean tmProviderRegistered = false;
-    private static boolean tmGrammarsLoaded = false;
 
     private final Context context;
     private final View rootView;
@@ -642,10 +637,16 @@ public final class LiveCodeEditor {
             return;
         }
         try {
-            ensureTextMateReady(context.getApplicationContext());
-            TextMateLanguage lang = TextMateLanguage.create(scope, GrammarRegistry.getInstance(), true);
-            editor.setEditorLanguage(lang);
-            applyColorScheme();
+            FastSyntaxSpec spec = FastSyntaxRegistry.getSpec(context, scope);
+            if (spec != null) {
+                FastSyntaxLanguage lang = new FastSyntaxLanguage(spec);
+                applyColorScheme();
+                lang.applySpecColors(editor.getColorScheme(), isDarkTheme(context));
+                editor.setEditorLanguage(lang);
+            } else {
+                editor.setEditorLanguage(new EmptyLanguage());
+                applyColorScheme();
+            }
         } catch (Exception ignored) {
             editor.setEditorLanguage(new EmptyLanguage());
         }
@@ -653,56 +654,32 @@ public final class LiveCodeEditor {
 
     private void applyColorScheme() {
         try {
-            ensureTextMateReady(context.getApplicationContext());
-            TextMateColorScheme scheme = TextMateColorScheme.create(
-                    io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry.getInstance());
+            EditorColorScheme scheme = isDarkTheme(context) ? new SchemeDarcula() : new SchemeGitHub();
             scheme.setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, 0x458B5CF6);
             int bg = resolveThemeColor(com.google.android.material.R.attr.colorSurfaceContainerLowest);
             if (bg != 0) {
                 scheme.setColor(EditorColorScheme.WHOLE_BACKGROUND, bg);
                 scheme.setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, bg);
             }
+            ThemePackEditorColors.applyToScheme(context, scheme);
             editor.setColorScheme(scheme);
+            FastSyntaxRegistry.refreshColors(editor);
         } catch (Exception ignored) {
         }
     }
 
-    private static void ensureTextMateReady(Context appContext) {
-        synchronized (TM_LOCK) {
-            if (!tmProviderRegistered) {
-                FileProviderRegistry.getInstance().addFileProvider(new AssetsFileResolver(appContext.getAssets()));
-                tmProviderRegistered = true;
-            }
-            String themeName = resolveEditorThemeAssetName(appContext);
-            try {
-                IThemeSource themeSource = IThemeSource.fromInputStream(
-                        appContext.getAssets().open("themes/" + themeName), themeName, null);
-                io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry tmThemeReg =
-                        io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry.getInstance();
-                tmThemeReg.loadTheme(themeSource);
-                tmThemeReg.setTheme(themeName);
-            } catch (Exception ignored) {
-            }
-            if (!tmGrammarsLoaded) {
-                GrammarRegistry.getInstance().loadGrammars("languages.json");
-                tmGrammarsLoaded = true;
-            }
-        }
-    }
-
-    private static String resolveEditorThemeAssetName(Context ctx) {
+    private static boolean isDarkTheme(Context ctx) {
         try {
             String pluginId = ThemeRegistry.appliedBaseId(ctx);
             if (pluginId != null) {
                 int nightMode = ThemeRegistry.modeFor(ctx, pluginId);
-                if (nightMode == AppCompatDelegate.MODE_NIGHT_YES) return "dark.json";
-                if (nightMode == AppCompatDelegate.MODE_NIGHT_NO) return "light.json";
+                if (nightMode == AppCompatDelegate.MODE_NIGHT_YES) return true;
+                if (nightMode == AppCompatDelegate.MODE_NIGHT_NO) return false;
             }
         } catch (Exception ignored) {
         }
-        boolean dark = (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+        return (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        return dark ? "dark.json" : "light.json";
     }
 
     private void buildQuickSymbolToolbar() {

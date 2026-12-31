@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Envoyer</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Ouverture du terminal</string>
+    <string name="cortex_term_closed">Le terminal est fermé. Envoyez une ligne pour l\'ouvrir à nouveau.</string>
+    <string name="cortex_term_paste">Coller</string>
+    <string name="cortex_term_no_clipboard">Le presse-papiers ne contient aucun texte</string>
+    <string name="cortex_term_paste_confirm">Le presse-papiers contient les lignes %1$d. Les envoyer tels quels ?</string>
+    <string name="cortex_term_silent">Le shell a pris la ligne mais n’a rien répondu – c’est peut-être terminé. Appuyez sur Ctrl-C ou rouvrez le terminal.</string>
+    <string name="cortex_term_write_failed">Le terminal a refusé l\'entrée ; la coquille est peut-être terminée</string>
+    <string name="cortex_term_need_install">Linux n\'est pas encore installé</string>
+    <string name="cortex_term_menu_new">Nouvelle session</string>
+    <string name="cortex_term_menu_bottom">Faire défiler vers le bas</string>
+    <string name="cortex_term_menu_clear_screen">Effacer l\'écran</string>
+    <string name="cortex_term_font_smaller">A− · Texte plus petit</string>
+    <string name="cortex_term_font_larger">A+ · Texte plus grand</string>
+    <string name="cortex_term_cursor_back">Déplacer le curseur vers l\'arrière</string>
+    <string name="cortex_term_cursor_forward">Avancer le curseur</string>
+    <string name="cortex_term_history_previous">Commande précédente</string>
+    <string name="cortex_term_history_next">Commande suivante</string>
+</resources>

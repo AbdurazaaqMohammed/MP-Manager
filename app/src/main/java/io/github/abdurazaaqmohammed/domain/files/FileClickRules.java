@@ -19,6 +19,24 @@ public final class FileClickRules {
         return fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
     }
 
+    /** Strips trailing numeric duplicate-download markers like {@code " (1)"} for extension lookup. */
+    public String stripDuplicateSuffix(String fileName) {
+        if (fileName == null) return "";
+        String n = fileName.trim();
+        while (n.endsWith(")") && n.contains("(")) {
+            int open = n.lastIndexOf('(');
+            String inside = n.substring(open + 1, n.length() - 1).trim();
+            if (inside.isEmpty()) break;
+            boolean digits = true;
+            for (int i = 0; i < inside.length(); i++) {
+                if (!Character.isDigit(inside.charAt(i))) { digits = false; break; }
+            }
+            if (!digits) break;
+            n = n.substring(0, open).trim();
+        }
+        return n;
+    }
+
 
 
 

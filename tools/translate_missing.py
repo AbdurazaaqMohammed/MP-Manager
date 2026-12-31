@@ -31,7 +31,7 @@ CACHE_PATH = os.path.join(tempfile.gettempdir(), "mp_translation_cache.json")
 GOOGLE_LANG = {
     "ar": "ar", "de": "de", "es": "es", "fa": "fa", "fr": "fr", "hi": "hi",
     "in": "id", "it": "it", "ja": "ja", "ko": "ko", "pt": "pt", "ru": "ru",
-    "th": "th", "tr": "tr", "vi": "vi", "zh-rCN": "zh-CN",
+    "th": "th", "tr": "tr", "uk": "uk", "vi": "vi", "zh-rCN": "zh-CN",
 }
 
 DISPLAY_ARRAYS = [
@@ -339,7 +339,7 @@ def main():
     base = parse_values(BASE_DIR)
     untranslatable = {
         name for (tag, name), (el, _) in base_meta.items()
-        if el.get(ANDROID_NS + "translatable") == "false"
+        if el.get("translatable") == "false" or el.get(ANDROID_NS + "translatable") == "false"
     }
 
     cache = {}

@@ -33,7 +33,7 @@ public final class DiffHorizontalScrollController {
     public static final float MAX_ZOOM = 3.0f;
     public static final float BASE_TEXT_SP = 11f;
     public static final float BASE_NUM_SP = 10f;
-    private static final float UNIFIED_NUM_PAD_DP = 10f;
+    private static final float UNIFIED_NUM_PAD_DP = 6f;
     private static final float UNIFIED_MARKER_PAD_DP = 4f;
     private static final float SIDE_NUM_PAD_DP = 7f;
     private static final String DIGITS = "0123456789";
@@ -305,7 +305,7 @@ public final class DiffHorizontalScrollController {
                                        int maxLineNumber, float padDp, int maxPx) {
         int digits = Math.max(2, String.valueOf(Math.max(1, maxLineNumber)).length());
         NUM_MEASURE_PAINT.setTextSize(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, BASE_NUM_SP * zoomScale, metrics));
+                TypedValue.COMPLEX_UNIT_SP, BASE_NUM_SP * Math.min(1f, zoomScale), metrics));
         float digitW = NUM_MEASURE_PAINT.measureText("8");
         for (int i = 0; i < DIGITS.length(); i++) {
             float w = NUM_MEASURE_PAINT.measureText(DIGITS, i, i + 1);
@@ -318,7 +318,7 @@ public final class DiffHorizontalScrollController {
     private static int measureMarkerWidth(@NonNull DisplayMetrics metrics, float zoomScale,
                                           float padDp, int maxPx) {
         MARKER_MEASURE_PAINT.setTextSize(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * zoomScale, metrics));
+                TypedValue.COMPLEX_UNIT_SP, BASE_TEXT_SP * Math.min(1f, zoomScale), metrics));
         float glyphW = Math.max(
                 MARKER_MEASURE_PAINT.measureText("+"),
                 MARKER_MEASURE_PAINT.measureText("-"));
@@ -340,10 +340,11 @@ public final class DiffHorizontalScrollController {
         setViewWidthIfChanged(numNew, numW);
         setViewWidthIfChanged(markerOld, markerW);
         setViewWidthIfChanged(markerNew, markerW);
-        setTextSizeIfChanged(numOld, BASE_NUM_SP * zoomScale);
-        setTextSizeIfChanged(numNew, BASE_NUM_SP * zoomScale);
-        setTextSizeIfChanged(markerOld, BASE_TEXT_SP * zoomScale);
-        setTextSizeIfChanged(markerNew, BASE_TEXT_SP * zoomScale);
+        float numScale = Math.min(1f, zoomScale);
+        setTextSizeIfChanged(numOld, BASE_NUM_SP * numScale);
+        setTextSizeIfChanged(numNew, BASE_NUM_SP * numScale);
+        setTextSizeIfChanged(markerOld, BASE_TEXT_SP * numScale);
+        setTextSizeIfChanged(markerNew, BASE_TEXT_SP * numScale);
         setTextSizeIfChanged(textOld, BASE_TEXT_SP * zoomScale);
         setTextSizeIfChanged(textNew, BASE_TEXT_SP * zoomScale);
     }
@@ -357,8 +358,9 @@ public final class DiffHorizontalScrollController {
         int numW = measureNumWidth(dm, zoomScale, maxLineNumber, SIDE_NUM_PAD_DP, maxNum);
         setViewWidthIfChanged(numOld, numW);
         setViewWidthIfChanged(numNew, numW);
-        setTextSizeIfChanged(numOld, BASE_NUM_SP * zoomScale);
-        setTextSizeIfChanged(numNew, BASE_NUM_SP * zoomScale);
+        float numScale = Math.min(1f, zoomScale);
+        setTextSizeIfChanged(numOld, BASE_NUM_SP * numScale);
+        setTextSizeIfChanged(numNew, BASE_NUM_SP * numScale);
         setTextSizeIfChanged(oldText, BASE_TEXT_SP * zoomScale);
         setTextSizeIfChanged(newText, BASE_TEXT_SP * zoomScale);
     }

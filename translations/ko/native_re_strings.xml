@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">루프 %1$d · %2$d 블록</string>
+    <string name="native_re_cfg_find">찾기</string>
+    <string name="native_re_cfg_find_title">블록 찾기</string>
+    <string name="native_re_cfg_find_hint">주소, 라벨 또는 지침</string>
+    <string name="native_re_cfg_find_go">이동</string>
+    <string name="native_re_cfg_find_not_found">블록을 찾을 수 없습니다</string>
+</resources>

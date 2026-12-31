@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_preview_sample">Щастя — це коли всім добре.\nАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ\nабвгґдеєжзиіїйклмнопрстуфхцчшщьюя\n0123456789 !?@#$%^&amp;*()</string>
+    <string name="font_metrics_paint">Перегляд %1$.0fsp | верх: %2$.1f  підйом: %3$.1f  спуск: %4$.1f  низ: %5$.1f  інтервал: %6$.1f</string>
+    <string name="font_metrics_sfnt">%1$s · таблиць: %2$d · UPM: %3$d · hhea(%4$d / %5$d / проміжок %6$d)</string>
+    <string name="font_preview_custom_hint">Введіть свій текст тут…</string>
+</resources>

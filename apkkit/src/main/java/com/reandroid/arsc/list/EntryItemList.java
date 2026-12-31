@@ -29,11 +29,16 @@ import com.reandroid.json.JSONArray;
 import com.reandroid.json.JSONConvert;
 import com.reandroid.json.JSONObject;
 import com.reandroid.utils.CompareUtil;
+import com.reandroid.utils.collection.IndexIterator;
+import com.reandroid.utils.collection.SizedSupplier;
 
+import com.reandroid.arsc.io.BlockReader;
+
+import java.io.IOException;
 import java.util.Iterator;
 import org.apache.commons.collections4.Predicate;
 
-public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert<JSONArray> {
+public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert<JSONArray>, SizedSupplier<Entry> {
 
     private final TypeHeader header;
 
@@ -43,25 +48,72 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
         header.setOffsetTypeChangedListener(EntryItemList.this::onOffsetTypeChanged);
     }
 
-    public Entry getEntry(int entryId) {
-        int index;
-        if (isSparse()) {
-            index = getEntryIndex(entryId);
-        } else {
-            index = entryId;
-        }
-        return get(index);
+    @Override
+    protected Entry getStored(int index) {
+        return super.get(index);
     }
-    public Entry getOrCreate(int entryId) {
-        Entry entry = getEntry(entryId);
-        if (entry == null) {
-            if (isSparse()) {
-                entry = createSparse(entryId);
-            } else {
-                entry = createAt(entryId);
-            }
+
+    @Override
+    public Entry get(int index) {
+        Entry entry = getStored(index);
+        if (entry == null && index >= 0 && index < size()) {
+            entry = Entry.CREATOR.newInstanceAt(index);
+            set(index, entry);
         }
         return entry;
+    }
+
+    @Override
+    public Iterator<Entry> iterator() {
+        return IndexIterator.of(this);
+    }
+
+    @Override
+    public byte[] getBytes() {
+        byte[] bytes = null;
+        Iterator<Entry> entries = iterator(true);
+        while (entries.hasNext()) {
+            bytes = addBytes(bytes, entries.next().getBytes());
+        }
+        return bytes;
+    }
+
+    @Override
+    public void setSize(int size, boolean notify) {
+        super.setSize(size, true, false);
+    }
+
+    @Override
+    protected void refreshChildes() {
+        // Entry does not implement BlockRefresh. Keep empty slots unallocated.
+    }
+
+    public Entry getEntry(int entryId) {
+        return get(getEntryIndex(entryId));
+    }
+    public Entry getOrCreate(int entryId) {
+        if (isSparse()) {
+            int index = getEntryIndex(entryId);
+            return index < 0 ? createSparse(entryId) : get(index);
+        }
+        ensureSize(entryId + 1);
+        return get(entryId);
+    }
+
+    @Override
+    public void readChildes(BlockReader reader) throws IOException {
+        OffsetReferenceList<?> references = getOffsetReferenceList();
+        int size = references.size();
+        clear();
+        setSize(size);
+        int[] offsets = references.compactArray();
+        for (int i = 0; i < size; i++) {
+            if (offsets != null && offsets[i] == OffsetItem.NO_ENTRY) continue;
+            OffsetItem item = references.get(i);
+            if (!item.isNoEntry()) {
+                item.readTarget(reader, get(i), true);
+            }
+        }
     }
     private Entry createSparse(int entryId) {
         EntryItemOffsetList offsetList = getOffsetReferenceList();
@@ -101,7 +153,7 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
     }
 
     public void removeAllNull(int start) {
-        trimLastIf(start, Entry::isNull);
+        trimLastIf(start, entry -> entry == null || entry.isNull());
     }
     public Boolean hasComplexEntry() {
         Iterator<Entry> iterator = iterator(true);
@@ -242,5 +294,5 @@ public class EntryItemList extends OffsetBlockList<Entry> implements JSONConvert
     }
 
 
-    private static final Predicate<Entry> NON_NULL_PREDICATE = entry -> !entry.isNull();
+    private static final Predicate<Entry> NON_NULL_PREDICATE = entry -> entry != null && !entry.isNull();
 }

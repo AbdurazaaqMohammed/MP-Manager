@@ -22,6 +22,7 @@ for every missing key. Users can import a custom pack to override a downloaded o
 | `ru` | `ru` | Russian |
 | `th` | `th` | Thai |
 | `tr` | `tr` | Turkish |
+| `uk` | `uk` | Ukrainian |
 | `vi` | `vi` | Vietnamese |
 | `zh-CN` | `zh-rCN` | Simplified Chinese |
 

@@ -1,0 +1,7 @@
+{
+  "name": "Markdown",
+  "scopeName": "text.html.markdown",
+  "mode": "markdown",
+  "highlightFuncCalls": false,
+  "braceIndent": false
+}

@@ -212,13 +212,13 @@ final class SafeLineBreakLayout extends LineBreakLayout {
         return hints == null || hints.isEmpty();
     }
 
-    private void ensureRenderNodeBypassed() {
+    private void ensureRenderNodeBypassed(int sliceLength) {
         // Sora draws Row slices through RenderNodeHolder (full 0..length) when HW accel is on
         // and either cacheRenderNodeForLongLines=true or slice length <= 128 chars.
         if (editor.getProps() != null) {
             editor.getProps().cacheRenderNodeForLongLines = false;
         }
-        if (editor.isHardwareAcceleratedDrawAllowed()) {
+        if (sliceLength <= 128 && editor.isHardwareAcceleratedDrawAllowed()) {
             editor.setHardwareAcceleratedDrawAllowed(false);
         }
     }
@@ -371,7 +371,9 @@ final class SafeLineBreakLayout extends LineBreakLayout {
             return;
         }
 
-        ensureRenderNodeBypassed();
+        if (editor.getProps() != null) {
+            editor.getProps().cacheRenderNodeForLongLines = false;
+        }
         Paint paint = syncMeasurerAndPaint();
         float[] prefix = getOrBuildChunkPrefix(lineIndex, line, paint);
 
@@ -391,6 +393,7 @@ final class SafeLineBreakLayout extends LineBreakLayout {
             row.startColumn = tailStart;
             row.endColumn = len;
             row.renderTranslateX = measurePrefixX(line, prefix, tailStart, paint);
+            ensureRenderNodeBypassed(row.endColumn - row.startColumn);
             return;
         }
 
@@ -422,9 +425,29 @@ final class SafeLineBreakLayout extends LineBreakLayout {
             endCol += clusterStep[0];
         }
 
+        // Keep sliced rows above 128 chars so Sora skips RenderNodeHolder without disabling GPU.
+        if (len > 128 && (endCol - startCol) <= 128) {
+            if (startCol > 0) {
+                startCol = Math.max(0, endCol - 129);
+                if (startCol > 0 && Character.isLowSurrogate(line.charAt(startCol))
+                        && Character.isHighSurrogate(line.charAt(startCol - 1))) {
+                    startCol--;
+                }
+                translateX = measurePrefixX(line, prefix, startCol, paint);
+            }
+            if ((endCol - startCol) <= 128) {
+                endCol = Math.min(len, startCol + 129);
+                if (endCol < len && Character.isHighSurrogate(line.charAt(endCol - 1))
+                        && Character.isLowSurrogate(line.charAt(endCol))) {
+                    endCol++;
+                }
+            }
+        }
+
         row.startColumn = startCol;
         row.endColumn = endCol;
         row.renderTranslateX = translateX;
+        ensureRenderNodeBypassed(row.endColumn - row.startColumn);
     }
 
     private final class SlicedRowIterator implements RowIterator {

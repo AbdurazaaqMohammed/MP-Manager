@@ -2,15 +2,18 @@ package io.github.abdurazaaqmohammed.re.impl.compare;
 
 import android.content.Context;
 
+import com.github.difflib.DiffUtils;
+import com.github.difflib.patch.AbstractDelta;
+import com.github.difflib.patch.Chunk;
+import com.github.difflib.patch.DeltaType;
+import com.github.difflib.patch.Patch;
 import com.github.difflib.text.DiffRow;
-import com.github.difflib.text.DiffRowGenerator;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.BiPredicate;
 
 import io.github.abdurazaaqmohammed.domain.compare.core.CompareProgress;
 import io.github.abdurazaaqmohammed.domain.compare.core.LineDiff;
@@ -68,38 +71,58 @@ public class DexCompareBridge implements DexComparePort {
         int[] newNumbers = new int[newLines.size() + 1];
         List<String> oldForDiff = significantForDiff(oldLines, oldNumbers, dropBlanks, arscMode, engineOptions);
         List<String> newForDiff = significantForDiff(newLines, newNumbers, dropBlanks, arscMode, engineOptions);
-        BiPredicate<String, String> equalizer = lineEqualizer(mode, matchCase, arscMode, engineOptions);
-        DiffRowGenerator generator = DiffRowGenerator.create()
-                .showInlineDiffs(false)
-                .reportLinesUnchanged(true)
-                .equalizer(equalizer)
-                .build();
-        List<DiffRow> rows = generator.generateDiffRows(oldForDiff, newForDiff);
+        boolean applyDexOptions = !arscMode;
+        List<String> oldKeys = normalizeKeys(oldForDiff, mode, matchCase, applyDexOptions, engineOptions);
+        List<String> newKeys = normalizeKeys(newForDiff, mode, matchCase, applyDexOptions, engineOptions);
 
-        List<LineDiff> result = new ArrayList<>(rows.size());
+        // Pre-normalize once per line so Myers diff uses plain String.equals/hashCode.
+        List<LineDiff> result = new ArrayList<>(Math.max(oldForDiff.size(), newForDiff.size()));
+        if (oldKeys.equals(newKeys)) {
+            for (int i = 0; i < oldForDiff.size(); i++) {
+                result.add(new LineDiff(DiffRow.Tag.EQUAL, oldForDiff.get(i), newForDiff.get(i),
+                        oldNumbers[i], newNumbers[i]));
+            }
+            return result;
+        }
+        Patch<String> patch = DiffUtils.diff(oldKeys, newKeys);
         int oldIndex = 0;
         int newIndex = 0;
-        for (DiffRow row : rows) {
-            DiffRow.Tag tag = row.getTag();
-            int oldNum = 0;
-            int newNum = 0;
-            switch (tag) {
-                case EQUAL, CHANGE -> {
-                    oldNum = oldNumbers[oldIndex];
-                    newNum = newNumbers[newIndex];
-                    oldIndex++;
-                    newIndex++;
-                }
-                case DELETE -> {
-                    oldNum = oldNumbers[oldIndex];
-                    oldIndex++;
-                }
-                case INSERT -> {
-                    newNum = newNumbers[newIndex];
-                    newIndex++;
-                }
+        for (AbstractDelta<String> delta : patch.getDeltas()) {
+            Chunk<String> src = delta.getSource();
+            Chunk<String> tgt = delta.getTarget();
+            int srcPos = src.getPosition();
+            int tgtPos = tgt.getPosition();
+            while (oldIndex < srcPos && newIndex < tgtPos) {
+                result.add(new LineDiff(DiffRow.Tag.EQUAL, oldForDiff.get(oldIndex), newForDiff.get(newIndex),
+                        oldNumbers[oldIndex], newNumbers[newIndex]));
+                oldIndex++;
+                newIndex++;
             }
-            result.add(new LineDiff(tag, row.getOldLine(), row.getNewLine(), oldNum, newNum));
+            int oldCount = src.size();
+            int newCount = tgt.size();
+            int paired = delta.getType() == DeltaType.CHANGE ? Math.min(oldCount, newCount) : 0;
+            for (int i = 0; i < paired; i++) {
+                result.add(new LineDiff(DiffRow.Tag.CHANGE, oldForDiff.get(oldIndex), newForDiff.get(newIndex),
+                        oldNumbers[oldIndex], newNumbers[newIndex]));
+                oldIndex++;
+                newIndex++;
+            }
+            for (int i = paired; i < oldCount; i++) {
+                result.add(new LineDiff(DiffRow.Tag.DELETE, oldForDiff.get(oldIndex), "",
+                        oldNumbers[oldIndex], 0));
+                oldIndex++;
+            }
+            for (int i = paired; i < newCount; i++) {
+                result.add(new LineDiff(DiffRow.Tag.INSERT, "", newForDiff.get(newIndex),
+                        0, newNumbers[newIndex]));
+                newIndex++;
+            }
+        }
+        while (oldIndex < oldForDiff.size() && newIndex < newForDiff.size()) {
+            result.add(new LineDiff(DiffRow.Tag.EQUAL, oldForDiff.get(oldIndex), newForDiff.get(newIndex),
+                    oldNumbers[oldIndex], newNumbers[newIndex]));
+            oldIndex++;
+            newIndex++;
         }
         return result;
     }
@@ -145,42 +168,30 @@ public class DexCompareBridge implements DexComparePort {
         return out;
     }
 
-    private static BiPredicate<String, String> lineEqualizer(LineIgnoreMode ignoreMode,
-                                                             boolean matchCase,
-                                                             boolean arscMode,
-                                                             DexCompareEngine.Options options) {
-        final boolean applyDexOptions = !arscMode;
-        return (a, b) -> {
-            if (a.equals(b)) return true;
-            if (applyDexOptions && options.any()) {
-                boolean ignoredA = options.ignorable(a);
-                boolean ignoredB = options.ignorable(b);
-                if (ignoredA || ignoredB) return ignoredA && ignoredB;
-                if (options.ignoreOptimizations
-                        && options.canonicalize(a).equals(options.canonicalize(b))) {
-                    return true;
-                }
-            }
-            String x = a;
-            String y = b;
+    private static List<String> normalizeKeys(List<String> lines,
+                                              LineIgnoreMode ignoreMode,
+                                              boolean matchCase,
+                                              boolean applyDexOptions,
+                                              DexCompareEngine.Options options) {
+        if (ignoreMode == LineIgnoreMode.NONE && matchCase
+                && !(applyDexOptions && options.ignoreOptimizations)) {
+            return lines;
+        }
+        boolean canonicalize = applyDexOptions && options.ignoreOptimizations;
+        List<String> keys = new ArrayList<>(lines.size());
+        for (int i = 0; i < lines.size(); i++) {
+            String key = lines.get(i);
+            if (canonicalize) key = options.canonicalize(key);
             switch (ignoreMode) {
-                case TRIM -> {
-                    x = x.trim();
-                    y = y.trim();
-                }
-                case WHITESPACE, WHITESPACE_EMPTY -> {
-                    x = stripWhitespace(x);
-                    y = stripWhitespace(y);
-                }
+                case TRIM -> key = key.trim();
+                case WHITESPACE, WHITESPACE_EMPTY -> key = stripWhitespace(key);
                 default -> {
                 }
             }
-            if (!matchCase) {
-                x = x.toLowerCase(Locale.ROOT);
-                y = y.toLowerCase(Locale.ROOT);
-            }
-            return x.equals(y);
-        };
+            if (!matchCase) key = key.toLowerCase(Locale.ROOT);
+            keys.add(key);
+        }
+        return keys;
     }
 
     private static String stripWhitespace(String value) {

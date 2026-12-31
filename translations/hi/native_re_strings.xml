@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">लूप %1$d · %2$d ब्लॉक</string>
+    <string name="native_re_cfg_find">खोजें</string>
+    <string name="native_re_cfg_find_title">ब्लॉक खोजें</string>
+    <string name="native_re_cfg_find_hint">पता, लेबल, या निर्देश</string>
+    <string name="native_re_cfg_find_go">जाएँ</string>
+    <string name="native_re_cfg_find_not_found">ब्लॉक नहीं मिला</string>
+</resources>

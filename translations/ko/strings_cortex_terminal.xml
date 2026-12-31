@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">보내다</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">터미널 열기</string>
+    <string name="cortex_term_closed">터미널이 폐쇄되었습니다. 다시 열려면 라인을 보내십시오.</string>
+    <string name="cortex_term_paste">붙여넣기</string>
+    <string name="cortex_term_no_clipboard">클립보드에 텍스트가 없습니다.</string>
+    <string name="cortex_term_paste_confirm">클립보드에는 %1$d 줄이 있습니다. 그대로 보내시겠습니까?</string>
+    <string name="cortex_term_silent">쉘은 라인을 취했지만 아무 것도 쓰지 않았습니다. 종료되었을 수도 있습니다. Ctrl-C를 누르거나 터미널을 다시 엽니다.</string>
+    <string name="cortex_term_write_failed">터미널이 입력을 거부했습니다. 쉘이 종료되었을 수 있습니다</string>
+    <string name="cortex_term_need_install">리눅스가 아직 설치되지 않았습니다</string>
+    <string name="cortex_term_menu_new">새 세션</string>
+    <string name="cortex_term_menu_bottom">맨 아래로 스크롤</string>
+    <string name="cortex_term_menu_clear_screen">화면 지우기</string>
+    <string name="cortex_term_font_smaller">A− · 더 작은 텍스트</string>
+    <string name="cortex_term_font_larger">A+ · 더 큰 텍스트</string>
+    <string name="cortex_term_cursor_back">커서를 뒤로 이동</string>
+    <string name="cortex_term_cursor_forward">커서를 앞으로 이동</string>
+    <string name="cortex_term_history_previous">이전 명령</string>
+    <string name="cortex_term_history_next">다음 명령</string>
+</resources>

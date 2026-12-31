@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="batch_chmod_chown_title">Права доступу пакетно (%1$d елементів)</string>
+    <string name="batch_chmod_mode">Вісімковий режим (необовʼязково, напр. 0755)</string>
+    <string name="batch_chown_owner">Власник[:Група] (необовʼязково, напр. 0:0)</string>
+    <string name="batch_chown_owner_hint">0:0 або root:shell</string>
+    <string name="batch_ops_failed">Операція не вдалася: %1$s</string>
+    <string name="batch_ops_nothing">Укажіть вісімковий режим або власника для застосування</string>
+    <string name="batch_ops_recursive">Застосувати рекурсивно (-R)</string>
+    <string name="batch_ops_success">Операцію завершено</string>
+    <string name="batch_permissions">Права доступу пакетно</string>
+</resources>

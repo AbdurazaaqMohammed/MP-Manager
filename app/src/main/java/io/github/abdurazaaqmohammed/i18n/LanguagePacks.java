@@ -60,28 +60,18 @@ public final class LanguagePacks {
     private static final Map<String, String> TAG_TO_PACK = new HashMap<>();
     private static final String[] PACK_LOCALES = {
             "ar", "de", "es", "fa", "fr", "hi", "in", "it", "ja", "ko", "pt",
-            "ru", "th", "tr", "vi", "zh-rCN"
+            "ru", "th", "tr", "uk", "vi", "zh-rCN"
     };
 
     static {
-        TAG_TO_PACK.put("ar", "ar");
-        TAG_TO_PACK.put("de", "de");
-        TAG_TO_PACK.put("es", "es");
-        TAG_TO_PACK.put("fa", "fa");
-        TAG_TO_PACK.put("fr", "fr");
-        TAG_TO_PACK.put("hi", "hi");
-        TAG_TO_PACK.put("id", "in");
-        TAG_TO_PACK.put("it", "it");
-        TAG_TO_PACK.put("ja", "ja");
-        TAG_TO_PACK.put("ko", "ko");
-        TAG_TO_PACK.put("pt", "pt");
-        TAG_TO_PACK.put("ru", "ru");
-        TAG_TO_PACK.put("th", "th");
-        TAG_TO_PACK.put("tr", "tr");
-        TAG_TO_PACK.put("vi", "vi");
-        // Every zh tag normalizes to zh-CN, including Traditional Chinese,
-        // which uses the Simplified Chinese pack.
-        TAG_TO_PACK.put("zh-CN", "zh-rCN");
+        for (String pack : PACK_LOCALES) {
+            String tag = switch (pack) {
+                case "in" -> "id";
+                case "zh-rCN" -> "zh-CN";
+                default -> pack;
+            };
+            TAG_TO_PACK.put(tag, pack);
+        }
     }
 
     public interface DownloadCallback {
@@ -239,7 +229,7 @@ public final class LanguagePacks {
     }
 
     public static File packsDir(Context context) {
-        File dir = new File(context.getFilesDir(), "language-packs");
+        File dir = io.github.abdurazaaqmohammed.util.misc.AddonsDir.migrateDir(context, "languages", new File(context.getFilesDir(), "language-packs"));
         if (!dir.isDirectory()) dir.mkdirs();
         return dir;
     }

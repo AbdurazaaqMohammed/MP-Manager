@@ -22,7 +22,10 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.ui.payload.PayloadDialog;
 import io.github.abdurazaaqmohammed.util.archive.payload.PayloadParser;
 import io.github.abdurazaaqmohammed.feature.rive.RiveSupport;
+import io.github.abdurazaaqmohammed.ui.database.SqliteViewerActivity;
+import io.github.abdurazaaqmohammed.feature.system.SuperImageEngine;
 import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
+import io.github.abdurazaaqmohammed.ui.system.SuperImageDialog;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;
 import io.github.abdurazaaqmohammed.ui.system.shell.CommandShellActivity;
 import io.github.abdurazaaqmohammed.ui.webpreview.integration.WebPreviewActionHandler;
@@ -744,6 +747,9 @@ public class FileOpener {
                     io.github.abdurazaaqmohammed.re.api.DexToolsFacade dt = ReGatewayHolder.gateway()
                             .newDexTools(host.hostContext(), (ReHost) host.hostContext(), pane1, this::openWithForFile);
                     if (ArchiveBrowseUtil.isBrowsable(readable)) {
+                        if (zipFile != null && zipEntryPath != null) {
+                            host.noteArchiveParent(readable, zipFile, zipEntryPath);
+                        }
                         dt.openDexPlusInZip(readable, null);
                     } else {
                         ArrayList<String> single = new ArrayList<>();
@@ -791,14 +797,17 @@ public class FileOpener {
             case BUILTIN_ARSC:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
-                    showArscOpenWith(readable, null, "resources.arsc", file.getAbsolutePath());
+                    boolean fromZip = zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty();
+                    String entry = fromZip ? zipEntryPath : "resources.arsc";
+                    String src = fromZip ? null : (originalFile != null ? originalFile : file).getAbsolutePath();
+                    showArscOpenWith(readable, fromZip ? zipFile : null, entry, src);
                     notifyFileOpened(readable);
                 });
                 return;
             case BUILTIN_XML:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
-                    showXmlFunctions(readable, fileName);
+                    showXmlFunctions(readable, fileName, zipFile, zipEntryPath, originalFile);
                     notifyFileOpened(readable);
                 });
                 return;
@@ -849,11 +858,9 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (BootImageEngine.isBootImage(readable)) {
-                        BootInspectManager.openBootImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), readable, pane1);
+                        BootInspectManager.showBootOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, readable, fileName, pane1, zipFile, zipEntryPath, originalFile);
                         notifyFileOpened(readable);
-                    } else {
-                        feedback(R.string.cannot_open_item);
-                    }
+                    } else feedback(R.string.cannot_open_item);
                 });
                 return;
             case BUILTIN_CLASS:
@@ -2032,7 +2039,10 @@ public class FileOpener {
         pm.bindFuture(future);
     }
 
-    private void showXmlFunctions(File file, String fileName) {
+    private void showXmlFunctions(File file, String fileName, File zipFile,
+                                  String zipEntryPath, File originalFile) {
+        boolean fromZip = zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty();
+        File orig = originalFile != null ? originalFile : file;
         withReadableCopy(file, readable -> {
             boolean binary = false;
             try (InputStream is = FileUtils.getInputStream(readable)) {
@@ -2048,23 +2058,34 @@ public class FileOpener {
                     .setSingleChoiceItems(items, -1, (dialog, which) -> {
                         dialog.dismiss();
                         if (which == 0) {
-                            host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
-                                    .putExtra("path", readable.getPath()));
+                            if (fromZip) openTextEditor(readable, zipFile, zipEntryPath);
+                            else host.hostContext().startActivity(rootAwareEditorIntent(readable, orig).putExtra("path", readable.getPath()));
                         } else if (isBinary) {
                             // Decoded by the editor from the staged copy (see the
                             // note in handleFileClick): pre-decoded text can blow
                             // the binder transaction limit on large binary XML.
-                            host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
-                                    .putExtra("axml", true)
-                                    .putExtra("path", readable.getPath()));
+                            if (fromZip) {
+                                ((android.app.Activity) host.hostContext()).startActivityForResult(
+                                        new Intent(host.hostContext(), TextEditorActivity.class)
+                                                .putExtra("zf", zipFile.getPath())
+                                                .putExtra("zipEntryPath", zipEntryPath)
+                                                .putExtra("axml", true)
+                                                .putExtra("path", readable.getPath()),
+                                        ReContract.REQUEST_CODE_MODIFIED_FILE);
+                            } else {
+                                host.hostContext().startActivity(rootAwareEditorIntent(readable, orig)
+                                        .putExtra("axml", true)
+                                        .putExtra("path", readable.getPath()));
+                            }
                         } else {
-                            formatXmlFile(readable, file, fileName);
+                            formatXmlFile(readable, orig, zipFile, zipEntryPath);
                         }
                     }).create());
         });
     }
 
-    private void formatXmlFile(File readable, File original, String fileName) {
+    private void formatXmlFile(File readable, File original, File zipFile, String zipEntryPath) {
+        boolean fromZip = zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty();
         ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.format_xml)
                 .setText(host.hostContext().getString(R.string.format_xml))
@@ -2074,6 +2095,7 @@ public class FileOpener {
                 .show();
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             File out = new File(host.hostContext().getCacheDir(), System.currentTimeMillis() + "_formatted.xml");
+            boolean keepOut = false;
             try {
                 pm.control().checkpoint();
                 DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
@@ -2094,25 +2116,32 @@ public class FileOpener {
                 }
                 pm.setProgress(2, 3);
                 pm.control().checkpoint();
-                if (!readable.getAbsolutePath().equals(original.getAbsolutePath())) {
+                if (fromZip) {
+                    keepOut = true;
+                    host.mainHandler().post(() -> ((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext())
+                            .handleModifiedFileResult(Uri.fromFile(out), zipEntryPath, zipFile.getAbsolutePath()));
+                } else if (!readable.getAbsolutePath().equals(original.getAbsolutePath())) {
                     PrivilegeManager.Files.copyFile(host.hostContext(), out.getAbsolutePath(), original.getAbsolutePath(), true);
                 } else {
                     FileUtils.copyFile(out, readable);
                 }
                 pm.setProgress(3, 3);
-                host.mainHandler().post(() -> {
-                    feedback(R.string.xml_formatted);
-                    host.loadFolderInPane(original.getParentFile(), pane1);
-                });
+                if (!fromZip) {
+                    host.mainHandler().post(() -> {
+                        feedback(R.string.xml_formatted);
+                        host.loadFolderInPane(original.getParentFile(), pane1);
+                    });
+                }
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                     host.mainHandler().post(() -> feedback(R.string.cancelled));
                     return;
                 }
-                new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
+                AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
             } finally {
-                //noinspection ResultOfMethodCallIgnored
-                out.delete();
+                if (!keepOut) //noinspection ResultOfMethodCallIgnored
+                    out.delete();
                 pm.onFinished();
                 pm.dismiss();
             }
@@ -2255,7 +2284,7 @@ public class FileOpener {
     /** Ordinary dispatch after explicit defaults and backup routing have been resolved. */
     private void dispatchFileClick(File file, String fileName) {
         String lowerName = FileClickRules.defaultInstance.normalizeName(fileName);
-        String ext = '.' + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT);
+        String ext = '.' + FilenameUtils.getExtension(FileClickRules.defaultInstance.stripDuplicateSuffix(fileName)).toLowerCase(Locale.ROOT);
         if (isOfficePreviewName(fileName)) {
             // First-party office preview: straight to the dedicated activity,
             // ahead of every legacy gate; saved defaults already ran earlier.
@@ -2283,9 +2312,12 @@ public class FileOpener {
             withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
         } else if (lowerName.endsWith(".img") || lowerName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
             if (BootImageEngine.isBootImage(file)) {
-                BootInspectManager.openBootImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file, pane1);
+                BootInspectManager.showBootOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, file, fileName, pane1, null, null, null);
             } else if (SystemImageEngine.isSparseImage(file)) {
-                promptUnsparseImage(file, fileName);
+                SystemImageMountManager.promptUnsparseImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file, fileName, null,
+                        () -> openWithDefaultOrDialog(file, fileName));
+            } else if (SuperImageEngine.isSuperImage(file)) {
+                SuperImageDialog.showForSuperImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file);
             } else if (SystemImageMountManager.isMountableImage(file)) {
                 SystemImageMountManager.showImageOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, file, fileName, pane1);
             } else {
@@ -2395,72 +2427,6 @@ public class FileOpener {
                 openWithDefaultOrDialog(file, fileName);
             }
         }
-    }
-
-    private void promptUnsparseImage(File file, String fileName) {
-        SystemImageEngine.SparseInfo sInfo =
-                SystemImageEngine.readSparseInfo(file);
-        long uncompressedSize = (sInfo != null) ? sInfo.uncompressedSizeBytes : 0;
-        String sizeStr = uncompressedSize > 0 ? host.hostContext().getString(R.string.unsparse_size_prefix,
-                FileSize.getHumanReadableFileSize(uncompressedSize)) : "";
-
-        String msg = host.hostContext().getString(R.string.unsparse_image_msg) + sizeStr;
-
-        DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
-                .setTitle(R.string.unsparse_image_title)
-                .setMessage(msg)
-                .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
-                    String baseName = fileName;
-                    int dotIdx = baseName.lastIndexOf('.');
-                    if (dotIdx > 0) baseName = baseName.substring(0, dotIdx);
-                    File outRaw = new File(file.getParentFile(), baseName + "_raw.img");
-
-                    ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
-                            .setOperation(R.string.unsparse_image_title)
-                            .setText(host.hostContext().getString(R.string.unsparsing_progress, fileName))
-                            .setControllable(true)
-                            .setHideable(false)
-                            .show();
-
-                    Future<?> future = AppExecutors.io().submit(() -> {
-                        try {
-                            SystemImageEngine.unsparseToFile(file, outRaw,
-                                    new SystemImageEngine.ProgressCallback() {
-                                @Override
-                                public void onProgress(String message, int percent) {
-                                    pm.setText(message);
-                                    pm.setProgress(percent, 100);
-                                }
-
-                                @Override
-                                public void onError(String error) {
-                                    AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
-                                            feedback(host.hostContext().getString(R.string.fileopener_error, error)));
-                                }
-
-                                @Override
-                                public void onSuccess(File result) {
-                                    AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
-                                        feedback(host.hostContext().getString(
-                                                R.string.unsparsed_success, result.getName()));
-                                        host.reloadCurrentFolder();
-                                    });
-                                }
-                            }, pm.control());
-                        } catch (TransferCancelledException ignored) {
-                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> feedback(R.string.op_cancelled));
-                        } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
-                                    feedback(host.hostContext().getString(R.string.unsparse_failed, e.getMessage())));
-                        } finally {
-                            pm.onFinished();
-                            pm.dismiss();
-                        }
-                    });
-                    pm.bindFuture(future);
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.open_with, (d, w) -> openWithDefaultOrDialog(file, fileName)));
     }
 
     private File stageZipEntry(ZipEntryInfo zipEntry) throws IOException {

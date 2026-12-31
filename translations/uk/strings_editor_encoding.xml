@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_encoding_detection_hint">Виявлення — найкраща здогадка для файлів без BOM. Перезавантаження змінює спосіб читання вихідних байтів; встановлення кодування змінює формат для наступного збереження.</string>
+    <string name="editor_encoding_reload_failed">Не вдалося прочитати файл із цим кодуванням. Поточний текст збережено.</string>
+    <string name="editor_encoding_reload_warning">Перезавантажити з диска з вибраним кодуванням? Після успішного завантаження файлу незбережені зміни буде відкинуто.</string>
+    <string name="editor_encoding_unrepresentable">Не вдається зберегти як %1$s: деякі символи не можна подати. Виберіть UTF-8 або інше кодування. Файл не змінено.</string>
+</resources>

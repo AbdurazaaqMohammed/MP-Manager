@@ -5,7 +5,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.lang.ref.WeakReference;
+
+import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.CopyUtil;
+import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintProvider;
 import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintsContainer;
 import io.github.rosemoe.sora.lang.styling.inlayHint.TextInlayHint;
 import io.github.rosemoe.sora.text.Content;
@@ -118,8 +122,6 @@ public class EditorHelper {
         }
     }
 
-    private static final java.util.Map<CodeEditor, Runnable> pendingScans = new java.util.WeakHashMap<>();
-
     /** Reads the unified word-wrap toggle with legacy key fallback. */
     public static boolean isWordWrapEnabled(SharedPreferences prefs) {
         return prefs != null && prefs.getBoolean("wrap_text", prefs.getBoolean("pref_word_wrap", false));
@@ -214,63 +216,83 @@ public class EditorHelper {
      * badging them visually using native TextInlayHint badges.
      */
     public static void updateInvisibleCharacters(CodeEditor editor, boolean enabled) {
-        if (editor == null) return;
-        synchronized (pendingScans) {
-            Runnable old = pendingScans.remove(editor);
-            if (old != null) {
-                editor.removeCallbacks(old);
+        if (editor == null || editor.isReleased()) return;
+        InvisibleHints hints = (InvisibleHints) editor.getTag(R.id.editor_invisible_hints);
+        if (hints != null) {
+            editor.removeCallbacks(hints);
+            hints.generation++;
+            if (!enabled) {
+                editor.setTag(R.id.editor_invisible_hints, null);
+                editor.unregisterInlayHintProvider(hints);
+                return;
+            }
+        } else {
+            if (!enabled) return;
+            hints = new InvisibleHints(editor);
+            editor.setTag(R.id.editor_invisible_hints, hints);
+            editor.registerInlayHintProvider(hints);
+        }
+        editor.postDelayed(hints, 200);
+    }
+
+    private static final class InvisibleHints implements InlayHintProvider, Runnable {
+        private static final int MAX_HINTS = 500;
+        private static final int MAX_LINE_SCAN_CHARS = 16384;
+        private final CodeEditor editor;
+        private volatile int generation;
+        private InlayHintsContainer hints;
+        private WeakReference<Content> document;
+        private long revision;
+
+        InvisibleHints(CodeEditor editor) {
+            this.editor = editor;
+        }
+
+        @Override
+        public void provideInlayHints(InlayHintsContainer target) {
+            Content text = editor.getText();
+            if (hints != null && document.get() == text && revision == text.getDocumentVersion()) {
+                target.addAll(hints);
             }
         }
-        if (!enabled) {
-            editor.setInlayHints(null);
-            return;
-        }
 
-        Content text = editor.getText();
-        if (text == null) return;
-
-        Runnable task = () -> {
-            AppExecutors.io().execute(() -> {
-                try {
-                    InlayHintsContainer container = new InlayHintsContainer();
-                    int lineCount = text.getLineCount();
-                    int foundCount = 0;
-                    final int MAX_HINTS = 500;
-                    final int MAX_LINE_SCAN_CHARS = 16384;
-
-                    for (int line = 0; line < lineCount && foundCount < MAX_HINTS; line++) {
-                        String lineStr = text.getLineString(line);
-                        if (lineStr == null) continue;
-                        int len = Math.min(lineStr.length(), MAX_LINE_SCAN_CHARS);
-                        for (int col = 0; col < len && foundCount < MAX_HINTS; col++) {
-                            char c = lineStr.charAt(col);
-                            String label = getInvisibleCharLabel(c);
-                            if (label != null) {
-                                container.add(new TextInlayHint(line, col, label));
-                                foundCount++;
-                            }
+        @Override
+        public void run() {
+            if (editor.isReleased()) return;
+            Content text = editor.getText();
+            long version = text.getDocumentVersion();
+            int request = generation;
+            AppExecutors.cpu().execute(() -> {
+                InlayHintsContainer result = new InlayHintsContainer();
+                char[] buffer = new char[MAX_LINE_SCAN_CHARS];
+                int count = 0;
+                int lines = text.getLineCount();
+                for (int line = 0; line < lines && count < MAX_HINTS; line++) {
+                    if (request != generation || version != text.getDocumentVersion()) return;
+                    int length;
+                    try {
+                        length = Math.min(text.getColumnCount(line), buffer.length);
+                        text.getRegionOnLine(line, 0, length, buffer, 0);
+                    } catch (IndexOutOfBoundsException changed) {
+                        return;
+                    }
+                    for (int col = 0; col < length && count < MAX_HINTS; col++) {
+                        String label = getInvisibleCharLabel(buffer[col]);
+                        if (label != null) {
+                            result.add(new TextInlayHint(line, col, label));
+                            count++;
                         }
                     }
-
-                    final InlayHintsContainer result = (foundCount > 0) ? container : null;
-                    editor.post(() -> {
-                        try {
-                            editor.setInlayHints(result);
-                        } catch (Exception ignored) {}
-                    });
-                } catch (Exception ignored) {
-                } finally {
-                    synchronized (pendingScans) {
-                        pendingScans.remove(editor);
-                    }
                 }
+                editor.postInLifecycle(() -> {
+                    if (request != generation || text != editor.getText() || version != text.getDocumentVersion()) return;
+                    document = new WeakReference<>(text);
+                    revision = version;
+                    hints = result;
+                    editor.invalidateInlayHints();
+                });
             });
-        };
-
-        synchronized (pendingScans) {
-            pendingScans.put(editor, task);
         }
-        editor.postDelayed(task, 200);
     }
 
     public static String getInvisibleCharLabel(char c) {

@@ -1,7 +1,9 @@
 package io.github.abdurazaaqmohammed.util.ninepatch;
 
 import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.zip.CRC32;
 
@@ -45,6 +47,66 @@ public final class NinePatchPng {
             return chunkOf(png) != null;
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    /** True when the PNG stream carries a valid {@code npTc} chunk without buffering the image. */
+    public static boolean isNinePatch(InputStream in) {
+        if (in == null) return false;
+        try {
+            byte[] header = new byte[SIGNATURE.length];
+            readFully(in, header, header.length);
+            if (!isPng(header)) return false;
+            byte[] chunkHeader = new byte[8];
+            byte[] crc = new byte[4];
+            NinePatchChunk found = null;
+            for (;;) {
+                int first = in.read();
+                if (first < 0) break;
+                chunkHeader[0] = (byte) first;
+                readFully(in, chunkHeader, 1, 7);
+                int length = readInt(chunkHeader, 0);
+                if (length < 0) return false;
+                String type = new String(chunkHeader, 4, 4, StandardCharsets.US_ASCII);
+                if (CHUNK_NINE_PATCH.equals(type)) {
+                    if (length > 16 * 1024 * 1024) return false;
+                    byte[] payload = new byte[length];
+                    readFully(in, payload, length);
+                    found = NinePatchChunk.parse(payload);
+                    readFully(in, crc, 4);
+                } else {
+                    skipFully(in, length + 4L);
+                }
+                if (CHUNK_END.equals(type)) break;
+            }
+            return found != null;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static void readFully(InputStream in, byte[] dst, int len) throws IOException {
+        readFully(in, dst, 0, len);
+    }
+
+    private static void readFully(InputStream in, byte[] dst, int offset, int len) throws IOException {
+        int remaining = len;
+        while (remaining > 0) {
+            int n = in.read(dst, offset, remaining);
+            if (n < 0) throw new EOFException("Truncated PNG stream");
+            offset += n;
+            remaining -= n;
+        }
+    }
+
+    private static void skipFully(InputStream in, long count) throws IOException {
+        byte[] scratch = new byte[4096];
+        long remaining = count;
+        while (remaining > 0) {
+            // Read the bytes because skip() can seek past the end of a file.
+            int want = (int) Math.min(scratch.length, remaining);
+            readFully(in, scratch, want);
+            remaining -= want;
         }
     }
 

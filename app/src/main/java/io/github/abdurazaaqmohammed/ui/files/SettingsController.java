@@ -1,7 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.files;
 import io.github.abdurazaaqmohammed.ui.files.BottomBarButtonPickerDialog;
 import io.github.abdurazaaqmohammed.ui.files.SettingsPrefDialogHelper;
-
+import io.github.abdurazaaqmohammed.ui.files.SettingsExtraPacksHelper;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.files.CacheCleanupRules;
@@ -1326,7 +1326,7 @@ public class SettingsController {
                         deleteFileOrDir(io.github.abdurazaaqmohammed.ui.viewer.CodecPackManager.directory(app));
                         showPackDeleted(activity.getString(R.string.packs_item_codec), true, refresh);
                     })));
-
+            SettingsExtraPacksHelper.addInstalledExtras(activity, ServiceLocator.get().installedExtraPacks(), refresh, this::confirmDeletePack, this::showPackDeleted, (n, s, d) -> rows.add(new PackRow(n, "", true, s, -1L, () -> {}, d)));
             // Language packs.
             rows.add(PackRow.header(activity.getString(R.string.packs_section_languages)));
             for (String packName : io.github.abdurazaaqmohammed.i18n.LanguagePacks.availablePackNames()) {
@@ -1456,7 +1456,7 @@ public class SettingsController {
             deleteFileOrDir(bin.getParentFile());
         } else {
             // Fallback: remove the whole aapt2 cache dir.
-            deleteFileOrDir(new java.io.File(app.getNoBackupFilesDir(), "aapt2"));
+            deleteFileOrDir(io.github.abdurazaaqmohammed.feature.apk.Aapt2BinaryManager.baseDir(app));
         }
     }
 
@@ -1720,11 +1720,11 @@ public class SettingsController {
 
     private void setupLanguageSettings(ViewFinder root) {
         String[] langTags = {"", "ar", "en", "es", "fa", "id", "ru", "th", "tr", "vi", "zh-CN",
-                "de", "fr", "it", "pt", "ja", "ko", "hi"};
+                "de", "fr", "it", "pt", "ja", "ko", "hi", "uk"};
         String[] langLabels = {activity.getString(R.string.language_system), "العربية", "English",
                 "Español", "فارسی", "Bahasa Indonesia", "Русский", "ภาษาไทย", "Türkçe",
                 "Tiếng Việt", "中文 (简体)", "Deutsch", "Français", "Italiano", "Português",
-                "日本語", "한국어", "हिन्दी"};
+                "日本語", "한국어", "हिन्दी", "Українська"};
         String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
         int selected = matchLocaleTagIndex(langTags, current);
         MpFields.SettingsSelectRow languageRow = selectRowOf(root, R.id.languageSelect);

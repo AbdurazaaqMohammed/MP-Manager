@@ -1,0 +1,15 @@
+{
+  "name": "C",
+  "scopeName": "source.c",
+  "mode": "c",
+  "hashPreprocessor": true,
+  "doubleQuoteString": true,
+  "singleQuoteChar": true,
+  "braceIndent": true,
+  "lineComments": ["//"],
+  "blockComments": [{"start": "/*", "end": "*/"}],
+  "numberSuffixes": "UuLlFf",
+  "keywords": "auto break case const continue default do else enum extern for goto if inline register restrict return sizeof static struct switch typedef union volatile while _Alignas _Alignof _Atomic _Generic _Noreturn _Static_assert _Thread_local",
+  "types": "bool char double float int long short signed unsigned void _Bool _Complex _Imaginary size_t ssize_t ptrdiff_t intptr_t uintptr_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t pthread_t FILE DIR time_t clock_t",
+  "constants": "true false NULL"
+}

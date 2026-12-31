@@ -237,6 +237,13 @@ public class DialogUtil {
         return showStyled(builder, false);
     }
 
+    /** Shows the dialog with horizontal buttons. The caller applies the font. */
+    public static AlertDialog showHorizontal(MaterialAlertDialogBuilder builder) {
+        AlertDialog dialog = builder.show();
+        keepButtonsHorizontal(dialog);
+        return dialog;
+    }
+
     /**
      * Shows a confirm dialog built by the caller. The builder carries the
      * title, the message, and the buttons. Applies horizontal buttons and

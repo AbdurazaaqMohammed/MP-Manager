@@ -1,63 +1,64 @@
 package io.github.abdurazaaqmohammed.feature.editor;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import org.eclipse.tm4e.core.grammar.IGrammar;
-import org.eclipse.tm4e.core.grammar.IStateStack;
-import org.eclipse.tm4e.core.grammar.IToken;
-import org.eclipse.tm4e.core.grammar.ITokenizeLineResult;
-import org.eclipse.tm4e.core.registry.IGrammarSource;
-import org.eclipse.tm4e.core.registry.Registry;
 import org.junit.Test;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxScanner;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxStyle;
+
 public class CppGrammarHighlightTest {
+    private final FastSyntaxScanner scanner = new FastSyntaxScanner();
 
-    private static IGrammar loadGrammar(String fileName) throws Exception {
-        File grammarFile = new File("src/main/assets/syntaxes/grammars/" + fileName);
-        if (!grammarFile.isFile()) {
-            grammarFile = new File("app/src/main/assets/syntaxes/grammars/" + fileName);
+    private static FastSyntaxSpec loadSpec(String fileName) throws Exception {
+        File specFile = new File("src/main/assets/fast_syntaxes/" + fileName);
+        if (!specFile.isFile()) {
+            specFile = new File("app/src/main/assets/fast_syntaxes/" + fileName);
         }
-        Registry registry = new Registry();
-        IGrammar grammar = registry.addGrammar(IGrammarSource.fromFile(grammarFile));
-        assertNotNull(grammar);
-        return grammar;
+        FastSyntaxSpec spec = FastSyntaxSpecParser.parse(Files.readString(specFile.toPath(), StandardCharsets.UTF_8));
+        assertNotNull(spec);
+        return spec;
     }
 
-    private static boolean hasScopePrefix(IToken token, String prefix) {
-        for (String s : token.getScopes()) {
-            if (s.startsWith(prefix)) return true;
+    private List<int[]> scan(FastSyntaxSpec spec, String line, int inState, int[] outState) {
+        List<int[]> spans = new ArrayList<>();
+        outState[0] = scanner.scanLine(spec, line, inState, 1024,
+                (col, styleId, flags) -> spans.add(new int[]{col, styleId}));
+        return spans;
+    }
+
+    private static boolean lineHasStyle(List<int[]> spans, int styleId) {
+        for (int[] sp : spans) {
+            if (sp[1] == styleId) return true;
         }
         return false;
     }
 
-    private static boolean lineHasScopePrefix(IToken[] tokens, String prefix) {
-        for (IToken token : tokens) {
-            if (hasScopePrefix(token, prefix)) return true;
+    private static int styleAt(String line, List<int[]> spans, String needle) {
+        int idx = line.indexOf(needle);
+        assertTrue("Needle missing in line: " + needle, idx >= 0);
+        int active = FastSyntaxStyle.DEFAULT;
+        for (int[] sp : spans) {
+            if (sp[0] <= idx) active = sp[1];
+            else break;
         }
-        return false;
-    }
-
-    private static boolean tokenTextHasScopePrefix(String line, IToken[] tokens, String needle, String prefix) {
-        int start = line.indexOf(needle);
-        if (start < 0) return false;
-        int end = start + needle.length();
-        for (IToken token : tokens) {
-            if (token.getEndIndex() > start && token.getStartIndex() < end && hasScopePrefix(token, prefix)) {
-                return true;
-            }
-        }
-        return false;
+        return active;
     }
 
     @Test
     public void nonCommentLinesMustNotHaveCommentScope() throws Exception {
-        IGrammar grammar = loadGrammar("cpp.tmLanguage.json");
-
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
         String[] lines = new String[] {
                 "#include <iostream>",
                 "/// doc comment",
@@ -85,43 +86,34 @@ public class CppGrammarHighlightTest {
                 "}"
         };
 
-        IStateStack state = null;
+        int[] state = {FastSyntaxScanner.STATE_NORMAL};
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(line + "\n", state, null);
-            state = res.getRuleStack();
+            List<int[]> spans = scan(cpp, line, state[0], state);
             boolean isCommentLine = line.trim().startsWith("//")
                     || line.trim().startsWith("/*")
                     || line.trim().startsWith("*")
                     || line.trim().endsWith("*/");
             if (!isCommentLine) {
-                for (IToken token : res.getTokens()) {
-                    List<String> scopes = token.getScopes();
-                    for (String s : scopes) {
-                        assertFalse("Line " + (i + 1) + " ('" + line + "') unexpectedly got comment scope: " + scopes,
-                                s.startsWith("comment."));
-                    }
-                }
+                assertFalse("Line " + (i + 1) + " ('" + line + "') unexpectedly got COMMENT style",
+                        lineHasStyle(spans, FastSyntaxStyle.COMMENT));
             } else {
-                // Positive control: comment lines must get a comment scope.
-                // This assertion prevents a vacuous pass if the grammar
-                // silently drops every comment rule.
-                assertTrue("Line " + (i + 1) + " ('" + line + "') got no comment scope",
-                        lineHasScopePrefix(res.getTokens(), "comment."));
+                assertTrue("Line " + (i + 1) + " ('" + line + "') got no COMMENT style",
+                        lineHasStyle(spans, FastSyntaxStyle.COMMENT));
             }
         }
     }
 
     @Test
     public void unclosedStringsMustNotBleedAndSpecialStringsMustHighlight() throws Exception {
-        IGrammar grammar = loadGrammar("cpp.tmLanguage.json");
-
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
         String[] lines = new String[] {
                 "#define LOGI(fmt, ...) printf(\"[INFO] \" fmt \"\\n\", ##__VA_ARGS__)",
                 "const char* raw1 = R\"(raw with \"quotes\" and \\backslash)\";",
                 "const char* raw2 = R\"delim(raw \"delim\" (ok) )delim\";",
                 "const char* multi = \"part one \\",
-                "part two\";",
+                "part two \\",
+                "part three\";",
                 "int afterMulti = 1;",
                 "const char* broken = \"unclosed string here",
                 "// comment after unclosed quote",
@@ -134,38 +126,36 @@ public class CppGrammarHighlightTest {
                 "int afterBrokenChar = 2;"
         };
 
-        IStateStack state = null;
+        int[] state = {FastSyntaxScanner.STATE_NORMAL};
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(line + "\n", state, null);
-            state = res.getRuleStack();
-            IToken[] tokens = res.getTokens();
+            List<int[]> spans = scan(cpp, line, state[0], state);
             switch (i) {
-                case 0 -> assertTrue("#define string literal missing string scope",
-                        tokenTextHasScopePrefix(line, tokens, "[INFO]", "string."));
-                case 1 -> assertTrue("R\"(...)\" missing raw string scope",
-                        tokenTextHasScopePrefix(line, tokens, "raw with", "string.quoted.double.raw"));
-                case 2 -> assertTrue("R\"delim(...)delim\" missing raw string scope",
-                        tokenTextHasScopePrefix(line, tokens, "raw \"delim\"", "string.quoted.double.raw"));
-                case 4 -> assertTrue("Backslash-continued string lost string scope on line 2",
-                        tokenTextHasScopePrefix(line, tokens, "part two", "string."));
-                case 5 -> assertFalse("Backslash-continued string bled past closing quote",
-                        lineHasScopePrefix(tokens, "string."));
-                case 7 -> {
-                    assertTrue("Comment after unclosed quote lost comment scope",
-                            lineHasScopePrefix(tokens, "comment."));
+                case 0 -> assertEquals("#define string literal missing STRING style",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "[INFO]"));
+                case 1 -> assertEquals("R\"(...)\" missing STRING style",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "raw with"));
+                case 2 -> assertEquals("R\"delim(...)delim\" missing STRING style",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "raw \"delim\""));
+                case 4 -> assertEquals("Backslash-continued string lost STRING style on line 2",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "part two"));
+                case 5 -> assertEquals("Backslash-continued string lost STRING style on line 3",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "part three"));
+                case 6 -> assertFalse("Backslash-continued string bled past closing quote",
+                        lineHasStyle(spans, FastSyntaxStyle.STRING));
+                case 8 -> {
+                    assertTrue("Comment after unclosed quote lost COMMENT style",
+                            lineHasStyle(spans, FastSyntaxStyle.COMMENT));
                     assertFalse("Unclosed double-quote bled into comment line",
-                            lineHasScopePrefix(tokens, "string."));
+                            lineHasStyle(spans, FastSyntaxStyle.STRING));
                 }
-                case 8, 9, 11, 14 -> assertFalse("Unclosed quote bled into line " + (i + 1) + ": " + line,
-                        lineHasScopePrefix(tokens, "string."));
-                case 10 -> {
-                    assertFalse("LOGI identifier got string scope",
-                            tokenTextHasScopePrefix(line, tokens, "LOGI", "string."));
-                    assertFalse("Injected was misclassified as a string suffix keyword",
-                            tokenTextHasScopePrefix(line, tokens, "Injected", "keyword.other.suffix"));
-                    assertTrue("Injected message missing string scope",
-                            tokenTextHasScopePrefix(line, tokens, "Injected", "string."));
+                case 9, 10, 12, 15 -> assertFalse("Unclosed quote bled into line " + (i + 1) + ": " + line,
+                        lineHasStyle(spans, FastSyntaxStyle.STRING));
+                case 11 -> {
+                    assertTrue("LOGI identifier got STRING style",
+                            styleAt(line, spans, "LOGI") != FastSyntaxStyle.STRING);
+                    assertEquals("Injected message missing STRING style",
+                            FastSyntaxStyle.STRING, styleAt(line, spans, "Injected"));
                 }
                 default -> { }
             }
@@ -174,8 +164,7 @@ public class CppGrammarHighlightTest {
 
     @Test
     public void cGrammarCommentsUnclosedStringsAndStaticAssert() throws Exception {
-        IGrammar grammar = loadGrammar("c.tmLanguage.json");
-
+        FastSyntaxSpec c = loadSpec("c.json");
         String[] lines = new String[] {
                 "/// doc comment",
                 "int afterDoc = 1;",
@@ -186,21 +175,19 @@ public class CppGrammarHighlightTest {
                 "int afterBroken = 3;"
         };
 
-        IStateStack state = null;
+        int[] state = {FastSyntaxScanner.STATE_NORMAL};
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(line + "\n", state, null);
-            state = res.getRuleStack();
-            IToken[] tokens = res.getTokens();
+            List<int[]> spans = scan(c, line, state[0], state);
             switch (i) {
-                case 0, 2 -> assertTrue("C comment line missing comment scope: " + line,
-                        lineHasScopePrefix(tokens, "comment."));
+                case 0, 2 -> assertTrue("C comment line missing COMMENT style: " + line,
+                        lineHasStyle(spans, FastSyntaxStyle.COMMENT));
                 case 1, 3 -> assertFalse("C comment bled into line: " + line,
-                        lineHasScopePrefix(tokens, "comment."));
-                case 4 -> assertTrue("_Static_assert message missing string scope",
-                        tokenTextHasScopePrefix(line, tokens, "msg", "string."));
+                        lineHasStyle(spans, FastSyntaxStyle.COMMENT));
+                case 4 -> assertEquals("_Static_assert message missing STRING style",
+                        FastSyntaxStyle.STRING, styleAt(line, spans, "msg"));
                 case 6 -> assertFalse("Unclosed C string bled into next line",
-                        lineHasScopePrefix(tokens, "string."));
+                        lineHasStyle(spans, FastSyntaxStyle.STRING));
                 default -> { }
             }
         }
@@ -208,8 +195,7 @@ public class CppGrammarHighlightTest {
 
     @Test
     public void leanCppGrammarHighlightsCoreConstructsAndEmptyBlockComment() throws Exception {
-        IGrammar grammar = loadGrammar("cpp.tmLanguage.json");
-
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
         String[] lines = new String[] {
                 "#include <iostream>",
                 "/**/ int afterEmptyBlock = 0x1000;",
@@ -219,50 +205,46 @@ public class CppGrammarHighlightTest {
                 "auto ok = []() { return nullptr; };"
         };
 
-        IStateStack state = null;
+        int[] state = {FastSyntaxScanner.STATE_NORMAL};
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(line + "\n", state, null);
-            state = res.getRuleStack();
-            IToken[] tokens = res.getTokens();
+            List<int[]> spans = scan(cpp, line, state[0], state);
             switch (i) {
                 case 0 -> {
-                    assertTrue("#include directive missing scope",
-                            tokenTextHasScopePrefix(line, tokens, "#include", "keyword.control.directive"));
-                    assertTrue("#include header missing string scope",
-                            tokenTextHasScopePrefix(line, tokens, "<iostream>", "string.quoted.other.lt-gt.include"));
+                    assertEquals("#include directive missing META style",
+                            FastSyntaxStyle.META, styleAt(line, spans, "#include"));
+                    assertEquals("#include header missing STRING style",
+                            FastSyntaxStyle.STRING, styleAt(line, spans, "<iostream>"));
                 }
                 case 1 -> {
-                    assertFalse("Empty /**/ comment bled into following code",
-                            tokenTextHasScopePrefix(line, tokens, "afterEmptyBlock", "comment."));
-                    assertTrue("Hex number missing numeric scope",
-                            tokenTextHasScopePrefix(line, tokens, "0x1000", "constant.numeric"));
+                    assertTrue("Empty /**/ comment bled into following code",
+                            styleAt(line, spans, "afterEmptyBlock") != FastSyntaxStyle.COMMENT);
+                    assertEquals("Hex number missing NUMBER style",
+                            FastSyntaxStyle.NUMBER, styleAt(line, spans, "0x1000"));
                 }
                 case 2 -> {
-                    assertTrue("class keyword missing storage scope",
-                            tokenTextHasScopePrefix(line, tokens, "class", "storage.type"));
-                    assertTrue("MyClass missing type scope",
-                            tokenTextHasScopePrefix(line, tokens, "MyClass", "entity.name.type"));
-                    assertTrue("Digit separator number broke numeric scope",
-                            tokenTextHasScopePrefix(line, tokens, "1'000'000", "constant.numeric"));
+                    assertEquals("class keyword missing KEYWORD style",
+                            FastSyntaxStyle.KEYWORD, styleAt(line, spans, "class"));
+                    assertEquals("MyClass missing TYPE style",
+                            FastSyntaxStyle.TYPE, styleAt(line, spans, "MyClass"));
+                    assertEquals("Digit separator number broke NUMBER style",
+                            FastSyntaxStyle.NUMBER, styleAt(line, spans, "1'000'000"));
                     assertFalse("Digit separator opened char literal",
-                            lineHasScopePrefix(tokens, "string."));
-                    assertTrue("Leading-dot float missing numeric scope",
-                            tokenTextHasScopePrefix(line, tokens, ".5f", "constant.numeric"));
+                            lineHasStyle(spans, FastSyntaxStyle.STRING));
+                    assertEquals("Leading-dot float missing NUMBER style",
+                            FastSyntaxStyle.NUMBER, styleAt(line, spans, ".5f"));
                 }
                 case 3 -> {
-                    assertTrue("std namespace missing type scope",
-                            tokenTextHasScopePrefix(line, tokens, "std", "entity.name.type"));
-                    assertTrue("u8 string missing string scope",
-                            tokenTextHasScopePrefix(line, tokens, "hi", "string."));
+                    assertEquals("u8 string missing STRING style",
+                            FastSyntaxStyle.STRING, styleAt(line, spans, "hi"));
                 }
-                case 4 -> assertTrue("pthread_t missing primitive support type scope",
-                        tokenTextHasScopePrefix(line, tokens, "pthread_t", "support.type.primitive"));
+                case 4 -> assertEquals("pthread_t missing TYPE style",
+                        FastSyntaxStyle.TYPE, styleAt(line, spans, "pthread_t"));
                 case 5 -> {
-                    assertTrue("return missing control keyword scope",
-                            tokenTextHasScopePrefix(line, tokens, "return", "keyword.control"));
-                    assertTrue("nullptr missing constant.language scope",
-                            tokenTextHasScopePrefix(line, tokens, "nullptr", "constant.language"));
+                    assertEquals("return missing KEYWORD style",
+                            FastSyntaxStyle.KEYWORD, styleAt(line, spans, "return"));
+                    assertEquals("nullptr missing CONSTANT style",
+                            FastSyntaxStyle.CONSTANT, styleAt(line, spans, "nullptr"));
                 }
                 default -> { }
             }
@@ -270,9 +252,28 @@ public class CppGrammarHighlightTest {
     }
 
     @Test
-    public void rawStringDelimitersWithRegexMetacharsMustNotBleed() throws Exception {
-        IGrammar grammar = loadGrammar("cpp.tmLanguage.json");
+    public void interleavedRawStringsKeepTheirOwnDelimiters() throws Exception {
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
+        int[] states = new int[64];
+        int[] out = new int[1];
+        for (int i = 0; i < states.length; i++) {
+            scan(cpp, "R\"tag" + i + "(", FastSyntaxScanner.STATE_NORMAL, out);
+            assertTrue(out[0] != FastSyntaxScanner.STATE_NORMAL);
+            states[i] = out[0];
+        }
+        for (int i = 0; i < states.length; i++) {
+            scan(cpp, ")tag" + ((i + 1) % states.length) + "\"", states[i], out);
+            assertEquals(states[i], out[0]);
+            scan(cpp, ")tag" + i + "\";", states[i], out);
+            assertEquals(FastSyntaxScanner.STATE_NORMAL, out[0]);
+            scan(cpp, "R\"tag" + i + "(", FastSyntaxScanner.STATE_NORMAL, out);
+            assertEquals(states[i], out[0]);
+        }
+    }
 
+    @Test
+    public void rawStringDelimitersWithRegexMetacharsMustNotBleed() throws Exception {
+        FastSyntaxSpec cpp = loadSpec("cpp.json");
         String[] samples = new String[] {
                 "auto r1 = R\"foo-bar(hello)foo-bar\";",
                 "auto r2 = R\"***(hello)***\";",
@@ -285,31 +286,31 @@ public class CppGrammarHighlightTest {
         };
 
         for (String sample : samples) {
-            ITokenizeLineResult<IToken[]> line1 = grammar.tokenizeLine(sample + "\n", null, null);
-            assertTrue("Raw string missing string scope in: " + sample,
-                    tokenTextHasScopePrefix(sample, line1.getTokens(), "hello", "string.quoted.double.raw"));
-            ITokenizeLineResult<IToken[]> line2 = grammar.tokenizeLine("void afterRaw() {}\n", line1.getRuleStack(), null);
+            int[] st1 = {FastSyntaxScanner.STATE_NORMAL};
+            List<int[]> line1 = scan(cpp, sample, FastSyntaxScanner.STATE_NORMAL, st1);
+            assertEquals("Raw string missing STRING style in: " + sample,
+                    FastSyntaxStyle.STRING, styleAt(sample, line1, "hello"));
+            int[] st2 = {st1[0]};
+            List<int[]> line2 = scan(cpp, "void afterRaw() {}", st1[0], st2);
             assertFalse("Raw string delimiter bled into next function after: " + sample,
-                    lineHasScopePrefix(line2.getTokens(), "string."));
+                    lineHasStyle(line2, FastSyntaxStyle.STRING));
         }
 
-        // Multi-line raw string with regex metacharacter delimiter
         String[] multi = new String[] {
                 "auto rm = R\"foo-bar(",
                 "line1",
                 ")foo-bar\";",
                 "void afterMultiRaw() {}"
         };
-        IStateStack state = null;
+        int[] state = {FastSyntaxScanner.STATE_NORMAL};
         for (int i = 0; i < multi.length; i++) {
-            ITokenizeLineResult<IToken[]> res = grammar.tokenizeLine(multi[i] + "\n", state, null);
-            state = res.getRuleStack();
+            List<int[]> spans = scan(cpp, multi[i], state[0], state);
             if (i == 1) {
-                assertTrue("Multi-line raw string body missing raw string scope",
-                        tokenTextHasScopePrefix(multi[i], res.getTokens(), "line1", "string.quoted.double.raw"));
+                assertEquals("Multi-line raw string body missing STRING style",
+                        FastSyntaxStyle.STRING, styleAt(multi[i], spans, "line1"));
             } else if (i == 3) {
                 assertFalse("Multi-line raw string with '-' delimiter bled into next function",
-                        lineHasScopePrefix(res.getTokens(), "string."));
+                        lineHasStyle(spans, FastSyntaxStyle.STRING));
             }
         }
     }

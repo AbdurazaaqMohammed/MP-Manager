@@ -34,7 +34,15 @@ public class FileClickRulesTest {
         assertEquals("file.txt", FileClickRules.defaultInstance.normalizeName("file.txt"));
     }
 
-    // isPlainTextSuffix
+    @Test
+    public void stripDuplicateSuffixOnlyRemovesNumericMarkers() {
+        FileClickRules rules = FileClickRules.defaultInstance;
+        assertEquals("file.json", rules.stripDuplicateSuffix("file.json (1) (23)"));
+        assertEquals("file (1).json", rules.stripDuplicateSuffix("file (1).json"));
+        assertEquals("file.json (draft)", rules.stripDuplicateSuffix("file.json (draft)"));
+        assertEquals("file.json ()", rules.stripDuplicateSuffix("file.json ()"));
+        assertEquals("", rules.stripDuplicateSuffix(null));
+    }
 
 
 

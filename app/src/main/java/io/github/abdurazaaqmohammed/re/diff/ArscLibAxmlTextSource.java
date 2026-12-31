@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.re.diff;
 
 import com.reandroid.apk.ApkModule;
+import io.github.abdurazaaqmohammed.domain.apk.ArscHeapGuard;
 import com.reandroid.arsc.chunk.TableBlock;
 import com.reandroid.arsc.chunk.xml.ResXmlDocument;
 
@@ -23,6 +24,7 @@ import java.util.zip.ZipFile;
 final class ArscLibAxmlTextSource implements AxmlTextSource {
 
     private static final String FRAMEWORK_APK = "/system/framework/framework-res.apk";
+    private static final Object FRAMEWORK_LOCK = new Object();
 
     private static boolean frameworkAttempted;
     private static TableBlock frameworkTable;
@@ -31,6 +33,7 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     private boolean closed;
 
     ArscLibAxmlTextSource(File apk) throws IOException {
+        ArscHeapGuard.ensureLoadable(apk);
         TableBlock table = framework();
         if (table == null) throw new IOException("Framework resources unavailable");
         ApkModule loaded = ApkModule.loadApkFile(apk);
@@ -67,13 +70,20 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
             return null;
         }
         long started = android.os.SystemClock.elapsedRealtime();
+        long maxHeap = Runtime.getRuntime().maxMemory();
         try (ZipFile zip = new ZipFile(file)) {
             ZipEntry entry = zip.getEntry("resources.arsc");
             if (entry == null) return null;
+            // Full ARSCLib parsing still amplifies large framework tables;
+            // fall back to the attr-only source when the heap budget is exceeded.
+            long tableBytes = entry.getSize();
+            if (!ArscHeapGuard.canLoadFullTable(tableBytes)) {
+                android.util.Log.d("AxmlDiffPerf", "framework table too large for heap: "
+                        + tableBytes + " bytes, maxHeap=" + maxHeap + "; use attr-only source");
+                return null;
+            }
             try (InputStream in = zip.getInputStream(entry)) {
-                TableBlock table = new TableBlock();
-                table.readBytes(in);
-                frameworkTable = table;
+                frameworkTable = TableBlock.load(in, (int) tableBytes);
             }
             android.util.Log.d("AxmlDiffPerf", "framework table loaded in "
                     + (android.os.SystemClock.elapsedRealtime() - started) + "ms pkgs="
@@ -90,9 +100,13 @@ final class ArscLibAxmlTextSource implements AxmlTextSource {
     @Override
     public synchronized String read(String entryName) throws Exception {
         if (closed) throw new IOException("AXML text source is closed");
-        ResXmlDocument document = module.loadResXmlDocument(entryName);
-        if (document == null) throw new IOException("Entry not found: " + entryName);
-        return document.serializeToXml();
+        // Serialize decoding because both ApkModule instances share the static framework TableBlock.
+        synchronized (FRAMEWORK_LOCK) {
+            if (closed) throw new IOException("AXML text source is closed");
+            ResXmlDocument document = module.loadResXmlDocument(entryName);
+            if (document == null) throw new IOException("Entry not found: " + entryName);
+            return document.serializeToXml();
+        }
     }
 
     @Override

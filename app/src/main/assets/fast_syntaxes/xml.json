@@ -1,0 +1,10 @@
+{
+  "name": "XML",
+  "scopeName": "text.xml",
+  "mode": "xml",
+  "highlightFuncCalls": false,
+  "braceIndent": false,
+  "styles": {
+    "tagBracket": {"day": "#0030B3", "night": "#E8BF6A"}
+  }
+}

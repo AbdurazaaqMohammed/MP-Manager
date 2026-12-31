@@ -25,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import io.github.abdurazaaqmohammed.MPManager.BuildConfig;
+
 /**
  * Translates text that Android inflates from XML attributes. Layout inflation
  * resolves {@code @string} references in native code, so the resources
@@ -33,7 +35,7 @@ import java.util.Set;
  */
 public final class TranslationViews {
 
-    private static final String APP_PACKAGE = "io.github.abdurazaaqmohammed.MPManager";
+    private static final String APP_PACKAGE = BuildConfig.APPLICATION_ID;
     private static final String[] ARRAY_KEYS = {
             "install_locations", "font_styles", "pref_magnifier_size_entries",
             "pref_capture_range_entries", "pref_capture_speed_entries",

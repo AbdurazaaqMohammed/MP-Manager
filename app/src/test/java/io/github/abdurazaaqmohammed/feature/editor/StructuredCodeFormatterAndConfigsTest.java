@@ -6,20 +6,14 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-import org.eclipse.tm4e.languageconfiguration.internal.model.LanguageConfiguration;
 import org.junit.Test;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpec;
+import io.github.abdurazaaqmohammed.domain.editor.fastsyntax.FastSyntaxSpecParser;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
 
 public class StructuredCodeFormatterAndConfigsTest {
@@ -77,32 +71,20 @@ public class StructuredCodeFormatterAndConfigsTest {
     }
 
     @Test
-    public void allLanguagesHaveLoadableLanguageConfigurationsWithFoldingAndIndentRules() throws Exception {
-        File assets = resolveAssetsDir();
-        String languagesJson = Files.readString(new File(assets, "languages.json").toPath());
-        JsonObject root = JsonParser.parseString(languagesJson).getAsJsonObject();
-        JsonArray langs = root.getAsJsonArray("languages");
-        assertEquals(15, langs.size());
+    public void allFastSyntaxSpecsAreLoadableWithRequiredMetadata() throws Exception {
+        File dir = new File(resolveAssetsDir(), "fast_syntaxes");
+        assertTrue("Missing fast_syntaxes directory: " + dir, dir.isDirectory());
+        File[] files = dir.listFiles((d, name) -> name.endsWith(".json"));
+        assertNotNull(files);
+        assertEquals(15, files.length);
 
-        for (JsonElement elem : langs) {
-            JsonObject lang = elem.getAsJsonObject();
-            String name = lang.get("name").getAsString();
-            assertTrue("Missing languageConfiguration for " + name, lang.has("languageConfiguration"));
-            String configPath = lang.get("languageConfiguration").getAsString();
-            File configFile = new File(assets, configPath);
-            assertTrue("Missing config file for " + name + ": " + configFile, configFile.isFile());
-
-            try (InputStreamReader reader = new InputStreamReader(
-                    new FileInputStream(configFile), StandardCharsets.UTF_8)) {
-                LanguageConfiguration cfg = LanguageConfiguration.load(reader);
-                assertNotNull("TM4E failed to load config for " + name, cfg);
-                assertNotNull("Missing folding rules for " + name, cfg.getFolding());
-                assertNotNull("Missing folding start marker for " + name, cfg.getFolding().markersStart);
-                assertNotNull("Missing folding end marker for " + name, cfg.getFolding().markersEnd);
-                assertNotNull("Missing indentationRules for " + name, cfg.getIndentationRules());
-                assertNotNull("Missing increaseIndentPattern for " + name, cfg.getIndentationRules().increaseIndentPattern);
-                assertNotNull("Missing decreaseIndentPattern for " + name, cfg.getIndentationRules().decreaseIndentPattern);
-            }
+        for (File file : files) {
+            String raw = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            FastSyntaxSpec spec = FastSyntaxSpecParser.parse(raw);
+            assertNotNull("Failed to parse spec: " + file.getName(), spec);
+            assertFalse("Missing name in " + file.getName(), spec.name.isEmpty());
+            assertFalse("Missing scopeName in " + file.getName(), spec.scopeName.isEmpty());
+            assertFalse("Missing mode in " + file.getName(), spec.mode.isEmpty());
         }
     }
 
@@ -111,8 +93,8 @@ public class StructuredCodeFormatterAndConfigsTest {
         File assets = resolveAssetsDir();
         for (String theme : new String[]{"themes/dark.json", "themes/light.json"}) {
             String raw = Files.readString(new File(assets, theme).toPath());
-            JsonObject obj = JsonParser.parseString(raw).getAsJsonObject();
-            JsonObject colors = obj.getAsJsonObject("colors");
+            com.google.gson.JsonObject obj = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+            com.google.gson.JsonObject colors = obj.getAsJsonObject("colors");
             assertNotNull("Missing colors block in " + theme, colors);
             assertFalse(colors.get("editorIndentGuide.background").getAsString().isEmpty());
             assertFalse(colors.get("editorIndentGuide.activeBackground").getAsString().isEmpty());
@@ -142,8 +124,10 @@ public class StructuredCodeFormatterAndConfigsTest {
         int darkGuide = ThemePackEditorColors.deriveIndentGuideColor(0xFF000000, 0xFFE0E0E0, false);
         assertTrue("Dark surface guide channel should be >= 0x45 for AMOLED legibility", (darkGuide & 0xFF) >= 0x45);
 
-        File smaliCfg = new File(resolveAssetsDir(), "smali/language-configuration.json");
-        JsonObject smaliObj = JsonParser.parseString(Files.readString(smaliCfg.toPath())).getAsJsonObject();
-        assertEquals("#", smaliObj.getAsJsonObject("comments").get("lineComment").getAsString());
+        File smaliSpecFile = new File(resolveAssetsDir(), "fast_syntaxes/smali.json");
+        FastSyntaxSpec smaliSpec = FastSyntaxSpecParser.parse(
+                Files.readString(smaliSpecFile.toPath(), StandardCharsets.UTF_8));
+        assertTrue(smaliSpec.lineComments.length > 0);
+        assertEquals("#", smaliSpec.lineComments[0]);
     }
 }

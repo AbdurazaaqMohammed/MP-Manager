@@ -1,0 +1,15 @@
+{
+  "name": "Shell",
+  "scopeName": "source.shell",
+  "mode": "shell",
+  "doubleQuoteString": true,
+  "singleQuoteString": true,
+  "backtickStrings": true,
+  "shellDollarVars": true,
+  "hyphenIdent": true,
+  "braceIndent": true,
+  "lineComments": ["#"],
+  "keywords": "if then else elif fi for while until in do done case esac select function time coproc",
+  "builtins": "echo printf read cd pwd ls cp mv rm mkdir rmdir chmod chown cat grep sed awk find xargs sort uniq head tail cut tr wc tee tar gzip unzip zip curl wget export unset local readonly declare typeset source eval exec exit return shift trap test alias unalias set shopt basename dirname mktemp mount umount ln touch stat sleep wait kill ps",
+  "constants": "true false"
+}

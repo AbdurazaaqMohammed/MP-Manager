@@ -189,6 +189,15 @@ public final class DexAnalyzer {
         return null;
     }
 
+    static boolean isClassesDexName(String name) {
+        if (name == null || !name.startsWith("classes") || !name.endsWith(".dex")) return false;
+        for (int i = 7, end = name.length() - 4; i < end; i++) {
+            char c = name.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
     private static void extractDex(File apk, File cache, List<File> out, Report report) {
         try (ZipFile zip = new ZipFile(apk)) {
             List<ZipEntry> entries = new ArrayList<>();
@@ -196,12 +205,12 @@ public final class DexAnalyzer {
             while (en.hasMoreElements()) {
                 ZipEntry entry = en.nextElement();
                 String name = entry.getName();
-                if (name.matches("classes(\\d*)\\.dex")) entries.add(entry);
+                if (isClassesDexName(name)) entries.add(entry);
             }
             entries.sort((a, b) -> Integer.compare(dexNumber(a.getName()), dexNumber(b.getName())));
             for (ZipEntry entry : entries) {
-                File target = new File(cache, apk.getName() + "_" + apk.length() + "_"
-                        + entry.getName().replace('/', '_'));
+                File target = new File(cache, apk.getName() + "_" + Long.toHexString(entry.getCrc())
+                        + "_" + entry.getSize() + "_" + entry.getName().replace('/', '_'));
                 if (!target.isFile() || target.length() == 0) {
                     try (InputStream in = zip.getInputStream(entry);
                          OutputStream os = new FileOutputStream(target)) {

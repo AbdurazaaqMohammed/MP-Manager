@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -100,5 +101,19 @@ public final class StringAdapterCapHelper {
             }
             return false;
         });
+    }
+
+    public static boolean selectRange(List<String> displayedStrings, Set<String> selected,
+                                      String fromOriginal, String toOriginal) {
+        if (displayedStrings == null || fromOriginal == null || toOriginal == null) return false;
+        int fromIdx = displayedStrings.indexOf(fromOriginal);
+        int toIdx = displayedStrings.indexOf(toOriginal);
+        if (fromIdx < 0 || toIdx < 0) return false;
+        int start = Math.min(fromIdx, toIdx);
+        int end = Math.max(fromIdx, toIdx);
+        for (int i = start; i <= end; i++) {
+            selected.add(displayedStrings.get(i));
+        }
+        return true;
     }
 }

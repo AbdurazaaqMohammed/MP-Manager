@@ -38,6 +38,30 @@ public class ArchiveStagingSessionTest {
     }
 
     @Test
+    public void failedManifestWriteKeepsPreviousPayloadAndRevision() throws Exception {
+        File tmp = Files.createTempDirectory("archive_stage_fail_").toFile();
+        try {
+            File zip = writeFile(tmp, "sample.zip", "base");
+            File dir = new File(tmp, "session");
+            ArchiveStagingSession session = new ArchiveStagingSession(
+                    zip, dir, zip.length(), zip.lastModified(), null, null);
+            session.stageUpsertFile("edit.txt", writeFile(tmp, "first", "before"), true, null);
+            long revision = session.revision();
+            assertTrue(new File(dir, "session.manifest.tmp").mkdir());
+            File replacement = writeFile(tmp, "second", "after");
+            org.junit.Assert.assertThrows(IOException.class,
+                    () -> session.stageUpsertFile("edit.txt", replacement, true, null));
+            for (ArchiveStagingSession check : List.of(session, ArchiveStagingSession.readManifest(dir))) {
+                assertEquals(revision, check.revision());
+                assertEquals(1, check.pendingCount());
+                assertEquals("before", Files.readString(check.resolveEntry(sampleBase(), "edit.txt").stagedPayloadFile().toPath()));
+            }
+        } finally {
+            ArchiveStagingSession.deleteRecursive(tmp);
+        }
+    }
+
+    @Test
     public void repeatedEditsToSameEntryCollapseAndResolveUpdatedPayload() throws Exception {
         File tmp = Files.createTempDirectory("archive_stage_dedup_").toFile();
         try {

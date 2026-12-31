@@ -1,0 +1,18 @@
+{
+  "name": "JavaScript",
+  "scopeName": "source.js",
+  "mode": "js",
+  "doubleQuoteString": true,
+  "singleQuoteString": true,
+  "backtickStrings": true,
+  "regexLiterals": true,
+  "dollarIdent": true,
+  "annotations": true,
+  "braceIndent": true,
+  "lineComments": ["//"],
+  "blockComments": [{"start": "/*", "end": "*/"}],
+  "numberSuffixes": "n",
+  "keywords": "as async await break case catch class const continue debugger default delete do else enum export extends finally for from function get if implements import instanceof interface let new of package private protected public return set static super switch this throw try typeof var void while with yield",
+  "constants": "true false null undefined NaN Infinity globalThis",
+  "builtins": "Array Object String Number Boolean Symbol BigInt Map Set WeakMap WeakSet Promise RegExp Date Math JSON Error TypeError RangeError SyntaxError Console console window document fetch setTimeout setInterval clearTimeout clearInterval parseInt parseFloat isNaN isFinite"
+}

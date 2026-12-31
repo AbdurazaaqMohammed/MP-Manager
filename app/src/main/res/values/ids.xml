@@ -101,4 +101,5 @@
     <item name="minimizeBtn" type="id" />
     <item name="minimizedBubble" type="id" />
     <item name="paneResizeExitButton" type="id" />
+    <item name="editor_invisible_hints" type="id" />
 </resources>

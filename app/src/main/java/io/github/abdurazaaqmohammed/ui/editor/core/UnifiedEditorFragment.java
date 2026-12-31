@@ -102,7 +102,6 @@ import io.github.rosemoe.sora.langs.java.JavaLanguage;
 import io.github.rosemoe.sora.langs.textmate.TextMateColorScheme;
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.langs.textmate.registry.FileProviderRegistry;
-import io.github.rosemoe.sora.langs.textmate.registry.GrammarRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.ThemeRegistry;
 import io.github.rosemoe.sora.langs.textmate.registry.provider.AssetsFileResolver;
 import io.github.rosemoe.sora.text.Content;
@@ -139,7 +138,6 @@ import io.github.abdurazaaqmohammed.domain.editor.EditActionRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorModeRules;
 import io.github.abdurazaaqmohammed.domain.editor.FileMenuRules;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentTransformRules;
-import io.github.abdurazaaqmohammed.domain.editor.EditorSafetyRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorUiStateRules;
 import io.github.abdurazaaqmohammed.domain.editor.EditorMergeDecisionRules;
 
@@ -316,10 +314,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Registry backing the currently live TextMate language (null = global). */
     private ThemeRegistry lastTextMateRegistry;
 
-    // TextMate syntax highlighting for regular text files. Grammars are bundled under
-    // assets/syntaxes and registered from assets/languages.json. They are loaded lazily on
-    // a worker thread the first time highlighting is requested and then cached per scope.
-    private static boolean syntaxGrammarsLoaded = false;
+    // Built-in scopes use assets/fast_syntaxes; TextMate initializes lazily only for user custom syntaxes.
     private static final String[] SYNTAX_LABELS = {
             "Plain Text", "Smali", "XML", "AXML", "Java", "C", "C++", "Python", "Lua", "JavaScript",
             "HTML", "CSS", "Markdown", "JSON", "Rust", "Shell", "Prop"
@@ -1077,17 +1072,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     applySchemePreference();
                     recordAppliedThemeSignature();
                     syntaxPolicy.recordExternalApplied(null, plain);
+                } else if (tryApplyFastSyntax(targetScope)) {
+                    lastTextMateRegistry = null;
                 } else {
                     ensureLanguageInitialized(requireContext().getApplicationContext());
-                    // Per-editor TextMate registry when the pack or active
-                    // custom syntax ships colors, so overrides never mutate
-                    // the global registry; per-editor scheme likewise.
                     ThemeRegistry editorRegistry = createEditorThemeRegistry(requireContext(), targetScope);
                     TextMateLanguage customLang = io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadLanguage(
                             requireContext(), targetScope, editorRegistry);
-                    Language language = customLang != null ? customLang : (editorRegistry == null
-                            ? TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), true)
-                            : TextMateLanguage.create(targetScope, GrammarRegistry.getInstance(), editorRegistry, true));
+                    Language language = customLang != null ? customLang : new EmptyLanguage();
                     String[] smaliInstr = targetScope.contains("smali") ? getSmaliInstructions() : null;
                     Language innerLang = smaliInstr != null
                             ? new CustomAutoComplete(editor, smaliInstr, language)
@@ -1096,7 +1088,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                             innerLang, editor, io.github.abdurazaaqmohammed.feature.editor.StructuredCodeFormatter.forScope(targetScope))
                             .setHighlightSmaliMethods(targetScope.contains("smali"));
                     editor.setEditorLanguage(wrapper);
-                    lastTextMateRegistry = editorRegistry;
+                    lastTextMateRegistry = customLang != null ? editorRegistry : null;
                     editor.setColorScheme(createEditorColorScheme(requireContext(), editorRegistry));
                     applyPackEditorColors();
                     recordAppliedThemeSignature();
@@ -1120,6 +1112,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             applyAutoSyntax();
         }
         applyPreferences();
+    }
+
+    private boolean tryApplyFastSyntax(String scope) {
+        return FastSyntaxRegistry.tryApply(requireContext(), editor, syntaxPolicy, scope, scope != null && scope.contains("smali") ? getSmaliInstructions() : null, this::applySchemePreference, this::recordAppliedThemeSignature, this::onCustomSyntaxesLoaded);
+    }
+
+    private void onCustomSyntaxesLoaded() {
+        FastSyntaxRegistry.reapplyIfCustomLoaded(getActivity(), editor, isSmali, fileName != null ? fileName : title, syntaxPolicy, () -> isAdded() && editor != null && !arscResourceSyntax, this::updateEditorUI, this::applyAutoSyntax);
     }
 
     /** Applies the non-TextMate color scheme chosen in editor settings. */
@@ -1149,13 +1149,13 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         }
         applyPackEditorColors();
         if (arscResourceSyntax) ArscResourceLanguage.applyColors(editor.getColorScheme());
+        FastSyntaxRegistry.refreshColors(editor);
         recordAppliedThemeSignature();
     }
 
     private void applyPackEditorColors() {
         if (editor == null) return;
-        // Per-editor scheme only: pack colors are applied to the instance
-        // owned by this editor; shared/cached schemes are never mutated.
+        // Per-editor scheme only: never mutate shared/cached schemes.
         ThemePackEditorColors.applyToScheme(requireContext(), editor.getColorScheme());
     }
 
@@ -1294,7 +1294,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public void applyPreferences() {
         UiStorePort.Store editorPrefs = ServiceLocator.get().uiStore().open("editor_prefs");
-        if (!isSmali && syntaxPolicy.requestedScope() == null) {
+        if (!isSmali && (syntaxPolicy.requestedScope() == null
+                || FastSyntaxRegistry.isFastLanguageActive(editor))) {
             applySchemePreference();
         } else if (editor != null && editor.getColorScheme() != null) {
             // Pack supplies its own match highlight: never bury it under the
@@ -1465,9 +1466,11 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                         boolean recordPosition) {
         bindEditorSession(session);
         if (businessSession == null || soraBinding == null || editor == null) return;
+        Content target = text instanceof Content ? (Content) text : new Content(text);
+        applyWordWrapPreferenceFor(target);
         isInitializing = true;
         try {
-            soraBinding.project(text instanceof Content ? (Content) text : new Content(text), recordPosition);
+            soraBinding.project(target, recordPosition);
         } finally {
             isInitializing = false;
         }
@@ -1630,7 +1633,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         return true;
     }
 
-    private static final int AUTO_WORD_WRAP_MAX_CHARS = 4 * 1024 * 1024;
     private boolean largeFileMode;
     private boolean hasUltraLongLine;
     @Nullable
@@ -1639,27 +1641,19 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     private Boolean lastObservedPrefWordWrap;
 
     private boolean resolveEffectiveWordWrap() {
-        int docLen = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-        if (sessionWordWrapOverride != null) {
-            return sessionWordWrapOverride;
-        }
-        if (hasUltraLongLine && docLen <= AUTO_WORD_WRAP_MAX_CHARS) {
-            return true;
-        }
-        if (largeFileMode && docLen > AUTO_WORD_WRAP_MAX_CHARS) {
-            return false;
-        }
-        return resolveWordWrapEnabled(editorPrefs);
+        return UnifiedEditorLargeFileHelper.resolveEffectiveWordWrap(
+                editor != null ? editor.getText() : null, sessionWordWrapOverride,
+                largeFileMode, hasUltraLongLine, editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
     }
 
     private void applyWordWrapPreference() {
-        if (editor == null) return;
-        boolean antiWordBreak = editorPrefs == null
-                || editorPrefs.getBoolean("pref_wrap_without_splitting_words", true);
-        boolean wrap = resolveEffectiveWordWrap();
-        if (editor.isWordwrap() != wrap || (wrap && editor.isAntiWordBreaking() != antiWordBreak)) {
-            editor.setWordwrap(wrap, antiWordBreak, true);
-        }
+        applyWordWrapPreferenceFor(editor != null ? editor.getText() : null);
+    }
+
+    private void applyWordWrapPreferenceFor(@Nullable Content content) {
+        UnifiedEditorLargeFileHelper.applyWordWrapFor(
+                editor, content, sessionWordWrapOverride, largeFileMode, hasUltraLongLine,
+                editorPrefs, () -> resolveWordWrapEnabled(editorPrefs));
     }
 
     /** Keep expensive grammars, whole-document wrapping and IME extraction off large buffers. */
@@ -1684,7 +1678,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         editor.getProps().maxIPCTextLength = large ? 4096 : 32768;
         editor.getProps().maxAccessibilityTextLength = large ? 4096 : 100000;
         editor.getProps().cacheRenderNodeForLongLines = !longLine;
-        editor.setHardwareAcceleratedDrawAllowed(!longLine);
+        editor.setHardwareAcceleratedDrawAllowed(true);
         editor.getText().setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
         if (businessSession != null) {
             businessSession.setMaxUndoStackSize(large ? 50 : Content.DEFAULT_MAX_UNDO_STACK_SIZE);
@@ -2388,8 +2382,14 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editorPrefs = prefs;
                 }
                 case FILE_MENU_READ_ONLY -> {
-                    if (largeFileMode && !editor.isEditable()) {
-                        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
+                    if (!editor.isEditable()
+                            && getActivity() instanceof TextEditorActivity textActivity
+                            && textActivity.isCurrentTabTailPending()) {
+                        MpFeedback.show(requireContext(), getString(
+                                textActivity.isCurrentTabTailIncomplete()
+                                        ? R.string.cannot_open_item : R.string.loading), null);
+                    } else if (largeFileMode && !editor.isEditable()) {
+                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
                                 .setNegativeButton(android.R.string.cancel, null)
@@ -2831,17 +2831,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (arscResourceSyntax) { applyArscResourceSyntax(); return; }
         String autoScope = resolveAutoScope();
         if (largeFileMode) {
-            // JSON keeps its grammar even on one ultra-long (minified) line:
-            // that is the common shape of large JSON files, and dropping to
-            // plain text left them without colors and without translation
-            // mode. Bounded by length so a huge single-line document cannot
-            // stall analysis; XML keeps the stricter long-line exclusion.
-            int docLength = editor != null && editor.getText() != null ? editor.getText().length() : 0;
-            if (EditorSafetyRules.defaultInstance.shouldApplyScopeInLargeFile(autoScope, docLength, hasUltraLongLine)) {
-                applySyntax(autoScope);
-            } else {
-                applySyntax(null);
-            }
+            UnifiedEditorLargeFileHelper.applyLargeFileSyntax(
+                    editor, autoScope, hasUltraLongLine, this::applySyntax);
             return;
         }
         applySyntax(autoScope);
@@ -2862,9 +2853,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         if (axml) {
             return (ctx == null || isBuiltInScopeVisible(ctx, "text.xml")) ? "text.xml" : null;
         }
-        String customScope = ctx != null
-                ? CustomSyntaxManager.findScopeForFileName(ctx, targetName)
-                : null;
+        String customScope = ctx != null ? FastSyntaxRegistry.findCustomScope(ctx, targetName, this::onCustomSyntaxesLoaded) : null;
         if (customScope != null) return customScope;
         String builtIn = detectScope(targetName);
         if (builtIn != null && (ctx == null || isBuiltInScopeVisible(ctx, builtIn))) return builtIn;
@@ -2887,18 +2876,10 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies a TextMate scope (null = plain text), loading the grammar lazily off-thread. */
     public void applySyntax(String scope) {
         if (editor == null) return;
-        // Theme/pack state changed since the last application: the recorded
-        // applied language still belongs to the PREVIOUS TextMate registry, so
-        // the same-scope SKIP_APPLIED shortcut would keep serving the old pack
-        // colors while a signature re-record masks the bug. Forget the applied
-        // record BEFORE the decision so the request falls through to a fresh
-        // LOAD_ASYNC that rebuilds language + scheme from the current merged
-        // theme. Only bookkeeping is dropped: the editor Content (text,
-        // selection, scroll) is never touched, and the current language stays
-        // live until the fresh one is applied.
+        // Theme/pack changed: clear bookkeeping so stale pack colors never stick.
         if (scope != null && themeChangedSinceLastApply()) syntaxPolicy.onViewDestroyed();
-        SyntaxApplyPolicy.Decision decision = syntaxPolicy.onRequest(
-                scope, syntaxPolicy.isAppliedToEditor(editor.getEditorLanguage()));
+        if (tryApplyFastSyntax(scope)) { lastTextMateRegistry = null; return; }
+        SyntaxApplyPolicy.Decision decision = syntaxPolicy.onRequest(scope, syntaxPolicy.isAppliedToEditor(editor.getEditorLanguage()));
         switch (decision) {
             case SKIP_APPLIED:
                 // Requested scope is live on the editor; only refresh colors so a
@@ -2992,13 +2973,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
             ThemeRegistry editorRegistry = createEditorThemeRegistry(context, scope);
             TextMateLanguage custom = io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager.loadLanguage(
                     context, scope, editorRegistry);
-            if (custom != null) {
-                return new LoadedSyntax(custom, editorRegistry);
-            }
-            TextMateLanguage language = editorRegistry == null
-                    ? TextMateLanguage.create(scope, GrammarRegistry.getInstance(), false)
-                    : TextMateLanguage.create(scope, GrammarRegistry.getInstance(), editorRegistry, false);
-            return new LoadedSyntax(language, editorRegistry);
+            return custom != null ? new LoadedSyntax(custom, editorRegistry) : null;
         } catch (Exception e) {
             Log.e("UnifiedEditor", "Syntax load error: " + scope, e);
             return null;
@@ -3555,13 +3530,9 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
 
     public static synchronized void ensureLanguageInitialized(Context context) {
         String themeName = currentEditorThemeName(context);
-        if (syntaxGrammarsLoaded && themeName.equals(cachedThemeName)) return;
+        if (tmRegistered && themeName.equals(cachedThemeName)) return;
         try {
             initTMStatic(context);
-            if (!syntaxGrammarsLoaded) {
-                GrammarRegistry.getInstance().loadGrammars("languages.json");
-                syntaxGrammarsLoaded = true;
-            }
             ThemeRegistry registry = ThemeRegistry.getInstance();
             cachedThemeName = themeName;
             IThemeSource themeSource;

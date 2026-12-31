@@ -102,7 +102,7 @@ public final class DualDiffCanvasViewCapHelper {
         }
         activeBorderPaint.setStyle(Paint.Style.STROKE);
         activeBorderPaint.setStrokeWidth(3f);
-        dividerPaint.setStrokeWidth(1f);
+        dividerPaint.setStrokeWidth(2f);
         return new int[]{colorChangeMarker, colorDeleteMarker, colorInsertMarker};
     }
 

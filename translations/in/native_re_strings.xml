@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">Ulangi %1$d · %2$d blok</string>
+    <string name="native_re_cfg_find">Cari</string>
+    <string name="native_re_cfg_find_title">Temukan blok</string>
+    <string name="native_re_cfg_find_hint">Alamat, label, atau instruksi</string>
+    <string name="native_re_cfg_find_go">Jalankan</string>
+    <string name="native_re_cfg_find_not_found">Blokir tidak ditemukan</string>
+</resources>

@@ -479,21 +479,20 @@ public class FilePropertiesDialog {
                     numeric = PrivilegeManager.Root.getPermissions(context, file.getAbsolutePath());
                     ownerStr = PrivilegeManager.Root.getOwner(context, file.getAbsolutePath());
                 }
-                if (numeric == null || numeric.isEmpty()) {
+                if (numeric == null || numeric.isEmpty() || ownerStr == null || ownerStr.isEmpty()) {
+                    Process p = null;
                     try {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(
-                                Runtime.getRuntime().exec(new String[]{"stat", "-c", "%a", file.getAbsolutePath()}).getInputStream()));
-                        numeric = reader.readLine();
-                        if (numeric != null) numeric = numeric.trim();
-                    } catch (Exception ignored) {}
-                }
-                if (ownerStr == null || ownerStr.isEmpty()) {
-                    try {
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(
-                                Runtime.getRuntime().exec(new String[]{"stat", "-c", "%U:%G", file.getAbsolutePath()}).getInputStream()));
-                        ownerStr = reader.readLine();
-                        if (ownerStr != null) ownerStr = ownerStr.trim();
-                    } catch (Exception ignored) {}
+                        p = Runtime.getRuntime().exec(new String[]{"stat", "-c", "%a %U:%G", file.getAbsolutePath()});
+                        try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                            String line = reader.readLine();
+                            if (line != null) {
+                                String[] parts = line.trim().split("\\s+", 2);
+                                if ((numeric == null || numeric.isEmpty()) && parts.length >= 1) numeric = parts[0];
+                                if ((ownerStr == null || ownerStr.isEmpty()) && parts.length >= 2) ownerStr = parts[1];
+                            }
+                        }
+                    } catch (Exception ignored) {
+                    } finally { if (p != null) p.destroy(); }
                 }
                 if (numeric != null && (numeric.length() == 3 || numeric.length() == 4)) {
                     symbolic = PermissionsEditorHelper.numericToSymbolic(numeric);

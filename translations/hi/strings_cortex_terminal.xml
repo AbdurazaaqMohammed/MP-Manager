@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">भेजना</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">टर्मिनल खोलना</string>
+    <string name="cortex_term_closed">टर्मिनल बंद है. इसे दोबारा खोलने के लिए एक लाइन भेजें.</string>
+    <string name="cortex_term_paste">पेस्ट करें</string>
+    <string name="cortex_term_no_clipboard">क्लिपबोर्ड में कोई टेक्स्ट नहीं है</string>
+    <string name="cortex_term_paste_confirm">क्लिपबोर्ड में %1$d लाइनें हैं। जैसे वे हैं वैसे ही उन्हें भेजें?</string>
+    <string name="cortex_term_silent">शेल ने लाइन ले ली लेकिन वापस कुछ नहीं लिखा - हो सकता है कि यह समाप्त हो गया हो। Ctrl-C दबाएँ या टर्मिनल फिर से खोलें।</string>
+    <string name="cortex_term_write_failed">टर्मिनल ने इनपुट अस्वीकार कर दिया; खोल ख़त्म हो गया होगा</string>
+    <string name="cortex_term_need_install">लिनक्स अभी तक स्थापित नहीं है</string>
+    <string name="cortex_term_menu_new">नया सत्र</string>
+    <string name="cortex_term_menu_bottom">नीचे स्क्रॉल करें</string>
+    <string name="cortex_term_menu_clear_screen">स्क्रीन साफ़ करें</string>
+    <string name="cortex_term_font_smaller">A− · छोटा पाठ</string>
+    <string name="cortex_term_font_larger">ए+ · बड़ा पाठ</string>
+    <string name="cortex_term_cursor_back">कर्सर को पीछे ले जाएँ</string>
+    <string name="cortex_term_cursor_forward">कर्सर को आगे ले जाएँ</string>
+    <string name="cortex_term_history_previous">पिछला आदेश</string>
+    <string name="cortex_term_history_next">अगला आदेश</string>
+</resources>

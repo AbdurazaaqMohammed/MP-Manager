@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cortex_term_send">Gửi</string>
+    <string name="cortex_term_interrupt">Ctrl-C</string>
+    <string name="cortex_term_tab">Tab</string>
+    <string name="cortex_term_escape">Esc</string>
+    <string name="cortex_term_key_up">↑</string>
+    <string name="cortex_term_key_down">↓</string>
+    <string name="cortex_term_key_left">←</string>
+    <string name="cortex_term_key_right">→</string>
+    <string name="cortex_term_opening">Mở thiết bị đầu cuối</string>
+    <string name="cortex_term_closed">Thiết bị đầu cuối đã đóng cửa. Gửi một dòng để mở lại.</string>
+    <string name="cortex_term_paste">Dán</string>
+    <string name="cortex_term_no_clipboard">Clipboard không chứa văn bản</string>
+    <string name="cortex_term_paste_confirm">Bảng tạm chứa các dòng %1$d. Gửi chúng như cũ?</string>
+    <string name="cortex_term_silent">Shell đã nhận lời nhưng không viết gì lại - nó có thể đã kết thúc. Nhấn Ctrl-C hoặc mở lại thiết bị đầu cuối.</string>
+    <string name="cortex_term_write_failed">Thiết bị đầu cuối từ chối đầu vào; vỏ có thể đã kết thúc</string>
+    <string name="cortex_term_need_install">Linux chưa được cài đặt</string>
+    <string name="cortex_term_menu_new">Phiên mới</string>
+    <string name="cortex_term_menu_bottom">Cuộn xuống dưới cùng</string>
+    <string name="cortex_term_menu_clear_screen">Xóa màn hình</string>
+    <string name="cortex_term_font_smaller">A− · Văn bản nhỏ hơn</string>
+    <string name="cortex_term_font_larger">A+ · Văn bản lớn hơn</string>
+    <string name="cortex_term_cursor_back">Di chuyển con trỏ về phía sau</string>
+    <string name="cortex_term_cursor_forward">Di chuyển con trỏ về phía trước</string>
+    <string name="cortex_term_history_previous">Lệnh trước</string>
+    <string name="cortex_term_history_next">Lệnh tiếp theo</string>
+</resources>

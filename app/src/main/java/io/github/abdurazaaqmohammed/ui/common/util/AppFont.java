@@ -31,9 +31,9 @@ public final class AppFont {
 
     public static final String PREF_KEY = "app_font";
 
-    private static Typeface sTypeface;
-    private static String sLoadedPath;
-    private static int sEpoch;
+    private static volatile Typeface sTypeface;
+    private static volatile String sLoadedPath;
+    private static volatile int sEpoch;
     private static final Object FONT_LIST_LOCK = new Object();
     private static volatile List<File> sSystemFontsCache;
     private static final LruCache<String, Typeface> PREVIEW_CACHE = new LruCache<>(32);

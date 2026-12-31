@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">حلقة %1$d · كتل %2$d.</string>
+    <string name="native_re_cfg_find">بحث</string>
+    <string name="native_re_cfg_find_title">ابحث عن الكتلة</string>
+    <string name="native_re_cfg_find_hint">العنوان أو التسمية أو التعليمات</string>
+    <string name="native_re_cfg_find_go">انتقال</string>
+    <string name="native_re_cfg_find_not_found">لم يتم العثور على الكتلة</string>
+</resources>

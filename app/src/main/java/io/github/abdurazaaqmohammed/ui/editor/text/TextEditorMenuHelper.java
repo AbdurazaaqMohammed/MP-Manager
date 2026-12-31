@@ -86,21 +86,24 @@ final class TextEditorMenuHelper {
                                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> host.applyLoadedText(tab, fileText, token))));
                     });
                 } else {
-                    Content text = host.readTabText(tab, token);
-                    if (text == null) {
+                    TextProgressiveLoader.ReadHeadResult headRes =
+                            TextProgressiveLoader.readTabHead(host, tab, token, tab.readEncoding);
+                    if (headRes == null) {
                         host.markLoadFailed(tab, null, token);
                         return;
                     }
                     // An empty read of a file the backend says is non-empty means
                     // the staged copy was stale or truncated. Take a fresh one.
-                    if (text.length() == 0 && tab.rootOriginalPath != null && host.originalSize(tab) > 0) {
+                    if (headRes.head.length() == 0 && !headRes.hasMore
+                            && tab.rootOriginalPath != null && host.originalSize(tab) > 0) {
                         boolean restaged = host.restage(tab);
                         if (restaged) {
-                            Content retry = host.readTabText(tab, token);
-                            if (retry != null) text = retry;
+                            TextProgressiveLoader.ReadHeadResult retry =
+                                    TextProgressiveLoader.readTabHead(host, tab, token, tab.readEncoding);
+                            if (retry != null) headRes = retry;
                         }
                     }
-                    host.applyLoadedText(tab, text, token);
+                    host.applyLoadedText(tab, headRes.head, token, headRes.hasMore ? headRes : null);
                 }
             } catch (Throwable t) {
                 host.markLoadFailed(tab, t, token);

@@ -176,4 +176,10 @@ B：%2$s</string>
     <string name="native_re_cfg_capped_short_suffix"> · 已达上限</string>
     <string name="native_re_cfg_description">控制流图。拖动平移，双指捏合缩放，点按块查看详情。</string>
     <string name="native_re_cfg_block_detail">%1$s · 0x%2$x · %3$d 条指令</string>
+    <string name="native_re_cfg_loop_region">循环 %1$d · %2$d 块</string>
+    <string name="native_re_cfg_find">查找</string>
+    <string name="native_re_cfg_find_title">寻找区块</string>
+    <string name="native_re_cfg_find_hint">地址、标签或说明</string>
+    <string name="native_re_cfg_find_go">转到</string>
+    <string name="native_re_cfg_find_not_found">未找到块</string>
 </resources>

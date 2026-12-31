@@ -169,7 +169,6 @@ import com.lilincpp.github.libezftp.EZFtpFile;
 import com.reandroid.apk.APKLogger;
 import com.reandroid.apkeditor.compile.BuildOptions;
 import com.reandroid.apkeditor.compile.Builder;
-import com.reandroid.utils.io.FileUtil;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
@@ -1989,14 +1988,14 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     }
                     if (target == null) target = srcZip;
                     final File finalTarget = target;
+                    if (finalTarget == null) return;
                     final String finalArchiveName = archiveName;
-                    final File destZip = finalTarget != null && ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
+                    final File destZip = ArchiveUtil.isSupportedArchive(finalTarget.getName()) && !finalTarget.isDirectory()
                             ? finalTarget : null;
-                    guardPaneArchiveExit(destPane1, destZip, () -> {
-                        loadFolderInPaneUnchecked(finalTarget, destPane1, true);
+                    guardPaneArchiveExit(destPane1, destZip, () -> loadFolderInPaneAsyncUnchecked(finalTarget, destPane1, true, () -> {
                         restorePaneScroll(destPane1, saved);
                         if (finalArchiveName != null) flashPaneItem(destPane1, finalArchiveName);
-                    });
+                    }));
                 }
             });
 
@@ -3492,15 +3491,16 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (ArchiveSaveRules.defaultInstance.shouldSkipPrompt(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())) return;
         try {
             MainFilesArrayAdapter a1 = paneFilesAdapter(true);
-            File p1Zip = (a1 != null && a1.isInZip && ArchiveStagingStore.hasPendingChanges(pane1Folder))
+            File p1Zip = (a1 != null && a1.isInZip)
                     ? pane1Folder : null;
             String p1Sub = p1Zip != null ? (a1.currentZipPath == null ? "" : a1.currentZipPath) : null;
             MainFilesArrayAdapter a2 = paneFilesAdapter(false);
-            File p2Zip = (a2 != null && a2.isInZip && ArchiveStagingStore.hasPendingChanges(pane2Folder))
+            File p2Zip = (a2 != null && a2.isInZip)
                     ? pane2Folder : null;
             String p2Sub = p2Zip != null ? (a2.currentZipPath == null ? "" : a2.currentZipPath) : null;
-
-            ArchiveStagingStore.persistOpenPanes(getCacheDir(), p1Zip, p1Sub, p2Zip, p2Sub, lastPaneSelected);
+            File cacheDir = getCacheDir();
+            int active = lastPaneSelected;
+            ArchiveStagingStore.scheduleOpenPanes(cacheDir, p1Zip, p1Sub, p2Zip, p2Sub, active);
         } catch (Exception ignored) {
         }
     }
@@ -4087,7 +4087,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
     private ZipRead readZipFolder(File zipFile, String path, char[] password) throws IOException {
         List<ZipEntryInfo> entries = new ArrayList<>();
         ZipEntryInfo parent = null;
-        String[] nested = ArchiveBrowseUtil.isZipLike(zipFile) ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
+        boolean isZipLike = ArchiveBrowseUtil.isZipLike(zipFile);
+        String[] nested = isZipLike ? ArchiveBrowseUtil.splitNestedPayloadPath(path) : null;
         if (nested != null) {
             String payloadZipPath = nested[0];
             String cacheKey = zipFile.getAbsolutePath() + "!" + payloadZipPath + ":" + zipFile.lastModified() + ":" + zipFile.length();
@@ -4115,7 +4116,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                     ZipEntryInfo infoEntry = new ZipEntryInfo(pName, fullEntryPath, false, pe.size, zipFile.lastModified(), zipFile);
                     if (isNotHidden(infoEntry)) entries.add(infoEntry);
                 }
-                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
+                return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile), true);
             }
         }
 
@@ -4181,11 +4182,10 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                 if (info2 != null) info2.setAggregated(e.getValue()[0], e.getValue()[1]);
             }
         }
-        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile));
+        return new ZipRead(entries, parent, ArchiveBrowseUtil.hasEncryptedEntries(zipFile), isZipLike);
     }
 
-    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected) {
-    }
+    private record ZipRead(List<ZipEntryInfo> entries, ZipEntryInfo parent, boolean passwordProtected, boolean archiveMutable) {}
 
     /** Main-thread half of a zip listing: state, header, adapter bind. */
     private void bindZipFolder(ZipRead read, File zipFile, String path, boolean pane1, boolean addToHistory) {
@@ -4210,7 +4210,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         RecyclerView pane = paneView(pane1);
         if (pane != null) {
             boolean isCurrentPane = pane1 ? lastPaneSelected == 1 : lastPaneSelected == 2;
-            pane.setAdapter(new MainFilesArrayAdapter(this, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path));
+            pane.setAdapter(new MainFilesArrayAdapter(this, entries.toArray(new ZipEntryInfo[0]), parent, pane1, true, path, read.archiveMutable));
             boolean hasRealEntry = false;
             for (ZipEntryInfo z : entries) {
                 if (z != null && z.getFullPath() != null) {
@@ -5467,8 +5467,8 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         if (isStagedArchive(zipFile) && navigateBack(pane1)) return;
         File outer = zipFile.getParentFile();
         if (outer != null) {
-            loadFolderInPaneUnchecked(outer, pane1, true);
-            if (blinkName != null && !blinkName.isEmpty()) focusAndBlinkItem(pane1, blinkName);
+            final String targetBlink = (blinkName != null && !blinkName.isEmpty()) ? blinkName : null;
+            loadFolderInPaneAsyncUnchecked(outer, pane1, true, targetBlink != null ? () -> focusAndBlinkItem(pane1, targetBlink) : null);
         }
     }
 
@@ -6097,12 +6097,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             File[] kids = cache.listFiles();
             if (kids != null) {
                 for (File k : kids) {
-                    if (k.getName().equals("root_staging")
+                    if (java.util.Arrays.asList("root_staging", "pack-downloads", "cortex-download").contains(k.getName())
                             || (k.getName().equals(ArchiveStagingStore.STAGING_DIR_NAME)
                                     && (ArchiveSaveRules.defaultInstance.needsAttention(uiPrefs().deferredArchiveSave(), ArchiveStagingStore.hasAnyDirtySession())))) {
                         continue;
                     }
-                    FileUtil.deleteDirectory(k);
+                    FileUtils.deleteTree(k, null);
                 }
             }
         } catch (Exception ignored) {

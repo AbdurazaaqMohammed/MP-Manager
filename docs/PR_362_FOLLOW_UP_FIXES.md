@@ -1,7 +1,7 @@
 # PR #362 follow-up fixes
 
 Status: open repair backlog.
-Date: 2026-12-29.
+Date: 2026-12-30.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -80,6 +80,34 @@ Do not reopen these repairs without new failing evidence.
 The complete device suite has not passed after these repairs.
 Do not subtract repaired cases from the original count and present the result as an executed run.
 The latest LAN repair changes JVM test code only.
+
+### PR #364 review scope
+
+PR #364 does not complete the open repairs below.
+Its review covers editor loading, translation import/export, comparison, native file operations, and cache changes.
+The user also approved review of the later add-on migration and download changes.
+The review disables unsafe Cortex removal from Settings.
+These changes do not complete any open repair below.
+The current emulator differs from the original PR #362 device.
+The current `emulator-5556` runs Android 12, API 31, with 4 KiB memory pages and the x86_64 ABI.
+Keep the original Android 17 evidence separate from these results.
+Read the [PR #364 review record](PR_364_REVIEW.md) for executed commands and scope limits.
+
+### PRs #365 through #367
+
+[PR #368](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/368) combines the three reviews and the repairs.
+The review leaves F01 through F10 open.
+The API 31 emulator passed 26 focused tests at `931b78ce8`.
+The boot tests do not verify F01 native editor writeback or F02 on 16 KiB devices.
+The editor tests do not verify F07 history and dirty state.
+
+F06: The first group run timed out during `ArscEditorPlusDialogsInstrumentedTest` setup.
+The log shows `MainActivity` destruction before the new ARSC activity started.
+The log does not identify which call removed the fixture or establish that removal caused the timeout.
+Commit `64d7d9ed3` gives each ARSC test a separate file outside the cache.
+All eight ARSC dialog tests passed in the final group.
+Keep the original shared-process failures separate from this result.
+Read the [review record](PR_365_367_REVIEW.md) for commands, counts, and limits.
 
 ## 3. Repair order
 

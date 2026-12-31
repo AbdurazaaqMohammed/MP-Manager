@@ -449,7 +449,7 @@ public final class DexCompareEngine {
             List<FileHeader> dexHeaders = new ArrayList<>();
             for (FileHeader header : zip.getFileHeaders()) {
                 String name = header.getFileName();
-                if (name != null && name.matches("classes(\\d*)\\.dex")) dexHeaders.add(header);
+                if (DexAnalyzer.isClassesDexName(name)) dexHeaders.add(header);
             }
             dexHeaders.sort((a, b) -> Integer.compare(dexNumber(a.getFileName()), dexNumber(b.getFileName())));
             for (FileHeader header : dexHeaders) {
@@ -604,7 +604,7 @@ public final class DexCompareEngine {
                 // couldn't judge structurally, fall through to the text comparison
             }
         }
-        return options.smaliEqual(toSmali(l), toSmali(r));
+        return options.smaliEqual(SharedSmaliUtils.disassembleClassRaw(l), SharedSmaliUtils.disassembleClassRaw(r));
     }
 
     private static boolean structuralCompareSupported() {

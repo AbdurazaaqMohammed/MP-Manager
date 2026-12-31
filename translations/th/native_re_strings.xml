@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="native_re_cfg_loop_region">วนซ้ำ %1$d · บล็อก %2$d</string>
+    <string name="native_re_cfg_find">ค้นหา</string>
+    <string name="native_re_cfg_find_title">ค้นหาบล็อก</string>
+    <string name="native_re_cfg_find_hint">ที่อยู่ ฉลาก หรือคำแนะนำ</string>
+    <string name="native_re_cfg_find_go">ไป</string>
+    <string name="native_re_cfg_find_not_found">ไม่พบบล็อก</string>
+</resources>

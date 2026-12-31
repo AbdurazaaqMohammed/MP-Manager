@@ -1,0 +1,19 @@
+{
+  "name": "Python",
+  "scopeName": "source.python",
+  "mode": "python",
+  "doubleQuoteString": true,
+  "singleQuoteString": true,
+  "tripleStrings": true,
+  "rawStrings": true,
+  "decoratorAt": true,
+  "braceIndent": true,
+  "colonIndent": true,
+  "lineComments": ["#"],
+  "numberSuffixes": "JjLl",
+  "keywords": "as assert async await break case class continue def del elif else except finally for from global if import lambda match nonlocal pass raise return try while with yield",
+  "wordOperators": "and in is not or",
+  "keywords2": "self cls",
+  "builtins": "abs all any ascii bin bool breakpoint bytearray bytes callable chr classmethod compile complex delattr dict dir divmod enumerate eval exec filter float format frozenset getattr globals hasattr hash help hex id input int isinstance issubclass iter len list locals map max memoryview min next object oct open ord pow print property range repr reversed round set setattr slice sorted staticmethod str sum super tuple type vars zip __import__",
+  "constants": "True False None Ellipsis NotImplemented"
+}

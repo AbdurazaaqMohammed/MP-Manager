@@ -7,6 +7,9 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Test;
+import org.junit.Before;
+import org.junit.After;
+import okhttp3.internal.platform.Platform;
 
 import java.io.File;
 import java.util.concurrent.CancellationException;
@@ -22,6 +25,16 @@ import java.util.concurrent.atomic.AtomicReference;
  * relies on when the host activity dies mid-pause.
  */
 public class TransferControlTest {
+    private Platform previousPlatform;
+
+    @Before public void useJvmPlatform() {
+        previousPlatform = Platform.Companion.get();
+        Platform.Companion.resetForTests(new Platform());
+    }
+
+    @After public void restorePlatform() {
+        if (previousPlatform != null) Platform.Companion.resetForTests(previousPlatform);
+    }
 
     @Test
     public void checkpointParksWhilePausedAndThrowsOnCancel() throws Exception {
