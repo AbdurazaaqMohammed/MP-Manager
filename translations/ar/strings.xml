@@ -1253,7 +1253,6 @@
     <string name="arsc_update_failed">فشل التحديث</string>
     <string name="arsc_search_value">البحث عن قيمة المورد</string>
     <string name="arsc_enter_search">أدخل نص البحث</string>
-    <string name="arsc_hex_hint">مثال: 7f0b0015</string>
     <string name="arsc_search_id">البحث بواسطة المعرف (ID)</string>
     <string name="arsc_not_found">لم يتم العثور عليه</string>
     <string name="arsc_no_value">لا توجد قيمة</string>

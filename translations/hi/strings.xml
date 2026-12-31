@@ -1271,7 +1271,6 @@
 <string name="arsc_update_failed">अपडेट विफल</string>
 <string name="arsc_search_value">रिसोर्स मान खोजें</string>
 <string name="arsc_enter_search">खोज टेक्स्ट दर्ज करें</string>
-<string name="arsc_hex_hint">जैसे 7f0b0015</string>
 <string name="arsc_search_id">ID से खोजें</string>
 <string name="arsc_not_found">नहीं मिला</string>
 <string name="arsc_no_value">कोई मान नहीं</string>

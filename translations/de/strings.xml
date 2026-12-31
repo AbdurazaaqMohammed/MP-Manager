@@ -1271,7 +1271,6 @@ Die Strings werden an den von dir konfigurierten externen Dienst gesendet.</stri
 <string name="arsc_update_failed">Aktualisierung fehlgeschlagen</string>
 <string name="arsc_search_value">Ressourcenwert suchen</string>
 <string name="arsc_enter_search">Suchtext eingeben</string>
-<string name="arsc_hex_hint">z. B. 7f0b0015</string>
 <string name="arsc_search_id">Nach ID suchen</string>
 <string name="arsc_not_found">Nicht gefunden</string>
 <string name="arsc_no_value">Kein Wert</string>

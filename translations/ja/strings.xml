@@ -1265,7 +1265,6 @@
 <string name="arsc_update_failed">更新に失敗しました</string>
 <string name="arsc_search_value">リソース値を検索</string>
 <string name="arsc_enter_search">検索テキストを入力してください</string>
-<string name="arsc_hex_hint">例: 7f0b0015</string>
 <string name="arsc_search_id">IDで検索</string>
 <string name="arsc_not_found">見つかりません</string>
 <string name="arsc_no_value">値なし</string>

@@ -1130,7 +1130,6 @@
     <string name="arsc_update_failed">Pembaruan gagal</string>
     <string name="arsc_search_value">Cari nilai resource</string>
     <string name="arsc_enter_search">Masukkan teks pencarian</string>
-    <string name="arsc_hex_hint">mis. 7f0b0015</string>
     <string name="arsc_search_id">Cari berdasarkan ID</string>
     <string name="arsc_not_found">Tidak ditemukan</string>
     <string name="arsc_no_value">Tidak ada nilai</string>

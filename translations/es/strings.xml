@@ -965,7 +965,6 @@ Layout Inspector
     <string name="arsc_update_failed">Actualización fallida</string>
     <string name="arsc_search_value">Buscar valor de recurso</string>
     <string name="arsc_enter_search">Introduce el texto de búsqueda</string>
-    <string name="arsc_hex_hint">p. ej. 7f0b0015</string>
     <string name="arsc_search_id">Buscar por ID</string>
     <string name="arsc_not_found">No encontrado</string>
     <string name="arsc_no_value">Sin valor</string>

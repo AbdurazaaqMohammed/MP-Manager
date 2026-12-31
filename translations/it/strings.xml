@@ -1271,7 +1271,6 @@ Le stringhe vengono inviate al servizio esterno che hai configurato.</string>
 <string name="arsc_update_failed">Aggiornamento non riuscito</string>
 <string name="arsc_search_value">Cerca valore risorsa</string>
 <string name="arsc_enter_search">Inserisci testo da cercare</string>
-<string name="arsc_hex_hint">es. 7f0b0015</string>
 <string name="arsc_search_id">Cerca per ID</string>
 <string name="arsc_not_found">Non trovato</string>
 <string name="arsc_no_value">Nessun valore</string>

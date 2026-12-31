@@ -1842,7 +1842,6 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_update_failed">Update failed</string>
     <string name="arsc_search_value">Search resource value</string>
     <string name="arsc_enter_search">Enter search text</string>
-    <string name="arsc_hex_hint">e.g. 7f0b0015</string>
     <string name="arsc_search_id">Search by ID</string>
     <string name="arsc_not_found">Not found</string>
     <string name="arsc_no_value">No value</string>

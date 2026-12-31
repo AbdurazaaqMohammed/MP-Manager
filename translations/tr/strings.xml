@@ -1290,7 +1290,6 @@ Dizeler yapılandırdığınız harici hizmete gönderilir.</string>
     <string name="arsc_update_failed">Güncelleme başarısız</string>
     <string name="arsc_search_value">Kaynak değeri ara</string>
     <string name="arsc_enter_search">Arama metni girin</string>
-    <string name="arsc_hex_hint">ör. 7f0b0015</string>
     <string name="arsc_search_id">Kimliğe göre ara</string>
     <string name="arsc_not_found">Bulunamadı</string>
     <string name="arsc_no_value">Değer yok</string>

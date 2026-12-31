@@ -1271,7 +1271,6 @@
 <string name="arsc_update_failed">업데이트 실패</string>
 <string name="arsc_search_value">리소스 값 검색</string>
 <string name="arsc_enter_search">검색할 텍스트 입력</string>
-<string name="arsc_hex_hint">예: 7f0b0015</string>
 <string name="arsc_search_id">ID로 검색</string>
 <string name="arsc_not_found">찾을 수 없음</string>
 <string name="arsc_no_value">값 없음</string>

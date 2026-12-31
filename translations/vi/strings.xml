@@ -1256,7 +1256,6 @@
     <string name="arsc_update_failed">Cập nhật thất bại</string>
     <string name="arsc_search_value">Tìm kiếm giá trị tài nguyên</string>
     <string name="arsc_enter_search">Nhập văn bản tìm kiếm</string>
-    <string name="arsc_hex_hint">vd. 7f0b0015</string>
     <string name="arsc_search_id">Tìm theo ID</string>
     <string name="arsc_not_found">Không tìm thấy</string>
     <string name="arsc_no_value">Không có giá trị</string>

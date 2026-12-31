@@ -1037,7 +1037,6 @@ Layout Inspector
     <string name="arsc_update_failed">更新失败</string>
     <string name="arsc_search_value">搜索资源值</string>
     <string name="arsc_enter_search">输入搜索文本</string>
-    <string name="arsc_hex_hint">例如 7f0b0015</string>
     <string name="arsc_search_id">按 ID 搜索</string>
     <string name="arsc_not_found">未找到</string>
     <string name="arsc_no_value">无值</string>

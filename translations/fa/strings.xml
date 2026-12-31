@@ -186,7 +186,6 @@
     <string name="arsc_enter_search">متن جستجو را وارد کنید</string>
     <string name="arsc_functions">توابع ARSC</string>
     <string name="arsc_goto_id">رفتن به شناسه</string>
-    <string name="arsc_hex_hint">مثال. 7f0b0015</string>
     <string name="arsc_invalid_value">مقدار نامعتبر برای %1$s</string>
     <string name="arsc_loading_short">در حال بارگذاری…</string>
     <string name="arsc_more">بیشتر</string>

@@ -69,7 +69,6 @@
     <string name="arsc_enter_search">ป้อนข้อความค้นหา</string>
     <string name="arsc_functions">ฟังก์ชัน ARSC</string>
     <string name="arsc_goto_id">ไปที่ ID</string>
-    <string name="arsc_hex_hint">เช่น 7f0b0015</string>
     <string name="arsc_invalid_value">ค่าที่ไม่ถูกต้องสำหรับ %1$s</string>
     <string name="arsc_loading_short">กำลังโหลด…</string>
     <string name="arsc_more">เพิ่มเติม</string>

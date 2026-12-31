@@ -859,7 +859,6 @@
     <string name="arsc_update_failed">Не удалось обновить</string>
     <string name="arsc_search_value">Поиск значения ресурса</string>
     <string name="arsc_enter_search">Введите текст для поиска</string>
-    <string name="arsc_hex_hint">напр. 7f0b0015</string>
     <string name="arsc_search_id">Поиск по ID</string>
     <string name="arsc_not_found">Не найдено</string>
     <string name="arsc_no_value">Нет значения</string>

@@ -1271,7 +1271,6 @@ Les chaînes sont envoyées au service externe que vous avez configuré.</string
 <string name="arsc_update_failed">Échec de la mise à jour</string>
 <string name="arsc_search_value">Rechercher une valeur de ressource</string>
 <string name="arsc_enter_search">Saisissez le texte à rechercher</string>
-<string name="arsc_hex_hint">par ex. 7f0b0015</string>
 <string name="arsc_search_id">Rechercher par ID</string>
 <string name="arsc_not_found">Introuvable</string>
 <string name="arsc_no_value">Aucune valeur</string>
