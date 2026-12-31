@@ -10,8 +10,6 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.radiobutton.MaterialRadioButton;
 import com.google.android.material.slider.Slider;
@@ -142,7 +140,7 @@ public final class ReaderSettingsDialogController {
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(box);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)
@@ -155,8 +153,6 @@ public final class ReaderSettingsDialogController {
                     host.feedback(host.getString(R.string.pdf_settings_reset));
                     handler.postDelayed(this::showSettingsDialog, 150);
                 }));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     /**

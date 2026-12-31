@@ -7,8 +7,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -74,13 +72,7 @@ public final class ReaderMarksDialogController {
             row.addView(delete);
             box.addView(row);
         }
-        AlertDialog dialog = DialogUtil.showStyled(builder
-                .setTitle(R.string.reader_bookmarks)
-                .setView(new ScrollView(ReaderShareHandler.botoContext(box)) {{
-                    addView(box);
-                }})
-                .setPositiveButton(R.string.done, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        showDoneList(host, R.string.reader_bookmarks, box);
     }
 
     void showAddQuoteDialog() {
@@ -106,7 +98,7 @@ public final class ReaderMarksDialogController {
         com.google.android.material.textfield.TextInputLayout note = MpFields.outlinedText(
                 ReaderShareHandler.botoContext(box), host.getString(R.string.archive_password_note), "", true);
         box.addView(note);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_add_quote)
                 .setView(box)
                 .setPositiveButton(R.string.save, (d, which) -> {
@@ -127,8 +119,6 @@ public final class ReaderMarksDialogController {
                     host.web.reloadChapterKeepingPosition();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     String[] quoteAnchor(String quoteText) {
@@ -202,13 +192,7 @@ public final class ReaderMarksDialogController {
             row.addView(delete);
             box.addView(row);
         }
-        ScrollView scroll = new ScrollView(ReaderShareHandler.botoContext(box));
-        scroll.addView(box);
-        AlertDialog dialog = DialogUtil.showStyled(builder
-                .setTitle(R.string.reader_quotes)
-                .setView(scroll)
-                .setPositiveButton(R.string.done, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+        showDoneList(host, R.string.reader_quotes, box);
     }
 
     void showAbout() {
@@ -220,10 +204,23 @@ public final class ReaderMarksDialogController {
                 + host.getString(engine.isFixedPage() ? R.string.reader_page_label : R.string.reader_chapter_label,
                         session.currentUnit + 1, engine.unitCount()) + "\n"
                 + host.getString(R.string.reader_progress_percent, host.chrome.progressPermille() / 10);
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(host)
+        DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.reader_about_book)
                 .setMessage(message)
                 .setPositiveButton(R.string.done, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+    }
+
+    /**
+     * Chrome shared by the Done-only list dialogs (bookmarks, quotes): wraps
+     * the caller's box in a scroll view and shows it through DialogUtil.
+     * Applies horizontal buttons and the app font via showStyled.
+     */
+    static void showDoneList(UnifiedReaderActivity host, int titleRes, LinearLayout box) {
+        ScrollView scroll = new ScrollView(ReaderShareHandler.botoContext(box));
+        scroll.addView(box);
+        DialogUtil.showStyled(BaseDialog.builder(host)
+                .setTitle(titleRes)
+                .setView(scroll)
+                .setPositiveButton(R.string.done, null));
     }
 }

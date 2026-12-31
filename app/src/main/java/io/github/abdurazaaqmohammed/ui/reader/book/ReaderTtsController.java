@@ -5,8 +5,6 @@ import android.os.Handler;
 import java.util.List;
 import java.util.concurrent.Future;
 
-import androidx.appcompat.app.AlertDialog;
-
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
@@ -16,7 +14,6 @@ import io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort;
 import io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository;
 import io.github.abdurazaaqmohammed.domain.reader.tts.ReadAloudPort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -131,27 +128,23 @@ public final class ReaderTtsController {
     }
 
     void showPdfTextPackConsent(Runnable onReady) {
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(host)
+        DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.reader_pack_title)
                 .setMessage(R.string.reader_pack_message_pdftext)
                 .setPositiveButton(R.string.reader_pack_install, (d, which) -> {
                     downloadPack(true, onReady);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     void showDjvuPackConsent() {
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(host)
+        DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.reader_pack_title)
                 .setMessage(R.string.reader_pack_message_djvu)
                 .setPositiveButton(R.string.reader_pack_install, (d, which) -> {
                     downloadPack(false, session::openBook);
                 })
                 .setNegativeButton(android.R.string.cancel, (d, which) -> host.finish()));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     private void downloadPack(boolean pdfText, Runnable onReady) {

@@ -79,7 +79,7 @@ public class CompareDexOptionsDialog {
             refresh.run();
         });
 
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.compare_dex)
                 .setView(view)
                 .setPositiveButton(R.string.compare_dex, (dialog, which) -> {
@@ -95,7 +95,7 @@ public class CompareDexOptionsDialog {
                     context.startActivity(
                             CompareDexActivity.intentWithOptions(context, left, right, options));
                 })
-                .setNegativeButton(android.R.string.cancel, null)));
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static String joinNames(List<File> files) {
