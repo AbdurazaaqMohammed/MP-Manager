@@ -301,5 +301,13 @@ final class CortexTerminalStore {
 
     private void notifyActive() {
         if (observer != null) observer.onActiveChanged();
+        syncSessionService();
+    }
+
+    /** A live shell has to keep running after the screen that opened it is gone. */
+    private void syncSessionService() {
+        if (context == null) return;
+        if (terminal.pty != null || terminal.opening) TerminalSessionService.acquire(context);
+        else TerminalSessionService.release(context);
     }
 }

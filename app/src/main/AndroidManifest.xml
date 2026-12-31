@@ -713,6 +713,14 @@
                     android:value="MCP server" />
             </service>
             <service
+                android:name="io.github.abdurazaaqmohammed.ui.system.linux.TerminalSessionService"
+                android:foregroundServiceType="specialUse"
+                android:exported="false">
+                <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="Interactive Linux terminal session" />
+            </service>
+            <service
                 android:name="io.github.abdurazaaqmohammed.feature.files.network.SftpServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
