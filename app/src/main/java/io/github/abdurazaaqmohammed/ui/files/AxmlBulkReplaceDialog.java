@@ -167,16 +167,11 @@ public final class AxmlBulkReplaceDialog {
         int backgroundInset = Extensions.dp2px(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.axml_replace)
                 .setView(scroll)
                 .setPositiveButton(R.string.axml_replace_apply, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        KeyboardUtil.resizeForIme(dialog);
-        dialog.show();
-        DialogUtil.applyAppFont(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             findBox.setError(null);
@@ -273,7 +268,7 @@ public final class AxmlBulkReplaceDialog {
                         feedback(activity, R.string.axml_replace_no_change);
                         return;
                     }
-                    AlertDialog confirmation = DialogUtil.showStyled(
+                    DialogUtil.showStyled(
                             BaseDialog.builder(activity)
                                     .setTitle(R.string.axml_replace_confirm_title)
                                     .setMessage(activity.getString(R.string.axml_replace_confirm,
@@ -283,7 +278,6 @@ public final class AxmlBulkReplaceDialog {
                                         runApply(activity, targetArchive, options, isPane1);
                                     })
                                     .setNegativeButton(android.R.string.cancel, null));
-                    DialogUtil.applyAppFont(confirmation);
                 });
             });
             pm.bindFuture(future);

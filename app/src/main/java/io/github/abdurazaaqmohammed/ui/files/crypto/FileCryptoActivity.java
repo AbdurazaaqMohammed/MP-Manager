@@ -765,11 +765,10 @@ public class FileCryptoActivity extends BaseActivity {
         appListView.setAdapter(appAdapter);
         container.addView(appListView);
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.crypto_pick_app_title)
                 .setView(container)
-                .setNegativeButton(R.string.cancel, (d, w) -> cancelled.set(true))
-                .create();
+                .setNegativeButton(R.string.cancel, (d, w) -> cancelled.set(true)), false);
         dialog.setOnCancelListener(d -> cancelled.set(true));
         dialog.setOnDismissListener(d -> cancelled.set(true));
         appListView.setOnItemClickListener((parent, view, which, id) -> {
@@ -779,9 +778,6 @@ public class FileCryptoActivity extends BaseActivity {
             }
             dialog.dismiss();
         });
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
 
         final android.content.Context appCtx = getApplicationContext();
         AppExecutors.io().execute(() -> {
@@ -959,10 +955,10 @@ public class FileCryptoActivity extends BaseActivity {
                     } else {
                         statusText.setText(r.needsKey() ? R.string.crypto_decode_requires_key
                                 : R.string.crypto_decode_no_valid);
-                        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                        DialogUtil.showStyled(BaseDialog.builder(this)
                                 .setTitle(R.string.crypto_decode_result_title)
                                 .setMessage(getString(R.string.crypto_decode_failed_note, r.message()))
-                                .setPositiveButton(android.R.string.ok, null)));
+                                .setPositiveButton(android.R.string.ok, null));
                     }
                 });
             } catch (Exception e) {
@@ -1035,10 +1031,10 @@ public class FileCryptoActivity extends BaseActivity {
                         fOk, fFail, fKey, outDir.getAbsolutePath()));
                 StringBuilder sb = new StringBuilder();
                 for (String line : lines) sb.append(line).append('\n');
-                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_batch_results_title)
                         .setMessage(sb.length() == 0 ? getString(R.string.crypto_no_results) : sb.toString())
-                        .setPositiveButton(android.R.string.ok, null)));
+                        .setPositiveButton(android.R.string.ok, null));
             });
         });
     }
@@ -1090,7 +1086,7 @@ public class FileCryptoActivity extends BaseActivity {
         scroll.addView(body);
         box.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(340)));
-        AlertDialog dialog = builder
+        DialogUtil.showStyled(builder
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton(R.string.close, null)
@@ -1099,11 +1095,7 @@ public class FileCryptoActivity extends BaseActivity {
                     cm.setPrimaryClip(ClipData.newPlainText("crypto-preview",
                             port().previewText(data, 20000)));
                     toast(getString(R.string.crypto_content_copied));
-                })
-                .create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                }), false);
     }
 
     private void saveLastResult() {
@@ -1162,10 +1154,10 @@ public class FileCryptoActivity extends BaseActivity {
                 progress.setVisibility(View.GONE);
                 String successMsg = getString(R.string.crypto_extract_success, extracted, outDir.getAbsolutePath());
                 statusText.setText(err.isEmpty() ? successMsg : getString(R.string.crypto_extract_failed, err));
-                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_extract_title)
                         .setMessage(err.isEmpty() ? successMsg : err)
-                        .setPositiveButton(android.R.string.ok, null)));
+                        .setPositiveButton(android.R.string.ok, null));
             });
         });
     }
@@ -1191,18 +1183,14 @@ public class FileCryptoActivity extends BaseActivity {
         cm.setPrimaryClip(ClipData.newPlainText("crypto-analysis", reportText));
         toast(getString(R.string.crypto_analysis_copied));
 
-        AlertDialog reportDialog = BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.crypto_analysis_dialog_title)
                 .setMessage(reportText)
                 .setPositiveButton(android.R.string.copy, (d, w) -> {
                     cm.setPrimaryClip(ClipData.newPlainText("crypto-analysis", reportText));
                     toast(getString(R.string.crypto_analysis_copied));
                 })
-                .setNegativeButton(android.R.string.ok, null)
-                .create();
-        reportDialog.show();
-        DialogUtil.keepButtonsHorizontal(reportDialog);
-        DialogUtil.applyAppFont(reportDialog);
+                .setNegativeButton(android.R.string.ok, null), false);
     }
 
     private void copyReport() {

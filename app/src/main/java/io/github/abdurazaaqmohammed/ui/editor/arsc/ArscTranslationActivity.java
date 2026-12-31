@@ -354,16 +354,12 @@ public class ArscTranslationActivity extends BaseActivity {
         }
         final String[] format = {ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD};
 
-        AlertDialog dialog = BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.arsc_generate_dictionary)
                 .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.arsc_dict_format_mtd, null)
-                .setPositiveButton(android.R.string.ok, null)
-                .create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                .setPositiveButton(android.R.string.ok, null));
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             boolean toJson = ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD.equals(format[0]);
@@ -408,13 +404,13 @@ public class ArscTranslationActivity extends BaseActivity {
                     a.displayLabel + " -> " + b.displayLabel,
                     b.displayLabel + " -> " + a.displayLabel
             };
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_direction)
                     .setItems(directions, (d, which) -> {
                         ConfigEntry src = which == 0 ? a : b;
                         performGenerateDictionary(selected, src.qualifiers, format);
                     })
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
             return;
         }
         boolean hasDefault = false;
@@ -427,11 +423,11 @@ public class ArscTranslationActivity extends BaseActivity {
         if (selected.size() > 2 && !hasDefault) {
             String[] choices = new String[selected.size()];
             for (int i = 0; i < selected.size(); i++) choices[i] = selected.get(i).displayLabel;
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_pick_source)
                     .setItems(choices, (d, which) ->
                             performGenerateDictionary(selected, selected.get(which).qualifiers, format))
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
             return;
         }
         performGenerateDictionary(selected, null, format);
@@ -492,10 +488,10 @@ public class ArscTranslationActivity extends BaseActivity {
         }
         if (pkgs.size() > 1) {
             String[] pkgList = pkgs.toArray(new String[0]);
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_add_language)
                     .setItems(pkgList, (d, which) -> promptAddLanguageForPackage(pkgList[which]))
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
         } else {
             String singlePkg = pkgs.isEmpty() ? null : pkgs.iterator().next();
             promptAddLanguageForPackage(singlePkg);
@@ -507,15 +503,11 @@ public class ArscTranslationActivity extends BaseActivity {
         android.content.Context dialogContext = builder.getContext();
         TextInputLayout inputBox = MpFields.outlinedText(dialogContext, getString(R.string.arsc_add_language_hint), null, false);
         EditText input = inputBox.getEditText();
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.arsc_add_language)
                 .setView(inputBox)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String raw = input.getText() == null ? "" : input.getText().toString().trim();
             if (raw.isEmpty()) {
@@ -584,12 +576,12 @@ public class ArscTranslationActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveArsc(this::finishWithApkResult))
                 .setNegativeButton(R.string.discard, (d, w) -> finishWithApkResult())
-                .setNeutralButton(android.R.string.cancel, null)));
+                .setNeutralButton(android.R.string.cancel, null));
     }
 
     private void finishWithApkResult() {

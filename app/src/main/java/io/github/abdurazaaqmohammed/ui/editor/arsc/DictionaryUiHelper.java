@@ -91,16 +91,13 @@ public final class DictionaryUiHelper {
             builder.setNeutralButton(R.string.delete, (d, w) ->
                     showMultiDeleteDialog(activity, preferredPrefix, dictionaries, onApply));
         }
-        AlertDialog dialog = builder.create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        DialogUtil.applyAppFont(dialog);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         if (!applyOnly) {
             dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
                 int idx = (int) id;
                 if (idx < 0 || idx >= dictionaries.size()) return false;
                 File target = dictionaries.get(idx);
-                AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
+                DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.delete)
                         .setMessage(activity.getString(R.string.translation_delete_dictionary, target.getName()))
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -113,7 +110,6 @@ public final class DictionaryUiHelper {
                             }
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(confirm);
                 return true;
             });
         }
@@ -123,11 +119,10 @@ public final class DictionaryUiHelper {
         AppExecutors.io().execute(() -> {
             Map<String, String> entries = SavedDictionaryHelper.parseFile(file);
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                AlertDialog summary = DialogUtil.showStyled(BaseDialog.builder(activity)
+                DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(file.getName())
                         .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
                         .setPositiveButton(android.R.string.ok, null));
-                DialogUtil.applyAppFont(summary);
             });
         });
     }
@@ -142,15 +137,11 @@ public final class DictionaryUiHelper {
         for (int i = 0; i < dictionaries.size(); i++) {
             names[i] = dictionaries.get(i).getName();
         }
-        AlertDialog dlg = BaseDialog.builder(activity)
+        AlertDialog dlg = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.delete)
                 .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.delete, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dlg);
-        dlg.show();
-        DialogUtil.applyAppFont(dlg);
+                .setPositiveButton(R.string.delete, null));
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             int deleted = 0;
             for (int i = 0; i < dictionaries.size(); i++) {

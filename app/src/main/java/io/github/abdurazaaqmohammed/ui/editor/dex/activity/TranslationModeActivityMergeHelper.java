@@ -124,15 +124,11 @@ public final class TranslationModeActivityMergeHelper {
         NestedScrollView scroll = boundedDialogScroll(dialogContext, container);
         applyDialogInsets(builder, dialogContext);
 
-        final AlertDialog dialog = builder
+        final AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.translation_string_n, index + 1))
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        applyChrome(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             onSave.accept(translationInput.getText().toString());
             dialog.dismiss();

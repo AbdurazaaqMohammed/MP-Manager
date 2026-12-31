@@ -1454,14 +1454,14 @@ public class CommandShellActivity extends BaseActivity {
     private void onFileClicked(File file) {
         String name = file.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".sh") || name.endsWith(".bash") || !file.getName().contains(".")) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.run_script)
                     .setMessage(getString(R.string.run_script_confirm, file.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.run_script, (d, w) -> {
                         tabLayout.selectTab(tabLayout.getTabAt(0));
                         executeCommand("sh " + shellCommandPort.quoteShellArg(file.getAbsolutePath()));
-                    })));
+                    }));
         } else {
             feedback( file.getName());
         }

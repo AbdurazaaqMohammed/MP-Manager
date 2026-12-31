@@ -182,7 +182,7 @@ public final class TranslationModeActivityMergeHelperService {
 
         TranslationModeActivityMergeHelper.applyDialogInsets(builder, dialogContext);
 
-        final AlertDialog dialog = builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.translation_service_options)
                 .setView(TranslationModeActivityMergeHelper.boundedDialogScroll(dialogContext, root))
                 .setPositiveButton(R.string.save, (d, w) -> {
@@ -205,11 +205,7 @@ public final class TranslationModeActivityMergeHelperService {
                     MpFeedback.show(activity, activity.getString(R.string.translation_service_saved), null);
                     if (onConfigured != null) onConfigured.run();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        TranslationModeActivityMergeHelper.applyChrome(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
     }
 
     public static void showReplaceDialog(Activity activity, ReplaceExecutor replaceExecutor,
@@ -261,15 +257,11 @@ public final class TranslationModeActivityMergeHelperService {
 
         TranslationModeActivityMergeHelper.applyDialogInsets(builder, dialogContext);
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.replace_in_all_strings)
                 .setView(TranslationModeActivityMergeHelper.boundedDialogScroll(dialogContext, container))
                 .setPositiveButton(R.string.replace, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        TranslationModeActivityMergeHelper.applyChrome(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String find = String.valueOf(findInput.getText());
             String replace = String.valueOf(replaceInput.getText());

@@ -21,7 +21,6 @@ import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -626,12 +625,11 @@ public class ImageViewerActivity extends BaseActivity {
             stageAction.run();
             return;
         }
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.warning)
                 .setMessage(getString(R.string.confirm_delete_f, sb))
                 .setPositiveButton(R.string.yes, (d, w) -> stageAction.run())
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void loadZipSiblingPathsAsync(File zipFile, String entryPath, String startPath) {
@@ -1096,11 +1094,10 @@ public class ImageViewerActivity extends BaseActivity {
             }
         }
 
-        AlertDialog propertiesDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.image_properties)
                 .setMessage(sb)
                 .setPositiveButton(android.R.string.ok, null));
-        DialogUtil.applyAppFont(propertiesDialog);
     }
 
     private void onImagesDeleted(List<File> deleted) {

@@ -502,7 +502,7 @@ public class RecycleBinActivity extends BaseActivity {
     }
 
     private void confirmEmptyBin() {
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.empty_recycle_bin)
                 .setMessage(R.string.empty_recycle_bin_confirm)
                 .setPositiveButton(R.string.delete, (d, w) -> {
@@ -515,13 +515,12 @@ public class RecycleBinActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmDeleteSelected() {
         List<RecycleBin.Entry> targets = selectedEntries();
         if (targets.isEmpty()) return;
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.delete_forever)
                 .setMessage(getString(R.string.confirm_delete_f, targets.size() + " items"))
                 .setPositiveButton(R.string.delete, (d, w) -> deleteEntriesAsync(this, targets, () -> {
@@ -531,7 +530,6 @@ public class RecycleBinActivity extends BaseActivity {
                     reloadEntries();
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void showItemActions(RecycleBin.Entry entry) {
@@ -627,9 +625,7 @@ public class RecycleBinActivity extends BaseActivity {
             });
         }
 
-        AlertDialog dialog = DialogUtil.showStyled(builder);
-        holder[0] = dialog;
-        DialogUtil.applyAppFont(dialog);
+        holder[0] = DialogUtil.showStyled(builder);
     }
 
     private static void restoreSingleAsync(Activity host, RecycleBinItem item, Runnable onRestored) {

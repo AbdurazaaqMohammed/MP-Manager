@@ -438,7 +438,7 @@ public final class DrawablePreviewDialog {
             int pad = dp(ctx, 16);
             tv.setPadding(pad, pad, pad, pad);
             NestedScrollView scroll = KeyboardUtil.boundedScroll(ctx, tv);
-            AlertDialog xmlDialog = DialogUtil.showStyled(builder
+            DialogUtil.showStyled(builder
                     .setTitle(activity.getString(R.string.drawable_preview_xml_title, fileName))
                     .setView(scroll)
                     .setPositiveButton(android.R.string.ok, null)
@@ -448,7 +448,6 @@ public final class DrawablePreviewDialog {
                         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(fileName, xml));
                         MpFeedback.show(activity, activity.getString(R.string.copied), null);
                     }));
-            DialogUtil.applyAppFont(xmlDialog);
         }
 
         private void sharePng() {

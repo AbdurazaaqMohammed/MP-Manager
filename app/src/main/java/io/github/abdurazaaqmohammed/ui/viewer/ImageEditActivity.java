@@ -649,11 +649,10 @@ public class ImageEditActivity extends BaseActivity {
                     int p = dp(16);
                     iv.setPadding(p, p, p, p);
 
-                    AlertDialog previewDialog = DialogUtil.showStyled(previewBuilder
+                    DialogUtil.showStyled(previewBuilder
                             .setTitle(getString(R.string.preview) + " (" + targetW + " × " + targetH + ")")
                             .setView(iv)
                             .setPositiveButton(android.R.string.ok, null));
-                    applyChrome(previewDialog);
                 });
             } catch (TransferCancelledException ignored) {
             } catch (Throwable e) {
@@ -1446,7 +1445,6 @@ public class ImageEditActivity extends BaseActivity {
                     });
                 }));
         KeyboardUtil.resizeForIme(exifDialog);
-        applyChrome(exifDialog);
     }
 
     private void showDateTimePicker(EditText targetInput, SimpleDateFormat sdf) {
@@ -1482,7 +1480,7 @@ public class ImageEditActivity extends BaseActivity {
             showError(getString(R.string.img_only_jpeg));
             return;
         }
-        AlertDialog stripDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.img_strip_meta))
                 .setMessage(getString(R.string.img_strip_msg))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1523,7 +1521,6 @@ public class ImageEditActivity extends BaseActivity {
                     });
                     pm.bindFuture(future);
                 }));
-        applyChrome(stripDialog);
     }
 
     private boolean hasCrop() {
@@ -1897,7 +1894,7 @@ public class ImageEditActivity extends BaseActivity {
             finish();
             return;
         }
-        AlertDialog exitDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveAndFinish())
@@ -1906,7 +1903,6 @@ public class ImageEditActivity extends BaseActivity {
                     finish();
                 })
                 .setNeutralButton(android.R.string.cancel, null));
-        applyChrome(exitDialog);
     }
 
     @Override

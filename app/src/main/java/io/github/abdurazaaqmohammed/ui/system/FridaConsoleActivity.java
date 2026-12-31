@@ -462,7 +462,7 @@ public class FridaConsoleActivity extends BaseActivity {
             String[] options = {getString(R.string.frida_console_sort_name),
                     getString(R.string.frida_console_sort_updated),
                     getString(R.string.frida_console_sort_installed)};
-            AlertDialog sortDialog = DialogUtil.showStyled(
+            DialogUtil.showStyled(
                     BaseDialog.builder(FridaConsoleActivity.this)
                     .setTitle(R.string.frida_console_sort)
                     .setSingleChoiceItems(options, mode, (d, which) -> {
@@ -473,21 +473,16 @@ public class FridaConsoleActivity extends BaseActivity {
                         resort.run();
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(sortDialog);
         });
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.frida_console_pick_app)
                 .setView(root)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
+                .setNegativeButton(android.R.string.cancel, null), false);
         list.setOnItemClickListener((parent, view, position, id) -> {
             packageView.setText(visible.get(position).packageName);
             dialog.dismiss();
         });
-        dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
-        dialog.show();
-        DialogUtil.applyAppFont(dialog);
     }
 
     private static final class IconHolder {

@@ -333,8 +333,7 @@ public class WifiManagerActivity extends BaseActivity {
         try {
             boolean rooted = PrivilegeManager.Root.isRootAvailable(this);
             if (!rooted) return;
-            androidx.appcompat.app.AlertDialog grantDialog =
-                    DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.wifi_grant_title))
                     .setMessage(getString(R.string.wifi_grant_msg))
                     .setPositiveButton(getString(R.string.grant), (d, w) -> AppExecutors.io().execute(() -> {
@@ -342,7 +341,6 @@ public class WifiManagerActivity extends BaseActivity {
                         handler.post(() -> feedback(ok ? getString(R.string.wifi_granted) : getString(R.string.wifi_grant_failed)));
                     }))
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(grantDialog);
         } catch (Exception ignored) {
         }
     }
@@ -360,7 +358,7 @@ public class WifiManagerActivity extends BaseActivity {
         TextInputLayout hostBox = MpFields.outlinedText(dialogContext, getString(R.string.wifi_hostname_hint), null, false);
         EditText host = hostBox.getEditText();
         form.addView(hostBox);
-        androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.wifi_new_profile))
                 .setView(KeyboardUtil.boundedScroll(dialogContext, form))
                 .setPositiveButton(getString(R.string.save), (d, w) -> {
@@ -373,9 +371,7 @@ public class WifiManagerActivity extends BaseActivity {
                     DnsManager.addCustom(this, n, h);
                     refreshDns();
                 })
-                .setNegativeButton(android.R.string.cancel, null));
-        KeyboardUtil.resizeForIme(profileDialog);
-        DialogUtil.applyAppFont(profileDialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
     }
 
     private void showTileHelp() {
@@ -397,10 +393,9 @@ public class WifiManagerActivity extends BaseActivity {
             } catch (Exception ignored) {
             }
         }
-        androidx.appcompat.app.AlertDialog tileDialog = DialogUtil.showStyled(
+        DialogUtil.showStyled(
                 BaseDialog.builder(this).setTitle(getString(R.string.wifi_tile_title))
                         .setMessage(msg).setPositiveButton(android.R.string.ok, null));
-        DialogUtil.applyAppFont(tileDialog);
     }
 
     private static class PassHolder {
@@ -634,7 +629,7 @@ public class WifiManagerActivity extends BaseActivity {
             secView.setGravity(Gravity.CENTER);
             secView.setTextIsSelectable(true);
             qrBox.addView(secView);
-            androidx.appcompat.app.AlertDialog qrDialog = DialogUtil.showStyled(builder
+            DialogUtil.showStyled(builder
                     .setTitle(getString(R.string.wifi_share_wifi))
                     .setView(KeyboardUtil.boundedScroll(dialogContext, qrBox))
                     .setPositiveButton(getString(R.string.share), (d, w) -> shareWifiText(config))
@@ -647,7 +642,6 @@ public class WifiManagerActivity extends BaseActivity {
                         }
                     }))
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(qrDialog);
         } catch (Exception ex) {
             feedback(getString(R.string.wifi_qr_failed));
         }

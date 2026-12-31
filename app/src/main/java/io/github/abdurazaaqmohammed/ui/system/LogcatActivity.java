@@ -40,7 +40,6 @@ import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -717,7 +716,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
 
     private void clearActiveTab() {
         if (selectedTab == 1) {
-            AlertDialog clearDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.logcat_clear)
                     .setMessage(R.string.logcat_crashes_clear_confirm)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -728,7 +727,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                         refreshEmpty();
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(clearDialog);
         } else {
             clearLogs();
         }
@@ -779,7 +777,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                     break;
                 case 3: saveCrash(crash); break;
                 case 4:
-                    AlertDialog deleteDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.logcat_crash_delete)
                             .setMessage(getString(R.string.logcat_crash_delete_confirm, crash.packageName))
                             .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -790,7 +788,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                                 refreshEmpty();
                             })
                             .setNegativeButton(android.R.string.cancel, null));
-                    DialogUtil.applyAppFont(deleteDialog);
                     break;
             }
             return true;
@@ -905,7 +902,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
         box.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog detailDialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.logcat_crash_detail)
                 .setView(box)
                 .setPositiveButton(R.string.logcat_crash_copy, (d, w) -> {
@@ -914,7 +911,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 })
                 .setNegativeButton(R.string.logcat_crash_save, (d, w) -> saveCrash(crash))
                 .setNeutralButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(detailDialog);
     }
 
     private void createHomeShortcut() {
@@ -968,12 +964,11 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 dialogContext.getString(R.string.logcat_collect_anr),
                 appSettings.getBoolean(LogcatService.PREF_CRASH_ANR, true),
                 checked -> LogcatService.setCrashTypeEnabled(this, CrashType.ANR, checked)));
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.logcat_crash_types)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void showSettingsDialog() {
@@ -992,7 +987,7 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                 dialogContext.getString(R.string.logcat_auto_start),
                 appSettings.getBoolean(LogcatService.PREF_AUTO_START, false), null);
         box.addView(autoStart);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.logcat_settings)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -1006,7 +1001,6 @@ public class LogcatActivity extends BaseActivity implements LogcatReader.Listene
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void ensureNotificationsVisible() {

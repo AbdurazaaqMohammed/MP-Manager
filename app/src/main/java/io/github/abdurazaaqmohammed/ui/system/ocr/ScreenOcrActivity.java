@@ -235,7 +235,7 @@ public final class ScreenOcrActivity extends BaseActivity {
             } else {
                 MaterialButton install = button(runtime, R.string.ocr_download_runtime, false);
                 install.setEnabled(!PackPrompts.isDownloading(pack.id));
-                install.setOnClickListener(v -> DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                install.setOnClickListener(v -> DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.ocr_runtime_title).setMessage(R.string.ocr_runtime_description)
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(R.string.ocr_download_runtime,
@@ -244,7 +244,7 @@ public final class ScreenOcrActivity extends BaseActivity {
                                     PackPrompts.downloadPack(this, pack, () -> {
                                         if (!isFinishing() && !isDestroyed()) showHome();
                                     }, install);
-                                }))));
+                                })));
             }
             return;
         }
@@ -274,11 +274,11 @@ public final class ScreenOcrActivity extends BaseActivity {
         downloadButton = button(models, R.string.ocr_download_model, true);
         downloadButton.setOnClickListener(v -> {
             if (ocrModels.downloadState().running()) ocrModels.cancelDownload();
-            else DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_download_model)
+            else DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_download_model)
                     .setMessage(getString(R.string.ocr_download_confirm, getString(language.label())))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.ocr_download_model,
-                            (dialog, which) -> ocrModels.downloadModel(language.id()))));
+                            (dialog, which) -> ocrModels.downloadModel(language.id())));
         });
         startButton = button(content, ScreenOcrService.isRunning() ? R.string.ocr_stop : R.string.ocr_start, false);
         startButton.setIconResource(R.drawable.screen_ocr_24px);
@@ -317,13 +317,13 @@ public final class ScreenOcrActivity extends BaseActivity {
     private void startCapture() {
         if (askingOverlay || projectionRequested || !ocrModels.isModelReady(language.id())) return;
         if (!Settings.canDrawOverlays(this)) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
+            DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_overlay_title)
                     .setMessage(R.string.ocr_overlay_explanation).setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
                         askingOverlay = true;
                         overlayPermission.launch(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                 Uri.parse("package:" + getPackageName())));
-                    })));
+                    }));
             return;
         }
         requestNotificationThenProjection();
@@ -337,13 +337,13 @@ public final class ScreenOcrActivity extends BaseActivity {
 
     private void requestProjection() {
         if (projectionRequested || !Settings.canDrawOverlays(this) || isFinishing()) return;
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_projection_title)
+        DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_projection_title)
                 .setMessage(R.string.ocr_projection_explanation).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.ocr_continue, (dialog, which) -> {
                     MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                     projectionRequested = true;
                     projectionPermission.launch(manager.createScreenCaptureIntent());
-                })));
+                }));
     }
 
     private void importImage(Uri uri) {
@@ -570,13 +570,13 @@ public final class ScreenOcrActivity extends BaseActivity {
 
     private void removeModel() {
         if (OcrSession.busy() || ocrModels.downloadState().running() || ScreenOcrService.isRunning()) return;
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_remove_model)
+        DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.ocr_remove_model)
                 .setMessage(R.string.ocr_remove_model_confirm).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.tools_hub_remove, (dialog, which) -> {
                     OcrSession.clear();
                     ocrModels.deleteModelFiles(ocrModels.selectedLanguage().id());
                     showHome();
-                })));
+                }));
     }
 
     private void showLicenses() {
@@ -598,8 +598,8 @@ public final class ScreenOcrActivity extends BaseActivity {
         body.setPadding(pad, pad / 2, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(body);
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder.setTitle(R.string.ocr_licenses)
-                .setView(scroll).setPositiveButton(android.R.string.ok, null)));
+        DialogUtil.showStyled(builder.setTitle(R.string.ocr_licenses)
+                .setView(scroll).setPositiveButton(android.R.string.ok, null));
     }
 
     @Override public void onBackPressed() {

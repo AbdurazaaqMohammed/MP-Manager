@@ -29,7 +29,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.system.ToolRunnerActivity;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.ImageViewCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -100,11 +99,10 @@ public class ToolsHubActivity extends BaseActivity {
         scaffold.toolbar().getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         scaffold.toolbar().setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 3) {
-                AlertDialog infoDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.plugin_info)
                         .setMessage(R.string.plugin_infos)
                         .setPositiveButton(android.R.string.ok, null));
-                DialogUtil.applyAppFont(infoDialog);
                 return true;
             }
             ThemeDialogs.showThemeChooser(ToolsHubActivity.this);
@@ -311,7 +309,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
                 builder.setView(controls);
             }
-            DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+            DialogUtil.showStyled(builder);
         } catch (Exception ignored) {
         }
     }
@@ -327,7 +325,7 @@ public class ToolsHubActivity extends BaseActivity {
             return;
         }
         String digest = PluginHost.certDigest(this, ext.packageName);
-        AlertDialog consentDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.plugin_events_enable)
                 .setMessage(getString(R.string.plugin_events_consent,
                         ext.packageName, String.join(", ", events)))
@@ -338,7 +336,6 @@ public class ToolsHubActivity extends BaseActivity {
                         rebuildPacks();
                     }
                 }));
-        DialogUtil.applyAppFont(consentDialog);
     }
 
     private String shortDigest(String hex) {

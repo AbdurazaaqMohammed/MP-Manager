@@ -136,16 +136,11 @@ public final class BatchTextReplaceDialog {
 
         NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, root);
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.batch_replace)
                 .setView(scroll)
                 .setPositiveButton(R.string.batch_replace_apply, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        KeyboardUtil.resizeForIme(dialog);
-        dialog.show();
-        DialogUtil.applyAppFont(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             findBox.setError(null);
@@ -214,7 +209,7 @@ public final class BatchTextReplaceDialog {
                         feedback(activity, R.string.batch_replace_no_change);
                         return;
                     }
-                    AlertDialog confirmation = DialogUtil.showStyled(
+                    DialogUtil.showStyled(
                             BaseDialog.builder(activity)
                                     .setTitle(R.string.batch_replace_confirm_title)
                                     .setMessage(activity.getString(R.string.batch_replace_confirm,
@@ -225,7 +220,6 @@ public final class BatchTextReplaceDialog {
                                                 regex, matchCase, subfolders, isPane1);
                                     })
                                     .setNegativeButton(android.R.string.cancel, null));
-                    DialogUtil.applyAppFont(confirmation);
                 });
             });
             pm.bindFuture(future);

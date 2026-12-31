@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.widget.NestedScrollView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRootfsManager;
 import io.github.abdurazaaqmohammed.feature.system.linux.CortexRuntime;
@@ -232,18 +233,15 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
     void confirmPaste(String block) {
         pendingPaste = block;
         int lines = block.split("\n", -1).length;
-        AlertDialog.Builder builder = BaseDialog.builder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setMessage(getString(R.string.cortex_term_paste_confirm, lines))
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> pendingPaste = null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                     pendingPaste = null;
                     sendPastedBlock(block);
                 });
-        pastePrompt = builder.create();
+        pastePrompt = DialogUtil.showStyled(builder, false);
         pastePrompt.setOnCancelListener(dialog -> pendingPaste = null);
-        pastePrompt.show();
-        DialogUtil.keepButtonsHorizontal(pastePrompt);
-        DialogUtil.applyAppFont(pastePrompt);
     }
 
     private void sendPastedBlock(String block) {
@@ -314,19 +312,16 @@ public final class CortexShellActivity extends BaseActivity implements CortexTer
                 : !shipped ? getString(R.string.cortex_runtime_missing)
                 : installStatus != null ? installStatus
                 : getString(rootfsManager.isRunning() ? R.string.cortex_installing : R.string.cortex_rootfs_missing);
-        AlertDialog.Builder builder = BaseDialog.builder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this)
                 .setTitle(R.string.cortex_term_need_install).setMessage(message)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> finish());
         if (supported && shipped && !rootfsManager.isRunning()) {
             builder.setPositiveButton(R.string.install, (dialog, which) -> startInstall());
         }
-        installPrompt = builder.create();
+        installPrompt = DialogUtil.showStyled(builder, false);
         installPrompt.setCanceledOnTouchOutside(false);
         installPrompt.setOnCancelListener(dialog -> finish());
         installPrompt.setOnDismissListener(dialog -> installPrompt = null);
-        installPrompt.show();
-        DialogUtil.keepButtonsHorizontal(installPrompt);
-        DialogUtil.applyAppFont(installPrompt);
     }
 
     private void startInstall() {

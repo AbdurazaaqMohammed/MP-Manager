@@ -330,7 +330,7 @@ public class SearchFragment extends Fragment {
         }
 
         if (!modifiedTabs.isEmpty()) {
-            AlertDialog warningDialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
+            DialogUtil.showStyled(BaseDialog.builder(requireContext())
                     .setTitle(R.string.info)
                     .setMessage(R.string.save_code)
                     .setPositiveButton(R.string.save_and_continue, (dialog, which) -> {
@@ -342,7 +342,6 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setNeutralButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(warningDialog);
         } else {
             onProceed.run();
         }
@@ -475,8 +474,7 @@ public class SearchFragment extends Fragment {
         builder.setView(layout);
         builder.setPositiveButton(android.R.string.ok, (dialog, which) -> prefs.edit().putString("exclude_list", etExcludes.getText().toString()).apply());
         builder.setNegativeButton(android.R.string.cancel, null);
-        AlertDialog excludeDialog = DialogUtil.showStyled(builder);
-        DialogUtil.applyAppFont(excludeDialog);
+        DialogUtil.showStyled(builder);
     }
 
     /**
@@ -1557,7 +1555,7 @@ public class SearchFragment extends Fragment {
                     }
                 });
             }
-            DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+            DialogUtil.showStyled(builder);
         }
     }
 
@@ -2758,7 +2756,7 @@ public class SearchFragment extends Fragment {
         private void showWarningDialog() {
             SearchFragment fragment = fragmentRef.get();
             if (fragment == null) return;
-            AlertDialog largeSearchDialog = DialogUtil.showStyled(BaseDialog.builder(fragment.requireContext())
+            DialogUtil.showStyled(BaseDialog.builder(fragment.requireContext())
                     .setTitle(R.string.warning)
                     .setMessage(R.string.kres)
                     .setPositiveButton(R.string.cont, (dialog, which) -> {
@@ -2776,7 +2774,6 @@ public class SearchFragment extends Fragment {
                         }
                     })
                     .setCancelable(false));
-            DialogUtil.applyAppFont(largeSearchDialog);
         }
 
         private void onPostExecute(final List<TreeNode> tree) {

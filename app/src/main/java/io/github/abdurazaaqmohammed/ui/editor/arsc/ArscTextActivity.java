@@ -314,11 +314,11 @@ public class ArscTextActivity extends BaseActivity {
             public void onReloadRequested() {
                 if (applyingText) return;
                 if (bufferDirty) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(ArscTextActivity.this)
+                    DialogUtil.showStyled(BaseDialog.builder(ArscTextActivity.this)
                             .setTitle(R.string.unsaved_changes)
                             .setMessage(R.string.hex_discard_unsaved)
                             .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
-                            .setNegativeButton(android.R.string.cancel, null)));
+                            .setNegativeButton(android.R.string.cancel, null));
                     return;
                 }
                 loadBlockText();
@@ -557,12 +557,12 @@ public class ArscTextActivity extends BaseActivity {
             finishWithResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> applyText(this::finishWithResult))
                 .setNegativeButton(R.string.discard, (d, w) -> finishWithResult())
-                .setNeutralButton(R.string.minimize, (d, w) -> MinimizedEditors.minimize(this, getMinimizeTitle()))));
+                .setNeutralButton(R.string.minimize, (d, w) -> MinimizedEditors.minimize(this, getMinimizeTitle())));
     }
 
     @Override
@@ -575,12 +575,12 @@ public class ArscTextActivity extends BaseActivity {
         if (bufferDirty) {
             final TypeBlock target = tb;
             final String hl = highlightName;
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.save_before_exit)
                     .setPositiveButton(R.string.save, (d, w) -> applyText(() -> openBlockNow(target, hl)))
                     .setNegativeButton(R.string.discard, (d, w) -> openBlockNow(target, hl))
-                    .setNeutralButton(android.R.string.cancel, null)));
+                    .setNeutralButton(android.R.string.cancel, null));
             return;
         }
         openBlockNow(tb, highlightName);

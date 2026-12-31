@@ -233,7 +233,6 @@ public class RiveViewerActivity extends BaseActivity {
                 .setNegativeButton(android.R.string.cancel, (d, which) ->
                         showFailure(getString(R.string.rive_not_downloaded)))
                 .setPositiveButton(R.string.download, (d, which) -> downloadRiveRuntime()));
-        DialogUtil.applyAppFont(dialog);
         dialog.setOnCancelListener(d ->
                 showFailure(getString(R.string.rive_not_downloaded)));
     }
@@ -322,7 +321,6 @@ public class RiveViewerActivity extends BaseActivity {
             AlertDialog dialog = DialogUtil.showStyled(
                     builder.setTitle(R.string.rive_license).setView(scroll)
                             .setPositiveButton(android.R.string.ok, null));
-            DialogUtil.applyAppFont(dialog);
             // The consent dialog was dismissed by the neutral click; return to
             // it (this viewer has no fallback content behind the license).
             dialog.setOnDismissListener(dismissed -> {
