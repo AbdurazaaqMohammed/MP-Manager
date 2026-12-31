@@ -2,6 +2,7 @@
 
 Status: open repair backlog.
 Date: 2026-12-30.
+Updated: 2026-12-31.
 Review: [PR #362](https://github.com/AbdurazaaqMohammed/MP-Manager/pull/362).
 
 This document records work that remains after the PR review.
@@ -108,6 +109,52 @@ Commit `64d7d9ed3` gives each ARSC test a separate file outside the cache.
 All eight ARSC dialog tests passed in the final group.
 Keep the original shared-process failures separate from this result.
 Read the [review record](PR_365_367_REVIEW.md) for commands, counts, and limits.
+
+### PRs #374 through #376
+
+PRs #374, #375, and #376 are merged at `dd283c500`, `3c8153949`, and `43a2686e6`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used two emulators.
+`emulator-5556` ran Android 7.0, API 24, x86_64.
+`emulator-5558` ran Android 12, API 31, x86_64, with a 1080x1920 screen.
+The API 24 device skips tests that require API 29 or later.
+
+PR #374 fixes:
+
+- Sync the canvas wrapper visibility with the canvas view.
+- Preserve scroll on option changes and use line jumps on equal rows.
+- Include the last line in Select All and use theme colors.
+- Keep RecyclerView tests in unified mode and add `CompareDexCanvasInstrumentedTest`.
+- Passed checks: `CompareDexCanvasInstrumentedTest` and `CompareDexJumpInstrumentedTest` (5 tests).
+- Passed checks: related compare tests (12 tests).
+- Passed checks: JVM compliance tests and the line-count ratchet.
+
+PR #376 fixes:
+
+- Merge the main-branch translation keyboard fix.
+- Detect visible IME insets after the dialog window resizes above the keyboard.
+- Remove the obsolete picker body helper from `FilePickerDialogCapHelper`.
+- Update the wrapped path visibility assertion in `TranslationExportImeInstrumentedTest`.
+- Passed checks: `TranslationExportImeInstrumentedTest` (1 test).
+- Passed checks: `KeyboardUtilBoundedScrollInstrumentedTest` and `BottomBarShortcutPickerDialogInstrumentedTest`.
+- Open failures: `FilePickerDialogInstrumentedTest` and `SettingsControllerDialogInstrumentedTest`.
+- These two failures also occur on the main baseline.
+
+PR #375 fixes:
+
+- Make the tar symlink assertion portable on Windows hosts.
+- Update `HexEditorDialogsInstrumentedTest` and `ChecksumDialogsFeedbackInstrumentedTest` for the new contracts.
+- Lower 12 frozen line caps after line-count reductions.
+- Passed checks: full JVM suite at `1f9a26c5b` (4,279 tests, 0 failures, 12 skips).
+- Passed checks: focused reruns of the two repaired instrumented tests (2 tests).
+- A 33-test group passed except four known ImageViewer failures.
+- Open failures: `DexJumpDialogInstrumentedTest` (3), `ImageViewerComicModeInstrumentedTest` (1), and `ImageViewerDialogsInstrumentedTest` (3).
+- These failures belong to the existing F05, F07, and F09 work.
+
+Do not treat these results as complete application acceptance.
+The full device matrix still requires its prerequisites.
 
 ## 3. Repair order
 
