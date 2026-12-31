@@ -52,6 +52,7 @@ public final class ServiceLocator {
     private volatile String textSessionSourceKey;
     private volatile TextSessionRepository textSessionStore;
     private volatile io.github.abdurazaaqmohammed.domain.apk.tools.ApkPackageSourcePort apkPackageSource;
+    private volatile io.github.abdurazaaqmohammed.domain.apk.PermissionSourcePort permissionSource;
 
     private ServiceLocator(Context context) {
         this.appContext = context.getApplicationContext();
@@ -298,72 +299,56 @@ public final class ServiceLocator {
             }
         };
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory readerEngineFactory() {
         return new io.github.abdurazaaqmohammed.feature.reader.engine.ReaderEngineFactoryImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules quoteMarkupRules() {
         return QuoteMarkupRules.defaultInstance();
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.library.ReaderStoreRepository readerStoreRepository() {
         return new io.github.abdurazaaqmohammed.feature.reader.store.ReaderStoreRepositoryImpl(appContext);
     }
-
     /** Fresh per-screen library session (holds an in-memory index like ReaderLibraryStore). */
     public io.github.abdurazaaqmohammed.domain.reader.library.ReaderLibraryRepository readerLibraryRepository() {
         return new io.github.abdurazaaqmohammed.feature.reader.store.ReaderLibraryRepositoryImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.settings.ReaderSettingsRepository readerSettingsRepository() {
         return new io.github.abdurazaaqmohammed.feature.reader.settings.ReaderSettingsRepositoryImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules readerDisplayRules() {
         return ReaderDisplayRules.defaultInstance();
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.pack.ReaderPackPort readerPack() {
         return new io.github.abdurazaaqmohammed.feature.reader.pack.ReaderPackPortImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.pack.TextCacheRepository pdfTextCache() {
         return new io.github.abdurazaaqmohammed.feature.reader.pack.TextCacheRepositoryImpl(appContext);
     }
-
     /** Fresh read-aloud session per reader screen; never cache as a singleton. */
     public io.github.abdurazaaqmohammed.domain.reader.tts.ReadAloudPort readAloud() {
         return new io.github.abdurazaaqmohammed.feature.reader.tts.ReadAloudPortImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.pdf.PdfRenderSessionFactory pdfRenderSessionFactory() {
         return new io.github.abdurazaaqmohammed.data.reader.pdf.PdfRenderSessionFactoryImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPortFactory epubBookPortFactory() {
         return new io.github.abdurazaaqmohammed.feature.reader.epub.EpubBookPortFactoryImpl();
     }
-
     public io.github.abdurazaaqmohammed.domain.reader.settings.KeyValuePrefs readerKeyValuePrefs() {
         return new io.github.abdurazaaqmohammed.data.reader.settings.KeyValuePrefsImpl(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactory editorSessionFactory() {
         return new io.github.abdurazaaqmohammed.domain.editor.EditorSessionFactoryImpl();
     }
     public io.github.abdurazaaqmohammed.domain.apk.extract.FrameworkResourcePort apkExtractFrameworkResources() {
         return new io.github.abdurazaaqmohammed.data.apk.extract.FrameworkResourceImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
     }
-
     public io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort apkExtractInstallAnalysis() {
         return io.github.abdurazaaqmohammed.re.api.ReGatewayHolder.gateway().apkExtractInstallAnalysisPort(appContext);
     }
-
     public io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort apkExtractOperations() {
         return new io.github.abdurazaaqmohammed.data.apk.extract.ApkExtractImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkOptEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
     }
-
     public io.github.abdurazaaqmohammed.domain.apk.extract.PackageInstallQueryPort apkExtractPackageInstallQuery() {
         return new io.github.abdurazaaqmohammed.data.apk.extract.PackageInstallQueryImpl(appContext, new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext), new io.github.abdurazaaqmohammed.feature.apk.ApkExtractEnginesAdapter(appContext));
     }
@@ -441,6 +426,21 @@ public final class ServiceLocator {
                 if (source == null) {
                     source = new io.github.abdurazaaqmohammed.data.apk.tools.ApkPackageSourceImpl(appContext);
                     apkPackageSource = source;
+                }
+            }
+        }
+        return source;
+    }
+
+    /** Lazy permission-source port. The adapter is stateless and thread-safe. */
+    public io.github.abdurazaaqmohammed.domain.apk.PermissionSourcePort permissionSource() {
+        io.github.abdurazaaqmohammed.domain.apk.PermissionSourcePort source = permissionSource;
+        if (source == null) {
+            synchronized (this) {
+                source = permissionSource;
+                if (source == null) {
+                    source = new io.github.abdurazaaqmohammed.data.apk.tools.PermissionSourceImpl(appContext);
+                    permissionSource = source;
                 }
             }
         }

@@ -124,7 +124,7 @@ public class ApkResultHandler {
         }
         DexWorkspaceRepository workspace = ServiceLocator.get().dexWorkspaceRepository();
         boolean inAppPrivateDir = workspace.workspaceFor(new File(path)) != null
-                || path.startsWith(host.hostContext().getCacheDir().getPath());
+                || path.startsWith(ServiceLocator.get().filesDirs().cacheDir().getPath());
         try {
             inAppPrivateDir = inAppPrivateDir || path.startsWith(host.hostContext().getFilesDir().getPath());
         } catch (Exception ignored) {
@@ -349,7 +349,7 @@ public class ApkResultHandler {
                 }
                 var parent = host.archiveParentOf(zipFile.getAbsolutePath());
                 ArchiveStagingSession session = ArchiveStagingStore.getOrCreateSession(
-                        host.hostContext().getCacheDir(),
+                        ServiceLocator.get().filesDirs().cacheDir(),
                         zipFile,
                         parent != null && parent.outerZip() != null ? parent.outerZip().getAbsolutePath() : null,
                         parent != null ? parent.entryPath() : null);
@@ -554,7 +554,7 @@ public class ApkResultHandler {
                     if (ArchiveStagingStore.shouldStage(host.hostContext(), outerZip)) {
                         var grandParent = host.archiveParentOf(outerZip.getAbsolutePath());
                         ArchiveStagingSession outerSession = ArchiveStagingStore.getOrCreateSession(
-                                host.hostContext().getCacheDir(),
+                                ServiceLocator.get().filesDirs().cacheDir(),
                                 outerZip,
                                 grandParent != null && grandParent.outerZip() != null
                                         ? grandParent.outerZip().getAbsolutePath() : null,

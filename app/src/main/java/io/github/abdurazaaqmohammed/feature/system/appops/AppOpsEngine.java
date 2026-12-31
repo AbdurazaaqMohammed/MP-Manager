@@ -264,14 +264,12 @@ public class AppOpsEngine {
             return cached;
         }
 
-        PackageManager pm = context.getPackageManager();
-
         // Batch query all launchable packages in a single IPC call instead of 400+ calls
         Set<String> launchablePackages = new HashSet<>();
         try {
             Intent launchIntent = new Intent(Intent.ACTION_MAIN);
             launchIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> resolveInfos = pm.queryIntentActivities(launchIntent, 0);
+            List<ResolveInfo> resolveInfos = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().queryIntentActivities(launchIntent, 0);
             for (ResolveInfo ri : resolveInfos) {
                 if (ri.activityInfo != null && ri.activityInfo.packageName != null) {
                     launchablePackages.add(ri.activityInfo.packageName);
@@ -282,7 +280,7 @@ public class AppOpsEngine {
         List<PackageInfo> installedPackages;
         try {
             // Using 0 flags instead of GET_PERMISSIONS avoids parsing all permissions for hundreds of apps
-            installedPackages = pm.getInstalledPackages(0);
+            installedPackages = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackages(0);
         } catch (Exception e) {
             installedPackages = new ArrayList<>();
         }
@@ -293,7 +291,7 @@ public class AppOpsEngine {
             boolean isSystem = (pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
             boolean isEnabled = pi.applicationInfo.enabled;
             boolean isHidden = !launchablePackages.contains(pi.packageName);
-            CharSequence labelSeq = pi.applicationInfo.loadLabel(pm);
+            CharSequence labelSeq = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo);
             String label = labelSeq != null ? labelSeq.toString() : pi.packageName;
             if (TextUtils.isEmpty(label)) label = pi.packageName;
 
@@ -307,34 +305,33 @@ public class AppOpsEngine {
     }
 
     public static AppOpsDetailData loadAppDetails(Context context, String packageName) {
-        PackageManager pm = context.getPackageManager();
         AppOpsDetailData data = new AppOpsDetailData();
         data.packageName = packageName;
 
         PackageInfo pi;
         try {
             if (Build.VERSION.SDK_INT >= 28) {
-                pi = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES);
+                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNING_CERTIFICATES);
             } else {
-                pi = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES);
+                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS | PackageManager.GET_SIGNATURES);
             }
         } catch (Exception e) {
             try {
-                pi = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS);
+                pi = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().getInstalledPackageInfo(packageName, PackageManager.GET_PERMISSIONS);
             } catch (Exception ex) {
                 return data;
             }
         }
 
         if (pi.applicationInfo != null) {
-            data.label = pi.applicationInfo.loadLabel(pm).toString();
+            data.label = io.github.abdurazaaqmohammed.app.ServiceLocator.get().apkPackageSource().loadApplicationLabel(pi.applicationInfo).toString();
             data.uid = pi.applicationInfo.uid;
             data.targetSdk = pi.applicationInfo.targetSdkVersion;
             data.minSdk = (Build.VERSION.SDK_INT >= 24) ? pi.applicationInfo.minSdkVersion : 0;
             data.dataDir = pi.applicationInfo.dataDir;
             data.isDebuggable = (pi.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
             data.isBackupAllowed = (pi.applicationInfo.flags & ApplicationInfo.FLAG_ALLOW_BACKUP) != 0;
-            data.hasLauncherEntry = pm.getLaunchIntentForPackage(packageName) != null;
+            data.hasLauncherEntry = context.getPackageManager().getLaunchIntentForPackage(packageName) != null;
             boolean enabledState = pi.applicationInfo.enabled;
             data.isEnabled = enabledState;
             data.isSuspended = isAppSuspended(pi.applicationInfo);
@@ -347,10 +344,10 @@ public class AppOpsEngine {
         // Installer
         try {
             if (Build.VERSION.SDK_INT >= 30) {
-                InstallSourceInfo info = pm.getInstallSourceInfo(packageName);
+                InstallSourceInfo info = context.getPackageManager().getInstallSourceInfo(packageName);
                 data.installer = info.getInstallingPackageName();
             } else {
-                data.installer = pm.getInstallerPackageName(packageName);
+                data.installer = context.getPackageManager().getInstallerPackageName(packageName);
             }
         } catch (Exception ignored) {}
         if (TextUtils.isEmpty(data.installer)) data.installer = "None";
