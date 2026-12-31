@@ -48,9 +48,8 @@ import io.github.abdurazaaqmohammed.domain.viewer.nativecode.DisasmLine;
 import io.github.abdurazaaqmohammed.domain.viewer.nativecode.NativeFunctionInfo;
 import io.github.abdurazaaqmohammed.re.NativeReFiles;
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
-import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.INSTRUMENTATION;
@@ -70,7 +69,7 @@ import static org.junit.Assert.fail;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.FunctionDetailDialog;
-import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgDialog;
 
 /**
  * Native RE inspector page chrome (Wave F slice 1): toolbar navigation
@@ -544,21 +543,22 @@ public class NativeReChromeInstrumentedTest {
      * the summary prose, monospace heading retained, a bounded graph frame,
      * Fit/DOT actions in the overflow row, and Close as the dialog's positive
      * button. The synthetic function is four 3-insn blocks each ending in
-     * {@code ret}, which {@link CfgGraph#fromFunction} keys its leaders on.
+     * {@code ret}, which {@link CfgGraph#fromInstructions} keys its leaders on.
      */
     @Test public void cfgDialogChromeDotAndBounds() throws Exception {
         enableAppFont();
         NativeReActivity activity = launchAndAwaitLoaded();
-        NativeAnalyzer.Function function = syntheticCfgFunction();
+        CfgGraph graph = CfgGraph.fromInstructions(0x1000L, syntheticCfgInsns());
 
-        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
+        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, "synth_big"
+                + " · CFG", graph));
         View dialog = pollSecondaryDialog(activity, 10_000);
         assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
 
         Typeface font = AppFont.typeface(activity);
         assertNotNull("Copied app font loaded", font);
 
-        String expectedSummary = CfgGraph.fromFunction(function).summary();
+        String expectedSummary = graph.summary();
         awaitMain("CFG summary measured", () -> {
             TextView summary = findTextViewContaining(dialog, expectedSummary);
             return summary != null && summary.getHeight() > 0;
@@ -737,13 +737,13 @@ public class NativeReChromeInstrumentedTest {
         // CFG summary: the dialog composes the localized format from the
         // graph fields; in English it must reproduce CfgGraph.summary()
         // exactly (the slice-2 summary-by-content pattern).
-        NativeAnalyzer.Function function = syntheticCfgFunction();
-        CfgGraph graph = CfgGraph.fromFunction(function);
+        CfgGraph graph = CfgGraph.fromInstructions(0x1000L, syntheticCfgInsns());
         String expectedSummary = activity.getString(R.string.native_re_cfg_summary,
                 graph.nodes.size(), graph.edgeCount(), graph.backEdgeCount);
         assertEquals("EN cfg summary composition equals graph.summary()",
                 graph.summary(), expectedSummary);
-        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, function));
+        INSTRUMENTATION.runOnMainSync(() -> CfgDialog.show(activity, "synth_big"
+                + " · CFG", graph));
         View dialog = pollSecondaryDialog(activity, 10_000);
         assertNotNull("CFG dialog shown; windows=" + dumpDialogWindows(activity), dialog);
         awaitMain("CFG localized summary measured", () -> {
@@ -949,20 +949,15 @@ public class NativeReChromeInstrumentedTest {
     }
 
     /** Four blocks of nop/nop/ret; CfgGraph leaders follow each ret. */
-    private static NativeAnalyzer.Function syntheticCfgFunction() {
-        NativeAnalyzer.Function function = new NativeAnalyzer.Function(
-                0x1000L, 48L, "synth_big", "synth_big", false, false);
+    private static List<DisasmInsn> syntheticCfgInsns() {
+        List<DisasmInsn> insns = new ArrayList<>();
         for (int b = 0; b < 4; b++) {
             long start = 0x1000L + (long) b * 12;
-            NativeAnalyzer.BasicBlock block = new NativeAnalyzer.BasicBlock(start);
-            block.instructions.add(new DisasmInsn(start, 4, "nop"));
-            block.instructions.add(new DisasmInsn(start + 4, 4, "nop"));
-            block.instructions.add(new DisasmInsn(start + 8, 4, "ret"));
-            block.end = start + 12;
-            function.blocks.add(block);
-            function.instructionCount += block.instructions.size();
+            insns.add(new DisasmInsn(start, 4, "nop"));
+            insns.add(new DisasmInsn(start + 4, 4, "nop"));
+            insns.add(new DisasmInsn(start + 8, 4, "ret"));
         }
-        return function;
+        return insns;
     }
 
     private static TextView findTextViewByExactText(View root, String text) {

@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.jasm.ClassAssembler;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -119,7 +119,8 @@ public class ClassMethodEditInstrumentedTest {
         ClassMethodEditActivity restored = recreate(activity); ready(restored);
         await(() -> !onMain(() -> state(restored).saving));
         assertFalse(onMain(() -> state(restored).draft.dirty()));
-        assertTrue(ClassAssembler.readMethod(fixture, "first", "()I").contains("bipush 42"));
+        assertTrue(ReGatewayHolder.gateway().jasmTools()
+                .readMethodBody(fixture, "first", "()I").contains("bipush 42"));
         byte[] saved = Files.readAllBytes(fixture.toPath());
         edit(restored, text(restored).replace("bipush 42", "bipush 43"));
         instrumentation.runOnMainSync(() -> restored.getOnBackPressedDispatcher().onBackPressed());
@@ -134,7 +135,8 @@ public class ClassMethodEditInstrumentedTest {
         instrumentation.runOnMainSync(() -> spinner(activity).setSelection(1));
         click(dialog(), android.R.id.button1);
         await(() -> text(activity).contains(".method second"));
-        assertTrue(ClassAssembler.readMethod(fixture, "first", "()I").contains("bipush 42"));
+        assertTrue(ReGatewayHolder.gateway().jasmTools()
+                .readMethodBody(fixture, "first", "()I").contains("bipush 42"));
         assertFalse(onMain(() -> state(activity).draft.dirty()));
     }
 

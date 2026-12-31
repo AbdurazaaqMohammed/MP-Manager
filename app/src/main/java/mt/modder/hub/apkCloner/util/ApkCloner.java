@@ -144,7 +144,7 @@ public class ApkCloner {
 			if (refresh != null) mCallBack.onMessage(refresh);
 			mCallBack.onMessage("Writing APK...");
 			module.writeApk(outFile);
-			for (String warning : report.validationWarnings) {
+			for (String warning : report.validationWarnings()) {
 				mCallBack.onMessage("Warning: " + warning);
 			}
 		}

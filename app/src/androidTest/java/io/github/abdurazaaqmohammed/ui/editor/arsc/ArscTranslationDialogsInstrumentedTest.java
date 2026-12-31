@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
-import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
+import io.github.abdurazaaqmohammed.re.api.ArscTranslationService;
 
 /**
  * ArscTranslationActivity dialog cluster migration (Wave E): every raw
@@ -139,17 +139,17 @@ public class ArscTranslationDialogsInstrumentedTest {
     }
 
     @Test public void directionPickerShowsAndCancels() throws Exception {
-        List<ArscTranslationEngine.ConfigEntry> selected = new ArrayList<>();
-        selected.add(new ArscTranslationEngine.ConfigEntry(
+        List<ArscTranslationService.ConfigEntry> selected = new ArrayList<>();
+        selected.add(new ArscTranslationService.ConfigEntry(
                 "probe.pkg", "", "[DEFAULT]", "probe.pkg", 0, 0));
-        selected.add(new ArscTranslationEngine.ConfigEntry(
+        selected.add(new ArscTranslationService.ConfigEntry(
                 "probe.pkg", "-ar", "ar", "probe.pkg", 0, 0));
         Method resolve = ArscTranslationActivity.class.getDeclaredMethod(
                 "resolveSourceAndGenerate", List.class, String.class);
         resolve.setAccessible(true);
         instrumentation.runOnMainSync(() -> {
             try {
-                resolve.invoke(host, selected, ArscTranslationEngine.FORMAT_MTD);
+                resolve.invoke(host, selected, ArscTranslationService.FORMAT_MTD);
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

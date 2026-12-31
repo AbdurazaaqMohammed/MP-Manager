@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.feature.system.ocr;
 
+import io.github.abdurazaaqmohammed.ui.system.ocr.OcrSelectionView;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
@@ -42,7 +43,7 @@ import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;
 import io.github.abdurazaaqmohammed.plugins.packs.PackDescriptor;
 import io.github.abdurazaaqmohammed.plugins.packs.PackManager;
-import io.github.abdurazaaqmohammed.feature.files.SidebarAdapter;
+import io.github.abdurazaaqmohammed.ui.files.SidebarAdapter;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.assertEquals;

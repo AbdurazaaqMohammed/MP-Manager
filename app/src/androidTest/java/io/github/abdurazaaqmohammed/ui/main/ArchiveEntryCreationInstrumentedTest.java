@@ -65,7 +65,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity;
 
 /** Actual create UI -> add flow -> password/signing -> nested writeback fixtures. */
 @SdkSuppress(minSdkVersion = 29)

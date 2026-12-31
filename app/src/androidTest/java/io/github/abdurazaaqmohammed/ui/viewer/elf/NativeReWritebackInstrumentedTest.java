@@ -31,7 +31,7 @@ import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.ui.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSaveState;
 import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
@@ -57,7 +57,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.ui.SOEditorActivity;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity;
 
 /** Real saves for SAF and staged archive bytes; privileged destinations are metadata-only here. */
 public class NativeReWritebackInstrumentedTest {

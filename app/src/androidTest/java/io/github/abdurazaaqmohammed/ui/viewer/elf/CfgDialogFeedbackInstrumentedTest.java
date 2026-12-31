@@ -30,7 +30,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReActivity;
-import io.github.abdurazaaqmohammed.re.ui.CfgDialog;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgDialog;
 
 /**
  * CfgDialog feedback routing (Wave F): the single raw `Toast.makeText`

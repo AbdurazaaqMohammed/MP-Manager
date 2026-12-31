@@ -15,6 +15,7 @@ import org.junit.Test;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.re.NativeReLibraries;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
 /**

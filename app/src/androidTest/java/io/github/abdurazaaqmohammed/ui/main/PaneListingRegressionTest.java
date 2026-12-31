@@ -30,7 +30,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 import io.github.abdurazaaqmohammed.privilege.internal.ShizukuFile;
 
 /** Exercises the pane with realistic ShizukuFile listing results, without requiring Shizuku. */

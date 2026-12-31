@@ -1975,7 +1975,7 @@ public class DexJumpDialogInstrumentedTest {
             Field field = DexEditorActivity.class.getDeclaredField("sessionOptions");
             field.setAccessible(true);
             Object options = field.get(activity);
-            options.getClass().getField("dexVersion").set(options, "Keep the same");
+            options.getClass().getField("dexVersion").set(options, io.github.abdurazaaqmohammed.domain.editor.dex.DexVersionOption.KEEP);
             options.getClass().getField("removeAllDebug").setBoolean(options, false);
             options.getClass().getField("removeDebugSource").setBoolean(options, false);
             options.getClass().getField("removeDebugLine").setBoolean(options, false);

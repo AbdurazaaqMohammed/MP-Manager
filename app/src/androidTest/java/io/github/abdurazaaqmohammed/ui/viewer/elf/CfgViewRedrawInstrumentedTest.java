@@ -11,8 +11,8 @@ import org.junit.Test;
 import java.util.Arrays;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.re.cfg.CfgGraph;
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 
 import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.INSTRUMENTATION;
 import static io.github.abdurazaaqmohammed.ui.viewer.elf.NativeReTestSupport.field;
@@ -21,7 +21,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
-import io.github.abdurazaaqmohammed.re.ui.CfgView;
+import io.github.abdurazaaqmohammed.ui.viewer.elf.CfgView;
 
 public class CfgViewRedrawInstrumentedTest {
     @Test public void redrawSelectionAndClearNeverLeakNodePaint() {

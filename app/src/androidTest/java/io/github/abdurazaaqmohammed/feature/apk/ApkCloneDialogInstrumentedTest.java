@@ -1,4 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.apk;
+import io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
 
 import static org.junit.Assert.assertEquals;
@@ -40,7 +41,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.re.apk.ApkSignatureTools;
+import io.github.abdurazaaqmohammed.re.api.ApkSignatureDialogsApi;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -128,7 +129,7 @@ public class ApkCloneDialogInstrumentedTest {
             UIHelper uiHelper = new UIHelper(host);
             ApkInfoDialogs dialogs = new ApkInfoDialogs(host, dialogUtil, uiHelper, true,
                     new ApkManifestEditor(host, dialogUtil, uiHelper),
-                    new ApkSignatureTools(host, dialogUtil, uiHelper, true),
+                    new FakeSignatureDialogs(),
                     new ApkOverlayTools(host, dialogUtil, uiHelper, true));
             invokeShowApkMoreDialog(dialogs, apkFile, apkPath);
         });
@@ -206,6 +207,13 @@ public class ApkCloneDialogInstrumentedTest {
         } catch (Exception e) {
             throw new AssertionError(e);
         }
+    }
+
+    /** Minimal fake: the clone flow never opens the signature dialog. */
+    private static final class FakeSignatureDialogs implements ApkSignatureDialogsApi {
+        File lastShown;
+
+        @Override public void showSignatureHealthDialog(File apk) { lastShown = apk; }
     }
 
     private static <T extends View> T find(View view, Class<T> type) {
