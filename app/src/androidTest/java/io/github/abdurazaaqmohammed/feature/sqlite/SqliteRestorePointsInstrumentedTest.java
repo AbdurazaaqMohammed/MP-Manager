@@ -35,7 +35,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 
 /**
  * SQLite restore-points dialogs (§8.164, #162 import/restore residue):
- * shared BaseDialog construction via DialogUtil.showHorizontal for both the
+ * shared BaseDialog construction via DialogUtil.showStyled for both the
  * backup-picker list and the restore confirmation. Drives the real viewer:
  * no-backups feedback first, then a created .bak restore point is listed,
  * Cancel leaves the database untouched, and confirming Restore replaces

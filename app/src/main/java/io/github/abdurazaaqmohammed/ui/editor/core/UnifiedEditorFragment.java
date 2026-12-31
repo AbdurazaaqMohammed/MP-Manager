@@ -2390,7 +2390,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 }
                 case FILE_MENU_READ_ONLY -> {
                     if (largeFileMode && !editor.isEditable()) {
-                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+                        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
                                 .setTitle(R.string.editor_enable_editing)
                                 .setMessage(R.string.editor_enable_large_editing_warning)
                                 .setNegativeButton(android.R.string.cancel, null)
@@ -2666,7 +2666,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 getString(R.string.syntax_export_format_json),
                 getString(R.string.syntax_export_format_mtsx)
         };
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
                 .setTitle(R.string.syntax_export_format_title)
                 .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
                 .setNegativeButton(R.string.cancel, null));
@@ -2698,7 +2698,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     void confirmDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
             @NonNull int[] selectedIndex, @NonNull ArrayAdapter<SyntaxEntry> adapter) {
         if (entry.scope == null) return;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
                 .setTitle(R.string.syntax_delete)
                 .setMessage(getString(R.string.syntax_delete_confirm, entry.label))
                 .setPositiveButton(R.string.syntax_delete, (d, which) ->
@@ -3090,7 +3090,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     editor.ensureSelectionVisible();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void showCharsetDialog(boolean reload) {
@@ -3098,7 +3098,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     }
 
     private void showLinebreakDialog() {
-        DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+        DialogUtil.showStyled(BaseDialog.builder(requireContext())
                 .setTitle(R.string.set_linebreak_type)
                 .setItems(LINEBREAKS, (dialog, which) -> {
                     LineSeparator ls = which == 0 ? LineSeparator.LF : which == 1 ? LineSeparator.CRLF : LineSeparator.CR;
@@ -3115,7 +3115,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
         int chars = text.length();
         int words = text.isEmpty() ? 0 : text.trim().split("\\s+").length;
         int lines = editor.getLineCount();
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
                 .setTitle(R.string.stats)
                 .setMessage(getString(R.string.statss, bytes, chars, words, lines))
                 .setPositiveButton(android.R.string.ok, null));
@@ -3536,7 +3536,7 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 selectedIndex = i;
             }
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(requireContext())
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(requireContext())
                 .setTitle(R.string.available_tl)
                 .setSingleChoiceItems(items, selectedIndex, (d, which) -> {
                     selectedPackage[0] = resolveInfoList.get(which).activityInfo.packageName;

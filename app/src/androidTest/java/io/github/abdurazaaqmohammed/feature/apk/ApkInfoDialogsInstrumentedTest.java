@@ -50,7 +50,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
  * `MaterialAlertDialogBuilder` sites (plugin share confirm with its
  * staged-file cleanup contracts, decompile options, framework
  * download prompt, framework download failure) now build via
- * `BaseDialog.builder` with `DialogUtil.showHorizontal` / create +
+ * `BaseDialog.builder` with `DialogUtil.showStyled` / create +
  * keepButtonsHorizontal and the file's existing shared app-font
  * chrome helpers. Driven legs on the real MainActivity host: the
  * decompile-options dialog shows and cancels, and its Decompile

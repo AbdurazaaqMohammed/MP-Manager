@@ -54,7 +54,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 /**
  * Aapt2OptimizeDialog tail: main form, multi-select chooser, profile
  * manager/editor, delete-confirm and binary-install dialogs on
- * `BaseDialog`/`showHorizontal` with shared chrome; profile-saved and
+ * `BaseDialog`/`showStyled` with shared chrome; profile-saved and
  * install feedback via `MpFeedback`. Driven reflectively with fabricated
  * specs over a MainActivity host; optimize/download actions are never
  * confirmed.

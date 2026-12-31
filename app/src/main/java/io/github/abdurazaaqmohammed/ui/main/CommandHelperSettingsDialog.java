@@ -252,7 +252,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         if (index >= 0) {
             builder.setNeutralButton(R.string.delete, (dialog, which) -> showDeleteDialog(index));
         }
-        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
+        KeyboardUtil.resizeForIme(DialogUtil.showStyled(builder));
     }
 
     private void showPlaceholderHelp(Context parentDialogContext) {
@@ -314,7 +314,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
         builder.setTitle(R.string.command_template_placeholders)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, rows, 0.66f))
                 .setPositiveButton(R.string.close, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void showDeleteDialog(int index) {
@@ -327,7 +327,7 @@ public class CommandHelperSettingsDialog extends DialogFragment {
                     refreshList();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private static MaterialDivider divider(Context context) {

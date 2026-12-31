@@ -461,7 +461,7 @@ public final class RecycleBinDialog {
     }
 
     private void confirmEmptyBin() {
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.empty_recycle_bin)
                 .setMessage(R.string.empty_recycle_bin_confirm)
                 .setPositiveButton(R.string.delete, (d, w) -> {
@@ -480,7 +480,7 @@ public final class RecycleBinDialog {
     private void confirmDeleteSelected() {
         List<RecycleBin.Entry> targets = selectedEntries();
         if (targets.isEmpty()) return;
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.delete_forever)
                 .setMessage(activity.getString(R.string.confirm_delete_f, targets.size() + " items"))
                 .setPositiveButton(R.string.delete, (d, w) ->

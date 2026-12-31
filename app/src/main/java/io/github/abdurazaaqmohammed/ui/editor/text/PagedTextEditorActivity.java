@@ -352,7 +352,7 @@ public class PagedTextEditorActivity extends BaseActivity
         String message = utf8
                 ? getString(R.string.paged_editor_utf8_required)
                 : getString(R.string.paged_editor_open_failed, detail);
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, (d, w) -> finish())
@@ -572,7 +572,7 @@ public class PagedTextEditorActivity extends BaseActivity
             return;
         }
         // Reloading replaces the in-memory page text; never discard edits silently.
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_unsaved_title)
                 .setMessage(R.string.paged_editor_reload_discard_message)
                 .setPositiveButton(R.string.paged_editor_discard, (d, w) -> reload.run())
@@ -647,7 +647,7 @@ public class PagedTextEditorActivity extends BaseActivity
 
     private void showSaveFailure(Exception error) {
         String detail = Exceptions.briefMessage(error);
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_title)
                 .setMessage(getString(R.string.paged_editor_save_failed, detail))
                 .setPositiveButton(android.R.string.ok, null));
@@ -668,7 +668,7 @@ public class PagedTextEditorActivity extends BaseActivity
             cleanupSessionAndFinish();
             return;
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.paged_editor_unsaved_title)
                 .setMessage(getString(R.string.paged_editor_unsaved_message,
                         sourceFile.getName()))
@@ -955,7 +955,7 @@ public class PagedTextEditorActivity extends BaseActivity
                     runCrossPageSearch(query, matchCase.isChecked());
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void runCrossPageSearch(String query, boolean matchCase) {
@@ -1018,7 +1018,7 @@ public class PagedTextEditorActivity extends BaseActivity
             labels[i] = getString(R.string.paged_editor_search_result,
                     match.page + 1, match.startLine + 1, match.snippet);
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.paged_editor_search_results, matches.size()))
                 .setItems(labels, (d, which) -> openSearchMatch(matches.get(which)))
                 .setNegativeButton(android.R.string.cancel, null));

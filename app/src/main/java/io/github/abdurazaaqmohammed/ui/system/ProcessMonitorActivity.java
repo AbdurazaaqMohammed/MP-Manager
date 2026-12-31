@@ -357,7 +357,7 @@ public class ProcessMonitorActivity extends BaseActivity {
         boolean hasPrivilege = cachedPrivilege != PrivilegeMode.NONE;
         if (!hasPrivilege) {
             androidx.appcompat.app.AlertDialog unprivilegedDialog =
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(entry.displayName)
                     .setMessage(R.string.process_force_stop_unprivileged_msg)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -374,7 +374,7 @@ public class ProcessMonitorActivity extends BaseActivity {
             return;
         }
         androidx.appcompat.app.AlertDialog confirmDialog =
-                DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.process_force_stop_title, entry.displayName))
                 .setMessage(getString(R.string.process_force_stop_confirm, entry.packageName, entry.pid))
                 .setNegativeButton(android.R.string.cancel, null)

@@ -225,7 +225,7 @@ public final class FunctionDetailDialog {
         }
         selectDisasm.run();
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setView(root)
                 .setPositiveButton(R.string.native_re_close, null));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));

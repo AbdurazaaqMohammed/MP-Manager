@@ -131,7 +131,7 @@ public final class ReaderTtsController {
     }
 
     void showPdfTextPackConsent(Runnable onReady) {
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(host)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.reader_pack_title)
                 .setMessage(R.string.reader_pack_message_pdftext)
                 .setPositiveButton(R.string.reader_pack_install, (d, which) -> {
@@ -143,7 +143,7 @@ public final class ReaderTtsController {
     }
 
     void showDjvuPackConsent() {
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(host)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.reader_pack_title)
                 .setMessage(R.string.reader_pack_message_djvu)
                 .setPositiveButton(R.string.reader_pack_install, (d, which) -> {

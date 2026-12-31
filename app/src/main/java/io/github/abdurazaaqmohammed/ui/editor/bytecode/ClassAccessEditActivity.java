@@ -229,7 +229,7 @@ public class ClassAccessEditActivity extends BaseActivity {
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
-        activeDialog = DialogUtil.showHorizontal(builder
+        activeDialog = DialogUtil.showStyled(builder
                 .setTitle(entry.display)
                 .setMessage(R.string.jasm_access_note)
                 .setView(scroll)

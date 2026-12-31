@@ -77,7 +77,7 @@ Follow these steps for a dialog:
 4. Do not build dialog widgets with the activity context.
 5. Put long dialog bodies in a bounded scroll view.
 6. Give dialog buttons a 48dp minimum height.
-7. Show simple dialogs with `DialogUtil.showHorizontal(builder)`.
+7. Show simple dialogs with `DialogUtil.showStyled(builder)`.
 8. Use `create()` plus `keepButtonsHorizontal(dialog)` if you need the dialog object.
 9. Keep buttons horizontal in narrow windows.
 10. Apply the app font to the title and body texts.

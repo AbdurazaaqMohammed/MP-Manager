@@ -626,7 +626,7 @@ public class ImageViewerActivity extends BaseActivity {
             stageAction.run();
             return;
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.warning)
                 .setMessage(getString(R.string.confirm_delete_f, sb))
                 .setPositiveButton(R.string.yes, (d, w) -> stageAction.run())
@@ -1096,7 +1096,7 @@ public class ImageViewerActivity extends BaseActivity {
             }
         }
 
-        AlertDialog propertiesDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog propertiesDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.image_properties)
                 .setMessage(sb)
                 .setPositiveButton(android.R.string.ok, null));
@@ -1284,7 +1284,7 @@ public class ImageViewerActivity extends BaseActivity {
     }
 
     private void showNinePatchChooser(String path) {
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.nine_patch_title)
                 .setItems(new CharSequence[]{
                         getString(R.string.nine_patch_edit_regions),
@@ -1308,7 +1308,7 @@ public class ImageViewerActivity extends BaseActivity {
                 getString(R.string.svg_export_png_2048),
                 getString(R.string.svg_export_vector)
         };
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.svg_export_title)
                 .setItems(items, (dialog, which) -> {
                     if (which == items.length - 1) exportSvgVector(path);

@@ -359,7 +359,7 @@ public class ComponentGalleryActivity extends BaseActivity {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        lastDialog = DialogUtil.showHorizontal(builder);
+        lastDialog = DialogUtil.showStyled(builder);
     }
 
     private void showConfirmSample() {
@@ -368,7 +368,7 @@ public class ComponentGalleryActivity extends BaseActivity {
                 .setMessage("Keep the current dummy values?")
                 .setPositiveButton("Keep", (dialog, which) -> showFeedback("Values kept"))
                 .setNegativeButton(android.R.string.cancel, null);
-        lastDialog = DialogUtil.showHorizontal(builder);
+        lastDialog = DialogUtil.showStyled(builder);
     }
 
     /** Custom content is created with the builder's Context so the dialog overlay is inherited. */
@@ -377,7 +377,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         Context dialogContext = builder.getContext();
         TextInputLayout field = MpFields.outlinedText(dialogContext, "Dialog note", "Type here", false);
         field.setTag("gallery_dialog_field");
-        lastDialog = DialogUtil.showHorizontal(builder
+        lastDialog = DialogUtil.showStyled(builder
                 .setTitle("Input (themed custom view)")
                 .setView(dialogContent(dialogContext, field))
                 .setPositiveButton("Save", (dialog, which) -> showFeedback("Note: "
@@ -397,7 +397,7 @@ public class ComponentGalleryActivity extends BaseActivity {
                     refreshState();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        lastDialog = DialogUtil.showHorizontal(builder);
+        lastDialog = DialogUtil.showStyled(builder);
     }
 
     private void showMultiChoiceSample() {
@@ -413,7 +413,7 @@ public class ComponentGalleryActivity extends BaseActivity {
                     refreshState();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        lastDialog = DialogUtil.showHorizontal(builder);
+        lastDialog = DialogUtil.showStyled(builder);
     }
 
     public void showProgressSample() {
@@ -421,7 +421,7 @@ public class ComponentGalleryActivity extends BaseActivity {
         CircularProgressIndicator progress = new CircularProgressIndicator(builder.getContext());
         progress.setIndeterminate(true);
         progress.setContentDescription("Sample operation in progress");
-        lastDialog = DialogUtil.showHorizontal(builder
+        lastDialog = DialogUtil.showStyled(builder
                 .setTitle("Progress sample")
                 .setMessage("Demonstration only; no background operation is running.")
                 .setView(dialogContent(builder.getContext(), progress))

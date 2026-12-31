@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.ui.dex.JadxDecompileDialogs;
 /**
  * JadxDecompileHelper dialog migration (Wave E): the remaining raw
  * `MaterialAlertDialogBuilder` site (decompile-action picker) now
- * builds via `BaseDialog.builder` + `DialogUtil.showHorizontal` with
+ * builds via `BaseDialog.builder` + `DialogUtil.showStyled` with
  * shared app-font chrome. Driven leg on the real MainActivity host:
  * the picker shows its three options and Cancel dismisses without
  * invoking the browse callback.

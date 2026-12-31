@@ -32,7 +32,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 
 /**
  * SQLite table picker (§8.156, #162): shared BaseDialog construction via
- * DialogUtil.showHorizontal. Drives the real viewer on a two-table fixture:
+ * DialogUtil.showStyled. Drives the real viewer on a two-table fixture:
  * opens the picker from the table button, asserts labels + checked row for
  * the current table, selects the other table (button label + rendered row
  * follow), then reopens and cancels with the table unchanged.

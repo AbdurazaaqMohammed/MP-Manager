@@ -90,7 +90,7 @@ public final class HookOrder {
                             : io.github.abdurazaaqmohammed.MPManager.R.string.plugin_action_slot,
                     entry.title, entry.hookId);
         }
-        AlertDialog managerDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog managerDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_hook_actions)
                 .setItems(labels, (dialog, which) -> {
                     ExternalActions.Entry entry = entries.get(which);
@@ -104,7 +104,7 @@ public final class HookOrder {
                         actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_up));
                         actions.add(activity.getString(io.github.abdurazaaqmohammed.MPManager.R.string.plugin_move_down));
                     }
-                    AlertDialog entryDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(entry.title)
+                    AlertDialog entryDialog = DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(entry.title)
                             .setItems(actions.toArray(new String[0]), (d, action) -> {
                                 if (action == 0) setHidden(activity, entry.hookId, entry.id, !hidden);
                                 else move(activity, entry.hookId, entry.id, action == 1 ? -1 : 1);

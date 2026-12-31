@@ -89,7 +89,7 @@ public final class BatchPermissionsDialog {
 
         android.view.View scroll = KeyboardUtil.boundedScroll(context, box);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.batch_chmod_chown_title, selectedPaths.size()))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)

@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.compare.CompareDexOptionsDialog;
  * CompareDexOptionsDialog migration (Wave E): the remaining raw
  * `MaterialAlertDialogBuilder` site (compare-DEX options picker) now
  * builds via `BaseDialog.builder` with builder-context inflation,
- * `DialogUtil.showHorizontal`, and shared app-font chrome. Driven
+ * `DialogUtil.showStyled`, and shared app-font chrome. Driven
  * leg on the real MainActivity host: the options dialog shows over
  * probe file lists and Cancel dismisses it without launching the
  * comparator.

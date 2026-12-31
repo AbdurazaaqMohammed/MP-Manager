@@ -211,7 +211,7 @@ final class CommandShellLaunchHelper {
         });
         container.addView(wrapSwitch);
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.command_shell)
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, null));

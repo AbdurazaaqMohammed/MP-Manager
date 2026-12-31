@@ -313,7 +313,7 @@ final class ApkInfoDetailDialogHelper {
                 if (FrameworkExtractor.isFrameworkAvailable(host.context, selectedFwVer)) {
                     startDecompile.run();
                 } else {
-                    ApkInfoDialogs.applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(host.context)
+                    ApkInfoDialogs.applyChrome(DialogUtil.showStyled(BaseDialog.builder(host.context)
                             .setTitle(R.string.framework_download_title)
                             .setMessage(R.string.framework_download_message)
                             .setPositiveButton(R.string.download,

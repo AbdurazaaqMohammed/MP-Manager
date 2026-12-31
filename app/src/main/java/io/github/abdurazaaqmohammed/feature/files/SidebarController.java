@@ -1204,7 +1204,7 @@ public class SidebarController {
         File dir = ensureFastEnvironmentDir();
         if (dir == null) return;
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.fast_environment)
                 .setMessage(R.string.fast_environment_explanation)
                 .setPositiveButton(R.string.open_in_pane, (d, w) ->
@@ -1688,7 +1688,7 @@ public class SidebarController {
         details.append(activity.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
         details.append(activity.getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        var itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        var itemDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(entry.displayName())
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
@@ -1792,7 +1792,7 @@ public class SidebarController {
         input.setText(entry.displayName());
         input.setSingleLine(true);
         input.setSelection(0, entry.displayName().lastIndexOf('.') > 0 ? entry.displayName().lastIndexOf('.') : entry.displayName().length());
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.rename)
                 .setView(nameField)
                 .setPositiveButton(R.string.rename, (d, w) -> {
@@ -1909,7 +1909,7 @@ public class SidebarController {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(layout);
-        var optionsDialog = DialogUtil.showHorizontal(builder
+        var optionsDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.recycle_bin_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));

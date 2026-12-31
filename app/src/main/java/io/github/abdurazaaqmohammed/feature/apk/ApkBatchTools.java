@@ -159,7 +159,7 @@ public class ApkBatchTools {
 
         root.addView(quickActions);
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.compare_apks)
                 .setView(root)
                 .setPositiveButton(android.R.string.ok, null)

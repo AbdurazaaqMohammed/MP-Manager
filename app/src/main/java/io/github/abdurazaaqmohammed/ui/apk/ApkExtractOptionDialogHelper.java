@@ -321,14 +321,14 @@ final class ApkExtractOptionDialogHelper {
                         } catch (Exception e) { new ErrorUtil(host).showError(e); }
                         break;
                     case 200: // Clear app data (root)
-                        host.applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(host)
+                        host.applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.clear_app_data)
                                 .setMessage(host.getString(R.string.clear_all_data_for, ai.name))
                                 .setPositiveButton(R.string.clear_app_data, (d, w) -> host.executeRootAction("Clear data", () -> ServiceLocator.get().apkExtractPackageInstallQuery().clearAppData(packageName), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
                     case 201: // Force stop (root)
-                        host.applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(host)
+                        host.applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.force_stop)
                                 .setMessage(host.getString(R.string.force_stop_x, ai.name))
                                 .setPositiveButton(R.string.force_stop, (d, w) -> host.executeRootAction("Force stop", () -> ServiceLocator.get().apkExtractPackageInstallQuery().forceStopApp(packageName), packageName))
@@ -338,14 +338,14 @@ final class ApkExtractOptionDialogHelper {
                         host.executeRootAction("Enable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, true), packageName);
                         break;
                     case 203: // Disable app (root)
-                        host.applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(host)
+                        host.applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.disable_app)
                                 .setMessage(host.getString(R.string.disable_x, ai.name))
                                 .setPositiveButton(R.string.disable, (d, w) -> host.executeRootAction("Disable app", () -> ServiceLocator.get().apkExtractPackageInstallQuery().setAppEnabled(packageName, false), packageName))
                                 .setNegativeButton(android.R.string.cancel, null)));
                         break;
                     case 204: // uninstall (root)
-                        host.applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(host)
+                        host.applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(host)
                                 .setTitle(R.string.root_uninstall)
                                 .setMessage(host.rss.getString(R.string.uninstall_root, ai.name))
                                 .setPositiveButton(host.rss.getString(R.string.uninstall), (d, w) -> host.executeRootAction("Uninstall", () -> ServiceLocator.get().apkExtractPackageInstallQuery().uninstallRoot(packageName), packageName))

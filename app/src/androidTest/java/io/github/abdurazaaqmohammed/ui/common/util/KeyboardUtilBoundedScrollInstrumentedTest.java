@@ -91,7 +91,7 @@ public class KeyboardUtilBoundedScrollInstrumentedTest {
         instrumentation.runOnMainSync(() -> {
             NestedScrollView scroll = KeyboardUtil.boundedScroll(host, tallView());
             scrollRef[0] = scroll;
-            holder[0] = DialogUtil.showHorizontal(BaseDialog.builder(host)
+            holder[0] = DialogUtil.showStyled(BaseDialog.builder(host)
                     .setTitle("Bounded scroll")
                     .setView(scroll)
                     .setNegativeButton(android.R.string.cancel, null)

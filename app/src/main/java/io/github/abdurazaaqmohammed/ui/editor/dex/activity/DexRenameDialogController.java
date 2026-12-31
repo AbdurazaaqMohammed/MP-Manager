@@ -107,7 +107,7 @@ final class DexRenameDialogController {
             helpBtn.setBackgroundResource(outValue.resourceId);
         }
         helpBtn.setContentDescription(activity.getString(R.string.dex_rename_modify_strings));
-        helpBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        helpBtn.setOnClickListener(v -> DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.dex_rename_modify_strings)
                 .setMessage(R.string.dex_rename_modify_strings_help)
                 .setPositiveButton(android.R.string.ok, null)));

@@ -84,7 +84,7 @@ public class UIHelper {
                 .setMessage(message);
         if(!TextUtils.isEmpty(url)) builder.setPositiveButton(context.getString(R.string.github), (dialog, which) -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         builder.setNegativeButton(context.getString(R.string.close), null);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     public void showAboutDialog() {
@@ -189,7 +189,7 @@ new AboutLibrary("Apache Log4j 2", "Apache Software Foundation", "https://loggin
         int backgroundInset = dp(24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog aboutDialog = DialogUtil.showHorizontal(builder
+        AlertDialog aboutDialog = DialogUtil.showStyled(builder
                 .setPositiveButton(R.string.close, null)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, aboutView)));
         DialogUtil.applyAppFont(aboutDialog);

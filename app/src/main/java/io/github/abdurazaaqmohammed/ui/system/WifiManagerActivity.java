@@ -334,7 +334,7 @@ public class WifiManagerActivity extends BaseActivity {
             boolean rooted = PrivilegeManager.Root.isRootAvailable(this);
             if (!rooted) return;
             androidx.appcompat.app.AlertDialog grantDialog =
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.wifi_grant_title))
                     .setMessage(getString(R.string.wifi_grant_msg))
                     .setPositiveButton(getString(R.string.grant), (d, w) -> AppExecutors.io().execute(() -> {
@@ -360,7 +360,7 @@ public class WifiManagerActivity extends BaseActivity {
         TextInputLayout hostBox = MpFields.outlinedText(dialogContext, getString(R.string.wifi_hostname_hint), null, false);
         EditText host = hostBox.getEditText();
         form.addView(hostBox);
-        androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showHorizontal(builder
+        androidx.appcompat.app.AlertDialog profileDialog = DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.wifi_new_profile))
                 .setView(KeyboardUtil.boundedScroll(dialogContext, form))
                 .setPositiveButton(getString(R.string.save), (d, w) -> {
@@ -397,7 +397,7 @@ public class WifiManagerActivity extends BaseActivity {
             } catch (Exception ignored) {
             }
         }
-        androidx.appcompat.app.AlertDialog tileDialog = DialogUtil.showHorizontal(
+        androidx.appcompat.app.AlertDialog tileDialog = DialogUtil.showStyled(
                 BaseDialog.builder(this).setTitle(getString(R.string.wifi_tile_title))
                         .setMessage(msg).setPositiveButton(android.R.string.ok, null));
         DialogUtil.applyAppFont(tileDialog);
@@ -634,7 +634,7 @@ public class WifiManagerActivity extends BaseActivity {
             secView.setGravity(Gravity.CENTER);
             secView.setTextIsSelectable(true);
             qrBox.addView(secView);
-            androidx.appcompat.app.AlertDialog qrDialog = DialogUtil.showHorizontal(builder
+            androidx.appcompat.app.AlertDialog qrDialog = DialogUtil.showStyled(builder
                     .setTitle(getString(R.string.wifi_share_wifi))
                     .setView(KeyboardUtil.boundedScroll(dialogContext, qrBox))
                     .setPositiveButton(getString(R.string.share), (d, w) -> shareWifiText(config))

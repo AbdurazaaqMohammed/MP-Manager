@@ -183,7 +183,7 @@ public class DexBrowserActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(info.type)
                             .setMessage(R.string.dex_browser_detail_error)
                             .setPositiveButton(R.string.close, null)));

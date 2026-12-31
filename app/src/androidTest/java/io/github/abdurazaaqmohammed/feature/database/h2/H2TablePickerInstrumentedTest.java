@@ -35,7 +35,7 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseRuntimeLibs;
 
 /**
  * H2 table picker (§8.169, #162 H2 remainder): shared BaseDialog
- * construction via DialogUtil.showHorizontal. Drives the real viewer on a
+ * construction via DialogUtil.showStyled. Drives the real viewer on a
  * two-table fixture: picker lists both tables, selecting the non-current
  * one updates the table button and renders its rows, and dismissing the
  * picker without a selection leaves the current table unchanged.

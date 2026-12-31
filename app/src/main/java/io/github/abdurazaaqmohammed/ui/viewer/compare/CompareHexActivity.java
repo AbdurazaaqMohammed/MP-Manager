@@ -468,7 +468,7 @@ public class CompareHexActivity extends BaseActivity {
         rightField.setLayoutParams(rightParams);
         box.addView(rightField);
 
-        androidx.appcompat.app.AlertDialog gotoDialog = DialogUtil.showHorizontal(builder
+        androidx.appcompat.app.AlertDialog gotoDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.hex_diff_goto)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, box))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {

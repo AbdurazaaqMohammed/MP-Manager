@@ -480,7 +480,7 @@ public class SqliteSchemaActivity extends BaseActivity {
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(content, matchWrap());
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(object.name)
                 .setView(scroll)
                 .setPositiveButton(R.string.close, null)

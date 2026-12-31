@@ -79,7 +79,7 @@ public class CompareDexOptionsDialog {
             refresh.run();
         });
 
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(R.string.compare_dex)
                 .setView(view)
                 .setPositiveButton(R.string.compare_dex, (dialog, which) -> {

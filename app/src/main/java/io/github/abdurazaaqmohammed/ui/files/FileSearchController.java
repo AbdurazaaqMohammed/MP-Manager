@@ -251,7 +251,7 @@ public class FileSearchController {
                 activity.getString(R.string.search_scope_selected),
                 activity.getString(R.string.search_scope_exclude)
         };
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog picker = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.search_scope_title)
                 .setSingleChoiceItems(options, 0, (d, which) -> {
                     d.dismiss();
@@ -631,7 +631,7 @@ public class FileSearchController {
                 case REGEX -> activity.getString(R.string.search_mode_regex);
             };
         }
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog picker = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     d.dismiss();
                     onPick.accept(modes[which]);
@@ -666,7 +666,7 @@ public class FileSearchController {
                 labels[i] = formatSizeSummary(presets[i], -1L, -1L, false);
             }
         }
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog picker = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.search_filter_size)
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     SizePreset chosen = presets[which];
@@ -834,7 +834,7 @@ public class FileSearchController {
                     ? activity.getString(R.string.customize)
                     : formatTimeSummary(presets[i], -1L, -1L);
         }
-        AlertDialog picker = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog picker = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.search_filter_time)
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     TimePreset chosen = presets[which];
@@ -883,7 +883,7 @@ public class FileSearchController {
                     valueView.setText(R.string.search_time_not_set);
                 });
 
-        AlertDialog customDialog = DialogUtil.showHorizontal(builder
+        AlertDialog customDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.search_custom_time_title)
                 .setView(KeyboardUtil.boundedScroll(ctx, root))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -1674,7 +1674,7 @@ public class FileSearchController {
                 activity.getString(R.string.copy_path),
                 activity.getString(R.string.remove_from_results)
         };
-        AlertDialog actionDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog actionDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(title)
                 .setItems(items, (d, which) -> {
                     switch (which) {

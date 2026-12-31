@@ -45,12 +45,6 @@ public class DialogUtil {
         return BaseDialog.pinnedButtonBarBuilder(dialogContext);
     }
 
-    public static AlertDialog showHorizontal(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = builder.show();
-        keepButtonsHorizontal(dialog);
-        return dialog;
-    }
-
     /**
      * Applies the app font to a shown dialog's title, message, and buttons.
      * Inflated dialog chrome bypasses the activity inflater's font factory.
@@ -305,7 +299,8 @@ public class DialogUtil {
                 .setPositiveButton(android.R.string.ok,
                         onPositive == null ? null : (d, w) -> onPositive.onOk(input))
                 .setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = showHorizontal(builder);
+        AlertDialog dialog = builder.show();
+        keepButtonsHorizontal(dialog);
         if (styleChrome) {
             applyAppFont(dialog);
         }

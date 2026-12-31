@@ -176,7 +176,7 @@ public final class DatabaseOpen {
         if (!format.editable()) {
             body.append('\n').append(context.getString(R.string.database_read_only_format));
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.database_inspector_title)
                 .setMessage(body.toString())
                 .setPositiveButton(android.R.string.ok, null));
@@ -194,7 +194,7 @@ public final class DatabaseOpen {
     }
 
     private static void showMessage(Context context, String message) {
-        DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.database_inspector_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));

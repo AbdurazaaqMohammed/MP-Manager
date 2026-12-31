@@ -558,7 +558,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         int backgroundInset = dpToPx(24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog navDialog = DialogUtil.showHorizontal(builder
+        AlertDialog navDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.nav_menu_title)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -760,7 +760,7 @@ public class SmaliMethodFieldListFragment extends DialogFragment {
         final String proto = parsed[1];
         final String sClass = slashClass;
         if (overrideCount > 0) {
-            AlertDialog overrideDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            AlertDialog overrideDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.find_usages)
                     .setMessage(activity.getString(R.string.overriding_methods_found, overrideCount))
                     .setPositiveButton(android.R.string.ok, (d, w) -> {

@@ -61,7 +61,7 @@ final class ImageCropDialogHelper {
         hInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         AppFont.applyTo(hInput);
         root.addView(hField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        AlertDialog aspectDialog = DialogUtil.showHorizontal(builder
+        AlertDialog aspectDialog = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.img_aspect))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -132,7 +132,7 @@ final class ImageCropDialogHelper {
         CheckBox remember = MpFields.checkBox(dialogContext,
                 activity.getString(R.string.img_crop_remember), false, null);
         root.addView(remember);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.img_crop_quality)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)

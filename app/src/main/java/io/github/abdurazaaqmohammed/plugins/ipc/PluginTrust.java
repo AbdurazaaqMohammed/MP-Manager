@@ -87,7 +87,7 @@ public final class PluginTrust {
             }
             msg.append("\n\nCertificate (SHA-256):\n").append(fingerprint(digest));
             java.util.concurrent.atomic.AtomicBoolean allowed = new java.util.concurrent.atomic.AtomicBoolean();
-            AlertDialog trustDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            AlertDialog trustDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(title)
                     .setMessage(msg.toString())
                     .setNegativeButton(R.string.cancel, null)

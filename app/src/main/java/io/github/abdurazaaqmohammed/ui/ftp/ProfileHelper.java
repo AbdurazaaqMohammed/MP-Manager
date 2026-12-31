@@ -164,7 +164,7 @@ public class ProfileHelper {
                 .toList();
 
         builder.setView(view).setPositiveButton(android.R.string.ok, null);
-        AlertDialog ad = DialogUtil.showHorizontal(builder);
+        AlertDialog ad = DialogUtil.showStyled(builder);
         ProfileAdapter adapter = new ProfileAdapter(profiles, profile -> {
             ad.dismiss();
             showEditProfileDialog(profiles.size() > 1, profile);
@@ -282,7 +282,7 @@ public class ProfileHelper {
             } : null);
         }
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
         dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(allowDelete);
     }

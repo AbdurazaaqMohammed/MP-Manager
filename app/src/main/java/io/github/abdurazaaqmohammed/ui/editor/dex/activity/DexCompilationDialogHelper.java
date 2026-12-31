@@ -86,7 +86,7 @@ final class DexCompilationDialogHelper {
             swRemoveDebugLocal.setEnabled(false);
         }
 
-        AlertDialog compilationDialog = DialogUtil.showHorizontal(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
+        AlertDialog compilationDialog = DialogUtil.showStyled(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
             host.sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
             host.sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
             host.sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();

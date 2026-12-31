@@ -278,7 +278,7 @@ public class McpServerActivity extends BaseActivity {
                     renderRules();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private void showAddRuleDialog() {
@@ -314,14 +314,14 @@ public class McpServerActivity extends BaseActivity {
                                 }
                                 renderRules();
                             });
-                    AlertDialog modeDialog = DialogUtil.showHorizontal(modeBuilder);
+                    AlertDialog modeDialog = DialogUtil.showStyled(modeBuilder);
                     DialogUtil.applyAppFont(modeDialog);
                     if (modeDialog.getListView() != null) {
                         applyListChrome(modeDialog.getListView());
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private int dp(int value) {

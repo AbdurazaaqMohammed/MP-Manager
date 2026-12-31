@@ -774,7 +774,7 @@ public class TreeAdapter extends RecyclerView.Adapter<TreeAdapter.ViewHolder> {
     }
 
     private void showDeletedPrompt(TreeNode node, int position) {
-        AlertDialog deletedDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+        AlertDialog deletedDialog = DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.class_deleted)
                 .setMessage(context.getString(R.string.class_del, context.getString(isHistory ? R.string.history : R.string.search_results)))
                 .setPositiveButton(context.getString(R.string.remove), (dialog, which) -> {

@@ -55,7 +55,7 @@ public final class PluginThemeRequests {
         }
         String digest = PluginHost.certDigest(activity, packageName);
         if (digest == null) return;
-        AlertDialog applyDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(R.string.plugin_apply_theme)
+        AlertDialog applyDialog = DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(R.string.plugin_apply_theme)
                 .setMessage(activity.getString(R.string.plugin_apply_theme_message, packageName, id))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {

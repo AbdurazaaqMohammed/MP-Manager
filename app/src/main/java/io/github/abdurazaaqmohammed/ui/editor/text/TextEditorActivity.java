@@ -1122,7 +1122,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                     if (tab.zipEntryPath != null) i.putExtra("zipEntryPath", tab.zipEntryPath);
                     startActivity(i);
                 });
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         dialog.setOnDismissListener(d -> { if (tab.loadToken == token) tab.loading = false; });
         applyDialogChrome(dialog);
     }
@@ -1354,7 +1354,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             return;
         }
         if (tab.exportedCopyPath != null) {
-            AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog shownDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.changes_made)
                     .setMessage(R.string.confirm_save_exported_or_original)
                     .setPositiveButton(R.string.save_to_original, (dialog, which) -> {
@@ -1366,7 +1366,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             applyDialogChrome(shownDialog);
             return;
         }
-        AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.changes_made)
+        AlertDialog shownDialog = DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.changes_made)
                 .setPositiveButton(R.string.save_and_exit, (dialog, which) -> {
                     if (position == currentIndex) saveFile(() -> removeTabRef(tab)); // editor holds the latest text
                     else saveTabText(tab, tabText(tab), () -> removeTabRef(tab));
@@ -1407,7 +1407,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         // Plain .xml that looks like Android XML: offer to compile as AXML on save.
         if (!tab.axml && !tab.abx && isXmlFile(tab) && FileUtils.looksLikeAxmlText(text)) {
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.compile_axml_title))
                     .setMessage(getString(R.string.compile_axml_msg))
                     .setPositiveButton(getString(R.string.save_axml), (d, w) -> {
@@ -1694,7 +1694,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 }
             });
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(b);
+        AlertDialog dialog = DialogUtil.showStyled(b);
         applyDialogChrome(dialog);
     }
 
@@ -1751,7 +1751,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             input.setLayoutParams(lp);
             container.addView(input);
 
-            AlertDialog shownDialog = DialogUtil.showHorizontal(builder
+            AlertDialog shownDialog = DialogUtil.showStyled(builder
                     .setTitle(R.string.save_copy)
                     .setMessage(targetDir.getAbsolutePath())
                     .setView(container)
@@ -1926,7 +1926,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             try {
                 if (text.isEmpty() && originalKnownNonEmpty(tab)) {
                     String target = tab.rootOriginalPath;
-                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(getString(R.string.editor_overwrite_empty))
                             .setMessage(getString(R.string.editor_overwrite_empty_msg, target))
                             .setPositiveButton(getString(R.string.editor_overwrite), (d, w) -> AppExecutors.io().execute(() -> doRootWriteBack(tab, text, onDone)))
@@ -2164,7 +2164,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             persistSession();
         };
         if (t.modified) {
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.hex_discard_unsaved)
                     .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
@@ -2218,7 +2218,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         Runnable action = () -> reloadWithEncoding(tab, encoding);
         if (tab.modified) {
-            applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.reload_with_charset)
                     .setMessage(R.string.editor_encoding_reload_warning)
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
@@ -2277,7 +2277,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         EditorTab t = getCurrentTab();
         if (t != null && t.modified) {
             if (t.exportedCopyPath != null) {
-                AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                AlertDialog shownDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.changes_made)
                         .setMessage(R.string.confirm_save_exported_or_original)
                         .setPositiveButton(R.string.save_to_original, (dialog, which) ->
@@ -2292,7 +2292,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
                 applyDialogChrome(shownDialog);
                 return;
             }
-            AlertDialog shownDialog = DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.changes_made)
+            AlertDialog shownDialog = DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.changes_made)
                     .setPositiveButton(R.string.save_and_exit, (dialog, which) ->
                             saveFile(() -> completeSaveAndExitResult(t)))
                     .setNegativeButton(R.string.dont_save, (dialog, which) -> {

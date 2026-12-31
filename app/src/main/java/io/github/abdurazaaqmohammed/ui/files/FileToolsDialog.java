@@ -102,7 +102,7 @@ public final class FileToolsDialog {
             builder.setBackgroundInsetTop(backgroundInset)
                     .setBackgroundInsetBottom(backgroundInset);
             builder.setView(scroll);
-            dialog[0] = DialogUtil.showHorizontal(builder);
+            dialog[0] = DialogUtil.showStyled(builder);
             applyDialogChrome(dialog[0]);
         });
     }

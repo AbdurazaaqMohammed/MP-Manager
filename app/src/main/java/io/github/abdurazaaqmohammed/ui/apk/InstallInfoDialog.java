@@ -180,7 +180,7 @@ public final class InstallInfoDialog {
     }
 
     private static AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         DialogUtil.applyAppFont(dialog);
         return dialog;
     }

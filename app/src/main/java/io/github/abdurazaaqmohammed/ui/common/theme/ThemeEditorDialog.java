@@ -178,7 +178,7 @@ public final class ThemeEditorDialog {
                                          ExternalSettingLauncher launcher,
                                          LauncherIconChoices iconChoices,
                                          Runnable onApplied, AlertDialog parent) {
-        AlertDialog menu = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog menu = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.theme_editor_new)
                 .setItems(new CharSequence[]{
                                 activity.getString(R.string.theme_editor_from_current),
@@ -217,7 +217,7 @@ public final class ThemeEditorDialog {
                                          LauncherIconChoices iconChoices,
                                          Runnable onApplied,
                                          LocalThemes.LocalTheme theme) {
-        AlertDialog actions = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog actions = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(theme.name == null ? theme.id : theme.name)
                 .setItems(new CharSequence[]{
                                 activity.getString(R.string.theme_editor_apply),
@@ -260,7 +260,7 @@ public final class ThemeEditorDialog {
                                       LauncherIconChoices iconChoices,
                                       Runnable onApplied,
                                       LocalThemes.LocalTheme theme) {
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.theme_editor_delete)
                 .setMessage(activity.getString(R.string.theme_editor_delete_confirm,
                         theme.name == null ? theme.id : theme.name))
@@ -723,7 +723,7 @@ public final class ThemeEditorDialog {
                     updateChip(key, token, store);
                 });
             }
-            KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
+            KeyboardUtil.resizeForIme(DialogUtil.showStyled(builder));
         }
 
         // ----- image rows -----
@@ -867,7 +867,7 @@ public final class ThemeEditorDialog {
             final IconKindAdapter adapter = new IconKindAdapter(subContext);
             list.addHeaderView(adapter.headerView(list), null, false);
             list.setAdapter(adapter);
-            AlertDialog sub = DialogUtil.showHorizontal(builder
+            AlertDialog sub = DialogUtil.showStyled(builder
                     .setTitle(R.string.theme_editor_file_type_icons)
                     .setView(list)
                     .setPositiveButton(R.string.theme_editor_done,
@@ -1196,7 +1196,7 @@ public final class ThemeEditorDialog {
                         activity.getString(R.string.theme_editor_scope_none)};
                 int checked = ThemePackContracts.WALLPAPER_SCOPE_ALL.equals(draft.wallpaperScope) ? 1
                         : ThemePackContracts.WALLPAPER_SCOPE_NONE.equals(draft.wallpaperScope) ? 2 : 0;
-                AlertDialog scopeDialog = DialogUtil.showHorizontal(
+                AlertDialog scopeDialog = DialogUtil.showStyled(
                         BaseDialog.builder(activity)
                         .setTitle(R.string.theme_editor_wallpaper_scope)
                         .setSingleChoiceItems(options, checked, (d, which) -> {
@@ -1241,7 +1241,7 @@ public final class ThemeEditorDialog {
                 if (choices.get(i).id.equals(draft.launcherId)) selected = i + 1;
             }
             final int[] picked = {selected};
-            AlertDialog launcherDialog = DialogUtil.showHorizontal(
+            AlertDialog launcherDialog = DialogUtil.showStyled(
                     BaseDialog.builder(activity)
                     .setTitle(R.string.theme_editor_launcher)
                     .setSingleChoiceItems(names, selected, (d, which) -> picked[0] = which)

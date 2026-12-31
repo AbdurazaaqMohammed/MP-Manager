@@ -403,7 +403,7 @@ public class RightMenuController {
     }
 
     private void showResetConfirmDialog() {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.customize_right_menu)
                 .setMessage(R.string.right_menu_reset_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -564,7 +564,7 @@ public class RightMenuController {
                 };
                 int currentMode = uiPrefs().folderSizeMode();
                 if (currentMode < 0 || currentMode > 2) currentMode = UiPrefsPort.FOLDER_SIZE_NONE;
-                var dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                var dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.show_folder_size)
                         .setSingleChoiceItems(folderSizeLabels, currentMode, (d, which) -> {
                             appSettings().setFolderSizeMode(which);

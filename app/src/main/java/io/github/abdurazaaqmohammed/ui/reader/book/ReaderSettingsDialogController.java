@@ -142,7 +142,7 @@ public final class ReaderSettingsDialogController {
 
         ScrollView scroll = new ScrollView(ctx);
         scroll.addView(box);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)

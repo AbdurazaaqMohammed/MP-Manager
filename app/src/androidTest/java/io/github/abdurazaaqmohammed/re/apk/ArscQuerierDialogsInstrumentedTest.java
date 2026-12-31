@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
  * with its on-show Query/Search-string button overrides, and the
  * settings/help dialog) now build via `BaseDialog.builder` with
  * builder-context widget construction, create + keepButtonsHorizontal
- * (querier) / `DialogUtil.showHorizontal` (settings), and shared
+ * (querier) / `DialogUtil.showStyled` (settings), and shared
  * app-font chrome (custom title and help labels applied explicitly,
  * bold preserved). Driven legs on the real loaded editor: the
  * querier dialog shows and Close dismisses; the title-row settings

@@ -279,7 +279,7 @@ final class ApkExtractSettingsDialogHelper {
                 onAbandoned.run();
             }
         };
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(host.getString(R.string.enter_password))
                 .setView(layout)
                 .setPositiveButton(android.R.string.ok, null)

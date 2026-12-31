@@ -258,7 +258,7 @@ public final class PackDownloadHelper {
 
         scrollView.addView(columns);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.packs_select_title)
                 .setView(scrollView)
                 .setPositiveButton(R.string.packs_download_selected, (d, w) -> {
@@ -420,7 +420,7 @@ public final class PackDownloadHelper {
                         if (list.length() > 0) list.append('\n');
                         list.append("- ").append(name);
                     }
-                    AlertDialog report = DialogUtil.showHorizontal(BaseDialog.builder(host)
+                    AlertDialog report = DialogUtil.showStyled(BaseDialog.builder(host)
                             .setTitle(R.string.packs_settings_title)
                             .setMessage(host.getString(R.string.packs_download_finished_failed, ready, list))
                             .setPositiveButton(android.R.string.ok, null));

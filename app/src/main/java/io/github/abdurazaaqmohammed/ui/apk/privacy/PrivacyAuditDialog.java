@@ -325,11 +325,11 @@ public final class PrivacyAuditDialog {
             builder.setPositiveButton(android.R.string.ok, null);
         }
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         if (dialog != null) {
             DialogUtil.applyAppFont(dialog);
             if (hasAnyExcisable) {
-                // Override via setOnShowListener: showHorizontal already showed the dialog, so
+                // Override via setOnShowListener: showStyled already showed the dialog, so
                 // also install now; on any re-show the listener reinstalls. The overridden
                 // click handler keeps the dialog open when nothing is selected.
                 Runnable installPositive = () -> {

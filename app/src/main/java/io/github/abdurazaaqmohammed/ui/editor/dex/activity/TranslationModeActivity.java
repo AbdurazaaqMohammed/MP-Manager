@@ -534,7 +534,7 @@ public class TranslationModeActivity extends BaseActivity {
             String currentAction = TranslationBottomBarShortcuts.getAction(this, slot);
             rows[i] = bottomSlotLabel(slot) + "\n\u21B3 " + bottomActionLabel(currentAction);
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.translation_customize_long_press)
                 .setItems(rows, (d, which) -> showPickBottomBarActionDialog(slots.get(which)))
                 .setNeutralButton(R.string.reset, (d, w) -> {
@@ -557,7 +557,7 @@ public class TranslationModeActivity extends BaseActivity {
             labels[i] = bottomActionLabel(act);
             if (act.equals(current)) checked = i;
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(bottomSlotLabel(slotKey))
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     TranslationBottomBarShortcuts.setAction(this, slotKey, actions.get(which));
@@ -1180,7 +1180,7 @@ public class TranslationModeActivity extends BaseActivity {
             confirmMsg = getString(R.string.translation_auto_confirm,
                     targets.size(), scope, language);
         }
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.translation_auto_confirm_title)
                 .setMessage(confirmMsg)
                 .setPositiveButton(R.string.translation_start, (d, w) -> startAutoTranslate(targets))
@@ -1366,7 +1366,7 @@ public class TranslationModeActivity extends BaseActivity {
             TranslationPlaceholderChecker.CheckReport report =
                     TranslationPlaceholderChecker.checkAll(changes.keySet(), changes);
             if (!report.isEmpty()) {
-                AlertDialog warning = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                AlertDialog warning = DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.translation_check)
                         .setMessage(getString(R.string.translation_check_save_warning, report.issues.size()))
                         .setPositiveButton(R.string.translation_check, (d, w) -> showCheckDialog())
@@ -1477,7 +1477,7 @@ public class TranslationModeActivity extends BaseActivity {
                         if (failedClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
                         }
-                        AlertDialog errorDialog = DialogUtil.showHorizontal(
+                        AlertDialog errorDialog = DialogUtil.showStyled(
                                 BaseDialog.builder(TranslationModeActivity.this)
                                         .setTitle(R.string.replacement_errors)
                                         .setMessage(errSb.toString())
@@ -1518,7 +1518,7 @@ public class TranslationModeActivity extends BaseActivity {
         String outName = TranslationModeMergeRules.defaultInstance.apkXmlOutputName(name);
         File outFile = new File(src.getParentFile(), outName);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.xml_translation_mode)
                 .setMessage(getString(R.string.apk_xml_translation_save_prompt, outName))
                 .setPositiveButton(R.string.apk_xml_translation_save_and_sign,
@@ -1929,7 +1929,7 @@ public class TranslationModeActivity extends BaseActivity {
         TranslationPlaceholderChecker.CheckReport report =
                 TranslationPlaceholderChecker.checkAll(originals, collectTranslatedMap());
         if (report.isEmpty()) return;
-        AlertDialog prompt = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog prompt = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.translation_check)
                 .setMessage(getString(R.string.translation_check_prompt_message, report.issues.size()))
                 .setNeutralButton(R.string.translation_never_show, (d, w) ->
@@ -1998,7 +1998,7 @@ public class TranslationModeActivity extends BaseActivity {
                 });
             }
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         DialogUtil.applyAppFont(dialog);
     }
 
@@ -2029,7 +2029,7 @@ public class TranslationModeActivity extends BaseActivity {
             finish();
             return;
         }
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveTranslations(true))

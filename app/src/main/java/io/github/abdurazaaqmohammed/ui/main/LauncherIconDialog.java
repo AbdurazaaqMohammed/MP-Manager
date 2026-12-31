@@ -112,7 +112,7 @@ public final class LauncherIconDialog {
         int backgroundInset = dp(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog iconDialog = DialogUtil.showHorizontal(builder
+        AlertDialog iconDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.app_icon_title)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null));

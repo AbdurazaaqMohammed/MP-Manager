@@ -213,7 +213,7 @@ public final class BatchTextReplaceDialog {
                         feedback(activity, R.string.batch_replace_no_change);
                         return;
                     }
-                    AlertDialog confirmation = DialogUtil.showHorizontal(
+                    AlertDialog confirmation = DialogUtil.showStyled(
                             BaseDialog.builder(activity)
                                     .setTitle(R.string.batch_replace_confirm_title)
                                     .setMessage(activity.getString(R.string.batch_replace_confirm,

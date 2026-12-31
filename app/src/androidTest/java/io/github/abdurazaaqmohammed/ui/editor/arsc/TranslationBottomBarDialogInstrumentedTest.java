@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivi
 /**
  * TranslationMode bottom-bar customize dialogs (Wave E, guarded modder
  * tree, two related dialogs): shared construction through
- * {@code BaseDialog} via {@code DialogUtil.showHorizontal} with explicit
+ * {@code BaseDialog} via {@code DialogUtil.showStyled} with explicit
  * app-font chrome ({@code applyChrome} plus posted {@code AppFont} on the
  * visible list rows), preserving row composition (slot label, newline,
  * arrow, current action label), Reset (resetAll + toast + reopen), Close,

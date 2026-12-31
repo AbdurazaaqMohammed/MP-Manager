@@ -59,7 +59,7 @@ public final class SettingsPrefDialogHelper {
         }
         container.addView(field, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return DialogUtil.showHorizontal(builder
+        return DialogUtil.showStyled(builder
                 .setTitle(R.string.date_format)
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
@@ -74,7 +74,7 @@ public final class SettingsPrefDialogHelper {
     public static AlertDialog buildItemsDialog(Context activity, int titleRes,
                                                CharSequence[] options,
                                                DialogInterface.OnClickListener listener) {
-        return DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        return DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(titleRes)
                 .setItems(options, listener)
                 .setNegativeButton(android.R.string.cancel, null));
@@ -94,7 +94,7 @@ public final class SettingsPrefDialogHelper {
     public static AlertDialog buildConfirmDialog(Context activity, CharSequence title,
                                                  CharSequence message, CharSequence confirmLabel,
                                                  Runnable onConfirm) {
-        return DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        return DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(confirmLabel, (d2, w2) -> onConfirm.run())
@@ -105,7 +105,7 @@ public final class SettingsPrefDialogHelper {
     public static void confirmDeletePack(Context activity, String name, long size,
                                          Runnable onConfirm) {
         String sizeText = android.text.format.Formatter.formatShortFileSize(activity, Math.max(0L, size));
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.packs_delete)
                 .setMessage(activity.getString(R.string.packs_delete_confirm, name, sizeText))
                 .setPositiveButton(R.string.packs_delete, (d, w) -> AppExecutors.io().execute(onConfirm))

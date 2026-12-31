@@ -141,7 +141,7 @@ public final class FileMenuDialog {
                         .getDisplayMetrics().density);
                 builder.setBackgroundInsetTop(backgroundInset)
                         .setBackgroundInsetBottom(backgroundInset);
-                AlertDialog dialog = DialogUtil.showHorizontal(builder.setView(view));
+                AlertDialog dialog = DialogUtil.showStyled(builder.setView(view));
                 dismiss[0] = dialog::dismiss;
                 DialogUtil.applyAppFont(dialog);
             } else {

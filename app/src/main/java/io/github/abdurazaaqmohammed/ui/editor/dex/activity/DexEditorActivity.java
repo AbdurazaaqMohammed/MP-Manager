@@ -1385,7 +1385,7 @@ public class DexEditorActivity extends BaseActivity {
         };
         boolean hasUnsavedChanges = tab.type == 0 ? fragment.isBusinessDirty() : tab.isModified;
         if (hasUnsavedChanges) {
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.hex_discard_unsaved)
                     .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
@@ -1447,7 +1447,7 @@ public class DexEditorActivity extends BaseActivity {
         UnifiedEditorFragment fragment = getFragmentAtIndex(index);
 
         if (isBusinessDirtyTab(tab)) {
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.warning)
                     .setMessage(getString(R.string.class_mod, tab.title))
                     .setPositiveButton(R.string.save, (d, w) -> {
@@ -1554,7 +1554,7 @@ public class DexEditorActivity extends BaseActivity {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
@@ -2277,7 +2277,7 @@ public class DexEditorActivity extends BaseActivity {
 
         builder.setNegativeButton(R.string.minimize, (dialog, which) -> minimizeThis());
         builder.setNeutralButton(R.string.exit_directly, (dialog, which) -> exitActivity());
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -3660,7 +3660,7 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedClasses.size() - 20).append(" more.");
                         }
-                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
                                 .setPositiveButton(android.R.string.ok, null));
@@ -3796,7 +3796,7 @@ public class DexEditorActivity extends BaseActivity {
             builder.setMessage(getString(R.string.ui_update_failed, e.getMessage()));
             builder.setPositiveButton(android.R.string.ok, null);
             try {
-                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AlertDialog dialog = DialogUtil.showStyled(builder);
                 AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
                 AppFont.applyTo(dialog.findViewById(android.R.id.message));
                 AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -3812,7 +3812,7 @@ public class DexEditorActivity extends BaseActivity {
             builder.setPositiveButton(R.string.go_back, (dialog, which) -> finish());
             builder.setCancelable(false);
             try {
-                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AlertDialog dialog = DialogUtil.showStyled(builder);
                 AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
                 AppFont.applyTo(dialog.findViewById(android.R.id.message));
                 AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -4005,7 +4005,7 @@ public class DexEditorActivity extends BaseActivity {
             }
             final int finalLine = line;
             final int finalColumn = column;
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(DexEditorActivity.this)
                     .setTitle(R.string.compile_error)
                     .setMessage("Class: " + faultyClass + "\n\n" + error)
                     .setPositiveButton(R.string.fix, (d, w) -> {
@@ -4044,7 +4044,7 @@ public class DexEditorActivity extends BaseActivity {
             return;
         }
         String[] formats = {getString(R.string.dex_export_smali), getString(R.string.dex_export_dex), getString(R.string.dex_export_jar)};
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.dex_export_title)
                 .setItems(formats, (d, which) -> openExportFolderPicker(selected, which))
                 .setNegativeButton(android.R.string.cancel, null));
@@ -4147,7 +4147,7 @@ public class DexEditorActivity extends BaseActivity {
                         fabDelete.hide();
                     }));
             builder.setNegativeButton(android.R.string.cancel, null);
-            AlertDialog dialog = DialogUtil.showHorizontal(builder);
+            AlertDialog dialog = DialogUtil.showStyled(builder);
             AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
             AppFont.applyTo(dialog.findViewById(android.R.id.message));
             AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -4355,7 +4355,7 @@ public class DexEditorActivity extends BaseActivity {
 
         layout.addView(classRow);
 
-        addDialogHolder[0] = DialogUtil.showHorizontal(builder
+        addDialogHolder[0] = DialogUtil.showStyled(builder
                 .setTitle(R.string.add)
                 .setView(layout)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -4716,7 +4716,7 @@ public class DexEditorActivity extends BaseActivity {
                         if (failedRefClasses.size() > 20) {
                             errSb.append("\n... and ").append(failedRefClasses.size() - 20).append(" more.");
                         }
-                        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(DexEditorActivity.this)
+                        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(DexEditorActivity.this)
                                 .setTitle(R.string.replacement_errors)
                                 .setMessage(errSb.toString())
                                 .setPositiveButton(android.R.string.ok, null));

@@ -43,7 +43,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
  * SystemImageMountManager dialog tail: the image-options dialog on
- * `BaseDialog`/`showHorizontal` with shared chrome, and the
+ * `BaseDialog`/`showStyled` with shared chrome, and the
  * invalid-filesystem feedback routed through `MpFeedback` anchored at the
  * host bottom bar. Mount/open actions themselves are not driven.
  */

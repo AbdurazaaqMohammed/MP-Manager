@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.ui.files.crypto.FileCryptoActivity;
  * `MaterialAlertDialogBuilder` sites (installed-app picker, decode
  * failure note, batch results, preview viewer, extract result,
  * AI-analysis report) now build via `BaseDialog.builder` with
- * builder-context widget construction, `DialogUtil.showHorizontal` /
+ * builder-context widget construction, `DialogUtil.showStyled` /
  * create + keepButtonsHorizontal, and shared app-font chrome (the
  * preview meta label is applied explicitly; monospace preview body
  * preserved). Driven legs on the real launched screen: the

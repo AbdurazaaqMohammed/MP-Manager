@@ -203,7 +203,7 @@ public final class SystemImageMountManager {
 
         String msg = context.getString(R.string.image_options_message, desc, details);
 
-        AlertDialog options = DialogUtil.showHorizontal(BaseDialog.builder(context)
+        AlertDialog options = DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.image_explorer_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.image_browse_files, (dialog, which) -> {

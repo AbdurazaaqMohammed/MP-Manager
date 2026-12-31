@@ -44,7 +44,7 @@ import io.github.ratul.topactivity.utils.PermissionUtil;
  * Topactivity permission-dialog migration (Wave A): both remaining raw
  * `MaterialAlertDialogBuilder` sites (SettingsActivity permission
  * prompt, PermissionUtil shared permission prompt) now build via
- * `BaseDialog.builder` + `DialogUtil.showHorizontal` with shared
+ * `BaseDialog.builder` + `DialogUtil.showStyled` with shared
  * app-font chrome. Driven leg on the real MainActivity host: the
  * shared PermissionUtil prompt shows and Cancel dismisses it, running
  * its dismiss callback without the settings action. The

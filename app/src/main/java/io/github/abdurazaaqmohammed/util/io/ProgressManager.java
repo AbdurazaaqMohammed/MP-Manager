@@ -823,7 +823,7 @@ public class ProgressManager {
      */
     private void confirmCancel() {
         if (control.isCancelled()) return;
-        AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.progress_cancel_confirm)
                 .setMessage(R.string.progress_cancel_confirm_msg)
                 .setPositiveButton(R.string.cancel, (d, w) -> cancel())

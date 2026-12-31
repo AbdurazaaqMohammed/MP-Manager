@@ -457,7 +457,7 @@ public class JavaScriptConsoleActivity extends BaseActivity {
             details.append("\n\nStack Trace:\n").append(entry.stackTrace);
         }
         String text = details.toString();
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.wp_jc_details_title)
                 .setMessage(text)
                 .setPositiveButton(R.string.wp_jc_copy_details, (d, w) -> {

@@ -384,7 +384,7 @@ public final class ApkEditorSwitcher {
                     }
                 });
         try {
-            DialogUtil.showHorizontal(builder);
+            DialogUtil.showStyled(builder);
         } catch (Exception e) {
             SWITCH_IN_FLIGHT.set(false);
             new ErrorUtil(arscActivity).showError(e);

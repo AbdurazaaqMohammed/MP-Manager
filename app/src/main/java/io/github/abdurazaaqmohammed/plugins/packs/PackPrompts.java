@@ -105,7 +105,7 @@ public final class PackPrompts {
             action.setEnabled(false);
             Runnable doDownload = () -> startDownload(activity, pack, onInstalled, action);
             if (!pack.hasChecksum()) {
-                AlertDialog confirmDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog confirmDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(pack.title)
                         .setMessage("No checksum is published for this pack build. Release builds refuse to install it, so only proceed on a debug build. Continue?")
                         .setNegativeButton(R.string.cancel, (d, w) -> action.setEnabled(true))

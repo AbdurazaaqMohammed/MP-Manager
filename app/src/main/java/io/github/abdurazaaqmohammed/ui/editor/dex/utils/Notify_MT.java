@@ -66,7 +66,7 @@ public class Notify_MT {
                 // nothing
             });
 
-			final AlertDialog alert = DialogUtil.showHorizontal(builder);
+			final AlertDialog alert = DialogUtil.showStyled(builder);
 			DialogUtil.applyAppFont(alert);
 			final TextView message = alert.findViewById(R.id.message);
 			if (message != null) {
@@ -80,7 +80,7 @@ public class Notify_MT {
 
 	public static void Dlg_Style(MaterialAlertDialogBuilder dialog){
 		try{
-			DialogUtil.applyAppFont(DialogUtil.showHorizontal(dialog));
+			DialogUtil.applyAppFont(DialogUtil.showStyled(dialog));
 		} catch (WindowManager.BadTokenException ignored){
 
 		}

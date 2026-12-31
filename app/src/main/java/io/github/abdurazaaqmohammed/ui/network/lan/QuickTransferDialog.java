@@ -169,7 +169,7 @@ public final class QuickTransferDialog {
     }
 
     private void open() {
-        dialog = DialogUtil.showHorizontal(builder);
+        dialog = DialogUtil.showStyled(builder);
         if (dialog != null) {
             KeyboardUtil.resizeForIme(dialog);
             applyDialogChrome(dialog);
@@ -265,12 +265,12 @@ public final class QuickTransferDialog {
         pinBuilder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
         pinBuilder.setView(KeyboardUtil.boundedScroll(pinContext, column));
-        AlertDialog pinDialog = DialogUtil.showHorizontal(
+        AlertDialog pinDialog = DialogUtil.showStyled(
                 pinBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (pinDialog != null) {
             KeyboardUtil.resizeForIme(pinDialog);
             applyDialogChrome(pinDialog);
-            // showHorizontal already showed the dialog, so install now; the
+            // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
                 if (pinDialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
@@ -324,12 +324,12 @@ public final class QuickTransferDialog {
                 .setBackgroundInsetBottom(backgroundInset);
         manualBuilder.setView(KeyboardUtil.boundedScroll(manualContext, column));
 
-        AlertDialog manual = DialogUtil.showHorizontal(
+        AlertDialog manual = DialogUtil.showStyled(
                 manualBuilder.setPositiveButton(R.string.quick_transfer_send, null));
         if (manual != null) {
             KeyboardUtil.resizeForIme(manual);
             applyDialogChrome(manual);
-            // showHorizontal already showed the dialog, so install now; the
+            // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
                 if (manual.getButton(AlertDialog.BUTTON_POSITIVE) != null) {

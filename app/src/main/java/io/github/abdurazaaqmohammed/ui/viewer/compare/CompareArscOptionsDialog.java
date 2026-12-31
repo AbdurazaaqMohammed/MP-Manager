@@ -84,7 +84,7 @@ public class CompareArscOptionsDialog {
             refresh.run();
         });
 
-        DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.compare_arsc)
                 .setView(view)
                 .setPositiveButton(R.string.compare_arsc, (dialog, which) -> {

@@ -425,7 +425,7 @@ public final class SplitDialog {
 
         View scroll = KeyboardUtil.boundedScroll(context, root);
 
-        AlertDialog splitDialog = DialogUtil.showHorizontal(builder
+        AlertDialog splitDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.split_dialog_title)
                 .setIcon(R.drawable.call_split_24px)
                 .setView(scroll)
@@ -444,7 +444,7 @@ public final class SplitDialog {
 
     public static void showMerge(MainActivity context, List<File> selectedParts) {
         if (selectedParts == null || selectedParts.size() < 2) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context)
+            DialogUtil.showStyled(BaseDialog.builder(context)
                     .setTitle(R.string.merge_split_files)
                     .setMessage(R.string.split_missing_parts)
                     .setPositiveButton(android.R.string.ok, null));
@@ -545,7 +545,7 @@ public final class SplitDialog {
                     ThemeRegistry.elevatedSurfaceColor(context)));
         }
 
-        AlertDialog mergeDialog = DialogUtil.showHorizontal(builder
+        AlertDialog mergeDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.merge_split_files)
                 .setIcon(mergeIcon)
                 .setView(scroll)

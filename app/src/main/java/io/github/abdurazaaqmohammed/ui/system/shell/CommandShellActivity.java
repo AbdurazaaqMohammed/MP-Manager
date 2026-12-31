@@ -308,7 +308,7 @@ public class CommandShellActivity extends BaseActivity {
                 }
                 if (isProcessRunning) {
                     final boolean alreadyStopped = userStopped;
-                    DialogUtil.showHorizontal(BaseDialog.builder(CommandShellActivity.this)
+                    DialogUtil.showStyled(BaseDialog.builder(CommandShellActivity.this)
                             .setTitle(R.string.command_shell)
                             .setMessage(R.string.shell_stop_confirm)
                             .setNegativeButton(android.R.string.cancel, null)
@@ -1454,7 +1454,7 @@ public class CommandShellActivity extends BaseActivity {
     private void onFileClicked(File file) {
         String name = file.getName().toLowerCase(Locale.ROOT);
         if (name.endsWith(".sh") || name.endsWith(".bash") || !file.getName().contains(".")) {
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.run_script)
                     .setMessage(getString(R.string.run_script_confirm, file.getAbsolutePath()))
                     .setNegativeButton(android.R.string.cancel, null)

@@ -2402,7 +2402,7 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         DialogUtil.applyAppFont(dialog);
         android.widget.ListView list = dialog.getListView();
         if (list != null) {

@@ -276,7 +276,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
         input.setSingleLine(true);
         input.setText(currentTitle);
         input.setSelection(currentTitle == null ? 0 : currentTitle.length());
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.edit)
                 .setView(inputBox)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -357,7 +357,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
             holder.itemView.setOnLongClickListener(v -> {
                 String pin = SidebarPinsPort.SAF_PREFIX + row.treeUri;
                 boolean pinnedNow = sidebarPins().isPinned(pin);
-                androidx.appcompat.app.AlertDialog actions = DialogUtil.showHorizontal(
+                androidx.appcompat.app.AlertDialog actions = DialogUtil.showStyled(
                         BaseDialog.builder(DocumentsBrowserActivity.this)
                         .setTitle(row.title)
                         .setItems(new String[]{

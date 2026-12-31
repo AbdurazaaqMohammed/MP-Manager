@@ -200,7 +200,7 @@ public class ErrorUtil {
                 .setMessage(body)
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.copy_log, (dialog, which) -> copyText(body));
-        AppExecutors.runOnUiIfAlive(context, () -> applyDialogChrome(DialogUtil.showHorizontal(b)));
+        AppExecutors.runOnUiIfAlive(context, () -> applyDialogChrome(DialogUtil.showStyled(b)));
     }
 
     private static void applyDialogChrome(AlertDialog dialog) {

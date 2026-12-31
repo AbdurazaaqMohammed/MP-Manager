@@ -111,7 +111,7 @@ public final class FirstRunSetupHelper {
         String message = activity.getString(R.string.first_run_restore_message,
                 meta.file.getAbsolutePath(), formattedTime);
 
-        activeDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        activeDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.first_run_restore_title)
                 .setMessage(message)
                 .setCancelable(false)

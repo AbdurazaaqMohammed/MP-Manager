@@ -187,7 +187,7 @@ public final class LiveCodingWorkspace {
         }
         if (stateManager.hasUnsavedChanges() && !stateManager.isReadOnlyProject()) {
             int dirtyCount = stateManager.getUnsavedCount();
-            AlertDialog unsavedDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            AlertDialog unsavedDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.wp_lc_unsaved_dialog_title)
                     .setMessage(activity.getString(R.string.wp_lc_unsaved_dialog_msg, dirtyCount))
                     .setPositiveButton(R.string.wp_lc_save_all, (d, w) -> {
@@ -354,7 +354,7 @@ public final class LiveCodingWorkspace {
             public void onTabCloseRequested(String relPath) {
                 WorkspaceStateManager.FileBufferState buf = stateManager.getBuffer(relPath);
                 if (buf != null && buf.dirty && !stateManager.isReadOnlyProject()) {
-                    AlertDialog tabDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    AlertDialog tabDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.wp_lc_unsaved_dialog_title)
                             .setMessage(activity.getString(R.string.wp_lc_close_tab_unsaved, buf.displayName))
                             .setPositiveButton(R.string.wp_lc_save_file, (d, w) -> {
@@ -751,7 +751,7 @@ public final class LiveCodingWorkspace {
 
     private void runWithUnsavedGuard(Runnable proceedAction) {
         if (stateManager.hasUnsavedChanges() && !stateManager.isReadOnlyProject()) {
-            AlertDialog guardDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            AlertDialog guardDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.wp_lc_unsaved_dialog_title)
                     .setMessage(activity.getString(R.string.wp_lc_unsaved_dialog_msg, stateManager.getUnsavedCount()))
                     .setPositiveButton(R.string.wp_lc_save_all, (d, w) -> {
@@ -793,7 +793,7 @@ public final class LiveCodingWorkspace {
                 } else {
                     String info = project.displayName + "\n"
                             + (project.originalPath != null ? project.originalPath : project.safeEntryPath());
-                    AlertDialog infoDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    AlertDialog infoDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.wp_lc_project_info)
                             .setMessage(info)
                             .setPositiveButton(android.R.string.ok, null));
@@ -804,7 +804,7 @@ public final class LiveCodingWorkspace {
     }
 
     private void showWorkspaceHelp() {
-        AlertDialog helpDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog helpDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.wp_lc_workspace_help)
                 .setMessage(R.string.wp_lc_workspace_help_msg)
                 .setPositiveButton(android.R.string.ok, null));

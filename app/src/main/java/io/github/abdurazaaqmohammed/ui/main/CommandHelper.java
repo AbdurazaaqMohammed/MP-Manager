@@ -51,7 +51,7 @@ public class CommandHelper {
         ProfileManager chPm = new ProfileManager(context);
         List<Profile> profiles = chPm.getProfiles();
         if (profiles.isEmpty()) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context)
+            DialogUtil.showStyled(BaseDialog.builder(context)
                     .setTitle(R.string.no_profiles)
                     .setMessage(R.string.no_profiles_msg)
                     .setPositiveButton(R.string.settings, (d, w) -> new CommandHelperSettingsDialog().show(context.getSupportFragmentManager(), "CommandHelperSettings"))
@@ -76,7 +76,7 @@ public class CommandHelper {
         builder.setView(layout);
         builder.setPositiveButton(android.R.string.copy, (d, w) -> buildAndShowCommandDialog(profiles, filePaths, sameProfileCb.isChecked(), chPm));
         builder.setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private static class ProfileSelection {
@@ -220,7 +220,7 @@ public class CommandHelper {
         scroll.addView(root);
         builder.setView(scroll);
         builder.setNegativeButton(R.string.close, null);
-        AlertDialog mainDialog = DialogUtil.showHorizontal(builder);
+        AlertDialog mainDialog = DialogUtil.showStyled(builder);
 
         Runnable refreshCallback = () -> {
             if (!mainDialog.isShowing()) return;
@@ -305,7 +305,7 @@ public class CommandHelper {
         try {
             context.getPackageManager().getPackageInfo("com.termux", PackageManager.GET_ACTIVITIES);
         } catch (PackageManager.NameNotFoundException e) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context)
+            DialogUtil.showStyled(BaseDialog.builder(context)
                     .setTitle(R.string.command_helper)
                     .setMessage(R.string.termux_no)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -322,7 +322,7 @@ public class CommandHelper {
         try {
             context.startService(intent);
         } catch (SecurityException e) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context).setMessage(R.string.termux_perm).setTitle(context.rss.getString(R.string.permissions)).setPositiveButton(android.R.string.ok, (dialog, which) -> context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName())))).setNegativeButton(android.R.string.cancel, null));
+            DialogUtil.showStyled(BaseDialog.builder(context).setMessage(R.string.termux_perm).setTitle(context.rss.getString(R.string.permissions)).setPositiveButton(android.R.string.ok, (dialog, which) -> context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.getPackageName())))).setNegativeButton(android.R.string.cancel, null));
         } catch (IllegalStateException ise) {
             // This can happen if Termux is force stopped even if you granted draw over other apps permission
             context.startActivity(new Intent().setClassName("com.termux", "com.termux.app.TermuxActivity"));

@@ -103,7 +103,7 @@ public final class MarkdownOpeningDialog {
             if (d != null) d.dismiss();
         });
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder.setView(root));
+        AlertDialog dialog = DialogUtil.showStyled(builder.setView(root));
         dialogRef.set(dialog);
     }
 }

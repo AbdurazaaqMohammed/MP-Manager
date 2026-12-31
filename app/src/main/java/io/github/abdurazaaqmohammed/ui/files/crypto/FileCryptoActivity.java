@@ -959,7 +959,7 @@ public class FileCryptoActivity extends BaseActivity {
                     } else {
                         statusText.setText(r.needsKey() ? R.string.crypto_decode_requires_key
                                 : R.string.crypto_decode_no_valid);
-                        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                                 .setTitle(R.string.crypto_decode_result_title)
                                 .setMessage(getString(R.string.crypto_decode_failed_note, r.message()))
                                 .setPositiveButton(android.R.string.ok, null)));
@@ -1035,7 +1035,7 @@ public class FileCryptoActivity extends BaseActivity {
                         fOk, fFail, fKey, outDir.getAbsolutePath()));
                 StringBuilder sb = new StringBuilder();
                 for (String line : lines) sb.append(line).append('\n');
-                DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_batch_results_title)
                         .setMessage(sb.length() == 0 ? getString(R.string.crypto_no_results) : sb.toString())
                         .setPositiveButton(android.R.string.ok, null)));
@@ -1162,7 +1162,7 @@ public class FileCryptoActivity extends BaseActivity {
                 progress.setVisibility(View.GONE);
                 String successMsg = getString(R.string.crypto_extract_success, extracted, outDir.getAbsolutePath());
                 statusText.setText(err.isEmpty() ? successMsg : getString(R.string.crypto_extract_failed, err));
-                DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.crypto_extract_title)
                         .setMessage(err.isEmpty() ? successMsg : err)
                         .setPositiveButton(android.R.string.ok, null)));

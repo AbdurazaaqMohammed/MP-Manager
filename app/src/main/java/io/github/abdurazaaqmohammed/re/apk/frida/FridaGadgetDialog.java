@@ -219,7 +219,7 @@ public final class FridaGadgetDialog {
     }
 
     private static androidx.appcompat.app.AlertDialog showDialog(MaterialAlertDialogBuilder builder) {
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));

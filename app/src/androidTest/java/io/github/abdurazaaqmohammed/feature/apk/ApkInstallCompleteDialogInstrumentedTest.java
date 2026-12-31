@@ -47,7 +47,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 
 /**
  * ApkInstallDialogHelper install-complete dialog: the last raw-builder site
- * in the helper, now on `BaseDialog`/`showHorizontal` with shared chrome and
+ * in the helper, now on `BaseDialog`/`showStyled` with shared chrome and
  * `MpFeedback` routing. Driven reflectively (the dialog is the tail of a real
  * PackageInstaller flow) over the app's own parseable APK; the warning leg
  * seeds `PrivilegedInstaller.lastWarning` reflectively and verifies the

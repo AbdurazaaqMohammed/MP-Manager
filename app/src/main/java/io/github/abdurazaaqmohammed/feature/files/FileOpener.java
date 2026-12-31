@@ -549,7 +549,7 @@ public class FileOpener {
             });
         });
 
-        var dialog = DialogUtil.showHorizontal(builder
+        var dialog = DialogUtil.showStyled(builder
                 .setCustomTitle(header)
                 .setView(content)
                 .setNeutralButton(context.rss.getString(R.string.more), (d, w) -> withReadableCopy(file,
@@ -639,7 +639,7 @@ public class FileOpener {
                 .setPositiveButton(context.rss.getString(R.string.office_may_fail_proceed),
                         (dialog, which) -> runBuiltinTool(id, file, fileName, zipFile, zipEntryPath))
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void runBuiltinTool(String id, File file, String fileName, File zipFile,
@@ -1201,7 +1201,7 @@ public class FileOpener {
         list.setVisibility(View.GONE);
         wrapper.addView(list);
 
-        var dialog = DialogUtil.showHorizontal(builder
+        var dialog = DialogUtil.showStyled(builder
                 .setTitle(context.rss.getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null));
@@ -2018,7 +2018,7 @@ public class FileOpener {
                 body.setPadding(pad, pad / 2, pad, pad);
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+                DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                         .setTitle(context.getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
@@ -2413,7 +2413,7 @@ public class FileOpener {
 
         String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
 
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
@@ -2671,7 +2671,7 @@ public class FileOpener {
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                var d = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                var d = DialogUtil.showStyled(BaseDialog.builder(context)
                         .setTitle(R.string.share_zip)
                         .setMessage(context.getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
@@ -2690,7 +2690,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
@@ -3047,7 +3047,7 @@ public class FileOpener {
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                var d = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                var d = DialogUtil.showStyled(BaseDialog.builder(context)
                         .setTitle(R.string.share_zip)
                         .setMessage(context.getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
@@ -3066,7 +3066,7 @@ public class FileOpener {
             context.handler.post(() -> {
                 context.handler.removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.share_zip)
                             .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))

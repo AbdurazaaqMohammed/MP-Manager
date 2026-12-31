@@ -489,7 +489,7 @@ public class ArscEditorActivity extends BaseActivity {
         preview.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(title)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -555,7 +555,7 @@ public class ArscEditorActivity extends BaseActivity {
             resolvedName = "entry";
         }
         final String entryName = resolvedName;
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.arsc_edit_x, entryName))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -582,7 +582,7 @@ public class ArscEditorActivity extends BaseActivity {
         EditText input = inputBox.getEditText();
         input.setText(ps.text);
         input.setSingleLine(false);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(String.format(Locale.US, "String %04X", ps.index & 0xFFFF))
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -856,7 +856,7 @@ public class ArscEditorActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveNow(this::finishWithApkResult))

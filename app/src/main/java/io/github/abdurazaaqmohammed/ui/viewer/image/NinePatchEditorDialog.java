@@ -78,7 +78,7 @@ public final class NinePatchEditorDialog {
                 chunk = NinePatchPng.chunkOf(original);
                 if (chunk == null) {
                     AppExecutors.runOnUiIfAlive(activity, () ->
-                            DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                            DialogUtil.showStyled(BaseDialog.builder(activity)
                                     .setTitle(R.string.nine_patch_title)
                                     .setMessage(R.string.nine_patch_no_chunk)
                                     .setPositiveButton(android.R.string.ok, null)));

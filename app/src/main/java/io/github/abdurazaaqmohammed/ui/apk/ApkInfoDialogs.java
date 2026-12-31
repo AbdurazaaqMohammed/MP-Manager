@@ -1166,7 +1166,7 @@ public class ApkInfoDialogs {
                                         signing.setOnCheckedChangeListener((bv, v) -> selectedSign[0] = v);
                                         box.addView(signing);
                                         applyBodyChrome(box);
-                                        applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                                        applyChrome(DialogUtil.showStyled(BaseDialog.builder(context)
                                                 .setTitle(found.plugin.label != null ? String.valueOf(found.plugin.label) : found.title)
                                                 .setView(box)
                                                 .setOnCancelListener(d -> { try { staged.delete(); } catch (Exception ignored) {} })
@@ -1299,7 +1299,7 @@ public class ApkInfoDialogs {
                         || e instanceof InterruptedIOException
                         || TransferCancelledException.isCancellation(e);
                 if (cancelled) return;
-                AppExecutors.runOnUiIfAlive(context, () -> applyChrome(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                AppExecutors.runOnUiIfAlive(context, () -> applyChrome(DialogUtil.showStyled(BaseDialog.builder(context)
                         .setTitle(R.string.framework_download_title)
                         .setMessage(R.string.framework_download_failed)
                         .setPositiveButton(android.R.string.ok, null))));

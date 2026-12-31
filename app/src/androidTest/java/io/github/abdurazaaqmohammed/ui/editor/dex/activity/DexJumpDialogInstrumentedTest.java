@@ -318,7 +318,7 @@ public class DexJumpDialogInstrumentedTest {
 
     /**
      * Reload discard prompt + tab-close prompt (Wave E): both title/message-only
-     * dialogs now go through BaseDialog + DialogUtil.showHorizontal with the
+     * dialogs now go through BaseDialog + DialogUtil.showStyled with the
      * AppFont chrome applied after show. App-font asserts run on the reload
      * dialog only; the close leg asserts the message and both dismissals
      * (Cancel keeps the tab, Don't-save removes it).
@@ -464,7 +464,7 @@ public class DexJumpDialogInstrumentedTest {
 
     /**
      * Compilation-options dialog (Wave E): shared
-     * {@code BaseDialog}/{@code DialogUtil.showHorizontal} construction with
+     * {@code BaseDialog}/{@code DialogUtil.showStyled} construction with
      * the builder-context inflation and spinner adapter; the platform
      * spinner and the eight switches keep their wiring verbatim, with the
      * app font applied to the in-layout title, every switch and both
@@ -642,7 +642,7 @@ public class DexJumpDialogInstrumentedTest {
     /**
      * Exit-confirmation dialog, Minimize leg (Wave E): the modified-tabs
      * multi-choice panel is built in the builder context and shown via
-     * {@code DialogUtil.showHorizontal} (no manual
+     * {@code DialogUtil.showStyled} (no manual
      * {@code keepButtonsHorizontal}), with app fonts on the title and all
      * three buttons. Driven through the real {@code onBackPressed} path.
      * In this harness Minimize always finishes/parks the editor
@@ -767,7 +767,7 @@ public class DexJumpDialogInstrumentedTest {
      * setUp instance, assigned to {@code activity} so {@code @After} finishes
      * it) fails {@code LoadDexTask}, which posts the non-cancelable go-back
      * error dialog through {@code BaseDialog} +
-     * {@code DialogUtil.showHorizontal} with the {@code BadTokenException}
+     * {@code DialogUtil.showStyled} with the {@code BadTokenException}
      * swallow preserved around the show and app-font chrome after it.
      */
     @Test public void loadErrorDialogForCorruptDex() throws Exception {
@@ -977,7 +977,7 @@ public class DexJumpDialogInstrumentedTest {
 
     /**
      * Batch-export format dialog (Wave E): {@code showBatchExportDialog} now
-     * builds through {@code BaseDialog} + {@code DialogUtil.showHorizontal}
+     * builds through {@code BaseDialog} + {@code DialogUtil.showStyled}
      * with app-font chrome on the title and Cancel button (the
      * {@code setItems} rows stay framework-rendered). The empty-selection
      * leg runs first (before any class is opened, tree still visible):
@@ -1167,7 +1167,7 @@ public class DexJumpDialogInstrumentedTest {
     /**
      * String-batch failure dialog (Wave E): {@code StringBatchTask}'s
      * completion now shows the capped failure list through
-     * {@code BaseDialog} + {@code DialogUtil.showHorizontal} with app-font
+     * {@code BaseDialog} + {@code DialogUtil.showStyled} with app-font
      * chrome, after the literal {@code Notify_MT} "Info" dialog.
      * Deterministic breakage: the open Foo tab's editor text is replaced
      * (production open-tabs-content path) with smali whose
@@ -1248,7 +1248,7 @@ public class DexJumpDialogInstrumentedTest {
     /**
      * Rename failure dialog (Wave E): {@code executeRename}'s completion
      * now shows the capped failure list through {@code BaseDialog} +
-     * {@code DialogUtil.showHorizontal} with app-font chrome, after the
+     * {@code DialogUtil.showStyled} with app-font chrome, after the
      * {@code Notify_MT} info dialog. This relaunches a fresh 2-class dex
      * (Foo + Bar whose {@code bar(Lcom/example/Foo;)V} references Foo),
      * seeds broken pending smali for Bar through the public

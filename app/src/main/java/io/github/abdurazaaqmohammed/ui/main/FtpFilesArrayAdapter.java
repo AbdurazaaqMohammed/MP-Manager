@@ -209,7 +209,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
         EditText input = nameField.getEditText();
         input.setSingleLine(false);
         input.setText(file.getName());
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(context.rss.getString(R.string.rename))
                 .setView(nameField)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {

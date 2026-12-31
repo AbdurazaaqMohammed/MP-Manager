@@ -49,7 +49,7 @@ import io.github.abdurazaaqmohammed.re.translation.ArscTranslationEngine;
  * direction/source pickers, add-language package picker and prompt,
  * unsaved-exit confirm) now builds via `BaseDialog.builder` with
  * builder-context construction where a custom view exists,
- * `DialogUtil.showHorizontal` / create + keepButtonsHorizontal, and
+ * `DialogUtil.showStyled` / create + keepButtonsHorizontal, and
  * shared app-font chrome. The four in-dialog validation sites keep
  * their retained dialog-window `Extensions` feedback per the
  * TranslationMode precedent. Driven legs on the real loaded editor:

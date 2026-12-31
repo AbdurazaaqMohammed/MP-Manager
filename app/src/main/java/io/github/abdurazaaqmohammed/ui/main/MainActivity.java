@@ -3755,7 +3755,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
 
-        AlertDialog buildOptionsDialog = DialogUtil.showHorizontal(builder
+        AlertDialog buildOptionsDialog = DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.build_options))
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
@@ -4543,7 +4543,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
         session.onBinderReceived(() -> AppExecutors.runOnUiIfAlive(MainActivity.this, () -> {
             if (session.isGranted()) loadFolderInPane(folder, pane1, false);
         }));
-        AlertDialog shizukuDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog shizukuDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.shizuku_mode)
                 .setMessage(message)
                 .setPositiveButton(positiveLabel, (d, w) -> onPositive.run())
@@ -6236,7 +6236,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
             handler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (entries.isEmpty()) {
-                    AlertDialog emptyDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog emptyDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.recycle_bin)
                             .setMessage(R.string.recycle_bin_empty)
                             .setPositiveButton(android.R.string.ok, null));
@@ -6252,12 +6252,12 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
                             + (e.originPath == null || e.originPath.isEmpty()
                             ? "" : "\n" + rss.getString(R.string.deleted_from_x, e.originPath));
                 }
-                AlertDialog binDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                AlertDialog binDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(getString(R.string.recycle_bin) + " (" + entries.size() + ")")
                         .setItems(labels, (dialog, which) ->
                                 showRecycleBinItemDialog(entries.get(which)))
                         .setNeutralButton(R.string.empty_recycle_bin, (dialog, which) -> {
-                            AlertDialog emptyConfirm = DialogUtil.showHorizontal(BaseDialog.builder(MainActivity.this)
+                            AlertDialog emptyConfirm = DialogUtil.showStyled(BaseDialog.builder(MainActivity.this)
                                     .setTitle(R.string.empty_recycle_bin)
                                     .setMessage(R.string.empty_recycle_bin_confirm)
                                     .setPositiveButton(R.string.delete, (d, w) -> {
@@ -6277,7 +6277,7 @@ public class MainActivity extends BaseActivity implements PaneNavigationControll
 
     private void showRecycleBinItemDialog(RecycleBin.Entry entry) {
         String[] actions = {rss.getString(R.string.restore), rss.getString(R.string.delete_forever)};
-        AlertDialog itemDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog itemDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(entry.displayName())
                 .setItems(actions, (dialog, which) -> {
                     if (which == 0) {

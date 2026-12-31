@@ -1323,7 +1323,7 @@ public class NativeReActivity extends BaseActivity {
         container.setPadding(dp(16), dp(8), dp(16), 0);
         container.addView(field, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.native_re_goto_address)
                 .setView(container)
                 .setPositiveButton(R.string.native_re_go, (d, which) -> {

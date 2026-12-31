@@ -118,7 +118,7 @@ public class SmaliInstructionsDialog {
 
 		if (!TextUtils.isEmpty(currentQuery)) filterInstructions(currentQuery);
 
-		AlertDialog dialog = DialogUtil.showHorizontal(builder
+		AlertDialog dialog = DialogUtil.showStyled(builder
 				.setView(view)
 				.setPositiveButton(android.R.string.ok, null));
 		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));

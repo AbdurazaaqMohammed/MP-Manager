@@ -111,7 +111,7 @@ public final class ImageViewerActivityMergeHelper {
         int backgroundInset = Extensions.dp2px(context, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder.setTitle(R.string.comic_options)
+        AlertDialog dialog = DialogUtil.showStyled(builder.setTitle(R.string.comic_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));
         applyChrome(dialog);

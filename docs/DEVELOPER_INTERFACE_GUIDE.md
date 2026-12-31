@@ -321,7 +321,7 @@ static void loadTextAsync(Activity activity, TextView target, Supplier<String> l
 ### 8.1 Dialog construction, font, and scroll
 
 Use `BaseDialog.builder(context)` for new dialogs and `builder.getContext()` for content views.
-`DialogUtil.showHorizontal(builder)` shows the dialog and keeps buttons horizontal; it does not apply app fonts by itself.
+`DialogUtil.showStyled(builder)` shows the dialog, keeps the buttons horizontal, and applies the app font.
 Call `DialogUtil.applyAppFont(dialog)` after showing an `AlertDialog` when chrome fonts need explicit application.
 
 `KeyboardUtil.boundedScroll(context, body)` creates a `NestedScrollView` with the body attached.
@@ -345,7 +345,7 @@ static AlertDialog showBoundedForm(Activity activity, @LayoutRes int layoutRes, 
     Context dialogContext = builder.getContext();
     android.view.View body = BaseDialog.inflate(dialogContext, layoutRes);
     NestedScrollView scroll = KeyboardUtil.boundedScroll(dialogContext, body);
-    AlertDialog dialog = DialogUtil.showHorizontal(builder
+    AlertDialog dialog = DialogUtil.showStyled(builder
             .setTitle(titleRes)
             .setView(scroll)
             .setNegativeButton(android.R.string.cancel, null)

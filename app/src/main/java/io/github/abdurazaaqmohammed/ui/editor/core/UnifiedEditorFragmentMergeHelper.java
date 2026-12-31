@@ -131,13 +131,13 @@ public final class UnifiedEditorFragmentMergeHelper {
         String[] labels = new String[encodings.size()];
         for (int i = 0; i < labels.length; i++) labels[i] = encodings.get(i).displayName();
         final MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(context.getString(reload ? R.string.reload_with_charset : R.string.set_encoding))
                 .setSingleChoiceItems(labels, encodings.indexOf(current), (d, which) -> {
                     d.dismiss();
                     activity.changeTextFileEncoding(encodings.get(which), reload);
                 })
-                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showHorizontal(
+                .setNeutralButton(R.string.info, (d, which) -> DialogUtil.showStyled(
                         BaseDialog.builder(builder.getContext())
                                 .setMessage(R.string.editor_encoding_detection_hint)
                                 .setPositiveButton(android.R.string.ok, null)))

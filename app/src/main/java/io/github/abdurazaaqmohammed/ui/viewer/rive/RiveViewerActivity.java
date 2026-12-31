@@ -226,7 +226,7 @@ public class RiveViewerActivity extends BaseActivity {
 
     private void showRiveDownloadDialog() {
         if (riveDownloadBusy || isFinishing() || isDestroyed()) return;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.rive_download_title)
                 .setMessage(R.string.rive_download_message)
                 .setNeutralButton(R.string.rive_license, (d, which) -> showRiveLicense())
@@ -319,7 +319,7 @@ public class RiveViewerActivity extends BaseActivity {
             int backgroundInset = Extensions.dp2px(dialogContext, 24);
             builder.setBackgroundInsetTop(backgroundInset)
                     .setBackgroundInsetBottom(backgroundInset);
-            AlertDialog dialog = DialogUtil.showHorizontal(
+            AlertDialog dialog = DialogUtil.showStyled(
                     builder.setTitle(R.string.rive_license).setView(scroll)
                             .setPositiveButton(android.R.string.ok, null));
             DialogUtil.applyAppFont(dialog);

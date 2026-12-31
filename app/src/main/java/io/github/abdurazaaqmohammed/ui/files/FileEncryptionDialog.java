@@ -110,12 +110,12 @@ public final class FileEncryptionDialog {
                 .setBackgroundInsetBottom(backgroundInset);
         builder.setView(KeyboardUtil.boundedScroll(dialogContext, column));
 
-        AlertDialog dialog = DialogUtil.showHorizontal(
+        AlertDialog dialog = DialogUtil.showStyled(
                 builder.setPositiveButton(R.string.encrypt_file, null));
         if (dialog != null) {
             KeyboardUtil.resizeForIme(dialog);
             applyDialogChrome(dialog);
-            // showHorizontal already showed the dialog, so install now; the
+            // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
                 if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
@@ -174,12 +174,12 @@ public final class FileEncryptionDialog {
                 .setBackgroundInsetBottom(backgroundInset);
         builder.setView(KeyboardUtil.boundedScroll(dialogContext, column));
 
-        AlertDialog dialog = DialogUtil.showHorizontal(
+        AlertDialog dialog = DialogUtil.showStyled(
                 builder.setPositiveButton(R.string.decrypt_file, null));
         if (dialog != null) {
             KeyboardUtil.resizeForIme(dialog);
             applyDialogChrome(dialog);
-            // showHorizontal already showed the dialog, so install now; the
+            // showStyled already showed the dialog, so install now; the
             // listener reinstalls on any re-show. This keeps validation open.
             Runnable installPositive = () -> {
                 if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {

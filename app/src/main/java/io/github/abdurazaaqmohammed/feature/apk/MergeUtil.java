@@ -200,7 +200,7 @@ public class MergeUtil {
             String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
             context.handler.post(() -> {
                 if (!protectionSummary.isEmpty()) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.protected_app_warning_title)
                             .setMessage(context.getString(R.string.antisplit_protected_warning_msg, protectionSummary))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
@@ -390,7 +390,7 @@ public class MergeUtil {
             else for (CheckBox cb : boxes) cb.setChecked(true);
         });
 
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle("AntiSplit")
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)

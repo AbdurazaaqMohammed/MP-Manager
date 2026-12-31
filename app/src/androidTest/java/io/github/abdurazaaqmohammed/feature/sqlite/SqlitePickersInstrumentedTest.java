@@ -55,7 +55,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * SQLite delimiter + page-size pickers (§8.163, #162 pickers): shared
- * BaseDialog construction via DialogUtil.showHorizontal. Drives the real
+ * BaseDialog construction via DialogUtil.showStyled. Drives the real
  * viewer on a 120-row fixture: page-size picker (labels, selection
  * re-paginates 50→250, reflected in the page indicator), then tools →
  * Export CSV → delimiter picker selection (field updates, export launcher

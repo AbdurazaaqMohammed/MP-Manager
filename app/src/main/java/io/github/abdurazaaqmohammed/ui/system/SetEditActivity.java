@@ -722,7 +722,7 @@ public class SetEditActivity extends BaseActivity {
     }
 
     private void showSettingDialog(MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
         AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
         AppFont.applyTo(dialog.findViewById(android.R.id.message));

@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscData;
  * confirm, entry preview/edit/translate, add-entry prompt,
  * delete-type and batch-remove confirms, batch-export name prompt)
  * now builds via `BaseDialog.builder` with builder-context widget
- * construction, `DialogUtil.showHorizontal` / create +
+ * construction, `DialogUtil.showStyled` / create +
  * keepButtonsHorizontal, and shared app-font chrome. Driven legs on
  * the real loaded editor: the strings-filter dialog stays open on a
  * bad regex through its retained validation (then Clear dismisses),

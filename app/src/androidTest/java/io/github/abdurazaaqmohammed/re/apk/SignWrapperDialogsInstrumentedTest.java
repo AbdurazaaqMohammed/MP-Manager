@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * SignWrapper dialog migration (Wave C): the remaining raw
  * `MaterialAlertDialogBuilder` site (keystore password request) now
  * builds via `BaseDialog.builder` with builder-context widget
- * construction, `DialogUtil.showHorizontal`, and shared app-font
+ * construction, `DialogUtil.showStyled`, and shared app-font
  * chrome. Driven legs on the real MainActivity host: the password
  * dialog shows and Cancel runs the abandoned callback with the
  * dialog dismissed; and OK with an empty password runs the abandoned

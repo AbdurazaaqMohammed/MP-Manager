@@ -43,7 +43,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * EntryDialogs dangerous-directory confirm migration (Wave C): the
  * remaining raw `MaterialAlertDialogBuilder` site (key-directory
  * delete warning) now builds via `BaseDialog.builder` +
- * `DialogUtil.showHorizontal` with shared app-font chrome. Driven
+ * `DialogUtil.showStyled` with shared app-font chrome. Driven
  * leg on the real MainActivity host: the delete confirmation for a
  * `/data/data/...` probe path routes Yes into the migrated
  * dangerous-directory warning, and Cancel dismisses it without

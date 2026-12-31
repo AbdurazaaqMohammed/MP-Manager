@@ -133,7 +133,7 @@ public class ApkInstallDialogHelper {
         AppFont.applyTo(listView);
         root.addView(boundedScroll(dlgCtx, listView));
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.batch_install)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -496,7 +496,7 @@ public class ApkInstallDialogHelper {
             })
             .setNegativeButton(android.R.string.ok, null);
         AppExecutors.runOnUiIfAlive(activity, () -> {
-            androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(b);
+            androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(b);
             DialogUtil.applyAppFont(dialog);
             if (hasWarning) {
                 TextView msgView = dialog.findViewById(android.R.id.message);
@@ -918,7 +918,7 @@ public class ApkInstallDialogHelper {
             AppFont.applyTo(tv);
             ScrollView scroll = boundedScroll(dlgCtx, tv);
 
-            DialogUtil.showHorizontal(builder
+            DialogUtil.showStyled(builder
                     .setTitle(R.string.batch_install_summary_title)
                     .setView(scroll)
                     .setPositiveButton(android.R.string.ok, null)

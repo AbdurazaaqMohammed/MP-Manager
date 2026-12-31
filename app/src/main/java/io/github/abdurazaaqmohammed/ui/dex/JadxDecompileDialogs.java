@@ -60,7 +60,7 @@ public final class JadxDecompileDialogs {
                 activity.getString(R.string.export_to_directory)
         };
 
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.decompile_to_java_jadx))
                 .setItems(options, (dialog, which) -> {
                     dialog.dismiss();

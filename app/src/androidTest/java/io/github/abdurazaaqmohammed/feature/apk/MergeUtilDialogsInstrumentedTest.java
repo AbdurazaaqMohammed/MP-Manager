@@ -47,7 +47,7 @@ import net.lingala.zip4j.model.FileHeader;
  * `MaterialAlertDialogBuilder` sites in the antisplit flow (protected
  * app warning, AntiSplit options dialog) now build via
  * `BaseDialog.builder` with builder-context widget construction,
- * `DialogUtil.showHorizontal`, and shared app-font chrome (warning
+ * `DialogUtil.showStyled`, and shared app-font chrome (warning
  * and splits labels applied explicitly with bold preserved). Driven
  * legs on the real MainActivity host over a real two-entry zip:
  * the AntiSplit dialog shows and cancels for the plain path, and

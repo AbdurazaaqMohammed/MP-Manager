@@ -194,7 +194,7 @@ public final class ArchivePasswordsDialog {
 
     private static void confirmDelete(Activity activity, Context context, ArchivePasswordStore store,
                                       Credential entry, Runnable refresh) {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.archive_password_delete_title)
                 .setMessage(entry.label)
                 .setPositiveButton(R.string.archive_password_delete, (d, w) -> {
@@ -270,7 +270,7 @@ public final class ArchivePasswordsDialog {
     }
 
     private static void showUnavailable(Activity activity) {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.archive_saved_passwords)
                 .setMessage(R.string.archive_passwords_unavailable)
                 .setPositiveButton(android.R.string.ok, null));

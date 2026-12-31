@@ -53,7 +53,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscData;
  * `MaterialAlertDialogBuilder` sites (delete-config confirm,
  * copy/rename qualifier prompt, merge-collision confirm) now build
  * via `BaseDialog.builder` with builder-context construction,
- * `DialogUtil.showHorizontal` / create + focus-on-show +
+ * `DialogUtil.showStyled` / create + focus-on-show +
  * keepButtonsHorizontal, and shared app-font chrome; the config-row
  * action menu now shows via `PopupMenus` instead of a raw
  * `PopupMenu`. Driven legs on the real loaded editor: delete confirm

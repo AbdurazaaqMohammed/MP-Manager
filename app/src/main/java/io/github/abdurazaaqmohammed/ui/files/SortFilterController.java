@@ -308,7 +308,7 @@ public class SortFilterController {
         cbOnlyThisFolder.setChecked(prefs.hasFolderSort(currentPath));
         AppFont.applyTo(cbOnlyThisFolder);
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.sort_by))
                 .setView(content)
                 .setPositiveButton(activity.getString(R.string.apply), (d, which) -> {
@@ -376,7 +376,7 @@ public class SortFilterController {
             feedback(activity.getString(R.string.unhidden, path));
         });
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.edit_hidden_files)
                 .setView(listView)
                 .setPositiveButton(R.string.done, (d, w) -> activity.reloadCurrentFolder()));

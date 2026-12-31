@@ -1156,7 +1156,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         indices.add(-2);
         labels.add(getString(R.string.subtitle_settings));
         indices.add(-3);
-        AlertDialog subtitlesDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog subtitlesDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.subtitles)
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     int idx = indices.get(which);
@@ -1184,7 +1184,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         final List<String> labels = new ArrayList<>();
         final List<Integer> actions = new ArrayList<>();
         rebuildSubtitleSettings(labels, actions, delayLabel, sizeLabel, colorLabel, bgLabel);
-        final AlertDialog dlg = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        final AlertDialog dlg = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.subtitle_settings)
                 .setItems(labels.toArray(new String[0]), null));
         applyChrome(dlg);
@@ -1292,7 +1292,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         String[] items = {getString(R.string.subtitle_delay_minus),
                 getString(R.string.subtitle_delay_plus),
                 getString(R.string.subtitle_delay_reset)};
-        AlertDialog delayDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog delayDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.subtitle_delay) + ": "
                         + getString(R.string.subtitle_delay_value,
                                 playerSession.getSubtitleDelayMs()))
@@ -1375,7 +1375,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                 getString(R.string.subtitles_X, subState),
                 getString(playerSession.isUsingSoftwareDecoder() ? R.string.codec_use_device : R.string.codec_use_software),
                 getString(R.string.close_player)};
-        AlertDialog settingsDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog settingsDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.player_settings)
                 .setItems(items, (d, which) -> {
                     switch (which) {
@@ -1386,7 +1386,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         case 1:
                             int[] durations = {5000, 10000, 15000, 30000};
                             String[] labels = {"5s", "10s", "15s", "30s"};
-                            AlertDialog skipDialog = DialogUtil.showHorizontal(
+                            AlertDialog skipDialog = DialogUtil.showStyled(
                                     BaseDialog.builder(this)
                                             .setTitle(R.string.skip_duration)
                                             .setSingleChoiceItems(labels, -1, (d2, w) -> {
@@ -1425,7 +1425,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (codecBusy || playerSession.getCurrentQueueItem() == null) return;
         final PlayerQueueItem offered = playerSession.getCurrentQueueItem();
         final boolean available = playerSession.isCodecPackInstalled() || playerSession.isCodecPackLoaded();
-        AlertDialog codecDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog codecDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.codec_title)
                 .setMessage(available ? R.string.codec_installed_message : R.string.codec_download_message)
                 .setNeutralButton(R.string.codec_license, (dialog, which) -> showCodecLicense())
@@ -1446,7 +1446,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                     + "https://code.videolan.org/videolan/libvlcjni\n"
                     + "https://code.videolan.org/videolan/vlc\n\n"
                     + output.toString("UTF-8");
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.codec_license).setMessage(notice)
                     .setPositiveButton(android.R.string.ok, null));
             applyChrome(dialog);
@@ -1520,7 +1520,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         } else pendingSoftwareItem = requested;
                     }
                 } else {
-                    AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.codec_failed)
                             .setMessage(error)
                             .setNegativeButton(android.R.string.cancel, null)

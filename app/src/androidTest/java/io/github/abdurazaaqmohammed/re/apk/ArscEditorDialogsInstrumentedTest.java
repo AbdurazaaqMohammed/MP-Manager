@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscData;
  * `MaterialAlertDialogBuilder` site (entry detail, entry edit, pool
  * edit, search-value, search-ID, unsaved-exit confirm) now builds via
  * `BaseDialog.builder` with builder-context widget construction,
- * `DialogUtil.showHorizontal` (or create + focus-on-show +
+ * `DialogUtil.showStyled` (or create + focus-on-show +
  * keepButtonsHorizontal for the keyboard dialogs), and shared
  * app-font chrome. Driven legs on the real loaded editor: entry
  * detail shows and routes to the edit dialog (cancel leaves data

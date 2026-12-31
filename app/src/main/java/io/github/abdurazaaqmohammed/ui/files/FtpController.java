@@ -311,7 +311,7 @@ public class FtpController {
             return;
         }
         if (SftpServerService.needsSharedRootConfirmation(activity, config.root)) {
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)

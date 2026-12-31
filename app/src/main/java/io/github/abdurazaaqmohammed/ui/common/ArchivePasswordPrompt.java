@@ -131,7 +131,7 @@ public final class ArchivePasswordPrompt {
                         .setNeutralButton(R.string.archive_saved_passwords, null)
                         .setOnCancelListener(d -> result[0] = null)
                         .setOnDismissListener(d -> latch.countDown());
-                AlertDialog dialog = DialogUtil.showHorizontal(builder);
+                AlertDialog dialog = DialogUtil.showStyled(builder);
                 if (dialog != null) {
                     dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
                             .setOnClickListener(v -> ArchivePasswordsDialog.show(activity));

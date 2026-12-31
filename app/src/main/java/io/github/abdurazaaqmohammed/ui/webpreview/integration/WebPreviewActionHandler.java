@@ -278,7 +278,7 @@ public final class WebPreviewActionHandler {
             labels[i] = (s.subdirPrefix == null || s.subdirPrefix.isEmpty() ? "/" : s.subdirPrefix)
                     + " (" + s.report.selectedEntry + ")";
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.wp_archive_multi_project_title)
                 .setItems(labels, (d, which) -> onChosen.accept(subs.get(which)))
                 .setNegativeButton(android.R.string.cancel, null));

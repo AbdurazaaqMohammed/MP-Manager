@@ -52,7 +52,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.SavedDictionaryHelper;
  * TranslationMode auto-translate dialogs (Wave E, guarded modder tree, two
  * related dialogs): the confirm dialog and the non-cancelable progress
  * dialog, now built through {@code BaseDialog} via
- * {@code DialogUtil.showHorizontal} with explicit app-font chrome
+ * {@code DialogUtil.showStyled} with explicit app-font chrome
  * ({@code applyChrome}, plus {@code AppFont} on the progress text created
  * with the dialog context), preserving the target/scope computation, the
  * Start / Service options / Cancel listeners, the progress-view padding

@@ -248,7 +248,7 @@ public class SignWrapper {
                 onAbandoned.run();
             }
         };
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(builder
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.enter_password))
                 .setView(layout)
                 .setPositiveButton(android.R.string.ok, null)

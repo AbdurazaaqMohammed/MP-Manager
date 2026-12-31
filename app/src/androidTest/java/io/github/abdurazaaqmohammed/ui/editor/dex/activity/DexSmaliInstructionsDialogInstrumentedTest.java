@@ -66,7 +66,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 /**
  * Smali instructions dialog (Wave E): shared {@code BaseDialog} construction
  * inflated in the builder context and shown via
- * {@code DialogUtil.showHorizontal}, with the app font on the toolbar title,
+ * {@code DialogUtil.showStyled}, with the app font on the toolbar title,
  * the SearchView query text, the OK button and the instruction row
  * header/content. Driven through the real DexEditorActivity options-menu
  * {@code smali_instruction} dispatch; the search filter is exercised with

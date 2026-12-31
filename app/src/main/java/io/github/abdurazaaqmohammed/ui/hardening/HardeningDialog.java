@@ -122,7 +122,7 @@ public final class HardeningDialog {
                             addBranches.isChecked(), debugGuard.isChecked(),
                             sign.isChecked(), onApplied);
                 });
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         // The inflated alert title bypasses the activity inflater Factory2
         // (it inflates through the dialog context), so apply the app font
         // explicitly like the programmatic intro above. No-op without one.

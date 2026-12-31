@@ -382,7 +382,7 @@ public class StorageManagerActivity extends BaseActivity {
         }
         if (!CacheCleaner.isServiceEnabled(this)) {
             boolean elevated = PrivilegeManager.Permissions.hasElevatedShell(this);
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_enable_autoclear))
                     .setMessage(elevated ? getString(R.string.storage_autoclear_need_elevated) : getString(R.string.storage_autoclear_need))
                     .setPositiveButton(elevated ? getString(R.string.storage_enable_auto) : getString(R.string.storage_open_settings), (d, w) -> {
@@ -402,7 +402,7 @@ public class StorageManagerActivity extends BaseActivity {
             applyDialogChrome(dialog);
             return;
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_auto_selected) : getString(R.string.storage_auto_all))
                 .setMessage(getString(R.string.storage_autoclear_apps, targets.size()))
                 .setPositiveButton(getString(R.string.start), (d, w) -> startAutoClear(targets))
@@ -917,7 +917,7 @@ public class StorageManagerActivity extends BaseActivity {
         if (targets.isEmpty()) return;
         long total = 0;
         for (FileRow row : targets) total += row.size;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.storage_delete_n_files, targets.size()))
                 .setMessage(getString(R.string.storage_will_be_freed, FileSize.getHumanReadableFileSize(total)))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -939,7 +939,7 @@ public class StorageManagerActivity extends BaseActivity {
     }
 
     private void confirmDeleteFile(File file) {
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.delete))
                 .setMessage(file.getAbsolutePath() + "\n" + FileSize.getHumanReadableFileSize(file.length()))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -1062,7 +1062,7 @@ public class StorageManagerActivity extends BaseActivity {
             return;
         }
         if (!cacheCleaner.isRootReady()) {
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_root_needed))
                     .setMessage(getString(R.string.storage_root_need_msg))
                     .setPositiveButton(getString(R.string.storage_use_autoclear), (d, w) -> autoClearCaches(selectedOnly))
@@ -1070,7 +1070,7 @@ public class StorageManagerActivity extends BaseActivity {
             applyDialogChrome(dialog);
             return;
         }
-        AlertDialog clearDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog clearDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_clear_sel) : getString(R.string.storage_clear_all_caches))
                 .setMessage(getString(R.string.storage_apps_n, targets.size()))
                 .setPositiveButton(getString(R.string.clear), (d, w) -> AppExecutors.io().execute(() -> {
@@ -1088,7 +1088,7 @@ public class StorageManagerActivity extends BaseActivity {
                                 if (i > 0) names.append(", ");
                                 names.append(failedPkgs.get(i));
                             }
-                            AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(StorageManagerActivity.this)
+                            AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(StorageManagerActivity.this)
                                     .setTitle(getString(R.string.storage_some_not_cleared))
                                     .setMessage(getString(R.string.storage_apps_failed, failedPkgs.size(), names.length() == 0 ? "" : ": " + names, errText.isEmpty() ? "" : "\n\n" + errText))
                                     .setPositiveButton(android.R.string.ok, null));

@@ -462,7 +462,7 @@ public class FridaConsoleActivity extends BaseActivity {
             String[] options = {getString(R.string.frida_console_sort_name),
                     getString(R.string.frida_console_sort_updated),
                     getString(R.string.frida_console_sort_installed)};
-            AlertDialog sortDialog = DialogUtil.showHorizontal(
+            AlertDialog sortDialog = DialogUtil.showStyled(
                     BaseDialog.builder(FridaConsoleActivity.this)
                     .setTitle(R.string.frida_console_sort)
                     .setSingleChoiceItems(options, mode, (d, which) -> {

@@ -315,7 +315,7 @@ public class ClassMethodEditActivity extends BaseActivity {
             String error = state.error;
             state.error = null;
             afterSave = null;
-            DialogUtil.showHorizontal(BaseDialog.builder(this).setTitle(R.string.jasm_save_failed)
+            DialogUtil.showStyled(BaseDialog.builder(this).setTitle(R.string.jasm_save_failed)
                     .setMessage(error).setPositiveButton(android.R.string.ok, null));
         }
         if (seenSaveCount != state.saveCount) {
@@ -359,7 +359,7 @@ public class ClassMethodEditActivity extends BaseActivity {
         if (confirmationShowing) return;
         if (state.draft == null || !state.draft.dirty()) { proceed.run(); return; }
         confirmationShowing = true;
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setMessage(R.string.jasm_unsaved_message)
                 .setPositiveButton(R.string.jasm_save, (d, which) -> {
                     afterSave = proceed;

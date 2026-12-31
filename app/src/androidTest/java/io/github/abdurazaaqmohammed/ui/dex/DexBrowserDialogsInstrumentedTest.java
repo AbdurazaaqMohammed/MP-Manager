@@ -50,7 +50,7 @@ import io.github.abdurazaaqmohammed.re.dex.DexBrowserDecompiler;
  * `MaterialAlertDialogBuilder` sites (detail-error confirm, class
  * detail viewer, decompile progress, decompiled-Java viewer) now
  * build via `BaseDialog.builder` with builder-context widget
- * construction, `DialogUtil.showHorizontal` / create +
+ * construction, `DialogUtil.showStyled` / create +
  * keepButtonsHorizontal, and shared app-font chrome. Driven legs on
  * the real launched browser over the app APK itself: a
  * missing class routes to the migrated error confirm, a real class

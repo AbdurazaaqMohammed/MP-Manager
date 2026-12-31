@@ -205,7 +205,7 @@ public class ClassAnnotationEditActivity extends BaseActivity {
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
         if (activeDialog != null && activeDialog.isShowing()) activeDialog.dismiss();
-        activeDialog = DialogUtil.showHorizontal(builder
+        activeDialog = DialogUtil.showStyled(builder
                 .setTitle(entry.elementName + " : " + ServiceLocator.get().annotationValueRules().kindName(entry.value))
                 .setMessage(R.string.jasm_annotations_note)
                 .setView(scroll)

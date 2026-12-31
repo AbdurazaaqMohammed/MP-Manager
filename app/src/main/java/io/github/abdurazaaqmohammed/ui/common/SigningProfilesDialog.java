@@ -195,7 +195,7 @@ public final class SigningProfilesDialog {
 
     private static void confirmDelete(Activity activity, Context context, SigningKeyStore store,
                                       Credential entry, Runnable refresh) {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.signing_profile_delete)
                 .setMessage(entry.label)
                 .setPositiveButton(R.string.signing_profile_delete, (d, w) ->
@@ -245,7 +245,7 @@ public final class SigningProfilesDialog {
         container.addView(passField, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.signing_export_title)
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -304,7 +304,7 @@ public final class SigningProfilesDialog {
             container.setPadding(pad, dp(context, 8), pad, 0);
             container.addView(passField, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.signing_import_title)
                     .setView(container)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {

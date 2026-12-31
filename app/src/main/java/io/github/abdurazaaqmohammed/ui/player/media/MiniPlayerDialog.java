@@ -110,7 +110,7 @@ public class MiniPlayerDialog {
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
 
-        dialog = DialogUtil.showHorizontal(builder
+        dialog = DialogUtil.showStyled(builder
                 .setView(view)
                 .setOnDismissListener(d -> {
                     isShowing = false;

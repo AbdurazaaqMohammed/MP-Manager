@@ -257,7 +257,7 @@ public class HtmlViewerActivity extends BaseActivity {
     }
 
     private void showSecurityWarningThenLoad() {
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.html_warning_title)
                 .setMessage(R.string.html_warning_message)
                 .setCancelable(false)

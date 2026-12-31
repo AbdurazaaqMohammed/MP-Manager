@@ -238,7 +238,7 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void showPermissionDialog(@StringRes int titleRes, String message, Runnable onSettings) {
-        applyDialogChrome(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        applyDialogChrome(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(titleRes)
                 .setMessage(message)
                 .setPositiveButton(R.string.settings, (dialog, which) -> {

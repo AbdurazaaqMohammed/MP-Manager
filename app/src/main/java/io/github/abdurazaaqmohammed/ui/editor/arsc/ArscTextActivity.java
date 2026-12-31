@@ -314,7 +314,7 @@ public class ArscTextActivity extends BaseActivity {
             public void onReloadRequested() {
                 if (applyingText) return;
                 if (bufferDirty) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(ArscTextActivity.this)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(ArscTextActivity.this)
                             .setTitle(R.string.unsaved_changes)
                             .setMessage(R.string.hex_discard_unsaved)
                             .setPositiveButton(R.string.reload_file, (d, w) -> loadBlockText())
@@ -557,7 +557,7 @@ public class ArscTextActivity extends BaseActivity {
             finishWithResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> applyText(this::finishWithResult))
@@ -575,7 +575,7 @@ public class ArscTextActivity extends BaseActivity {
         if (bufferDirty) {
             final TypeBlock target = tb;
             final String hl = highlightName;
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.save_before_exit)
                     .setPositiveButton(R.string.save, (d, w) -> applyText(() -> openBlockNow(target, hl)))

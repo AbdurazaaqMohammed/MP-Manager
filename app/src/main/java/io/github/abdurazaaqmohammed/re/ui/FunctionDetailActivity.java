@@ -643,7 +643,7 @@ public class FunctionDetailActivity extends BaseActivity {
             scrollToInstruction(nodes.get(which).start);
         });
         b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
-        AlertDialog dialog = DialogUtil.showHorizontal(b);
+        AlertDialog dialog = DialogUtil.showStyled(b);
         DialogUtil.applyAppFont(dialog);
         android.widget.ListView list = dialog.getListView();
         if (list != null) {

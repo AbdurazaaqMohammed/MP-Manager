@@ -166,7 +166,7 @@ final class MainFilesRowBadgeHelper {
                         host.context.getString(R.string.export_list_format_table),
                         host.context.getString(R.string.export_list_format_tree)
                 };
-                AlertDialog formatDialog = DialogUtil.showHorizontal(BaseDialog.builder(host.context)
+                AlertDialog formatDialog = DialogUtil.showStyled(BaseDialog.builder(host.context)
                         .setTitle(R.string.export_list_format_title)
                         .setItems(formats, (d, which) -> {
                             FileToolsActions.ExportFormat fmt = which == 1

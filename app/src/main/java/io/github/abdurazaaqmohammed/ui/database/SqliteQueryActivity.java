@@ -114,7 +114,7 @@ public class SqliteQueryActivity extends BaseActivity {
                 String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.sqlite_query_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> close()));
@@ -280,7 +280,7 @@ public class SqliteQueryActivity extends BaseActivity {
                 String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.sqlite_query_title)
                             .setMessage(getString(R.string.sqlite_query_error, message))
                             .setPositiveButton(android.R.string.ok, null));
@@ -383,7 +383,7 @@ public class SqliteQueryActivity extends BaseActivity {
             String entry = SqliteSqlUtils.singleLine(entries.get(i));
             labels[i] = SqliteSqlUtils.abbreviate(entry, 120);
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_history)
                 .setItems(labels, (dialog, which) -> {
                     input.setText(entries.get(which));

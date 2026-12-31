@@ -118,7 +118,7 @@ public final class SftpServerActivity extends BaseActivity {
         final SftpServerSettings settings = new SftpServerSettings(
                 sftpPort.parsePortOrDefault(portText), username, password, rootPath);
         if (sftpPort.needsSharedRootConfirmation(settings.rootPath())) {
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.sftp_server_share_all_title)
                     .setMessage(R.string.sftp_server_share_all_message)
                     .setNegativeButton(android.R.string.cancel, null)

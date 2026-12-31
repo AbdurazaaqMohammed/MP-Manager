@@ -296,7 +296,7 @@ public final class BookmarkShortcutDialog {
     }
 
     private void chooseImage() {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity).setTitle(R.string.shortcut_choose_image)
+        DialogUtil.showStyled(BaseDialog.builder(activity).setTitle(R.string.shortcut_choose_image)
                 .setItems(new String[]{activity.getString(R.string.shortcut_image_file_picker),
                         activity.getString(R.string.shortcut_image_system_picker)}, (d, which) -> {
                     if (which == 0) {
@@ -386,7 +386,7 @@ public final class BookmarkShortcutDialog {
         wheel.setColor(initial);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(content);
-        DialogUtil.showHorizontal(builder.setTitle(R.string.color_picker).setView(scroll)
+        DialogUtil.showStyled(builder.setTitle(R.string.color_picker).setView(scroll)
                 .setPositiveButton(R.string.apply, (d, w) -> apply.accept(wheel.getColor(255)))
                 .setNegativeButton(android.R.string.cancel, null));
     }

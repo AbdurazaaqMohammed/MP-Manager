@@ -649,7 +649,7 @@ public class ImageEditActivity extends BaseActivity {
                     int p = dp(16);
                     iv.setPadding(p, p, p, p);
 
-                    AlertDialog previewDialog = DialogUtil.showHorizontal(previewBuilder
+                    AlertDialog previewDialog = DialogUtil.showStyled(previewBuilder
                             .setTitle(getString(R.string.preview) + " (" + targetW + " × " + targetH + ")")
                             .setView(iv)
                             .setPositiveButton(android.R.string.ok, null));
@@ -1378,7 +1378,7 @@ public class ImageEditActivity extends BaseActivity {
             return;
         }
 
-        AlertDialog exifDialog = DialogUtil.showHorizontal(builder
+        AlertDialog exifDialog = DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.img_exif))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1482,7 +1482,7 @@ public class ImageEditActivity extends BaseActivity {
             showError(getString(R.string.img_only_jpeg));
             return;
         }
-        AlertDialog stripDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog stripDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.img_strip_meta))
                 .setMessage(getString(R.string.img_strip_msg))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1897,7 +1897,7 @@ public class ImageEditActivity extends BaseActivity {
             finish();
             return;
         }
-        AlertDialog exitDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog exitDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveAndFinish())

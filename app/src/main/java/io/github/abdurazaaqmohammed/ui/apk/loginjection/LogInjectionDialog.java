@@ -119,7 +119,7 @@ public final class LogInjectionDialog {
 
     private static void showOptions(ReHost context, File file, LogInjector.ScanResult scan) {
         if (scan.isEmpty()) {
-            DialogUtil.showHorizontal(BaseDialog.builder(context.context())
+            DialogUtil.showStyled(BaseDialog.builder(context.context())
                     .setTitle(R.string.log_inject_title)
                     .setMessage(R.string.log_inject_nothing)
                     .setPositiveButton(android.R.string.ok, null));
@@ -294,7 +294,7 @@ public final class LogInjectionDialog {
                     saveOptions(context, options);
                     run(context, file, options, scan);
                 });
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
         scroll.setDialogWindow(dialog.getWindow());
     }
@@ -624,7 +624,7 @@ public final class LogInjectionDialog {
                 }
             });
         }
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private static LinearLayout.LayoutParams topMarginParams(Context context, int topDp) {

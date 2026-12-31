@@ -81,7 +81,7 @@ final class ArscConfigUi {
     static void confirmDeleteConfig(Activity activity, ArscDataPort data, TypeBlock tb, Runnable onMutated) {
         if (activity == null || data == null || tb == null) return;
         String label = ServiceLocator.get().arscDataLoader().configLabel(tb);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.deletex, label))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -146,7 +146,7 @@ final class ArscConfigUi {
     private static void confirmMergeCollision(Activity activity, ArscDataPort data, TypeBlock tb,
                                               String rawTarget, String targetLabel,
                                               boolean isCopy, Runnable onMutated) {
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(targetLabel)
                 .setMessage(activity.getString(R.string.arsc_config_exists_merge, targetLabel))
                 .setNegativeButton(android.R.string.cancel, null)

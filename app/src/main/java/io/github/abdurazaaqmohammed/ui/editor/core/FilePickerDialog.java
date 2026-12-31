@@ -193,7 +193,7 @@ public class FilePickerDialog {
             EditText input = textInputLayout.findViewById(R.id.m_et_edittext);
             AppFont.applyTo(input);
             input.setText(((TextView) v).getText());
-            AlertDialog ad = DialogUtil.showHorizontal(pathBuilder
+            AlertDialog ad = DialogUtil.showStyled(pathBuilder
                     .setTitle(R.string.path)
                     .setView(textInputLayout)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -453,7 +453,7 @@ public class FilePickerDialog {
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(group);
         content.addView(directionToggle);
-        AlertDialog sortDialog = DialogUtil.showHorizontal(builder
+        AlertDialog sortDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.sort_by)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {

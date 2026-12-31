@@ -288,7 +288,7 @@ public class CompareZipDialog {
         }
         refreshFilter.run();
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.zip_differences)
                 .setView(KeyboardUtil.boundedScroll(dlgCtx, root, 1f))
                 .setPositiveButton(android.R.string.ok, null));

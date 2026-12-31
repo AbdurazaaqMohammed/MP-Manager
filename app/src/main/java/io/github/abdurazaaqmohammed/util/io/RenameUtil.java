@@ -224,7 +224,7 @@ public class RenameUtil {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.preview, null)
                 .setPositiveButton(R.string.rename, null);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(dialog);
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
@@ -269,7 +269,7 @@ public class RenameUtil {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(dialogContext.getString(R.string.rename),
                         (d, w) -> executeRename(context, plans, pane1, currentZipPath, sign));
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private static void executeRename(MainActivity context, List<RenamePlan> plans, boolean pane1, String currentZipPath) {

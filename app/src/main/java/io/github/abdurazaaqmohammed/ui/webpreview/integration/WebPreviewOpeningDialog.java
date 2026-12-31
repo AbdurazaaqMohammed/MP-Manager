@@ -166,6 +166,6 @@ public final class WebPreviewOpeningDialog {
             infoBtn.setVisibility(View.GONE);
         }
 
-        dialogRef.set(DialogUtil.showHorizontal(builder.setView(root)));
+        dialogRef.set(DialogUtil.showStyled(builder.setView(root)));
     }
 }

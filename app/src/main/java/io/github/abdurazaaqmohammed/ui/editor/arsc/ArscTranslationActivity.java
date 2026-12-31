@@ -408,7 +408,7 @@ public class ArscTranslationActivity extends BaseActivity {
                     a.displayLabel + " -> " + b.displayLabel,
                     b.displayLabel + " -> " + a.displayLabel
             };
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_direction)
                     .setItems(directions, (d, which) -> {
                         ConfigEntry src = which == 0 ? a : b;
@@ -427,7 +427,7 @@ public class ArscTranslationActivity extends BaseActivity {
         if (selected.size() > 2 && !hasDefault) {
             String[] choices = new String[selected.size()];
             for (int i = 0; i < selected.size(); i++) choices[i] = selected.get(i).displayLabel;
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_generate_dict_pick_source)
                     .setItems(choices, (d, which) ->
                             performGenerateDictionary(selected, selected.get(which).qualifiers, format))
@@ -492,7 +492,7 @@ public class ArscTranslationActivity extends BaseActivity {
         }
         if (pkgs.size() > 1) {
             String[] pkgList = pkgs.toArray(new String[0]);
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.arsc_add_language)
                     .setItems(pkgList, (d, which) -> promptAddLanguageForPackage(pkgList[which]))
                     .setNegativeButton(android.R.string.cancel, null)));
@@ -584,7 +584,7 @@ public class ArscTranslationActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveArsc(this::finishWithApkResult))

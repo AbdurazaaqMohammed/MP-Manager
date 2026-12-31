@@ -96,7 +96,7 @@ public final class SignatureInfoDialog {
     }
 
     private static AlertDialog showDialog(com.google.android.material.dialog.MaterialAlertDialogBuilder builder) {
-        AlertDialog dialog = DialogUtil.showHorizontal(builder);
+        AlertDialog dialog = DialogUtil.showStyled(builder);
         DialogUtil.applyAppFont(dialog);
         return dialog;
     }

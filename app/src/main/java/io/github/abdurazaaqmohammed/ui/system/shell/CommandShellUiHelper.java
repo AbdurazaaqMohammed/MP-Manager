@@ -30,7 +30,7 @@ final class CommandShellUiHelper {
     static void setupShellActions(final CommandShellActivity host) {
         host.historyBtn.setOnClickListener(v -> host.showHistoryDialog());
         host.bookmarksBtn.setOnClickListener(v -> host.showBookmarksDialog());
-        host.clearBtn.setOnClickListener(v -> DialogUtil.showHorizontal(BaseDialog.builder(host)
+        host.clearBtn.setOnClickListener(v -> DialogUtil.showStyled(BaseDialog.builder(host)
                 .setTitle(R.string.clear_all)
                 .setMessage(R.string.clear_all_message)
                 .setNegativeButton(android.R.string.cancel, null)

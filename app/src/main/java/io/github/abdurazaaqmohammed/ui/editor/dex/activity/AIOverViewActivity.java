@@ -161,7 +161,7 @@ public class AIOverViewActivity extends BaseActivity {
     }
 
     private void showAiDisclaimerDialog() {
-        AlertDialog disclaimerDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog disclaimerDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.ai_usage_disclaimer)
                 .setMessage(R.string.ai_warning)
                 .setCancelable(false)
@@ -190,7 +190,7 @@ public class AIOverViewActivity extends BaseActivity {
                 android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle("Edit Prompt")
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, (dialogInterface, i) -> {

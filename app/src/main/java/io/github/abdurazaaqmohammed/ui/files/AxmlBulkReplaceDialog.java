@@ -272,7 +272,7 @@ public final class AxmlBulkReplaceDialog {
                         feedback(activity, R.string.axml_replace_no_change);
                         return;
                     }
-                    AlertDialog confirmation = DialogUtil.showHorizontal(
+                    AlertDialog confirmation = DialogUtil.showStyled(
                             BaseDialog.builder(activity)
                                     .setTitle(R.string.axml_replace_confirm_title)
                                     .setMessage(activity.getString(R.string.axml_replace_confirm,

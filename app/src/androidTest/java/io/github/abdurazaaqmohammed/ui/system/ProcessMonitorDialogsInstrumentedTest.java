@@ -47,7 +47,7 @@ import io.github.abdurazaaqmohammed.ui.system.ProcessMonitorActivity;
 
 /**
  * ProcessMonitorActivity dialog tail: force-stop confirmation dialogs on
- * `BaseDialog`/`showHorizontal` with shared chrome and `MpFeedback` routing
+ * `BaseDialog`/`showStyled` with shared chrome and `MpFeedback` routing
  * for the self-stop / stopped / app-info-unavailable messages. Driven
  * reflectively with fabricated entries; the destructive force-stop positive
  * action is never confirmed. An unsaved search draft and the list

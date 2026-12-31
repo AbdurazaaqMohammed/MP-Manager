@@ -45,7 +45,7 @@ import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingStore;
  * `MaterialAlertDialogBuilder` sites (file-modified confirm,
  * externally-modified warning, archive signing prompt, add-to-outer
  * confirm) now build via `BaseDialog.builder` with builder-context
- * inflation where a custom view exists, `DialogUtil.showHorizontal`,
+ * inflation where a custom view exists, `DialogUtil.showStyled`,
  * and shared app-font chrome. Driven legs on the real MainActivity
  * host with seeded staging sessions: the signing prompt shows for an
  * .apk session and cancels; and a session whose backing file changed

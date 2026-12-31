@@ -57,7 +57,7 @@ import io.github.abdurazaaqmohammed.re.apk.ArscData;
  * ArscTextActivity dialog cluster migration (Wave E): all three raw
  * `MaterialAlertDialogBuilder` sites (reload discard confirm,
  * unsaved-exit confirm, dirty open-block confirm) now build via
- * `BaseDialog.builder` + `DialogUtil.showHorizontal` with shared
+ * `BaseDialog.builder` + `DialogUtil.showStyled` with shared
  * app-font chrome. Driven legs on the real loaded editor: the reload
  * confirm shows from the editor callback with a dirty buffer and
  * cancels; the dirty open-block confirm shows and cancels through its

@@ -44,7 +44,7 @@ public final class Aapt2DecompileDialog {
             onReady.run();
             return;
         }
-        AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog installDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         binary.approximateSizeMb()))
@@ -77,7 +77,7 @@ public final class Aapt2DecompileDialog {
                     return;
                 }
                 activity.handler.post(() -> {
-                    AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    AlertDialog failed = DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))

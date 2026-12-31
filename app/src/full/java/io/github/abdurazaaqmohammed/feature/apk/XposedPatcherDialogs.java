@@ -178,7 +178,7 @@ public class XposedPatcherDialogs {
 
         bypassBtn.setOnClickListener(v -> {
             String[] names = bypassNames();
-            AlertDialog bypassDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+            AlertDialog bypassDialog = DialogUtil.showStyled(BaseDialog.builder(context)
                     .setTitle(R.string.npatch_sigbypass_title)
                     .setSingleChoiceItems(names, options.sigBypassLevel, (d, which) -> {
                         options.sigBypassLevel = which;
@@ -267,7 +267,7 @@ public class XposedPatcherDialogs {
         int backgroundInset = dp(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog patchDialog = DialogUtil.showHorizontal(builder
+        AlertDialog patchDialog = DialogUtil.showStyled(builder
                 .setTitle(context.getString(R.string.npatch_title, fileName))
                 .setView(boundedScroll(dialogContext, dialogView))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -390,7 +390,7 @@ public class XposedPatcherDialogs {
         });
         list.setOnItemLongClickListener((parent, view, position, id) -> {
             String name = names.get(position);
-            AlertDialog deleteDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+            AlertDialog deleteDialog = DialogUtil.showStyled(BaseDialog.builder(context)
                     .setTitle(name)
                     .setPositiveButton(R.string.delete, (d, w) -> {
                         profiles.remove(name);
@@ -409,7 +409,7 @@ public class XposedPatcherDialogs {
         int backgroundInset = dp(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog profilesDialog = DialogUtil.showHorizontal(builder
+        AlertDialog profilesDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.npatch_profiles)
                 .setView(boundedScroll(dialogContext, box))
                 .setNeutralButton(R.string.npatch_profile_save, (d, w) ->
@@ -433,7 +433,7 @@ public class XposedPatcherDialogs {
         container.setPadding(pad, pad / 2, pad, 0);
         container.addView(nameField, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog saveDialog = DialogUtil.showHorizontal(builder
+        AlertDialog saveDialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.npatch_profile_save)
                 .setView(container)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -646,7 +646,7 @@ public class XposedPatcherDialogs {
                 AppExecutors.runOnUiIfAlive(context, () -> {
                     feedback(context.getString(R.string.npatch_done, produced.getName()));
                     context.loadFolderInPane(file.getParentFile(), pane1, false);
-                    AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    AlertDialog installDialog = DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.npatch_done_title)
                             .setMessage(context.getString(R.string.npatch_install_prompt, produced.getName()))
                             .setPositiveButton(R.string.install, (d2, w2) ->

@@ -100,7 +100,7 @@ public final class DictionaryUiHelper {
                 int idx = (int) id;
                 if (idx < 0 || idx >= dictionaries.size()) return false;
                 File target = dictionaries.get(idx);
-                AlertDialog confirm = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog confirm = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.delete)
                         .setMessage(activity.getString(R.string.translation_delete_dictionary, target.getName()))
                         .setPositiveButton(R.string.delete, (d, w) -> {
@@ -123,7 +123,7 @@ public final class DictionaryUiHelper {
         AppExecutors.io().execute(() -> {
             Map<String, String> entries = SavedDictionaryHelper.parseFile(file);
             AppExecutors.runOnUiIfAlive(activity, () -> {
-                AlertDialog summary = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog summary = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(file.getName())
                         .setMessage(activity.getString(R.string.translation_dictionary_entry_count, entries.size()))
                         .setPositiveButton(android.R.string.ok, null));

@@ -48,7 +48,7 @@ import io.github.abdurazaaqmohammed.ui.viewer.ZoomableImageView;
 
 /**
  * ImageViewer dialog tail (Wave F): delete confirmation and image
- * properties move to BaseDialog + DialogUtil.showHorizontal with shared
+ * properties move to BaseDialog + DialogUtil.showStyled with shared
  * app-font chrome and 48dp actions. The native-tools report dialog
  * shares the construction (builder-context bounded scroll, intentional
  * monospace report text) but its only trigger is an uncalled private

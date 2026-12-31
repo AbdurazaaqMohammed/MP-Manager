@@ -44,7 +44,7 @@ import io.github.abdurazaaqmohammed.ui.main.MainActivity;
  * `MaterialAlertDialogBuilder` sites (kernel-info viewer, unsparse
  * confirm, and the two share-zip confirm variants with their delayed
  * message-update flow) now build via `BaseDialog.builder` +
- * `DialogUtil.showHorizontal` with shared app-font chrome; the
+ * `DialogUtil.showStyled` with shared app-font chrome; the
  * kernel-info body moves from an unbounded message to a bounded
  * scroll view. Driven legs on the real MainActivity host with a real
  * FileOpener instance: the unsparse confirm shows/cancels, the

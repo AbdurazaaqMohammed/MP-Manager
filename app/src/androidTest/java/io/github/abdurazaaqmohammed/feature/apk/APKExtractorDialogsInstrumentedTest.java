@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity;
  * picker, root-action confirms, batch uninstall/elevated confirms,
  * protected-app warning) now builds via `BaseDialog.builder` with
  * shared app-font chrome + horizontal buttons centralized in
- * `styleAlertDialog` (or `DialogUtil.showHorizontal` for the direct
+ * `styleAlertDialog` (or `DialogUtil.showStyled` for the direct
  * confirms). Driven legs on the real launched extractor: the settings
  * dialog opens (builder-context inflation + custom title) and its
  * sign toggle warning shows/cancels while settings stays open; the

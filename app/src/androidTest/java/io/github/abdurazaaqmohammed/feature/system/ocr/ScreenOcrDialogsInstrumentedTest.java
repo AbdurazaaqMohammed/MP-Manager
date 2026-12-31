@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
  * `MaterialAlertDialogBuilder` confirms (runtime download, model
  * download, overlay permission, projection consent, remove model,
  * licenses) now build via `BaseDialog.builder` +
- * `DialogUtil.showHorizontal` with shared app-font chrome; the
+ * `DialogUtil.showStyled` with shared app-font chrome; the
  * licenses body moves from an unbounded message to a bounded scroll
  * view. Driven legs on the real launched screen: the licenses dialog
  * shows its scrollable body and OK dismisses, and the remove-model

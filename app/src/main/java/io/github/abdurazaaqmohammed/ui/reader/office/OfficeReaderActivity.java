@@ -278,7 +278,7 @@ public class OfficeReaderActivity extends BaseActivity {
                     currentUnit = which;
                     showCurrentUnit();
                 });
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     // ---------- Theme ----------

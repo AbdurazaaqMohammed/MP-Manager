@@ -218,7 +218,7 @@ class PdfReaderChromeHelper {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(box);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)

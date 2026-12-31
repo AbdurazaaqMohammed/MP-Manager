@@ -188,7 +188,7 @@ final class UnifiedEditorDialogHelper {
         });
         headerRow.addView(importBtn);
 
-        hostDialog[0] = DialogUtil.showHorizontal(builder.setCustomTitle(headerRow)
+        hostDialog[0] = DialogUtil.showStyled(builder.setCustomTitle(headerRow)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.close, null)
                 .setOnDismissListener(d -> host.pendingSyntaxImportRefresh = null));

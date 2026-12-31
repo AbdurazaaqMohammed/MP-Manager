@@ -476,7 +476,7 @@ public class LanTransferActivity extends BaseActivity {
                     sendText(target, fileName, body);
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void sendText(Target target, String name, String body) {
@@ -593,7 +593,7 @@ public class LanTransferActivity extends BaseActivity {
                     LanShare share = found.get(i);
                     labels[i] = share.name() + " · " + formatBytes(share.size());
                 }
-                DialogUtil.showHorizontal(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.lan_shares_title)
                         .setItems(labels, (dialog, which) -> download(target, found.get(which)))
                         .setNegativeButton(android.R.string.cancel, null));
@@ -689,7 +689,7 @@ public class LanTransferActivity extends BaseActivity {
             labels[i] = getString(R.string.lan_peer_label,
                     peer.name(), peer.host(), peer.port());
         }
-        DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.lan_devices)
                 .setItems(labels, (dialog, which) -> {
                     Peer peer = found.get(which);

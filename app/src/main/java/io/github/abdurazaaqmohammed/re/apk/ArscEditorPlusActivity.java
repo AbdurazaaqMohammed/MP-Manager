@@ -907,7 +907,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(stringsAdapter.pendingValue(re));
         input.setSingleLine(false);
         String name = re.getName();
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(name)
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1147,7 +1147,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             }
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.save_before_exit)
                 .setPositiveButton(R.string.save, (d, w) -> saveNow(this::finishWithApkResult))
@@ -1270,7 +1270,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         preview.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(re.getType() + "/" + re.getName())
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1337,7 +1337,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             root.addView(box);
             input = field;
         }
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.edit_X, re.getName()))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1388,7 +1388,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             root.addView(box);
             fields.add(field);
         }
-        AlertDialog translateDialog = DialogUtil.showHorizontal(builder
+        AlertDialog translateDialog = DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.translatex, re.getName()))
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1522,7 +1522,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         input.setText(prefix);
         input.setSelection(prefix.length());
         input.setSingleLine(true);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.add_to_x, type))
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1550,7 +1550,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
     }
 
     private void confirmDeleteType(String pkgName, String type) {
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.deletex, type))
                 .setMessage(R.string.delete_entry_info)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -1750,7 +1750,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         }
         if (batchRemove) {
             final List<ResourceEntry> entries = all;
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(this)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.delete_x_entries, entries.size()))
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(R.string .delete, (d, w) -> {
@@ -1808,7 +1808,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         EditText input = inputBox.getEditText();
         input.setText("arsc_export");
         input.setSingleLine(true);
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(R.string.export_name)
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)

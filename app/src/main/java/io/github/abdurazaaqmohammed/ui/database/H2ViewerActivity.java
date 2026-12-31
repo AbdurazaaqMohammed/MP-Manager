@@ -371,7 +371,7 @@ public class H2ViewerActivity extends BaseActivity {
                 String message = Exceptions.briefMessage(e);
                 AppExecutors.runOnUiIfAlive(this, () -> {
                     setBusy(false);
-                    AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_h2_title)
                             .setMessage(message)
                             .setPositiveButton(android.R.string.ok, (d, w) -> finish()));
@@ -586,7 +586,7 @@ public class H2ViewerActivity extends BaseActivity {
         if (tables.isEmpty()) return;
         String[] labels = new String[tables.size()];
         for (int i = 0; i < tables.size(); i++) labels[i] = tables.get(i).label();
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_choose_table)
                 .setItems(labels, (d, which) -> {
                     table = tables.get(which);
@@ -721,7 +721,7 @@ public class H2ViewerActivity extends BaseActivity {
 
     private void showRowMenu(int rowIndex) {
         if (page == null || rowIndex < 0 || rowIndex >= page.keys.size()) return;
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_row_actions)
                 .setItems(new String[]{getString(R.string.database_edit_row),
                         getString(R.string.database_delete_row)}, (d, which) -> {
@@ -735,7 +735,7 @@ public class H2ViewerActivity extends BaseActivity {
         H2Editor active = editor;
         if (active == null || table == null) return;
         Object[] key = page.keys.get(rowIndex);
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_delete_row_title)
                 .setMessage(R.string.database_delete_row_message)
                 .setPositiveButton(R.string.database_delete_row, (d, w) -> {
@@ -776,7 +776,7 @@ public class H2ViewerActivity extends BaseActivity {
         FrameLayout wrapper = new FrameLayout(dialogContext);
         wrapper.setPadding(pad, dp(8), pad, 0);
         wrapper.addView(layout);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.sqlite_sql)
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -863,7 +863,7 @@ public class H2ViewerActivity extends BaseActivity {
             scroll.addView(vertical);
             body.addView(scroll, new LinearLayout.LayoutParams(match(), dp(280)));
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.database_query_result)
                 .setView(body)
                 .setPositiveButton(android.R.string.ok, null));
@@ -976,7 +976,7 @@ public class H2ViewerActivity extends BaseActivity {
                 if (error == null && saved != null) {
                     dirty = false;
                     updateSaveState();
-                    AlertDialog savedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog savedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_saved)
                             .setMessage(getString(R.string.database_saved_message,
                                     saved.bytes, saved.sha256))
@@ -985,7 +985,7 @@ public class H2ViewerActivity extends BaseActivity {
                             }));
                     DialogUtil.applyAppFont(savedDialog);
                 } else {
-                    AlertDialog failedDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                    AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.database_save_failed_title)
                             .setMessage(error == null ? getString(R.string.sqlite_save_failed,
                                     getString(R.string.database_h2_title)) : error)
@@ -1003,7 +1003,7 @@ public class H2ViewerActivity extends BaseActivity {
             closeAndFinish();
             return;
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.sqlite_leave_title)
                 .setMessage(R.string.sqlite_leave_message)
                 .setPositiveButton(R.string.save, (d, w) -> saveDatabase(true))
@@ -1061,7 +1061,7 @@ public class H2ViewerActivity extends BaseActivity {
     }
 
     private void showError(String message) {
-        AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.database_h2_title)
                 .setMessage(message)
                 .setPositiveButton(android.R.string.ok, null));

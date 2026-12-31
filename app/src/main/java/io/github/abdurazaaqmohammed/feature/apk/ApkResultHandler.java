@@ -182,7 +182,7 @@ public class ApkResultHandler {
                     }
                     autosign.setOnCheckedChangeListener((buttonView, isChecked) -> ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
                     signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                         .setTitle(activity.getString(R.string.file_modified))
                         .setView(ll)
                         .setPositiveButton(activity.getString(R.string.yes), (dialog, which) -> {
@@ -442,7 +442,7 @@ public class ApkResultHandler {
             return;
         }
         if (session.isExternallyModified()) {
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(R.string.warning)
                     .setMessage(activity.getString(R.string.archive_externally_modified, zipFile.getName()))
                     .setPositiveButton(android.R.string.ok, (d, w) -> promptSigningAndCommit(session, pane1, onCommitted))
@@ -476,7 +476,7 @@ public class ApkResultHandler {
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
         signSettingsRow.setOnClickListener(activity.uiHelper.showSignSettingsDialog());
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
                 .setTitle(R.string.save_archive_changes)
                 .setView(ll)
                 .setPositiveButton(R.string.archive_exit_save, (dialog, which) -> {
@@ -627,7 +627,7 @@ public class ApkResultHandler {
         if (!parent.outerZip().isFile() || !innerZip.isFile()) return;
         String innerName = innerZip.getName();
         String outerName = parent.outerZip().getName();
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.add_to_outer_title))
                 .setMessage(activity.getString(R.string.add_to_outer_msg, innerName, outerName))
                 .setPositiveButton(activity.getString(R.string.yes), (d, w) -> {

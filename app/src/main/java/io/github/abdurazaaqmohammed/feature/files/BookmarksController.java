@@ -415,7 +415,7 @@ public class BookmarksController {
                         addBookmarkToTab(indices.get(selected[0]), file);
                     }
                 });
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void refreshGroupList(String group) {
@@ -759,7 +759,7 @@ public class BookmarksController {
                     }
                 });
             });
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private void confirmDeleteGroup(String group) {
@@ -769,7 +769,7 @@ public class BookmarksController {
                 .setMessage(activity.getString(R.string.confirm_delete_group, group))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (d, w) -> deleteBookmarkGroup(group));
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private void deleteBookmarkGroup(String group) {
@@ -885,7 +885,7 @@ public class BookmarksController {
                 });
         // Cancel restores the saved height after any live preview
         builder.setOnDismissListener(d -> applyBookmarksBarHeight(settings.getInt("bookmarks_bar_pct", 35)));
-        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
+        KeyboardUtil.resizeForIme(DialogUtil.showStyled(builder));
     }
 
     private boolean handleBookmarkListClick(BookmarkListController controller, int position) {
@@ -984,7 +984,7 @@ public class BookmarksController {
                     controller.adapter.notifyDataSetChanged();
                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                 });
-        KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(builder));
+        KeyboardUtil.resizeForIme(DialogUtil.showStyled(builder));
     }
 
     private void showMoveBookmarkDialog(BookmarkListController controller, int position) {
@@ -1006,7 +1006,7 @@ public class BookmarksController {
                     persistBookmarkOrder(controller);
                     controller.adapter.notifyDataSetChanged();
                 });
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private List<String> bookmarkTargetTabs(BookmarkListController source) {
@@ -1055,7 +1055,7 @@ public class BookmarksController {
                     }
                     activity.refreshSidebarAsync(activity.getSidebarSectionOrder());
                 });
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void showClearHistoryDialog() {
@@ -1070,7 +1070,7 @@ public class BookmarksController {
                                 activity.findViewById(R.id.bottomBar));
                     }
                 });
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private boolean clearNavigationHistory() {
@@ -1207,7 +1207,7 @@ public class BookmarksController {
                                 activity.findViewById(R.id.bottomBar));
                     }
                 });
-        DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
     }
 
     private void batchCopyOrMove(boolean copy) {
@@ -1240,7 +1240,7 @@ public class BookmarksController {
                     source.adapter.notifyDataSetChanged();
                     exitBookmarkBatchMode();
                 });
-        DialogUtil.showHorizontal(builder);
+        DialogUtil.showStyled(builder);
     }
 
     private void toggleOrganizeMode() {

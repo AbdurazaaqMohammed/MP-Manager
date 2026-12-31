@@ -277,7 +277,7 @@ public class SignatureKeyDialog {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.new_key, null); // Note: Need to set it after otherwise the dialog auto close
-        AlertDialog ad = DialogUtil.showHorizontal(builder);
+        AlertDialog ad = DialogUtil.showStyled(builder);
         KeyboardUtil.resizeForIme(ad);
         ad.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener(v -> {
             KeyStoreMakerDialog ksmd = KeyStoreMakerDialog.newInstance();
@@ -930,7 +930,7 @@ public class SignatureKeyDialog {
             container.setPadding(padH, padH / 2, padH, 0);
             container.addView(nameField, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            DialogUtil.showHorizontal(promptBuilder
+            DialogUtil.showStyled(promptBuilder
                     .setTitle(R.string.signing_profile_name)
                     .setView(container)
                     .setPositiveButton(android.R.string.ok, (d, w) -> {

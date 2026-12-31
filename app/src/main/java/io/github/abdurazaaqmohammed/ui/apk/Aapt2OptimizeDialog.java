@@ -143,7 +143,7 @@ public class Aapt2OptimizeDialog {
                     List<String> missing = specPort.findMissingFilters(options.getDensities(),
                             options.getConfigurations(), specPort.split(options.getAbis()), domainSpecs);
                     if (!missing.isEmpty()) {
-                        AlertDialog mismatch = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                        AlertDialog mismatch = DialogUtil.showStyled(BaseDialog.builder(activity)
                                 .setTitle(R.string.aapt2_profile_mismatch_title)
                                 .setMessage(activity.getString(R.string.aapt2_profile_mismatch,
                                         TextUtils.join(", ", dedupe(missing))))
@@ -339,7 +339,7 @@ public class Aapt2OptimizeDialog {
                                            ApkOptSpecs specs) {
         List<ApkOptProfile> profiles = manager.getProfiles();
         CharSequence[] names = profileNames(profiles).toArray(new String[0]);
-        AlertDialog managerDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog managerDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_profile_manage)
                 .setItems(names, (dialog, which) -> {
                     dialog.dismiss();
@@ -393,7 +393,7 @@ public class Aapt2OptimizeDialog {
                 });
         if (existing != null && !existing.isDeviceDefault()) {
             builder.setNeutralButton(R.string.aapt2_profile_delete, (d, w) -> {
-                AlertDialog deleteDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                AlertDialog deleteDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setMessage(activity.getString(R.string.aapt2_profile_delete_confirm,
                                 existing.getName()))
                         .setNegativeButton(android.R.string.cancel, null)
@@ -440,7 +440,7 @@ public class Aapt2OptimizeDialog {
             requestSignAndStart(activity, input, options, shouldSign);
             return;
         }
-        AlertDialog installDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        AlertDialog installDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.aapt2_install_title)
                 .setMessage(activity.getString(R.string.aapt2_install_message,
                         binary.approximateSizeMb()))
@@ -489,7 +489,7 @@ public class Aapt2OptimizeDialog {
                         feedback(activity, activity.getString(R.string.op_cancelled));
                         return;
                     }
-                    AlertDialog failed = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    AlertDialog failed = DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.aapt2_install_title)
                             .setMessage(activity.getString(R.string.aapt2_install_failed,
                                     Exceptions.briefMessage(e)))

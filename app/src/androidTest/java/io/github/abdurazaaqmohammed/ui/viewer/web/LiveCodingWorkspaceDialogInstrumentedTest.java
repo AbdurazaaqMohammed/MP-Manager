@@ -42,7 +42,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 
 /**
  * LiveCodingWorkspace dialog tail (Wave F): the workspace help dialog on
- * BaseDialog/showHorizontal with shared chrome, driven through the real
+ * BaseDialog/showStyled with shared chrome, driven through the real
  * studio toolbar MENU_HELP action. The unsaved-changes dialogs share the
  * construction but need dirty buffers to trigger.
  */

@@ -144,7 +144,7 @@ public final class RemoteFilesArrayAdapter extends RecyclerView.Adapter<RemoteFi
         EditText name = nameField.getEditText();
         name.setSingleLine(true);
         name.setText(file.getName());
-        DialogUtil.showHorizontal(builder.setTitle(R.string.rename)
+        DialogUtil.showStyled(builder.setTitle(R.string.rename)
                 .setView(nameField).setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(android.R.string.ok, (d, w) -> activity.getNetwork().runOperation(activity.getString(R.string.rename),
                         () -> file.connection.client.rename(file.entry.path, RemotePath.child(folder.entry.path, name.getText().toString())),

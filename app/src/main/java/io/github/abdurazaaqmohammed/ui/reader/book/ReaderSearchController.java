@@ -58,7 +58,7 @@ public final class ReaderSearchController {
         });
         box.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, host.dp(420)));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_contents)
                 .setView(box)
                 .setPositiveButton(R.string.done, null));
@@ -81,7 +81,7 @@ public final class ReaderSearchController {
         TextInputLayout field = MpFields.outlinedText(
                 ReaderShareHandler.botoContext(box), host.getString(R.string.reader_search_hint), "", false);
         box.addView(field);
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_search)
                 .setView(box)
                 .setPositiveButton(R.string.search, (d, which) -> {
@@ -137,7 +137,7 @@ public final class ReaderSearchController {
         });
         box.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, host.dp(420)));
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_search)
                 .setView(box)
                 .setPositiveButton(R.string.done, null));

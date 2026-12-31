@@ -533,7 +533,7 @@ public class EditorStatusStripInstrumentedTest {
 
     /**
      * Large-file read-only prompt (Wave E): the title/message-only dialog now
-     * goes through BaseDialog + DialogUtil.showHorizontal with the shared
+     * goes through BaseDialog + DialogUtil.showStyled with the shared
      * applyMessageDialogChrome helper (title/message/both buttons). Cancel
      * keeps the editor non-editable; OK enables editing.
      */
@@ -631,7 +631,7 @@ public class EditorStatusStripInstrumentedTest {
      * TextEditorActivity reload/charset/close dialogs (Wave E): the
      * remaining raw-builder sites in this activity (reload discard,
      * encoding-reload warning, exported close-tab and terminal close)
-     * now go through BaseDialog + DialogUtil.showHorizontal with the
+     * now go through BaseDialog + DialogUtil.showStyled with the
      * activity-local applyDialogChrome helper (title/message/all
      * buttons). Legs run in order on one activity instance: reload
      * Cancel preserves the buffer, charset-reload Cancel preserves
@@ -957,7 +957,7 @@ public class EditorStatusStripInstrumentedTest {
     /**
      * Syntax-picker trio (Wave E): the chooser host, its stacked
      * export-format dialog and its stacked delete-confirm dialog all go
-     * through BaseDialog + DialogUtil.showHorizontal with shared chrome,
+     * through BaseDialog + DialogUtil.showStyled with shared chrome,
      * while the retained-host contract is preserved (hostDialog[0] only
      * dismissed on row selection / Close, nested dialogs open OVER the
      * undismissed host, dismiss clears pendingSyntaxImportRefresh).
@@ -1278,7 +1278,7 @@ public class EditorStatusStripInstrumentedTest {
 
     /**
      * Translation-service picker (Wave E): showAvailableTranslationDlg now
-     * goes through BaseDialog + DialogUtil.showHorizontal with shared
+     * goes through BaseDialog + DialogUtil.showStyled with shared
      * chrome (title/buttons via applyMessageDialogChrome, list rows via
      * applyFontToListRows), while single-choice selection records only (no
      * dismiss), Save persists the selection, and Save with no selection

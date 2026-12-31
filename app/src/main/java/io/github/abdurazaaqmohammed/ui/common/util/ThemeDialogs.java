@@ -52,7 +52,7 @@ public final class ThemeDialogs {
             }
         }
         final int[] selected = {checked};
-        DialogUtil.showHorizontal(BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.theme)
                 .setSingleChoiceItems(names, checked, (d, which) -> selected[0] = which)
                 .setPositiveButton(R.string.ok, (d, which) -> {
@@ -210,7 +210,7 @@ public final class ThemeDialogs {
             }
         });
 
-        dialogHolder[0] = DialogUtil.showHorizontal(builder
+        dialogHolder[0] = DialogUtil.showStyled(builder
                 .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.accent_color)
                 .setView(grid));
     }
@@ -294,7 +294,7 @@ public final class ThemeDialogs {
         });
         wheel.setColor(initial);
 
-        DialogUtil.showHorizontal(builder
+        DialogUtil.showStyled(builder
                 .setTitle(io.github.abdurazaaqmohammed.MPManager.R.string.custom_color)
                 .setView(root)
                 .setPositiveButton(R.string.ok, (d, w) -> {

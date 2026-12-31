@@ -605,7 +605,7 @@ public final class NativeReLibraries {
         };
         Runnable showConsent = () -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
-            AlertDialog dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                     .setTitle(activity.getString(R.string.re_native_download_title))
                     .setMessage(activity.getString(R.string.re_native_download_message, sizeLabel))
                     .setNegativeButton(activity.getString(R.string.re_native_continue_without),

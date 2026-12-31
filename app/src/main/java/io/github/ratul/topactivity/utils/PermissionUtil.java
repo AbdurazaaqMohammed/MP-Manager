@@ -119,7 +119,7 @@ public class PermissionUtil {
         if (onDismiss != null) {
             builder.setOnDismissListener(dialog -> onDismiss.run());
         }
-        applyDialogChrome(DialogUtil.showHorizontal(builder));
+        applyDialogChrome(DialogUtil.showStyled(builder));
     }
 
 }

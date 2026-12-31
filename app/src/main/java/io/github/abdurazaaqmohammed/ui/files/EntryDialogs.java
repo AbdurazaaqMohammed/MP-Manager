@@ -589,7 +589,7 @@ public class EntryDialogs {
                     }
                 }
                 if (inKeyDir) {
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.warning_dangerous_directory)
                             .setMessage(R.string.warn_delete_s)
                             .setPositiveButton(R.string.delete, (d, w) -> proceedWithAuth.run())
@@ -670,7 +670,7 @@ public class EntryDialogs {
                 }
             }
             if (inKeyDir) {
-                DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.warning_dangerous_directory)
                         .setMessage(R.string.warn_delete_s)
                         .setPositiveButton(R.string.delete, (d, w) -> proceed.run())
@@ -700,7 +700,7 @@ public class EntryDialogs {
             AppFont.applyTo(recycleCb[0]);
             ll.addView(recycleCb[0]);
         }
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.warning)
                 .setView(ll)
                 .setPositiveButton(R.string.yes, (d, w) -> runDelete.run())
@@ -1402,12 +1402,12 @@ public class EntryDialogs {
                         .setPositiveButton(context.rss.getString(R.string.create_new_file), (d, w) -> runCompress(FileUtils.getUnusedFile(existing), existingFormat, file, fileName, multi, compressView))
                         .setNeutralButton(context.rss.getString(R.string.add_to_existing), (d, w) -> runCompress(existing, existingFormat, file, fileName, multi, compressView))
                         .setNegativeButton(context.rss.getString(android.R.string.cancel), null);
-                DialogUtil.showHorizontal(outputExistsDialog);
+                DialogUtil.showStyled(outputExistsDialog);
                 return;
             }
             runCompress(outputZip, format, file, fileName, multi, compressView);
         });
-        context.handler.post(() -> KeyboardUtil.resizeForIme(DialogUtil.showHorizontal(compressDialog)));
+        context.handler.post(() -> KeyboardUtil.resizeForIme(DialogUtil.showStyled(compressDialog)));
     }
 
     /** Formats that compress exactly one stream (no container), so they only

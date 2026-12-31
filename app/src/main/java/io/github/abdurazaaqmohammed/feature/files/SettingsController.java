@@ -211,7 +211,7 @@ public class SettingsController {
                         .setNegativeButton(android.R.string.cancel, null);
                 if (entries.isEmpty()) {
                     dialog.setMessage(R.string.installed_themes_empty);
-                    DialogUtil.applyAppFont(DialogUtil.showHorizontal(dialog));
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(dialog));
                     return;
                 }
                 ThemePacks.Snapshot active = ThemePacks.active(activity);
@@ -234,7 +234,7 @@ public class SettingsController {
                         return row;
                     }
                 };
-                var themesDialog = DialogUtil.showHorizontal(dialog.setAdapter(adapter, (d, index) -> {
+                var themesDialog = DialogUtil.showStyled(dialog.setAdapter(adapter, (d, index) -> {
                     button.setEnabled(false);
                     builtIns.setSelectionRequired(false);
                     for (int i = 0; i < builtIns.getChildCount(); i++) builtIns.getChildAt(i).setEnabled(false);
@@ -1159,7 +1159,7 @@ public class SettingsController {
 
         if (resetButton != null) {
             resetButton.setOnClickListener(v -> {
-                var resetDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                var resetDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
@@ -1837,7 +1837,7 @@ public class SettingsController {
         String activeTag = LanguagePacks.activeTag(activity);
         String packName = LanguagePacks.customPackForTag(activity, activeTag);
         if (packName == null) return;
-        var dialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        var dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.language_pack_remove_imported)
                 .setMessage(R.string.language_pack_remove_imported_confirm)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -3945,7 +3945,7 @@ public class SettingsController {
     }
 
     private void showCloudBackupSettingsPrompt(int messageRes) {
-        DialogUtil.showHorizontal(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.cloud_backup_now)
                 .setMessage(messageRes)
                 .setPositiveButton(R.string.open_system_backup_settings, (d, w) -> openSystemBackupSettings())
@@ -4064,7 +4064,7 @@ public class SettingsController {
                         return;
                     }
                     String formatted = FileSize.getHumanReadableFileSize(totalBytes);
-                    var cacheDialog = DialogUtil.showHorizontal(BaseDialog.builder(activity)
+                    var cacheDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.clear_cache_confirm_title)
                             .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
                             .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))

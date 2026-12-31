@@ -105,7 +105,7 @@ public class ToolsHubActivity extends BaseActivity {
         toolbar.getMenu().add(0, 3, 2, R.string.plugin_info).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
         toolbar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 3) {
-                AlertDialog infoDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+                AlertDialog infoDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.plugin_info)
                         .setMessage(R.string.plugin_infos)
                         .setPositiveButton(android.R.string.ok, null));
@@ -311,7 +311,7 @@ public class ToolsHubActivity extends BaseActivity {
                 }
                 builder.setView(controls);
             }
-            DialogUtil.applyAppFont(DialogUtil.showHorizontal(builder));
+            DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
         } catch (Exception ignored) {
         }
     }
@@ -327,7 +327,7 @@ public class ToolsHubActivity extends BaseActivity {
             return;
         }
         String digest = PluginHost.certDigest(this, ext.packageName);
-        AlertDialog consentDialog = DialogUtil.showHorizontal(BaseDialog.builder(this)
+        AlertDialog consentDialog = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.plugin_events_enable)
                 .setMessage(getString(R.string.plugin_events_consent,
                         ext.packageName, String.join(", ", events)))
