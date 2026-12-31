@@ -9,20 +9,21 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.format.Formatter;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
@@ -41,7 +42,9 @@ import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlFileChange;
 import io.github.abdurazaaqmohammed.domain.compare.axml.AxmlSourceSession;
 import io.github.abdurazaaqmohammed.domain.compare.core.FilePair;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
@@ -91,7 +94,6 @@ public class CompareAxmlActivity extends BaseActivity {
     private int restoredScrollPosition = -1;
     private int restoredScrollOffset;
 
-    private MaterialToolbar toolbar;
     private TextView summaryView;
     private TextView summaryDetailView;
     private TextView emptyView;
@@ -148,46 +150,51 @@ public class CompareAxmlActivity extends BaseActivity {
         name2 = labelOr(intent.getStringExtra(EXTRA_LABEL2), filePath2);
         fileMode = shouldUseFileList(intent);
 
+        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.compare_axml));
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.toolbar().setSubtitle(name1 + "  /  " + name2);
+        emptyView = scaffold.emptyView();
+        emptyView.setId(R.id.axml_empty);
+        listView = scaffold.list();
+        // bind() hides the list for a fresh zero-item scaffold; pin it visible.
+        listView.setVisibility(View.VISIBLE);
+        LinearLayout header = scaffold.header();
+        header.setVisibility(View.VISIBLE);
+        summaryView = buildSummary(header, fileMode ? 14f : 12f, fileMode,
+                scaffold.onSurfaceColor());
+        summaryView.setId(R.id.axml_summary);
         if (fileMode) {
-            setContentView(R.layout.activity_compare_axml_files);
-            setupCommonToolbar();
-            summaryView = findViewById(R.id.axml_summary);
-            summaryDetailView = findViewById(R.id.axml_summary_detail);
-            emptyView = findViewById(R.id.axml_empty);
-            progressBar = findViewById(R.id.axml_progress);
-            listView = findViewById(R.id.axml_file_list);
+            summaryDetailView = buildSummary(header, 12f, false, scaffold.onSurfaceColor());
             fileAdapter = new FileAdapter();
-            listView.setLayoutManager(new LinearLayoutManager(this));
             listView.setAdapter(fileAdapter);
             loadArchive(intent);
         } else {
-            setContentView(R.layout.activity_compare_axml);
-            setupCommonToolbar();
-            summaryView = findViewById(R.id.axml_summary);
-            emptyView = findViewById(R.id.axml_empty);
-            progressBar = findViewById(R.id.axml_progress);
-            listView = findViewById(R.id.axml_change_list);
             changeAdapter = new ChangeAdapter();
-            listView.setLayoutManager(new LinearLayoutManager(this));
             listView.setAdapter(changeAdapter);
             loadDocuments(intent);
         }
+        progressBar = new ProgressBar(this);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        progressParams.gravity = Gravity.CENTER_HORIZONTAL;
+        header.addView(progressBar, progressParams);
     }
 
     private static String labelOr(String label, String path) {
         return label != null && !label.isEmpty() ? label : displayName(path);
     }
 
-    private void setupCommonToolbar() {
-        toolbar = findViewById(R.id.compare_axml_toolbar);
-        setSupportActionBar(toolbar);
-        ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.setDisplayHomeAsUpEnabled(true);
-            actionBar.setHomeAsUpIndicator(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        }
-        toolbar.setNavigationOnClickListener(v -> finish());
-        toolbar.setSubtitle(name1 + "  /  " + name2);
+    /** Builds a summary TextView in the legacy page style; anchors it in the page header. */
+    private TextView buildSummary(LinearLayout header, float sizeSp, boolean bold, int fallback) {
+        TextView view = new TextView(this);
+        view.setTextColor(MaterialColors.getColor(this, bold
+                ? com.google.android.material.R.attr.colorOnSurface
+                : com.google.android.material.R.attr.colorOnSurfaceVariant, fallback));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        if (bold) AppFont.bold(view);
+        header.addView(view, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return view;
     }
 
     private boolean shouldUseFileList(Intent intent) {
@@ -198,8 +205,6 @@ public class CompareAxmlActivity extends BaseActivity {
                 intent.getStringExtra(EXTRA_FILE1),
                 intent.getStringExtra(EXTRA_FILE2));
     }
-
-    // ---------------------------------------------------------------- archives
 
     private void loadArchive(Intent intent) {
         progressBar.setVisibility(View.VISIBLE);
@@ -506,8 +511,6 @@ public class CompareAxmlActivity extends BaseActivity {
         }
     }
 
-    // ---------------------------------------------------------------- documents
-
     private void loadDocuments(Intent intent) {
         progressBar.setVisibility(View.VISIBLE);
         summaryView.setText("");
@@ -562,8 +565,6 @@ public class CompareAxmlActivity extends BaseActivity {
         invalidateOptionsMenu();
         applyRestoredScroll();
     }
-
-    // ------------------------------------------------------------------- menu
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -697,8 +698,6 @@ public class CompareAxmlActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    // ------------------------------------------------------------------ rows
-
     private static final class Row {
         final int type;
         final String title;
@@ -799,8 +798,6 @@ public class CompareAxmlActivity extends BaseActivity {
             path.setTypeface(Typeface.MONOSPACE);
         }
     }
-
-    // -------------------------------------------------------------- structure
 
     private final class ChangeAdapter extends RecyclerView.Adapter<ChangeAdapter.Holder> {
 

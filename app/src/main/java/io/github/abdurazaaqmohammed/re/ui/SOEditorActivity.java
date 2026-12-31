@@ -52,6 +52,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.io.File;
@@ -2760,6 +2761,9 @@ public class SOEditorActivity extends BaseActivity {
     }
 
     private void showGotoDialog() {
+        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
+        Context ctx = b.getContext();
+
         int onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.TRANSPARENT);
         int onSurfaceVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.TRANSPARENT);
         int primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT);
@@ -2769,21 +2773,10 @@ public class SOEditorActivity extends BaseActivity {
         root.setPadding(dp(20), dp(16), dp(20), dp(4));
 
         // Address type dropdown (VA / OFF)
-        TextView typeLabel = new TextView(this);
-        typeLabel.setText("Address type");
-        typeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        typeLabel.setTextColor(onSurfaceVariant);
-        AppFont.applyTo(typeLabel);
-        root.addView(typeLabel);
-
-        Spinner typeSpinner = new Spinner(this);
-        String[] types = new String[] { "VA", "OFF" };
-        ArrayAdapter<String> typeAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, types);
-        typeSpinner.setAdapter(typeAdapter);
-        typeSpinner.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(typeSpinner);
+        TextInputLayout typeBox = MpFields.exposedSelect(ctx, "Address type", new String[]{"VA", "OFF"}, 0, null);
+        final int[] vaPos = {0};
+        MaterialAutoCompleteTextView typeInput = (MaterialAutoCompleteTextView) typeBox.getEditText();
+        root.addView(typeBox);
 
         // Hex input + history dropdown arrow
         LinearLayout inputRow = new LinearLayout(this);
@@ -2794,18 +2787,14 @@ public class SOEditorActivity extends BaseActivity {
         irLp.topMargin = dp(12);
         inputRow.setLayoutParams(irLp);
 
-        AppCompatEditText addrInput = new AppCompatEditText(this);
+        TextInputLayout addrBox = MpFields.outlinedText(ctx, null, "00000000", false);
+        final EditText addrInput = addrBox.getEditText();
         addrInput.setText("00000000");
-        addrInput.setHint("00000000");
-        addrInput.setSingleLine(true);
         addrInput.setTypeface(Typeface.MONOSPACE);
         addrInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         addrInput.setTextColor(onSurface);
         addrInput.setHintTextColor(onSurfaceVariant);
         addrInput.setSelectAllOnFocus(true);
-        addrInput.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        AppFont.applyTo(addrInput);
 
         ImageButton histBtn = new ImageButton(this);
         histBtn.setImageResource(R.drawable.arrow_drop_down_24px);
@@ -2833,7 +2822,8 @@ public class SOEditorActivity extends BaseActivity {
             });
         });
 
-        inputRow.addView(addrInput);
+        inputRow.addView(addrBox, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         inputRow.addView(histBtn);
         root.addView(inputRow);
 
@@ -2849,7 +2839,7 @@ public class SOEditorActivity extends BaseActivity {
 
         Runnable updatePreview = () -> {
             String raw = addrInput.getText() != null ? addrInput.getText().toString().trim() : "";
-            boolean isVa = typeSpinner.getSelectedItemPosition() == 0;
+            boolean isVa = vaPos[0] == 0;
             String other = isVa ? "OFF" : "VA";
             long parsed = ServiceLocator.get().soNumericRules().parseHexAddress(raw);
             if (parsed < 0) {
@@ -2869,13 +2859,9 @@ public class SOEditorActivity extends BaseActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { updatePreview.run(); }
             @Override public void afterTextChanged(Editable s) {}
         });
-        typeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) { updatePreview.run(); }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-        });
+        MpFields.bindExposedSelect(typeBox, typeInput, new String[]{"VA", "OFF"}, 0, pos -> { vaPos[0] = pos; updatePreview.run(); });
         updatePreview.run();
 
-        MaterialAlertDialogBuilder b = BaseDialog.builder(this);
         b.setTitle("Goto");
         b.setView(root);
         b.setNegativeButton("CANCEL", null);
@@ -2887,7 +2873,7 @@ public class SOEditorActivity extends BaseActivity {
                 return;
             }
             saveGotoHistory(String.format(Locale.US, "%08X", parsed & 0xFFFFFFFFL));
-            boolean isVa = typeSpinner.getSelectedItemPosition() == 0;
+            boolean isVa = vaPos[0] == 0;
             long targetVa = isVa ? parsed : convertAddress(parsed, false);
             long targetOff = isVa ? convertAddress(parsed, true) : parsed;
             if (targetVa < 0 && targetOff < 0) {

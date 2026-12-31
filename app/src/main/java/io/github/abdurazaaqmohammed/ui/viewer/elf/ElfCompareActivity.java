@@ -15,8 +15,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.Toolbar;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
@@ -37,6 +35,7 @@ import io.github.abdurazaaqmohammed.domain.compare.elf.ElfDiff;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfFieldChange;
 import io.github.abdurazaaqmohammed.domain.compare.elf.ElfSnapshot;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.NativeReRowAdapter;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -71,7 +70,6 @@ public class ElfCompareActivity extends BaseActivity {
     private static final String KEY_TAB = "elfcmp_tab";
     private static final String KEY_PICKER = "elfcmp_picker";
 
-    private Toolbar toolbar;
     private TextView status;
     private ProgressBar progress;
     private TabLayout tabStrip;
@@ -169,19 +167,10 @@ public class ElfCompareActivity extends BaseActivity {
     }
 
     private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int bg = MaterialColors.getColor(root, android.R.attr.colorBackground, 0xFF121212);
-        root.setBackgroundColor(bg);
-
-        toolbar = new Toolbar(this);
-        toolbar.setTitle(R.string.elf_compare_title);
-        toolbar.setNavigationIcon(R.drawable.ic_back);
-        toolbar.setNavigationContentDescription(androidx.appcompat.R.string.abc_action_bar_up_description);
-        toolbar.setNavigationOnClickListener(v -> finish());
-        setSupportActionBar(toolbar);
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        ListPageScaffold scaffold = ListPageScaffold.bind(this,
+                getString(R.string.elf_compare_title));
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.setOnUp(this::finish);
 
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
@@ -198,7 +187,7 @@ public class ElfCompareActivity extends BaseActivity {
         progress.setVisibility(View.GONE);
         head.addView(progress, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(4)));
-        root.addView(head);
+        scaffold.header().addView(head);
 
         tabStrip = new TabLayout(this);
         tabStrip.setTabGravity(TabLayout.GRAVITY_FILL);
@@ -223,18 +212,18 @@ public class ElfCompareActivity extends BaseActivity {
             public void onTabReselected(TabLayout.Tab tab) {
             }
         });
-        root.addView(tabStrip);
+        scaffold.header().addView(tabStrip);
+        scaffold.header().setVisibility(View.VISIBLE);
 
-        int titleColor = MaterialColors.getColor(root, android.R.attr.textColorPrimary, 0xFFFFFFFF);
-        int dim = MaterialColors.getColor(root, android.R.attr.textColorSecondary, 0xFF9E9E9E);
+        int titleColor = MaterialColors.getColor(this, android.R.attr.textColorPrimary, 0xFFFFFFFF);
+        int dim = MaterialColors.getColor(this, android.R.attr.textColorSecondary, 0xFF9E9E9E);
         adapter = new NativeReRowAdapter(this, titleColor, dim);
-        list = new RecyclerView(this);
-        list.setLayoutManager(new LinearLayoutManager(this));
+        list = scaffold.list();
         list.setAdapter(adapter);
-        root.addView(list, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        setContentView(root);
+        // render() emits its own empty-state rows, so keep the scaffold's
+        // built-in empty overlay off and the list visible.
+        scaffold.emptyView().setVisibility(View.GONE);
+        list.setVisibility(View.VISIBLE);
     }
 
     // --------------------------------------------------------------- picker

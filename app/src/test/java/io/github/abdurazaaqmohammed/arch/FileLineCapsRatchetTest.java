@@ -133,7 +133,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/translation/ArscTranslationEngine.java", 647);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/CfgView.java", 1173);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java", 3386);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java", 5657);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java", 5643);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1895);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1872);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java", 955);
@@ -150,7 +150,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/SqliteViewerActivity.java", 2552);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java", 918);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java", 958);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 714);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 705);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 653);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1195);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1230);
@@ -201,7 +201,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/SharedEntryActivity.java", 1708);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/SharedPathResolver.java", 1161);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/XmlDrawable.java", 646);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/compare/CompareAxmlActivity.java", 853);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/compare/CompareAxmlActivity.java", 850);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/compare/CompareDexActivity.java", 2375);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/compare/CompareHexActivity.java", 722);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/viewer/compare/CompareTextActivity.java", 1008);

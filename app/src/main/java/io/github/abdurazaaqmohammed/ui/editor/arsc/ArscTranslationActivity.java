@@ -18,7 +18,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.DividerItemDecoration;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -45,6 +44,7 @@ import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.AddConfigResul
 import io.github.abdurazaaqmohammed.re.api.ArscTranslationService.ConfigEntry;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.DictionaryUiHelper;
+import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
@@ -144,27 +144,18 @@ public class ArscTranslationActivity extends BaseActivity {
                     }
                 });
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-
-        toolbar = new MaterialToolbar(this);
-        toolbar.setTitle(R.string.translation_mode);
+        ListPageScaffold scaffold = ListPageScaffold.bind(this, getString(R.string.translation_mode));
+        toolbar = scaffold.toolbar();
         toolbar.setSubtitle(arscFile.getName());
-        root.addView(toolbar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setSupportActionBar(toolbar);
-        toolbar.setNavigationIcon(androidx.appcompat.R.drawable.abc_ic_ab_back_material);
-        toolbar.setNavigationOnClickListener(v -> confirmExit());
+        setSupportActionBar(scaffold.toolbar());
+        scaffold.setOnUp(this::confirmExit);
 
-        recyclerView = new RecyclerView(this);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView = scaffold.list();
+        recyclerView.setVisibility(View.VISIBLE);
+        scaffold.emptyView().setVisibility(View.GONE);
         recyclerView.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
         adapter = new ConfigListAdapter();
         recyclerView.setAdapter(adapter);
-        root.addView(recyclerView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        setContentView(root);
         ParkedArscTranslationState parked = takeParkedState(ParkedArscTranslationState.class);
         if (parked != null && parked.data != null) {
             data = parked.data;
