@@ -1,6 +1,7 @@
 package io.github.abdurazaaqmohammed.ui.editor;
 
 import io.github.abdurazaaqmohammed.ui.editor.core.UnifiedEditorFragment;
+import io.github.abdurazaaqmohammed.ui.editor.dex.utils.EditorHelper;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
@@ -9,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Instrumentation;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.SystemClock;
 
 import androidx.fragment.app.Fragment;
@@ -28,8 +30,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.editor.ColorPreviewLanguageWrapper;
+import io.github.abdurazaaqmohammed.feature.editor.CustomSyntaxManager;
 import io.github.rosemoe.sora.lang.Language;
 import io.github.rosemoe.sora.lang.styling.Span;
+import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintProvider;
+import io.github.rosemoe.sora.lang.styling.inlayHint.TextInlayHint;
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage;
 import io.github.rosemoe.sora.widget.CodeEditor;
 
@@ -103,14 +108,10 @@ public class TextEditorSyntaxRecreationTest {
     private void launchEditor() {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
-        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
-                TextEditorActivity.class.getName(), null, false);
         Intent intent = new Intent(context, TextEditorActivity.class);
         intent.putExtra("path", xmlFile.getAbsolutePath());
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        context.startActivity(intent);
-        activity = (TextEditorActivity) instrumentation.waitForMonitorWithTimeout(monitor, TIMEOUT_MS);
-        instrumentation.removeMonitor(monitor);
+        activity = (TextEditorActivity) instrumentation.startActivitySync(intent);
         assertNotNull("TextEditorActivity did not come up", activity);
     }
 
@@ -204,6 +205,81 @@ public class TextEditorSyntaxRecreationTest {
         assertTrue("JSON language: " + loaded[2], loaded[2] instanceof io.github.abdurazaaqmohammed.ui.editor.core.FastSyntaxLanguage);
         assertTrue("Missing JSON spans: " + loaded[4], (int) loaded[4] >= 6);
         org.junit.Assert.assertEquals("Final wrapped column", text.length(), loaded[5]);
+    }
+
+    @Test
+    public void importedTextMateGrammarHighlightsAfterBuiltInSyntax() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        String name = "soratest" + System.nanoTime();
+        String scope = "source." + name;
+        File grammar = new File(context.getCacheDir(), name + ".tmLanguage.json");
+        try {
+            try (FileOutputStream stream = new FileOutputStream(grammar)) {
+                stream.write(("{\"name\":\"" + name + "\",\"scopeName\":\"" + scope
+                        + "\",\"patterns\":[{\"match\":\"manifest\",\"name\":\"keyword.control\"}]}")
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+            CustomSyntaxManager.importSyntax(context, Uri.fromFile(grammar));
+            launchEditor();
+            assertHighlighted("built-in", poll(s -> highlighted(s, true)), true);
+            instrumentation.runOnMainSync(() -> findEditorFragment().applySyntax(scope));
+            Object[] custom = poll(s -> s[2] instanceof TextMateLanguage && highlighted(s, true));
+            assertTrue("Custom grammar did not load: " + custom[2], custom[2] instanceof TextMateLanguage);
+            assertHighlighted("custom", custom, true);
+        } finally {
+            CustomSyntaxManager.deleteCustomSyntax(context, scope);
+            grammar.delete();
+        }
+    }
+
+    @Test
+    public void invisibleHintsFollowEditsAndPreserveOtherProviders() throws Exception {
+        launchEditor();
+        Object[] loaded = poll(s -> highlighted(s, true));
+        assertHighlighted("before hints", loaded, true);
+        CodeEditor editor = (CodeEditor) loaded[0];
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        InlayHintProvider other = hints -> hints.add(new TextInlayHint(0, 0, "other"));
+        instrumentation.runOnMainSync(() -> {
+            editor.registerInlayHintProvider(other);
+            editor.getText().insert(0, 2, "\u200b");
+            EditorHelper.updateInvisibleCharacters(editor, true);
+            EditorHelper.updateInvisibleCharacters(editor, true);
+        });
+        awaitHint(editor, 2, "ZWSP");
+        instrumentation.runOnMainSync(() -> {
+            editor.getText().delete(0, 2, 0, 3);
+            editor.getText().insert(0, 5, "\u200d");
+            EditorHelper.updateInvisibleCharacters(editor, true);
+        });
+        awaitHint(editor, 5, "ZWJ");
+        instrumentation.runOnMainSync(() -> {
+            EditorHelper.updateInvisibleCharacters(editor, false);
+            editor.invalidateInlayHints();
+            var remaining = editor.getInlayHints().getForLine(0);
+            org.junit.Assert.assertEquals(1, remaining.size());
+            org.junit.Assert.assertEquals("other", ((TextInlayHint) remaining.get(0)).getText());
+            editor.unregisterInlayHintProvider(other);
+        });
+    }
+
+    private void awaitHint(CodeEditor editor, int column, String label) throws InterruptedException {
+        long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+        AtomicReference<String> actual = new AtomicReference<>();
+        do {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+                var hints = editor.getInlayHints();
+                if (hints == null) return;
+                var line = hints.getForLine(0);
+                if (line.size() == 2 && line.get(1).getColumn() == column) {
+                    actual.set(((TextInlayHint) line.get(1)).getText());
+                }
+            });
+            if (label.equals(actual.get())) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        org.junit.Assert.assertEquals(label, actual.get());
     }
 
     @Test

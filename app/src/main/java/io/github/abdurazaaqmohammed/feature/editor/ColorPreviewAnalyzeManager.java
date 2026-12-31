@@ -1,13 +1,11 @@
 package io.github.abdurazaaqmohammed.feature.editor;
 
 import android.os.Bundle;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -17,12 +15,16 @@ import java.util.regex.Matcher;
 import io.github.rosemoe.sora.lang.analysis.AnalyzeManager;
 import io.github.rosemoe.sora.lang.analysis.SequenceUpdateRange;
 import io.github.rosemoe.sora.lang.analysis.StyleReceiver;
+import io.github.rosemoe.sora.lang.analysis.StyleUpdateRange;
+import io.github.rosemoe.sora.lang.brackets.BracketsProvider;
+import io.github.rosemoe.sora.lang.diagnostic.DiagnosticsContainer;
 import io.github.rosemoe.sora.lang.styling.Span;
 import io.github.rosemoe.sora.lang.styling.SpanFactory;
 import io.github.rosemoe.sora.lang.styling.Spans;
 import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.lang.styling.TextStyle;
 import io.github.rosemoe.sora.lang.styling.color.ConstColor;
+import io.github.rosemoe.sora.lang.styling.inlayHint.InlayHintsContainer;
 import io.github.rosemoe.sora.lang.styling.line.LineBackground;
 import io.github.rosemoe.sora.lang.styling.line.LineStyles;
 import io.github.rosemoe.sora.text.CharPosition;
@@ -35,7 +37,6 @@ import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
  * An AnalyzeManager decorator that intercepts Styles emitted by the underlying language analyzer
  * and decorates Hex color codes (#RGB, #ARGB, #RRGGBB, #AARRGGBB) with color preview backgrounds
  * and high-contrast foreground text.
- * Uses dynamic Proxy for StyleReceiver to remain fully compatible across sora-editor versions.
  */
 public class ColorPreviewAnalyzeManager implements AnalyzeManager {
 
@@ -64,33 +65,52 @@ public class ColorPreviewAnalyzeManager implements AnalyzeManager {
             return;
         }
 
-        StyleReceiver proxy = (StyleReceiver) Proxy.newProxyInstance(
-                receiver.getClass().getClassLoader(),
-                new Class<?>[]{StyleReceiver.class},
-                new InvocationHandler() {
-                    @Override
-                    public Object invoke(Object proxyObj, Method method, Object[] args) throws Throwable {
-                        if (args != null) {
-                            // Intercept setStyles / updateStyles calls to modify Styles
-                            for (Object arg : args) {
-                                if (arg instanceof Styles) {
-                                    applyColorHighlights((Styles) arg, args.length == 3
-                                            && args[2] instanceof SequenceUpdateRange range ? range : null);
-                                }
-                            }
-                            // Replace sourceManager parameter if passed
-                            for (int i = 0; i < args.length; i++) {
-                                if (args[i] instanceof AnalyzeManager) {
-                                    args[i] = ColorPreviewAnalyzeManager.this;
-                                }
-                            }
-                        }
-                        return method.invoke(receiver, args);
-                    }
-                }
-        );
+        delegate.setReceiver(new StyleReceiver() {
+            @Override
+            public void setStyles(AnalyzeManager source, Styles styles) {
+                setStyles(source, styles, null);
+            }
 
-        delegate.setReceiver(proxy);
+            @Override
+            public void setStyles(AnalyzeManager source, Styles styles, Runnable action) {
+                deliverStyles(styles, null, () -> receiver.setStyles(ColorPreviewAnalyzeManager.this, styles, action));
+            }
+
+            @Override
+            public void updateStyles(AnalyzeManager source, Styles styles, StyleUpdateRange range) {
+                deliverStyles(styles, range, () -> receiver.updateStyles(ColorPreviewAnalyzeManager.this, styles, range));
+            }
+
+            @Override
+            public void setDiagnostics(AnalyzeManager source, DiagnosticsContainer diagnostics) {
+                receiver.setDiagnostics(ColorPreviewAnalyzeManager.this, diagnostics);
+            }
+
+            @Override
+            public void setInlayHints(AnalyzeManager source, InlayHintsContainer hints) {
+                receiver.setInlayHints(ColorPreviewAnalyzeManager.this, hints);
+            }
+
+            @Override
+            public void updateBracketProvider(AnalyzeManager source, BracketsProvider provider) {
+                receiver.updateBracketProvider(ColorPreviewAnalyzeManager.this, provider);
+            }
+        });
+    }
+
+    private void deliverStyles(Styles styles, StyleUpdateRange range, Runnable deliver) {
+        ContentReference document = textReference;
+        Runnable update = () -> {
+            if (document != textReference || document == null) return;
+            if (editor != null && (editor.isReleased() || editor.getEditorLanguage().getAnalyzeManager() != this)) return;
+            applyColorHighlights(styles, range instanceof SequenceUpdateRange lines ? lines : null);
+            deliver.run();
+        };
+        if (editor != null && Looper.myLooper() != Looper.getMainLooper()) {
+            editor.postInLifecycle(update);
+        } else {
+            update.run();
+        }
     }
 
     @Override
