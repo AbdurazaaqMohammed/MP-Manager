@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.feature.files;
 
 import android.content.Context;
 import android.content.res.ColorStateList;

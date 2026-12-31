@@ -1,11 +1,10 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.feature.ftp;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.text.ClipboardManager;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
@@ -27,6 +26,6 @@ public class CopyReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String ip = intent.getStringExtra("io.github.abdurazaaqmohammed.MPManager.ip");
         ((ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE)).setText(ip);
-        feedback((AppCompatActivity) context, R.string.copied);
+        feedback((androidx.appcompat.app.AppCompatActivity) context, R.string.copied);
     }
 }

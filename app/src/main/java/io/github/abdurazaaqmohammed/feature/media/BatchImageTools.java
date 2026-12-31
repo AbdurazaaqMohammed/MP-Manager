@@ -1,12 +1,13 @@
 package io.github.abdurazaaqmohammed.feature.media;
 
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.os.Handler;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -14,7 +15,6 @@ import android.widget.TextView;
 
 import androidx.exifinterface.media.ExifInterface;
 
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.archive.JpegMetaStrip;
@@ -47,26 +47,37 @@ public class BatchImageTools {
         void onBatchDone(String doneText);
     }
 
-    private final MainActivity context;
+    /** UI surface the batch tools need from the host screen. */
+    public interface Host {
+        Handler mainHandler();
+
+        boolean uiAlive();
+
+        void feedback(CharSequence message);
+
+        Context hostContext();
+    }
+
+    private final Host host;
     private final DialogUtil dialogUtil;
     private final Selection selection;
     private final Finish finish;
 
-    public BatchImageTools(MainActivity context, DialogUtil dialogUtil,
+    public BatchImageTools(Host host, DialogUtil dialogUtil,
             Selection selection, Finish finish) {
-        this.context = context;
+        this.host = host;
         this.dialogUtil = dialogUtil;
         this.selection = selection;
         this.finish = finish;
     }
 
     private void feedback(CharSequence message) {
-        if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+        if (host == null || !host.uiAlive()) return;
+        host.feedback(message);
     }
 
     private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(context.getString(resId));
+        feedback(host.hostContext().getString(resId));
     }
 
     public static boolean isJpegPath(String name) {
@@ -137,25 +148,25 @@ public class BatchImageTools {
             feedback(R.string.batch_cannot_read_images);
             return;
         }
-        LinearLayout root = new LinearLayout(context);
+        LinearLayout root = new LinearLayout(host.hostContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        int pad = (int) (16 * host.hostContext().getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad / 2, pad, 0);
-        EditText wInput = new EditText(context);
+        EditText wInput = new EditText(host.hostContext());
         wInput.setHint("Width");
         wInput.setText(String.valueOf(minW));
         wInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         wInput.setSingleLine(true);
         root.addView(wInput);
-        EditText hInput = new EditText(context);
+        EditText hInput = new EditText(host.hostContext());
         hInput.setHint("Height");
         hInput.setText(String.valueOf(minH));
         hInput.setInputType(InputType.TYPE_CLASS_NUMBER);
         hInput.setSingleLine(true);
         root.addView(hInput);
         androidx.appcompat.app.AlertDialog cropDialog = dialogUtil.getDialogBuilder()
-                .setTitle(context.getString(R.string.crop_X_imgs, images.size()))
-                .setView(KeyboardUtil.boundedScroll(context, root))
+                .setTitle(host.hostContext().getString(R.string.crop_X_imgs, images.size()))
+                .setView(KeyboardUtil.boundedScroll(host.hostContext(), root))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.crop, (d, w) -> {
                     int reqW;
@@ -176,9 +187,9 @@ public class BatchImageTools {
     }
 
     private void runBatchCrop(List<File> images, int reqW, int reqH) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.image_editor)
-                .setText(context.rss.getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
+                .setText(host.hostContext().getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -192,7 +203,7 @@ public class BatchImageTools {
                 for (int i = 0; i < total; i++) {
                     pm.control().checkpoint();
                     File f = images.get(i);
-                    pm.setText(context.rss.getString(R.string.processing_x, f.getName()));
+                    pm.setText(host.hostContext().getString(R.string.processing_x, f.getName()));
                     int[] dims = imageDims(f);
                     if (dims[0] <= 0 || dims[1] <= 0) {
                         skipped++;
@@ -210,7 +221,7 @@ public class BatchImageTools {
                     if (jpeg) {
                         File tmp = null;
                         try {
-                            tmp = File.createTempFile("batchcrop-", ".jpg", context.getCacheDir());
+                            tmp = File.createTempFile("batchcrop-", ".jpg", host.hostContext().getCacheDir());
                             JpegLosslessTransformer.crop(f, tmp, x, y, w, h);
                             FileUtils.copyFile(tmp, f);
                             cropped = true;
@@ -264,19 +275,19 @@ public class BatchImageTools {
                 }
                 int doneCount = done;
                 int skippedCount = skipped;
-                context.handler.post(() -> finishBatchOp(context.getString(R.string.cropped_xskippedx, doneCount, skippedCount)));
+                host.mainHandler().post(() -> finishBatchOp(host.hostContext().getString(R.string.cropped_xskippedx, doneCount, skippedCount)));
             } catch (TransferCancelledException ignored) {
                 int doneCount = done;
                 int skippedCount = skipped;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (doneCount > 0) {
-                        finishBatchOp(context.getString(R.string.cropped_xskippedx, doneCount, skippedCount));
+                        finishBatchOp(host.hostContext().getString(R.string.cropped_xskippedx, doneCount, skippedCount));
                     } else {
                         feedback(R.string.op_cancelled);
                     }
                 });
             } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             } finally {
                 pm.onFinished();
                 pm.dismiss();
@@ -292,26 +303,26 @@ public class BatchImageTools {
                 ExifInterface.TAG_COPYRIGHT,
                 ExifInterface.TAG_SOFTWARE,
                 ExifInterface.TAG_DATETIME};
-        LinearLayout root = new LinearLayout(context);
+        LinearLayout root = new LinearLayout(host.hostContext());
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (16 * context.getResources().getDisplayMetrics().density + 0.5f);
+        int pad = (int) (16 * host.hostContext().getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, pad / 2, pad, 0);
-        TextView hint = new TextView(context);
+        TextView hint = new TextView(host.hostContext());
         hint.setTextSize(13);
-        hint.setText(context.getString(R.string.hintbatchexif, images.size()));
+        hint.setText(host.hostContext().getString(R.string.hintbatchexif, images.size()));
         root.addView(hint);
         List<EditText> inputs = new ArrayList<>();
         for (String tag : tags) {
-            TextView label = new TextView(context);
+            TextView label = new TextView(host.hostContext());
             label.setTextSize(13);
             label.setText(tag);
             root.addView(label);
-            EditText input = new EditText(context);
+            EditText input = new EditText(host.hostContext());
             input.setSingleLine(true);
             root.addView(input);
             inputs.add(input);
         }
-        android.view.View scroll = KeyboardUtil.boundedScroll(context, root);
+        android.view.View scroll = KeyboardUtil.boundedScroll(host.hostContext(), root);
         androidx.appcompat.app.AlertDialog exifDialog = dialogUtil.getDialogBuilder()
                 .setTitle(R.string.set_exif_tags)
                 .setView(scroll)
@@ -328,9 +339,9 @@ public class BatchImageTools {
     }
 
     private void runBatchExif(List<File> images, String[] tags, String[] vals) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.image_editor)
-                .setText(context.rss.getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
+                .setText(host.hostContext().getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -343,7 +354,7 @@ public class BatchImageTools {
                 for (int i = 0; i < total; i++) {
                     pm.control().checkpoint();
                     File f = images.get(i);
-                    pm.setText(context.rss.getString(R.string.processing_x, f.getName()));
+                    pm.setText(host.hostContext().getString(R.string.processing_x, f.getName()));
                     try {
                         backupImage(f);
                         ExifInterface exif =
@@ -359,12 +370,12 @@ public class BatchImageTools {
                     pm.setItems(i + 1, total);
                 }
                 int doneCount = done;
-                context.handler.post(() -> finishBatchOp(context.rss.getString(R.string.updated_i_of_i, doneCount, images.size())));
+                host.mainHandler().post(() -> finishBatchOp(host.hostContext().getString(R.string.updated_i_of_i, doneCount, images.size())));
             } catch (TransferCancelledException ignored) {
                 int doneCount = done;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (doneCount > 0) {
-                        finishBatchOp(context.rss.getString(R.string.updated_i_of_i, doneCount, images.size()));
+                        finishBatchOp(host.hostContext().getString(R.string.updated_i_of_i, doneCount, images.size()));
                     } else {
                         feedback(R.string.op_cancelled);
                     }
@@ -380,16 +391,16 @@ public class BatchImageTools {
     private void confirmBatchStrip(List<File> images) {
         dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
                 .setTitle(R.string.remove_metadata)
-                .setMessage(context.getString(R.string.strip_metadata_info, images.size()))
+                .setMessage(host.hostContext().getString(R.string.strip_metadata_info, images.size()))
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.remove, (d, w) -> runBatchStrip(new ArrayList<>(images)))
                 .create());
     }
 
     private void runBatchStrip(List<File> images) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.remove_metadata)
-                .setText(context.rss.getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
+                .setText(host.hostContext().getString(R.string.processing_x, images.isEmpty() ? "" : images.get(0).getName()))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -402,7 +413,7 @@ public class BatchImageTools {
                 for (int i = 0; i < total; i++) {
                     pm.control().checkpoint();
                     File f = images.get(i);
-                    pm.setText(context.rss.getString(R.string.processing_x, f.getName()));
+                    pm.setText(host.hostContext().getString(R.string.processing_x, f.getName()));
                     try {
                         backupImage(f);
                         JpegMetaStrip.stripFile(f);
@@ -413,12 +424,12 @@ public class BatchImageTools {
                     pm.setItems(i + 1, total);
                 }
                 int doneCount = done;
-                context.handler.post(() -> finishBatchOp(context.getString(R.string.removed_metadata_fromxofx, doneCount, images.size())));
+                host.mainHandler().post(() -> finishBatchOp(host.hostContext().getString(R.string.removed_metadata_fromxofx, doneCount, images.size())));
             } catch (TransferCancelledException ignored) {
                 int doneCount = done;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (doneCount > 0) {
-                        finishBatchOp(context.getString(R.string.removed_metadata_fromxofx, doneCount, images.size()));
+                        finishBatchOp(host.hostContext().getString(R.string.removed_metadata_fromxofx, doneCount, images.size()));
                     } else {
                         feedback(R.string.op_cancelled);
                     }

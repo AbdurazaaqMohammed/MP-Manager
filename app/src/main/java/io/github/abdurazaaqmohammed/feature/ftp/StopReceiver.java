@@ -1,6 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
-
-import io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService;
+package io.github.abdurazaaqmohammed.feature.ftp;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;

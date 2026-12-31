@@ -8,19 +8,16 @@ import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayDialogSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayToastSpec;
 import io.github.abdurazaaqmohammed.domain.apk.tools.OverlayWidgetSpec;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.feature.apk.OverlayInjectorUtil;
 import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.common.views.ColorWheelView;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.common.util.UIHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -87,38 +84,45 @@ import io.github.abdurazaaqmohammed.domain.apk.OverlayErrorRules;
 import io.github.abdurazaaqmohammed.domain.apk.OverlayPathRules;
 import io.github.abdurazaaqmohammed.domain.shell.ExitCodeTextRules;
 
-/**
- * Toast/dialog overlay injection UI extracted from ApkToolsHandler.
- * Same constructor dependencies; only the three entry points are public.
- */
+/** Toast/dialog overlay injection UI extracted from ApkToolsHandler. */
 public class ApkOverlayTools {
 
-    private final MainActivity context;
+    /** UI surface the overlay workflows need from the host activity. */
+    public interface Host {
+        boolean uiAlive();
+        android.os.Handler mainHandler();
+        Context hostContext();
+        android.content.res.Resources rss();
+        void feedback(CharSequence message);
+        void refreshAllPanes();
+        void startActivityForResult(Intent intent, int requestCode);
+        void setImagePickCallback(java.util.function.Consumer<Uri> callback);
+    }
+
+    private final Host host;
     private final DialogUtil dialogUtil;
     private final UIHelper uiHelper;
     private final boolean pane1;
 
-    public ApkOverlayTools(MainActivity context,
+    public ApkOverlayTools(Host host,
                            DialogUtil dialogUtil,
                            UIHelper uiHelper, boolean pane1) {
-        this.context = context;
+        this.host = host;
         this.dialogUtil = dialogUtil;
         this.uiHelper = uiHelper;
         this.pane1 = pane1;
     }
 
     private int dp(int dp) {
-        return (int) (dp * context.getResources().getDisplayMetrics().density + 0.5f);
+        return (int) (dp * host.hostContext().getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private void feedback(CharSequence message) {
-        if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+        if (host == null || !host.uiAlive()) return;
+        host.feedback(message);
     }
 
-    private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(context.getString(resId));
-    }
+    private void feedback(@androidx.annotation.StringRes int resId) { feedback(host.hostContext().getString(resId)); }
 
     private ImageView overlayImagePreviewView;
     private String overlayImageBase64;
@@ -158,8 +162,6 @@ public class ApkOverlayTools {
         if (activeAdvRender != null) activeAdvRender.run();
     }
 
-    // Missing-image placeholder in the advanced-widget preview canvas
-    // resolves the surface-variant token; gray is only the fallback.
     static int imagePlaceholderColor(android.content.Context context) {
         return MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorSurfaceVariant, 0xFF9E9E9E);
@@ -174,12 +176,12 @@ public class ApkOverlayTools {
     private void pickImage(ImagePicked cb) {
         pendingImagePick = cb;
         try {
-            MainActivity.overlayImageCallback = this::loadOverlayImageV2;
-            context.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+            host.setImagePickCallback(this::loadOverlayImageV2);
+            host.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 9021);
         } catch (Exception e) {
             pendingImagePick = null;
-            feedback(context.getString(R.string.image_picker_unavailable));
+            feedback(host.hostContext().getString(R.string.image_picker_unavailable));
         }
     }
 
@@ -207,12 +209,12 @@ public class ApkOverlayTools {
                 final String b64 = Base64.encodeToString(bytes, Base64.NO_WRAP);
                 final Bitmap thumb = bitmap;
                 final int kb = bytes.length / 1024;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     cb.onImage(thumb, b64);
-                    feedback(context.getString(R.string.overlay_image_attached, kb));
+                    feedback(host.hostContext().getString(R.string.overlay_image_attached, kb));
                 });
             } catch (Exception e) {
-                context.handler.post(() -> feedback(context.getString(R.string.overlay_image_failed, e.getMessage())));
+                host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_image_failed, e.getMessage())));
             }
         });
     }
@@ -230,14 +232,14 @@ public class ApkOverlayTools {
     private Bitmap decodeSampledBitmap(Uri uri, int maxSize) throws IOException {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+        try (InputStream is = host.hostContext().getContentResolver().openInputStream(uri)) {
             BitmapFactory.decodeStream(is, null, bounds);
         }
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / sample > maxSize) sample *= 2;
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = sample;
-        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
+        try (InputStream is = host.hostContext().getContentResolver().openInputStream(uri)) {
             return BitmapFactory.decodeStream(is, null, opts);
         }
     }
@@ -245,7 +247,7 @@ public class ApkOverlayTools {
     public void showAddToastDialog(File file, String filePath) {
         List<ApkActivityEntry> activities = ServiceLocator.get().apkToolsOverlayInjector().listActivities(filePath);
         if (activities.isEmpty()) {
-            feedback(context.getString(R.string.overlay_no_activities));
+            feedback(host.hostContext().getString(R.string.overlay_no_activities));
             return;
         }
         String packageName = ServiceLocator.get().apkToolsInfoQuery().packageNameOf(filePath);
@@ -261,15 +263,15 @@ public class ApkOverlayTools {
         }
 
         LinearLayout panel = UiButtons.createMultiChoicePanel(
-                context,
+                host.hostContext(),
                 displayItems,
                 checked,
-                context.getString(android.R.string.selectAll),
-                context.getString(R.string.invert_selection));
-        dialogUtil.styleAlertDialog(BaseDialog.pinnedButtonBarBuilder(context)
-                .setTitle(context.getString(R.string.select_activity))
+                host.hostContext().getString(android.R.string.selectAll),
+                host.hostContext().getString(R.string.invert_selection));
+        dialogUtil.styleAlertDialog(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
+                .setTitle(host.hostContext().getString(R.string.select_activity))
                 .setView(panel)
-                .setPositiveButton(context.getString(R.string.next_button), (dialog, which) -> {
+                .setPositiveButton(host.hostContext().getString(R.string.next_button), (dialog, which) -> {
                     List<String> selectedActivities = new ArrayList<>();
                     for (int idx = 0; idx < checked.length; idx++) {
                         if (checked[idx]) selectedActivities.add(activities.get(idx).name());
@@ -471,7 +473,7 @@ public class ApkOverlayTools {
     private boolean isActionOpenUrl(CharSequence text) {
         if (text == null) return false;
         String s = text.toString();
-        return s.equals(context.rss.getString(R.string.open_url)) || "Open URL".equals(s);
+        return s.equals(host.rss().getString(R.string.open_url)) || "Open URL".equals(s);
     }
 
     private OverlayInjectorUtil.ToastOptions collectToast(OverlayForm f) {
@@ -479,14 +481,14 @@ public class ApkOverlayTools {
         toast.message = textOf(f.messageInput);
         String durText = f.durationTv.getText() == null ? "" : f.durationTv.getText().toString();
         toast.longDuration = durText.isEmpty()
-                || durText.equals(context.rss.getString(R.string.longs))
+                || durText.equals(host.rss().getString(R.string.longs))
                 || "Long".equals(durText);
         String gravity = f.gravityTv.getText() == null ? "" : f.gravityTv.getText().toString();
-        if (gravity.equals(context.rss.getString(R.string.bottom)) || "Bottom".equals(gravity)) {
+        if (gravity.equals(host.rss().getString(R.string.bottom)) || "Bottom".equals(gravity)) {
             toast.gravity = 80;
-        } else if (gravity.equals(context.rss.getString(R.string.center)) || "Center".equals(gravity)) {
+        } else if (gravity.equals(host.rss().getString(R.string.center)) || "Center".equals(gravity)) {
             toast.gravity = 17;
-        } else if (gravity.equals(context.rss.getString(R.string.top)) || "Top".equals(gravity)) {
+        } else if (gravity.equals(host.rss().getString(R.string.top)) || "Top".equals(gravity)) {
             toast.gravity = 48;
         }
         toast.xOffset = clampOffset(textOf(f.xInput));
@@ -496,7 +498,7 @@ public class ApkOverlayTools {
         toast.hookMethod = selectedHookMethod(f);
         toast.protectCode = f.protectCodeSwitch != null && f.protectCodeSwitch.isChecked();
         if (toast.message.isEmpty()) {
-            feedback(context.getString(R.string.overlay_enter_message));
+            feedback(host.hostContext().getString(R.string.overlay_enter_message));
             return null;
         }
         return toast;
@@ -508,8 +510,8 @@ public class ApkOverlayTools {
 
     private void applyBehaviorToOptions(OverlayForm f, OverlayInjectorUtil.DialogOptions dlg) {
         String showMode = textOf(f.showModeTv);
-        String showOnceLabel = context.rss.getString(R.string.show_once);
-        String dontShowLabel = context.rss.getString(R.string.don_t_show_again_button);
+        String showOnceLabel = host.rss().getString(R.string.show_once);
+        String dontShowLabel = host.rss().getString(R.string.don_t_show_again_button);
         dlg.showOnce = showOnceLabel.equals(showMode);
         dlg.dontShowAgain = dontShowLabel.equals(showMode);
         dlg.draggable = f.movableSwitch != null && f.movableSwitch.isChecked();
@@ -534,9 +536,9 @@ public class ApkOverlayTools {
         dlg.countdownSeconds = Math.max(1, Math.min(300, parseIntSafe(textOf(f.countdownSecInput), 3)));
         applyBehaviorToOptions(f, dlg);
         String mediaMode = textOf(f.mediaTv);
-        String videoLabel = context.rss.getString(R.string.media_video);
-        String picLabel = context.rss.getString(R.string.media_picture);
-        String audioLabel = context.rss.getString(R.string.media_audio);
+        String videoLabel = host.rss().getString(R.string.media_video);
+        String picLabel = host.rss().getString(R.string.media_picture);
+        String audioLabel = host.rss().getString(R.string.media_audio);
         if (videoLabel.equals(mediaMode)) {
             if (overlayVideoPath == null || overlayVideoPath.isEmpty()) {
                 feedback(R.string.choose_video_required);
@@ -594,7 +596,7 @@ public class ApkOverlayTools {
                 || (dlg.videoPath != null && !dlg.videoPath.isEmpty())
                 || (dlg.audioPath != null && !dlg.audioPath.isEmpty());
         if (dlg.message.isEmpty() && dlg.title.isEmpty() && !hasMedia) {
-            feedback(context.getString(R.string.overlay_enter_title_or_message));
+            feedback(host.hostContext().getString(R.string.overlay_enter_title_or_message));
             return null;
         }
         if (!dlg.countdown && dlg.positive.isEmpty() && dlg.negative.isEmpty() && dlg.neutral.isEmpty()) {
@@ -606,7 +608,7 @@ public class ApkOverlayTools {
     private OverlayInjectorUtil.DialogOptions collectAdvanced(OverlayForm f,
                                                               List<OverlayInjectorUtil.AdvWidget> widgets) {
         if (widgets == null || widgets.isEmpty()) {
-            feedback(context.getString(R.string.overlay_add_widget_first));
+            feedback(host.hostContext().getString(R.string.overlay_add_widget_first));
             return null;
         }
         OverlayInjectorUtil.DialogOptions dlg = new OverlayInjectorUtil.DialogOptions();
@@ -617,7 +619,7 @@ public class ApkOverlayTools {
             if (copy != null) dlg.widgets.add(copy);
         }
         if (dlg.widgets.isEmpty()) {
-            feedback(context.getString(R.string.overlay_add_widget_first));
+            feedback(host.hostContext().getString(R.string.overlay_add_widget_first));
             return null;
         }
         collectStyle(f, dlg);
@@ -709,8 +711,8 @@ public class ApkOverlayTools {
 
     private void applyToast(OverlayForm f, OverlayInjectorUtil.ToastOptions o) {
         setText(f.messageInput, o.message);
-        f.durationTv.setText(context.rss.getString(o.longDuration ? R.string.longs : R.string.shorts), false);
-        f.gravityTv.setText(context.rss.getString(
+        f.durationTv.setText(host.rss().getString(o.longDuration ? R.string.longs : R.string.shorts), false);
+        f.gravityTv.setText(host.rss().getString(
                 o.gravity == 80 ? R.string.bottom
                         : o.gravity == 17 ? R.string.center
                         : o.gravity == 48 ? R.string.top : R.string.def), false);
@@ -731,9 +733,9 @@ public class ApkOverlayTools {
         if (f.countdownBox != null) f.countdownBox.setVisibility(o.countdown ? View.VISIBLE : View.GONE);
         setText(f.countdownSecInput, String.valueOf(o.countdownSeconds > 0 ? o.countdownSeconds : 3));
         f.cancelSwitch.setChecked(o.cancelable);
-        String modeLabel = o.showOnce ? context.rss.getString(R.string.show_once)
-                : o.dontShowAgain ? context.rss.getString(R.string.don_t_show_again_button)
-                : context.rss.getString(R.string.always_show);
+        String modeLabel = o.showOnce ? host.rss().getString(R.string.show_once)
+                : o.dontShowAgain ? host.rss().getString(R.string.don_t_show_again_button)
+                : host.rss().getString(R.string.always_show);
         if (f.showModeTv != null) f.showModeTv.setText(modeLabel, false);
         if (f.movableSwitch != null) f.movableSwitch.setChecked(o.draggable);
         f.dlgHtml.setChecked(o.html);
@@ -775,12 +777,12 @@ public class ApkOverlayTools {
         if (f.audioLoopSwitch != null) f.audioLoopSwitch.setChecked(o.audioLoop);
         if (f.advAudioLoopSwitch != null) f.advAudioLoopSwitch.setChecked(o.audioLoop);
         String mediaLabel = (o.videoPath != null && !o.videoPath.isEmpty())
-                ? context.rss.getString(R.string.media_video)
+                ? host.rss().getString(R.string.media_video)
                 : (o.audioPath != null && !o.audioPath.isEmpty())
-                        ? context.rss.getString(R.string.media_audio)
+                        ? host.rss().getString(R.string.media_audio)
                         : (o.imageBase64 != null && !o.imageBase64.isEmpty())
-                                ? context.rss.getString(R.string.media_picture)
-                                : context.rss.getString(R.string.media_none);
+                                ? host.rss().getString(R.string.media_picture)
+                                : host.rss().getString(R.string.media_none);
         if (f.mediaTv != null) f.mediaTv.setText(mediaLabel, false);
         refreshStyleLabels(f);
         refreshFontLabels(f);
@@ -800,7 +802,7 @@ public class ApkOverlayTools {
         if (addBtn != null) addBtn.setVisibility(show ? View.GONE : View.VISIBLE);
         setText(textInput, text);
         if (actionTv != null) {
-            actionTv.setText(context.rss.getString(url != null && !url.isEmpty() ? R.string.open_url : R.string.dismiss), false);
+            actionTv.setText(host.rss().getString(url != null && !url.isEmpty() ? R.string.open_url : R.string.dismiss), false);
         }
         setText(urlInput, url);
     }
@@ -810,7 +812,7 @@ public class ApkOverlayTools {
             List<String> names = isToast
                     ? ServiceLocator.get().apkToolsOverlayProfiles().toastNames()
                     : ServiceLocator.get().apkToolsOverlayProfiles().dialogNames();
-            f.profileTv.setAdapter(new ArrayAdapter<>(context,
+            f.profileTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                     android.R.layout.simple_dropdown_item_1line, names));
         } catch (Exception ignored) {
         }
@@ -874,7 +876,7 @@ public class ApkOverlayTools {
                                 : target.getText().toString().substring(start, end);
                         Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
                                 .putExtra(Intent.EXTRA_TEXT, text);
-                        context.startActivity(Intent.createChooser(share, "Share"));
+                        host.hostContext().startActivity(Intent.createChooser(share, "Share"));
                         break;
                     }
                     case 109:
@@ -894,9 +896,9 @@ public class ApkOverlayTools {
                 try {
                     String text = target.getText().toString().substring(start, end);
                     ClipboardManager cm = (ClipboardManager)
-                            context.getSystemService(Context.CLIPBOARD_SERVICE);
+                            host.hostContext().getSystemService(Context.CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(ClipData.newPlainText("text", text));
-                    feedback(context.getString(R.string.copied_style));
+                    feedback(host.hostContext().getString(R.string.copied_style));
                 } catch (Exception ignored) {
                 }
             }
@@ -912,9 +914,9 @@ public class ApkOverlayTools {
             private void pasteAt(int start, int end) {
                 try {
                     ClipboardManager cm = (ClipboardManager)
-                            context.getSystemService(Context.CLIPBOARD_SERVICE);
+                            host.hostContext().getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm.getPrimaryClip() == null || cm.getPrimaryClip().getItemCount() == 0) return;
-                    CharSequence paste = cm.getPrimaryClip().getItemAt(0).coerceToText(context);
+                    CharSequence paste = cm.getPrimaryClip().getItemAt(0).coerceToText(host.hostContext());
                     if (paste != null) replaceRange(start, end, paste.toString());
                 } catch (Exception ignored) {
                 }
@@ -944,16 +946,16 @@ public class ApkOverlayTools {
     private String formatVideoSummary(String path) {
         if (path == null || path.isEmpty()) return "";
         File f = new File(path);
-        String size = Formatter.formatFileSize(context, f.isFile() ? f.length() : 0L);
-        return context.rss.getString(R.string.video_selected_format, f.getName(), size);
+        String size = Formatter.formatFileSize(host.hostContext(), f.isFile() ? f.length() : 0L);
+        return host.rss().getString(R.string.video_selected_format, f.getName(), size);
     }
 
     private void syncMediaUi(OverlayForm f) {
         if (f == null || f.mediaTv == null) return;
         String mode = textOf(f.mediaTv);
-        String picLabel = context.rss.getString(R.string.media_picture);
-        String vidLabel = context.rss.getString(R.string.media_video);
-        String audLabel = context.rss.getString(R.string.media_audio);
+        String picLabel = host.rss().getString(R.string.media_picture);
+        String vidLabel = host.rss().getString(R.string.media_video);
+        String audLabel = host.rss().getString(R.string.media_audio);
         boolean isPic = picLabel.equals(mode);
         boolean isVid = vidLabel.equals(mode);
         boolean isAud = audLabel.equals(mode);
@@ -978,8 +980,8 @@ public class ApkOverlayTools {
     private String formatAudioSummary(String path) {
         if (path == null || path.isEmpty()) return "";
         File f = new File(path);
-        String size = Formatter.formatShortFileSize(context, f.isFile() ? f.length() : 0L);
-        return context.rss.getString(R.string.audio_selected_format, f.getName(), size);
+        String size = Formatter.formatShortFileSize(host.hostContext(), f.isFile() ? f.length() : 0L);
+        return host.rss().getString(R.string.audio_selected_format, f.getName(), size);
     }
 
     private void stopAudioPreview(OverlayForm f) {
@@ -1041,11 +1043,11 @@ public class ApkOverlayTools {
             });
             mp.setOnCompletionListener(player -> {
                 if (!player.isLooping()) {
-                    context.handler.post(() -> stopAudioPreview(f));
+                    host.mainHandler().post(() -> stopAudioPreview(f));
                 }
             });
             mp.setOnErrorListener((player, what, extra) -> {
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     stopAudioPreview(f);
                     feedback(R.string.choose_audio_required);
                 });
@@ -1063,15 +1065,12 @@ public class ApkOverlayTools {
         boolean isClassicDialog = f.dialogSection != null && f.dialogSection.getVisibility() == View.VISIBLE;
         String mode = f.mediaTv != null ? textOf(f.mediaTv) : "";
         boolean isVid = isClassicDialog
-                && context.rss.getString(R.string.media_video).equals(mode);
+                && host.rss().getString(R.string.media_video).equals(mode);
         boolean isAud = isClassicDialog
-                && context.rss.getString(R.string.media_audio).equals(mode);
+                && host.rss().getString(R.string.media_audio).equals(mode);
         boolean hasAud = overlayAudioPath != null && !overlayAudioPath.isEmpty();
         String summary = hasAud ? formatAudioSummary(overlayAudioPath) : "";
         if (isVid) stopAudioPreview(f);
-        // Classic dialog: audio controls live in the media box and follow
-        // the media dropdown (Audio mode only). Advanced dialog: the same
-        // controls live in the advanced audio section.
         boolean showClassic = isAud && hasAud;
         boolean showAdvanced = !isClassicDialog && hasAud;
         if (f.previewAudioBtn != null) f.previewAudioBtn.setVisibility(showClassic ? View.VISIBLE : View.GONE);
@@ -1109,7 +1108,7 @@ public class ApkOverlayTools {
 
     private void updatePreviewImage(OverlayForm f) {
         String mode = f.mediaTv != null ? textOf(f.mediaTv) : "";
-        boolean isVid = context.rss.getString(R.string.media_video).equals(mode);
+        boolean isVid = host.rss().getString(R.string.media_video).equals(mode);
         if (f.dlgPreviewVideoTv != null) {
             String summary = isVid ? formatVideoSummary(overlayVideoPath) : "";
             f.dlgPreviewVideoTv.setText(summary);
@@ -1121,7 +1120,7 @@ public class ApkOverlayTools {
         }
         try {
             if (overlayImageBase64 != null && !overlayImageBase64.isEmpty()
-                    && context.rss.getString(R.string.media_picture).equals(mode)) {
+                    && host.rss().getString(R.string.media_picture).equals(mode)) {
                 byte[] bytes = Base64.decode(overlayImageBase64, Base64.DEFAULT);
                 Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
                 if (bitmap != null) {
@@ -1146,7 +1145,7 @@ public class ApkOverlayTools {
             styleBox.setVisibility(show ? View.VISIBLE : View.GONE);
         });
         String[] orients = {"Top to bottom", "Left to right", "Top-left to bottom-right", "Bottom-left to top-right"};
-        f.orientTv.setAdapter(new ArrayAdapter<>(context,
+        f.orientTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                 android.R.layout.simple_dropdown_item_1line, orients));
         f.orientTv.setText(orients[0], false);
         f.bg1Btn.setOnClickListener(v -> showColorWheel(f.bgC1, (argb, hex) -> {
@@ -1164,7 +1163,7 @@ public class ApkOverlayTools {
             f.bgC2set = false;
             refreshStyleLabels(f);
             updatePreview.run();
-            feedback(context.getString(R.string.overlay_gradient_cleared));
+            feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
             return true;
         });
         f.borderColorBtn.setOnClickListener(v -> showColorWheel(f.borderC, (argb, hex) -> {
@@ -1181,7 +1180,7 @@ public class ApkOverlayTools {
             for (int i = 0; i < f.animColors.size(); i++) {
                 final int idx = i;
                 int color = f.animColors.get(idx);
-                MaterialButton chip = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
+                MaterialButton chip = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
                 chip.setCornerRadius(dp(24));
                 try {
                     chip.setBackgroundTintList(ColorStateList.valueOf(color));
@@ -1202,13 +1201,13 @@ public class ApkOverlayTools {
                         f.renderAnimChips.run();
                         updatePreview.run();
                     } else {
-                        feedback(context.getString(R.string.overlay_need_two_colors));
+                        feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
                     }
                     return true;
                 });
                 f.animColorsRow.addView(chip);
             }
-            MaterialButton add = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
+            MaterialButton add = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
             add.setBackgroundResource(R.drawable.add_24px);
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
             int am = dp(4);
@@ -1282,9 +1281,9 @@ public class ApkOverlayTools {
     private static String shortHex(int color) { return OverlayPathRules.defaultInstance.shortHex(color); }
 
     private void refreshStyleLabels(OverlayForm f) {
-        f.bg1Btn.setText(context.getString(R.string.bg_format, shortHex(f.bgC1)));
-        f.bg2Btn.setText(f.bgC2set ? context.getString(R.string.grad_format, shortHex(f.bgC2)) : context.getString(R.string.gradient_none));
-        f.borderColorBtn.setText(context.getString(R.string.border_format, shortHex(f.borderC)));
+        f.bg1Btn.setText(host.hostContext().getString(R.string.bg_format, shortHex(f.bgC1)));
+        f.bg2Btn.setText(f.bgC2set ? host.hostContext().getString(R.string.grad_format, shortHex(f.bgC2)) : host.hostContext().getString(R.string.gradient_none));
+        f.borderColorBtn.setText(host.hostContext().getString(R.string.border_format, shortHex(f.borderC)));
         if (f.titleColorBtn != null) {
             f.titleColorBtn.setText("");
             try {
@@ -1313,7 +1312,7 @@ public class ApkOverlayTools {
 
     private void updateStylePreview(OverlayForm f) {
         try {
-            float density = context.getResources().getDisplayMetrics().density;
+            float density = host.hostContext().getResources().getDisplayMetrics().density;
             f.radiusDp = parseFloatSafe(textOf(f.radiusInput), 16f);
             f.borderDp = parseFloatSafe(textOf(f.borderWidthInput), 0f);
             f.animMs = Math.max(100, parseIntSafe(textOf(f.speedInput), 2500));
@@ -1323,7 +1322,7 @@ public class ApkOverlayTools {
             else if (orientText.startsWith("Bottom")) f.orient = 3;
             else f.orient = 0;
             f.animOn = f.animSwitch.isChecked();
-            int onSurface = MaterialColors.getColor(context,
+            int onSurface = MaterialColors.getColor(host.hostContext(),
                     com.google.android.material.R.attr.colorOnSurface, 0xFF000000);
             if (f.titleC != 0) f.dlgPreviewTitle.setTextColor(f.titleC);
             else f.dlgPreviewTitle.setTextColor(onSurface);
@@ -1369,7 +1368,7 @@ public class ApkOverlayTools {
 
     private GradientDrawable buildButtonDrawable(
             OverlayInjectorUtil.AdvWidget w) {
-        float density = context.getResources().getDisplayMetrics().density;
+        float density = host.hostContext().getResources().getDisplayMetrics().density;
         GradientDrawable gd =
                 new GradientDrawable();
         if (w.btnBg != 0 && w.btnBg2 != 0) {
@@ -1480,8 +1479,8 @@ public class ApkOverlayTools {
             props.selection_type = FilePickerDialog.FILE_SELECT;
             props.extensions = new String[]{"mp3", "m4a", "ogg", "wav", "aac"};
             props.preferenceKey = "overlay_audio";
-            FilePickerDialog dlg = new FilePickerDialog(context, props);
-            dlg.setTitle(context.getString(R.string.choose_audio));
+            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
+            dlg.setTitle(host.hostContext().getString(R.string.choose_audio));
             dlg.setDialogSelectionListener(files -> {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 File src = new File(files[0]);
@@ -1508,8 +1507,8 @@ public class ApkOverlayTools {
             props.selection_type = FilePickerDialog.FILE_SELECT;
             props.extensions = new String[]{"mp4", "webm", "3gp", "mkv", "mov"};
             props.preferenceKey = "overlay_video";
-            FilePickerDialog dlg = new FilePickerDialog(context, props);
-            dlg.setTitle(context.getString(R.string.choose_video));
+            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
+            dlg.setTitle(host.hostContext().getString(R.string.choose_video));
             dlg.setDialogSelectionListener(files -> {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 File src = new File(files[0]);
@@ -1536,15 +1535,15 @@ public class ApkOverlayTools {
             props.selection_type = FilePickerDialog.FILE_SELECT;
             props.extensions = new String[]{"ttf", "otf"};
             props.preferenceKey = "overlay_font";
-            FilePickerDialog dlg = new FilePickerDialog(context, props);
-            dlg.setTitle(context.getString(R.string.choose_font));
+            FilePickerDialog dlg = new FilePickerDialog(host.hostContext(), props);
+            dlg.setTitle(host.hostContext().getString(R.string.choose_font));
             dlg.setDialogSelectionListener(files -> {
                 if (files == null || files.length == 0 || files[0] == null) return;
                 onFontFilePicked(new File(files[0]), cb);
             });
             dlg.show();
         } catch (Exception e) {
-            feedback(context.getString(R.string.overlay_font_picker_unavailable));
+            feedback(host.hostContext().getString(R.string.overlay_font_picker_unavailable));
         }
     }
 
@@ -1554,11 +1553,11 @@ public class ApkOverlayTools {
                 if (src == null || !src.isFile()) throw new IOException("Not a file");
                 String lower = src.getName().toLowerCase(Locale.ROOT);
                 if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
-                    context.handler.post(() -> feedback(context.getString(R.string.overlay_pick_font_file)));
+                    host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_pick_font_file)));
                     return;
                 }
-                File dir = context.getExternalFilesDir("Fonts");
-                if (dir == null) dir = context.getFilesDir();
+                File dir = host.hostContext().getExternalFilesDir("Fonts");
+                if (dir == null) dir = host.hostContext().getFilesDir();
                 if (!dir.exists()) dir.mkdirs();
                 File dst = new File(dir, "mpfont_" + System.currentTimeMillis()
                         + (lower.endsWith(".otf") ? ".otf" : ".ttf"));
@@ -1569,16 +1568,16 @@ public class ApkOverlayTools {
                     while ((n = is.read(buf)) != -1) os.write(buf, 0, n);
                 }
                 if (!dst.exists() || dst.length() == 0) {
-                    context.handler.post(() -> feedback(context.getString(R.string.overlay_font_copy_failed)));
+                    host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_font_copy_failed)));
                     return;
                 }
                 String path = dst.getAbsolutePath();
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (cb != null) cb.onFont(path);
-                    feedback(context.getString(R.string.overlay_font_loaded, dst.getName()));
+                    feedback(host.hostContext().getString(R.string.overlay_font_loaded, dst.getName()));
                 });
             } catch (Exception e) {
-                context.handler.post(() -> feedback(context.getString(R.string.overlay_font_failed, e.getMessage())));
+                host.mainHandler().post(() -> feedback(host.hostContext().getString(R.string.overlay_font_failed, e.getMessage())));
             }
         });
     }
@@ -1602,7 +1601,7 @@ public class ApkOverlayTools {
     private void refreshFontLabels(OverlayForm f) {
         if (f == null || f.dlgFontBtn == null) return;
         if (f.dlgFontPath != null && !f.dlgFontPath.isEmpty()) {
-            f.dlgFontBtn.setText(context.rss.getString(R.string.font_x, baseName(f.dlgFontPath)));
+            f.dlgFontBtn.setText(host.rss().getString(R.string.font_x, baseName(f.dlgFontPath)));
         } else {
             f.dlgFontBtn.setText(fontLabel(f.dlgFont));
         }
@@ -1611,17 +1610,17 @@ public class ApkOverlayTools {
     private void refreshAdvFontLabels(OverlayForm f) {
         if (f == null || f.advFontBtn == null) return;
         if (f.advFontPath != null && !f.advFontPath.isEmpty()) {
-            f.advFontBtn.setText(context.rss.getString(R.string.dialog_font_x, baseName(f.advFontPath)));
+            f.advFontBtn.setText(host.rss().getString(R.string.dialog_font_x, baseName(f.advFontPath)));
         } else {
-            String label = fontLabel(f.advFont).replace(context.rss.getString(R.string.font_x), context.rss.getString(R.string.dialog_font_x));
+            String label = fontLabel(f.advFont).replace(host.rss().getString(R.string.font_x), host.rss().getString(R.string.dialog_font_x));
             f.advFontBtn.setText(label);
         }
     }
 
     private String widgetFontLabel(OverlayInjectorUtil.AdvWidget w) {
-        if (w == null) return context.rss.getString(R.string.font_default);
-        if (!TextUtils.isEmpty(w.fontPath)) return context.rss.getString(R.string.dialog_font_x, baseName(w.fontPath));
-        if (TextUtils.isEmpty(w.font)) return context.rss.getString(R.string.font_dialog);
+        if (w == null) return host.rss().getString(R.string.font_default);
+        if (!TextUtils.isEmpty(w.fontPath)) return host.rss().getString(R.string.dialog_font_x, baseName(w.fontPath));
+        if (TextUtils.isEmpty(w.font)) return host.rss().getString(R.string.font_dialog);
         return fontLabel(w.font);
     }
 
@@ -1663,7 +1662,7 @@ public class ApkOverlayTools {
                 }
             }
         }
-        BaseDialog.pinnedButtonBarBuilder(context)
+        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.font)
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     d.dismiss();
@@ -1673,11 +1672,11 @@ public class ApkOverlayTools {
                     } else if (which == FONT_LABELS.length) {
                         pickFontFile(path -> {
                             applier.apply("", path);
-                             if (labelBtn != null) labelBtn.setText(context.getString(R.string.font_label_format, baseName(path)));
+                             if (labelBtn != null) labelBtn.setText(host.hostContext().getString(R.string.font_label_format, baseName(path)));
                         });
                     } else {
                         applier.apply("", "");
-                         if (labelBtn != null) labelBtn.setText(context.getString(R.string.font_default_label));
+                         if (labelBtn != null) labelBtn.setText(host.hostContext().getString(R.string.font_default_label));
                     }
                 }).show();
     }
@@ -1691,17 +1690,17 @@ public class ApkOverlayTools {
     }
 
     private void showToastMessageDialog(File file, List<String> selectedActivities) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(host.hostContext().getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
         overlayImageBase64 = null;
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_overlay_editor, null);
+        View view = LayoutInflater.from(host.hostContext()).inflate(R.layout.dialog_overlay_editor, null);
 
         MaterialAutoCompleteTextView modeTv = view.findViewById(R.id.overlayModeTv);
-        String toast = context.rss.getString(R.string.toast);
-        String dialog = context.rss.getString(R.string.dialog);
-        String adv = context.rss.getString(R.string.advanced);
+        String toast = host.rss().getString(R.string.toast);
+        String dialog = host.rss().getString(R.string.dialog);
+        String adv = host.rss().getString(R.string.advanced);
         String[] modes = {toast, dialog, adv};
-        modeTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line, modes));
+        modeTv.setAdapter(new ArrayAdapter<>(host.hostContext(), android.R.layout.simple_dropdown_item_1line, modes));
         modeTv.setText(modes[0], false);
 
         LinearLayout advancedSection = view.findViewById(R.id.overlayAdvancedSection);
@@ -1709,7 +1708,7 @@ public class ApkOverlayTools {
         LinearLayout advProps = view.findViewById(R.id.overlayPropsBox);
         final List<OverlayInjectorUtil.AdvWidget> advWidgets = new ArrayList<>();
         final OverlayInjectorUtil.AdvWidget[] advSelected = new OverlayInjectorUtil.AdvWidget[1];
-        final float advDensity = context.getResources().getDisplayMetrics().density;
+        final float advDensity = host.hostContext().getResources().getDisplayMetrics().density;
         final Runnable[] renderAdv = new Runnable[1];
         final Runnable[] showAdvProps = new Runnable[1];
         final OverlayForm form = fillForm(view);
@@ -1718,32 +1717,32 @@ public class ApkOverlayTools {
             advProps.removeAllViews();
             OverlayInjectorUtil.AdvWidget w = advSelected[0];
             if (w == null) {
-                TextView hint = new TextView(context);
-                hint.setText(context.getString(R.string.tap_widget_hint));
+                TextView hint = new TextView(host.hostContext());
+                hint.setText(host.hostContext().getString(R.string.tap_widget_hint));
                 hint.setTextSize(13);
                 advProps.addView(hint);
                 return;
             }
-            TextView header = new TextView(context);
-            header.setText(context.getString(R.string.selected_format, w.kind));
+            TextView header = new TextView(host.hostContext());
+            header.setText(host.hostContext().getString(R.string.selected_format, w.kind));
             header.setTypeface(null, Typeface.BOLD);
             header.setTextSize(15);
             advProps.addView(header);
             io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow2 =
-                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
             styleRow2.setGapsDp(8, 6);
             styleRow2.setPadding(0, dp(4), 0, dp(4));
             MaterialButton copyBtn = UiButtons.create(
-                    context, context.getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
+                    host.hostContext(), host.hostContext().getString(R.string.copy_style), R.drawable.ic_copy, UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(copyBtn);
             copyBtn.setOnClickListener(x -> {
                 styleClipboard = copyAdvWidget(w);
-                feedback(context.getString(R.string.style_copied_format, w.kind));
+                feedback(host.hostContext().getString(R.string.style_copied_format, w.kind));
                 showAdvProps[0].run();
             });
             styleRow2.addView(copyBtn);
             MaterialButton pasteBtn = UiButtons.create(
-                    context, context.getString(R.string.paste_style), UiButtons.Variant.TONAL);
+                    host.hostContext(), host.hostContext().getString(R.string.paste_style), UiButtons.Variant.TONAL);
             UiButtons.configureCompactPill(pasteBtn);
             boolean canPaste = styleClipboard != null && w.kind.equals(styleClipboard.kind);
             pasteBtn.setEnabled(canPaste);
@@ -1753,13 +1752,13 @@ public class ApkOverlayTools {
                 pasteStyle(w, styleClipboard);
                 renderAdv[0].run();
                 showAdvProps[0].run();
-                feedback(context.getString(R.string.style_pasted));
+                feedback(host.hostContext().getString(R.string.style_pasted));
             });
             styleRow2.addView(pasteBtn);
             advProps.addView(styleRow2, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             MaterialButton delBtn = UiButtons.create(
-                    context, context.getString(R.string.delete_widget), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
+                    host.hostContext(), host.hostContext().getString(R.string.delete_widget), R.drawable.baseline_delete_24, UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(delBtn);
             UiButtons.applyErrorStyle(delBtn, true);
             delBtn.setOnClickListener(x -> {
@@ -1773,7 +1772,7 @@ public class ApkOverlayTools {
             delLp.topMargin = dp(4);
             advProps.addView(delBtn, delLp);
             if (w.kind.equals("image")) {
-                ImageView thumb = new ImageView(context);
+                ImageView thumb = new ImageView(host.hostContext());
                 thumb.setAdjustViewBounds(true);
                 if (w.imageB64 != null && !w.imageB64.isEmpty()) {
                     try {
@@ -1786,7 +1785,7 @@ public class ApkOverlayTools {
                 advProps.addView(thumb, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, dp(160)));
                 MaterialButton pickBtn = UiButtons.create(
-                        context, context.getString(R.string.choose_image), UiButtons.Variant.TONAL);
+                        host.hostContext(), host.hostContext().getString(R.string.choose_image), UiButtons.Variant.TONAL);
                 pickBtn.setOnClickListener(x -> pickImage((bmp, b64) -> {
                     w.imageB64 = b64;
                     renderAdv[0].run();
@@ -1796,8 +1795,8 @@ public class ApkOverlayTools {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return;
             }
-            TextInputLayout textInputBox = MpFields.outlinedText(context, w.kind.equals("button")
-                    ? context.getString(R.string.button_text) : context.getString(R.string.text_html_allowed), null, false);
+            TextInputLayout textInputBox = MpFields.outlinedText(host.hostContext(), w.kind.equals("button")
+                    ? host.hostContext().getString(R.string.button_text) : host.hostContext().getString(R.string.text_html_allowed), null, false);
             EditText textInput = textInputBox.getEditText();
             textInput.setText(w.text == null ? "" : w.text);
             advProps.addView(textInputBox);
@@ -1813,7 +1812,7 @@ public class ApkOverlayTools {
                 public void afterTextChanged(Editable s) {
                 }
             });
-            TextInputLayout sizeInputBox = MpFields.outlinedText(context, "Text size sp", null, false);
+            TextInputLayout sizeInputBox = MpFields.outlinedText(host.hostContext(), "Text size sp", null, false);
             EditText sizeInput = sizeInputBox.getEditText();
             sizeInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
             sizeInput.setText(String.valueOf(w.textSizeSp));
@@ -1833,29 +1832,29 @@ public class ApkOverlayTools {
                 public void afterTextChanged(Editable s) {
                 }
             });
-            LinearLayout fmtRow = new LinearLayout(context);
+            LinearLayout fmtRow = new LinearLayout(host.hostContext());
             fmtRow.setOrientation(LinearLayout.HORIZONTAL);
             advProps.addView(fmtRow);
             addFormatRow(fmtRow, textInput);
             attachFormatMenu(textInput);
-            LinearLayout colorRow = new LinearLayout(context);
+            LinearLayout colorRow = new LinearLayout(host.hostContext());
             colorRow.setOrientation(LinearLayout.HORIZONTAL);
-            MaterialButton fontBtn = UiButtons.create(context, widgetFontLabel(w), UiButtons.Variant.OUTLINED);
+            MaterialButton fontBtn = UiButtons.create(host.hostContext(), widgetFontLabel(w), UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(fontBtn);
             fontBtn.setOnClickListener(x -> showFontPicker(w, fontBtn));
             colorRow.addView(fontBtn, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             advProps.addView(colorRow);
             io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow =
-                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+                    new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
             styleRow.setGapsDp(6, 6);
             styleRow.setPadding(0, dp(4), 0, dp(4));
-            MaterialButton boldBtn = UiButtons.create(context, "B", UiButtons.Variant.TONAL);
+            MaterialButton boldBtn = UiButtons.create(host.hostContext(), "B", UiButtons.Variant.TONAL);
             UiButtons.configureCompactPill(boldBtn);
             final boolean[] isBold = {(w.fontStyle & 1) != 0};
             final boolean[] isItalic = {(w.fontStyle & 2) != 0};
             boldBtn.setAlpha(isBold[0] ? 1f : 0.55f);
-            MaterialButton italicBtn = UiButtons.create(context, "I", UiButtons.Variant.TONAL);
+            MaterialButton italicBtn = UiButtons.create(host.hostContext(), "I", UiButtons.Variant.TONAL);
             UiButtons.configureCompactPill(italicBtn);
             italicBtn.setAlpha(isItalic[0] ? 1f : 0.55f);
             boldBtn.setOnClickListener(x -> {
@@ -1873,63 +1872,63 @@ public class ApkOverlayTools {
             styleRow.addView(boldBtn);
             styleRow.addView(italicBtn);
             MaterialButton inheritBtn = UiButtons.create(
-                    context, context.getString(R.string.dialog_font), UiButtons.Variant.OUTLINED);
+                    host.hostContext(), host.hostContext().getString(R.string.dialog_font), UiButtons.Variant.OUTLINED);
             UiButtons.configureCompactPill(inheritBtn);
             inheritBtn.setOnClickListener(x -> {
                 w.font = "";
                 w.fontPath = "";
                 fontBtn.setText(widgetFontLabel(w));
                 renderAdv[0].run();
-                feedback(context.getString(R.string.overlay_using_dialog_font));
+                feedback(host.hostContext().getString(R.string.overlay_using_dialog_font));
             });
             styleRow.addView(inheritBtn);
             advProps.addView(styleRow, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             if (w.kind.equals("button")) {
                 io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar btnBgRow =
-                        new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(context);
+                        new io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar(host.hostContext());
                 btnBgRow.setGapsDp(8, 6);
                 btnBgRow.setPadding(0, dp(2), 0, dp(4));
                 MaterialButton bgBtn = UiButtons.create(
-                        context,
-                        w.btnBg == 0 ? context.getString(R.string.bg_color_label) : context.getString(R.string.bg_format, shortHex(w.btnBg)),
+                        host.hostContext(),
+                        w.btnBg == 0 ? host.hostContext().getString(R.string.bg_color_label) : host.hostContext().getString(R.string.bg_format, shortHex(w.btnBg)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(bgBtn);
                 bgBtn.setOnClickListener(x -> showColorWheel(w.btnBg == 0 ? -7829368 : w.btnBg, (argb, hex) -> {
                     w.btnBg = argb;
-                    bgBtn.setText(context.getString(R.string.bg_format, hex));
+                    bgBtn.setText(host.hostContext().getString(R.string.bg_format, hex));
                     renderAdv[0].run();
                 }));
                 bgBtn.setOnLongClickListener(x -> {
                     w.btnBg = 0;
-                    bgBtn.setText(context.getString(R.string.bg_color_label));
+                    bgBtn.setText(host.hostContext().getString(R.string.bg_color_label));
                     renderAdv[0].run();
                     return true;
                 });
                 btnBgRow.addView(bgBtn);
                 MaterialButton gradBtn = UiButtons.create(
-                        context,
-                        w.btnBg2 == 0 ? context.getString(R.string.gradient_label) : context.getString(R.string.grad_format, shortHex(w.btnBg2)),
+                        host.hostContext(),
+                        w.btnBg2 == 0 ? host.hostContext().getString(R.string.gradient_label) : host.hostContext().getString(R.string.grad_format, shortHex(w.btnBg2)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(gradBtn);
                 gradBtn.setOnClickListener(x -> showColorWheel(w.btnBg2 == 0 ? -16776961 : w.btnBg2, (argb, hex) -> {
                     w.btnBg2 = argb;
-                    gradBtn.setText(context.getString(R.string.grad_format, hex));
+                    gradBtn.setText(host.hostContext().getString(R.string.grad_format, hex));
                     renderAdv[0].run();
                 }));
                 gradBtn.setOnLongClickListener(x -> {
                     w.btnBg2 = 0;
-                    gradBtn.setText(context.getString(R.string.gradient_label));
+                    gradBtn.setText(host.hostContext().getString(R.string.gradient_label));
                     renderAdv[0].run();
-                    feedback(context.getString(R.string.overlay_gradient_cleared));
+                    feedback(host.hostContext().getString(R.string.overlay_gradient_cleared));
                     return true;
                 });
                 btnBgRow.addView(gradBtn);
                 advProps.addView(btnBgRow, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                LinearLayout btnShapeRow = new LinearLayout(context);
+                LinearLayout btnShapeRow = new LinearLayout(host.hostContext());
                 btnShapeRow.setOrientation(LinearLayout.HORIZONTAL);
-                TextInputLayout cornerInputBox = MpFields.outlinedText(context, "Corner dp", null, false);
+                TextInputLayout cornerInputBox = MpFields.outlinedText(host.hostContext(), "Corner dp", null, false);
                 EditText cornerInput = cornerInputBox.getEditText();
                 cornerInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 cornerInput.setText(w.btnCornerRadiusDp > 0 ? String.valueOf(w.btnCornerRadiusDp) : "");
@@ -1950,7 +1949,7 @@ public class ApkOverlayTools {
                     public void afterTextChanged(Editable s) {
                     }
                 });
-                TextInputLayout padInputBox = MpFields.outlinedText(context, "Padding dp", null, false);
+                TextInputLayout padInputBox = MpFields.outlinedText(host.hostContext(), "Padding dp", null, false);
                 EditText padInput = padInputBox.getEditText();
                 padInput.setInputType(InputType.TYPE_CLASS_NUMBER);
                 padInput.setText(w.btnPaddingDp > 0 ? String.valueOf(w.btnPaddingDp) : "");
@@ -1972,9 +1971,9 @@ public class ApkOverlayTools {
                     }
                 });
                 advProps.addView(btnShapeRow);
-                LinearLayout btnBorderRow = new LinearLayout(context);
+                LinearLayout btnBorderRow = new LinearLayout(host.hostContext());
                 btnBorderRow.setOrientation(LinearLayout.HORIZONTAL);
-                TextInputLayout borderInputBox = MpFields.outlinedText(context, "Border dp", null, false);
+                TextInputLayout borderInputBox = MpFields.outlinedText(host.hostContext(), "Border dp", null, false);
                 EditText borderInput = borderInputBox.getEditText();
                 borderInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
                 borderInput.setText(w.btnBorderWidthDp > 0 ? String.valueOf(w.btnBorderWidthDp) : "");
@@ -1996,30 +1995,30 @@ public class ApkOverlayTools {
                     }
                 });
                 MaterialButton borderBtn = UiButtons.create(
-                        context,
-                        w.btnBorderColor == -1 ? context.getString(R.string.border_color) : context.getString(R.string.border_format, shortHex(w.btnBorderColor)),
+                        host.hostContext(),
+                        w.btnBorderColor == -1 ? host.hostContext().getString(R.string.border_color) : host.hostContext().getString(R.string.border_format, shortHex(w.btnBorderColor)),
                         UiButtons.Variant.OUTLINED);
                 UiButtons.configureCompactPill(borderBtn);
                 borderBtn.setOnClickListener(x -> showColorWheel(
                         w.btnBorderColor == -1 ? -1 : w.btnBorderColor, (argb, hex) -> {
                             w.btnBorderColor = argb;
-                            borderBtn.setText(context.getString(R.string.border_format, hex));
+                            borderBtn.setText(host.hostContext().getString(R.string.border_format, hex));
                             renderAdv[0].run();
                         }));
                 borderBtn.setOnLongClickListener(x -> {
                     w.btnBorderColor = -1;
-                    borderBtn.setText(context.getString(R.string.border_color));
+                    borderBtn.setText(host.hostContext().getString(R.string.border_color));
                     renderAdv[0].run();
                     return true;
                 });
                 btnBorderRow.addView(borderBtn, new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 advProps.addView(btnBorderRow);
-                MaterialSwitch animBtnSwitch = new MaterialSwitch(context);
-                animBtnSwitch.setText(context.getString(R.string.animated_border));
+                MaterialSwitch animBtnSwitch = new MaterialSwitch(host.hostContext());
+                animBtnSwitch.setText(host.hostContext().getString(R.string.animated_border));
                 animBtnSwitch.setChecked(w.btnAnim);
                 advProps.addView(animBtnSwitch);
-                LinearLayout animBtnBox = new LinearLayout(context);
+                LinearLayout animBtnBox = new LinearLayout(host.hostContext());
                 animBtnBox.setOrientation(LinearLayout.VERTICAL);
                 advProps.addView(animBtnBox);
                 final Runnable[] renderBtnAnim = new Runnable[1];
@@ -2032,13 +2031,13 @@ public class ApkOverlayTools {
                             w.btnAnimColors.add(w.btnAnimColors.isEmpty() ? -16776961 : -65536);
                         }
                     }
-                    LinearLayout chipRow = new LinearLayout(context);
+                    LinearLayout chipRow = new LinearLayout(host.hostContext());
                     chipRow.setOrientation(LinearLayout.HORIZONTAL);
                     animBtnBox.addView(chipRow);
                     for (int i = 0; i < w.btnAnimColors.size(); i++) {
                         final int idx = i;
                         int color = w.btnAnimColors.get(idx);
-                        MaterialButton chip = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
+                        MaterialButton chip = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
                         chip.setCornerRadius(dp(24));
                         try {
                             chip.setBackgroundTintList(ColorStateList.valueOf(color));
@@ -2059,13 +2058,13 @@ public class ApkOverlayTools {
                                 renderBtnAnim[0].run();
                                 renderAdv[0].run();
                             } else {
-                                feedback(context.getString(R.string.overlay_need_two_colors));
+                                feedback(host.hostContext().getString(R.string.overlay_need_two_colors));
                             }
                             return true;
                         });
                         chipRow.addView(chip);
                     }
-                    MaterialButton add = UiButtons.create(context, "", UiButtons.Variant.PRIMARY);
+                    MaterialButton add = UiButtons.create(host.hostContext(), "", UiButtons.Variant.PRIMARY);
                     add.setBackgroundResource(R.drawable.add_24px);
                     LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(dp(48), dp(48));
                     int am = dp(4);
@@ -2077,7 +2076,7 @@ public class ApkOverlayTools {
                         renderAdv[0].run();
                     }));
                     chipRow.addView(add);
-                    TextInputLayout speedInputBox = MpFields.outlinedText(context, "Animation speed ms", null, false);
+                    TextInputLayout speedInputBox = MpFields.outlinedText(host.hostContext(), "Animation speed ms", null, false);
                     EditText speedInput = speedInputBox.getEditText();
                     speedInput.setInputType(InputType.TYPE_CLASS_NUMBER);
                     if (w.btnAnimSpeedMs > 0) speedInput.setText(String.valueOf(w.btnAnimSpeedMs));
@@ -2096,8 +2095,8 @@ public class ApkOverlayTools {
                         }
                     });
                     animBtnBox.addView(speedInputBox);
-                    MaterialSwitch rainbowBtnSwitch = new MaterialSwitch(context);
-                    rainbowBtnSwitch.setText(context.getString(R.string.rainbow_rgb_mode));
+                    MaterialSwitch rainbowBtnSwitch = new MaterialSwitch(host.hostContext());
+                    rainbowBtnSwitch.setText(host.hostContext().getString(R.string.rainbow_rgb_mode));
                     rainbowBtnSwitch.setChecked(w.btnAnimRainbow);
                     rainbowBtnSwitch.setOnCheckedChangeListener((b, c) -> w.btnAnimRainbow = c);
                     animBtnBox.addView(rainbowBtnSwitch);
@@ -2111,17 +2110,17 @@ public class ApkOverlayTools {
                     renderAdv[0].run();
                 });
                 renderBtnAnim[0].run();
-                String dismiss = context.rss.getString(R.string.dismiss);
-                String openUrl = context.rss.getString(R.string.open_url);
+                String dismiss = host.rss().getString(R.string.dismiss);
+                String openUrl = host.rss().getString(R.string.open_url);
                 Runnable[] syncUrlBox = new Runnable[1];
-                TextInputLayout actionBox = MpFields.exposedSelect(context, context.rss.getString(R.string.tap_action),
+                TextInputLayout actionBox = MpFields.exposedSelect(host.hostContext(), host.rss().getString(R.string.tap_action),
                         new CharSequence[]{dismiss, openUrl},
                         w.btnAction == null || dismiss.equals(w.btnAction) ? 0 : 1,
                         pos -> { w.btnAction = pos == 1 ? openUrl : dismiss; syncUrlBox[0].run(); });
                 MaterialAutoCompleteTextView actionTv = (MaterialAutoCompleteTextView) actionBox.getEditText();
                 advProps.addView(actionBox);
-                TextInputLayout urlBox = MpFields.outlinedText(context,
-                        context.rss.getString(R.string.url_for_open_url), null, false);
+                TextInputLayout urlBox = MpFields.outlinedText(host.hostContext(),
+                        host.rss().getString(R.string.url_for_open_url), null, false);
                 EditText urlInput = urlBox.getEditText();
                 urlInput.setText(w.url == null ? "" : w.url);
                 advProps.addView(urlBox);
@@ -2149,7 +2148,7 @@ public class ApkOverlayTools {
             for (OverlayInjectorUtil.AdvWidget w : new ArrayList<>(advWidgets)) {
                 View vw;
                 if (w.kind.equals("image")) {
-                    ImageView iv = new ImageView(context);
+                    ImageView iv = new ImageView(host.hostContext());
                     iv.setAdjustViewBounds(true);
                     if (w.imageB64 != null && !w.imageB64.isEmpty()) {
                         try {
@@ -2159,18 +2158,18 @@ public class ApkOverlayTools {
                         } catch (Exception ignored) {
                         }
                     } else {
-                        iv.setBackgroundColor(imagePlaceholderColor(context));
+                        iv.setBackgroundColor(imagePlaceholderColor(host.hostContext()));
                     }
                     vw = iv;
                 } else if (w.kind.equals("button")) {
-                    MaterialButton btn = UiButtons.create(context, displayText(w.text == null || w.text.isEmpty() ? context.rss.getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
+                    MaterialButton btn = UiButtons.create(host.hostContext(), displayText(w.text == null || w.text.isEmpty() ? host.rss().getString(R.string.button) : w.text, richText), UiButtons.Variant.PRIMARY);
                     btn.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 14f);
                     if (w.textColor != 0) btn.setTextColor(w.textColor);
                     applyWidgetTypeface(btn, w, form);
                     btn.setBackground(buildButtonDrawable(w));
                     vw = btn;
                 } else {
-                    TextView tv = new TextView(context);
+                    TextView tv = new TextView(host.hostContext());
                     tv.setText(displayText(w.text == null || w.text.isEmpty() ? "Text" : w.text, richText));
                     tv.setTextSize(w.textSizeSp > 0 ? w.textSizeSp : 16f);
                     if (w.textColor != 0) tv.setTextColor(w.textColor);
@@ -2279,7 +2278,7 @@ public class ApkOverlayTools {
         view.findViewById(R.id.advAddText).setOnClickListener(v -> {
             OverlayInjectorUtil.AdvWidget w = new OverlayInjectorUtil.AdvWidget();
             w.kind = "text";
-            w.text = context.rss.getString(R.string.text);
+            w.text = host.rss().getString(R.string.text);
             w.textSizeSp = 16f;
             w.leftDp = 16;
             w.topDp = 16 * advWidgets.size();
@@ -2321,11 +2320,11 @@ public class ApkOverlayTools {
         LinearLayout toastSection = view.findViewById(R.id.overlayToastSection);
         TextInputEditText messageInput = view.findViewById(R.id.overlayToastMessage);
         MaterialAutoCompleteTextView durationTv = view.findViewById(R.id.overlayToastDuration);
-        durationTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line,
-                new String[]{context.rss.getString(R.string.longs), context.rss.getString(R.string.shorts)}));
+        durationTv.setAdapter(new ArrayAdapter<>(host.hostContext(), android.R.layout.simple_dropdown_item_1line,
+                new String[]{host.rss().getString(R.string.longs), host.rss().getString(R.string.shorts)}));
         MaterialAutoCompleteTextView gravityTv = view.findViewById(R.id.overlayToastGravity);
-        gravityTv.setAdapter(new ArrayAdapter<>(context, android.R.layout.simple_dropdown_item_1line,
-                new String[]{context.rss.getString(R.string.def), context.rss.getString(R.string.bottom), context.rss.getString(R.string.center), context.rss.getString(R.string.top)}));
+        gravityTv.setAdapter(new ArrayAdapter<>(host.hostContext(), android.R.layout.simple_dropdown_item_1line,
+                new String[]{host.rss().getString(R.string.def), host.rss().getString(R.string.bottom), host.rss().getString(R.string.center), host.rss().getString(R.string.top)}));
         TextInputEditText xInput = view.findViewById(R.id.overlayToastX);
         TextInputEditText yInput = view.findViewById(R.id.overlayToastY);
         MaterialSwitch toastHtmlSwitch = view.findViewById(R.id.overlayToastHtml);
@@ -2352,8 +2351,8 @@ public class ApkOverlayTools {
         MaterialSwitch dlgB64Switch = view.findViewById(R.id.overlayDlgB64);
         TextView dlgPreviewTitle = view.findViewById(R.id.overlayDlgPreviewTitle);
         TextView dlgPreviewMsg = view.findViewById(R.id.overlayDlgPreviewMsg);
-        String[] buttonActions = {context.rss.getString(R.string.dismiss), context.rss.getString(R.string.open_url)};
-        ArrayAdapter<String> actionAdapter = new ArrayAdapter<>(context,
+        String[] buttonActions = {host.rss().getString(R.string.dismiss), host.rss().getString(R.string.open_url)};
+        ArrayAdapter<String> actionAdapter = new ArrayAdapter<>(host.hostContext(),
                 android.R.layout.simple_dropdown_item_1line, buttonActions);
         dlgPosAction.setAdapter(actionAdapter);
         dlgNegAction.setAdapter(actionAdapter);
@@ -2528,12 +2527,12 @@ public class ApkOverlayTools {
         view.findViewById(R.id.overlayProfileSave).setOnClickListener(v -> {
             boolean isToast = toastSection.getVisibility() == View.VISIBLE;
             boolean isAdvanced = advancedSection.getVisibility() == View.VISIBLE;
-            TextInputLayout nameInputBox = MpFields.outlinedText(context, context.rss.getString(R.string.profile_name), null, false);
+            TextInputLayout nameInputBox = MpFields.outlinedText(host.hostContext(), host.rss().getString(R.string.profile_name), null, false);
             EditText nameInput = nameInputBox.getEditText();
             nameInput.setSingleLine(true);
             String current = profileTv.getText() == null ? "" : profileTv.getText().toString();
             nameInput.setText(current);
-            BaseDialog.pinnedButtonBarBuilder(context)
+            BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                     .setTitle(R.string.save_profile)
                     .setView(nameInputBox)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -2579,24 +2578,24 @@ public class ApkOverlayTools {
         overlayImagePreviewView = view.findViewById(R.id.overlayDlgImagePreview);
         overlayImagePreviewView.setVisibility(View.GONE);
         overlayImagePreviewView.setImageBitmap(null);
-        String alwaysShowLabel = context.rss.getString(R.string.always_show);
+        String alwaysShowLabel = host.rss().getString(R.string.always_show);
         String[] showModes = {
                 alwaysShowLabel,
-                context.rss.getString(R.string.show_once),
-                context.rss.getString(R.string.don_t_show_again_button)
+                host.rss().getString(R.string.show_once),
+                host.rss().getString(R.string.don_t_show_again_button)
         };
         if (form.showModeTv != null) {
-            form.showModeTv.setAdapter(new ArrayAdapter<>(context,
+            form.showModeTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                     android.R.layout.simple_dropdown_item_1line, showModes));
             form.showModeTv.setText(alwaysShowLabel, false);
         }
-        String mediaNoneLabel = context.rss.getString(R.string.media_none);
-        String mediaPicLabel = context.rss.getString(R.string.media_picture);
-        String mediaVidLabel = context.rss.getString(R.string.media_video);
-        String mediaAudLabel = context.rss.getString(R.string.media_audio);
+        String mediaNoneLabel = host.rss().getString(R.string.media_none);
+        String mediaPicLabel = host.rss().getString(R.string.media_picture);
+        String mediaVidLabel = host.rss().getString(R.string.media_video);
+        String mediaAudLabel = host.rss().getString(R.string.media_audio);
         String[] mediaModes = {mediaNoneLabel, mediaPicLabel, mediaVidLabel, mediaAudLabel};
         if (form.mediaTv != null) {
-            form.mediaTv.setAdapter(new ArrayAdapter<>(context,
+            form.mediaTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                     android.R.layout.simple_dropdown_item_1line, mediaModes));
             form.mediaTv.setText(mediaNoneLabel, false);
             form.mediaTv.setOnItemClickListener((p, v, pos, id) -> {
@@ -2729,7 +2728,7 @@ public class ApkOverlayTools {
         });
 
         if (form.hookMethodTv != null) {
-            form.hookMethodTv.setAdapter(new ArrayAdapter<>(context,
+            form.hookMethodTv.setAdapter(new ArrayAdapter<>(host.hostContext(),
                     android.R.layout.simple_dropdown_item_1line,
                     new String[]{"onCreate", "onResume"}));
             form.hookMethodTv.setText("onCreate", false);
@@ -2741,7 +2740,7 @@ public class ApkOverlayTools {
         view.findViewById(R.id.overlaySignSettings).setOnClickListener(uiHelper.showSignSettingsDialog());
         activeOverlayForm = form;
 
-        var overlayDialog = BaseDialog.pinnedButtonBarBuilder(context)
+        var overlayDialog = BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.toast_dialog)
                 .setView(view)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -2764,7 +2763,7 @@ public class ApkOverlayTools {
                 .create();
         overlayDialog.setOnDismissListener(d -> {
             stopAudioPreview(form);
-            MainActivity.overlayImageCallback = null;
+            host.setImagePickCallback(null);
             pendingImagePick = null;
             activeOverlayForm = null;
             activeAdvRender = null;
@@ -2821,7 +2820,7 @@ public class ApkOverlayTools {
         int smallWidth = dp(44);
         String[][] buttons = {{"B", "<b>", "</b>"}, {"I", "<i>", "</i>"}, {"U", "<u>", "</u>"}};
         for (String[] spec : buttons) {
-            MaterialButton btn = UiButtons.create(context, spec[0], UiButtons.Variant.PRIMARY);
+            MaterialButton btn = UiButtons.create(host.hostContext(), spec[0], UiButtons.Variant.PRIMARY);
             btn.setSingleLine(true);
             btn.setMaxLines(1);
             btn.setMinWidth(0);
@@ -2836,7 +2835,7 @@ public class ApkOverlayTools {
             btn.setOnClickListener(v -> wrapSelection(target, spec[1], spec[2]));
             row.addView(btn, params);
         }
-        MaterialButton colorBtn = UiButtons.create(context, R.string.color, UiButtons.Variant.PRIMARY);
+        MaterialButton colorBtn = UiButtons.create(host.hostContext(), R.string.color, UiButtons.Variant.PRIMARY);
         colorBtn.setSingleLine(true);
         colorBtn.setMaxLines(1);
         colorBtn.setMinWidth(0);
@@ -2897,37 +2896,37 @@ public class ApkOverlayTools {
     }
 
     private void showColorWheel(int initialArgb, ColorPicked onApply) {
-        LinearLayout root = new LinearLayout(context);
+        LinearLayout root = new LinearLayout(host.hostContext());
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         root.setPadding(pad, pad, pad, 0);
-        ColorWheelView wheel = new ColorWheelView(context);
+        ColorWheelView wheel = new ColorWheelView(host.hostContext());
         LinearLayout.LayoutParams wheelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(300));
         root.addView(wheel, wheelParams);
-        LinearLayout previewRow = new LinearLayout(context);
+        LinearLayout previewRow = new LinearLayout(host.hostContext());
         previewRow.setOrientation(LinearLayout.HORIZONTAL);
         previewRow.setGravity(Gravity.CENTER_VERTICAL);
-        View previewSwatch = new View(context);
+        View previewSwatch = new View(host.hostContext());
         LinearLayout.LayoutParams swatchParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         swatchParams.rightMargin = dp(8);
         previewRow.addView(previewSwatch, swatchParams);
-        TextInputLayout hexInputBox = MpFields.outlinedText(context, "#RRGGBB", null, false);
+        TextInputLayout hexInputBox = MpFields.outlinedText(host.hostContext(), "#RRGGBB", null, false);
         EditText hexInput = hexInputBox.getEditText();
         hexInput.setSingleLine(true);
         previewRow.addView(hexInputBox,
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(previewRow);
-        SeekBar alphaBar = new SeekBar(context);
+        SeekBar alphaBar = new SeekBar(host.hostContext());
         alphaBar.setMax(255);
         alphaBar.setProgress(255);
         root.addView(alphaBar);
-        LinearLayout presetRow = new LinearLayout(context);
+        LinearLayout presetRow = new LinearLayout(host.hostContext());
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         int[] presets = {0xFFF44336, 0xFFE91E63, 0xFF9C27B0, 0xFF2196F3, 0xFF00BCD4,
                 0xFF4CAF50, 0xFFFFEB3B, 0xFFFF9800, 0xFFFFC107, 0xFFFFFFFF, 0xFF9E9E9E, 0xFF000000};
         for (int color : presets) {
-            TextView swatch = new TextView(context);
+            TextView swatch = new TextView(host.hostContext());
             swatch.setBackgroundColor(color);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(32), 1f);
             int margin = dp(2);
@@ -2995,7 +2994,7 @@ public class ApkOverlayTools {
         });
         syncFromWheel.run();
         wheel.setColor(initialArgb);
-        BaseDialog.pinnedButtonBarBuilder(context)
+        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.pick_a_color)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -3057,7 +3056,7 @@ public class ApkOverlayTools {
                                OverlayInjectorUtil.DialogOptions dialog, boolean sign) {
         ApkSigningApi.SigningKey[] signer = new ApkSigningApi.SigningKey[1];
         Runnable doAdd = () -> {
-            ProgressManager pm = new ProgressManager(context, false)
+            ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                     .setOperation(R.string.saving)
                     .setFile(file.getName())
                     .setProgress(0, 100)
@@ -3076,22 +3075,22 @@ public class ApkOverlayTools {
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
                     if (sign) signer[0].signApkPreAligned(result, result, pm, 65, 100);
-                    context.handler.post(context::refreshAllPanes);
+                    host.mainHandler().post(host::refreshAllPanes);
                 } catch (OutOfMemoryError oom) {
                     if (result != null) //noinspection ResultOfMethodCallIgnored
                         result.delete();
                     System.gc();
-                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
-                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+                    AppExecutors.runOnUiIfAlive(((android.app.Activity) host.hostContext()), () -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(
+                            new OutOfMemoryError(host.hostContext().getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
                     if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                         if (result != null) //noinspection ResultOfMethodCallIgnored
                             result.delete();
-                        AppExecutors.runOnUiIfAlive(context, () ->
-                                MpFeedback.show(context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                        AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
+                                feedback(host.hostContext().getString(R.string.cancelled)));
                         return;
                     }
-                    new ErrorUtil(context).showError(e);
+                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                 } finally {
                     logger.close();
                     pm.onFinished();
@@ -3100,35 +3099,35 @@ public class ApkOverlayTools {
             });
             pm.bindFuture(future);
         };
-        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
+        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(((androidx.appcompat.app.AppCompatActivity) host.hostContext()), sw -> {
             signer[0] = sw;
             doAdd.run();
         }); else doAdd.run();
     }
 
     public void showRemoveAllToastsDialog(File file) {
-        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(context.getPackageName() + "_preferences");
+        UiStorePort.Store settings = ServiceLocator.get().uiStore().open(host.hostContext().getPackageName() + "_preferences");
         final boolean[] sign = new boolean[1];
-        LinearLayout layout = new LinearLayout(context);
+        LinearLayout layout = new LinearLayout(host.hostContext());
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         layout.setPadding(pad, pad, pad, 0);
 
-        CheckBox autosign = new CheckBox(context);
+        CheckBox autosign = new CheckBox(host.hostContext());
         autosign.setText(R.string.auto_sign);
         autosign.setChecked(sign[0] = ServiceLocator.get().apkToolsSigning().defaultAutoSign());
         autosign.setOnCheckedChangeListener((buttonView, isChecked) -> settings.edit().putBoolean("autosign", sign[0] = isChecked).apply());
         layout.addView(autosign);
 
         MaterialButton signSettings = UiButtons.create(
-                context, R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
+                host.hostContext(), R.string.sign_set, R.drawable.baseline_settings_24, UiButtons.Variant.OUTLINED);
         signSettings.setOnClickListener(uiHelper.showSignSettingsDialog());
         LinearLayout.LayoutParams ssLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ssLp.topMargin = dp(4);
         layout.addView(signSettings, ssLp);
 
-        BaseDialog.pinnedButtonBarBuilder(context)
+        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.remove_all_toasts)
                 .setMessage(R.string.remove_toasts_info)
                 .setView(layout)
@@ -3140,7 +3139,7 @@ public class ApkOverlayTools {
     private void runRemoveAllToasts(File file, boolean sign) {
         ApkSigningApi.SigningKey[] signer = new ApkSigningApi.SigningKey[1];
         Runnable doRemove = () -> {
-            ProgressManager pm = new ProgressManager(context, false)
+            ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                     .setOperation(R.string.remove_all_toasts)
                     .setFile(file.getName())
                     .setProgress(0, 100)
@@ -3157,22 +3156,22 @@ public class ApkOverlayTools {
                     pm.control().checkpoint();
                     pm.setProgress(sign ? 65 : 100, 100);
                     if (sign) signer[0].signApkPreAligned(result, result, pm, 65, 100);
-                    context.handler.post(context::refreshAllPanes);
+                    host.mainHandler().post(host::refreshAllPanes);
                 } catch (OutOfMemoryError oom) {
                     if (result != null) //noinspection ResultOfMethodCallIgnored
                         result.delete();
                     System.gc();
-                    AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(
-                            new OutOfMemoryError(context.getString(R.string.out_of_memory_operation))));
+                    AppExecutors.runOnUiIfAlive(((android.app.Activity) host.hostContext()), () -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(
+                            new OutOfMemoryError(host.hostContext().getString(R.string.out_of_memory_operation))));
                 } catch (Exception e) {
                     if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
                         if (result != null) //noinspection ResultOfMethodCallIgnored
                             result.delete();
-                        AppExecutors.runOnUiIfAlive(context, () ->
-                                MpFeedback.show(context, context.getString(R.string.cancelled), context.findViewById(R.id.bottomBar)));
+                        AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
+                                feedback(host.hostContext().getString(R.string.cancelled)));
                         return;
                     }
-                    new ErrorUtil(context).showError(e);
+                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                 } finally {
                     logger.close();
                     pm.onFinished();
@@ -3181,7 +3180,7 @@ public class ApkOverlayTools {
             });
             pm.bindFuture(future);
         };
-        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(context, sw -> {
+        if (sign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey(((androidx.appcompat.app.AppCompatActivity) host.hostContext()), sw -> {
             signer[0] = sw;
             doRemove.run();
         }); else doRemove.run();

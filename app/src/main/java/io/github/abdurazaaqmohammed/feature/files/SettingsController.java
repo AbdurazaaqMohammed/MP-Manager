@@ -41,7 +41,7 @@ import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 import io.github.abdurazaaqmohammed.ui.main.FileMenuCustomizer;
 import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.LauncherIcons;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.main.PaneHighlightView;
 import io.github.abdurazaaqmohammed.ui.files.settings.MainSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
@@ -88,7 +88,6 @@ import android.widget.SeekBar;
 import android.widget.Space;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 
@@ -136,8 +135,8 @@ public class SettingsController {
         <T extends View> T findViewById(int id);
     }
 
-    private final AppCompatActivity activity;
-    private final MainActivity host;
+    private final BaseActivity activity;
+    private final SettingsHost host;
     private final ExternalSettingLauncher externalSettingLauncher;
     /** Listener feedback guard while channel switches are restored programmatically. */
     private final boolean[] suppressChannelListeners = {false};
@@ -157,11 +156,11 @@ public class SettingsController {
     static final int RESULT_OK = -1;
     private TextView autoBackupPathText;
 
-    public SettingsController(MainActivity activity) {
-        this(activity, activity, activity::launchExternalSetting);
+    public SettingsController(SettingsHost host) {
+        this((BaseActivity) host, host, host::launchExternalSetting);
     }
 
-    public SettingsController(AppCompatActivity activity, MainActivity host,
+    public SettingsController(BaseActivity activity, SettingsHost host,
                               ExternalSettingLauncher externalSettingLauncher) {
         this.activity = activity;
         this.host = host;
@@ -1896,7 +1895,7 @@ public class SettingsController {
         SettingsAutoBackupManager.scheduleAutoBackup();
 
         if (oldDir != newDir) {
-            Intent mainIntent = new Intent(activity, MainActivity.class)
+            Intent mainIntent = new Intent(activity, host.mainActivityClass())
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             if (activity instanceof MainSettingsActivity) {
                 Intent settingsIntent = new Intent(activity, MainSettingsActivity.class);
@@ -2945,8 +2944,8 @@ public class SettingsController {
         deferredArchiveSaveToggle.setChecked(settings.deferredArchiveSave());
         deferredArchiveSaveToggle.setOnCheckedChangeListener((v, checked) -> {
             settings.setDeferredArchiveSave(checked);
-            if (activity instanceof MainActivity ma) {
-                ma.updateArchiveSaveButtons();
+            if (host == activity) {
+                host.updateArchiveSaveButtons();
             }
         });
 
@@ -3874,7 +3873,7 @@ public class SettingsController {
                         if (refreshBottomBarsUi != null) refreshBottomBarsUi.run();
                         boolean localeChanged = SettingsBackupHelper.applyAppLocalesIfNeeded(restoredLocales);
                         if (!localeChanged) {
-                            if (host != null && host != activity && !host.isFinishing() && !host.isDestroyed()) {
+                            if (host != null && host != activity && host.uiAlive()) {
                                 host.recreate();
                             }
                             activity.recreate();
@@ -4032,7 +4031,7 @@ public class SettingsController {
                             if (refreshBottomBarsUi != null) refreshBottomBarsUi.run();
                             boolean localeChanged = SettingsBackupHelper.applyAppLocalesIfNeeded(restoredLocales);
                             if (!localeChanged) {
-                                if (host != null && host != activity && !host.isFinishing() && !host.isDestroyed()) {
+                                if (host != null && host != activity && host.uiAlive()) {
                                     host.recreate();
                                 }
                                 activity.recreate();
@@ -4129,8 +4128,8 @@ public class SettingsController {
                 String freedStr = FileSize.getHumanReadableFileSize(freed > 0 ? freed : before);
                 MpFeedback.show(activity, activity.getString(R.string.clear_cache_success, freedStr), null);
                 updateCacheSizeDisplay(cacheDesc);
-                if (activity instanceof MainActivity ma) {
-                    ma.updateArchiveSaveButtons();
+                if (host == activity) {
+                    host.updateArchiveSaveButtons();
                 }
             });
         });

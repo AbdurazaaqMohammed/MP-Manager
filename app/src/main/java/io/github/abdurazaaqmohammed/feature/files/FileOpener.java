@@ -54,7 +54,6 @@ import io.github.abdurazaaqmohammed.ui.editor.text.PagedTextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.viewer.image.StickerPreviewDialog;
 import io.github.abdurazaaqmohammed.ui.editor.text.TextEditorActivity;
 import io.github.abdurazaaqmohammed.ui.apk.ApkToolsHandler;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.main.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveBrowseUtil;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveStagingSession;
@@ -79,8 +78,6 @@ import io.github.abdurazaaqmohammed.util.text.FileSize;
 import io.github.abdurazaaqmohammed.util.text.MimeUtil;
 import io.github.abdurazaaqmohammed.util.text.ShellQuote;
 import io.github.abdurazaaqmohammed.utils.LegacyUtils;
-
-
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -108,7 +105,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 
 import java.nio.charset.StandardCharsets;
 import androidx.core.content.FileProvider;
@@ -121,14 +117,12 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
-
 import net.lingala.zip4j.ZipFile;
 import net.lingala.zip4j.exception.ZipException;
 import net.lingala.zip4j.model.FileHeader;
 import net.lingala.zip4j.model.ZipParameters;
 import net.lingala.zip4j.model.enums.CompressionLevel;
 import net.lingala.zip4j.model.enums.CompressionMethod;
-
 
 import org.apache.commons.io.FilenameUtils;
 import org.w3c.dom.Document;
@@ -168,26 +162,40 @@ import io.github.abdurazaaqmohammed.domain.files.ZipShareRules;
 import io.github.abdurazaaqmohammed.domain.files.OpenTargetNameRules;
 import io.github.abdurazaaqmohammed.domain.files.FileClickRules;
 
-/**
- * File-open workflows extracted from MainFilesArrayAdapter:
- * click dispatch, open-with, font/XML/signature viewers, root-aware
- * staging, split-APK and ARSC menus.
- */
+/** File-open workflows extracted from MainFilesArrayAdapter: click dispatch,
+ * open-with, font/XML/signature viewers, root-aware staging, and ARSC menus. */
 public class FileOpener {
 
-    private final MainActivity context;
+    /** UI surface the file-open workflows need from the host activity. */
+    public interface Host {
+        Context hostContext();
+        android.os.Handler mainHandler();
+        android.content.res.Resources rss();
+        boolean uiAlive();
+        void feedback(CharSequence message);
+        void recordOpenedFileHistory(boolean pane1, File file);
+        void openImageViewer(String path);
+        void openImageViewer(String path, File zipFile, String zipEntryPath);
+        void noteArchiveParent(File file, File zipFile, String zipEntryPath);
+        void loadZipFolderInPane(File file, String path, boolean pane1, boolean addToHistory);
+        void loadFolderInPane(File folder, boolean pane1);
+        void clearGreen(boolean pane1);
+        void playMediaFile(String path);
+        void reloadCurrentFolder();
+    void showAntisplitDialog(File file);
+    }
+
+    private final Host host;
     private final DialogUtil dialogUtil;
     private final boolean pane1;
     private final ApkToolsHandler apkTools;
     private final ChecksumDialogs checksumDialogs;
     private final FileOpsPort fileOps;
 
-    public FileOpener(MainActivity context,
-                      DialogUtil dialogUtil, boolean pane1,
-                      ApkToolsHandler apkTools,
-                      ChecksumDialogs checksumDialogs,
-                      FileOpsPort fileOps) {
-        this.context = context;
+    public FileOpener(Host host, DialogUtil dialogUtil, boolean pane1,
+            ApkToolsHandler apkTools, ChecksumDialogs checksumDialogs,
+            FileOpsPort fileOps) {
+        this.host = host;
         this.dialogUtil = dialogUtil;
         this.pane1 = pane1;
         this.apkTools = apkTools;
@@ -196,13 +204,12 @@ public class FileOpener {
     }
 
     private void feedback(CharSequence message) {
-        if (context == null || context.isFinishing() || context.isDestroyed()) return;
-        MpFeedback.show(context, message, context.findViewById(R.id.bottomBar));
+        if (host == null || !host.uiAlive()) return;
+        host.feedback(message);
     }
 
-
     private void feedback(@androidx.annotation.StringRes int resId) {
-        feedback(context.getString(resId));
+        feedback(host.hostContext().getString(resId));
     }
 
     public interface ReadableCallback {
@@ -211,14 +218,14 @@ public class FileOpener {
 
     public void openWithForFile(File file, String fileName) {
         if (file != null && !file.isDirectory() && !ArchiveBrowseUtil.isBrowsable(file)) {
-            context.recordOpenedFileHistory(pane1, file);
+            host.recordOpenedFileHistory(pane1, file);
         }
         if (fileName != null && FileUtils.matchExt("." + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT), FileUtils.IMAGE_EXTS)) {
             withReadableCopy(file, readable -> {
                 if (StickerUtil.isLottieSticker(readable)) {
-                    StickerPreviewDialog.show(context, readable);
+                    StickerPreviewDialog.show(((android.app.Activity) host.hostContext()), readable);
                 } else {
-                    context.openImageViewer(readable.getPath());
+                    host.openImageViewer(readable.getPath());
                 }
             });
             return;
@@ -244,11 +251,11 @@ public class FileOpener {
         if (fileName != null && FileUtils.matchExt("." + FilenameUtils.getExtension(fileName).toLowerCase(Locale.ROOT), FileUtils.IMAGE_EXTS)) {
             withReadableCopy(file, readable -> {
                 if (StickerUtil.isLottieSticker(readable)) {
-                    StickerPreviewDialog.show(context, readable);
+                    StickerPreviewDialog.show(((android.app.Activity) host.hostContext()), readable);
                 } else if (zipFile != null && zipEntryPath != null) {
-                    context.openImageViewer(readable.getPath(), zipFile, zipEntryPath);
+                    host.openImageViewer(readable.getPath(), zipFile, zipEntryPath);
                 } else {
-                    context.openImageViewer(readable.getPath());
+                    host.openImageViewer(readable.getPath());
                 }
             });
             return;
@@ -256,7 +263,7 @@ public class FileOpener {
         if (fileName != null && ApkIconHelper.isApkArchiveName(fileName)) {
             if (apkTools != null) {
                 if (zipFile != null && zipEntryPath != null) {
-                    context.noteArchiveParent(file, zipFile, zipEntryPath);
+                    host.noteArchiveParent(file, zipFile, zipEntryPath);
                 }
                 apkTools.showApkInfoDialog(file, fileName);
                 return;
@@ -269,7 +276,7 @@ public class FileOpener {
         }
         String lowerCheck = fileName != null ? fileName.toLowerCase(Locale.ROOT) : "";
         if (OpenTargetNameRules.defaultInstance.isPayloadName(lowerCheck) && PayloadParser.isPayload(file)) {
-            io.github.abdurazaaqmohammed.ui.payload.PayloadDialog.showForPayload(context, file, pane1);
+            io.github.abdurazaaqmohammed.ui.payload.PayloadDialog.showForPayload(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file, pane1);
             return;
         }
         if (isClassFileName(fileName)) {
@@ -290,9 +297,9 @@ public class FileOpener {
                 && !".tgs".equals(ext)
                 && !isOfficeDocumentExt(ext)) {
             if (zipEntryPath != null) {
-                context.noteArchiveParent(file, zipFile, zipEntryPath);
+                host.noteArchiveParent(file, zipFile, zipEntryPath);
             }
-            context.loadZipFolderInPane(file, "", pane1, true);
+            host.loadZipFolderInPane(file, "", pane1, true);
             notifyFileOpened(file);
             return;
         }
@@ -301,7 +308,7 @@ public class FileOpener {
 
     public void showOpenWithDialog(File file, String fileName) {
         try {
-            context.clearGreen(pane1);
+            host.clearGreen(pane1);
         } catch (Exception ignored) {}
         showOpenWithDialog(file, fileName, null, null);
     }
@@ -324,8 +331,8 @@ public class FileOpener {
         final List<String> actionNames = new ArrayList<>();
         final List<Integer> actionIcons = new ArrayList<>();
 
-        final float density = context.getResources().getDisplayMetrics().density;
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        final float density = host.hostContext().getResources().getDisplayMetrics().density;
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         Context dialogContext = builder.getContext();
         final int onSurfaceColor = MaterialColors.getColor(dialogContext,
                 com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.BLACK);
@@ -333,7 +340,7 @@ public class FileOpener {
         TypedValue rippleTv = new TypedValue();
         final boolean hasRipple = dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleTv, true);
 
-        final AlertDialog[] dialogRef = new AlertDialog[1];
+        final androidx.appcompat.app.AlertDialog[] dialogRef = new androidx.appcompat.app.AlertDialog[1];
 
         RecyclerView gridView = new RecyclerView(dialogContext) {
             @Override
@@ -348,8 +355,7 @@ public class FileOpener {
             }
         };
         gridView.setLayoutManager(new GridLayoutManager(dialogContext, 3));
-        gridView.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        gridView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         gridView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         int gridHPad = (int) (12 * density + 0.5f);
         int gridVPad = (int) (4 * density + 0.5f);
@@ -390,8 +396,7 @@ public class FileOpener {
                 iconView.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
 
                 TextView labelView = new TextView(dialogContext);
-                LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 labelLp.topMargin = (int) (4 * density + 0.5f);
                 labelView.setLayoutParams(labelLp);
                 labelView.setTextSize(12);
@@ -412,7 +417,7 @@ public class FileOpener {
                     try {
                         runBuiltinTool(actionIds.get(pos), file, fileName, zipFile, zipEntryPath, originalFile);
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
                 item.setOnLongClickListener(v -> {
@@ -424,7 +429,7 @@ public class FileOpener {
                     String id = actionIds.get(pos);
                     boolean isDef = id.equals(current);
                     PopupMenus.show(v,
-                            menu -> menu.add(context.getString(
+                            menu -> menu.add(host.hostContext().getString(
                                     isDef ? R.string.clear_default : R.string.set_as_default)),
                             menuItem -> {
                                 if (isDef) longPrefs.remove(key);
@@ -460,14 +465,14 @@ public class FileOpener {
 
         Runnable populateOptions = () -> {
             visibleOptions.clear();
-            visibleOptions.addAll(OpenWithOrder.visibleOptions(context));
+            visibleOptions.addAll(OpenWithOrder.visibleOptions(host.hostContext()));
             actionIds.clear();
             actionNames.clear();
             actionIcons.clear();
             for (OpenWithOrder.Option opt : visibleOptions) {
                 if (OpenWithOrder.BUILTIN_DEX_COMPARE.equals(opt.id) && !isCompareDiffName(fileName)) continue;
                 actionIds.add(opt.id);
-                actionNames.add(context.getString(opt.labelRes));
+                actionNames.add(host.hostContext().getString(opt.labelRes));
                 actionIcons.add(opt.iconRes);
             }
             gridAdapter.notifyDataSetChanged();
@@ -483,7 +488,7 @@ public class FileOpener {
         TextView titleView = new TextView(dialogContext);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleView.setLayoutParams(titleLp);
-        titleView.setText(context.rss.getString(R.string.open_with) + ": " + fileName);
+        titleView.setText(host.rss().getString(R.string.open_with) + ": " + fileName);
         titleView.setTextSize(16);
         titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
         AppFont.applyTo(titleView);
@@ -501,9 +506,9 @@ public class FileOpener {
         dialogContext.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, bgTv, true);
         editButton.setBackgroundResource(bgTv.resourceId);
         editButton.setImageResource(R.drawable.edit_24px);
-        editButton.setContentDescription(context.getString(R.string.edit));
+        editButton.setContentDescription(host.hostContext().getString(R.string.edit));
         ColorUtil.changeImageColor(editButton.getDrawable(), onSurfaceColor);
-        editButton.setOnClickListener(v -> OpenWithOrder.showCustomizer(context, populateOptions));
+        editButton.setOnClickListener(v -> OpenWithOrder.showCustomizer(((android.app.Activity) host.hostContext()), populateOptions));
         header.addView(editButton);
 
         LinearLayout content = new LinearLayout(dialogContext);
@@ -524,8 +529,8 @@ public class FileOpener {
         mimeHeader.addView(actualView);
         String initialReported = null;
         try {
-            initialReported = MimeUtil.getReportedMimeType(context, file);
-            reportedView.setText(context.getString(R.string.reported_mime) + ": " + initialReported);
+            initialReported = MimeUtil.getReportedMimeType(host.hostContext(), file);
+            reportedView.setText(host.hostContext().getString(R.string.reported_mime) + ": " + initialReported);
         } catch (Exception ignored) {
         }
         AppSettingsPrefsPort openWithPrefs = ServiceLocator.get().appSettingsPrefs();
@@ -541,9 +546,9 @@ public class FileOpener {
         content.addView(gridView);
         AppExecutors.io().execute(() -> {
             String real = MimeUtil.getRealMimeType(file);
-            context.handler.post(() -> {
+            host.mainHandler().post(() -> {
                 try {
-                    actualView.setText(context.getString(R.string.real_mime) + ": " + (real != null ? real : "—"));
+                    actualView.setText(host.hostContext().getString(R.string.real_mime) + ": " + (real != null ? real : "—"));
                 } catch (Exception ignored) {
                 }
             });
@@ -552,7 +557,7 @@ public class FileOpener {
         var dialog = DialogUtil.showStyled(builder
                 .setCustomTitle(header)
                 .setView(content)
-                .setNeutralButton(context.rss.getString(R.string.more), (d, w) -> withReadableCopy(file,
+                .setNeutralButton(host.rss().getString(R.string.more), (d, w) -> withReadableCopy(file,
                         readable -> showAppsForMime(readable, fileName, useActualSwitch.isChecked()))));
         dialogRef[0] = dialog;
     }
@@ -604,8 +609,8 @@ public class FileOpener {
 
     private void openCompareDex(File file) {
         withReadableCopy(file, readable -> {
-            Intent compareIntent = ReGatewayHolder.gateway().compareDexIntent(context, readable);
-            if (compareIntent != null) context.startActivity(compareIntent);
+            Intent compareIntent = ReGatewayHolder.gateway().compareDexIntent(host.hostContext(), readable);
+            if (compareIntent != null) host.hostContext().startActivity(compareIntent);
             notifyFileOpened(readable);
         });
     }
@@ -632,11 +637,11 @@ public class FileOpener {
             runBuiltinTool(id, file, fileName, zipFile, zipEntryPath);
             return;
         }
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
-        builder.setTitle(context.rss.getString(R.string.office_may_fail))
-                .setMessage(context.rss.getString(R.string.office_may_fail)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
+        builder.setTitle(host.rss().getString(R.string.office_may_fail))
+                .setMessage(host.rss().getString(R.string.office_may_fail)
                         + "\n" + fileName)
-                .setPositiveButton(context.rss.getString(R.string.office_may_fail_proceed),
+                .setPositiveButton(host.rss().getString(R.string.office_may_fail_proceed),
                         (dialog, which) -> runBuiltinTool(id, file, fileName, zipFile, zipEntryPath))
                 .setNegativeButton(android.R.string.cancel, null);
         DialogUtil.showStyled(builder);
@@ -679,8 +684,8 @@ public class FileOpener {
                 if (file == null || !file.isFile()) return;
                 withReadableCopy(file, readable -> {
                     if (zipFile != null && zipEntryPath != null)
-                        context.noteArchiveParent(readable, zipFile, zipEntryPath);
-                    context.loadZipFolderInPane(readable, "", pane1, true);
+                        host.noteArchiveParent(readable, zipFile, zipEntryPath);
+                    host.loadZipFolderInPane(readable, "", pane1, true);
                     notifyFileOpened(readable);
                 });
                 return;
@@ -688,9 +693,9 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (zipFile != null && zipEntryPath != null) {
-                        context.openImageViewer(readable.getAbsolutePath(), zipFile, zipEntryPath);
+                        host.openImageViewer(readable.getAbsolutePath(), zipFile, zipEntryPath);
                     } else {
-                        context.openImageViewer(readable.getAbsolutePath());
+                        host.openImageViewer(readable.getAbsolutePath());
                     }
                     notifyFileOpened(readable);
                 });
@@ -699,7 +704,7 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity.sessionPath = readable.getAbsolutePath();
-                    context.startActivity(new Intent(context,
+                    host.hostContext().startActivity(new Intent(host.hostContext(),
                             io.github.abdurazaaqmohammed.ui.viewer.ImageEditActivity.class));
                     notifyFileOpened(readable);
                 });
@@ -718,7 +723,7 @@ public class FileOpener {
             case BUILTIN_MEDIA:
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
-                    context.playMediaFile(readable.getAbsolutePath());
+                    host.playMediaFile(readable.getAbsolutePath());
                     notifyFileOpened(readable);
                 });
                 return;
@@ -730,7 +735,7 @@ public class FileOpener {
                         return;
                     }
                     if (zipFile != null && zipEntryPath != null) {
-                        context.noteArchiveParent(readable, zipFile, zipEntryPath);
+                        host.noteArchiveParent(readable, zipFile, zipEntryPath);
                     }
                     if (apkTools != null) apkTools.showApkInfoDialog(readable, fileName);
                     else openWithDefaultOrDialog(readable, fileName);
@@ -742,7 +747,7 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     io.github.abdurazaaqmohammed.re.api.DexToolsFacade dt = ReGatewayHolder.gateway()
-                            .newDexTools(context, (ReHost) context, pane1, this::openWithForFile);
+                            .newDexTools(host.hostContext(), (ReHost) host.hostContext(), pane1, this::openWithForFile);
                     if (ArchiveBrowseUtil.isBrowsable(readable)) {
                         dt.openDexPlusInZip(readable, null);
                     } else {
@@ -812,9 +817,9 @@ public class FileOpener {
             case BUILTIN_DRAWABLE:
                 if (file == null) return;
                 if (zipFile != null && zipEntryPath != null) {
-                    DrawablePreviewDialog.show(context, zipFile, zipEntryPath);
+                    DrawablePreviewDialog.show(((android.app.Activity) host.hostContext()), zipFile, zipEntryPath);
                 } else {
-                    withReadableCopy(file, readable -> DrawablePreviewDialog.showFile(context, readable));
+                    withReadableCopy(file, readable -> DrawablePreviewDialog.showFile(((android.app.Activity) host.hostContext()), readable));
                 }
                 notifyFileOpened(file);
                 return;
@@ -849,7 +854,7 @@ public class FileOpener {
                 if (file == null) return;
                 withReadableCopy(file, readable -> {
                     if (BootImageEngine.isBootImage(readable)) {
-                        BootInspectManager.openBootImage(context, readable, pane1);
+                        BootInspectManager.openBootImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), readable, pane1);
                         notifyFileOpened(readable);
                     } else {
                         feedback(R.string.cannot_open_item);
@@ -888,7 +893,7 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            DatabaseOpen.openFile(context, readable, file);
+            DatabaseOpen.openFile(host.hostContext(), readable, file);
         });
     }
 
@@ -943,16 +948,14 @@ public class FileOpener {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         intent.setClipData(ClipData.newRawUri(uri.toString(), uri));
         intent.setClassName(info.activityInfo.packageName, info.activityInfo.name);
-        context.startActivity(intent);
+        host.hostContext().startActivity(intent);
     }
 
     /**
-     * Launches the user's saved external default (Open with → long-press →
-     * Set as default) for {@code mime} straight on its saved component, with
-     * the read grant and ClipData the target needs for the content URI. Only
-     * a genuinely unavailable target (uninstalled app or a malformed entry)
-     * clears the stale default; any unrelated launch failure keeps it and
-     * lets the caller fall back safely.
+     * Launches the saved external default for {@code mime} on its saved
+     * component. The target receives the read grant and ClipData for the
+     * content URI. Only a genuinely unavailable target clears the stale
+     * default. An unrelated launch failure keeps it for the caller.
      */
     private boolean tryLaunchDefaultApp(Uri uri, String mime) {
         if (mime == null || uri == null) return false;
@@ -970,7 +973,7 @@ public class FileOpener {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     .setComponent(cn);
             launch.setClipData(ClipData.newRawUri(uri.toString(), uri));
-            context.startActivity(launch);
+            host.hostContext().startActivity(launch);
             return true;
         } catch (ActivityNotFoundException e) {
             prefs.remove(defaultAppKey(mime));
@@ -983,16 +986,13 @@ public class FileOpener {
     }
 
     /**
-     * Probes the MIME types the external default app could be registered under
-     * (the app-reported one, then the sniffed and content-detected ones) and
-     * launches the user's external default (Open with → More → long-press →
-     * Set as default), if any. {@code logicalName} is the name the user
-     * clicked, which may differ from the staged copy's name (a
-     * {@code foo.pdf.bak} dispatch probes {@code foo.pdf}). Returns true when
-     * one matched and was launched.
+     * Probes the MIME candidates for the file and launches the saved
+     * external default when one matches. {@code logicalName} is the name
+     * the user clicked, which can differ from the staged copy name. Returns
+     * true when a candidate matched and launched.
      */
     private boolean tryLaunchExternalDefault(Uri uri, File readable, String logicalName) {
-        String actionMime = MimeUtil.getMimeTypeForAction(context, readable, logicalName);
+        String actionMime = MimeUtil.getMimeTypeForAction(host.hostContext(), readable, logicalName);
         if (actionMime == null) actionMime = "application/octet-stream";
         if (tryLaunchDefaultApp(uri, actionMime)) {
             notifyFileOpened(readable);
@@ -1004,7 +1004,7 @@ public class FileOpener {
                 notifyFileOpened(readable);
                 return true;
             }
-            String reported = MimeUtil.getReportedMimeType(context, readable, logicalName);
+            String reported = MimeUtil.getReportedMimeType(host.hostContext(), readable, logicalName);
             if (reported != null && !reported.equals(actionMime) && (real == null || !reported.equals(real)) && tryLaunchDefaultApp(uri, reported)) {
                 notifyFileOpened(readable);
                 return true;
@@ -1017,7 +1017,7 @@ public class FileOpener {
     /** Content URI through the app's FileProvider, or null when unusable. */
     private Uri fileProviderUri(File file) {
         try {
-            return FileProvider.getUriForFile(context, context.getPackageName() + ".provider", file);
+            return FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", file);
         } catch (Exception e) {
             return null;
         }
@@ -1075,7 +1075,7 @@ public class FileOpener {
      */
     private boolean hasSavedExternalDefault(File file, String fileName) {
         UiStorePort.Store prefs = ServiceLocator.get().uiStore()
-                .open(context.getPackageName() + "_preferences");
+                .open(host.hostContext().getPackageName() + "_preferences");
         boolean anyDefault = false;
         for (String key : prefs.getAll().keySet()) {
             if (key.startsWith("openwith_default_")) {
@@ -1091,7 +1091,7 @@ public class FileOpener {
         if (byName != null && prefs.contains(defaultAppKey(byName))) return true;
         if (prefs.contains(defaultAppKey("application/octet-stream"))) return true;
         if (SafFs.isSaf(file) || !file.canRead()) return true;
-        String reported = MimeUtil.getReportedMimeType(context, file, MimeUtil.logicalDisplayName(fileName));
+        String reported = MimeUtil.getReportedMimeType(host.hostContext(), file, MimeUtil.logicalDisplayName(fileName));
         if (reported != null && prefs.contains(defaultAppKey(reported))) return true;
         try {
             String real = MimeUtil.getRealMimeType(file);
@@ -1161,14 +1161,14 @@ public class FileOpener {
             }
         }
         withReadableCopy(target, readable -> {
-            context.loadZipFolderInPane(readable, "", pane1, true);
+            host.loadZipFolderInPane(readable, "", pane1, true);
             notifyFileOpened(readable);
         });
     }
 
     private void showAppsForMime(File file, String fileName, boolean useActual) {
         String mime = useActual ? MimeUtil.getRealMimeType(file) : null;
-        if (mime == null) mime = MimeUtil.getReportedMimeType(context, file);
+        if (mime == null) mime = MimeUtil.getReportedMimeType(host.hostContext(), file);
         if (mime == null) mime = "application/octet-stream";
         showAppsForMime(file, fileName, mime);
     }
@@ -1176,17 +1176,17 @@ public class FileOpener {
     private void showAppsForMime(File file, String fileName, String chosenMime) {
         Uri uri;
         try {
-            uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", file);
+            uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", file);
         } catch (Exception e) {
-            new ErrorUtil(context).showError(e);
+            new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             return;
         }
         UiStorePort.Store prefs = ServiceLocator.get().uiStore()
-                .open(context.getPackageName() + "_preferences");
-        PackageManager pm = context.getPackageManager();
+                .open(host.hostContext().getPackageName() + "_preferences");
+        PackageManager pm = host.hostContext().getPackageManager();
         List<ResolveInfo> apps = new ArrayList<>();
 
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         Context dialogContext = builder.getContext();
 
         LinearLayout wrapper = new LinearLayout(dialogContext);
@@ -1202,7 +1202,7 @@ public class FileOpener {
         wrapper.addView(list);
 
         var dialog = DialogUtil.showStyled(builder
-                .setTitle(context.rss.getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
+                .setTitle(host.rss().getString(R.string.open_with) + ": " + fileName + " (" + chosenMime + ")")
                 .setView(wrapper)
                 .setNegativeButton(android.R.string.cancel, null));
         RecyclerView.Adapter<RecyclerView.ViewHolder> adapter = new RecyclerView.Adapter<>() {
@@ -1245,8 +1245,7 @@ public class FileOpener {
                 ImageView icon = (ImageView) row.getChildAt(0);
                 TextView name = (TextView) texts.getChildAt(0);
                 TextView sub = (TextView) texts.getChildAt(1);
-                String compKey = PackageMetaCache.componentKey(
-                        info.activityInfo.packageName, info.activityInfo.name);
+                String compKey = PackageMetaCache.componentKey(info.activityInfo.packageName, info.activityInfo.name);
                 android.graphics.drawable.Drawable cachedIcon = PackageMetaCache.peekIcon(compKey);
                 if (cachedIcon != null) {
                     icon.setTag(null);
@@ -1257,7 +1256,7 @@ public class FileOpener {
                     AppExecutors.io().execute(() -> {
                         android.graphics.drawable.Drawable loaded = PackageMetaCache.getOrLoadIcon(pm, info);
                         if (loaded != null) {
-                            AppExecutors.runOnUiIfAlive(context, () -> {
+                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                                 if (compKey.equals(icon.getTag())) {
                                     icon.setImageDrawable(loaded);
                                 }
@@ -1268,23 +1267,22 @@ public class FileOpener {
                 String label = PackageMetaCache.getOrLoadLabel(pm, info);
                 name.setText(label);
                 String currentDef = prefs.getString(defaultAppKey(chosenMime), null);
-                boolean isDef = currentDef != null && currentDef.equals(
-                        new ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString());
-                sub.setText(isDef ? context.getString(R.string.default_app, label) : info.activityInfo.packageName);
+                boolean isDef = currentDef != null && currentDef.equals(new ComponentName(info.activityInfo.packageName, info.activityInfo.name).flattenToString());
+                sub.setText(isDef ? host.hostContext().getString(R.string.default_app, label) : info.activityInfo.packageName);
                 row.setContentDescription(label + ". " + sub.getText());
                 row.setOnClickListener(v -> {
                     dialog.dismiss();
                     try {
                         launchAppForMime(info, uri, chosenMime);
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
                 row.setOnLongClickListener(v -> {
                     String flat = new ComponentName(
                             info.activityInfo.packageName, info.activityInfo.name).flattenToString();
                     PopupMenus.show(row,
-                            menu -> menu.add(context.getString(
+                            menu -> menu.add(host.hostContext().getString(
                                     isDef ? R.string.clear_default : R.string.set_as_default)),
                             item -> {
                                 if (isDef) prefs.edit().remove(defaultAppKey(chosenMime)).apply();
@@ -1319,12 +1317,12 @@ public class FileOpener {
             sorted.sort((a, b) -> String.CASE_INSENSITIVE_ORDER.compare(
                     PackageMetaCache.getOrLoadLabel(pm, a),
                     PackageMetaCache.getOrLoadLabel(pm, b)));
-            AppExecutors.runOnUiIfAlive(context, () -> {
+            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                 if (!dialog.isShowing()) return;
                 loadingBar.setVisibility(View.GONE);
                 if (sorted.isEmpty()) {
                     dialog.dismiss();
-                    MpFeedback.show(context, context.getString(R.string.no_apps_found), null);
+                    MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.no_apps_found), null);
                     return;
                 }
                 list.setVisibility(View.VISIBLE);
@@ -1344,17 +1342,17 @@ public class FileOpener {
                 try {
                     tf = Typeface.createFromFile(readable);
                 } catch (RuntimeException e) {
-                    AppExecutors.runOnUiIfAlive(context,
+                    AppExecutors.runOnUiIfAlive(host.hostContext(),
                             () -> feedback(R.string.cannot_open_item));
                     return;
                 }
                 if (tf == null) {
-                    AppExecutors.runOnUiIfAlive(context,
+                    AppExecutors.runOnUiIfAlive(host.hostContext(),
                             () -> feedback(R.string.cannot_open_item));
                     return;
                 }
                 FontMetricsHelper.SfntInfo sfnt = FontMetricsHelper.readSfntInfo(readable);
-                AppExecutors.runOnUiIfAlive(context,
+                AppExecutors.runOnUiIfAlive(host.hostContext(),
                         () -> showFontPreviewDialog(readable, fileName, tf, sfnt));
             });
         });
@@ -1416,12 +1414,12 @@ public class FileOpener {
             scroll.addView(root);
 
             dialogUtil.styleAlertDialog(builder
-                    .setTitle(context.getString(R.string.font_preview) + ": " + fileName)
+                    .setTitle(host.hostContext().getString(R.string.font_preview) + ": " + fileName)
                     .setView(scroll)
                     .setPositiveButton(android.R.string.ok, null)
                     .create());
         } catch (Exception e) {
-            new ErrorUtil(context).showError(e);
+            new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
         }
     }
 
@@ -1430,12 +1428,12 @@ public class FileOpener {
                                      android.graphics.Paint.FontMetrics fm) {
         StringBuilder text = new StringBuilder(fileName)
                 .append(" · ")
-                .append(Formatter.formatFileSize(context, readable.length()))
+                .append(Formatter.formatFileSize(host.hostContext(), readable.length()))
                 .append('\n')
-                .append(context.getString(R.string.font_metrics_paint,
+                .append(host.hostContext().getString(R.string.font_metrics_paint,
                         sp, fm.top, fm.ascent, fm.descent, fm.bottom, fm.leading));
         if (sfnt != null) {
-            text.append('\n').append(context.getString(R.string.font_metrics_sfnt,
+            text.append('\n').append(host.hostContext().getString(R.string.font_metrics_sfnt,
                     sfnt.format, sfnt.tableCount, sfnt.unitsPerEm,
                     sfnt.hheaAscent, sfnt.hheaDescent, sfnt.hheaLineGap));
         }
@@ -1450,7 +1448,7 @@ public class FileOpener {
             }
             // Load the staged copy, but let the viewer key its captured
             // thumbnail by the original (pre-staging) file.
-            context.startActivity(RiveViewerActivity.intent(context, readable, fileName, file));
+            host.hostContext().startActivity(RiveViewerActivity.intent(host.hostContext(), readable, fileName, file));
         });
     }
 
@@ -1470,10 +1468,10 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(context, io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
+            Intent intent = new Intent(host.hostContext(), io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH, readable.getAbsolutePath())
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME, fileName);
-            context.startActivity(intent);
+            host.hostContext().startActivity(intent);
         });
     }
 
@@ -1493,13 +1491,13 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(context,
+            Intent intent = new Intent(host.hostContext(),
                     io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
                             fileName);
-            context.startActivity(intent);
+            host.hostContext().startActivity(intent);
         });
     }
 
@@ -1516,15 +1514,15 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            OfficeDiagnosticLog.log(context, "route office name=%s staged=%s",
+            OfficeDiagnosticLog.log(host.hostContext(), "route office name=%s staged=%s",
                     fileName, readable.getAbsolutePath());
-            Intent intent = new Intent(context,
+            Intent intent = new Intent(host.hostContext(),
                     io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.class)
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.office.OfficeReaderActivity.EXTRA_FILE_NAME,
                             fileName);
-            context.startActivity(intent);
+            host.hostContext().startActivity(intent);
         });
     }
 
@@ -1533,29 +1531,29 @@ public class FileOpener {
                 feedback(R.string.cannot_open_item);
                 return;
             }
-            Intent intent = new Intent(context,
+            Intent intent = new Intent(host.hostContext(),
                     io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.class)
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_PATH,
                             readable.getAbsolutePath())
                     .putExtra(io.github.abdurazaaqmohammed.ui.reader.book.UnifiedReaderActivity.EXTRA_FILE_NAME,
                             fileName);
-            context.startActivity(intent);
+            host.hostContext().startActivity(intent);
         });
     }
 
     private void showHtmlViewer(File readable, String fileName) {
-        context.startActivity(new Intent(context, HtmlViewerActivity.class)
+        host.hostContext().startActivity(new Intent(host.hostContext(), HtmlViewerActivity.class)
                 .putExtra(HtmlViewerActivity.EXTRA_PATH, readable.getAbsolutePath())
                 .putExtra(HtmlViewerActivity.EXTRA_NAME, fileName));
     }
 
     private void showMarkdownOpeningDialog(File file, String fileName) {
         MarkdownOpeningDialog.show(
-                context,
+                ((android.app.Activity) host.hostContext()),
                 file,
                 fileName,
                 () -> withReadableCopy(file, readable -> {
-                    Intent intent = new Intent(context, MarkdownPreviewActivity.class)
+                    Intent intent = new Intent(host.hostContext(), MarkdownPreviewActivity.class)
                             .putExtra(MarkdownPreviewActivity.EXTRA_PATH, readable.getAbsolutePath())
                             .putExtra(MarkdownPreviewActivity.EXTRA_ORIGINAL_PATH, file.getAbsolutePath())
                             .putExtra(MarkdownPreviewActivity.EXTRA_NAME, fileName)
@@ -1564,7 +1562,7 @@ public class FileOpener {
                     if (parent != null) {
                         intent.putExtra(MarkdownPreviewActivity.EXTRA_BASE_DIR, parent.getAbsolutePath());
                     }
-                    context.startActivity(intent);
+                    host.hostContext().startActivity(intent);
                     notifyFileOpened(readable);
                 }),
                 () -> openTextEditorRootAware(file),
@@ -1594,13 +1592,13 @@ public class FileOpener {
             return;
         }
         CharSequence[] tools = {
-                context.getString(R.string.so_editor_open),
+                host.hostContext().getString(R.string.so_editor_open),
                 "Native",
-                context.getString(R.string.hex_editor)
+                host.hostContext().getString(R.string.hex_editor)
         };
         var dialog = dialogUtil.getDialogBuilder()
                 .setTitle(fileName != null && !fileName.isEmpty()
-                        ? context.getString(R.string.elf_file_title, fileName)
+                        ? host.hostContext().getString(R.string.elf_file_title, fileName)
                         : "Open SO File")
                 .setItems(tools, (d, which) -> {
                     switch (which) {
@@ -1629,17 +1627,17 @@ public class FileOpener {
     private void appendBuiltinElfOptions(List<String> labels, List<Runnable> actions,
                                          File file, String fileName, File originalFile,
                                          File zipFile, String zipEntryPath) {
-        labels.add(context.getString(R.string.hex_editor));
+        labels.add(host.hostContext().getString(R.string.hex_editor));
         actions.add(() -> {
             if (zipFile != null) openHexEditorRootAware(file, zipFile, zipEntryPath);
             else openHexEditorWithOriginal(file, originalFile);
         });
-        labels.add(context.getString(R.string.text_editor));
+        labels.add(host.hostContext().getString(R.string.text_editor));
         actions.add(() -> {
             if (zipFile != null) openTextEditor(file, zipFile, zipEntryPath);
             else openTextEditorWithOriginal(file, originalFile);
         });
-        labels.add(context.getString(R.string.open_with));
+        labels.add(host.hostContext().getString(R.string.open_with));
         actions.add(() -> showOpenWithDialog(file, fileName, zipFile, zipEntryPath, originalFile));
     }
 
@@ -1655,10 +1653,10 @@ public class FileOpener {
                 zipFile, zipEntryPath);
 
         ArrayAdapter<String> listAdapter = new ArrayAdapter<>(
-                context, android.R.layout.simple_list_item_1, optionsList);
+                host.hostContext(), android.R.layout.simple_list_item_1, optionsList);
 
         var dialog = dialogUtil.getDialogBuilder()
-                .setTitle(context.getString(R.string.elf_file_title, fileName))
+                .setTitle(host.hostContext().getString(R.string.elf_file_title, fileName))
                 .setAdapter(listAdapter, (d, which) -> {
                     if (PreviewOptionsRules.defaultInstance.isValidOptionIndex(which, optionActions.size())) {
                         optionActions.get(which).run();
@@ -1668,7 +1666,7 @@ public class FileOpener {
                 .create();
         dialogUtil.styleAlertDialog(dialog);
 
-        final Context appCtx = context.getApplicationContext();
+        final Context appCtx = host.hostContext().getApplicationContext();
         AppExecutors.io().execute(() -> {
             int machine = detectElfMachine(file);
             boolean elf = machine >= 0;
@@ -1684,14 +1682,14 @@ public class FileOpener {
                 }
             } catch (Exception ignored) {
             }
-            AppExecutors.runOnUiIfAlive(context, () -> {
+            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                 if (!dialog.isShowing()) return;
                 optionsList.clear();
                 optionActions.clear();
                 if (elf) {
                     optionsList.add("Native Reverse Engineering");
                     optionActions.add(() -> openNativeRe(file, originalFile, zipFile, zipEntryPath));
-                    optionsList.add(context.getString(R.string.so_editor_open));
+                    optionsList.add(host.hostContext().getString(R.string.so_editor_open));
                     optionActions.add(() -> openSoEditor(file, originalFile, zipFile, zipEntryPath));
                 }
                 appendBuiltinElfOptions(optionsList, optionActions, file, fileName, originalFile,
@@ -1726,7 +1724,7 @@ public class FileOpener {
                 }
                 List<File> files = new ArrayList<>();
                 files.add(readable);
-                List<Uri> uris = ExternalActions.stageUris(context, files);
+                List<Uri> uris = ExternalActions.stageUris(host.hostContext(), files);
                 if (uris == null || uris.size() != 1) {
                     fallbackCopy = stagePrivateReadableCopy(readable);
                     if (fallbackCopy == null || fileProviderUri(fallbackCopy) == null) {
@@ -1742,12 +1740,12 @@ public class FileOpener {
                 }
                 final File cleanupCopy = fallbackCopy;
                 handedOff = true;
-                MainFilesArrayAdapter.runExternalFileAction(context, entry, files, uris,
+                MainFilesArrayAdapter.runExternalFileAction(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), entry, files, uris,
                         cleanupCopy == null ? null : () -> {
                             try { cleanupCopy.delete(); } catch (Exception ignored) {}
                         });
             } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             } finally {
                 if (!handedOff && fallbackCopy != null) {
                     try { fallbackCopy.delete(); } catch (Exception ignored) {}
@@ -1777,7 +1775,7 @@ public class FileOpener {
             }
             if (base.length() > 48) base = base.substring(0, 48);
             if (base.isEmpty()) base = "file";
-            File stageDir = new File(context.getCacheDir(), "elf_hook_stage");
+            File stageDir = new File(host.hostContext().getCacheDir(), "elf_hook_stage");
             if (!stageDir.exists() && !stageDir.mkdirs()) return null;
             File out = new File(stageDir, "elf_stage_"
                     + UUID.randomUUID().toString().substring(0, 8) + "_" + base + ext);
@@ -1804,7 +1802,7 @@ public class FileOpener {
         try {
             String name = opened == null ? null : opened.getName();
             if (name == null || name.isEmpty()) return;
-            PluginEvents.fileOpened(context, name,
+            PluginEvents.fileOpened(host.hostContext(), name,
                     MimeUtil.getMimeTypeFromExtension(name));
         } catch (Exception ignored) {
         }
@@ -1826,7 +1824,7 @@ public class FileOpener {
     /**
      * Class-viewer open that keeps the archive a staged entry came from. The
      * viewer launches for result and, after a save, returns the staged file
-     * so MainActivity can offer to replace the entry; a plain file still opens
+     * so the host activity can offer to replace the entry; a plain file still opens
      * with a direct start.
      */
     private void openClassViewer(File file, String fileName, File zipFile, String zipEntryPath) {
@@ -1836,11 +1834,11 @@ public class FileOpener {
         }
         withReadableCopy(file, readable -> {
             Intent intent = io.github.abdurazaaqmohammed.ui.editor.bytecode.ClassFileViewerActivity
-                    .intent(context, readable, fileName, zipFile, zipEntryPath);
+                    .intent(host.hostContext(), readable, fileName, zipFile, zipEntryPath);
             if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
-                context.startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
+                ((android.app.Activity) host.hostContext()).startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
             } else {
-                context.startActivity(intent);
+                host.hostContext().startActivity(intent);
             }
             notifyFileOpened(readable);
         });
@@ -1852,20 +1850,20 @@ public class FileOpener {
 
     private void openNativeRe(File file, File originalFile, File archive, String entry) {
         Intent intent = ReGatewayHolder.gateway()
-                .nativeReIntent(context, file, originalFile, archive, entry);
+                .nativeReIntent(host.hostContext(), file, originalFile, archive, entry);
         if (intent == null) return;
-        context.startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
+        ((android.app.Activity) host.hostContext()).startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
         notifyFileOpened(file);
     }
 
     private void openSoEditor(File file, File originalFile, File archive, String entry) {
         Intent intent = ReGatewayHolder.gateway()
-                .soEditorIntent(context, file, originalFile, archive, entry);
+                .soEditorIntent(host.hostContext(), file, originalFile, archive, entry);
         if (intent == null) return;
-        if (context instanceof ReHost) {
-            ((ReHost) context).startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
+        if (host.hostContext() instanceof ReHost) {
+            ((ReHost) host.hostContext()).startActivityForResult(intent, ReContract.REQUEST_CODE_MODIFIED_FILE);
         } else {
-            context.startActivity(intent);
+            host.hostContext().startActivity(intent);
         }
         notifyFileOpened(file);
     }
@@ -1898,14 +1896,14 @@ public class FileOpener {
 
     private void showKernelOptionsDialog(File file, String fileName, File originalFile) {
         String[] options = {
-                context.getString(R.string.hex_editor),
+                host.hostContext().getString(R.string.hex_editor),
                 "Kernel Info & Version",
-                context.getString(R.string.text_editor),
-                context.getString(R.string.open_with)
+                host.hostContext().getString(R.string.text_editor),
+                host.hostContext().getString(R.string.open_with)
         };
 
         var dialog = dialogUtil.getDialogBuilder()
-                .setTitle(context.getString(R.string.kernel_file_title, fileName))
+                .setTitle(host.hostContext().getString(R.string.kernel_file_title, fileName))
                 .setItems(options, (d, which) -> {
                     switch (which) {
                         case 0 -> openHexEditorWithOriginal(file, originalFile);
@@ -1920,9 +1918,9 @@ public class FileOpener {
     }
 
     private void showKernelInfoDialog(File file, String fileName) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.loading)
-                .setText(context.getString(R.string.loading))
+                .setText(host.hostContext().getString(R.string.loading))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -2006,9 +2004,9 @@ public class FileOpener {
                 }
 
                 final String infoText = sb.toString();
-                AppExecutors.runOnUiIfAlive(context, () -> {
+                AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                     if (pm.isCancelling()) return;
-                    MaterialAlertDialogBuilder builder = BaseDialog.builder(context);
+                    MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
                 android.content.Context dialogContext = builder.getContext();
                 TextView body = new TextView(dialogContext);
                 AppFont.applyTo(body);
@@ -2019,11 +2017,11 @@ public class FileOpener {
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
                 DialogUtil.applyAppFont(DialogUtil.showStyled(builder
-                        .setTitle(context.getString(R.string.kernel_info_title, fileName))
+                        .setTitle(host.hostContext().getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
                         .setNeutralButton("📋 Copy", (d, w) -> {
-                            ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                            ClipboardManager cm = (ClipboardManager) host.hostContext().getSystemService(Context.CLIPBOARD_SERVICE);
                             if (cm != null) {
                                 cm.setPrimaryClip(ClipData.newPlainText("Kernel Info", infoText));
                                 feedback(R.string.copied);
@@ -2047,21 +2045,21 @@ public class FileOpener {
             } catch (Exception ignored) {
             }
             String[] items = binary
-                    ? new String[]{context.getString(R.string.open_as_text), context.getString(R.string.decode_open)}
-                    : new String[]{context.getString(R.string.open_as_text), context.getString(R.string.format_xml)};
+                    ? new String[]{host.hostContext().getString(R.string.open_as_text), host.hostContext().getString(R.string.decode_open)}
+                    : new String[]{host.hostContext().getString(R.string.open_as_text), host.hostContext().getString(R.string.format_xml)};
             final boolean isBinary = binary;
             dialogUtil.styleAlertDialog(dialogUtil.getDialogBuilder()
-                    .setTitle(context.getString(R.string.xml_functions) + ": " + fileName)
+                    .setTitle(host.hostContext().getString(R.string.xml_functions) + ": " + fileName)
                     .setSingleChoiceItems(items, -1, (dialog, which) -> {
                         dialog.dismiss();
                         if (which == 0) {
-                            context.startActivity(rootAwareEditorIntent(readable, file)
+                            host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
                                     .putExtra("path", readable.getPath()));
                         } else if (isBinary) {
                             // Decoded by the editor from the staged copy (see the
                             // note in handleFileClick): pre-decoded text can blow
                             // the binder transaction limit on large binary XML.
-                            context.startActivity(rootAwareEditorIntent(readable, file)
+                            host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
                                     .putExtra("axml", true)
                                     .putExtra("path", readable.getPath()));
                         } else {
@@ -2072,15 +2070,15 @@ public class FileOpener {
     }
 
     private void formatXmlFile(File readable, File original, String fileName) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.format_xml)
-                .setText(context.getString(R.string.format_xml))
+                .setText(host.hostContext().getString(R.string.format_xml))
                 .setProgress(0, 3)
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
-            File out = new File(context.getCacheDir(), System.currentTimeMillis() + "_formatted.xml");
+            File out = new File(host.hostContext().getCacheDir(), System.currentTimeMillis() + "_formatted.xml");
             try {
                 pm.control().checkpoint();
                 DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
@@ -2102,21 +2100,21 @@ public class FileOpener {
                 pm.setProgress(2, 3);
                 pm.control().checkpoint();
                 if (!readable.getAbsolutePath().equals(original.getAbsolutePath())) {
-                    PrivilegeManager.Files.copyFile(context, out.getAbsolutePath(), original.getAbsolutePath(), true);
+                    PrivilegeManager.Files.copyFile(host.hostContext(), out.getAbsolutePath(), original.getAbsolutePath(), true);
                 } else {
                     FileUtils.copyFile(out, readable);
                 }
                 pm.setProgress(3, 3);
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     feedback(R.string.xml_formatted);
-                    context.loadFolderInPane(original.getParentFile(), pane1);
+                    host.loadFolderInPane(original.getParentFile(), pane1);
                 });
             } catch (Exception e) {
                 if (TransferCancelledException.isCancellation(e) || pm.isCancelling()) {
-                    context.handler.post(() -> feedback(R.string.cancelled));
+                    host.mainHandler().post(() -> feedback(R.string.cancelled));
                     return;
                 }
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             } finally {
                 //noinspection ResultOfMethodCallIgnored
                 out.delete();
@@ -2132,8 +2130,8 @@ public class FileOpener {
         try {
             // Only in Root mode (picked in Settings): opening a .sh must not
             // trigger a su prompt just to offer the run-as-root checkbox.
-            rootCapable = PrivilegeManager.Root.isRootMode(context)
-                    && PrivilegeManager.Root.isRootAvailable(context);
+            rootCapable = PrivilegeManager.Root.isRootMode(host.hostContext())
+                    && PrivilegeManager.Root.isRootAvailable(host.hostContext());
         } catch (Exception ignored) {
         }
         MaterialAlertDialogBuilder builder = dialogUtil.getDialogBuilder();
@@ -2144,7 +2142,7 @@ public class FileOpener {
         root.setPadding(pad, pad, pad, pad);
 
         TextView warning = new TextView(dialogContext);
-        warning.setText(context.getString(R.string.sh_warning));
+        warning.setText(host.hostContext().getString(R.string.sh_warning));
         warning.setTextColor(ThemeRegistry.onSurfaceColor(dialogContext,
                 ThemeRegistry.elevatedSurfaceColor(dialogContext)));
         AppFont.applyTo(warning);
@@ -2153,22 +2151,22 @@ public class FileOpener {
         MaterialCheckBox rootBox = null;
         if (rootCapable) {
             rootBox = MpFields.checkBox(dialogContext,
-                    context.getString(R.string.sh_run_as_root), false, null);
+                    host.hostContext().getString(R.string.sh_run_as_root), false, null);
             root.addView(rootBox);
         }
         final MaterialCheckBox runAsRootBox = rootBox;
 
         dialogUtil.styleAlertDialog(builder
-                .setTitle(context.getString(R.string.sh_select_action) + ": " + fileName)
+                .setTitle(host.hostContext().getString(R.string.sh_select_action) + ": " + fileName)
                 .setView(root)
                 .setNegativeButton(R.string.edit, (dialog, which) ->
                         openTextEditorWithOriginal(readable, original))
                 .setPositiveButton(R.string.command_shell, (dialog, which) -> {
                     boolean runAsRoot = runAsRootBox != null && runAsRootBox.isChecked();
-                    Intent intent = new Intent(context, CommandShellActivity.class);
+                    Intent intent = new Intent(host.hostContext(), CommandShellActivity.class);
                     intent.putExtra("script_path", readable.getAbsolutePath());
                     intent.putExtra("run_as_root", runAsRoot);
-                    context.startActivity(intent);
+                    host.hostContext().startActivity(intent);
                 })
                 .create());
     }
@@ -2188,13 +2186,13 @@ public class FileOpener {
                     while ((n = is.read(buf)) != -1) fos.write(buf, 0, n);
                 }
                 UiStorePort.Store prefs = ServiceLocator.get().uiStore()
-                        .open(context.getPackageName() + "_preferences");
+                        .open(host.hostContext().getPackageName() + "_preferences");
                 Set<String> paths = new HashSet<>(prefs.getStringSet("signature_key_paths", new HashSet<>()));
                 paths.add(dest.getAbsolutePath());
                 prefs.edit().putStringSet("signature_key_paths", paths).putString("keyPath", dest.getAbsolutePath()).apply();
-                context.handler.post(() -> feedback(R.string.signature_file_set));
+                host.mainHandler().post(() -> feedback(R.string.signature_file_set));
             } catch (Exception e) {
-                new ErrorUtil(context).showError(e);
+                new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             }
         });
     }
@@ -2202,16 +2200,16 @@ public class FileOpener {
     /** Backup safety first, then smart Web Preview prompt (if eligible), explicit defaults and ordinary dispatch. */
     public void handleFileClick(File file, String fileName) {
         if (file != null && !file.isDirectory() && !ArchiveBrowseUtil.isBrowsable(file)) {
-            context.recordOpenedFileHistory(pane1, file);
+            host.recordOpenedFileHistory(pane1, file);
         }
         try {
-            context.clearGreen(pane1);
+            host.clearGreen(pane1);
         } catch (Exception ignored) {}
         if (BackupOpenPolicy.isBackupName(fileName)) {
             handleBackupClick(file, fileName);
             return;
         }
-        WebPreviewActionHandler.handleFileOpen(context, file, fileName, () ->
+        WebPreviewActionHandler.handleFileOpen(((android.app.Activity) host.hostContext()), file, fileName, () ->
                 openWithSavedDefaults(file, fileName, null, null,
                         () -> dispatchFileClick(file, fileName)));
     }
@@ -2221,8 +2219,8 @@ public class FileOpener {
         AppExecutors.io().execute(() -> {
             boolean nativeBackup = BackupOpenPolicy.isNativeBackup(file, fileName);
             boolean needsReadable = SafFs.isSaf(file)
-                    || PrivilegeManager.Staging.needsReadableCopy(context, file);
-            context.handler.post(() -> {
+                    || PrivilegeManager.Staging.needsReadableCopy(host.hostContext(), file);
+            host.mainHandler().post(() -> {
                 if (needsReadable) {
                     withReadableCopy(file, readable -> completeBackupClick(file, readable, fileName));
                 } else {
@@ -2244,7 +2242,7 @@ public class FileOpener {
         if (nativeBackup) {
             openArchiveOrDefault(file, fileName);
         } else if (uiPrefs().showRestoreDialog()) {
-            EntryDialogs.showBackupRestoreDialog(context, dialogUtil, pane1, file);
+            EntryDialogs.showBackupRestoreDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), dialogUtil, pane1, file);
         } else {
             String originalName = BackupOpenPolicy.originalName(fileName);
             if (originalName == null || originalName.isEmpty()) showOpenWithDialog(file, fileName);
@@ -2290,11 +2288,11 @@ public class FileOpener {
             withReadableCopy(file, readable -> showKernelOptionsDialog(readable, fileName, file));
         } else if (lowerName.endsWith(".img") || lowerName.endsWith(".iso") || file.getAbsolutePath().startsWith("/dev/block/")) {
             if (BootImageEngine.isBootImage(file)) {
-                BootInspectManager.openBootImage(context, file, pane1);
+                BootInspectManager.openBootImage(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), file, pane1);
             } else if (SystemImageEngine.isSparseImage(file)) {
                 promptUnsparseImage(file, fileName);
             } else if (SystemImageMountManager.isMountableImage(file)) {
-                SystemImageMountManager.showImageOptionsDialog(context, this, file, fileName, pane1);
+                SystemImageMountManager.showImageOptionsDialog(((io.github.abdurazaaqmohammed.ui.main.MainActivity) host.hostContext()), this, file, fileName, pane1);
             } else {
                 openWithDefaultOrDialog(file, fileName);
             }
@@ -2317,25 +2315,25 @@ public class FileOpener {
                     // the intent can exceed the binder transaction limit on big
                     // system XMLs (/data/system/packages.xml) and crash with
                     // "Failure from system" (TransactionTooLargeException).
-                    context.startActivity(rootAwareEditorIntent(readable, file)
+                    host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
                             .putExtra("path", readable.getPath()));
                     notifyFileOpened(readable);
                 } catch (Exception e) {
-                    new ErrorUtil(context).showError(e);
+                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                 }
             });
         } else if (FileUtils.matchExt(ext, FileUtils.IMAGE_EXTS)) {
             withReadableCopy(file, readable -> {
                 if (StickerUtil.isLottieSticker(readable)) {
-                    StickerPreviewDialog.show(context, readable);
+                    StickerPreviewDialog.show(((android.app.Activity) host.hostContext()), readable);
                 } else {
-                    context.openImageViewer(readable.getPath());
+                    host.openImageViewer(readable.getPath());
                 }
                 notifyFileOpened(readable);
             });
         } else if (FileUtils.matchExt(ext, FileUtils.AUDIO_EXTS) || FileUtils.matchExt(ext, FileUtils.VIDEO_EXTS)) {
             withReadableCopy(file, readable -> {
-                context.playMediaFile(readable.getPath());
+                host.playMediaFile(readable.getPath());
                 notifyFileOpened(readable);
             });
         } else if ((ext.equals(".apk"))) {
@@ -2377,7 +2375,7 @@ public class FileOpener {
                 openCompareDex(file);
             } else if (lowerName.equals("libapp.so") || lowerName.equals("libflutter.so")) {
                 withReadableCopy(file, readable -> ReGatewayHolder.gateway()
-                        .showFlutterToolsDialog(context, readable, fileName));
+                        .showFlutterToolsDialog(((android.app.Activity) host.hostContext()), readable, fileName));
             } else if (ext.equals(".db") || ext.equals(".sqlite") || ext.equals(".sqlite3") || ext.equals(".db3")
                     || lowerName.endsWith(".realm")
                     || isDatabaseFile(file, fileName)) {
@@ -2385,11 +2383,11 @@ public class FileOpener {
             } else if (DatabaseOpen.isSqliteSidecarName(fileName)) {
                 File candidate = DatabaseOpen.mainDatabaseCandidateForSidecar(file);
                 if (candidate != null
-                        && PrivilegeManager.Files.exists(context, candidate.getAbsolutePath())) {
+                        && PrivilegeManager.Files.exists(host.hostContext(), candidate.getAbsolutePath())) {
                     feedback("Opening main database: " + candidate.getName());
                     openSqliteViewer(candidate);
                 } else {
-                    withReadableCopy(file, readable -> DatabaseOpen.openFile(context, readable, file));
+                    withReadableCopy(file, readable -> DatabaseOpen.openFile(host.hostContext(), readable, file));
                 }
             } else if (isCompareDiffContent(file)) {
                 openCompareDex(file);
@@ -2408,12 +2406,12 @@ public class FileOpener {
         SystemImageEngine.SparseInfo sInfo =
                 SystemImageEngine.readSparseInfo(file);
         long uncompressedSize = (sInfo != null) ? sInfo.uncompressedSizeBytes : 0;
-        String sizeStr = uncompressedSize > 0 ? context.getString(R.string.unsparse_size_prefix,
+        String sizeStr = uncompressedSize > 0 ? host.hostContext().getString(R.string.unsparse_size_prefix,
                 FileSize.getHumanReadableFileSize(uncompressedSize)) : "";
 
-        String msg = context.getString(R.string.unsparse_image_msg) + sizeStr;
+        String msg = host.hostContext().getString(R.string.unsparse_image_msg) + sizeStr;
 
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
+        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
@@ -2422,9 +2420,9 @@ public class FileOpener {
                     if (dotIdx > 0) baseName = baseName.substring(0, dotIdx);
                     File outRaw = new File(file.getParentFile(), baseName + "_raw.img");
 
-                    ProgressManager pm = new ProgressManager(context, false)
+                    ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                             .setOperation(R.string.unsparse_image_title)
-                            .setText(context.getString(R.string.unsparsing_progress, fileName))
+                            .setText(host.hostContext().getString(R.string.unsparsing_progress, fileName))
                             .setControllable(true)
                             .setHideable(false)
                             .show();
@@ -2441,24 +2439,24 @@ public class FileOpener {
 
                                 @Override
                                 public void onError(String error) {
-                                    AppExecutors.runOnUiIfAlive(context, () ->
-                                            feedback(context.getString(R.string.fileopener_error, error)));
+                                    AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
+                                            feedback(host.hostContext().getString(R.string.fileopener_error, error)));
                                 }
 
                                 @Override
                                 public void onSuccess(File result) {
-                                    AppExecutors.runOnUiIfAlive(context, () -> {
-                                        feedback(context.getString(
+                                    AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
+                                        feedback(host.hostContext().getString(
                                                 R.string.unsparsed_success, result.getName()));
-                                        context.reloadCurrentFolder();
+                                        host.reloadCurrentFolder();
                                     });
                                 }
                             }, pm.control());
                         } catch (TransferCancelledException ignored) {
-                            AppExecutors.runOnUiIfAlive(context, () -> feedback(R.string.op_cancelled));
+                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> feedback(R.string.op_cancelled));
                         } catch (Exception e) {
-                            AppExecutors.runOnUiIfAlive(context, () ->
-                                    feedback(context.getString(R.string.unsparse_failed, e.getMessage())));
+                            AppExecutors.runOnUiIfAlive(host.hostContext(), () ->
+                                    feedback(host.hostContext().getString(R.string.unsparse_failed, e.getMessage())));
                         } finally {
                             pm.onFinished();
                             pm.dismiss();
@@ -2471,8 +2469,8 @@ public class FileOpener {
     }
 
     private File stageZipEntry(ZipEntryInfo zipEntry) throws IOException {
-        if (zipEntry == null || zipEntry.isDirectory() || zipEntry.getFullPath() == null) throw new IOException(context.getString(R.string.cannot_open_item));
-        File out = new File(context.getCacheDir(), "zip_entry_" + System.currentTimeMillis() + "_" + zipEntry.getName().replaceAll("[^a-zA-Z0-9._-]", "_"));
+        if (zipEntry == null || zipEntry.isDirectory() || zipEntry.getFullPath() == null) throw new IOException(host.hostContext().getString(R.string.cannot_open_item));
+        File out = new File(host.hostContext().getCacheDir(), "zip_entry_" + System.currentTimeMillis() + "_" + zipEntry.getName().replaceAll("[^a-zA-Z0-9._-]", "_"));
         ArchiveStagingSession stagedSession = ArchiveStagingStore.getSession(zipEntry.getZipFile());
         if (stagedSession != null && !stagedSession.isEmpty()) {
             List<ArchiveBrowseUtil.RawEntry> baseEntries = ArchiveBrowseUtil.listEntries(
@@ -2484,10 +2482,10 @@ public class FileOpener {
             }
             String origin = resolved != null && resolved.originBasePath() != null
                     ? resolved.originBasePath() : zipEntry.getFullPath();
-            ArchivePasswordPrompt.extractEntry(context, zipEntry.getZipFile(), origin, out);
+            ArchivePasswordPrompt.extractEntry(((android.app.Activity) host.hostContext()), zipEntry.getZipFile(), origin, out);
             return out;
         }
-        ArchivePasswordPrompt.extractEntry(context, zipEntry.getZipFile(), zipEntry.getFullPath(), out);
+        ArchivePasswordPrompt.extractEntry(((android.app.Activity) host.hostContext()), zipEntry.getZipFile(), zipEntry.getFullPath(), out);
         return out;
     }
 
@@ -2499,18 +2497,18 @@ public class FileOpener {
         AppExecutors.io().execute(() -> {
             try {
                 File staged = stageZipEntry((ZipEntryInfo) item);
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     try {
-                        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", staged);
-                        String shareMime = MimeUtil.getMimeTypeForAction(context, staged);
-                        context.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType(shareMime != null ? shareMime : "application/octet-stream").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share " + fileName));
+                        Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", staged);
+                        String shareMime = MimeUtil.getMimeTypeForAction(host.hostContext(), staged);
+                        host.hostContext().startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType(shareMime != null ? shareMime : "application/octet-stream").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share " + fileName));
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
                 if (!TransferCancelledException.isCancellation(e)) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             }
         });
@@ -2526,7 +2524,7 @@ public class FileOpener {
                 if (entry == null || entry.isDirectory()) continue;
                 try {
                     File staged = stageZipEntry(entry);
-                    uris.add(FileProvider.getUriForFile(context, context.getPackageName() + ".provider", staged));
+                    uris.add(FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", staged));
                 } catch (IOException e) {
                     if (TransferCancelledException.isCancellation(e)) {
                         cancelled = true;
@@ -2537,16 +2535,16 @@ public class FileOpener {
             }
             final IOException finalFailure = failure;
             final boolean wasCancelled = cancelled;
-            context.handler.post(() -> {
+            host.mainHandler().post(() -> {
                 try {
                     if (uris.isEmpty()) {
                         if (wasCancelled) return;
-                        if (finalFailure != null) new ErrorUtil(context).showError(finalFailure);
+                        if (finalFailure != null) new ErrorUtil(((android.app.Activity) host.hostContext())).showError(finalFailure);
                         else feedback(R.string.cannot_open_item);
                         return;
                     }
                     if (uris.size() == 1) {
-                        context.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
+                        host.hostContext().startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND)
                                 .setType("application/octet-stream")
                                 .putExtra(Intent.EXTRA_STREAM, uris.get(0))
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Share 1 file"));
@@ -2555,10 +2553,10 @@ public class FileOpener {
                                 .setType("*/*")
                                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(Intent.createChooser(intent, "Share " + uris.size() + " files"));
+                        host.hostContext().startActivity(Intent.createChooser(intent, "Share " + uris.size() + " files"));
                     }
                 } catch (Exception e) {
-                    new ErrorUtil(context).showError(e);
+                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                 }
             });
         });
@@ -2573,15 +2571,15 @@ public class FileOpener {
         AppExecutors.io().execute(() -> {
             try {
                 File staged = stageZipEntry(entry);
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     try {
                         showOpenWithDialog(staged, fileName, entry.getZipFile(), entry.getFullPath());
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
-                context.handler.post(() -> new ErrorUtil(context).showError(e));
+                host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
             }
         });
     }
@@ -2629,11 +2627,11 @@ public class FileOpener {
 
     private long getRootFolderSize(String path) {
         try {
-            if (!PrivilegeManager.Files.fileOpsOn(context)) return 0;
+            if (!PrivilegeManager.Files.fileOpsOn(host.hostContext())) return 0;
             String cmd = "du -sb " + ShellQuote.escapeShellArg(path);
             String out = null;
-            if (PrivilegeManager.Files.fileBackend(context) == PrivilegeManager.Backend.ROOT) {
-                ShellSession.ShellResult r = PrivilegeManager.Root.execute(context, cmd, 5);
+            if (PrivilegeManager.Files.fileBackend(host.hostContext()) == PrivilegeManager.Backend.ROOT) {
+                ShellSession.ShellResult r = PrivilegeManager.Root.execute(host.hostContext(), cmd, 5);
                 if (r != null && r.isSuccess()) out = r.output();
             } else if (PrivilegeManager.Shizuku.ready()) {
                 ShellSession.Result r = PrivilegeManager.shizuku().exec(cmd, 5);
@@ -2667,38 +2665,38 @@ public class FileOpener {
 
     private void showShareZipConfirmDialog(String baseName, List<File> filesToMeasure, Runnable onConfirm) {
         AtomicBoolean shown = new AtomicBoolean(false);
-        AtomicReference<AlertDialog> dialogRef = new AtomicReference<>();
+        AtomicReference<androidx.appcompat.app.AlertDialog> dialogRef = new AtomicReference<>();
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                var d = DialogUtil.showStyled(BaseDialog.builder(context)
+                var d = DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                         .setTitle(R.string.share_zip)
-                        .setMessage(context.getString(R.string.confirm_share_zip, baseName))
+                        .setMessage(host.hostContext().getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                         .setNegativeButton(android.R.string.cancel, null));
                 DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
-        context.handler.postDelayed(showInitial, 80);
+        host.mainHandler().postDelayed(showInitial, 80);
 
         AppExecutors.io().execute(() -> {
             long size = calculateTotalSize(filesToMeasure);
             String nameWithSize = size > 0
                     ? baseName + " (" + FileSize.getHumanReadableFileSize(size) + ")"
                     : baseName;
-            context.handler.post(() -> {
-                context.handler.removeCallbacks(showInitial);
+            host.mainHandler().post(() -> {
+                host.mainHandler().removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                             .setTitle(R.string.share_zip)
-                            .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
+                            .setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                             .setNegativeButton(android.R.string.cancel, null)));
                 } else {
                     var d = dialogRef.get();
                     if (d != null && d.isShowing()) {
-                        d.setMessage(context.getString(R.string.confirm_share_zip, nameWithSize));
+                        d.setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize));
                     }
                 }
             });
@@ -2739,9 +2737,9 @@ public class FileOpener {
     }
 
     private void doShareFolderAsZip(File folder) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.compressing)
-                .setText(context.getString(R.string.compressing))
+                .setText(host.hostContext().getString(R.string.compressing))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -2750,7 +2748,7 @@ public class FileOpener {
             File stagedDir = null;
             try {
                 pm.control().checkpoint();
-                File cacheDir = new File(context.getCacheDir(), "shared_zips");
+                File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
                 File[] existing = cacheDir.listFiles();
                 if (existing != null) {
@@ -2763,11 +2761,11 @@ public class FileOpener {
                 if (zipFile.exists()) zipFile.delete();
 
                 File sourceToCompress = folder;
-                if (PrivilegeManager.Staging.needsStaging(context, folder)) {
-                    stagedDir = new File(context.getCacheDir(), "stage_share_" + System.currentTimeMillis());
+                if (PrivilegeManager.Staging.needsStaging(host.hostContext(), folder)) {
+                    stagedDir = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
                     stagedDir.mkdirs();
                     sourceToCompress = new File(stagedDir, folder.getName());
-                    PrivilegeManager.Files.stageTree(context, folder.getAbsolutePath(), sourceToCompress);
+                    PrivilegeManager.Files.stageTree(host.hostContext(), folder.getAbsolutePath(), sourceToCompress);
                 }
                 pm.control().checkpoint();
                 pm.setBytes(0, Math.max(1L, measureBytes(sourceToCompress, pm)));
@@ -2791,23 +2789,23 @@ public class FileOpener {
                 pm.control().checkpoint();
 
                 final File finalZip = zipFile;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (pm.isCancelling()) return;
                     try {
-                        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", finalZip);
+                        Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", finalZip);
                         Intent intent = new Intent(Intent.ACTION_SEND);
                         intent.setType("application/zip");
                         intent.putExtra(Intent.EXTRA_STREAM, uri);
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share) + " " + finalZip.getName()));
+                        host.hostContext().startActivity(Intent.createChooser(intent, host.hostContext().getString(R.string.share) + " " + finalZip.getName()));
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
                 if (zipFile != null && zipFile.exists()) zipFile.delete();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             } finally {
                 pm.onFinished();
@@ -2831,9 +2829,9 @@ public class FileOpener {
     }
 
     private void doShareFilesAsZip(List<File> files, String baseName) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.compressing)
-                .setText(context.getString(R.string.compressing))
+                .setText(host.hostContext().getString(R.string.compressing))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -2842,7 +2840,7 @@ public class FileOpener {
             File stagedDir = null;
             try {
                 pm.control().checkpoint();
-                File cacheDir = new File(context.getCacheDir(), "shared_zips");
+                File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
                 File[] existing = cacheDir.listFiles();
                 if (existing != null) {
@@ -2870,14 +2868,14 @@ public class FileOpener {
                             pm.setItems(i, files.size());
                             File f = files.get(i);
                             File source = f;
-                            if (PrivilegeManager.Staging.needsStaging(context, f)) {
+                            if (PrivilegeManager.Staging.needsStaging(host.hostContext(), f)) {
                                 if (stagedDir == null) {
-                                    stagedDir = new File(context.getCacheDir(), "stage_share_" + System.currentTimeMillis());
+                                    stagedDir = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
                                     stagedDir.mkdirs();
                                 }
                                 source = new File(stagedDir, f.getName());
-                                if (f.isDirectory()) PrivilegeManager.Files.stageTree(context, f.getAbsolutePath(), source);
-                                else PrivilegeManager.Files.stageFile(context, f.getAbsolutePath(), source);
+                                if (f.isDirectory()) PrivilegeManager.Files.stageTree(host.hostContext(), f.getAbsolutePath(), source);
+                                else PrivilegeManager.Files.stageFile(host.hostContext(), f.getAbsolutePath(), source);
                             }
                             pm.control().checkpoint();
                             if (source.isDirectory()) zf.addFolder(source, params);
@@ -2892,23 +2890,23 @@ public class FileOpener {
                 pm.control().checkpoint();
 
                 final File finalZip = zipFile;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (pm.isCancelling()) return;
                     try {
-                        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", finalZip);
+                        Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", finalZip);
                         Intent intent = new Intent(Intent.ACTION_SEND);
                         intent.setType("application/zip");
                         intent.putExtra(Intent.EXTRA_STREAM, uri);
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share) + " " + finalZip.getName()));
+                        host.hostContext().startActivity(Intent.createChooser(intent, host.hostContext().getString(R.string.share) + " " + finalZip.getName()));
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
                 if (zipFile != null && zipFile.exists()) zipFile.delete();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             } finally {
                 pm.onFinished();
@@ -2931,9 +2929,9 @@ public class FileOpener {
     }
 
     private void doShareMixedFilesAndFolders(List<File> folders, List<File> plainFiles, String baseName) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.compressing)
-                .setText(context.getString(R.string.compressing))
+                .setText(host.hostContext().getString(R.string.compressing))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -2942,7 +2940,7 @@ public class FileOpener {
             File stagedDir = null;
             try {
                 pm.control().checkpoint();
-                File cacheDir = new File(context.getCacheDir(), "shared_zips");
+                File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
                 File[] existing = cacheDir.listFiles();
                 if (existing != null) {
@@ -2970,13 +2968,13 @@ public class FileOpener {
                             pm.setItems(i, folders.size());
                             File f = folders.get(i);
                             File source = f;
-                            if (PrivilegeManager.Staging.needsStaging(context, f)) {
+                            if (PrivilegeManager.Staging.needsStaging(host.hostContext(), f)) {
                                 if (stagedDir == null) {
-                                    stagedDir = new File(context.getCacheDir(), "stage_share_" + System.currentTimeMillis());
+                                    stagedDir = new File(host.hostContext().getCacheDir(), "stage_share_" + System.currentTimeMillis());
                                     stagedDir.mkdirs();
                                 }
                                 source = new File(stagedDir, f.getName());
-                                PrivilegeManager.Files.stageTree(context, f.getAbsolutePath(), source);
+                                PrivilegeManager.Files.stageTree(host.hostContext(), f.getAbsolutePath(), source);
                             }
                             pm.control().checkpoint();
                             if (source.isDirectory()) zf.addFolder(source, params);
@@ -2991,20 +2989,20 @@ public class FileOpener {
                 pm.control().checkpoint();
 
                 List<Uri> uris = new ArrayList<>();
-                uris.add(FileProvider.getUriForFile(context, context.getPackageName() + ".provider", zipFile));
+                uris.add(FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", zipFile));
 
                 if (plainFiles != null) {
                     for (File sf : plainFiles) {
                         pm.control().checkpoint();
                         File readableFile = sf;
-                        if (SafFs.isSaf(sf) || PrivilegeManager.Staging.needsReadableCopy(context, sf)) {
-                            if (PrivilegeManager.Files.fileOpsOn(context)) {
-                                readableFile = PrivilegeManager.Staging.stageForRead(context, sf.getAbsolutePath());
+                        if (SafFs.isSaf(sf) || PrivilegeManager.Staging.needsReadableCopy(host.hostContext(), sf)) {
+                            if (PrivilegeManager.Files.fileOpsOn(host.hostContext())) {
+                                readableFile = PrivilegeManager.Staging.stageForRead(host.hostContext(), sf.getAbsolutePath());
                             }
                         }
                         if (readableFile != null && readableFile.exists()) {
                             try {
-                                Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", readableFile);
+                                Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", readableFile);
                                 uris.add(uri);
                             } catch (Exception ignored) {}
                         }
@@ -3012,22 +3010,22 @@ public class FileOpener {
                 }
                 pm.control().checkpoint();
 
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (pm.isCancelling()) return;
                     try {
                         Intent intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
                         intent.setType("*/*");
                         intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, new ArrayList<>(uris));
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share) + " " + uris.size() + " files"));
+                        host.hostContext().startActivity(Intent.createChooser(intent, host.hostContext().getString(R.string.share) + " " + uris.size() + " files"));
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
                 if (zipFile != null && zipFile.exists()) zipFile.delete();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             } finally {
                 pm.onFinished();
@@ -3043,38 +3041,38 @@ public class FileOpener {
     public void shareZipFolderAsZip(ZipEntryInfo entry) {
         if (entry == null) return;
         AtomicBoolean shown = new AtomicBoolean(false);
-        AtomicReference<AlertDialog> dialogRef = new AtomicReference<>();
+        AtomicReference<androidx.appcompat.app.AlertDialog> dialogRef = new AtomicReference<>();
 
         Runnable showInitial = () -> {
             if (shown.compareAndSet(false, true)) {
-                var d = DialogUtil.showStyled(BaseDialog.builder(context)
+                var d = DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                         .setTitle(R.string.share_zip)
-                        .setMessage(context.getString(R.string.confirm_share_zip, entry.getName()))
+                        .setMessage(host.hostContext().getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
                         .setNegativeButton(android.R.string.cancel, null));
                 DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
-        context.handler.postDelayed(showInitial, 80);
+        host.mainHandler().postDelayed(showInitial, 80);
 
         AppExecutors.io().execute(() -> {
             long size = calculateZipEntryFolderSize(entry);
             String nameWithSize = size > 0
                     ? entry.getName() + " (" + FileSize.getHumanReadableFileSize(size) + ")"
                     : entry.getName();
-            context.handler.post(() -> {
-                context.handler.removeCallbacks(showInitial);
+            host.mainHandler().post(() -> {
+                host.mainHandler().removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
+                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                             .setTitle(R.string.share_zip)
-                            .setMessage(context.getString(R.string.confirm_share_zip, nameWithSize))
+                            .setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> doShareZipFolderAsZip(entry))
                             .setNegativeButton(android.R.string.cancel, null)));
                 } else {
                     var d = dialogRef.get();
                     if (d != null && d.isShowing()) {
-                        d.setMessage(context.getString(R.string.confirm_share_zip, nameWithSize));
+                        d.setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize));
                     }
                 }
             });
@@ -3082,9 +3080,9 @@ public class FileOpener {
     }
 
     private void doShareZipFolderAsZip(ZipEntryInfo entry) {
-        ProgressManager pm = new ProgressManager(context, false)
+        ProgressManager pm = new ProgressManager(((android.app.Activity) host.hostContext()), false)
                 .setOperation(R.string.compressing)
-                .setText(context.getString(R.string.compressing))
+                .setText(host.hostContext().getString(R.string.compressing))
                 .setCancellable(true)
                 .setHideable(false)
                 .show();
@@ -3093,12 +3091,12 @@ public class FileOpener {
             File stageExtractDir = null;
             try {
                 pm.control().checkpoint();
-                File cacheDir = new File(context.getCacheDir(), "shared_zips");
+                File cacheDir = new File(host.hostContext().getCacheDir(), "shared_zips");
                 if (!cacheDir.exists()) cacheDir.mkdirs();
                 zipFile = new File(cacheDir, ZipShareRules.defaultInstance.sanitizedEntryZipName(entry.getName()));
                 if (zipFile.exists()) zipFile.delete();
 
-                stageExtractDir = new File(context.getCacheDir(), "stage_zip_share_" + System.currentTimeMillis());
+                stageExtractDir = new File(host.hostContext().getCacheDir(), "stage_zip_share_" + System.currentTimeMillis());
                 File extractTarget = new File(stageExtractDir, entry.getName());
                 extractTarget.mkdirs();
 
@@ -3127,7 +3125,7 @@ public class FileOpener {
                             } else {
                                 String origin = resolved != null && resolved.originBasePath() != null
                                         ? resolved.originBasePath() : re.path();
-                                ArchivePasswordPrompt.extractEntry(context, entry.getZipFile(), origin, dest);
+                                ArchivePasswordPrompt.extractEntry(((android.app.Activity) host.hostContext()), entry.getZipFile(), origin, dest);
                             }
                         }
                     }
@@ -3171,23 +3169,23 @@ public class FileOpener {
                 pm.control().checkpoint();
 
                 final File finalZip = zipFile;
-                context.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     if (pm.isCancelling()) return;
                     try {
-                        Uri uri = FileProvider.getUriForFile(context, context.getPackageName() + ".provider", finalZip);
+                        Uri uri = FileProvider.getUriForFile(host.hostContext(), host.hostContext().getPackageName() + ".provider", finalZip);
                         Intent intent = new Intent(Intent.ACTION_SEND);
                         intent.setType("application/zip");
                         intent.putExtra(Intent.EXTRA_STREAM, uri);
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        context.startActivity(Intent.createChooser(intent, context.getString(R.string.share) + " " + finalZip.getName()));
+                        host.hostContext().startActivity(Intent.createChooser(intent, host.hostContext().getString(R.string.share) + " " + finalZip.getName()));
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
                 if (zipFile != null && zipFile.exists()) zipFile.delete();
                 if (!TransferCancelledException.isCancellation(e) && !pm.isCancelling()) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             } finally {
                 pm.onFinished();
@@ -3215,19 +3213,19 @@ public class FileOpener {
             feedback(R.string.reading_from_provider);
             AppExecutors.io().execute(() -> {
                 try {
-                    File staged = PrivilegeManager.Staging.stageForRead(context, file.getAbsolutePath());
-                    context.handler.post(() -> {
-                        if (context.isFinishing() || context.isDestroyed()) return;
+                    File staged = PrivilegeManager.Staging.stageForRead(host.hostContext(), file.getAbsolutePath());
+                    host.mainHandler().post(() -> {
+                        if (!host.uiAlive()) return;
                         try {
                             cb.onReady(staged);
                         } catch (Exception e) {
-                            new ErrorUtil(context).showError(e);
+                            new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                         }
                     });
                 } catch (Exception e) {
-                    context.handler.post(() -> {
-                        if (context.isFinishing() || context.isDestroyed()) return;
-                        new ErrorUtil(context).showError(e);
+                    host.mainHandler().post(() -> {
+                        if (!host.uiAlive()) return;
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     });
                 }
             });
@@ -3246,16 +3244,16 @@ public class FileOpener {
                     }
                 }
                 if (file.exists() && file.canRead() && appReadable(file)
-                        && !PrivilegeManager.Staging.needsReadableCopy(context, file)) {
+                        && !PrivilegeManager.Staging.needsReadableCopy(host.hostContext(), file)) {
                     cb.onReady(file);
                     return;
                 }
             }
         } catch (Exception e) {
-            new ErrorUtil(context).showError(e);
+            new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
             return;
         }
-        if (!PrivilegeManager.Files.fileOpsOn(context)) {
+        if (!PrivilegeManager.Files.fileOpsOn(host.hostContext())) {
             feedback(R.string.cannot_open_permission_denied);
             return;
         }
@@ -3264,28 +3262,28 @@ public class FileOpener {
         // only when staging is still running after a short delay, and retract
         // it as soon as the copy settles.
         Runnable stagedNotice = () -> {
-            if (!context.isFinishing() && !context.isDestroyed()) {
+            if (host.uiAlive()) {
                 feedback(R.string.reading_with_elevated_access);
             }
         };
-        context.handler.postDelayed(stagedNotice, 600);
+        host.mainHandler().postDelayed(stagedNotice, 600);
         AppExecutors.io().execute(() -> {
             try {
-                File staged = PrivilegeManager.Staging.stageForRead(context, file.getAbsolutePath());
-                context.handler.removeCallbacks(stagedNotice);
-                context.handler.post(() -> {
-                    if (context.isFinishing() || context.isDestroyed()) return;
+                File staged = PrivilegeManager.Staging.stageForRead(host.hostContext(), file.getAbsolutePath());
+                host.mainHandler().removeCallbacks(stagedNotice);
+                host.mainHandler().post(() -> {
+                    if (!host.uiAlive()) return;
                     try {
                         cb.onReady(staged);
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 });
             } catch (Exception e) {
-                context.handler.removeCallbacks(stagedNotice);
-                context.handler.post(() -> {
-                    if (context.isFinishing() || context.isDestroyed()) return;
-                    new ErrorUtil(context).showError(e);
+                host.mainHandler().removeCallbacks(stagedNotice);
+                host.mainHandler().post(() -> {
+                    if (!host.uiAlive()) return;
+                    new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                 });
             }
         });
@@ -3294,8 +3292,8 @@ public class FileOpener {
     /** True when staging this file routes through Shizuku rather than root. */
     private boolean stagedViaShizuku(File original) {
         try {
-            return PrivilegeManager.active(context) == PrivilegeManager.Backend.SHIZUKU
-                    && PrivilegeManager.Files.needsElevated(context, original.getAbsolutePath());
+            return PrivilegeManager.active(host.hostContext()) == PrivilegeManager.Backend.SHIZUKU
+                    && PrivilegeManager.Files.needsElevated(host.hostContext(), original.getAbsolutePath());
         } catch (Exception e) {
             return false;
         }
@@ -3311,7 +3309,7 @@ public class FileOpener {
     }
 
     private Intent rootAwareEditorIntent(File readable, File original, boolean announce) {
-        Intent i = new Intent(context, TextEditorActivity.class);
+        Intent i = new Intent(host.hostContext(), TextEditorActivity.class);
         if (readable != null && original != null
                 && !readable.getAbsolutePath().equals(original.getAbsolutePath())) {
             i.putExtra("rootOriginalPath", original.getAbsolutePath());
@@ -3335,7 +3333,7 @@ public class FileOpener {
             File f = files.get(i);
             if (f == null) continue;
             withReadableCopy(f, readable -> {
-                context.startActivity(rootAwareEditorIntent(readable, f, false)
+                host.hostContext().startActivity(rootAwareEditorIntent(readable, f, false)
                         .putExtra("path", readable.getAbsolutePath()));
                 notifyFileOpened(readable);
             });
@@ -3343,7 +3341,7 @@ public class FileOpener {
         if (count > 1 && files.get(0) != null) {
             File first = files.get(0);
             withReadableCopy(first, readable -> {
-                context.startActivity(rootAwareEditorIntent(readable, first, false)
+                host.hostContext().startActivity(rootAwareEditorIntent(readable, first, false)
                         .putExtra("path", readable.getAbsolutePath()));
                 notifyFileOpened(readable);
             });
@@ -3354,7 +3352,7 @@ public class FileOpener {
 
     private void openTextEditorRootAware(File file) {
         withReadableCopy(file, readable -> {
-            context.startActivity(rootAwareEditorIntent(readable, file)
+            host.hostContext().startActivity(rootAwareEditorIntent(readable, file)
                     .putExtra("path", readable.getAbsolutePath()));
             notifyFileOpened(readable);
         });
@@ -3366,7 +3364,7 @@ public class FileOpener {
             return;
         }
         File orig = original != null ? original : readable;
-        context.startActivity(rootAwareEditorIntent(readable, orig)
+        host.hostContext().startActivity(rootAwareEditorIntent(readable, orig)
                 .putExtra("path", readable.getAbsolutePath()));
         notifyFileOpened(readable);
     }
@@ -3377,13 +3375,13 @@ public class FileOpener {
             return;
         }
         File orig = original != null ? original : readable;
-        Intent intent = new Intent(context, PagedTextEditorActivity.class)
+        Intent intent = new Intent(host.hostContext(), PagedTextEditorActivity.class)
                 .putExtra("path", readable.getAbsolutePath());
         if (!readable.getAbsolutePath().equals(orig.getAbsolutePath())) {
             intent.putExtra("rootOriginalPath", orig.getAbsolutePath());
             feedback(stagedOpenedMessage(orig));
         }
-        context.startActivity(intent);
+        host.hostContext().startActivity(intent);
     }
 
     private void openHexEditorWithOriginal(File readable, File original) {
@@ -3396,7 +3394,7 @@ public class FileOpener {
             return;
         }
         File orig = original != null ? original : readable;
-        Intent i = new Intent(context, HexEditorActivity.class)
+        Intent i = new Intent(host.hostContext(), HexEditorActivity.class)
                 .putExtra("path", readable.getAbsolutePath());
         if (offset >= 0) {
             i.putExtra("offset", offset);
@@ -3405,19 +3403,19 @@ public class FileOpener {
             i.putExtra("rootOriginalPath", orig.getAbsolutePath());
             feedback(stagedOpenedMessage(orig));
         }
-        context.startActivity(i);
+        host.hostContext().startActivity(i);
         notifyFileOpened(readable);
     }
 
     /**
      * Opens {@code file} in the built-in text editor. When the file was staged out of an
      * archive, the archive and entry path are forwarded (with request code 757) so the
-     * editor returns through {@code handleModifiedFileResult} and MainActivity can offer to
+     * editor returns through {@code handleModifiedFileResult} and the host activity can offer to
      * add the edit back to the archive.
      */
     private void openTextEditor(File file, File zipFile, String zipEntryPath) {
         if (zipFile != null && zipEntryPath != null && !zipEntryPath.isEmpty()) {
-            context.startActivityForResult(new Intent(context, TextEditorActivity.class)
+            ((android.app.Activity) host.hostContext()).startActivityForResult(new Intent(host.hostContext(), TextEditorActivity.class)
                     .putExtra("zf", zipFile.getPath())
                     .putExtra("zipEntryPath", zipEntryPath)
                     .putExtra("path", file.getAbsolutePath()),
@@ -3433,7 +3431,7 @@ public class FileOpener {
 
     private void openHexEditorRootAware(File file, File zipFile, String zipEntryPath) {
         withReadableCopy(file, readable -> {
-            Intent i = new Intent(context, HexEditorActivity.class)
+            Intent i = new Intent(host.hostContext(), HexEditorActivity.class)
                     .putExtra("path", readable.getAbsolutePath());
             if (zipFile != null) {
                 i.putExtra("zf", zipFile.getAbsolutePath());
@@ -3446,8 +3444,8 @@ public class FileOpener {
                 i.putExtra("rootOriginalPath", file.getAbsolutePath());
                 feedback(stagedOpenedMessage(file));
             }
-            if (zipFile != null || zipEntryPath != null) context.startActivityForResult(i, ReContract.REQUEST_CODE_MODIFIED_FILE);
-            else context.startActivity(i);
+            if (zipFile != null || zipEntryPath != null) ((android.app.Activity) host.hostContext()).startActivityForResult(i, ReContract.REQUEST_CODE_MODIFIED_FILE);
+            else host.hostContext().startActivity(i);
             notifyFileOpened(readable);
         });
     }
@@ -3455,19 +3453,19 @@ public class FileOpener {
     private void restoreBakRootAware(File bakFile, File origFile, String fileName) {
         String bakPath = bakFile.getPath();
         String origPath = origFile.getPath();
-        boolean useElevated = PrivilegeManager.Files.fileOpsOn(context)
-                && (PrivilegeManager.Staging.needsStaging(context, bakPath) || PrivilegeManager.Staging.needsStaging(context, origPath));
+        boolean useElevated = PrivilegeManager.Files.fileOpsOn(host.hostContext())
+                && (PrivilegeManager.Staging.needsStaging(host.hostContext(), bakPath) || PrivilegeManager.Staging.needsStaging(host.hostContext(), origPath));
         if (useElevated) {
             AppExecutors.io().execute(() -> {
                 try {
-                    boolean origExists = PrivilegeManager.Files.exists(context, origPath) || origFile.exists();
-                    if (origExists) PrivilegeManager.Files.rename(context, origPath, origPath + "_tmp_.bak", true);
-                    PrivilegeManager.Files.rename(context, bakPath, origPath, true);
-                    if (origExists) PrivilegeManager.Files.rename(context, origPath + "_tmp_.bak", bakPath, true);
-                    context.handler.post(() -> context.loadFolderInPane(
+                    boolean origExists = PrivilegeManager.Files.exists(host.hostContext(), origPath) || origFile.exists();
+                    if (origExists) PrivilegeManager.Files.rename(host.hostContext(), origPath, origPath + "_tmp_.bak", true);
+                    PrivilegeManager.Files.rename(host.hostContext(), bakPath, origPath, true);
+                    if (origExists) PrivilegeManager.Files.rename(host.hostContext(), origPath + "_tmp_.bak", bakPath, true);
+                    host.mainHandler().post(() -> host.loadFolderInPane(
                             bakFile.getParentFile() != null ? bakFile.getParentFile() : new File("/"), pane1));
                 } catch (Exception e) {
-                    context.handler.post(() -> new ErrorUtil(context).showError(e));
+                    host.mainHandler().post(() -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                 }
             });
             return;
@@ -3484,16 +3482,16 @@ public class FileOpener {
             //noinspection ResultOfMethodCallIgnored
             tmpFile.renameTo(new File(bakPath));
         }
-        context.handler.post(() -> context.loadFolderInPane(
+        host.mainHandler().post(() -> host.loadFolderInPane(
                 bakFile.getParentFile() != null ? bakFile.getParentFile() : new File("/"), pane1));
     }
 
     private void showSplitApkMenu(File readable, String displayName) {
         String[] items = new String[] {
-                context.rss.getString(R.string.install),
-                context.rss.getString(R.string.view),
-                context.rss.getString(R.string.apk_info),
-                context.rss.getString(R.string.antisplit_merge_to_apk)
+                host.rss().getString(R.string.install),
+                host.rss().getString(R.string.view),
+                host.rss().getString(R.string.apk_info),
+                host.rss().getString(R.string.antisplit_merge_to_apk)
         };
         dialogUtil.styleAlertDialog(
                 dialogUtil.getDialogBuilder().setSingleChoiceItems(items, -1, (dialog, which) -> {
@@ -3505,7 +3503,7 @@ public class FileOpener {
                                     AppExecutors.io().execute(() -> {
                                         try (ZipFile zf = new ZipFile(readable)) {
                                             List<File> apkFiles = new ArrayList<>();
-                                            File tmpDir = new File(context.getCacheDir(), "split_install_" + System.currentTimeMillis());
+                                            File tmpDir = new File(host.hostContext().getCacheDir(), "split_install_" + System.currentTimeMillis());
                                             //noinspection ResultOfMethodCallIgnored
                                             tmpDir.mkdirs();
                                             for (FileHeader fh : zf.getFileHeaders()) {
@@ -3523,26 +3521,26 @@ public class FileOpener {
                                                 }
                                             }
                                             if (!apkFiles.isEmpty()) {
-                                                InstallUtil.installSplitApksWithDialog(context, apkFiles, displayName);
+                                                InstallUtil.installSplitApksWithDialog(((android.app.Activity) host.hostContext()), apkFiles, displayName);
                                             } else {
-                                                AppExecutors.runOnUiIfAlive(context, () -> feedback(R.string.no_apk_files_found));
+                                                AppExecutors.runOnUiIfAlive(host.hostContext(), () -> feedback(R.string.no_apk_files_found));
                                             }
                                         } catch (OutOfMemoryError oom) {
                                             // Errors are not caught below; a huge
                                             // .apks should fail with a message,
                                             // not a crash.
-                                            AppExecutors.runOnUiIfAlive(context, () -> feedback(R.string.out_of_memory_operation));
+                                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> feedback(R.string.out_of_memory_operation));
                                         } catch (Exception e) {
-                                            AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                            AppExecutors.runOnUiIfAlive(((android.app.Activity) host.hostContext()), () -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                                         }
                                     });
                                 } else {
-                                    feedback(context.getString(R.string.split_install_unsupported));
-                                    context.handler.postDelayed(() -> feedback(context.getString(R.string.split_install_hint)), 1500);
+                                    feedback(host.hostContext().getString(R.string.split_install_unsupported));
+                                    host.mainHandler().postDelayed(() -> feedback(host.hostContext().getString(R.string.split_install_hint)), 1500);
                                 }
                                 break;
                             case 1:
-                                context.loadZipFolderInPane(readable, "", pane1, true);
+                                host.loadZipFolderInPane(readable, "", pane1, true);
                                 break;
                             case 2:
                                 // App/APK Info of the base APK inside the APKS
@@ -3559,7 +3557,7 @@ public class FileOpener {
                                             }
                                         }
                                         if (baseHeader != null) {
-                                            File tmpApk = new File(context.getCacheDir(), "split_base_" + System.currentTimeMillis() + ".apk");
+                                            File tmpApk = new File(host.hostContext().getCacheDir(), "split_base_" + System.currentTimeMillis() + ".apk");
                                             try (InputStream is = zf.getInputStream(baseHeader);
                                                  FileOutputStream fos = new FileOutputStream(tmpApk)) {
                                                 byte[] buf = new byte[65536];
@@ -3570,30 +3568,30 @@ public class FileOpener {
                                             }
                                             File finalTmpApk = tmpApk;
                                             String baseName = new File(baseHeader.getFileName()).getName();
-                                            AppExecutors.runOnUiIfAlive(context, () -> {
+                                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                                                 if (apkTools != null) apkTools.showApkInfoDialog(finalTmpApk, baseName, true);
                                             });
                                         } else {
-                                            AppExecutors.runOnUiIfAlive(context, () -> feedback(R.string.no_apk_files_found));
+                                            AppExecutors.runOnUiIfAlive(host.hostContext(), () -> feedback(R.string.no_apk_files_found));
                                         }
                                     } catch (Exception e) {
-                                        AppExecutors.runOnUiIfAlive(context, () -> new ErrorUtil(context).showError(e));
+                                        AppExecutors.runOnUiIfAlive(((android.app.Activity) host.hostContext()), () -> new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e));
                                     }
                                 });
                                 break;
                             case 3:
-                                MergeUtil.showAntisplitDialog(readable, context);
+                                host.showAntisplitDialog(readable);
                                 break;
                         }
                     } catch (Exception e) {
-                        new ErrorUtil(context).showError(e);
+                        new ErrorUtil(((android.app.Activity) host.hostContext())).showError(e);
                     }
                 }).create());
     }
 
     private void showArscOpenWith(File arscFile, File apkFile, String entryPath, String sourceFilePath) {
         ReGateway re = ReGatewayHolder.gateway();
-        String[] options = {context.rss.getString(R.string.arsc_editor_plus), context.rss.getString(R.string.arsc_editor), context.rss.getString(R.string.translation_mode), context.rss.getString(R.string.resource_querier)};
+        String[] options = {host.rss().getString(R.string.arsc_editor_plus), host.rss().getString(R.string.arsc_editor), host.rss().getString(R.string.translation_mode), host.rss().getString(R.string.resource_querier)};
         String[] modes = {
                 ReContract.ARSC_MODE_PLUS,
                 ReContract.ARSC_MODE_EDITOR,
@@ -3604,17 +3602,17 @@ public class FileOpener {
                 .setSingleChoiceItems(options, -1, (dialog, which) -> {
                     dialog.dismiss();
                     Intent arscIntent = ReContract.ARSC_MODE_TRANSLATE.equals(modes[which])
-                            ? re.arscTranslationIntent(context, arscFile, apkFile, entryPath, sourceFilePath)
-                            : re.arscEditorIntent(context, modes[which], arscFile, apkFile, entryPath, sourceFilePath);
+                            ? re.arscTranslationIntent(host.hostContext(), arscFile, apkFile, entryPath, sourceFilePath)
+                            : re.arscEditorIntent(host.hostContext(), modes[which], arscFile, apkFile, entryPath, sourceFilePath);
                     if (arscIntent == null) return;
                     // Outside an archive the editor edits a staged copy and writes
                     // it back over sourceFilePath when the user exits after saving.
                     if (apkFile == null && sourceFilePath != null) {
-                        context.startActivity(arscIntent);
+                        host.hostContext().startActivity(arscIntent);
                         return;
                     }
-                    if (apkFile != null) context.startActivityForResult(arscIntent, ReContract.REQUEST_CODE_MODIFIED_FILE);
-                    else context.startActivity(arscIntent);
+                    if (apkFile != null) ((android.app.Activity) host.hostContext()).startActivityForResult(arscIntent, ReContract.REQUEST_CODE_MODIFIED_FILE);
+                    else host.hostContext().startActivity(arscIntent);
                 }).create());
     }
     private static UiPrefsPort uiPrefs() {

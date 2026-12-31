@@ -1,5 +1,4 @@
 package io.github.abdurazaaqmohammed.feature.files;
-import io.github.abdurazaaqmohammed.ui.files.BookmarkShortcutDialog;
 
 import static android.app.Activity.RESULT_OK;
 
@@ -21,7 +20,6 @@ import android.widget.ImageButton;
 import androidx.core.view.GravityCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -73,7 +71,6 @@ import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.RecycleBin;
 
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
-import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.main.SidebarAdapter;
 import io.github.abdurazaaqmohammed.plugins.api.PluginRegistry;
@@ -110,18 +107,55 @@ import java.util.Set;
 import java.util.concurrent.Future;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-/**
- * Sidebar drawer: setup, organize-mode drag & drop, section order,
- * storage refresh, tool shortcuts. Extracted from MainActivity;
- * bookmark-menu glue goes through MainActivity bookmark accessors
- * until the bookmarks UI slice moves.
- */
+/** Sidebar drawer controller; host operations go through the Host port. */
 public class SidebarController {
+
+    /** Host operations the sidebar drawer needs; MainActivity implements it. */
+    public interface Host {
+        Context hostContext();
+        android.os.Handler mainHandler();
+        boolean uiAlive();
+        int shownPane();
+        <T extends View> T hostViewById(int id);
+        MaterialAlertDialogBuilder hostDialogBuilder();
+        void runFromDrawer(int drawerGravity, Runnable action);
+        void launchExternalSetting(Intent intent, java.util.function.Consumer<androidx.activity.result.ActivityResult> callback);
+        void openSafTree(String treeUri);
+        void openSidebarDrawer();
+        void loadFolderInPane(File folder, boolean pane1);
+        void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory);
+        void loadFolderInPaneAsync(File folder, boolean pane1, boolean addToHistory, Runnable afterBind);
+        void reloadCurrentFolder();
+        void highlightAndFocusItem(boolean pane1, String name);
+        void showSettingsDialog();
+        void showFtpServerDialog();
+        void openColorPickerTool();
+        void openLayoutInspectorTool();
+        void refreshMinimizedProcessesUi();
+        List<String> bookmarkGroups();
+        Map<String, String> bookmarkLabels();
+        ArrayList<File> groupBookmarks(String group);
+        ArrayList<File> getBookmarks();
+        int findBookmarkIndex(String key, String path);
+        void showBookmarkMenu(String key, int index, View anchor);
+        void saveBookmarkOrder(String key, List<File> ordered);
+        io.github.abdurazaaqmohammed.ui.files.FtpController getFtp();
+        io.github.abdurazaaqmohammed.feature.files.network.NetworkController getNetwork();
+        boolean openToolLauncher(String toolId);
+        void pinToolShortcut(ToolRegistry.ToolItem tool);
+        void showMinimizedProcessesList();
+        void showMenuEditTip();
+        void showBookmarkShortcut(File file, String label);
+        void showArchivePasswords();
+        void ensurePluginTrusted(io.github.abdurazaaqmohammed.plugins.ipc.PluginHost.ExternalPlugin plugin, Runnable onTrusted);
+        void showRecycleBinDialog(java.util.function.Consumer<String> onJump, Runnable onChanged);
+        ProgressManager createProgress(boolean indeterminate);
+    }
 
     /** Built-in hideable bookmark pointing to the app's fast internal {@code code_cache} directory. */
     public static final String FAST_ENVIRONMENT_PIN_ID = "fast_environment";
 
-    private final MainActivity activity;
+    private final Host host;
     private SidebarAdapter sidebarAdapter;
     private RecyclerView sidebarList;
     private SwipeRefreshLayout sidebarRefresh;
@@ -130,24 +164,18 @@ public class SidebarController {
     private SidebarAdapter.EntryType activeDragType;
     private String activeDragSection;
     private BroadcastReceiver storageRefreshReceiver;
-    /**
-     * False until the first drawer open: gathering sidebar data costs
-     * StorageManager/StatFs I/O, per-bookmark stats and PackageManager
-     * queries, so it never runs on the cold-start path. See
-     * {@link #ensureSidebarData()}.
-     */
     private boolean sidebarDataReady;
     private boolean drawerVisible;
     private final List<TextView> minimizedMarqueeViews = new ArrayList<>();
 
-    public SidebarController(MainActivity activity) {
-        this.activity = activity;
+    public SidebarController(Host host) {
+        this.host = host;
     }
 
     public void setupSidebar() {
-        activity.findViewById(R.id.storageContainer).setVisibility(View.GONE);
-        sidebarList = activity.findViewById(R.id.sidebarList);
-        sidebarAdapter = new SidebarAdapter(activity, new SidebarAdapter.Callbacks() {
+        host.hostViewById(R.id.storageContainer).setVisibility(View.GONE);
+        sidebarList = host.hostViewById(R.id.sidebarList);
+        sidebarAdapter = new SidebarAdapter(host.hostContext(), new SidebarAdapter.Callbacks() {
             @Override
             public void onEntryClicked(SidebarAdapter.SidebarEntry entry, View view) {
                 if (sidebarOrganizeMode) {
@@ -198,20 +226,20 @@ public class SidebarController {
                     int id = item.getItemId();
                     if (id == R.string.add_storage) {
                         String volumeUuid = storageInfo != null ? storageInfo.volumeUuid : null;
-                        activity.runFromDrawer(GravityCompat.START,
+                        host.runFromDrawer(GravityCompat.START,
                                 () -> launchAddStoragePicker(volumeUuid, true));
                     } else if (id == R.string.manage_storage) {
-                        activity.runFromDrawer(GravityCompat.START, () ->
-                                activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
+                        host.runFromDrawer(GravityCompat.START, () ->
+                                host.hostContext().startActivity(new Intent(host.hostContext(), StorageManagerActivity.class)));
                     } else if (id == R.string.sidebar_documents) {
-                        activity.runFromDrawer(GravityCompat.START, () ->
-                                activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class)));
+                        host.runFromDrawer(GravityCompat.START, () ->
+                                host.hostContext().startActivity(new Intent(host.hostContext(), DocumentsBrowserActivity.class)));
                     } else if (id == R.string.open_location) {
                         if (storageInfo != null) {
-                            activity.runFromDrawer(GravityCompat.START, () -> openStorageInfo(storageInfo));
+                            host.runFromDrawer(GravityCompat.START, () -> openStorageInfo(storageInfo));
                         } else if (targetPath != null) {
-                            activity.runFromDrawer(GravityCompat.START, () ->
-                                    activity.loadFolderInPane(new File(targetPath), activity.lastPaneSelected == 1));
+                            host.runFromDrawer(GravityCompat.START, () ->
+                                    host.loadFolderInPane(new File(targetPath), host.shownPane() == 1));
                         }
                     }
                     return true;
@@ -228,11 +256,11 @@ public class SidebarController {
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.PIN) {
                     showPinMenu(entry, view);
                 } else if (!sidebarOrganizeMode && entry.type() == SidebarAdapter.EntryType.TOOL) {
-                    ToolRegistry.ToolItem tool = ToolRegistry.findById(activity, entry.id());
+                    ToolRegistry.ToolItem tool = ToolRegistry.findById(host.hostContext(), entry.id());
                     if (tool != null) {
                         PopupMenus.show(view, menu -> menu.add(R.string.plugin_create_shortcut),
                                 item -> {
-                                    ToolShortcuts.pin(activity, tool);
+                                    host.pinToolShortcut(tool);
                                     return true;
                                 });
                     }
@@ -267,7 +295,7 @@ public class SidebarController {
             if (!sectionOrder.contains(section)) sectionOrder.add(section);
         }
         if (prefs.getBoolean("sidebar_show_bookmark_groups", false)) {
-            for (String group : activity.bookmarkGroups()) {
+            for (String group : host.bookmarkGroups()) {
                 String section = "bookmark_group:" + group;
                 if (!sectionOrder.contains(section)) sectionOrder.add(section);
             }
@@ -291,8 +319,8 @@ public class SidebarController {
         // Data intentionally NOT loaded here: ensureSidebarData() fills the
         // adapter on first drawer open (async), keeping cold start free of
         // storage stats and PackageManager queries.
-        sidebarList.setLayoutManager(new LinearLayoutManager(activity));
-        final int sectionGapPx = Math.round(2 * activity.getResources().getDisplayMetrics().density);
+        sidebarList.setLayoutManager(new LinearLayoutManager(host.hostContext()));
+        final int sectionGapPx = Math.round(2 * host.hostContext().getResources().getDisplayMetrics().density);
         sidebarList.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect, @NonNull View view,
@@ -306,16 +334,16 @@ public class SidebarController {
         });
         sidebarList.setAdapter(sidebarAdapter);
         attachSidebarTouchHelper();
-        sidebarRefresh = activity.findViewById(R.id.sidebarRefresh);
+        sidebarRefresh = host.hostViewById(R.id.sidebarRefresh);
         if (sidebarRefresh != null) {
             sidebarRefresh.setOnRefreshListener(() -> {
                 refreshSidebar(getSidebarSectionOrder());
                 sidebarRefresh.setRefreshing(false);
             });
         }
-        ImageButton organizeButton = activity.findViewById(R.id.sidebarOrganizeButton);
+        ImageButton organizeButton = host.hostViewById(R.id.sidebarOrganizeButton);
         organizeButton.setOnLongClickListener(v -> {
-            MpFeedback.show(activity, activity.getString(R.string.organize_sidebar), null);
+            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.organize_sidebar), null);
             return false;
         });
         organizeButton.setOnClickListener(v -> setSidebarOrganizeMode(!sidebarOrganizeMode));
@@ -328,15 +356,15 @@ public class SidebarController {
                 p.edit().putStringSet("sidebar_hidden_items", hidden).apply();
                 updateSettingsFooterVisibility(true);
             } else {
-                activity.runFromDrawer(GravityCompat.START, activity::showSettingsDialog);
+                host.runFromDrawer(GravityCompat.START, host::showSettingsDialog);
             }
         };
         // Fixed Settings entry at the very bottom of the drawer (footer row).
-        View settingsFooter = activity.findViewById(R.id.sidebarSettingsFooter);
+        View settingsFooter = host.hostViewById(R.id.sidebarSettingsFooter);
         if (settingsFooter != null) settingsFooter.setOnClickListener(onClickListener);
-        MarqueeTextHelper.configure(activity.findViewById(R.id.sidebarSettingsText));
+        MarqueeTextHelper.configure(host.hostViewById(R.id.sidebarSettingsText));
 
-        ImageButton settingsHideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
+        ImageButton settingsHideBtn = host.hostViewById(R.id.sidebarSettingsHideButton);
         if (settingsHideBtn != null) {
             settingsHideBtn.setOnClickListener(v -> {
                 UiStorePort.Store p = defaultStore();
@@ -353,14 +381,9 @@ public class SidebarController {
         registerStorageRefreshReceiver();
     }
 
-    /**
-     * Renders or hides the Left-drawer Minimized Processes card depending on
-     * {@link UiPrefs#isMinimizedProcessesInLeftMenu} and display mode (grouped card + popup
-     * vs individual process rows).
-     */
     public void updateMinimizedProcessesVisibility() {
-        View card = activity.findViewById(R.id.sidebarMinimizedCard);
-        LinearLayout container = activity.findViewById(R.id.sidebarMinimizedContainer);
+        View card = host.hostViewById(R.id.sidebarMinimizedCard);
+        LinearLayout container = host.hostViewById(R.id.sidebarMinimizedContainer);
         if (card == null || container == null) return;
 
         List<MinimizedEditors.Item> items = MinimizedEditors.getItems();
@@ -374,19 +397,19 @@ public class SidebarController {
         card.setVisibility(View.VISIBLE);
         container.removeAllViews();
 
-        float density = activity.getResources().getDisplayMetrics().density;
+        float density = host.hostContext().getResources().getDisplayMetrics().density;
         int pad12 = (int) (12 * density);
-        int colorPrimary = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorPrimary, Color.BLUE);
-        int colorOnSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
-        int colorOnSurfaceVariant = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        int colorPrimary = MaterialColors.getColor(host.hostContext(), com.google.android.material.R.attr.colorPrimary, Color.BLUE);
+        int colorOnSurface = MaterialColors.getColor(host.hostContext(), com.google.android.material.R.attr.colorOnSurface, Color.BLACK);
+        int colorOnSurfaceVariant = MaterialColors.getColor(host.hostContext(), com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
 
         TypedValue ripple = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        host.hostContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
         TypedValue borderlessRipple = new TypedValue();
-        activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessRipple, true);
+        host.hostContext().getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, borderlessRipple, true);
 
         if (!io.github.abdurazaaqmohammed.app.ServiceLocator.get().minimizedProcessesIndividual()) {
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(host.hostContext());
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -395,7 +418,7 @@ public class SidebarController {
             row.setPadding(pad12, pad12, pad12, pad12);
             if (ripple.resourceId != 0) row.setBackgroundResource(ripple.resourceId);
 
-            ImageView icon = new ImageView(activity);
+            ImageView icon = new ImageView(host.hostContext());
             int iconSize = (int) (24 * density);
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
             iconLp.setMarginEnd((int) (16 * density));
@@ -404,7 +427,7 @@ public class SidebarController {
             icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
             row.addView(icon);
 
-            TextView title = new MarqueeTextView(activity);
+            TextView title = new MarqueeTextView(host.hostContext());
             title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             MarqueeTextHelper.configure(title);
             title.setText(R.string.minimized_processes);
@@ -415,7 +438,7 @@ public class SidebarController {
             minimizedMarqueeViews.add(title);
             row.addView(title);
 
-            TextView countTv = new TextView(activity);
+            TextView countTv = new TextView(host.hostContext());
             countTv.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             countTv.setText(String.valueOf(items.size()));
@@ -427,19 +450,19 @@ public class SidebarController {
             row.addView(countTv);
 
             row.setOnClickListener(v ->
-                    activity.runFromDrawer(GravityCompat.START, () -> MinimizedEditors.showListDialog(activity)));
+                    host.runFromDrawer(GravityCompat.START, () -> host.showMinimizedProcessesList()));
             container.addView(row);
             return;
         }
 
-        LinearLayout header = new LinearLayout(activity);
+        LinearLayout header = new LinearLayout(host.hostContext());
         header.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(pad12, (int) (10 * density), pad12, (int) (4 * density));
 
-        TextView headerTitle = new TextView(activity);
+        TextView headerTitle = new TextView(host.hostContext());
         headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         headerTitle.setText(R.string.minimized_processes);
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -448,7 +471,7 @@ public class SidebarController {
         headerTitle.setTextColor(colorPrimary);
         header.addView(headerTitle);
 
-        TextView closeAllTv = new TextView(activity);
+        TextView closeAllTv = new TextView(host.hostContext());
         closeAllTv.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         closeAllTv.setText(R.string.minimized_close_all);
@@ -466,7 +489,7 @@ public class SidebarController {
         container.addView(header);
 
         for (MinimizedEditors.Item item : items) {
-            LinearLayout row = new LinearLayout(activity);
+            LinearLayout row = new LinearLayout(host.hostContext());
             row.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -475,7 +498,7 @@ public class SidebarController {
             row.setPadding(pad12, (int) (4 * density), (int) (4 * density), (int) (4 * density));
             if (ripple.resourceId != 0) row.setBackgroundResource(ripple.resourceId);
 
-            ImageView icon = new ImageView(activity);
+            ImageView icon = new ImageView(host.hostContext());
             int iconSize = (int) (20 * density);
             LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
             iconLp.setMarginEnd((int) (12 * density));
@@ -484,7 +507,7 @@ public class SidebarController {
             icon.setImageTintList(ColorStateList.valueOf(colorPrimary));
             row.addView(icon);
 
-            TextView title = new MarqueeTextView(activity);
+            TextView title = new MarqueeTextView(host.hostContext());
             title.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             MarqueeTextHelper.configure(title);
             title.setText(item.title);
@@ -495,14 +518,14 @@ public class SidebarController {
             minimizedMarqueeViews.add(title);
             row.addView(title);
 
-            ImageButton closeBtn = new ImageButton(activity);
+            ImageButton closeBtn = new ImageButton(host.hostContext());
             int btnSize = (int) (48 * density);
             closeBtn.setLayoutParams(new LinearLayout.LayoutParams(btnSize, btnSize));
             int btnPad = (int) (12 * density);
             closeBtn.setPadding(btnPad, btnPad, btnPad, btnPad);
             closeBtn.setImageResource(R.drawable.close_24px);
             closeBtn.setImageTintList(ColorStateList.valueOf(colorOnSurfaceVariant));
-            closeBtn.setContentDescription(activity.getString(R.string.close));
+            closeBtn.setContentDescription(host.hostContext().getString(R.string.close));
             if (borderlessRipple.resourceId != 0) closeBtn.setBackgroundResource(borderlessRipple.resourceId);
             closeBtn.setOnClickListener(v -> {
                 MinimizedEditors.closeItem(item);
@@ -511,9 +534,9 @@ public class SidebarController {
             row.addView(closeBtn);
 
             row.setOnClickListener(v ->
-                    activity.runFromDrawer(GravityCompat.START, () -> {
-                        MinimizedEditors.restore(activity, item);
-                        activity.refreshMinimizedProcessesUi();
+                    host.runFromDrawer(GravityCompat.START, () -> {
+                        MinimizedEditors.restore(host.hostContext(), item);
+                        host.refreshMinimizedProcessesUi();
                     }));
             container.addView(row);
         }
@@ -524,7 +547,7 @@ public class SidebarController {
         if (sidebarAdapter != null) {
             sidebarAdapter.setMarqueeActive(visible, sidebarList);
         }
-        TextView settingsText = activity.findViewById(R.id.sidebarSettingsText);
+        TextView settingsText = host.hostViewById(R.id.sidebarSettingsText);
         MarqueeTextHelper.setActive(settingsText, visible);
         for (TextView tv : minimizedMarqueeViews) {
             MarqueeTextHelper.setActive(tv, visible);
@@ -532,7 +555,7 @@ public class SidebarController {
     }
 
     private void updateSettingsFooterVisibility(boolean organizeMode) {
-        View card = activity.findViewById(R.id.sidebarSettingsCard);
+        View card = host.hostViewById(R.id.sidebarSettingsCard);
         if (card == null) return;
         UiStorePort.Store p = defaultStore();
         Set<String> hidden = p.getStringSet("sidebar_hidden_items", Collections.emptySet());
@@ -541,16 +564,16 @@ public class SidebarController {
         if (organizeMode) {
             card.setVisibility(View.VISIBLE);
             card.setAlpha(isHidden ? 0.7f : 1.0f);
-            ImageButton hideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
+            ImageButton hideBtn = host.hostViewById(R.id.sidebarSettingsHideButton);
             if (hideBtn != null) {
                 hideBtn.setVisibility(View.GONE);
             }
-            TextView text = activity.findViewById(R.id.sidebarSettingsText);
+            TextView text = host.hostViewById(R.id.sidebarSettingsText);
             if (text != null) {
                 text.setEnabled(!isHidden);
                 text.setAlpha(isHidden ? 0.55f : 1.0f);
             }
-            View icon = activity.findViewById(R.id.sidebarSettingsFooter);
+            View icon = host.hostViewById(R.id.sidebarSettingsFooter);
             if (icon instanceof ViewGroup vg && vg.getChildCount() > 0) {
                 View iconView = vg.getChildAt(0);
                 if (iconView instanceof ImageView iv) {
@@ -562,14 +585,14 @@ public class SidebarController {
         } else {
             card.setVisibility(isHidden ? View.GONE : View.VISIBLE);
             card.setAlpha(1.0f);
-            ImageButton hideBtn = activity.findViewById(R.id.sidebarSettingsHideButton);
+            ImageButton hideBtn = host.hostViewById(R.id.sidebarSettingsHideButton);
             if (hideBtn != null) hideBtn.setVisibility(View.GONE);
-            TextView text = activity.findViewById(R.id.sidebarSettingsText);
+            TextView text = host.hostViewById(R.id.sidebarSettingsText);
             if (text != null) {
                 text.setEnabled(true);
                 text.setAlpha(1.0f);
             }
-            View icon = activity.findViewById(R.id.sidebarSettingsFooter);
+            View icon = host.hostViewById(R.id.sidebarSettingsFooter);
             if (icon instanceof ViewGroup vg && vg.getChildCount() > 0) {
                 View iconView = vg.getChildAt(0);
                 if (iconView instanceof ImageView iv) {
@@ -582,7 +605,7 @@ public class SidebarController {
     }
 
     private void attachSidebarTouchHelper() {
-        final float density = activity.getResources().getDisplayMetrics().density;
+        final float density = host.hostContext().getResources().getDisplayMetrics().density;
         sidebarTouchHelper = new ItemTouchHelper(new ItemTouchHelper.Callback() {
             @Override
             public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
@@ -669,7 +692,7 @@ public class SidebarController {
                     ? "bookmarks"
                     : (section.startsWith("bookmark_group:") ? section.substring("bookmark_group:".length()) : null);
             if (groupKey != null) {
-                activity.saveBookmarkOrder(groupKey, sidebarAdapter.getBookmarkListForGroup(groupKey));
+                host.saveBookmarkOrder(groupKey, sidebarAdapter.getBookmarkListForGroup(groupKey));
             }
         }
     }
@@ -688,10 +711,10 @@ public class SidebarController {
             activeDragType = null;
             activeDragSection = null;
         }
-        ImageButton organizeButton = activity.findViewById(R.id.sidebarOrganizeButton);
+        ImageButton organizeButton = host.hostViewById(R.id.sidebarOrganizeButton);
         if (organizeButton != null) {
             organizeButton.setImageResource(enabled ? R.drawable.baseline_check_circle_24 : R.drawable.edit_24px);
-            String msg = activity.getString(enabled ? R.string.organize_sidebar : R.string.done_organizing_sidebar);
+            String msg = host.hostContext().getString(enabled ? R.string.organize_sidebar : R.string.done_organizing_sidebar);
             organizeButton.setContentDescription(msg);
         }
         updateSettingsFooterVisibility(enabled);
@@ -699,7 +722,7 @@ public class SidebarController {
             sidebarAdapter.setMarqueeActive(true, sidebarList);
         }
         if (enabled) {
-            MenuEditTipDialog.show(activity, MenuEditTipDialog.SURFACE_SIDEBAR);
+            host.showMenuEditTip();
         }
     }
 
@@ -721,7 +744,7 @@ public class SidebarController {
             if (!order.contains(section)) order.add(section);
         }
         if (appSettings().getBoolean("sidebar_show_bookmark_groups", false)) {
-            for (String group : activity.bookmarkGroups()) {
+            for (String group : host.bookmarkGroups()) {
                 String section = "bookmark_group:" + group;
                 if (!order.contains(section)) order.add(section);
             }
@@ -739,11 +762,6 @@ public class SidebarController {
         }
     }
 
-    /**
-     * Surprise-arrival refresh (resume, media broadcast, root probe): same as
-     * {@link #refreshSidebar} but the I/O runs off the main thread. Explicit
-     * user actions (pull-to-refresh, organize) keep the synchronous variant.
-     */
     public void refreshSidebarAsync(List<String> sectionOrder) {
         if (sidebarAdapter == null || !sidebarDataReady) return;
         AppExecutors.io().execute(() -> {
@@ -755,9 +773,9 @@ public class SidebarController {
             }
             if (data == null) return;
             try {
-                activity.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     try {
-                        if (sidebarAdapter == null || activity.isFinishing() || activity.isDestroyed()) return;
+                        if (sidebarAdapter == null || !host.uiAlive()) return;
                         bindSidebarData(data);
                     } catch (Exception ignored) {
                     }
@@ -767,11 +785,6 @@ public class SidebarController {
         });
     }
 
-    /**
-     * First-open path: marks data ready immediately (coalescing concurrent
-     * triggers), gathers everything off the main thread, then binds on it.
-     * The drawer opens right away; rows populate moments later.
-     */
     public void ensureSidebarData() {
         if (sidebarAdapter == null || sidebarDataReady) return;
         sidebarDataReady = true;
@@ -780,7 +793,7 @@ public class SidebarController {
                 // Warm the plugin caches off-main so the bind below rarely
                 // hits PackageManager on the UI thread.
                 try {
-                    ExternalActions.sidebarEntries(activity);
+                    ExternalActions.sidebarEntries(host.hostContext());
                 } catch (Exception ignored) {
                 }
                 try {
@@ -797,9 +810,9 @@ public class SidebarController {
             }
             if (data == null) return;
             try {
-                activity.handler.post(() -> {
+                host.mainHandler().post(() -> {
                     try {
-                        if (sidebarAdapter == null || activity.isFinishing() || activity.isDestroyed()) return;
+                        if (sidebarAdapter == null || !host.uiAlive()) return;
                         bindSidebarData(data);
                     } catch (Exception ignored) {
                     }
@@ -809,12 +822,6 @@ public class SidebarController {
         });
     }
 
-    /**
-     * Applies a freshly gathered snapshot on the main thread. Tool order,
-     * hidden items and explicitly added tools are re-read with the rest of
-     * the data so changes made in the Tools Hub (add/remove/reorder) are
-     * picked up when the user returns here.
-     */
     private void bindSidebarData(SidebarData data) {
         sidebarAdapter.setToolOrder(data.toolOrder);
         sidebarAdapter.setAddedTools(data.addedTools);
@@ -865,24 +872,24 @@ public class SidebarController {
         }
         data.groups = new LinkedHashMap<>();
         try {
-            for (String group : activity.bookmarkGroups()) data.groups.put(group, activity.groupBookmarks(group));
+            for (String group : host.bookmarkGroups()) data.groups.put(group, host.groupBookmarks(group));
         } catch (Exception ignored) {
         }
         data.storage = new ArrayList<>();
         try {
-            List<StorageUtil.StorageInfo> infos = StorageUtil.getStorageInfos(activity);
+            List<StorageUtil.StorageInfo> infos = StorageUtil.getStorageInfos(host.hostContext());
             if (infos != null) data.storage = infos;
         } catch (Exception ignored) {
         }
         data.bookmarks = new ArrayList<>();
         try {
-            ArrayList<File> marks = activity.getBookmarks();
+            ArrayList<File> marks = host.getBookmarks();
             if (marks != null) data.bookmarks = marks;
         } catch (Exception ignored) {
         }
         data.labels = new LinkedHashMap<>();
         try {
-            Map<String, String> labels = activity.bookmarkLabels();
+            Map<String, String> labels = host.bookmarkLabels();
             if (labels != null) data.labels.putAll(labels);
         } catch (Exception ignored) {
         }
@@ -895,11 +902,11 @@ public class SidebarController {
         data.pinned = new ArrayList<>();
         Map<String, NetworkProfile> networkProfiles = new LinkedHashMap<>();
         try {
-            for (NetworkProfile profile : new NetworkProfileStore(activity).load()) networkProfiles.put(profile.pinId(), profile);
+            for (NetworkProfile profile : new NetworkProfileStore(host.hostContext()).load()) networkProfiles.put(profile.pinId(), profile);
         } catch (Exception ignored) { /* Keystore failures must not hide local/provider storage. */ }
         Map<String, FtpProfile> ftpProfiles = new LinkedHashMap<>();
         try {
-            for (FtpProfile profile : activity.getFtp().clientProfiles())
+            for (FtpProfile profile : host.getFtp().clientProfiles())
                 ftpProfiles.put(profile.getName(), profile);
         } catch (Exception ignored) {}
         Set<String> volumeTreeGrants = new HashSet<>();
@@ -915,7 +922,7 @@ public class SidebarController {
                     String label = customLabels.get(pin);
                     if (label == null || label.isEmpty()) {
                         try {
-                            label = DocumentsBrowserActivity.treeDisplayName(activity, Uri.parse(uri));
+                            label = DocumentsBrowserActivity.treeDisplayName(host.hostContext(), Uri.parse(uri));
                         } catch (Exception ignored) {
                             label = uri;
                         }
@@ -927,14 +934,14 @@ public class SidebarController {
                     String name = pin.substring(SidebarPinsPort.FTP_PREFIX.length());
                     FtpProfile profile = ftpProfiles.get(name);
                     if (profile != null) data.pinned.add(networkPin(pin, name, "FTP",
-                            activity.getFtp().spaceForProfile(profile), activity.getFtp().hasCheckedSpace(profile)));
+                            host.getFtp().spaceForProfile(profile), host.getFtp().hasCheckedSpace(profile)));
                 } else if (pin.startsWith(SidebarPinsPort.SFTP_PREFIX) || pin.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
                         || pin.startsWith(SidebarPinsPort.SMB_PREFIX)) {
                     NetworkProfile profile = networkProfiles.get(pin);
                     if (profile != null) data.pinned.add(networkPin(pin, profile.name,
                             profile.protocol.equals("smb") ? "SMB" : profile.protocol.equals("sftp") ? "SFTP" : "WebDAV",
-                            activity.getNetwork().spaceForProfile(profile),
-                            activity.getNetwork().hasCheckedSpace(profile)));
+                            host.getNetwork().spaceForProfile(profile),
+                            host.getNetwork().hasCheckedSpace(profile)));
                 }
             }
         } catch (Exception ignored) {
@@ -949,16 +956,16 @@ public class SidebarController {
         info.totalBytes = space == null ? -1 : space.totalBytes;
         info.usedBytes = space == null ? -1 : space.usedBytes;
         info.freeBytes = space == null ? -1 : space.freeBytes;
-        if (checked) info.description = activity.getString(R.string.network_storage_unavailable, protocol);
+        if (checked) info.description = host.hostContext().getString(R.string.network_storage_unavailable, protocol);
         else info.description = "";
         return new SidebarAdapter.SidebarEntry(SidebarAdapter.EntryType.PIN, "storage", id,
                 name, R.drawable.cloud_download_24px, null, info);
     }
 
     private File ensureFastEnvironmentDir() {
-        File dir = activity.getCodeCacheDir();
+        File dir = host.hostContext().getCodeCacheDir();
         if (dir == null) {
-            File cache = activity.getCacheDir();
+            File cache = host.hostContext().getCacheDir();
             dir = cache != null ? new File(cache.getParentFile(), "code_cache") : null;
         }
         if (dir != null && !dir.exists()) {
@@ -971,7 +978,7 @@ public class SidebarController {
     private SidebarAdapter.SidebarEntry fastEnvironmentBookmark() {
         File dir = ensureFastEnvironmentDir();
         if (dir == null) return null;
-        String title = activity.getString(R.string.fast_environment);
+        String title = host.hostContext().getString(R.string.fast_environment);
         return new SidebarAdapter.SidebarEntry(
                 SidebarAdapter.EntryType.BOOKMARK,
                 "bookmarks",
@@ -1028,16 +1035,14 @@ public class SidebarController {
     private void openSidebarEntry(SidebarAdapter.SidebarEntry entry) {
         if (sidebarOrganizeMode) return;
         if (entry == null || entry.type() == SidebarAdapter.EntryType.HEADER) return;
-        activity.runFromDrawer(GravityCompat.START, () -> {
+        host.runFromDrawer(GravityCompat.START, () -> {
             if (FAST_ENVIRONMENT_PIN_ID.equals(entry.id())) {
                 showFastEnvironmentDialog();
             } else if (entry.type() == SidebarAdapter.EntryType.STORAGE) {
                 openStorageInfo(entry.storage());
             } else if (entry.type() == SidebarAdapter.EntryType.BOOKMARK) {
-                // A folder rename that only changed letter case leaves the
-                // saved path stale; resolve it against the disk first.
                 File file = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(entry.file());
-                activity.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, activity.lastPaneSelected == 1, true);
+                host.loadFolderInPaneAsync(file.isFile() ? file.getParentFile() : file, host.shownPane() == 1, true);
             } else if (entry.type() == SidebarAdapter.EntryType.PIN) {
                 openPinnedEntry(entry.id());
             } else {
@@ -1054,38 +1059,33 @@ public class SidebarController {
         }, item -> {
             int id = item.getItemId();
             if (id == R.string.add_storage) {
-                activity.runFromDrawer(GravityCompat.START, () -> launchAddStoragePicker(null, true));
+                host.runFromDrawer(GravityCompat.START, () -> launchAddStoragePicker(null, true));
             } else if (id == R.string.sidebar_documents) {
-                activity.runFromDrawer(GravityCompat.START, () ->
-                        activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class)));
+                host.runFromDrawer(GravityCompat.START, () ->
+                        host.hostContext().startActivity(new Intent(host.hostContext(), DocumentsBrowserActivity.class)));
             } else if (id == R.string.manage_storage) {
-                activity.runFromDrawer(GravityCompat.START, () ->
-                        activity.startActivity(new Intent(activity, StorageManagerActivity.class)));
+                host.runFromDrawer(GravityCompat.START, () ->
+                        host.hostContext().startActivity(new Intent(host.hostContext(), StorageManagerActivity.class)));
             }
             return true;
         });
     }
 
-    /**
-     * Opens a sidebar volume through the best available backend: direct local
-     * path when readable, an existing persisted SAF grant, or a one-time SAF
-     * picker grant when scoped storage blocks direct access without root.
-     */
     private void openStorageInfo(StorageUtil.StorageInfo info) {
         if (info == null) return;
         if (info.path != null && !SafFs.isSafPath(info.path)) {
             File local = new File(info.path);
-            if (StorageUtil.isDirectFolderUsable(local) || PrivilegeManager.Files.fileOpsOn(activity)) {
-                activity.loadFolderInPaneAsync(local, activity.lastPaneSelected == 1, true);
+            if (StorageUtil.isDirectFolderUsable(local) || PrivilegeManager.Files.fileOpsOn(host.hostContext())) {
+                host.loadFolderInPaneAsync(local, host.shownPane() == 1, true);
                 return;
             }
         } else if (info.path != null && SafFs.isSafPath(info.path)) {
-            activity.loadFolderInPaneAsync(new File(info.path), activity.lastPaneSelected == 1, true);
+            host.loadFolderInPaneAsync(new File(info.path), host.shownPane() == 1, true);
             return;
         }
         if (info.grantedTreeUri != null) {
-            SafFs.init(activity);
-            activity.openSafTree(info.grantedTreeUri);
+            SafFs.init(host.hostContext());
+            host.openSafTree(info.grantedTreeUri);
             return;
         }
         if (info.volumeUuid != null) {
@@ -1093,7 +1093,7 @@ public class SidebarController {
             return;
         }
         if (info.path != null) {
-            activity.loadFolderInPaneAsync(new File(info.path), activity.lastPaneSelected == 1, true);
+            host.loadFolderInPaneAsync(new File(info.path), host.shownPane() == 1, true);
         }
     }
 
@@ -1119,14 +1119,14 @@ public class SidebarController {
     }
 
     private void launchTreePicker(Intent intent, boolean pinInSidebar) {
-        activity.launchExternalSetting(intent, result -> {
+        host.launchExternalSetting(intent, result -> {
             if (result == null) {
                 // An OEM picker can reject EXTRA_INITIAL_URI; retry once without it.
                 if (intent.hasExtra(DocumentsContract.EXTRA_INITIAL_URI)) {
-                    activity.handler.post(() -> launchTreePicker(
+                    host.mainHandler().post(() -> launchTreePicker(
                             buildTreePickerIntent(null), pinInSidebar));
                 } else {
-                    MpFeedback.show(activity, activity.getString(R.string.docs_no_picker), null);
+                    MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.docs_no_picker), null);
                 }
                 return;
             }
@@ -1137,21 +1137,21 @@ public class SidebarController {
             int readWrite = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
             int grantedFlags = data.getFlags() & readWrite;
             try {
-                activity.getContentResolver().takePersistableUriPermission(uri, grantedFlags);
+                host.hostContext().getContentResolver().takePersistableUriPermission(uri, grantedFlags);
             } catch (Exception e) {
                 try {
-                    activity.getContentResolver().takePersistableUriPermission(
+                    host.hostContext().getContentResolver().takePersistableUriPermission(
                             uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 } catch (Exception ignored) {
                 }
             }
-            DocumentsBrowserActivity.recordGrantedTree(activity, uri);
+            DocumentsBrowserActivity.recordGrantedTree(host.hostContext(), uri);
             if (pinInSidebar) {
                 sidebarPins().add(SidebarPinsPort.SAF_PREFIX + uri);
             }
-            SafFs.init(activity);
+            SafFs.init(host.hostContext());
             refreshSidebarAsync(getSidebarSectionOrder());
-            activity.runFromDrawer(GravityCompat.START, () -> activity.openSafTree(uri.toString()));
+            host.runFromDrawer(GravityCompat.START, () -> host.openSafTree(uri.toString()));
         });
     }
 
@@ -1160,24 +1160,24 @@ public class SidebarController {
         if (FAST_ENVIRONMENT_PIN_ID.equals(id)) {
             File dir = ensureFastEnvironmentDir();
             if (dir != null) {
-                activity.loadFolderInPaneAsync(dir, activity.lastPaneSelected == 1, true);
+                host.loadFolderInPaneAsync(dir, host.shownPane() == 1, true);
                 return true;
             }
             return false;
         }
         if (id.startsWith(SidebarPinsPort.SAF_PREFIX)) {
-            activity.openSafTree(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
+            host.openSafTree(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
             return true;
         }
         if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
-            activity.getFtp().connectProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length()),
-                    activity.lastPaneSelected == 1);
+            host.getFtp().connectProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length()),
+                    host.shownPane() == 1);
             return true;
         }
         if (id.startsWith(SidebarPinsPort.SFTP_PREFIX)
                 || id.startsWith(SidebarPinsPort.WEBDAV_PREFIX)
                 || id.startsWith(SidebarPinsPort.SMB_PREFIX)) {
-            activity.getNetwork().connectProfile(id, activity.lastPaneSelected == 1);
+            host.getNetwork().connectProfile(id, host.shownPane() == 1);
             return true;
         }
         return false;
@@ -1191,24 +1191,20 @@ public class SidebarController {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get().appSettingsPrefs();
     }
 
-    /**
-     * Opens the default preference store by name. The name matches the
-     * default settings file, so reads and writes stay byte-identical.
-     */
     private UiStorePort.Store defaultStore() {
         return io.github.abdurazaaqmohammed.app.ServiceLocator.get()
-                .uiStore().open(activity.getPackageName() + "_preferences");
+                .uiStore().open(host.hostContext().getPackageName() + "_preferences");
     }
 
     private void showFastEnvironmentDialog() {
         File dir = ensureFastEnvironmentDir();
         if (dir == null) return;
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         DialogUtil.showStyled(builder
                 .setTitle(R.string.fast_environment)
                 .setMessage(R.string.fast_environment_explanation)
                 .setPositiveButton(R.string.open_in_pane, (d, w) ->
-                        activity.loadFolderInPaneAsync(dir, activity.lastPaneSelected == 1, true))
+                        host.loadFolderInPaneAsync(dir, host.shownPane() == 1, true))
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
@@ -1216,28 +1212,28 @@ public class SidebarController {
     public boolean executeShortcut(String payload) {
         if (payload == null || payload.isEmpty()) return false;
         if (io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_EXPAND_PAYLOAD.equals(payload)) {
-            activity.openSidebarDrawer();
+            host.openSidebarDrawer();
             return true;
         }
         String storagePath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_STORAGE_PREFIX);
         if (storagePath != null) {
-            activity.loadFolderInPaneAsync(new File(storagePath), activity.lastPaneSelected == 1, true);
+            host.loadFolderInPaneAsync(new File(storagePath), host.shownPane() == 1, true);
             return true;
         }
         String bookmarkPath = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_BOOKMARK_PREFIX);
         if (bookmarkPath != null) {
             File target = io.github.abdurazaaqmohammed.util.io.PathCaseResolver.resolve(bookmarkPath);
-            activity.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
-                    activity.lastPaneSelected == 1, true);
+            host.loadFolderInPaneAsync(target.isFile() ? target.getParentFile() : target,
+                    host.shownPane() == 1, true);
             return true;
         }
         String pinId = io.github.abdurazaaqmohammed.app.ServiceLocator.get().bottomBarShortcuts().stripLeftPrefix(
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_PIN_PREFIX);
         if (pinId != null) {
             if (!openPinnedEntry(pinId)) {
-                MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
+                MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
@@ -1245,7 +1241,7 @@ public class SidebarController {
                 payload, io.github.abdurazaaqmohammed.domain.settings.navigation.BottomBarShortcutsPort.LEFT_TOOL_PREFIX);
         if (toolId != null) {
             if (!openSidebarToolChecked(toolId)) {
-                MpFeedback.show(activity, activity.getString(R.string.shortcut_action_unavailable), null);
+                MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.shortcut_action_unavailable), null);
             }
             return true;
         }
@@ -1302,11 +1298,11 @@ public class SidebarController {
                 if (isSaf) {
                     showEditPinLabelDialog(id, entry.label());
                 } else if (id.startsWith(SidebarPinsPort.FTP_PREFIX)) {
-                    activity.runFromDrawer(GravityCompat.START, () ->
-                            activity.getNetwork().editFtpProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length())));
+                    host.runFromDrawer(GravityCompat.START, () ->
+                            host.getNetwork().editFtpProfile(id.substring(SidebarPinsPort.FTP_PREFIX.length())));
                 } else {
-                    activity.runFromDrawer(GravityCompat.START, () ->
-                            activity.getNetwork().editProfile(id));
+                    host.runFromDrawer(GravityCompat.START, () ->
+                            host.getNetwork().editProfile(id));
                 }
                 return true;
             }
@@ -1322,13 +1318,13 @@ public class SidebarController {
             }
             if (itemId == 5 && isSaf) {
                 Uri treeUri = Uri.parse(id.substring(SidebarPinsPort.SAF_PREFIX.length()));
-                activity.runFromDrawer(GravityCompat.START, () ->
-                        new BookmarkShortcutDialog(activity, SafFs.treeRoot(treeUri), entry.label()).show());
+                host.runFromDrawer(GravityCompat.START, () ->
+                        host.showBookmarkShortcut(SafFs.treeRoot(treeUri), entry.label()));
                 return true;
             }
             if (itemId == 6 && isSaf) {
-                activity.runFromDrawer(GravityCompat.START, () ->
-                        activity.startActivity(new Intent(activity, DocumentsBrowserActivity.class)));
+                host.runFromDrawer(GravityCompat.START, () ->
+                        host.hostContext().startActivity(new Intent(host.hostContext(), DocumentsBrowserActivity.class)));
                 return true;
             }
             if (itemId == 7) {
@@ -1340,7 +1336,7 @@ public class SidebarController {
     }
 
     private void showEditPinLabelDialog(String pinId, String currentLabel) {
-        MaterialAlertDialogBuilder builder = activity.dialogUtil.getDialogBuilder();
+        MaterialAlertDialogBuilder builder = host.hostDialogBuilder();
         Context dialogContext = builder.getContext();
         TextInputLayout labelField = MpFields.outlinedText(
                 dialogContext, dialogContext.getString(R.string.name), null, false);
@@ -1379,9 +1375,9 @@ public class SidebarController {
         }
         if (rows.size() <= 1) return;
 
-        final float density = activity.getResources().getDisplayMetrics().density;
-        RecyclerView rv = new RecyclerView(activity);
-        rv.setLayoutManager(new LinearLayoutManager(activity));
+        final float density = host.hostContext().getResources().getDisplayMetrics().density;
+        RecyclerView rv = new RecyclerView(host.hostContext());
+        rv.setLayoutManager(new LinearLayoutManager(host.hostContext()));
         rv.setClipToPadding(false);
         int pad = (int) (12 * density);
         rv.setPadding(pad, pad, pad, pad);
@@ -1403,7 +1399,7 @@ public class SidebarController {
             @NonNull
             @Override
             public PinVH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-                View view = activity.getLayoutInflater().inflate(R.layout.item_bookmark, parent, false);
+                View view = android.view.LayoutInflater.from(host.hostContext()).inflate(R.layout.item_bookmark, parent, false);
                 if (view instanceof MaterialCardView card) {
                     card.setCardBackgroundColor(MaterialColors.getColor(
                             view, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.TRANSPARENT));
@@ -1417,7 +1413,7 @@ public class SidebarController {
                 holder.name.setText(entry.label());
                 if (entry.id() != null && entry.id().startsWith(SidebarPinsPort.SAF_PREFIX)) {
                     holder.icon.setColorFilter(null);
-                    holder.icon.setImageDrawable(FileIconSpec.FOLDER.drawable(activity));
+                    holder.icon.setImageDrawable(FileIconSpec.FOLDER.drawable(host.hostContext()));
                 } else {
                     holder.icon.setImageResource(entry.icon() != 0 ? entry.icon() : R.drawable.folder_24px);
                 }
@@ -1478,7 +1474,7 @@ public class SidebarController {
         });
         helper.attachToRecyclerView(rv);
 
-        activity.dialogUtil.getDialogBuilder()
+        host.hostDialogBuilder()
                 .setTitle(R.string.reorder_pinned_items)
                 .setMessage(R.string.drag_to_reorder)
                 .setView(rv)
@@ -1499,7 +1495,7 @@ public class SidebarController {
     }
 
     private boolean openSidebarToolChecked(String id) {
-        if (ToolLauncher.open(activity, id)) return true;
+        if (host.openToolLauncher(id)) return true;
         if (id == null) return false;
         if (id.startsWith(SidebarAdapter.PACK_TOOL_PREFIX)) {
             return openPackTool(id.substring(SidebarAdapter.PACK_TOOL_PREFIX.length()));
@@ -1511,7 +1507,7 @@ public class SidebarController {
             SidebarAction extension = ExtensionRegistry.findSidebar(id);
             if (extension != null) {
                 try {
-                    extension.open(activity);
+                    extension.open(host.hostContext());
                     return true;
                 } catch (Exception ignored) {
                 }
@@ -1520,35 +1516,35 @@ public class SidebarController {
         return false;
     }
 
-    /** Main-activity-owned dialogs used by the shared hub/shortcut launcher. */
+    /** Main-host.hostContext()-owned dialogs used by the shared hub/shortcut launcher. */
     public boolean openBuiltInTool(String id) {
         switch (id) {
             case "recycle_bin": showRecycleBinDialog(); break;
-            case "ftp_server": activity.showFtpServerDialog(); break;
-            case "network_client": activity.getNetwork().showConnections(); break;
+            case "ftp_server": host.showFtpServerDialog(); break;
+            case "network_client": host.getNetwork().showConnections(); break;
             case "archive_passwords":
-                io.github.abdurazaaqmohammed.ui.common.ArchivePasswordsDialog.show(activity);
+                host.showArchivePasswords();
                 break;
-            case "color_picker": activity.openColorPickerTool(); break;
-            case "layout": activity.openLayoutInspectorTool(); break;
+            case "color_picker": host.openColorPickerTool(); break;
+            case "layout": host.openLayoutInspectorTool(); break;
             default: return false;
         }
         return true;
     }
 
-    /** Launches an installed pack tool in the shared runner activity. */
+    /** Launches an installed pack tool in the shared runner host.hostContext(). */
     private boolean openPackTool(String packAndToolId) {
         int dot = packAndToolId.indexOf('.');
         if (dot <= 0) return false;
         String toolId = packAndToolId.substring(dot + 1);
         ToolPlugin tool = PluginRegistry.findCustom(toolId);
         if (tool == null) return false;
-        String title = tool.title(activity);
+        String title = tool.title(host.hostContext());
         if (title == null || title.isEmpty()) title = toolId;
-        Intent intent = new Intent(activity, ToolRunnerActivity.class);
+        Intent intent = new Intent(host.hostContext(), ToolRunnerActivity.class);
         intent.putExtra("tool_id", toolId);
         intent.putExtra("tool_title", title);
-        activity.startActivity(intent);
+        host.hostContext().startActivity(intent);
         return true;
     }
 
@@ -1556,33 +1552,25 @@ public class SidebarController {
     private boolean openCustomTool(String pluginId) {
         ToolPlugin tool = PluginRegistry.findCustom(pluginId);
         if (tool == null) return false;
-        String title = tool.title(activity);
+        String title = tool.title(host.hostContext());
         if (title == null || title.isEmpty()) title = pluginId;
-        Intent intent = new Intent(activity, ToolRunnerActivity.class);
+        Intent intent = new Intent(host.hostContext(), ToolRunnerActivity.class);
         intent.putExtra("tool_id", pluginId);
         intent.putExtra("tool_title", title);
-        activity.startActivity(intent);
+        host.hostContext().startActivity(intent);
         return true;
     }
 
-    /**
-     * Launches an external (out-of-process) sidebar plugin after consent.
-     * Covers both legacy SIDEBAR_OPEN entries and generic sidebar.footer hook
-     * entries: the shared builder picks the entry's own public action plus
-     * plugin/hook/contract and theme extras; hook ids carry the stable
-     * {@code ext:pkg/pluginId@sidebar.footer} form, so saved drag order and
-     * hidden state apply to hook rows like built-ins.
-     */
     private boolean openExternalSidebar(String id) {
         try {
             ExternalActions.Entry found = ExternalActions.findById(
-                    ExternalActions.sidebarEntries(activity), id);
+                    ExternalActions.sidebarEntries(host.hostContext()), id);
             if (found == null) return false;
-            Intent intent = ExternalActions.intent(activity, found,
+            Intent intent = ExternalActions.intent(host.hostContext(), found,
                     PluginContracts.ACTION_SIDEBAR_OPEN);
-            PluginTrust.ensureTrusted(activity, found.plugin, () -> {
+            host.ensurePluginTrusted(found.plugin, () -> {
                 try {
-                    activity.startActivity(intent);
+                    host.hostContext().startActivity(intent);
                 } catch (Exception ignored) {
                 }
             });
@@ -1595,15 +1583,15 @@ public class SidebarController {
     private void showSidebarBookmarkMenu(SidebarAdapter.SidebarEntry entry, View anchor) {
         String[] parts = entry.id().split("\\u0001", -1);
         if (parts.length < 3) return;
-        int index = activity.findBookmarkIndex(parts[1], parts[2]);
+        int index = host.findBookmarkIndex(parts[1], parts[2]);
         if (index < 0) return;
-        activity.showBookmarkMenu(parts[1], index, anchor);
+        host.showBookmarkMenu(parts[1], index, anchor);
     }
 
     public void unregister() {
         try {
             if (storageRefreshReceiver != null) {
-                activity.unregisterReceiver(storageRefreshReceiver);
+                host.hostContext().unregisterReceiver(storageRefreshReceiver);
                 storageRefreshReceiver = null;
             }
         } catch (Exception ignored) {
@@ -1629,8 +1617,8 @@ public class SidebarController {
             filter.addAction(Intent.ACTION_MEDIA_EJECT);
             filter.addAction(Intent.ACTION_MEDIA_BAD_REMOVAL);
             filter.addDataScheme("file");
-            if (Build.VERSION.SDK_INT > 32) activity.registerReceiver(storageRefreshReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            else activity.registerReceiver(storageRefreshReceiver, filter);
+            if (Build.VERSION.SDK_INT > 32) host.hostContext().registerReceiver(storageRefreshReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            else host.hostContext().registerReceiver(storageRefreshReceiver, filter);
         } catch (Exception ignored) {
         }
     }
@@ -1638,63 +1626,63 @@ public class SidebarController {
     private final SimpleDateFormat recycleDateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
 
     public void showRecycleBinDialog() {
-        if (RecycleBin.isFloating(activity)) {
-            RecycleBinDialog.show(activity, jumpName -> {
+        if (RecycleBin.isFloating(host.hostContext())) {
+            host.showRecycleBinDialog(jumpName -> {
                 if (jumpName != null && !jumpName.isEmpty()) {
-                    File binFolder = RecycleBin.binDir(activity);
+                    File binFolder = RecycleBin.binDir(host.hostContext());
                     if (binFolder != null && binFolder.exists()) {
-                        boolean p1 = activity.lastPaneSelected == 1;
-                        activity.loadFolderInPaneAsync(binFolder, p1, true, () ->
-                                activity.handler.postDelayed(
-                                        () -> activity.highlightAndFocusItem(p1, jumpName), 150));
+                        boolean p1 = host.shownPane() == 1;
+                        host.loadFolderInPaneAsync(binFolder, p1, true, () ->
+                                host.mainHandler().postDelayed(
+                                        () -> host.highlightAndFocusItem(p1, jumpName), 150));
                     }
                 }
-            }, activity::reloadCurrentFolder);
+            }, host::reloadCurrentFolder);
             return;
         }
-        Intent intent = new Intent(activity, RecycleBinActivity.class);
-        activity.launchExternalSetting(intent, result -> {
+        Intent intent = new Intent(host.hostContext(), RecycleBinActivity.class);
+        host.launchExternalSetting(intent, result -> {
             if (result == null || result.getData() == null) return;
             Intent data = result.getData();
             String jumpName = data.getStringExtra(RecycleBinActivity.EXTRA_JUMP_FILENAME);
             boolean changed = data.getBooleanExtra(RecycleBinActivity.EXTRA_CHANGED, false);
             if (jumpName != null && !jumpName.isEmpty()) {
-                File binFolder = RecycleBin.binDir(activity);
+                File binFolder = RecycleBin.binDir(host.hostContext());
                 if (binFolder != null && binFolder.exists()) {
-                    boolean p1 = activity.lastPaneSelected == 1;
-                    activity.loadFolderInPaneAsync(binFolder, p1, true, () ->
-                            activity.handler.postDelayed(
-                                    () -> activity.highlightAndFocusItem(p1, jumpName), 150));
+                    boolean p1 = host.shownPane() == 1;
+                    host.loadFolderInPaneAsync(binFolder, p1, true, () ->
+                            host.mainHandler().postDelayed(
+                                    () -> host.highlightAndFocusItem(p1, jumpName), 150));
                 }
             } else if (changed) {
-                activity.reloadCurrentFolder();
+                host.reloadCurrentFolder();
             }
         });
     }
 
 
-    private void showRecycleBinItemActions(RecycleBin.Entry entry, AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
+    private void showRecycleBinItemActions(RecycleBin.Entry entry, androidx.appcompat.app.AlertDialog parentRecycleBinDialog, Runnable onUpdated) {
         String modStr = recycleDateFormat.format(new Date(entry.lastModified));
         String delStr = recycleDateFormat.format(new Date(entry.deletedAt));
         String reasonStr = "overwrite".equals(entry.reason)
-                ? activity.getString(R.string.recycle_bin_reason_overwrite)
-                : activity.getString(R.string.recycle_bin_reason_delete);
+                ? host.hostContext().getString(R.string.recycle_bin_reason_overwrite)
+                : host.hostContext().getString(R.string.recycle_bin_reason_delete);
 
         StringBuilder details = new StringBuilder();
         if (entry.originPath != null && !entry.originPath.isEmpty()) {
-            details.append(activity.getString(R.string.deleted_from_x, entry.originPath)).append("\n");
+            details.append(host.hostContext().getString(R.string.deleted_from_x, entry.originPath)).append("\n");
         }
-        details.append(activity.getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
-        details.append(activity.getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
-        details.append(activity.getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
+        details.append(host.hostContext().getString(R.string.status_label)).append(": ").append(reasonStr).append("\n");
+        details.append(host.hostContext().getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
+        details.append(host.hostContext().getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        var itemDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+        var itemDialog = DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                 .setTitle(entry.displayName())
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
                     d.dismiss();
                     deleteBinEntriesAsync(Collections.singletonList(entry), () -> {
-                        MpFeedback.show(activity, activity.getString(R.string.item_deleted), null);
+                        MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.item_deleted), null);
                         if (onUpdated != null) onUpdated.run();
                     });
                 })
@@ -1703,11 +1691,11 @@ public class SidebarController {
                     if (parentRecycleBinDialog != null && parentRecycleBinDialog.isShowing()) {
                         parentRecycleBinDialog.dismiss();
                     }
-                    File binFolder = RecycleBin.binDir(activity);
+                    File binFolder = RecycleBin.binDir(host.hostContext());
                     if (binFolder != null && binFolder.exists()) {
-                        boolean p1 = activity.lastPaneSelected == 1;
-                        activity.loadFolderInPaneAsync(binFolder, p1, true, () -> {
-                            activity.handler.postDelayed(() -> activity.highlightAndFocusItem(p1, entry.file.getName()), 150);
+                        boolean p1 = host.shownPane() == 1;
+                        host.loadFolderInPaneAsync(binFolder, p1, true, () -> {
+                            host.mainHandler().postDelayed(() -> host.highlightAndFocusItem(p1, entry.file.getName()), 150);
                         });
                     }
                 })
@@ -1717,15 +1705,15 @@ public class SidebarController {
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
         if (toDel == null || toDel.isEmpty()) return;
-        ProgressManager pm = new ProgressManager(activity, false);
-        pm.setText(activity.getString(R.string.deleting));
+        ProgressManager pm = host.createProgress(false);
+        pm.setText(host.hostContext().getString(R.string.deleting));
         pm.setOperation(R.string.op_deleting);
         pm.setControllable(true);
         pm.show();
         Future<?> future = AppExecutors.io().submit(() -> {
             int total = 0;
             try {
-                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(activity);
+                PrivilegeManager.Backend backend = PrivilegeManager.Files.fileBackend(host.hostContext());
                 if (backend == PrivilegeManager.Backend.ROOT) {
                     List<String> paths = new ArrayList<>(toDel.size());
                     for (RecycleBin.Entry e : toDel) {
@@ -1733,7 +1721,7 @@ public class SidebarController {
                     }
                     if (!paths.isEmpty()) {
                         List<DirectoryStats> stats = PrivilegeManager.Native.stats(
-                                activity, paths, pm.control(), 15_000L);
+                                host.hostContext(), paths, pm.control(), 15_000L);
                         if (stats != null) {
                             long sum = 0L;
                             boolean exact = true;
@@ -1750,7 +1738,7 @@ public class SidebarController {
                 }
                 final int knownTotal = total;
                 final boolean entryProgress = backend != PrivilegeManager.Backend.SHIZUKU
-                        || PrivilegeManager.Native.isShizukuNativeReady(activity);
+                        || PrivilegeManager.Native.isShizukuNativeReady(host.hostContext());
                 ShellProgress.Listener listener = new ShellProgress.Listener() {
                     @Override
                     public void onProgress(int filesDone, long bytesDone) {
@@ -1768,13 +1756,13 @@ public class SidebarController {
                         onProgress(filesDone, bytesDone);
                     }
                 };
-                RecycleBin.deleteEntries(activity, toDel, listener, pm.control());
+                RecycleBin.deleteEntries(host.hostContext(), toDel, listener, pm.control());
                 if (knownTotal > 0) pm.setProgress(knownTotal, knownTotal);
             } catch (TransferCancelledException ignored) {
             } finally {
                 pm.onFinished();
                 pm.dismiss();
-                AppExecutors.runOnUiIfAlive(activity, () -> {
+                AppExecutors.runOnUiIfAlive(host.hostContext(), () -> {
                     if (onUiDone != null) onUiDone.run();
                 });
             }
@@ -1783,7 +1771,7 @@ public class SidebarController {
     }
 
     private void showRenameBinnedItemDialog(RecycleBin.Entry entry, Runnable onUpdated) {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         Context dialogContext = builder.getContext();
         TextInputLayout nameField = MpFields.outlinedText(
                 dialogContext, dialogContext.getString(R.string.name), null, false);
@@ -1798,11 +1786,11 @@ public class SidebarController {
                 .setPositiveButton(R.string.rename, (d, w) -> {
                     String newName = input.getText().toString().trim();
                     if (!newName.isEmpty() && !newName.equals(entry.displayName())) {
-                        if (RecycleBin.renameEntry(activity, entry, newName)) {
-                            MpFeedback.show(activity, activity.getString(R.string.renamed), null);
+                        if (RecycleBin.renameEntry(host.hostContext(), entry, newName)) {
+                            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.renamed), null);
                             if (onUpdated != null) onUpdated.run();
                         } else {
-                            MpFeedback.show(activity, activity.getString(R.string.failed), null);
+                            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.failed), null);
                         }
                     }
                 })
@@ -1810,7 +1798,7 @@ public class SidebarController {
     }
 
     public void showRecycleBinOptionsDialog() {
-        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         Context dialogContext = builder.getContext();
         LinearLayout layout = new LinearLayout(dialogContext);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -1818,7 +1806,7 @@ public class SidebarController {
         layout.setPadding(pad, pad, pad, pad);
 
         TextView modeLabel = new TextView(dialogContext);
-        modeLabel.setText(activity.getString(R.string.recycle_bin));
+        modeLabel.setText(host.hostContext().getString(R.string.recycle_bin));
         modeLabel.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(modeLabel);
         modeLabel.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 4));
@@ -1826,11 +1814,11 @@ public class SidebarController {
 
         String[] modeChoices = {RecycleBin.MODE_ASK, RecycleBin.MODE_ALWAYS, RecycleBin.MODE_NEVER};
         String[] modeLabels = {
-                activity.getString(R.string.ask),
-                activity.getString(R.string.always),
-                activity.getString(R.string.never)
+                host.hostContext().getString(R.string.ask),
+                host.hostContext().getString(R.string.always),
+                host.hostContext().getString(R.string.never)
         };
-        String currentMode = RecycleBin.mode(activity);
+        String currentMode = RecycleBin.mode(host.hostContext());
         int checkedModeIdx = RecycleBin.MODE_ALWAYS.equals(currentMode) ? 1
                 : RecycleBin.MODE_NEVER.equals(currentMode) ? 2 : 0;
 
@@ -1848,13 +1836,13 @@ public class SidebarController {
         modeGroup.setOnCheckedChangeListener((g, checkedId) -> {
             int idx = checkedId - 100;
             if (idx >= 0 && idx < modeChoices.length) {
-                RecycleBin.setMode(activity, modeChoices[idx]);
+                RecycleBin.setMode(host.hostContext(), modeChoices[idx]);
             }
         });
         layout.addView(modeGroup);
 
         TextView retentionLabel = new TextView(dialogContext);
-        retentionLabel.setText(activity.getString(R.string.recycle_bin_retention));
+        retentionLabel.setText(host.hostContext().getString(R.string.recycle_bin_retention));
         retentionLabel.setTypeface(null, Typeface.BOLD);
         AppFont.applyTo(retentionLabel);
         retentionLabel.setPadding(0, UiButtons.dp(dialogContext, 12), 0, UiButtons.dp(dialogContext, 4));
@@ -1862,12 +1850,12 @@ public class SidebarController {
 
         int[] dayOptions = {1, 7, 30, 0};
         String[] dayLabels = {
-                activity.getString(R.string.days_x, 1),
-                activity.getString(R.string.days_x, 7),
-                activity.getString(R.string.days_x, 30),
-                activity.getString(R.string.forever)
+                host.hostContext().getString(R.string.days_x, 1),
+                host.hostContext().getString(R.string.days_x, 7),
+                host.hostContext().getString(R.string.days_x, 30),
+                host.hostContext().getString(R.string.forever)
         };
-        int currentDays = RecycleBin.retentionDays(activity);
+        int currentDays = RecycleBin.retentionDays(host.hostContext());
         int checkedDaysIdx = 2; // default 30
         for (int i = 0; i < dayOptions.length; i++) {
             if (dayOptions[i] == currentDays) {
@@ -1890,7 +1878,7 @@ public class SidebarController {
         retentionGroup.setOnCheckedChangeListener((g, checkedId) -> {
             int idx = checkedId - 200;
             if (idx >= 0 && idx < dayOptions.length) {
-                RecycleBin.setRetentionDays(activity, dayOptions[idx]);
+                RecycleBin.setRetentionDays(host.hostContext(), dayOptions[idx]);
             }
         });
         layout.addView(retentionGroup);
@@ -1899,8 +1887,8 @@ public class SidebarController {
                 dialogContext, R.string.recycle_bin_purge_expired, R.drawable.baseline_delete_24, UiButtons.Variant.TONAL);
         UiButtons.applyErrorStyle(purgeBtn, false);
         purgeBtn.setOnClickListener(v -> {
-            int purged = RecycleBin.purgeExpired(activity);
-            MpFeedback.show(activity, activity.getString(R.string.recycle_bin_purged_x, purged), null);
+            int purged = RecycleBin.purgeExpired(host.hostContext());
+            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.recycle_bin_purged_x, purged), null);
         });
         LinearLayout.LayoutParams purgeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

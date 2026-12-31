@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.feature.ftp;
 
-import io.github.abdurazaaqmohammed.ui.main.StopReceiver;
-import io.github.abdurazaaqmohammed.ui.main.CopyReceiver;
 import android.app.Service;
 import android.app.Notification;
 import android.app.NotificationChannel;
