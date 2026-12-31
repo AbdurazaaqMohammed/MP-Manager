@@ -33,6 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPalette;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.SmartTitleHelper;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
@@ -268,13 +269,22 @@ public abstract class BaseActivity extends AppCompatActivity {
         if (view instanceof Toolbar toolbar) {
             CharSequence title = toolbar.getTitle();
             CharSequence subtitle = toolbar.getSubtitle();
+            TextView titleView = null;
             for (int i = 0; i < toolbar.getChildCount(); i++) {
                 View child = toolbar.getChildAt(i);
-                if (child instanceof TextView textView
-                        && (TextUtils.equals(title, textView.getText())
-                            || TextUtils.equals(subtitle, textView.getText()))) {
-                    AppFont.applyTo(textView);
+                if (child instanceof TextView textView) {
+                    boolean matchesTitle = !TextUtils.isEmpty(title) && TextUtils.equals(title, textView.getText());
+                    boolean matchesSub = !TextUtils.isEmpty(subtitle) && TextUtils.equals(subtitle, textView.getText());
+                    if (matchesTitle || matchesSub) {
+                        AppFont.applyTo(textView);
+                        if (matchesTitle && titleView == null) {
+                            titleView = textView;
+                        }
+                    }
                 }
+            }
+            if (titleView != null) {
+                SmartTitleHelper.fitToolbar(toolbar, titleView);
             }
         }
         if (view instanceof RecyclerView) return; // toolbars are never list items; keep resume walks cheap
