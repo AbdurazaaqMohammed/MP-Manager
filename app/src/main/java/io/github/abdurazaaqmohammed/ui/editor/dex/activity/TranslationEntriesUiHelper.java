@@ -41,10 +41,12 @@ import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesCodec;
 import io.github.abdurazaaqmohammed.domain.editor.text.TranslationEntriesMatcher;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
 
@@ -82,6 +84,7 @@ final class TranslationEntriesUiHelper {
     private boolean importSkipEmpty = true;
     private boolean restoreImportDialog;
     private AlertDialog activeExportDialog;
+    private FilePickerDialog exportPicker;
     private String exportPathDraft;
     private boolean restoreExportDialog;
     private Uri pendingExportUri;
@@ -191,10 +194,21 @@ final class TranslationEntriesUiHelper {
     }
 
     void onDestroy() {
+        if (exportPicker != null) exportPicker.dismiss();
+        exportPicker = null;
+        if (activeExportDialog != null) activeExportDialog.dismiss();
+        if (activeImportDialog != null) activeImportDialog.dismiss();
         activeExportDialog = null;
         activeImportDialog = null;
         activeImportFileNameView = null;
         activeImportFormatView = null;
+    }
+
+    private static CharSequence stripNewlines(CharSequence source, int start, int end) {
+        if (source == null) return null;
+        String raw = source.subSequence(start, end).toString();
+        String clean = raw.replace("\r", "").replace("\n", "");
+        return clean.equals(raw) ? null : clean;
     }
 
     private String defaultBaseName() {
@@ -286,29 +300,13 @@ final class TranslationEntriesUiHelper {
         // Wrap long paths across multiple lines without allowing newlines.
         pathInput.setSingleLine(false);
         pathInput.setHorizontallyScrolling(false);
-        pathInput.setMinLines(1);
         pathInput.setMaxLines(4);
-        pathInput.setRawInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_URI
+        pathInput.setRawInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         pathInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         pathInput.setTextDirection(View.TEXT_DIRECTION_LTR);
-        pathInput.setFilters(new InputFilter[]{(source, start, end, dest, dstart, dend) -> {
-            if (source == null) return null;
-            StringBuilder clean = null;
-            for (int i = start; i < end; i++) {
-                char c = source.charAt(i);
-                if (c == '\n' || c == '\r') {
-                    if (clean == null) {
-                        clean = new StringBuilder(end - start);
-                        clean.append(source, start, i);
-                    }
-                } else if (clean != null) {
-                    clean.append(c);
-                }
-            }
-            return clean;
-        }});
+        pathInput.setFilters(new InputFilter[]{(source, start, end, dest, dstart, dend) ->
+                stripNewlines(source, start, end)});
         pathInput.setText(exportPathDraft != null ? exportPathDraft
                 : TranslationEntriesMatcher.resolveExportPath(
                         "", defaultDir, defaultBase, pendingExportFormat, false));
@@ -362,8 +360,7 @@ final class TranslationEntriesUiHelper {
             includeUntranslated.setEnabled(!checked);
         });
 
-        AlertDialog dialog = DialogUtil.showHorizontal(builder
-                .setTitle(R.string.translation_export_entries)
+        AlertDialog dialog = builder.setTitle(R.string.translation_export_entries)
                 .setView(root)
                 .setPositiveButton(R.string.translation_export_action, (d, w) -> {
                     TranslationEntriesCodec.Format chosen = selectedFormat(radioGroup, formats);
@@ -381,12 +378,17 @@ final class TranslationEntriesUiHelper {
                     File targetFile = new File(resolveExportPathInput(rawPath, defaultDir, defaultBase, chosen));
                     confirmOrExportFile(targetFile, chosen, filtered);
                 })
-                .setNegativeButton(android.R.string.cancel, null));
+                .setNegativeButton(android.R.string.cancel, null).create();
+        KeyboardUtil.resizeForIme(dialog);
+        dialog.show();
+        DialogUtil.keepButtonsHorizontal(dialog);
         DialogUtil.applyAppFont(dialog);
         activeExportDialog = dialog;
+        if (activity instanceof BaseActivity host) host.setDialogOwnsIme(true);
         dialog.setOnDismissListener(d -> {
             if (activeExportDialog == dialog) {
                 activeExportDialog = null;
+                if (activity instanceof BaseActivity host) host.setDialogOwnsIme(false);
                 if (!activity.isChangingConfigurations()) exportPathDraft = null;
             }
         });
@@ -403,8 +405,11 @@ final class TranslationEntriesUiHelper {
         props.root = Environment.getExternalStorageDirectory();
         props.preferenceKey = PREF_LAST_EXPORT_DIR;
         FilePickerDialog picker = new FilePickerDialog(activity, props);
+        exportPicker = picker;
+        picker.setOnCancelListener(() -> exportPicker = null);
         picker.setTitle(activity.getString(R.string.translation_export_choose_folder));
         picker.setDialogSelectionListener(files -> {
+            exportPicker = null;
             if (files == null || files.length == 0 || files[0] == null || files[0].isEmpty()) return;
             File pickedDir = new File(files[0]);
             rememberExportDir(pickedDir);

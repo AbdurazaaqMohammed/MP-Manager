@@ -148,7 +148,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java", 925);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java", 958);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 716);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 653);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 651);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1139);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1245);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3699);
@@ -164,7 +164,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/diff/DualDiffCanvasView.java", 797);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java", 2157);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/PagedTextEditorActivity.java", 1132);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2686);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2657);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/ChecksumDialogs.java", 833);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java", 1662);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/FileSearchController.java", 2822);

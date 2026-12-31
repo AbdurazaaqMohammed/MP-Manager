@@ -16,14 +16,17 @@
 package com.reandroid.apk;
 
 import com.reandroid.archive.ZipEntryMap;
-import com.reandroid.archive.block.ApkSignatureBlock;
 import com.reandroid.arsc.chunk.TableBlock;
+import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
+import com.reandroid.arsc.chunk.xml.ResXmlAttribute;
+import com.reandroid.arsc.value.ValueType;
 import com.reandroid.utils.collection.ArrayCollection;
 
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.*;
 import java.util.zip.Deflater;
 
@@ -59,34 +62,28 @@ public class ApkBundle implements Closeable {
         if(moduleList.size()==0){
             throw new FileNotFoundException("Nothing to merge, empty modules");
         }
+        ApkModule base = force ? getBaseModule() : validateModules(moduleList);
+        if (base == null) {
+            base = getLargestTableModule();
+        }
         ApkModule result = new ApkModule(generateMergedModuleName(), new ZipEntryMap());
         result.setCompressionLevel(this.compressionLevel);
         result.setAPKLogger(apkLogger);
         result.setLoadDefaultFramework(false);
 
-        ApkModule base=getBaseModule();
-        if(base == null){
-            base = getLargestTableModule();
-        }
-        result.merge(base, force);
+        if (base == null) throw new IOException("Missing base APK");
+        result.merge(base, force, false);
         AndroidManifestBlockMerger manifestMerger = getManifestMerger();
         if (manifestMerger != null) {
             manifestMerger.reset();
             manifestMerger.initializeBase(result.getAndroidManifest());
         }
-        ApkSignatureBlock signatureBlock = null;
         for(ApkModule module:moduleList){
-            ApkSignatureBlock asb = module.getApkSignatureBlock();
+            checkInterrupted();
             if(module==base){
-                if(asb != null){
-                    signatureBlock = asb;
-                }
                 continue;
             }
-            if(signatureBlock == null){
-                signatureBlock = asb;
-            }
-            result.merge(module, force);
+            result.merge(module, force, false);
             if (manifestMerger != null) {
                 manifestMerger.merge(module.getAndroidManifest());
             }
@@ -95,7 +92,8 @@ public class ApkBundle implements Closeable {
             manifestMerger.sanitize(result);
         }
 
-        result.setApkSignatureBlock(signatureBlock);
+        // Input signatures cannot authenticate the merged APK.
+        result.removeSignatureFiles();
 
         if(result.hasTableBlock()){
             TableBlock tableBlock=result.getTableBlock();
@@ -104,6 +102,56 @@ public class ApkBundle implements Closeable {
         }
         result.getZipEntryMap().autoSortApkFiles();
         return result;
+    }
+
+    private static void checkInterrupted() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+    }
+
+    private static ApkModule validateModules(List<ApkModule> modules) throws IOException {
+        ApkModule base = null;
+        String packageName = null;
+        Integer version = null;
+        Integer major = null;
+        Set<String> splits = new HashSet<>();
+        for (ApkModule module : modules) {
+            checkInterrupted();
+            AndroidManifestBlock manifest = module.getAndroidManifest();
+            String name = manifest == null ? null : manifest.getPackageName();
+            if (name == null || name.trim().isEmpty()) {
+                throw new IOException("Missing manifest or package: " + module.getModuleName());
+            }
+            Integer low = versionPart(manifest, AndroidManifestBlock.ID_versionCode, null);
+            Integer high = versionPart(manifest, 0x01010576, 0); // android:versionCodeMajor
+            if (packageName == null) {
+                packageName = name;
+                version = low;
+                major = high;
+            } else if (!packageName.equals(name) || !Objects.equals(version, low) || !major.equals(high)) {
+                throw new IOException("Incompatible package or version: " + module.getModuleName());
+            }
+            if (!manifest.isSplit()) {
+                if (base != null) throw new IOException("Multiple base APKs");
+                base = module;
+            } else {
+                String split = manifest.getSplit();
+                if (split == null || split.trim().isEmpty() || !splits.add(split)) {
+                    throw new IOException("Missing or duplicate split name: " + module.getModuleName());
+                }
+            }
+        }
+        if (base == null) throw new IOException("Missing base APK");
+        return base;
+    }
+
+    private static Integer versionPart(AndroidManifestBlock manifest, int id, Integer fallback) throws IOException {
+        ResXmlAttribute attribute = manifest.getManifestElement().searchAttributeByResourceId(id);
+        if (attribute == null) return fallback;
+        ValueType type = attribute.getValueType();
+        if (type != ValueType.DEC && type != ValueType.HEX) {
+            throw new IOException("Invalid manifest version: " + attribute.getName());
+        }
+        return attribute.getData();
     }
 
     public AndroidManifestBlockMerger getManifestMerger() {
@@ -169,8 +217,10 @@ public class ApkBundle implements Closeable {
         }
         logMessage("Found apk files: "+apkList.size());
         for(File file:apkList){
+            checkInterrupted();
             logVerbose("Loading: "+file.getName());
             String name = ApkUtil.toModuleName(file);
+            if (containsApkModule(name)) throw new IOException("Duplicate module name: " + name);
             ApkModule module = ApkModule.loadApkFile(file, name);
             module.setAPKLogger(apkLogger);
             addModule(module);
@@ -180,8 +230,10 @@ public class ApkBundle implements Closeable {
         apkModule.setLoadDefaultFramework(false);
         apkModule.setCompressionLevel(this.compressionLevel);
         String name = apkModule.getModuleName();
-        mModulesMap.remove(name);
-        mModulesMap.put(name, apkModule);
+        ApkModule previous = mModulesMap.putIfAbsent(name, apkModule);
+        if (previous != null && previous != apkModule) {
+            throw new IllegalArgumentException("Duplicate module name: " + name);
+        }
     }
     public boolean containsApkModule(String moduleName){
         return mModulesMap.containsKey(moduleName);
@@ -211,10 +263,22 @@ public class ApkBundle implements Closeable {
     }
     @Override
     public void close() throws IOException {
-        for(ApkModule module : mModulesMap.values()) {
-            module.close();
+        Throwable failure = null;
+        try {
+            for (ApkModule module : mModulesMap.values()) {
+                try {
+                    module.close();
+                } catch (IOException | RuntimeException | Error error) {
+                    if (failure == null) failure = error;
+                    else if (failure != error) failure.addSuppressed(error);
+                }
+            }
+        } finally {
+            mModulesMap.clear();
         }
-        mModulesMap.clear();
+        if (failure instanceof IOException error) throw error;
+        if (failure instanceof RuntimeException error) throw error;
+        if (failure instanceof Error error) throw error;
     }
     public void setAPKLogger(APKLogger logger) {
         this.apkLogger = logger;

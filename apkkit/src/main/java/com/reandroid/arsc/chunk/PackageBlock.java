@@ -146,7 +146,8 @@ public class PackageBlock extends Chunk<PackageHeader>
         }
         int typeId = (alias >> 16 ) & 0xff;
         int entryId = alias & 0xffff;
-        return getResource(typeId, entryId);
+        ResourceEntry target = getResource(typeId, entryId);
+        return target == null ? null : target.setStageAliasId(resourceId);
     }
     public ResourceEntry getResource(int typeId, int entryId){
         SpecTypePair specTypePair =
@@ -458,6 +459,18 @@ public class PackageBlock extends Chunk<PackageHeader>
         if(isAndroid()){
             return ResourceLibrary.URI_ANDROID;
         }
+        TableBlock tableBlock = getTableBlock();
+        if (tableBlock != null) {
+            boolean nonAndroid = false;
+            for (PackageBlock packageBlock : tableBlock.listPackages()) {
+                if (!packageBlock.isAndroid()) {
+                    if (nonAndroid) {
+                        return "http://schemas.android.com/apk/res/" + getPrefix();
+                    }
+                    nonAndroid = true;
+                }
+            }
+        }
         return ResourceLibrary.URI_RES_AUTO;
     }
     @Override
@@ -466,6 +479,9 @@ public class PackageBlock extends Chunk<PackageHeader>
             return false;
         }
         if(packageName.equals(getName())){
+            return true;
+        }
+        if (packageName.startsWith("http") && packageName.equals(getUri())) {
             return true;
         }
         if(packageName.equals(getPrefix()) && mHasValidPrefix){

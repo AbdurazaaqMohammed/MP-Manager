@@ -1,9 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.editor.core;
 
 import androidx.appcompat.app.AlertDialog;
+
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 
-/** Cap helper for FilePickerDialog. It holds one extracted static body. */
+/** Chrome helper for FilePickerDialog. */
 final class FilePickerDialogCapHelper {
 
     private FilePickerDialogCapHelper() {

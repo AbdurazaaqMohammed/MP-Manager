@@ -266,9 +266,9 @@ final class DialogInsetController {
         WindowInsetsCompat targetInsets = target == null ? null : ViewCompat.getRootWindowInsets(target);
         if (targetInsets != null) {
             recordTargetIme(state, targetInsets);
-            int targetIme = targetInsets.isVisible(WindowInsetsCompat.Type.ime())
-                    ? targetInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
-            if (targetIme > 0) return true;
+            boolean targetVisible = targetInsets.isVisible(WindowInsetsCompat.Type.ime());
+            int targetIme = targetInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            if (targetVisible || targetIme > 0) return true;
             // Once the dialog window proves it reports real IME insets, trust 0 over stale host state.
             if (state != null && state.sawTargetIme) return false;
         }
@@ -278,9 +278,9 @@ final class DialogInsetController {
         if (decor == null) return false;
         WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
         if (insets != null) {
-            int hostIme = insets.isVisible(WindowInsetsCompat.Type.ime())
-                    ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0;
-            if (hostIme > 0) return true;
+            boolean hostVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            int hostIme = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            if (hostVisible || hostIme > 0) return true;
             if (Build.VERSION.SDK_INT >= 30) return false;
         }
         Rect frame = new Rect();

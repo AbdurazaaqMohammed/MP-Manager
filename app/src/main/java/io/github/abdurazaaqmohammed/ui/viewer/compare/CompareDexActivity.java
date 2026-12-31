@@ -194,13 +194,13 @@ public class CompareDexActivity extends BaseActivity {
     private boolean hideRemoved;
     private boolean hideChanged;
     private LineIgnoreMode ignoreMode = LineIgnoreMode.NONE;
-    private boolean matchCase = true;
+    boolean matchCase = true;
     private ViewMode viewMode = ViewMode.SIDE_BY_SIDE;
-    private boolean wordWrap = true;
-    private float zoomScale = 1f;
+    boolean wordWrap = true;
+    float zoomScale = 1f;
     private int maxLineNumber = 1;
     private boolean restoredFromSavedState;
-    private DiffHorizontalScrollController diffScroll;
+    DiffHorizontalScrollController diffScroll;
 
     private boolean diffScreen;
     String currentType;
@@ -226,7 +226,7 @@ public class CompareDexActivity extends BaseActivity {
     DiffAdapter diffAdapter;
     private View searchBar;
     private EditText searchInput;
-    private String activeSearchQuery = "";
+    String activeSearchQuery = "";
     private String names1 = "";
     private String names2 = "";
 
@@ -392,7 +392,7 @@ public class CompareDexActivity extends BaseActivity {
         diffAdapter.setUnified(isUnified());
         diffListView.setLayoutManager(new LinearLayoutManager(this));
         diffListView.setAdapter(diffAdapter);
-        setupHorizontalScroll();
+        setupHorizontalScroll(); CompareDexCanvasBridge.attach(this);
 
         TypedValue highlightTv = new TypedValue();
         if (getTheme().resolveAttribute(android.R.attr.textColorHighlight, highlightTv, true)) {
@@ -436,7 +436,7 @@ public class CompareDexActivity extends BaseActivity {
             wordWrap = parked.wordWrap;
             if (diffScroll != null) {
                 diffScroll.setUnified(isUnified());
-                diffScroll.setWordWrap(wordWrap);
+                diffScroll.setWordWrap(wordWrap); CompareDexCanvasBridge.syncOptions(this);
             }
             allClasses.clear();
             allClasses.addAll(parked.allClasses);
@@ -480,7 +480,7 @@ public class CompareDexActivity extends BaseActivity {
                     actionBar.setTitle(entryDisplayName(currentType));
                     actionBar.setSubtitle(null);
                 }
-                activeSearchQuery = parked.activeSearchQuery != null ? parked.activeSearchQuery : "";
+                activeSearchQuery = parked.activeSearchQuery != null ? parked.activeSearchQuery : ""; CompareDexCanvasBridge.syncOptions(this);
                 lastSearchIndex = parked.lastSearchIndex;
                 if (parked.searchBarVisible && searchBar != null && searchInput != null) {
                     searchBar.setVisibility(View.VISIBLE);
@@ -507,7 +507,7 @@ public class CompareDexActivity extends BaseActivity {
         ServiceLocator.get().uiStore().open(PREF_FILE).edit()
                 .putBoolean(PREF_WORD_WRAP, wordWrap).apply();
         if (diffScroll != null) diffScroll.setWordWrap(wordWrap);
-        diffAdapter.notifyDataSetChanged();
+        CompareDexCanvasBridge.syncOptions(this);
     }
 
     private void setupHorizontalScroll() {
@@ -617,7 +617,7 @@ public class CompareDexActivity extends BaseActivity {
     private void closeSearchBar() {
         searchBar.setVisibility(View.GONE);
         lastSearchIndex = -1;
-        activeSearchQuery = "";
+        activeSearchQuery = ""; CompareDexCanvasBridge.syncOptions(this);
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
     }
@@ -674,7 +674,7 @@ public class CompareDexActivity extends BaseActivity {
             feedback(R.string.no_matches_found);
             return;
         }
-        lastSearchIndex = found;
+        lastSearchIndex = found; CompareDexCanvasBridge.syncOptions(this);
         scrollToLineDiff(found);
     }
 
@@ -1007,7 +1007,7 @@ public class CompareDexActivity extends BaseActivity {
         if (currentType == null) return;
         if (selectionOverlay != null) selectionOverlay.clearSelection();
         progressBar.setVisibility(View.VISIBLE);
-        diffListView.setVisibility(View.GONE);
+        diffListView.setVisibility(View.GONE); CompareDexCanvasBridge.hideCanvas(this);
         final String type = currentType;
         AppExecutors.io().execute(() -> {
             try {
@@ -1140,7 +1140,7 @@ public class CompareDexActivity extends BaseActivity {
     }
 
     private void scrollToLineDiff(int index) {
-        if (index < 0 || index >= diffLines.size()) return;
+        if (index < 0 || index >= diffLines.size() || CompareDexCanvasBridge.scrollToLine(this, index)) return;
         if (diffListView.getLayoutManager() instanceof LinearLayoutManager lm) {
             lm.scrollToPositionWithOffset(index, 0);
         } else {
@@ -1154,7 +1154,7 @@ public class CompareDexActivity extends BaseActivity {
 
     /** Scrolls to the first difference below the top of the view, wrapping to the start. */
     private void gotoNextDifference() {
-        if (diffPositions.isEmpty()) return;
+        if (CompareDexCanvasBridge.gotoDifference(this, true) || diffPositions.isEmpty()) return;
         int first = firstVisibleLineDiff();
         for (int position : diffPositions) {
             if (position > first) {
@@ -1167,7 +1167,7 @@ public class CompareDexActivity extends BaseActivity {
 
     /** Scrolls to the last difference above the top of the view, wrapping to the end. */
     private void gotoPreviousDifference() {
-        if (diffPositions.isEmpty()) return;
+        if (CompareDexCanvasBridge.gotoDifference(this, false) || diffPositions.isEmpty()) return;
         int first = firstVisibleLineDiff();
         for (int i = diffPositions.size() - 1; i >= 0; i--) {
             int position = diffPositions.get(i);

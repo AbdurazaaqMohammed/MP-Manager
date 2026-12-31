@@ -119,7 +119,7 @@ public class TableBlock extends Chunk<TableHeader>
             PackageBlock packageBlock = iterator.next();
             ResourceEntry resourceEntry = packageBlock.getResource(staged);
             if(resourceEntry != null){
-                return resourceEntry;
+                return resourceEntry.setStageAliasId(resourceId);
             }
         }
         return null;
@@ -145,7 +145,7 @@ public class TableBlock extends Chunk<TableHeader>
             PackageBlock packageBlock = iterator.next();
             ResourceEntry resourceEntry = packageBlock.getResource(staged);
             if(resourceEntry != null){
-                return resourceEntry;
+                return resourceEntry.setStageAliasId(resourceId);
             }
         }
         return null;
@@ -795,12 +795,15 @@ public class TableBlock extends Chunk<TableHeader>
         refresh();
     }
     public void merge(TableBlock tableBlock){
+        merge(tableBlock, true);
+    }
+    public void merge(TableBlock tableBlock, boolean refreshAfterMerge) {
         if(tableBlock == null || tableBlock == this){
             return;
         }
         getStringPool().merge(tableBlock.getStringPool());
         getPackageArray().merge(tableBlock.getPackageArray());
-        refresh();
+        if (refreshAfterMerge) refresh();
     }
     @Override
     public byte[] getBytes(){
