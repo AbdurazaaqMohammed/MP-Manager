@@ -28,26 +28,34 @@ public class DetectedThreat implements Serializable {
     }
 
     public enum Finding {
-        TRACKER_SDK_EMBEDDED,
-        TELEMETRY_WORKER,
-        AI_ELIGIBILITY_SAVX,
-        AI_ELIGIBILITY_BOOLEAN,
-        AI_TAB_INGRESS,
-        AI_ENDPOINT_DOMAIN,
-        TELEMETRY_ENDPOINT_DOMAIN,
-        SERIAL_FIELD_READ,
-        TELEPHONY_IDENTIFIER_READ,
-        ADVERTISING_ID_QUERY,
-        ANDROID_ID_QUERY,
-        DRM_DEVICE_FINGERPRINT,
-        INSTALLED_PACKAGES_ENUMERATION,
-        DEVELOPER_MODE_ADB_DETECTION,
-        SYSTEM_PROPERTY_PROBE,
-        COMMAND_EXECUTION_PROBE,
-        LOG_LEAK,
-        SERIAL_METHOD_QUERY,
-        WIFI_MAC_QUERY,
-        NATIVE_ENV_PROBE
+        TRACKER_SDK_EMBEDDED(false),
+        TELEMETRY_WORKER(false),
+        AI_ELIGIBILITY_SAVX(false),
+        AI_ELIGIBILITY_BOOLEAN(false),
+        AI_TAB_INGRESS(false),
+        AI_ENDPOINT_DOMAIN(false),
+        TELEMETRY_ENDPOINT_DOMAIN(false),
+        SERIAL_FIELD_READ(false),
+        TELEPHONY_IDENTIFIER_READ(false),
+        ADVERTISING_ID_QUERY(false),
+        ANDROID_ID_QUERY(false),
+        /** Audit-only finding: listed for the user but never selectable for excision. */
+        DRM_DEVICE_FINGERPRINT(true),
+        INSTALLED_PACKAGES_ENUMERATION(true),
+        DEVELOPER_MODE_ADB_DETECTION(false),
+        SYSTEM_PROPERTY_PROBE(false),
+        COMMAND_EXECUTION_PROBE(true),
+        LOG_LEAK(false),
+        SERIAL_METHOD_QUERY(false),
+        WIFI_MAC_QUERY(false),
+        NATIVE_ENV_PROBE(false);
+
+        /** True when the finding is listed but never selectable for excision. */
+        public final boolean auditOnly;
+
+        Finding(boolean auditOnly) {
+            this.auditOnly = auditOnly;
+        }
     }
 
     public final Category category;

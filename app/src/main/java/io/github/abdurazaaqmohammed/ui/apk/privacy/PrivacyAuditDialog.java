@@ -68,7 +68,6 @@ import io.github.codehasan.colorpicker.extensions.Extensions;
  * threat taxonomy, root requirement badges, and surgical sanitization pipeline.
  */
 public final class PrivacyAuditDialog {
-
     private PrivacyAuditDialog() {}
 
     private static void feedback(ReHost activity, CharSequence message) {
@@ -85,14 +84,12 @@ public final class PrivacyAuditDialog {
 
     public static void showForApk(ReHost context, File apkFile, String fileName) {
         if (apkFile == null || !apkFile.isFile()) return;
-
         ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                 .setOperation(R.string.privacy_audit_title)
                 .setFile(fileName)
                 .setControllable(true)
                 .show();
         pm.setText(context.context().getString(R.string.privacy_auditing));
-
         java.util.concurrent.Future<?> future = AppExecutors.io().submit(() -> {
             try {
                 PrivacyAuditReport report = PrivacyScannerEngine.scanApk(apkFile, pm.control()::checkpoint,
@@ -126,7 +123,6 @@ public final class PrivacyAuditDialog {
         Context dialogContext = builder.getContext();
         int pad = Extensions.dp2px(dialogContext, 16);
         int padSmall = Extensions.dp2px(dialogContext, 8);
-
         LinearLayout root = new LinearLayout(dialogContext);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, padSmall, pad, padSmall);
@@ -464,42 +460,48 @@ public final class PrivacyAuditDialog {
         options.mode = selectedMode;
         for (DetectedThreat t : report.threats) {
             if (t == null || !isStaticExcisable(t) || !t.selectedForExcision) continue;
-            String title = t.title == null ? "" : t.title.toLowerCase(Locale.ROOT);
-            switch (t.category) {
-                case LOG_LEAK -> options.stripLogging = true;
-                case HARDWARE_FINGERPRINT -> {
-                    if (title.contains("telephony")) options.emptyTelephonyIds = true;
-                    if (title.contains("advertising id")) options.neutralizeAdIds = true;
-                    if (title.contains("android id")) options.blankAndroidId = true;
-                    if (title.contains("serial")) options.blankHardwareSerial = true;
-                    if (title.contains("mac address") || title.contains("wifi")) options.blankWifiMac = true;
+            if (t.finding != null) {
+                switch (t.finding) {
+                    case LOG_LEAK -> options.stripLogging = true;
+                    case TELEPHONY_IDENTIFIER_READ -> options.emptyTelephonyIds = true;
+                    case ADVERTISING_ID_QUERY -> options.neutralizeAdIds = true;
+                    case ANDROID_ID_QUERY -> options.blankAndroidId = true;
+                    case SERIAL_FIELD_READ, SERIAL_METHOD_QUERY -> options.blankHardwareSerial = true;
+                    case WIFI_MAC_QUERY -> options.blankWifiMac = true;
+                    case DEVELOPER_MODE_ADB_DETECTION, SYSTEM_PROPERTY_PROBE -> options.maskDeveloperMode = true;
+                    case AI_ELIGIBILITY_SAVX, AI_ELIGIBILITY_BOOLEAN -> { options.nullifyAiAssistants = true; options.stubAiEligibilityManagers = true; }
+                    case AI_TAB_INGRESS -> { options.nullifyAiAssistants = true; options.neutralizeAiTabIngress = true; options.neutraliseAiTabIngress = true; }
+                    case AI_ENDPOINT_DOMAIN -> options.sinkholeAiDomains = true;
+                    case TELEMETRY_ENDPOINT_DOMAIN -> options.sinkholeTelemetryDomains = true;
+                    case TELEMETRY_WORKER -> options.neutralizeBackgroundWorkers = true;
+                    case TRACKER_SDK_EMBEDDED, DRM_DEVICE_FINGERPRINT, INSTALLED_PACKAGES_ENUMERATION, COMMAND_EXECUTION_PROBE, NATIVE_ENV_PROBE -> { }
                 }
-                case SURVEILLANCE -> {
-                    if (title.contains("developer mode") || title.contains("system property")) {
-                        options.maskDeveloperMode = true;
+            } else {
+                // Legacy fallback: pre-Finding threats keep the title-substring mapping.
+                String title = t.title == null ? "" : t.title.toLowerCase(Locale.ROOT);
+                switch (t.category) {
+                    case LOG_LEAK -> options.stripLogging = true;
+                    case HARDWARE_FINGERPRINT -> {
+                        if (title.contains("telephony")) options.emptyTelephonyIds = true;
+                        if (title.contains("advertising id")) options.neutralizeAdIds = true;
+                        if (title.contains("android id")) options.blankAndroidId = true;
+                        if (title.contains("serial")) options.blankHardwareSerial = true;
+                        if (title.contains("mac address") || title.contains("wifi")) options.blankWifiMac = true;
                     }
-                }
-                case AI -> {
-                    options.nullifyAiAssistants = true;
-                    if (title.contains("eligibility")) options.stubAiEligibilityManagers = true;
-                    if (title.contains("tab") || title.contains("ingress")) {
-                        options.neutralizeAiTabIngress = true;
-                        options.neutraliseAiTabIngress = true;
+                    case SURVEILLANCE -> {
+                        if (title.contains("developer mode") || title.contains("system property")) options.maskDeveloperMode = true;
                     }
-                }
-                case DOMAIN -> {
-                    if (title.contains("ai endpoint")) {
-                        options.sinkholeAiDomains = true;
-                    } else if (title.contains("telemetry endpoint")) {
-                        options.sinkholeTelemetryDomains = true;
+                    case AI -> {
+                        options.nullifyAiAssistants = true;
+                        if (title.contains("eligibility")) options.stubAiEligibilityManagers = true;
+                        if (title.contains("tab") || title.contains("ingress")) { options.neutralizeAiTabIngress = true; options.neutraliseAiTabIngress = true; }
                     }
-                }
-                case WORKER -> {
-                    options.neutralizeBackgroundWorkers = true;
-                    if (title.contains("periodic")) options.suppressPeriodicWorkEnqueue = true;
-                }
-                case TRACKER_SDK -> {
-                    // Audit-only finding: not selectable, enables no flag.
+                    case DOMAIN -> {
+                        if (title.contains("ai endpoint")) options.sinkholeAiDomains = true;
+                        else if (title.contains("telemetry endpoint")) options.sinkholeTelemetryDomains = true;
+                    }
+                    case WORKER -> options.neutralizeBackgroundWorkers = true;
+                    case TRACKER_SDK -> { }
                 }
             }
         }
@@ -625,9 +627,7 @@ public final class PrivacyAuditDialog {
         if (t.excisionType == DetectedThreat.ExcisionType.AUDIT_ONLY
                 || t.excisionType == DetectedThreat.ExcisionType.MANIFEST_STRIP) return false;
         if (t.title == null) return false;
-        return !(t.title.startsWith("DRM / Widevine")
-                || t.title.startsWith("Installed Packages Enumeration")
-                || t.title.startsWith("Command Execution / Shell Probe"));
+        return t.finding == null || !t.finding.auditOnly;
     }
 
     private static boolean hasAnyExcisable(List<DetectedThreat> threats) {
@@ -643,8 +643,6 @@ public final class PrivacyAuditDialog {
         }
         return false;
     }
-
-
 
     private static View createDivider(Context context) {
         View v = new View(context);
