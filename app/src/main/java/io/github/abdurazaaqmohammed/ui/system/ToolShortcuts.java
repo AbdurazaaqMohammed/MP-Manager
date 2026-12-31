@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.system;
-import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolsHubActivity;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 
 import android.app.Activity;

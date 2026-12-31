@@ -10,9 +10,9 @@ import java.util.function.Function;
  * This class imports no Android, UI, or feature types.
  * ToolsHubActivity delegates its rule methods to this class.
  */
-public final class ToolCatalogRules {
+public final class ToolCatalog {
 
-    private ToolCatalogRules() {
+    private ToolCatalog() {
     }
 
     /**

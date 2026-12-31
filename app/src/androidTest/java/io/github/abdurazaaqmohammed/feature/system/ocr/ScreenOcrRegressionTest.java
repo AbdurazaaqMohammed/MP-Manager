@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
-import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolsHubActivity;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrResult;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrToolPlugin;
 import io.github.abdurazaaqmohammed.plugins.packs.PackCatalog;

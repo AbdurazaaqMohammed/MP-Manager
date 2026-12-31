@@ -15,55 +15,55 @@ import java.util.function.Function;
  * Unit checks for the pure tools hub catalog rules: the search filter
  * and the external plugin dedup rule.
  */
-public class ToolCatalogRulesTest {
+public class ToolCatalogTest {
 
     // ---- matchesQuery: filter conditions ----
 
     @Test
     public void emptyQueryMatchesEveryValue() {
-        assertTrue(ToolCatalogRules.matchesQuery("", "any", "value"));
-        assertTrue(ToolCatalogRules.matchesQuery("", (String) null));
+        assertTrue(ToolCatalog.matchesQuery("", "any", "value"));
+        assertTrue(ToolCatalog.matchesQuery("", (String) null));
     }
 
     @Test
     public void blankQueryMatchesEveryValue() {
-        assertTrue(ToolCatalogRules.matchesQuery("   ", "tools"));
+        assertTrue(ToolCatalog.matchesQuery("   ", "tools"));
     }
 
     @Test
     public void queryMatchesCaseInsensitively() {
-        assertTrue(ToolCatalogRules.matchesQuery("OCR", "Screen OCR Tool"));
-        assertTrue(ToolCatalogRules.matchesQuery("ocr", "screen ocr tool"));
+        assertTrue(ToolCatalog.matchesQuery("OCR", "Screen OCR Tool"));
+        assertTrue(ToolCatalog.matchesQuery("ocr", "screen ocr tool"));
     }
 
     @Test
     public void queryMatchesSubstring() {
-        assertTrue(ToolCatalogRules.matchesQuery("tool", "File Manager Tools"));
+        assertTrue(ToolCatalog.matchesQuery("tool", "File Manager Tools"));
     }
 
     @Test
     public void queryMatchesAnyOfSeveralValues() {
-        assertTrue(ToolCatalogRules.matchesQuery("zip", null, "Archive", "file.zip"));
+        assertTrue(ToolCatalog.matchesQuery("zip", null, "Archive", "file.zip"));
     }
 
     @Test
     public void noMatchReturnsFalse() {
-        assertFalse(ToolCatalogRules.matchesQuery("zip", "ocr", "shell", null));
+        assertFalse(ToolCatalog.matchesQuery("zip", "ocr", "shell", null));
     }
 
     @Test
     public void nullValuesNeverMatch() {
-        assertFalse(ToolCatalogRules.matchesQuery("ocr", (String) null));
+        assertFalse(ToolCatalog.matchesQuery("ocr", (String) null));
     }
 
     @Test
     public void queryIsTrimmedBeforeMatch() {
-        assertTrue(ToolCatalogRules.matchesQuery("  ocr  ", "screen ocr"));
+        assertTrue(ToolCatalog.matchesQuery("  ocr  ", "screen ocr"));
     }
 
     @Test
     public void realQueryWithNoValuesReturnsFalse() {
-        assertFalse(ToolCatalogRules.matchesQuery("ocr"));
+        assertFalse(ToolCatalog.matchesQuery("ocr"));
     }
 
     // ---- addIfAbsent: dedup boundaries ----
@@ -71,22 +71,22 @@ public class ToolCatalogRulesTest {
     @Test
     public void addsFirstItemToEmptyList() {
         List<String> list = new ArrayList<>();
-        ToolCatalogRules.addIfAbsent(list, "com.alpha:Tool", packageName());
+        ToolCatalog.addIfAbsent(list, "com.alpha:Tool", packageName());
         assertEquals(List.of("com.alpha:Tool"), list);
     }
 
     @Test
     public void duplicateKeyIsNotAddedAgain() {
         List<String> list = new ArrayList<>(List.of("com.alpha:Tool"));
-        ToolCatalogRules.addIfAbsent(list, "com.alpha:Other", packageName());
+        ToolCatalog.addIfAbsent(list, "com.alpha:Other", packageName());
         assertEquals(List.of("com.alpha:Tool"), list);
     }
 
     @Test
     public void keepsFirstEntryForDuplicateKey() {
         List<String> list = new ArrayList<>();
-        ToolCatalogRules.addIfAbsent(list, "com.alpha:first", packageName());
-        ToolCatalogRules.addIfAbsent(list, "com.alpha:second", packageName());
+        ToolCatalog.addIfAbsent(list, "com.alpha:first", packageName());
+        ToolCatalog.addIfAbsent(list, "com.alpha:second", packageName());
         assertEquals("com.alpha:first", list.get(0));
         assertEquals(1, list.size());
     }
@@ -94,16 +94,16 @@ public class ToolCatalogRulesTest {
     @Test
     public void differentKeysBothEnterTheList() {
         List<String> list = new ArrayList<>();
-        ToolCatalogRules.addIfAbsent(list, "com.alpha:a", packageName());
-        ToolCatalogRules.addIfAbsent(list, "com.beta:b", packageName());
-        ToolCatalogRules.addIfAbsent(list, "com.gamma:c", packageName());
+        ToolCatalog.addIfAbsent(list, "com.alpha:a", packageName());
+        ToolCatalog.addIfAbsent(list, "com.beta:b", packageName());
+        ToolCatalog.addIfAbsent(list, "com.gamma:c", packageName());
         assertEquals(Arrays.asList("com.alpha:a", "com.beta:b", "com.gamma:c"), list);
     }
 
     @Test
     public void appendsAtTheEndAfterExistingEntries() {
         List<String> list = new ArrayList<>(Arrays.asList("com.alpha:a", "com.beta:b"));
-        ToolCatalogRules.addIfAbsent(list, "com.gamma:c", packageName());
+        ToolCatalog.addIfAbsent(list, "com.gamma:c", packageName());
         assertEquals(Arrays.asList("com.alpha:a", "com.beta:b", "com.gamma:c"), list);
     }
 

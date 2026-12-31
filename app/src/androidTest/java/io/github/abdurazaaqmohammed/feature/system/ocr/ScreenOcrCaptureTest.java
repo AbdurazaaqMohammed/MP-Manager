@@ -26,7 +26,7 @@ import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.system.ToolsHubActivity;
+import io.github.abdurazaaqmohammed.ui.system.ToolsHubActivity;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrActivity;
 
 import static org.junit.Assert.assertFalse;

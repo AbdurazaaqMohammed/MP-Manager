@@ -1,5 +1,7 @@
-package io.github.abdurazaaqmohammed.feature.system;
+package io.github.abdurazaaqmohammed.ui.system;
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
+import io.github.abdurazaaqmohammed.feature.system.SidebarToolSelection;
+import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.ui.system.ToolLauncher;
 
 import android.content.Intent;
@@ -49,7 +51,7 @@ import java.util.Set;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
-import io.github.abdurazaaqmohammed.domain.tools.ToolCatalogRules;
+import io.github.abdurazaaqmohammed.domain.tools.ToolCatalog;
 import io.github.abdurazaaqmohammed.domain.tools.registry.SidebarToolSelectionPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolCatalogPort;
 import io.github.abdurazaaqmohammed.domain.tools.registry.ToolInfo;
@@ -208,7 +210,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private boolean matches(String... values) {
-        return ToolCatalogRules.matchesQuery(currentQuery, values);
+        return ToolCatalog.matchesQuery(currentQuery, values);
     }
 
     private void updateRows() {
@@ -413,7 +415,7 @@ public class ToolsHubActivity extends BaseActivity {
     }
 
     private static void addExternalPlugin(List<PluginHost.ExternalPlugin> list, PluginHost.ExternalPlugin plugin) {
-        ToolCatalogRules.addIfAbsent(list, plugin, external -> external.packageName);
+        ToolCatalog.addIfAbsent(list, plugin, external -> external.packageName);
     }
 
     private void openPackTool(PackDescriptor pack, PackDescriptor.ToolMeta tool) {
