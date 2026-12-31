@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.app;
 
 import android.content.Context;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -9,7 +8,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
-
 import io.github.abdurazaaqmohammed.data.editor.SearchHistoryStoreAdapter;
 import io.github.abdurazaaqmohammed.data.editor.dex.ClassTreeDexImageRepository;
 import io.github.abdurazaaqmohammed.data.editor.dex.DexImageCompiler;
@@ -32,7 +30,6 @@ import io.github.abdurazaaqmohammed.util.io.TransferControl;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.abdurazaaqmohammed.domain.reader.rules.QuoteMarkupRules;
 import io.github.abdurazaaqmohammed.domain.reader.settings.ReaderDisplayRules;
-
 /**
  * Minimal service locator (convention only, no DI framework per user choice).
  * Features fetch repositories here instead of `new`-ing utils everywhere.
@@ -461,6 +458,10 @@ public final class ServiceLocator {
         return new io.github.abdurazaaqmohammed.feature.apk.tools.ApkEditorSwitchToolsImpl(appContext);
     }
 
+    public io.github.abdurazaaqmohammed.domain.apk.tools.ApkEndpointTools apkToolsEndpoints() {
+        return new io.github.abdurazaaqmohammed.data.apk.tools.ApkEndpointToolsImpl(appContext);
+    }
+
     public io.github.abdurazaaqmohammed.domain.apk.tools.FlutterInspect apkToolsFlutterInspect() {
         return new io.github.abdurazaaqmohammed.data.apk.tools.FlutterInspectImpl(appContext);
     }
@@ -752,5 +753,4 @@ public final class ServiceLocator {
     public io.github.abdurazaaqmohammed.domain.viewer.web.WebPreviewViewportPort webPreviewViewportPort() {
         return new io.github.abdurazaaqmohammed.data.viewer.web.WebPreviewViewportPortImpl();
     }
-
 }
