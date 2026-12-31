@@ -122,11 +122,6 @@ import io.github.rosemoe.sora.widget.DirectAccessProps;
 import io.github.rosemoe.sora.widget.EditorSearcher;
 import io.github.rosemoe.sora.widget.component.EditorTextActionWindow;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
-import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
-import io.github.rosemoe.sora.widget.schemes.SchemeEclipse;
-import io.github.rosemoe.sora.widget.schemes.SchemeGitHub;
-import io.github.rosemoe.sora.widget.schemes.SchemeNotepadXX;
-import io.github.rosemoe.sora.widget.schemes.SchemeVS2019;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.DexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.activity.TranslationModeActivity;
 import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SettingsFragment;
@@ -1135,16 +1130,8 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
     /** Applies the non-TextMate color scheme chosen in editor settings. */
     private void applySchemePreference() {
         if (editor == null) return;
-        UiStorePort.Store prefs = ServiceLocator.get().uiStore().open("editor_prefs");
-        String colorScheme = prefs.getString("pref_theme", "drac");
-        EditorColorScheme ecs = switch (colorScheme) {
-            case "drac" -> new SchemeDarcula();
-            case "ecl" -> new SchemeEclipse();
-            case "vs" -> new SchemeVS2019();
-            case "gh" -> new SchemeGitHub();
-            case "np" -> new SchemeNotepadXX();
-            default -> null;
-        };
+        String colorScheme = EditorColorSchemes.effectiveKey(requireContext());
+        EditorColorScheme ecs = EditorColorSchemes.create(colorScheme);
         if (ecs != null) {
             // Hard-coded match highlight only when the pack does not supply
             // its own, so pack tokens are never overridden by the constant.
