@@ -70,7 +70,7 @@ public final class PackPrompts {
         int pad = (int) (16 * density + 0.5f);
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, pad);
+        root.setPaddingRelative(pad, pad, pad, pad);
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -88,7 +88,7 @@ public final class PackPrompts {
                 : PackSignatures.isDebuggable(activity)
                         ? " No checksum published for this build \u2014 local builds only, install only if you trust the source."
                         : " No checksum published for this build \u2014 release builds refuse to install it."));
-        desc.setPadding(0, pad / 2, 0, pad / 2);
+        desc.setPaddingRelative(0, pad / 2, 0, pad / 2);
         root.addView(desc);
 
         MaterialButton action = UiButtons.create(
@@ -110,7 +110,6 @@ public final class PackPrompts {
                         .setMessage("No checksum is published for this pack build. Release builds refuse to install it, so only proceed on a debug build. Continue?")
                         .setNegativeButton(R.string.cancel, (d, w) -> action.setEnabled(true))
                         .setPositiveButton("Download", (d, w) -> doDownload.run()));
-                DialogUtil.applyAppFont(confirmDialog);
             } else {
                 doDownload.run();
             }

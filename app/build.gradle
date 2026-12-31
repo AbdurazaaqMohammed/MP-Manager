@@ -456,3 +456,14 @@ dependencies {
 // emits size/duplicate/alignment/signature reports and keeps source untouched.
 // See docs/RELEASE_OPTIMIZATION.md. ABI splits are opt-in with -Pmp.abiSplits=true.
 apply from: rootProject.file('gradle/release-optimization.gradle')
+
+// Unit-test fork parallelism: the single-module build gets no speed from
+// org.gradle.parallel, so 4179+ tests otherwise run in one serial JVM.
+// Conservative caps: 4 forks keeps combined heap bounded; forkEvery recycles
+// workers so static test state cannot leak across too many classes.
+// If a parallelism-flaky test appears, drop maxParallelForks to 2 before
+// excluding the test.
+tasks.withType(Test).configureEach {
+    maxParallelForks = 4
+    forkEvery = 500
+}

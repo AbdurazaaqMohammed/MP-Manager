@@ -8,7 +8,7 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.Map;
 
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
 /** Structural pseudocode: labels, calls, conditional branches and never bts. */

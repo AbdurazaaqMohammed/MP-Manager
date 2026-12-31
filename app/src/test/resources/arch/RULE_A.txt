@@ -4,14 +4,5 @@
 io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/apk/ArscEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity
-io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/apk/ArscEditorPlusActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity
 io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity
 io/github/abdurazaaqmohammed/re/dex/DexTools.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/ui/SOEditorActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity
-io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> androidx.appcompat.app.AlertDialog
-io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> com.google.android.material.bottomsheet.BottomSheetDialog
-io/github/abdurazaaqmohammed/re/ui/FunctionDetailActivity.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseActivity

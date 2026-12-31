@@ -110,21 +110,11 @@ public final class HookOrder {
                                 else move(activity, entry.hookId, entry.id, action == 1 ? -1 : 1);
                                 showManager(activity, packageName);
                             }).setNegativeButton(android.R.string.cancel, null));
-                    applyChrome(entryDialog);
+                    // showStyled applies the app font to title/message/buttons;
+                    // setItems rows still need the explicit list font pass.
+                    if (entryDialog.getListView() != null) applyListChrome(entryDialog.getListView());
                 }).setNegativeButton(android.R.string.cancel, null));
-        applyChrome(managerDialog);
-    }
-
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-        if (dialog.getListView() != null) applyListChrome(dialog.getListView());
+        if (managerDialog.getListView() != null) applyListChrome(managerDialog.getListView());
     }
 
     private static void applyListChrome(android.view.View root) {

@@ -86,6 +86,31 @@ NOTE: Builder-context construction keeps the applied theme.
 NOTE: Activity-context construction can lose the applied theme.
 NOTE: DialogScrollView shows a persistent scrollbar and a vertical fading edge only when content overflows.
 
+### Form Dialog Shell
+
+Use `DialogUtil.formShell` for a label-and-input row form with OK and Cancel buttons.
+The signature is `formShell(builder, title, List<View> rows, onPositive)`.
+Build every row with the builder context before the call.
+The helper stacks the rows in one vertical body inside a bounded scroll view.
+It adds OK and Cancel buttons, and it returns the shown dialog.
+It shows the dialog with `showStyled` and `resizeForIme=true`.
+It applies the app font to the title and the buttons.
+Do not use `formShell` for read-only detail rows. Keep those rows on their existing shells.
+Do not use `formShell` for weighted proportional layouts.
+Do not use `formShell` for single-choice pickers. Keep single-choice pickers on their existing shells.
+
+### Number Input Dialog
+
+Use `DialogUtil.numberInputDialog` for a dialog with one numeric input field.
+The signature is `numberInputDialog(activity, title, fieldLabel, fieldPlaceholder, initialText, selectAllOnFocus, styleChrome, onPositive)`.
+The method builds the field with `MpFields.outlinedText` and returns `NumberInputHandles`.
+`NumberInputHandles` holds the shown `dialog`, the `field`, and the `input`.
+Pass `null` for `onPositive` when you attach your own handler later.
+For validation, replace the positive button click listener on `handles.dialog`.
+Use `handles.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener` for the replacement.
+Keep the dialog open on invalid input. Set the error with `handles.field.setError`.
+Dismiss the dialog with `handles.dialog.dismiss()` after a valid input.
+
 ## 5. Fields and Buttons
 
 Build fields with `MpFields`.

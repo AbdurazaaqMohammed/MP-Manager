@@ -294,14 +294,14 @@
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.re.ui.SOEditorActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.elf.SOEditorActivity"
             android:exported="false"
             android:label="@string/so_editor_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
         </activity>
         <activity
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
-            android:name="io.github.abdurazaaqmohammed.re.ui.FunctionDetailActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.viewer.elf.FunctionDetailActivity"
             android:exported="false"
             android:label="@string/so_editor_title"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
@@ -402,7 +402,7 @@
             android:exported="false">
         </activity>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.LogcatService"
+            android:name="io.github.abdurazaaqmohammed.ui.system.LogcatService"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property
@@ -471,7 +471,7 @@
             android:exported="false">
         </activity>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.PrivateDnsTileService"
+            android:name="io.github.abdurazaaqmohammed.ui.system.PrivateDnsTileService"
             android:icon="@drawable/wifi_24px"
             android:label="Private DNS"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
@@ -481,7 +481,7 @@
             </intent-filter>
         </service>
         <service
-            android:name="io.github.abdurazaaqmohammed.feature.system.CacheCleanerService"
+            android:name="io.github.abdurazaaqmohammed.ui.system.CacheCleanerService"
             android:label="MP Manager Cache Cleaner"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
@@ -577,13 +577,13 @@
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize|stateHidden" />
         <activity
-            android:name="io.github.abdurazaaqmohammed.re.apk.ArscEditorActivity"
+            android:name="io.github.abdurazaaqmohammed.ui.apk.ArscEditorActivity"
             android:exported="false"
             android:theme="@style/Theme.Material3.DayNight.NoActionBar"
             android:configChanges="orientation|screenSize|keyboardHidden"
@@ -697,7 +697,7 @@
            </provider>
            <service android:name="com.faith.apkinstaller.APKInstallService" />
            <service
-                android:name="io.github.abdurazaaqmohammed.feature.ftp.FtpForegroundService"
+                android:name="io.github.abdurazaaqmohammed.ui.files.FtpForegroundService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -713,7 +713,7 @@
                     android:value="MCP server" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.files.network.SftpServerService"
+                android:name="io.github.abdurazaaqmohammed.ui.files.network.SftpServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -721,7 +721,7 @@
                     android:value="User-started SFTP file server" />
             </service>
             <service
-                android:name="io.github.abdurazaaqmohammed.feature.httpserv.HttpFileServerService"
+                android:name="io.github.abdurazaaqmohammed.ui.network.http.HttpFileServerService"
                 android:foregroundServiceType="specialUse"
                 android:exported="false">
                 <property
@@ -734,8 +734,8 @@
                android:exported="false"
                android:foregroundServiceType="mediaProjection" />
             <receiver android:name="io.github.abdurazaaqmohammed.mcp.McpStopReceiver" android:exported="false" />
-            <receiver android:name="io.github.abdurazaaqmohammed.feature.ftp.StopReceiver" android:exported="false" />
-            <receiver android:name="io.github.abdurazaaqmohammed.feature.ftp.CopyReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdurazaaqmohammed.ui.files.StopReceiver" android:exported="false" />
+            <receiver android:name="io.github.abdurazaaqmohammed.ui.files.CopyReceiver" android:exported="false" />
             <!-- Pause / cancel tapped in the progress notification. -->
             <receiver
                 android:name="io.github.abdurazaaqmohammed.util.io.ProgressActionReceiver"

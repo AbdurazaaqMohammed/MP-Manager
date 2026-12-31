@@ -9,11 +9,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
-import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
+import io.github.abdurazaaqmohammed.re.api.ElfPatch;
+import io.github.abdurazaaqmohammed.re.api.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
-import io.github.abdurazaaqmohammed.re.elf.ElfStructureData;
-import io.github.abdurazaaqmohammed.re.elf.ElfStructureReader;
+import io.github.abdurazaaqmohammed.re.api.ElfStructureData;
+import io.github.abdurazaaqmohammed.re.api.ElfStructureReader;
 
 public class SOEditorStructureTest {
 

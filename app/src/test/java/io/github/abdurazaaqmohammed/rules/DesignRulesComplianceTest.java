@@ -89,13 +89,7 @@ public class DesignRulesComplianceTest {
     /** Color literal owners: theme machinery, color previews, markup strings. */
     private static final List<String> COLOR_JAVA_ALLOWED_PREFIXES = List.of(
             "ui/common/theme/", "feature/editor/ColorPreview");
-    private static final Set<String> COLOR_JAVA_ALLOWED_FILES = Set.of(
-            "feature/files/BookmarkShortcutDialog.java",
-            "feature/httpserv/FileHttpServer.java",
-            "feature/reader/PptxLoader.java",
-            "feature/webpreview/livecoding/LiveCodingWorkspace.java",
-            "feature/webpreview/livecoding/PreviewElementHighlighter.java",
-            "re/cfg/CfgGraph.java");
+    private static final Set<String> COLOR_JAVA_ALLOWED_FILES = Set.of();
 
     /** Layout attribute colors: recorded intentional literals per UI_STANDARD §15.6. */
     private static final Set<String> COLOR_LAYOUT_ALLOWED_FILES = Set.of(
@@ -130,6 +124,28 @@ public class DesignRulesComplianceTest {
             "ui/common/util/PdfIconDrawable.java",
             "ui/common/theme/ColorSchemeDialog.java",
             "ui/common/theme/ThemeEditorDialog.java");
+
+    /**
+     * Legacy screens re-homed into ui/ verbatim (AGENTS.md section 4.12).
+     * Their bold sites are frozen inventory for the pending theme migration
+     * pass. The set never grows. A file leaves only when its bold site
+     * count reaches zero.
+     */
+    private static final Set<String> BOLD_REHOMED_LEGACY_FILES = Set.of(
+            "ui/apk/ApkOverlayTools.java",
+            "ui/apk/ArscEditorPlusActivity.java",
+            "ui/apk/ArscQuerier.java",
+            "ui/apk/ArscTreeAdapter.java",
+            "ui/apk/MergeUtil.java",
+            "ui/files/FileOpener.java",
+            "ui/files/RecycleBinEntryAdapter.java",
+            "ui/files/SettingsController.java",
+            "ui/files/SidebarController.java",
+            "ui/files/UnifiedSettingsFastScroller.java",
+            "ui/viewer/elf/CfgDialog.java",
+            "ui/viewer/elf/CfgView.java",
+            "ui/viewer/elf/FunctionDetailActivity.java",
+            "ui/viewer/elf/SOEditorActivity.java");
 
     private static final Pattern TOAST_RX = Pattern.compile("Toast\\.makeText");
     private static final Pattern DIALOG_RX = Pattern.compile(
@@ -455,7 +471,10 @@ public class DesignRulesComplianceTest {
         // Scanner sanity. Relax this check when the ratchet burns to zero.
         assertFalse("scanner found no bold-override hits", s.boldOverrides.isEmpty());
         assertRatchet("boldOverrideRatchet (apply fonts with AppFont.applyTo)",
-                BOLD_OVERRIDE_RATCHET, withoutFiles(s.boldOverrides, BOLD_OWNERS));
+                BOLD_OVERRIDE_RATCHET, withoutFiles(withoutFiles(s.boldOverrides,
+                        BOLD_OWNERS), BOLD_REHOMED_LEGACY_FILES));
+        assertTrue("BOLD_REHOMED_LEGACY_FILES is frozen inventory. Never grow.",
+                BOLD_REHOMED_LEGACY_FILES.size() == 14);
     }
 
     private static void assertRatchet(String rule, int frozen, List<String> hits) {

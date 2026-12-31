@@ -12,7 +12,9 @@ import org.junit.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.abdurazaaqmohammed.re.disasm.DisasmInsn;
+import io.github.abdurazaaqmohammed.re.api.CfgGraph;
+import io.github.abdurazaaqmohammed.re.api.CfgLegacyAdapter;
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
 import io.github.abdurazaaqmohammed.re.disasm.NativeAnalyzer;
 
 public class CfgGraphTest {
@@ -108,7 +110,7 @@ public class CfgGraphTest {
                 insn(0x1008, "ret"),
                 insn(0x100c, "mov w0, #0"),
                 insn(0x1010, "ret"));
-        NativeAnalyzer.Function function = graph.asFunction("demo");
+        NativeAnalyzer.Function function = CfgLegacyAdapter.asFunction(graph, "demo");
         assertEquals("demo", function.rawName);
         assertEquals(3, function.blocks.size());
         assertEquals(5, function.instructionCount);

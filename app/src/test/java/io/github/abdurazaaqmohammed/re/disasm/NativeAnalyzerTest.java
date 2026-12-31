@@ -1,5 +1,7 @@
 package io.github.abdurazaaqmohammed.re.disasm;
 
+import io.github.abdurazaaqmohammed.re.api.DisasmInsn;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;

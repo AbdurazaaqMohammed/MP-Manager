@@ -41,12 +41,20 @@ domain/             Business models, use cases, and repository interfaces
 data/               Repository implementations and storage adapters
 app/                Composition root and object wiring
 feature/ and re/    Business engines without screens
+ui/viewer/elf/      SO editor screens, CFG views, and function detail screens
+re/api/             Re-family gateway services, contracts, and shared data classes
+re/cfg/             Adapter for legacy CFG models used by the gateway
+ui/apk/             APK tool screens, including ARSC editor and query screens
 ```
 
 Put every Activity, Fragment, Dialog, and screen interaction under `ui/`.
 Keep business engines in their owning domain.
 Expose domain capabilities through public APIs.
 Do not let feature modules own screens.
+
+Serve `ui/viewer/elf/` screens from `re.api` gateway services only.
+Do not import `re.elf` internals into UI code.
+Keep the ARSC editor, querier, config UI, and tree adapter under `ui/apk/`.
 
 ## 4. Dependency rules
 

@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
+import io.github.abdurazaaqmohammed.ui.viewer.elf.InstructionSemanticsText;
+
 /**
  * Unit tests for {@link InstructionFormatRules}.
  * Every case was checked by hand against the implementation.
@@ -55,74 +57,100 @@ public class InstructionFormatRulesTest {
         assertEquals(raw, rules.formatDartStyleAsm(raw, false));
     }
 
-    // ---- describeInstructionSemantics (原方法，原类第 3400 行) ----
+    // ---- explainInstruction (typed semantics contract) ----
 
     @Test
-    public void describeInstructionSemantics_null_returnsPrompt() {
-        assertEquals("Enter an ARM64 instruction.", rules.describeInstructionSemantics(null));
+    public void explainInstruction_null_isEmptyInput() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction(null);
+        assertEquals(InstructionFormatRules.Kind.EMPTY_INPUT, e.kind());
+        assertEquals("Enter an ARM64 instruction.", InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_empty_returnsPrompt() {
-        assertEquals("Enter an ARM64 instruction.", rules.describeInstructionSemantics(""));
+    public void explainInstruction_empty_isEmptyInput() {
+        assertEquals(InstructionFormatRules.Kind.EMPTY_INPUT,
+                rules.explainInstruction("").kind());
     }
 
     @Test
-    public void describeInstructionSemantics_blank_returnsPrompt() {
-        assertEquals("Enter an ARM64 instruction.", rules.describeInstructionSemantics("   "));
+    public void explainInstruction_blank_isEmptyInput() {
+        assertEquals(InstructionFormatRules.Kind.EMPTY_INPUT,
+                rules.explainInstruction("   ").kind());
     }
 
     @Test
-    public void describeInstructionSemantics_ret_describesReturn() {
+    public void explainInstruction_ret_describesReturn() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("ret");
+        assertEquals(InstructionFormatRules.Kind.RETURN, e.kind());
         assertEquals("Returns from the current function via LR.",
-                rules.describeInstructionSemantics("ret"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_stp_withoutWriteback() {
+    public void explainInstruction_stp_withoutWriteback() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("stp x0, x1, [sp]");
+        assertEquals(InstructionFormatRules.Kind.PAIR_STORE, e.kind());
+        assertEquals(false, e.writeback());
         assertEquals("Stores a pair of registers to memory.",
-                rules.describeInstructionSemantics("stp x0, x1, [sp]"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_stp_withPreIndexedWriteback() {
+    public void explainInstruction_stp_withPreIndexedWriteback() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("stp x0, x1, [sp, #16]!");
+        assertEquals(InstructionFormatRules.Kind.PAIR_STORE, e.kind());
+        assertEquals(true, e.writeback());
         assertEquals("Stores a pair of registers to memory with pre-indexed writeback.",
-                rules.describeInstructionSemantics("stp x0, x1, [sp, #16]!"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_ldp_withPostIndexedWriteback() {
+    public void explainInstruction_ldp_withPostIndexedWriteback() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("ldp x0, x1, [sp], #16");
+        assertEquals(InstructionFormatRules.Kind.PAIR_LOAD, e.kind());
+        assertEquals(true, e.writeback());
         assertEquals("Loads a pair of registers from memory with post-indexed writeback.",
-                rules.describeInstructionSemantics("ldp x0, x1, [sp], #16"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_ldr_describesLoad() {
+    public void explainInstruction_ldr_describesLoad() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("ldr x0, [x1]");
+        assertEquals(InstructionFormatRules.Kind.SINGLE_LOAD, e.kind());
         assertEquals("Loads a value from memory into a register.",
-                rules.describeInstructionSemantics("ldr x0, [x1]"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_bl_describesCall() {
+    public void explainInstruction_bl_describesCall() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("bl #0x10");
+        assertEquals(InstructionFormatRules.Kind.CALL, e.kind());
         assertEquals("Calls a subroutine and saves the return address in LR.",
-                rules.describeInstructionSemantics("bl #0x10"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_unconditionalBranch() {
+    public void explainInstruction_unconditionalBranch() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("b #0x20");
+        assertEquals(InstructionFormatRules.Kind.BRANCH, e.kind());
         assertEquals("Unconditionally branches to the target address.",
-                rules.describeInstructionSemantics("b #0x20"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_conditionalBranch() {
+    public void explainInstruction_conditionalBranch() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("b.eq #0x10");
+        assertEquals(InstructionFormatRules.Kind.CONDITIONAL_BRANCH, e.kind());
         assertEquals("Conditionally branches to the target address based on flags.",
-                rules.describeInstructionSemantics("b.eq #0x10"));
+                InstructionSemanticsText.describe(e));
     }
 
     @Test
-    public void describeInstructionSemantics_unknownOpcode_uppercased() {
-        assertEquals("ARM64 instruction: XYZ", rules.describeInstructionSemantics("xyz"));
+    public void explainInstruction_unknownOpcode_uppercased() {
+        InstructionFormatRules.Explanation e = rules.explainInstruction("xyz");
+        assertEquals(InstructionFormatRules.Kind.UNKNOWN, e.kind());
+        assertEquals("XYZ", e.mnemonic());
+        assertEquals("ARM64 instruction: XYZ", InstructionSemanticsText.describe(e));
     }
 
     // ---- formatHex (原方法，原类第 3427 行) ----

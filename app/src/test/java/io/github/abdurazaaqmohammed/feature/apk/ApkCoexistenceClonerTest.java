@@ -111,13 +111,13 @@ public class ApkCoexistenceClonerTest {
         ApkCoexistenceCloner.CloneReport report =
                 ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.orig.app.clone");
 
-        assertTrue(report.validStructure);
+        assertTrue(report.validStructure());
         assertEquals("com.orig.app.clone", manifest.getPackageName());
-        assertEquals(1, report.updatedAuthorities);
-        assertEquals(2, report.updatedPermissions);
+        assertEquals(1, report.updatedAuthorities());
+        assertEquals(2, report.updatedPermissions());
         assertEquals("com.orig.app.clone.permission.INTERNAL",
                 usesPerm23.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
-        assertEquals(4, report.expandedComponents);
+        assertEquals(4, report.expandedComponents());
 
         ResXmlAttribute authAttr = provider.searchAttributeByResourceId(AndroidManifestBlock.ID_authorities);
         assertEquals("com.orig.app.clone.fileprovider;com.orig.app.clone.clone.other.authority",
@@ -182,8 +182,8 @@ public class ApkCoexistenceClonerTest {
         ApkCoexistenceCloner.CloneReport report =
                 ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.orig.app.clone");
 
-        assertTrue(report.validStructure);
-        assertEquals(3, report.updatedPermissions);
+        assertTrue(report.validStructure());
+        assertEquals(3, report.updatedPermissions());
         assertEquals("com.orig.app.clone",
                 perm.searchAttributeByResourceId(AndroidManifestBlock.ID_name).getValueAsString());
         assertEquals("com.orig.app.clone",
@@ -213,7 +213,7 @@ public class ApkCoexistenceClonerTest {
                 ApkCoexistenceCloner.cloneManifestForCoexistence(
                         module, "com.google.android.verifier");
 
-        assertTrue(report.validStructure);
+        assertTrue(report.validStructure());
         assertEquals("com.google.android.verifier", manifest.getPackageName());
         assertEquals("com.google.android.verifier",
                 overlay.searchAttributeByResourceId(0x01010021).getValueAsString());
@@ -237,7 +237,7 @@ public class ApkCoexistenceClonerTest {
         ApkCoexistenceCloner.CloneReport report =
                 ApkCoexistenceCloner.cloneManifestForCoexistence(module, "com.example.theme.clone");
 
-        assertTrue(report.validStructure);
+        assertTrue(report.validStructure());
         assertEquals("com.example.theme.clone", manifest.getPackageName());
         assertEquals("com.other.app",
                 overlay.searchAttributeByResourceId(0x01010021).getValueAsString());

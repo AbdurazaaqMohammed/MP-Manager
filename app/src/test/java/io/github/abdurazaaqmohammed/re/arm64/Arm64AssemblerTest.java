@@ -13,8 +13,8 @@ import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.util.Arrays;
 
-import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
-import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
+import io.github.abdurazaaqmohammed.re.api.ElfPatch;
+import io.github.abdurazaaqmohammed.re.api.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
 
 public class Arm64AssemblerTest {

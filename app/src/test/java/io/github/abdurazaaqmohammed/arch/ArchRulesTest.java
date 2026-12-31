@@ -965,16 +965,16 @@ public class ArchRulesTest {
             "ui/viewer/ImageEditActivity.java",
             "ui/viewer/image/NinePatchEditorDialog.java",
             "ui/common/theme/ThemeEditorDialog.java",
-            "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
-            "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
-            "re/apk/ArscConfigUi.java",
+            "ui/editor/arsc/ArscTextActivity.java", "ui/apk/ArscEditorActivity.java",
+            "ui/apk/ArscEditorPlusActivity.java", "ui/apk/ArscQuerier.java",
+            "ui/apk/ArscConfigUi.java",
             "re/bytecode/ClassMethodEditActivity.java",
             "re/bytecode/ClassAnnotationEditActivity.java",
             "re/bytecode/ClassAccessEditActivity.java",
             "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
-            "re/ui/SOEditorActivity.java",
+            "ui/viewer/elf/SOEditorActivity.java",
             "re/translation/ArscTranslationActivity.java",
-                "re/apk/ArscTreeAdapter.java");
+                "ui/apk/ArscTreeAdapter.java");
 
     private static final Pattern DOMAIN_UI_REF = Pattern.compile(
             "\\bio\\.github\\.abdurazaaqmohammed\\.ui\\."
@@ -1221,16 +1221,16 @@ public class ArchRulesTest {
                 "ui/viewer/ImageEditActivity.java",
                 "ui/viewer/image/NinePatchEditorDialog.java",
                 "ui/common/theme/ThemeEditorDialog.java",
-                "re/apk/ArscTextActivity.java", "re/apk/ArscEditorActivity.java",
-                "re/apk/ArscEditorPlusActivity.java", "re/apk/ArscQuerier.java",
-                "re/apk/ArscConfigUi.java",
+                "ui/editor/arsc/ArscTextActivity.java", "ui/apk/ArscEditorActivity.java",
+                "ui/apk/ArscEditorPlusActivity.java", "ui/apk/ArscQuerier.java",
+                "ui/apk/ArscConfigUi.java",
                 "re/bytecode/ClassMethodEditActivity.java",
                 "re/bytecode/ClassAnnotationEditActivity.java",
                 "re/bytecode/ClassAccessEditActivity.java",
                 "re/jasm/ClassAnnotationEditor.java", "re/jasm/ClassAccessEditor.java",
-                "re/ui/SOEditorActivity.java",
+                "ui/viewer/elf/SOEditorActivity.java",
                 "re/translation/ArscTranslationActivity.java",
-                "re/apk/ArscTreeAdapter.java");
+                "ui/apk/ArscTreeAdapter.java");
         assertTrue("Strict-interface scope files must never be removed",
                 EDITOR_DIP_SCOPE_FILES.containsAll(mandatoryFiles));
         assertEquals("Pre-existing UI engine impl skip-list must never grow",

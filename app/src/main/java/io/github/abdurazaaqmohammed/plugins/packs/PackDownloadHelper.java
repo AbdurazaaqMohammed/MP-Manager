@@ -156,14 +156,7 @@ public final class PackDownloadHelper {
         return name + " (" + tag + ")";
     }
 
-    private static void applyDialogFonts(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-    }
+
     private static void showSelectorDialog(Activity activity,
                                            List<PackDescriptor> missingTools,
                                            boolean needMupdf,
@@ -200,7 +193,7 @@ public final class PackDownloadHelper {
         columns.setOrientation(LinearLayout.HORIZONTAL);
         int padH = UiButtons.dp(dialogContext, 16);
         int padV = UiButtons.dp(dialogContext, 8);
-        columns.setPadding(padH, padV, padH, padV);
+        columns.setPaddingRelative(padH, padV, padH, padV);
 
         LinearLayout toolsCol = new LinearLayout(dialogContext);
         toolsCol.setOrientation(LinearLayout.VERTICAL);
@@ -279,7 +272,6 @@ public final class PackDownloadHelper {
                 .setNegativeButton(android.R.string.cancel, (d, w) -> {
                     if (onDone != null) onDone.run();
                 }));
-        applyDialogFonts(dialog);
     }
 
     private static TextView buildSectionHeader(Context context, int titleRes) {
@@ -424,7 +416,6 @@ public final class PackDownloadHelper {
                             .setTitle(R.string.packs_settings_title)
                             .setMessage(host.getString(R.string.packs_download_finished_failed, ready, list))
                             .setPositiveButton(android.R.string.ok, null));
-                    applyDialogFonts(report);
                 }
                 if (onDone != null) onDone.run();
             });

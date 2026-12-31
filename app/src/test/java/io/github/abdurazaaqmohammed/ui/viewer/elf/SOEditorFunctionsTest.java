@@ -9,9 +9,9 @@ import java.util.Collections;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
-import io.github.abdurazaaqmohammed.re.arm64.Arm64Function;
+import io.github.abdurazaaqmohammed.re.api.Arm64Function;
 import io.github.abdurazaaqmohammed.re.arm64.Arm64Instruction;
-import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDiscovery;
+import io.github.abdurazaaqmohammed.re.api.ArmFunctionDiscovery;
 import io.github.abdurazaaqmohammed.re.arm64.ArmFunctionDisassembler;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.Arm32DisasmDecoder;
 import io.github.abdurazaaqmohammed.re.arm64.decoder.ArmDisasmDecoder;
