@@ -6,26 +6,12 @@ import org.junit.Test;
 /**
  * Behavior tests for OtherPageRules. Each test covers a domain scenario:
  * - Check-now row visibility rule
- * - Accent row enablement rule
  * - Selection required rule
  * - Font index fallback boundary rule
  * - Theme button fallback rule
  */
 public class OtherPageRulesBehaviorTest {
 
-
-    /**
-     * Verify the accent row becomes enabled only when the theme is not pure
-     * black. Pure black disables the row. The rule depends on one flag only.
-     */
-    @Test
-    public void accentRowEnabledOnlyWhenThemeIsNotPureBlack() {
-        OtherPageRules rules = OtherPageRules.defaultInstance;
-        Assert.assertTrue("normal theme must enable the row",
-                rules.isAccentRowEnabled(false));
-        Assert.assertFalse("pure black theme must disable the row",
-                rules.isAccentRowEnabled(true));
-    }
 
     /**
      * Verify selection becomes mandatory only while no pack is active.

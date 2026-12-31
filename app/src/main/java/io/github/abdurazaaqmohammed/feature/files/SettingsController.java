@@ -312,21 +312,19 @@ public class SettingsController {
                 R.string.accent_color, R.drawable.ic_palette_wand);
         accentHolder.tailGroup.addView(mpChevron(accentHolder.root));
         TextView accentValue = mpPathText(accentHolder, R.id.accentColorValue);
-        boolean pureBlack = ThemeRegistry.isPureBlackTheme(activity);
         View.OnClickListener accentClick = v ->
                 io.github.abdurazaaqmohammed.ui.common.theme.ColorSchemeDialog.show(
                         activity, this::refreshTheme);
         View accentRow = accentHolder.root;
         if (accentRow != null) {
-            accentRow.setEnabled(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
-            accentRow.setClickable(OtherPageRules.defaultInstance.isAccentRowEnabled(pureBlack));
-            accentRow.setAlpha(pureBlack ? 0.5f : 1.0f);
-            accentRow.setOnClickListener(pureBlack ? null : accentClick);
+            // The accent row stays enabled in the Pure Black theme: the scheme
+            // recolors accent roles while surfaces remain black.
+            accentRow.setOnClickListener(accentClick);
         }
         if (accentValue != null) {
             Runnable refreshAccent = () -> accentValue.setText( ThemeRegistry.currentAccentLabel(activity));
             refreshAccent.run();
-            if (accentRow != null && !pureBlack) {
+            if (accentRow != null) {
                 accentRow.setOnLongClickListener(v -> {
                     refreshAccent.run();
                     return true;

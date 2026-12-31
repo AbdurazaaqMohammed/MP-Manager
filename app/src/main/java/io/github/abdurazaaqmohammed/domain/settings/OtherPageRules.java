@@ -13,14 +13,6 @@ public final class OtherPageRules {
 
 
     /**
-     * SettingsController.bindGeneralPage, lines 325-328. The accent row is
-     * enabled and clickable only when the theme is not pure black.
-     */
-    public boolean isAccentRowEnabled(boolean pureBlack) {
-        return !pureBlack;
-    }
-
-    /**
      * SettingsController.setupFontSettings, lines 2511-2514. Fall back to the
      * first font when the current font value is not in the list.
      */
