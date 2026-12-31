@@ -4873,7 +4873,6 @@
     <string name="translation_import_invalid_file">Không tìm thấy mục dịch hợp lệ trong tệp đã chọn</string>
     <string name="accent_follow_system">Hệ thống</string>
     <string name="accent_monochrome">Đơn sắc</string>
-    <string name="accent_disabled_in_black">Vô hiệu hóa trong màu đen thuần khiết</string>
     <string name="monet_style_soft">Mềm mại</string>
     <string name="monet_style_tonal">âm sắc</string>
     <string name="monet_style_vibrant">Sống động</string>

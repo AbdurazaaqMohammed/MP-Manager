@@ -1651,7 +1651,6 @@ Strings are sent to the external service you configured.</string>
     <string name="arsc_translation_applied">Applied %1$d string change(s)</string>
     <string name="accent_follow_system">System</string>
     <string name="accent_monochrome">Monochrome</string>
-    <string name="accent_disabled_in_black">Disabled in Pure Black</string>
     <string name="monet_style_soft">Soft</string>
     <string name="monet_style_tonal">Tonal</string>
     <string name="monet_style_vibrant">Vibrant</string>

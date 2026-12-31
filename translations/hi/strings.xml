@@ -4827,7 +4827,6 @@
     <string name="translation_import_invalid_file">चयनित फ़ाइल में कोई मान्य अनुवाद प्रविष्टियाँ नहीं मिलीं</string>
     <string name="accent_follow_system">सिस्टम</string>
     <string name="accent_monochrome">एक रंग का</string>
-    <string name="accent_disabled_in_black">शुद्ध काले रंग में अक्षम</string>
     <string name="monet_style_soft">कोमल</string>
     <string name="monet_style_tonal">तानवाला</string>
     <string name="monet_style_vibrant">जीवंत</string>

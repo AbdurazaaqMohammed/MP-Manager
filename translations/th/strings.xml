@@ -4862,7 +4862,6 @@ androidx/
     <string name="translation_import_invalid_file">ไม่พบรายการแปลที่ถูกต้องในไฟล์ที่เลือก</string>
     <string name="accent_follow_system">ระบบ</string>
     <string name="accent_monochrome">ขาวดำ</string>
-    <string name="accent_disabled_in_black">ปิดการใช้งานใน Pure Black</string>
     <string name="monet_style_soft">อ่อนนุ่ม</string>
     <string name="monet_style_tonal">วรรณยุกต์</string>
     <string name="monet_style_vibrant">มีชีวิตชีวา</string>

@@ -4827,7 +4827,6 @@
     <string name="translation_import_invalid_file">선택한 파일에서 유효한 번역 항목을 찾을 수 없습니다.</string>
     <string name="accent_follow_system">시스템</string>
     <string name="accent_monochrome">단색화</string>
-    <string name="accent_disabled_in_black">퓨어 블랙으로 비활성화됨</string>
     <string name="monet_style_soft">부드러운</string>
     <string name="monet_style_tonal">색조</string>
     <string name="monet_style_vibrant">떠는</string>
