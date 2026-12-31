@@ -81,6 +81,8 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     private final boolean initialized;
     private volatile boolean destroyed;
     private int editGeneration;
+    private Object measurementKey = new Object();
+    Object measurementKey() { return measurementKey; }
 
     public HangingIndentWordwrapLayout(
             @NonNull CodeEditor editor,
@@ -235,9 +237,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
 
     private boolean canRunSyncBuild(@NonNull Content content, int lineCount) {
         int totalLen = content.length();
-        if (lineCount <= SYNC_LINE_THRESHOLD && totalLen <= SYNC_CHAR_THRESHOLD) {
-            return true;
-        }
+        if (lineCount <= SYNC_LINE_THRESHOLD && totalLen <= SYNC_CHAR_THRESHOLD) return true;
         if (lineCount <= FAST_SYNC_MAX_LINES && totalLen <= FAST_SYNC_MAX_CHARS) {
             for (int line = 0; line < lineCount; line++) {
                 ContentLine cl = content.getLine(line);
@@ -712,9 +712,7 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
     }
 
     @Override
-    public void beforeReplace(Content content) {
-        // No-op matching stock WordwrapLayout.
-    }
+    public void beforeReplace(Content content) {}
 
     @Override
     public void afterInsert(Content content, int startLine, int startColumn, int endLine, int endColumn, CharSequence insertedContent) {
@@ -773,6 +771,8 @@ public final class HangingIndentWordwrapLayout extends WordwrapLayout {
         WordwrapChunkHelper.InvalidatePlan plan = WordwrapChunkHelper.planInvalidate(
                 text, range, SYNC_LINE_THRESHOLD, SYNC_CHAR_THRESHOLD);
         if (plan.lines.isEmpty() && !plan.asyncNeeded) return;
+        // Inlay changes can move row boundaries without changing the renderer timestamp.
+        measurementKey = new Object();
         if (plan.asyncNeeded) {
             CodeEditor host = editor;
             if (host == null || destroyed) return;

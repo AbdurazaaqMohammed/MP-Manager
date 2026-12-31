@@ -15,13 +15,18 @@ import androidx.annotation.Nullable;
 
 import java.util.List;
 
+import io.github.abdurazaaqmohammed.domain.editor.HangingIndentWordwrapLayoutRules;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackEditorColors;
+import io.github.rosemoe.sora.graphics.TextRow;
 import io.github.rosemoe.sora.lang.styling.CodeBlock;
 import io.github.rosemoe.sora.lang.styling.Styles;
 import io.github.rosemoe.sora.text.Content;
+import io.github.rosemoe.sora.text.bidi.Directions;
+import io.github.rosemoe.sora.util.IntPair;
 import io.github.rosemoe.sora.widget.CodeEditor;
 import io.github.rosemoe.sora.widget.EditorRenderer;
 import io.github.rosemoe.sora.widget.layout.Layout;
+import io.github.rosemoe.sora.widget.rendering.TextAdvancesCache;
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme;
 import io.github.rosemoe.sora.widget.schemes.SchemeDarcula;
 
@@ -260,6 +265,84 @@ public class IndentGuideCodeEditor extends CodeEditor {
         IndentGuideRenderer(@NonNull IndentGuideCodeEditor editor) {
             super(editor);
             this.owner = editor;
+        }
+
+        // Sora 0.24.7 reorders all line runs for every wrapped row during cache construction.
+        @Override
+        protected void buildMeasureCacheForLines(int start, int end, long timestamp, boolean useCachedContent) {
+            var layout = owner.getLayout();
+            var cache = owner.getRenderContext().getCache();
+            int first = start;
+            int last = Math.min(end, content.getLineCount() - 1);
+            for (int line = start; line <= last; line++) {
+                var text = useCachedContent ? getLine(line) : content.getLine(line);
+                Directions directions = text.length() >= HangingIndentWordwrapLayoutRules.ROW_DIRECTION_MIN_COLUMNS
+                        && text.mayNeedBidi() && owner.isWordwrap() ? getLineDirections(line) : null;
+                if (layout instanceof HangingIndentWordwrapLayout wrapped && directions != null
+                        && directions.getLength() == text.length()
+                        && HangingIndentWordwrapLayoutRules.defaultInstance.needsRowDirections(
+                                text.length(), directions.getRunCount())) {
+                    if (first < line) super.buildMeasureCacheForLines(first, line - 1, timestamp, useCachedContent);
+                    first = line + 1;
+                    var item = cache.getOrCreateMeasureCache(line);
+                    if (item.getWidths() instanceof WrappedWidths widths && widths.key == wrapped.measurementKey()
+                            && item.getUpdateTimestamp() == timestamp) continue;
+                    var measured = measureWrappedLine(wrapped, line, directions);
+                    item.setWidths(measured);
+                    item.setUpdateTimestamp(measured == null ? 0L : timestamp);
+                } else {
+                    var entry = cache.queryMeasureCache(line);
+                    if (entry == null || !(entry.getWidths() instanceof WrappedWidths)) continue;
+                    // Force a fresh stock measurement after a wrap or threshold change.
+                    entry.setWidths(null);
+                    entry.setUpdateTimestamp(0L);
+                }
+            }
+            if (first <= last) super.buildMeasureCacheForLines(first, last, timestamp, useCachedContent);
+        }
+
+        private static final class WrappedWidths extends TextAdvancesCache {
+            final Object key;
+
+            WrappedWidths(Object key, int length) {
+                super(length + 10);
+                this.key = key;
+            }
+        }
+
+        @Nullable
+        private WrappedWidths measureWrappedLine(HangingIndentWordwrapLayout layout, int line, Directions directions) {
+            if (layout.getRowCountForLine(line) < 2) return null;
+            var text = content.getLine(line);
+            int first = layout.getRowIndexForPosition(content.getCharIndex(line, 0));
+            var rows = layout.obtainRowIterator(first);
+            var spans = owner.getSpansForLine(line);
+            var params = createTextRowParams();
+            var tr = new TextRow();
+            var widths = new WrappedWidths(layout.measurementKey(), text.length());
+            int run = 0;
+            int column = 0;
+            while (rows.hasNext() && column < text.length()) {
+                var row = rows.next();
+                if (row.lineIndex != line || row.startColumn != column || row.endColumn <= column
+                        || row.endColumn > text.length()) return null;
+                // Keep absolute columns and the embedding levels of the full paragraph.
+                while (directions.getRunEnd(run) <= column) run++;
+                int from = run;
+                while (directions.getRunEnd(run) < row.endColumn) run++;
+                long[] runs = new long[run - from + 1];
+                for (int i = from; i <= run; i++) {
+                    runs[i - from] = IntPair.pack(Math.max(column, directions.getRunStart(i)), directions.getRunLevel(i));
+                }
+                tr.set(text, column, row.endColumn, spans, row.inlayHints, new Directions(runs, row.endColumn),
+                        paintGeneral, null, params);
+                tr.buildMeasureCacheStep(widths);
+                column = row.endColumn;
+            }
+            // The temporary layout can expose only the first 512 columns.
+            if (column != text.length()) return null;
+            tr.buildMeasureCacheTailor(widths);
+            return widths;
         }
 
         @Override

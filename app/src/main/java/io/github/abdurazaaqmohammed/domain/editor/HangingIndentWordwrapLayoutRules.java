@@ -5,6 +5,12 @@ public final class HangingIndentWordwrapLayoutRules {
 
     private HangingIndentWordwrapLayoutRules() {}
 
+    public static final int ROW_DIRECTION_MIN_COLUMNS = 16_384;
+
+    public boolean needsRowDirections(int columns, int runs) {
+        return columns >= ROW_DIRECTION_MIN_COLUMNS && runs >= 256;
+    }
+
     public boolean isComplexBreakChar(char ch) {
         if ((ch >= 0x0590 && ch <= 0x109F)
                 || (ch >= 0x1100 && ch <= 0x11FF)
