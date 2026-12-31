@@ -19,6 +19,7 @@ public class McpToolRegistry {
     private final McpFileTools fileTools;
     private final McpZipTools zipTools;
     private final McpApkTools apkTools;
+    private final McpEndpointTools endpointTools;
     private final McpNativeTools nativeTools;
 
     public McpToolRegistry(McpToolContext ctx) {
@@ -26,6 +27,7 @@ public class McpToolRegistry {
         this.fileTools = new McpFileTools(ctx);
         this.zipTools = new McpZipTools(ctx, fileTools);
         this.apkTools = new McpApkTools(ctx);
+        this.endpointTools = new McpEndpointTools(apkTools);
         this.nativeTools = new McpNativeTools(ctx);
     }
 
@@ -34,13 +36,12 @@ public class McpToolRegistry {
         for (Map.Entry<String, ToolDef> entry : tools().entrySet()) {
             JsonObject tool = new JsonObject();
             tool.addProperty("name", entry.getKey());
-            tool.addProperty("description", entry.getValue().description);
-            tool.add("inputSchema", entry.getValue().schema);
+            tool.addProperty("description", entry.getValue().description());
+            tool.add("inputSchema", entry.getValue().schema());
             tools.add(tool);
         }
         return tools;
     }
-
     /** @return the tool result as an MCP CallToolResult, or null when the tool name is unknown. */
     public JsonObject call(String name, JsonObject args) {
         try {
@@ -121,6 +122,7 @@ public class McpToolRegistry {
             case "mp_apk_list_available_apks": return apkTools.listAvailableApks(args);
             case "mp_apk_dex_outline": return apkTools.dexOutline(args);
             case "mp_apk_dex_xref": return apkTools.dexXref(args);
+            case "mp_apk_extract_endpoints": return endpointTools.extractEndpoints(args);
             // ---------------- native libs ----------------
             case "mp_apk_native_inspect": return nativeTools.inspect(args);
             case "mp_apk_native_list_items": return nativeTools.listItems(args);
@@ -140,15 +142,7 @@ public class McpToolRegistry {
         }
     }
 
-    private static class ToolDef {
-        final String description;
-        final JsonObject schema;
-
-        ToolDef(String description, JsonObject schema) {
-            this.description = description;
-            this.schema = schema;
-        }
-    }
+    private record ToolDef(String description, JsonObject schema) {}
 
     private static JsonObject schema(String... requiredAndProps) {
         return schemaProps(new String[0], requiredAndProps);
@@ -513,6 +507,12 @@ public class McpToolRegistry {
                         "kind", "string", "method | class | string | field (default method)",
                         "max_results", "integer", "Stop after this many (default 50)"));
 
+        put("mp_apk_extract_endpoints",
+                "Extract normalized HTTP(S) URLs and relative API paths from all dex files and resources.arsc.",
+                schemaProps(new String[0], "session", "string", "APK session id", "path", "string", "Or a direct path to an APK file",
+                        "filter", "string", "Filter on endpoint or evidence text",
+                        "category", "string", "all | url | endpoint (default all)",
+                        "max_results", "integer", "Maximum entries (default 500, max 5000)"));
         put("mp_apk_native_inspect",
                 "Inspect a native .so library (ELF): class, machine, entry, sections, segments,"
                         + " SONAME, needed libs, symbol counts. Pure-Java ELF parser, no extra deps.",

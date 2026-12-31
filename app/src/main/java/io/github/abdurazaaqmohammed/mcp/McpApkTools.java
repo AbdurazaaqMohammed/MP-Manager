@@ -88,11 +88,11 @@ public final class McpApkTools {
         this.ctx = ctx;
     }
 
-    private McpApkSessions.Session session(JsonObject args) throws McpJson.McpToolException {
+    McpApkSessions.Session session(JsonObject args) throws McpJson.McpToolException {
         return ctx.apkSessions.get(McpJson.reqStr(args, "session"));
     }
 
-    private File resolvePath(String path, boolean write) throws McpJson.McpToolException {
+    File resolvePath(String path, boolean write) throws McpJson.McpToolException {
         File file = ctx.policy.resolve(McpPathPolicy.normalizePath(path, ctx.policy.getHome()));
         String canonical;
         try {
