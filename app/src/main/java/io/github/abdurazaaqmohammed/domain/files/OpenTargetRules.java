@@ -12,6 +12,9 @@ import java.util.Locale;
  */
 public final class OpenTargetRules {
 
+    /** Shared instance for adapter call sites. */
+    public static final OpenTargetRules defaultInstance = new OpenTargetRules();
+
     private OpenTargetRules() {
     }
 

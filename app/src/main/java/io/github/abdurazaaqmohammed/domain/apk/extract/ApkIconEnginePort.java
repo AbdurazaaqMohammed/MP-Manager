@@ -1,18 +1,14 @@
 package io.github.abdurazaaqmohammed.domain.apk.extract;
 
-import android.graphics.Bitmap;
-
-import android.graphics.drawable.Drawable;
-
 /** Icon cache and archive icon entries of the extractor icon engines. */
 public interface ApkIconEnginePort {
-    Bitmap getMemoryIcon(String packageName, int versionCode);
+    ApkIcon getMemoryIcon(String packageName, int versionCode);
 
-    Bitmap getDiskIcon(String packageName, int versionCode);
+    ApkIcon getDiskIcon(String packageName, int versionCode);
 
-    void cacheIcon(String packageName, int versionCode, Bitmap icon);
+    void cacheIcon(String packageName, int versionCode, ApkIcon icon);
 
-    Bitmap toBitmap(Drawable drawable);
+    ApkIcon loadSystemIcon(String packageName);
 
-    Bitmap getApkIconBitmap(String path);
+    ApkIcon getApkIcon(String path);
 }

@@ -24,8 +24,16 @@ public class DexMenuActionRules {
      * The graph tab and a missing editor fragment go to the parent handler.
      * Source: lines 1181 and 1186.
      */
+    public boolean shouldDelegateToSuper(EditorTabKind tabKind, boolean hasEditorFragment) {
+        return tabKind == EditorTabKind.GRAPH || !hasEditorFragment;
+    }
+
+    /**
+     * Legacy int form of {@link #shouldDelegateToSuper(EditorTabKind, boolean)}.
+     * Maps the raw tab type at the rule boundary.
+     */
     public boolean shouldDelegateToSuper(int tabType, boolean hasEditorFragment) {
-        return tabType == GRAPH_TAB_TYPE || !hasEditorFragment;
+        return shouldDelegateToSuper(EditorTabKind.of(tabType), hasEditorFragment);
     }
 
     /**

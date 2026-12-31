@@ -27,7 +27,32 @@ public class DetectedThreat implements Serializable {
         AUDIT_ONLY
     }
 
+    public enum Finding {
+        TRACKER_SDK_EMBEDDED,
+        TELEMETRY_WORKER,
+        AI_ELIGIBILITY_SAVX,
+        AI_ELIGIBILITY_BOOLEAN,
+        AI_TAB_INGRESS,
+        AI_ENDPOINT_DOMAIN,
+        TELEMETRY_ENDPOINT_DOMAIN,
+        SERIAL_FIELD_READ,
+        TELEPHONY_IDENTIFIER_READ,
+        ADVERTISING_ID_QUERY,
+        ANDROID_ID_QUERY,
+        DRM_DEVICE_FINGERPRINT,
+        INSTALLED_PACKAGES_ENUMERATION,
+        DEVELOPER_MODE_ADB_DETECTION,
+        SYSTEM_PROPERTY_PROBE,
+        COMMAND_EXECUTION_PROBE,
+        LOG_LEAK,
+        SERIAL_METHOD_QUERY,
+        WIFI_MAC_QUERY,
+        NATIVE_ENV_PROBE
+    }
+
     public final Category category;
+    public final Finding finding;
+    public final String detail;
     public final String title;
     public final String description;
     public final String targetClass;
@@ -40,7 +65,24 @@ public class DetectedThreat implements Serializable {
     public DetectedThreat(Category category, String title, String description,
                           String targetClass, String targetMethod,
                           ExcisionType excisionType, boolean requiresRoot) {
+        this(category, null, null, title, description, targetClass, targetMethod,
+                excisionType, requiresRoot);
+    }
+
+    public DetectedThreat(Category category, Finding finding, String detail,
+                          String title, String targetClass, String targetMethod,
+                          ExcisionType excisionType, boolean requiresRoot) {
+        this(category, finding, detail, title, null, targetClass, targetMethod,
+                excisionType, requiresRoot);
+    }
+
+    private DetectedThreat(Category category, Finding finding, String detail,
+                           String title, String description,
+                           String targetClass, String targetMethod,
+                           ExcisionType excisionType, boolean requiresRoot) {
         this.category = category;
+        this.finding = finding;
+        this.detail = detail;
         this.title = title;
         this.description = description;
         this.targetClass = targetClass;

@@ -3,7 +3,7 @@ package io.github.abdurazaaqmohammed.domain.re;
 /**
  * Pure-string formatting rules extracted from ArscEditorPlusActivity.
  *
- * Original class: io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity
+ * Original class: io.github.abdurazaaqmohammed.ui.apk.ArscEditorPlusActivity
  *
  * <p>Methods below reference resource-name strings ("xml", "string") that
  * appear as labels in the editor UI.  They take only java.lang types and

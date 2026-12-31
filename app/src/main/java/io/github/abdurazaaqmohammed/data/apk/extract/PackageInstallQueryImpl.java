@@ -236,20 +236,15 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
 
     @Override
     public List<PackageDetails> loadInstalledPackages(
-            int sortMode, Set<String> hiddenDetailIds, List<PackageInfo> preloaded) {
+            int sortMode, Set<String> hiddenDetailIds, List<InstallPackageInfo> preloaded) {
         Set<String> hidden = hiddenDetailIds != null ? hiddenDetailIds : getHiddenDetailKeys();
         List<PackageDetails> out = new ArrayList<>();
         if (appContext == null) return out;
-        PackageManager pm = appContext.getPackageManager();
-        final List<PackageInfo> installed;
+        final List<InstallPackageInfo> installed;
         if (preloaded != null) {
             installed = preloaded;
         } else {
-            try {
-                installed = pm.getInstalledPackages(0);
-            } catch (Exception e) {
-                return out;
-            }
+            installed = snapshotInstalledPackages();
         }
         if (installed == null || installed.isEmpty()) return out;
         final boolean needSize = !hidden.contains("detail:apk_size");
@@ -262,7 +257,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
         final PackageDetails[] slots = new PackageDetails[total];
         final int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 1));
         if (total < 32 || threads <= 1) {
-            fillPackageSlice(pm, installed, 0, total, needSize, needDataDir, needExtDataDir, slots);
+            fillPackageSlice(installed, 0, total, needSize, needDataDir, needExtDataDir, slots);
         } else {
             java.util.concurrent.ExecutorService pool =
                     io.github.abdurazaaqmohammed.util.misc.AppExecutors.fixedWorkerPool(threads);
@@ -273,7 +268,7 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
                     final int s = start;
                     final int e = Math.min(total, start + chunk);
                     futures.add(pool.submit(() ->
-                            fillPackageSlice(pm, installed, s, e, needSize, needDataDir, needExtDataDir, slots)));
+                            fillPackageSlice(installed, s, e, needSize, needDataDir, needExtDataDir, slots)));
                 }
                 for (java.util.concurrent.Future<?> f : futures) {
                     try {
@@ -292,9 +287,36 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
         return out;
     }
 
+    @Override
+    public List<InstallPackageInfo> snapshotInstalledPackages() {
+        if (appContext == null) return null;
+        try {
+            PackageManager pm = appContext.getPackageManager();
+            return mapInstalledSnapshots(pm, pm.getInstalledPackages(0));
+        } catch (Exception e) { return null; }
+    }
+
+    private static List<InstallPackageInfo> mapInstalledSnapshots(
+            PackageManager pm, List<PackageInfo> packages) {
+        List<InstallPackageInfo> out = new ArrayList<>(packages.size());
+        for (PackageInfo pi : packages) {
+            if (pi == null || pi.applicationInfo == null) continue;
+            ApplicationInfo ai = pi.applicationInfo;
+            String label = pi.packageName;
+            try { label = ai.loadLabel(pm).toString(); } catch (Exception ignored) { }
+            int minSdk = -1;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N)
+                try { minSdk = ai.minSdkVersion; } catch (Exception ignored) { }
+            File base = ai.sourceDir != null ? new File(ai.sourceDir) : null;
+            out.add(new InstallPackageInfo(pi.packageName, pi.versionName, pi.versionCode,
+                    pi.firstInstallTime, pi.lastUpdateTime, ai.enabled, ai.splitSourceDirs,
+                    ai.targetSdkVersion, minSdk, ai.dataDir, ai.flags, label, null));
+        }
+        return out;
+    }
+
     private static void fillPackageSlice(
-            PackageManager pm,
-            List<PackageInfo> installed,
+            List<InstallPackageInfo> installed,
             int start,
             int end,
             boolean needSize,
@@ -302,40 +324,25 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
             boolean needExtDataDir,
             PackageDetails[] slots) {
         for (int i = start; i < end; i++) {
-            PackageInfo app = installed.get(i);
-            if (app == null || app.applicationInfo == null) continue;
+            InstallPackageInfo app = installed.get(i);
+            if (app == null) continue;
             try {
-                ApplicationInfo appInfo = app.applicationInfo;
-                String label;
-                try {
-                    label = appInfo.loadLabel(pm).toString();
-                } catch (Exception e) {
-                    label = app.packageName;
-                }
-                PackageDetails d = new PackageDetails(appInfo.sourceDir, label, app.packageName,
-                        appInfo.enabled, LegacyUtils.aboveSdk20 && appInfo.splitSourceDirs != null,
+                File base = app.file;
+                PackageDetails d = new PackageDetails(base != null ? base.getPath() : null,
+                        app.name, app.packageName, app.enabled,
+                        LegacyUtils.aboveSdk20 && app.splitSourceDirs != null,
                         app.versionName != null ? app.versionName : "", app.versionCode);
-                d.firstInstall = app.firstInstallTime;
-                d.lastUpdate = app.lastUpdateTime;
-                d.targetSdk = appInfo.targetSdkVersion;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    try {
-                        d.minSdk = appInfo.minSdkVersion;
-                    } catch (Exception ignored) {
-                        d.minSdk = -1;
-                    }
-                } else {
-                    d.minSdk = -1;
-                }
-
+                d.firstInstall = app.firstInstall;
+                d.lastUpdate = app.lastUpdate;
+                d.targetSdk = app.targetSdk;
+                d.minSdk = app.minSdk;
                 if (needSize) {
                     try {
-                        File base = new File(appInfo.sourceDir);
                         d.baseSize = base.length();
                         d.apkDir = base.getParent();
                         long totalSize = d.baseSize;
                         int splits = 0;
-                        String[] splitDirs = appInfo.splitSourceDirs;
+                        String[] splitDirs = app.splitSourceDirs;
                         if (splitDirs != null) {
                             for (String sp : splitDirs) {
                                 try {
@@ -351,16 +358,11 @@ public final class PackageInstallQueryImpl implements PackageInstallQueryPort {
                     }
                 } else {
                     try {
-                        d.apkDir = new File(appInfo.sourceDir).getParent();
+                        d.apkDir = base.getParent();
                     } catch (Exception ignored) {
                     }
                 }
-                if (needDataDir) {
-                    try {
-                        d.dataDir = appInfo.dataDir;
-                    } catch (Exception ignored) {
-                    }
-                }
+                if (needDataDir) d.dataDir = app.dataDir;
                 if (needExtDataDir) {
                     try {
                         d.extDataDir = externalDataDir(d.packageName);

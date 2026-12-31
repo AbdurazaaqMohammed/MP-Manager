@@ -7,28 +7,16 @@ import java.io.Serializable;
  * for the privacy bytecode engine.
  */
 public enum SanitizationMode implements Serializable {
-    STANDARD(
-            "Standard Mode",
-            "Generally guarantees app remains stable, but may miss some targets in highly obfuscated or encrypted apps"
-    ),
-    AGGRESSIVE(
-            "Aggressive Mode",
-            "Generally will kill all telemetry, but might also kill your app. If you try this and your app doesn't launch, try standard mode"
-    );
+    STANDARD("Standard Mode"),
+    AGGRESSIVE("Aggressive Mode");
 
     public final String title;
-    public final String description;
 
-    SanitizationMode(String title, String description) {
+    SanitizationMode(String title) {
         this.title = title;
-        this.description = description;
     }
 
     public String getTitle() {
         return title;
-    }
-
-    public String getDescription() {
-        return description;
     }
 }

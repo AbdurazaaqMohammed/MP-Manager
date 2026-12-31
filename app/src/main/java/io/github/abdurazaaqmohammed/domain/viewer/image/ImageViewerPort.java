@@ -59,26 +59,11 @@ public interface ImageViewerPort {
 
     // ------------------------------------------------------------ raster decode
 
-    /** Full-size decode of a local or SAF-backed image file; null on failure. */
-    Bitmap decodeFile(File file);
-
-    /** Decodes a raster stream at its intrinsic sample size; null on failure. */
-    Bitmap decodeStream(InputStream input);
-
-    /**
-     * Bounded decode from bytes using the shared sampled-bitmap helper.
-     * A {@code maxSizePx} of zero or less performs an unsampled decode.
-     */
-    Bitmap decodeBytes(byte[] data, int maxSizePx);
-
     /**
      * Viewer page decode: SVG/SVGZ rendered bounded, raster images sampled in
      * RGB_565 with out-of-memory retry and EXIF orientation applied.
      */
     Bitmap decodeSampled(String path, int maxSize);
-
-    /** File overload of {@link #decodeSampled(String, int)}. */
-    Bitmap decodeSampled(File file, int maxSize);
 
     /** Decodes a non-XML image entry from an APK/ZIP archive with sampling. */
     Bitmap decodeArchiveImage(File archive, String entryPath, int maxPx);

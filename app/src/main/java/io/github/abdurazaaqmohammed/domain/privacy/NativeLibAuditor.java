@@ -77,8 +77,9 @@ public final class NativeLibAuditor {
                 for (Map.Entry<String, Integer> entry : hits.entrySet()) {
                     DetectedThreat threat = new DetectedThreat(
                             DetectedThreat.Category.SURVEILLANCE,
+                            DetectedThreat.Finding.NATIVE_ENV_PROBE,
+                            entry.getKey(),
                             "Native Binary Root / Environment Probe (" + entry.getKey() + ")",
-                            "Compiled native ELF library probes Linux system paths or root binaries via C/C++.",
                             name,
                             "<native ELF>",
                             DetectedThreat.ExcisionType.NOP_INVOKE,

@@ -57,13 +57,20 @@ public interface PackageInstallQueryPort {
     List<PackageDetails> loadInstalledPackages(int sortMode, Set<String> hiddenDetailIds);
 
     /**
-     * Variant reusing an already-fetched {@code PackageInfo} list to avoid a second
-     * {@code getInstalledPackages(0)} IPC call on initial Extract load.
+     * Variant reusing an already-fetched list of installed-package snapshots to
+     * avoid a second fetch on initial Extract load.
      */
     default List<PackageDetails> loadInstalledPackages(
-            int sortMode, Set<String> hiddenDetailIds, List<android.content.pm.PackageInfo> preloaded) {
+            int sortMode, Set<String> hiddenDetailIds, List<InstallPackageInfo> preloaded) {
         return loadInstalledPackages(sortMode, hiddenDetailIds);
     }
+
+    /**
+     * Returns pure installed-package snapshots for the current user, or null when
+     * the platform data is unavailable. Implementations map platform package data
+     * at the data edge.
+     */
+    List<InstallPackageInfo> snapshotInstalledPackages();
 
     /** Fills optional installer/data-dir/size fields omitted from an earlier snapshot. */
     void fillMissingPackageDetails(PackageDetails details, Set<String> hiddenDetailIds);

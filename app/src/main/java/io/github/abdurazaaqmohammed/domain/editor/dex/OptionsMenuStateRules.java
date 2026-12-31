@@ -19,7 +19,16 @@ public final class OptionsMenuStateRules {
      * Original field: boolean isSmali = tab.type == 0 (line 1069).
      * Used at lines 1073-1074, 1077, 1088-1089, 1092, 1095, 1099, 1102, 1115.
      *
-     * @param isSmali true when the active tab type is 0 (smali)
+     * @param tabKind the kind of the active tab
+     */
+    public boolean isSmaliOnlyItemVisible(EditorTabKind tabKind) {
+        return tabKind == EditorTabKind.SMALI;
+    }
+
+    /**
+     * Legacy boolean form of {@link #isSmaliOnlyItemVisible(EditorTabKind)}.
+     *
+     * @param isSmali true when the active tab is a smali tab
      */
     public boolean isSmaliOnlyItemVisible(boolean isSmali) {
         return isSmali;
@@ -30,7 +39,16 @@ public final class OptionsMenuStateRules {
      * Original field: boolean isJava = tab.type == 1 (line 1070).
      * Used at line 1094.
      *
-     * @param isJava true when the active tab type is 1 (Java)
+     * @param tabKind the kind of the active tab
+     */
+    public boolean isViewSmaliItemVisible(EditorTabKind tabKind) {
+        return tabKind == EditorTabKind.JAVA;
+    }
+
+    /**
+     * Legacy boolean form of {@link #isViewSmaliItemVisible(EditorTabKind)}.
+     *
+     * @param isJava true when the active tab is a Java tab
      */
     public boolean isViewSmaliItemVisible(boolean isJava) {
         return isJava;
@@ -42,7 +60,16 @@ public final class OptionsMenuStateRules {
      * Original field: boolean isGraph = tab.type == 2 (line 1071).
      * Used at lines 1098, 1109-1112, 1120.
      *
-     * @param isGraph true when the active tab type is 2 (graph)
+     * @param tabKind the kind of the active tab
+     */
+    public boolean isTextToolItemVisible(EditorTabKind tabKind) {
+        return tabKind != EditorTabKind.GRAPH;
+    }
+
+    /**
+     * Legacy boolean form of {@link #isTextToolItemVisible(EditorTabKind)}.
+     *
+     * @param isGraph true when the active tab is a graph tab
      */
     public boolean isTextToolItemVisible(boolean isGraph) {
         return !isGraph;

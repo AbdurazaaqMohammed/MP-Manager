@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.apk;
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.reandroid.apk.ApkModule;
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock;
@@ -24,38 +22,20 @@ public final class ApkCoexistenceCloner {
 
     private static final int ID_TARGET_PACKAGE = 0x01010021;
 
-    public static final class CloneReport {
-        @NonNull public final String originalPackage;
-        @NonNull public final String clonedPackage;
-        public final int updatedAuthorities;
-        public final int updatedPermissions;
-        public final int expandedComponents;
-        public final boolean validStructure;
-        @NonNull public final List<String> validationWarnings;
-
-        public CloneReport(@NonNull String originalPackage,
-                           @NonNull String clonedPackage,
-                           int updatedAuthorities,
-                           int updatedPermissions,
-                           int expandedComponents,
-                           boolean validStructure,
-                           @NonNull List<String> validationWarnings) {
-            this.originalPackage = originalPackage;
-            this.clonedPackage = clonedPackage;
-            this.updatedAuthorities = updatedAuthorities;
-            this.updatedPermissions = updatedPermissions;
-            this.expandedComponents = expandedComponents;
-            this.validStructure = validStructure;
-            this.validationWarnings = validationWarnings;
-        }
+    public record CloneReport(String originalPackage,
+                              String clonedPackage,
+                              int updatedAuthorities,
+                              int updatedPermissions,
+                              int expandedComponents,
+                              boolean validStructure,
+                              List<String> validationWarnings) {
     }
 
     private ApkCoexistenceCloner() {
     }
 
-    @NonNull
-    public static CloneReport cloneManifestForCoexistence(@NonNull ApkModule module,
-                                                          @NonNull String newPackageId) {
+    public static CloneReport cloneManifestForCoexistence(ApkModule module,
+                                                          String newPackageId) {
         AndroidManifestBlock manifest = module.getAndroidManifest();
         if (manifest == null) {
             throw new IllegalStateException("APK has no AndroidManifest.xml");
@@ -142,10 +122,9 @@ public final class ApkCoexistenceCloner {
                 expandedComponents, warnings.isEmpty(), warnings);
     }
 
-    @NonNull
-    public static List<String> validateClonedStructure(@NonNull ApkModule module,
-                                                       @NonNull String oldPkg,
-                                                       @NonNull String newPkg) {
+    public static List<String> validateClonedStructure(ApkModule module,
+                                                       String oldPkg,
+                                                       String newPkg) {
         List<String> warnings = new ArrayList<>();
         AndroidManifestBlock manifest = module.getAndroidManifest();
         if (manifest == null) {
@@ -187,16 +166,14 @@ public final class ApkCoexistenceCloner {
         return warnings;
     }
 
-    @Nullable
-    private static ResXmlAttribute findTargetPackageAttr(@NonNull ResXmlElement element) {
+    private static ResXmlAttribute findTargetPackageAttr(ResXmlElement element) {
         ResXmlAttribute attr = element.searchAttributeByResourceId(ID_TARGET_PACKAGE);
         return attr != null ? attr : element.searchAttributeByName("targetPackage");
     }
 
-    @Nullable
-    public static String rewriteAuthorities(@Nullable String authorities,
-                                            @NonNull String oldPkg,
-                                            @NonNull String newPkg) {
+    public static String rewriteAuthorities(String authorities,
+                                            String oldPkg,
+                                            String newPkg) {
         if (authorities == null || authorities.isEmpty()) return authorities;
         String[] parts = authorities.split(";");
         StringBuilder sb = new StringBuilder();
@@ -212,7 +189,7 @@ public final class ApkCoexistenceCloner {
         return sb.toString();
     }
 
-    private static int expandRelativeNameIfNeeded(@NonNull ResXmlElement element, @NonNull String oldPkg) {
+    private static int expandRelativeNameIfNeeded(ResXmlElement element, String oldPkg) {
         int expanded = 0;
         ResXmlAttribute nameAttr = element.searchAttributeByResourceId(AndroidManifestBlock.ID_name);
         if (nameAttr != null) {
@@ -239,7 +216,7 @@ public final class ApkCoexistenceCloner {
      * than Java identifier rules, which also admit non-ASCII letters/digits,
      * {@code $}, and a leading {@code _} that aapt2/Android can reject.
      */
-    public static boolean isValidPackageName(@Nullable String pkg) {
+    public static boolean isValidPackageName(String pkg) {
         if (pkg == null || pkg.isEmpty() || !pkg.contains(".")) return false;
         String[] segs = pkg.split("\\.", -1);
         for (String seg : segs) {

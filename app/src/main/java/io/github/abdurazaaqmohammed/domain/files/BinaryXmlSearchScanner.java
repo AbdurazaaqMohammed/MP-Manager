@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.files;
 
-import android.util.TypedValue;
-
 import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLUtils.AXmlResourceParser;
 import com.apk.axml.serializableItems.ResEntry;
@@ -23,6 +21,19 @@ import io.github.abdurazaaqmohammed.domain.files.XmlSearchOptions.XmlSearchType;
  * without building full XML strings for String/ResourceId/Color/Integer modes.
  */
 public final class BinaryXmlSearchScanner {
+
+    /** Local copies of android.util.TypedValue type constants. Keeps domain free of android. */
+    private static final int TYPE_REFERENCE = 0x01;
+    private static final int TYPE_ATTRIBUTE = 0x02;
+    private static final int TYPE_STRING = 0x03;
+    private static final int TYPE_INT_DEC = 0x10;
+    private static final int TYPE_INT_HEX = 0x11;
+    private static final int TYPE_INT_COLOR_ARGB8 = 0x1c;
+    private static final int TYPE_INT_COLOR_RGB8 = 0x1d;
+    private static final int TYPE_INT_COLOR_ARGB4 = 0x1e;
+    private static final int TYPE_INT_COLOR_RGB4 = 0x1f;
+    private static final int TYPE_FIRST_COLOR_INT = TYPE_INT_COLOR_ARGB8;
+    private static final int TYPE_LAST_COLOR_INT = TYPE_INT_COLOR_RGB4;
 
     private BinaryXmlSearchScanner() {
     }
@@ -91,7 +102,7 @@ public final class BinaryXmlSearchScanner {
                         String attrName = formatAttrName(parser, i);
                         switch (opts.type) {
                             case STRING -> {
-                                if (type == TypedValue.TYPE_STRING) {
+                                if (type == TYPE_STRING) {
                                     String val = parser.getAttributeValue(i);
                                     if (PlainXmlSearchScanner.matchesValue(val, normQuery, opts.matchCase, pattern)) {
                                         PlainXmlSearchScanner.addHit(hits, file, lineNo,
@@ -102,8 +113,8 @@ public final class BinaryXmlSearchScanner {
                             case RESOURCE_ID -> {
                                 boolean matched = false;
                                 String displayVal = null;
-                                if (type == TypedValue.TYPE_REFERENCE || type == TypedValue.TYPE_ATTRIBUTE) {
-                                    String prefix = type == TypedValue.TYPE_ATTRIBUTE ? "?" : "@";
+                                if (type == TYPE_REFERENCE || type == TYPE_ATTRIBUTE) {
+                                    String prefix = type == TYPE_ATTRIBUTE ? "?" : "@";
                                     String rawRef = prefix + String.format(Locale.ROOT, "%08X", data);
                                     String hexRef = String.format(Locale.ROOT, "0x%08X", data);
                                     String resolved = resolveResourceEntry(type, data,
@@ -127,7 +138,7 @@ public final class BinaryXmlSearchScanner {
                                 }
                             }
                             case COLOR -> {
-                                if (type >= TypedValue.TYPE_FIRST_COLOR_INT && type <= TypedValue.TYPE_LAST_COLOR_INT) {
+                                if (type >= TYPE_FIRST_COLOR_INT && type <= TYPE_LAST_COLOR_INT) {
                                     String colorStr = formatColor(type, data);
                                     if (PlainXmlSearchScanner.matchesValue(colorStr, normQuery, opts.matchCase, pattern)) {
                                         PlainXmlSearchScanner.addHit(hits, file, lineNo,
@@ -136,9 +147,9 @@ public final class BinaryXmlSearchScanner {
                                 }
                             }
                             case INTEGER -> {
-                                if (type == TypedValue.TYPE_INT_DEC || type == TypedValue.TYPE_INT_HEX) {
+                                if (type == TYPE_INT_DEC || type == TYPE_INT_HEX) {
                                     String dec = Integer.toString(data);
-                                    String hex = type == TypedValue.TYPE_INT_HEX
+                                    String hex = type == TYPE_INT_HEX
                                             ? String.format(Locale.ROOT, "0x%08X", data) : null;
                                     if (PlainXmlSearchScanner.matchesValue(dec, normQuery, opts.matchCase, pattern)) {
                                         PlainXmlSearchScanner.addHit(hits, file, lineNo,
@@ -175,7 +186,7 @@ public final class BinaryXmlSearchScanner {
         if (resById == null) return null;
         ResEntry e = resById.get(data);
         if (e == null) return null;
-        if (attrType == TypedValue.TYPE_ATTRIBUTE) {
+        if (attrType == TYPE_ATTRIBUTE) {
             if (e.getName() != null) {
                 return e.getName().length() > 1 ? "?" + e.getName().substring(1) : "?" + e.getName();
             }
@@ -188,10 +199,10 @@ public final class BinaryXmlSearchScanner {
 
     private static String formatColor(int type, int data) {
         return switch (type) {
-            case TypedValue.TYPE_INT_COLOR_ARGB8 -> String.format(Locale.ROOT, "#%08X", data);
-            case TypedValue.TYPE_INT_COLOR_RGB8 -> String.format(Locale.ROOT, "#%06X", data & 0x00FFFFFF);
-            case TypedValue.TYPE_INT_COLOR_ARGB4 -> String.format(Locale.ROOT, "#%04X", data & 0x0000FFFF);
-            case TypedValue.TYPE_INT_COLOR_RGB4 -> String.format(Locale.ROOT, "#%03X", data & 0x00000FFF);
+            case TYPE_INT_COLOR_ARGB8 -> String.format(Locale.ROOT, "#%08X", data);
+            case TYPE_INT_COLOR_RGB8 -> String.format(Locale.ROOT, "#%06X", data & 0x00FFFFFF);
+            case TYPE_INT_COLOR_ARGB4 -> String.format(Locale.ROOT, "#%04X", data & 0x0000FFFF);
+            case TYPE_INT_COLOR_RGB4 -> String.format(Locale.ROOT, "#%03X", data & 0x00000FFF);
             default -> String.format(Locale.ROOT, "#%08X", data);
         };
     }

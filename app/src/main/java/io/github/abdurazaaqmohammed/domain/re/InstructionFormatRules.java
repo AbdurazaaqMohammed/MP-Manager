@@ -13,6 +13,52 @@ public class InstructionFormatRules {
 
     public static final InstructionFormatRules defaultInstance = new InstructionFormatRules();
 
+    /** Machine-readable kind of an ARM64 instruction explanation. */
+    public enum Kind {
+        /** The input was null, empty, or blank. */
+        EMPTY_INPUT,
+        /** Store pair instruction (stp). */
+        PAIR_STORE,
+        /** Load pair instruction (ldp). */
+        PAIR_LOAD,
+        /** Single register store (str, stur). */
+        SINGLE_STORE,
+        /** Single register load (ldr, ldur). */
+        SINGLE_LOAD,
+        /** Value move or set (mov, movz, movk). */
+        MOVE,
+        /** Addition (add). */
+        ADD,
+        /** Subtraction (sub). */
+        SUBTRACT,
+        /** Compare and update flags (cmp). */
+        COMPARE,
+        /** Subroutine call (bl). */
+        CALL,
+        /** Unconditional branch (b). */
+        BRANCH,
+        /** Return via LR (ret). */
+        RETURN,
+        /** No operation (nop). */
+        NOP,
+        /** Breakpoint or trap stub (brk). */
+        BREAKPOINT,
+        /** Conditional branch (b.&lt;cond&gt;). */
+        CONDITIONAL_BRANCH,
+        /** The opcode did not match a known pattern. */
+        UNKNOWN
+    }
+
+    /**
+     * One instruction explanation as machine fields.
+     *
+     * @param kind      the explanation kind
+     * @param writeback true when a pair instruction uses indexed writeback
+     * @param mnemonic  the upper-case opcode; set only for {@link Kind#UNKNOWN}
+     */
+    public record Explanation(Kind kind, boolean writeback, String mnemonic) {
+    }
+
     /**
      * 原方法 formatDartStyleAsm，原类第 2094 行。逐字搬运。
      * 把十进制立即数转成十六进制，并按需在 dart 模式下替换寄存器别名。
@@ -48,31 +94,34 @@ public class InstructionFormatRules {
     }
 
     /**
-     * 原方法 describeInstructionSemantics，原类第 3400 行。逐字搬运。
-     * 按操作码摘要一条指令文本的语义。
+     * Classifies one instruction text into a typed explanation.
+     * The method matches the same opcode order as the legacy text rules.
+     * It never returns user-visible prose. Assemble text at the UI edge.
      */
-    public String describeInstructionSemantics(String asm) {
-        if (asm == null || asm.trim().isEmpty()) return "Enter an ARM64 instruction.";
+    public Explanation explainInstruction(String asm) {
+        if (asm == null || asm.trim().isEmpty()) {
+            return new Explanation(Kind.EMPTY_INPUT, false, "");
+        }
         String low = asm.trim().toLowerCase(Locale.ROOT);
         int sp = low.indexOf(' ');
         String op = sp > 0 ? low.substring(0, sp) : low;
         switch (op) {
-            case "stp": return "Stores a pair of registers to memory" + (low.contains("]!") ? " with pre-indexed writeback." : ".");
-            case "ldp": return "Loads a pair of registers from memory" + (low.contains("],") ? " with post-indexed writeback." : ".");
-            case "str": case "stur": return "Stores a register value to memory.";
-            case "ldr": case "ldur": return "Loads a value from memory into a register.";
-            case "mov": case "movz": case "movk": return "Moves or sets a value in the destination register.";
-            case "add": return "Adds two operands and stores the result.";
-            case "sub": return "Subtracts the second operand from the first.";
-            case "cmp": return "Compares two values and updates condition flags.";
-            case "bl": return "Calls a subroutine and saves the return address in LR.";
-            case "b": return "Unconditionally branches to the target address.";
-            case "ret": return "Returns from the current function via LR.";
-            case "nop": return "No operation (padding / neutralizes an instruction).";
-            case "brk": return "Triggers a breakpoint / runtime trap stub.";
+            case "stp": return new Explanation(Kind.PAIR_STORE, low.contains("]!"), "");
+            case "ldp": return new Explanation(Kind.PAIR_LOAD, low.contains("],"), "");
+            case "str": case "stur": return new Explanation(Kind.SINGLE_STORE, false, "");
+            case "ldr": case "ldur": return new Explanation(Kind.SINGLE_LOAD, false, "");
+            case "mov": case "movz": case "movk": return new Explanation(Kind.MOVE, false, "");
+            case "add": return new Explanation(Kind.ADD, false, "");
+            case "sub": return new Explanation(Kind.SUBTRACT, false, "");
+            case "cmp": return new Explanation(Kind.COMPARE, false, "");
+            case "bl": return new Explanation(Kind.CALL, false, "");
+            case "b": return new Explanation(Kind.BRANCH, false, "");
+            case "ret": return new Explanation(Kind.RETURN, false, "");
+            case "nop": return new Explanation(Kind.NOP, false, "");
+            case "brk": return new Explanation(Kind.BREAKPOINT, false, "");
             default:
-                if (op.startsWith("b.")) return "Conditionally branches to the target address based on flags.";
-                return "ARM64 instruction: " + op.toUpperCase(Locale.ROOT);
+                if (op.startsWith("b.")) return new Explanation(Kind.CONDITIONAL_BRANCH, false, "");
+                return new Explanation(Kind.UNKNOWN, false, op.toUpperCase(Locale.ROOT));
         }
     }
 

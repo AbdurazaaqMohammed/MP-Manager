@@ -1,10 +1,8 @@
 package io.github.abdurazaaqmohammed.data.apk.extract;
 
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Environment;
 
 import com.reandroid.apk.APKLogger;
@@ -20,6 +18,7 @@ import org.apache.commons.collections4.Predicate;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -44,6 +43,7 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import io.github.abdurazaaqmohammed.data.prefs.UiPrefs;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkExtractedIndexPort;
+import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIcon;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkIconEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.optimize.ApkMergeEnginePort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ExtractedApkEntry;
@@ -697,38 +697,32 @@ public final class ApkExtractImpl implements ApkExtractPort {
 
     @Override
     public Bitmap getMemoryIcon(String packageName, int versionCode) {
-        return iconEngine.getMemoryIcon(packageName, versionCode);
+        return decode(iconEngine.getMemoryIcon(packageName, versionCode));
     }
 
     @Override
     public Bitmap getDiskIcon(String packageName, int versionCode) {
-        return iconEngine.getDiskIcon(packageName, versionCode);
+        return decode(iconEngine.getDiskIcon(packageName, versionCode));
     }
 
     @Override
     public void cacheIcon(String packageName, int versionCode, Bitmap icon) {
-        iconEngine.cacheIcon(packageName, versionCode, icon);
+        iconEngine.cacheIcon(packageName, versionCode, encode(icon));
     }
 
     @Override
     public Bitmap loadAppIcon(String packageName) {
         if (packageName == null || appContext == null) return null;
-        try {
-            PackageManager pm = appContext.getPackageManager();
-            PackageInfo pi = pm.getPackageInfo(packageName, 0);
-            if (pi == null || pi.applicationInfo == null) return null;
-            Bitmap bm = iconEngine.toBitmap(pi.applicationInfo.loadIcon(pm));
-            if (bm != null) cacheIcon(packageName, pi.versionCode, bm);
-            return bm;
-        } catch (Exception ignored) {
-            return null;
-        }
+        ApkIcon rec = iconEngine.loadSystemIcon(packageName);
+        if (rec == null) return null;
+        iconEngine.cacheIcon(packageName, rec.versionCode(), rec);
+        return decode(rec);
     }
 
     @Override
     public Bitmap getCachedOrLoadIcon(String packageName, int versionCode) {
-        Bitmap bm = getMemoryIcon(packageName, versionCode);
-        if (bm == null) bm = getDiskIcon(packageName, versionCode);
+        Bitmap bm = decode(iconEngine.getMemoryIcon(packageName, versionCode));
+        if (bm == null) bm = decode(iconEngine.getDiskIcon(packageName, versionCode));
         if (bm == null) bm = loadAppIcon(packageName);
         return bm;
     }
@@ -736,7 +730,7 @@ public final class ApkExtractImpl implements ApkExtractPort {
     @Override
     public Bitmap loadArchiveIcon(String path) {
         try {
-            return iconEngine.getApkIconBitmap(path);
+            return decode(iconEngine.getApkIcon(path));
         } catch (Exception ignored) {
             return null;
         }
@@ -747,19 +741,31 @@ public final class ApkExtractImpl implements ApkExtractPort {
         if (packageName == null || outFile == null || appContext == null) return false;
         try {
             ensureParent(outFile);
-            PackageManager pm = appContext.getPackageManager();
-            PackageInfo pi = pm.getPackageInfo(packageName, 0);
-            ApplicationInfo info = pi != null ? pi.applicationInfo : null;
-            if (info == null) return false;
-            Bitmap bm = iconEngine.toBitmap(info.loadIcon(pm));
-            if (bm == null) return false;
+            ApkIcon rec = iconEngine.loadSystemIcon(packageName);
+            if (rec == null) return false;
             try (OutputStream os = new FileOutputStream(outFile)) {
-                return bm.compress(Bitmap.CompressFormat.PNG, 100, os);
+                os.write(rec.png());
+                return true;
             }
         } catch (Exception e) {
             outFile.delete();
             return false;
         }
+    }
+
+    private static ApkIcon encode(Bitmap icon) {
+        if (icon == null) return null;
+        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            if (!icon.compress(Bitmap.CompressFormat.PNG, 100, out)) return null;
+            return new ApkIcon(out.toByteArray(), 0);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static Bitmap decode(ApkIcon icon) {
+        if (icon == null || icon.png() == null) return null;
+        return BitmapFactory.decodeByteArray(icon.png(), 0, icon.png().length);
     }
 
     // ---- Documents-provider repack helpers ----

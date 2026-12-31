@@ -1,7 +1,5 @@
 package io.github.abdurazaaqmohammed.domain.apk.optimize;
 
-import android.content.SharedPreferences;
-
 import com.reandroid.apk.APKLogger;
 
 import io.github.abdurazaaqmohammed.util.io.TransferControl;
@@ -12,9 +10,9 @@ import java.util.Set;
 
 /** Fast repack entries of the APK optimize engine. */
 public interface ApkOptOptimizeEnginePort {
-    File optimize(File apk, boolean deleteFiles, SharedPreferences settings, APKLogger logger,
+    File optimize(File apk, boolean deleteFiles, APKLogger logger,
                   TransferControl control, ApkZipAlignUtil.ProgressCallback progress)
             throws Exception;
 
-    Set<String> resolveFilesToDelete(SharedPreferences settings);
+    Set<String> resolveFilesToDelete();
 }

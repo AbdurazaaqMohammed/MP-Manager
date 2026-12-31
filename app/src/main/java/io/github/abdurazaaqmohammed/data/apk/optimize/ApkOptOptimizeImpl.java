@@ -1,9 +1,6 @@
 package io.github.abdurazaaqmohammed.data.apk.optimize;
 
 import android.content.Context;
-import android.content.SharedPreferences;
-
-import androidx.preference.PreferenceManager;
 
 import com.reandroid.apk.APKLogger;
 
@@ -29,12 +26,9 @@ import io.github.abdurazaaqmohammed.utils.ApkZipAlignUtil;
 
 /** Fast repack and batch optimize orchestration delegating to existing engines. */
 public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
-    private final Context context;
     private final ApkOptOptimizeEnginePort optimizeEngine;
 
     public ApkOptOptimizeImpl(Context context, ApkOptOptimizeEnginePort optimizeEngine) {
-        Context app = context.getApplicationContext();
-        this.context = app != null ? app : context;
         this.optimizeEngine = optimizeEngine;
     }
 
@@ -42,7 +36,6 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
     public File optimizeFast(File apk, boolean deleteFiles, ApkOptLogCallback logger,
                              final ApkOptEntryProgress progress, ApkOptTaskControl control)
             throws Exception {
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         final TransferControl transfer = new TransferControl();
         ApkOptDataSupport.checkpoint(transfer, control);
         APKLogger apkLogger = ApkOptDataSupport.logger(logger, null, transfer, control);
@@ -56,7 +49,7 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
                 }
             };
         }
-        File result = optimizeEngine.optimize(apk, deleteFiles, settings, apkLogger,
+        File result = optimizeEngine.optimize(apk, deleteFiles, apkLogger,
                 transfer, entryProgress);
         ApkOptDataSupport.checkpoint(transfer, control);
         return result;
@@ -68,9 +61,8 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
                                            ApkOptSigner signer, final ApkOptBatchCallback callback,
                                            ApkOptTaskControl control) {
         final List<File> list = targets == null ? new ArrayList<File>() : new ArrayList<>(targets);
-        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         List<String> filesToDelete = delFiles
-                ? new ArrayList<>(optimizeEngine.resolveFilesToDelete(settings)) : null;
+                ? new ArrayList<>(optimizeEngine.resolveFilesToDelete()) : null;
         final ApkOptLogCallback engineLog = callback == null ? null
                 : new ApkOptLogCallback() {
                     @Override
@@ -134,7 +126,7 @@ public final class ApkOptOptimizeImpl implements ApkOptOptimizePort {
                                         }
                                     }
                                 };
-                        opt = optimizeEngine.optimize(apk, delFiles, settings, fastLogger,
+                        opt = optimizeEngine.optimize(apk, delFiles, fastLogger,
                                 transfer, entryProgress);
                     }
                     if (willSign) {

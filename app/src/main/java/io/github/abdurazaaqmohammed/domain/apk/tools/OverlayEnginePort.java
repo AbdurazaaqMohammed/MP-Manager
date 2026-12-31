@@ -1,11 +1,11 @@
 package io.github.abdurazaaqmohammed.domain.apk.tools;
 
-import android.content.pm.PackageInfo;
-
 import com.reandroid.apk.APKLogger;
 
 import java.io.File;
 import java.util.List;
+
+import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
 
 /** Overlay profile storage and injection entries of the overlay engine. */
 public interface OverlayEnginePort {
@@ -31,5 +31,5 @@ public interface OverlayEnginePort {
 
     void removeDialog(String name);
 
-    PackageInfo packageInfo(File apkFile);
+    InstallPackageInfo packageInfo(File apkFile);
 }

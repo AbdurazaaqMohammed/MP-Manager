@@ -65,7 +65,32 @@ public final class FlutterSslPatcher {
             new byte[]{0x55, 0x48, (byte) 0x89, (byte) 0xE5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54}
     };
 
-    public record PatchResult(boolean success, long offset, String architecture, String message) {}
+    /** Machine-readable outcome of one patch attempt. UI layers format the prose. */
+    public enum Outcome {
+        PATCHED,
+        ALREADY_PATCHED,
+        FILE_NOT_FOUND,
+        FILE_TOO_SMALL,
+        NOT_ELF,
+        UNSUPPORTED_ARCH,
+        SIGNATURE_NOT_FOUND,
+        AMBIGUOUS_SIGNATURE
+    }
+
+    /**
+     * One patch attempt as machine fields only.
+     *
+     * @param outcome      the typed outcome
+     * @param offset       the patch offset, or -1 when the patch did not apply
+     * @param architecture the ABI name, or "Unknown" when the machine was not read
+     * @param machine      the ELF machine number, or -1 when unknown
+     * @param matchCount   the ambiguous signature match count, or 0
+     */
+    public record PatchResult(Outcome outcome, long offset, String architecture, int machine, int matchCount) {
+        public boolean success() {
+            return outcome == Outcome.PATCHED || outcome == Outcome.ALREADY_PATCHED;
+        }
+    }
 
     private FlutterSslPatcher() {
     }
@@ -79,17 +104,17 @@ public final class FlutterSslPatcher {
 
     private static PatchResult patchLibrary(File libFile, boolean createBackup) throws IOException {
         if (libFile == null || !libFile.isFile()) {
-            return new PatchResult(false, -1, "Unknown", "File not found");
+            return new PatchResult(Outcome.FILE_NOT_FOUND, -1, "Unknown", -1, 0);
         }
 
         byte[] header = new byte[20];
         try (FileInputStream fis = new FileInputStream(libFile)) {
             if (fis.read(header) < 20) {
-                return new PatchResult(false, -1, "Unknown", "File too small to be an ELF");
+                return new PatchResult(Outcome.FILE_TOO_SMALL, -1, "Unknown", -1, 0);
             }
         }
         if (header[0] != 0x7F || header[1] != 'E' || header[2] != 'L' || header[3] != 'F') {
-            return new PatchResult(false, -1, "Unknown", "Not an ELF binary");
+            return new PatchResult(Outcome.NOT_ELF, -1, "Unknown", -1, 0);
         }
 
         int machine = (header[18] & 0xFF) | ((header[19] & 0xFF) << 8);
@@ -110,7 +135,7 @@ public final class FlutterSslPatcher {
             patchOpcodes = PATCH_X86_64;
             archName = "x86_64";
         } else {
-            return new PatchResult(false, -1, "Machine: " + machine, "Unsupported architecture");
+            return new PatchResult(Outcome.UNSUPPORTED_ARCH, -1, "Unknown", machine, 0);
         }
 
         byte[] fileBytes = readFully(libFile);
@@ -138,13 +163,12 @@ public final class FlutterSslPatcher {
                     List<Long> patchedMatches = findSequence(fileBytes, patchedSig);
                     if (patchedMatches.size() == 1) {
                         long off = patchedMatches.get(0);
-                        return new PatchResult(true, off, archName, "Already patched at 0x" + Long.toHexString(off));
+                        return new PatchResult(Outcome.ALREADY_PATCHED, off, archName, machine, 0);
                     }
                 }
-                return new PatchResult(false, -1, archName, "Verification signature not found in binary");
+                return new PatchResult(Outcome.SIGNATURE_NOT_FOUND, -1, archName, machine, 0);
             }
-            return new PatchResult(false, -1, archName,
-                    "Ambiguous signature (" + ambiguousCount + " matches); aborted to avoid corrupting binary");
+            return new PatchResult(Outcome.AMBIGUOUS_SIGNATURE, -1, archName, machine, ambiguousCount);
         }
 
         if (createBackup) {
@@ -159,7 +183,7 @@ public final class FlutterSslPatcher {
             raf.write(patchOpcodes);
         }
 
-        return new PatchResult(true, patchOffset, archName, "Successfully patched at 0x" + Long.toHexString(patchOffset));
+        return new PatchResult(Outcome.PATCHED, patchOffset, archName, machine, 0);
     }
 
     /**
@@ -229,7 +253,7 @@ public final class FlutterSslPatcher {
                 }
 
                 PatchResult res = patchLibrary(extractedLib, false);
-                if (res.success && !res.message.startsWith("Already patched")) {
+                if (res.success() && res.outcome() != Outcome.ALREADY_PATCHED) {
                     replacements.put(entryPath, extractedLib);
                     patchedCount++;
                 }

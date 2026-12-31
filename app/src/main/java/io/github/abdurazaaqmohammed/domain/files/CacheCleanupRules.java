@@ -12,6 +12,9 @@ import java.util.Locale;
  */
 public final class CacheCleanupRules {
 
+    /** Shared instance for adapter call sites. */
+    public static final CacheCleanupRules defaultInstance = new CacheCleanupRules();
+
     private CacheCleanupRules() {
     }
 

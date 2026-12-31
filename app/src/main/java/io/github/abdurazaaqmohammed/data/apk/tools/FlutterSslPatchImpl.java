@@ -19,7 +19,7 @@ public final class FlutterSslPatchImpl implements FlutterSslPatch {
     @Override
     public FlutterSslPatchResult patchLibrary(File libFile) throws IOException {
         FlutterSslPatcher.PatchResult r = FlutterSslPatcher.patchLibrary(libFile);
-        return new FlutterSslPatchResult(r.success(), r.offset(), r.architecture(), r.message());
+        return new FlutterSslPatchResult(r.outcome(), r.offset(), r.architecture(), r.machine(), r.matchCount());
     }
 
     @Override

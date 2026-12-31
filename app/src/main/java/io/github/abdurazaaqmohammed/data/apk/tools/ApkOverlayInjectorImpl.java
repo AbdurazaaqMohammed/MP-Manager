@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.data.apk.tools;
 
+import io.github.abdurazaaqmohammed.domain.apk.extract.InstallPackageInfo;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
 import io.github.abdurazaaqmohammed.domain.apk.tools.ApkActivityEntry;
@@ -110,11 +110,9 @@ public final class ApkOverlayInjectorImpl implements ApkOverlayInjector {
     public String packageNameOf(String apkPath) {
         if (appContext == null || apkPath == null) return "";
         try {
-            PackageInfo pi = overlayEngine.packageInfo(new File(apkPath));
-            if (pi == null) return "";
-            if (pi.packageName != null) return pi.packageName;
-            return pi.applicationInfo != null && pi.applicationInfo.packageName != null
-                    ? pi.applicationInfo.packageName : "";
+            InstallPackageInfo info = overlayEngine.packageInfo(new File(apkPath));
+            if (info == null) return "";
+            return info.packageName != null ? info.packageName : "";
         } catch (Exception e) {
             return "";
         }

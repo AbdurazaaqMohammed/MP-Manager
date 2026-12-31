@@ -80,7 +80,7 @@ public final class PrivacyScannerEngine {
 
     /** Progress callback during APK privacy scanning. */
     public interface ScanProgress {
-        void onProgress(int done, int total, @androidx.annotation.Nullable String stage);
+        void onProgress(int done, int total, String stage);
     }
 
     /**
@@ -102,8 +102,8 @@ public final class PrivacyScannerEngine {
      */
     public static PrivacyAuditReport scanApk(
             File apkFile,
-            @androidx.annotation.Nullable Runnable checkpoint,
-            @androidx.annotation.Nullable ScanProgress progress) throws Exception {
+            Runnable checkpoint,
+            ScanProgress progress) throws Exception {
         try (ApkModule module = ApkModule.loadApkFile(apkFile)) {
             module.setLoadDefaultFramework(false);
             PrivacyAuditReport report = new PrivacyAuditReport();
@@ -170,7 +170,7 @@ public final class PrivacyScannerEngine {
     }
 
     private static void scanDexInternal(DexBackedDexFile dex, PrivacyAuditReport report,
-                                        @androidx.annotation.Nullable Runnable checkpoint) {
+                                        Runnable checkpoint) {
         int count = 0;
         for (ClassDef cd : dex.getClasses()) {
             if (checkpoint != null && (count & 63) == 0) checkpoint.run();
@@ -189,8 +189,8 @@ public final class PrivacyScannerEngine {
             if (classType.contains(prefix)) {
                 report.addThreat(new DetectedThreat(
                         DetectedThreat.Category.TRACKER_SDK,
+                        DetectedThreat.Finding.TRACKER_SDK_EMBEDDED, null,
                         "Third-Party Telemetry SDK: " + extractSdkName(prefix),
-                        "App embeds third-party user behavior and analytics tracking SDK.",
                         classType,
                         "<class>",
                         // Audit-only: the class is listed as a finding but its checkbox is
@@ -208,8 +208,8 @@ public final class PrivacyScannerEngine {
         if (PrivacyBytecodeEngine.isTelemetryWorker(classDef)) {
             report.addThreat(new DetectedThreat(
                     DetectedThreat.Category.WORKER,
+                    DetectedThreat.Finding.TELEMETRY_WORKER, null,
                     "WorkManager Telemetry Worker",
-                    "Background telemetry worker subclass whose doWork() can be neutralized to success.",
                     classType,
                     "doWork",
                     DetectedThreat.ExcisionType.NOP_INVOKE,
@@ -230,10 +230,9 @@ public final class PrivacyScannerEngine {
                 boolean savx = AiBytecodeRules.isSavXEligibilityReturn(defined.getReturnType());
                 report.addThreat(new DetectedThreat(
                         DetectedThreat.Category.AI,
+                        savx ? DetectedThreat.Finding.AI_ELIGIBILITY_SAVX
+                                : DetectedThreat.Finding.AI_ELIGIBILITY_BOOLEAN, null,
                         savx ? "AI Eligibility (SavX)" : "AI Eligibility (boolean)",
-                        savx
-                                ? "AI eligibility evaluation returning a SavX state (stubbed to NOT_ELIGIBLE when that field exists)."
-                                : "AI eligibility gate returning a boolean (stubbed to false).",
                         classType,
                         defined.getName(),
                         savx ? DetectedThreat.ExcisionType.BLANK_RETURN_STRING : DetectedThreat.ExcisionType.FORCE_INT_ZERO,
@@ -244,8 +243,8 @@ public final class PrivacyScannerEngine {
             if (AiBytecodeRules.isTabIngressMethod(defined, classType)) {
                 report.addThreat(new DetectedThreat(
                         DetectedThreat.Category.AI,
+                        DetectedThreat.Finding.AI_TAB_INGRESS, null,
                         "AI Tab Ingress (" + defined.getName() + ")",
-                        "AI assistant tab/activity ingress point (neutralized to a no-op).",
                         classType,
                         defined.getName(),
                         DetectedThreat.ExcisionType.NOP_INVOKE,
@@ -288,8 +287,8 @@ public final class PrivacyScannerEngine {
                             if (DomainSinkholer.isAiEndpoint(constValue)) {
                                 report.addThreat(new DetectedThreat(
                                         DetectedThreat.Category.DOMAIN,
+                                        DetectedThreat.Finding.AI_ENDPOINT_DOMAIN, constValue,
                                         "AI Endpoint Domain",
-                                        "AI/LLM endpoint string sinkholed to loopback: " + constValue,
                                         classType,
                                         method.getName(),
                                         DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -299,8 +298,8 @@ public final class PrivacyScannerEngine {
                             } else if (DomainSinkholer.isTelemetryEndpoint(constValue)) {
                                 report.addThreat(new DetectedThreat(
                                         DetectedThreat.Category.DOMAIN,
+                                        DetectedThreat.Finding.TELEMETRY_ENDPOINT_DOMAIN, constValue,
                                         "Telemetry Endpoint Domain",
-                                        "Telemetry/analytics endpoint string sinkholed to loopback: " + constValue,
                                         classType,
                                         method.getName(),
                                         DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -341,8 +340,8 @@ public final class PrivacyScannerEngine {
                                 && "Ljava/lang/String;".equals(fr.getType())) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.SERIAL_FIELD_READ, null,
                                     "Hardware Serial (Build.SERIAL)",
-                                    "Reads the hardware serial number field.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -364,8 +363,8 @@ public final class PrivacyScannerEngine {
                         if (TELEPHONY_MANAGER.equals(defClass) && TELEPHONY_GETTERS.contains(mName)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.TELEPHONY_IDENTIFIER_READ, null,
                                     "Telephony Identifier Read (" + mName + ")",
-                                    "Queries hardware identifier (IMEI, SIM serial, or phone number).",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -378,8 +377,8 @@ public final class PrivacyScannerEngine {
                         else if (ADVERTISING_INFO.equals(defClass) && "getId".equals(mName)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.ADVERTISING_ID_QUERY, null,
                                     "Google Advertising ID Query",
-                                    "Fetches persistent advertising identifier used for ad targeting.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -396,8 +395,8 @@ public final class PrivacyScannerEngine {
                                 if ("android_id".equalsIgnoreCase(key)) {
                                     report.addThreat(new DetectedThreat(
                                             DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                            DetectedThreat.Finding.ANDROID_ID_QUERY, null,
                                             "Android ID Query (Settings.Secure)",
-                                            "Reads permanent Android hardware device ID.",
                                             classType,
                                             method.getName(),
                                             DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -413,8 +412,8 @@ public final class PrivacyScannerEngine {
                                 && ("getPropertyByteArray".equals(mName) || "getPropertyString".equals(mName))) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.DRM_DEVICE_FINGERPRINT, null,
                                     "DRM / Widevine Device Fingerprinting",
-                                    "Queries DRM security level or hardware-backed device unique ID.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -428,8 +427,8 @@ public final class PrivacyScannerEngine {
                                 && ("getInstalledPackages".equals(mName) || "getInstalledApplications".equals(mName))) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.SURVEILLANCE,
+                                    DetectedThreat.Finding.INSTALLED_PACKAGES_ENUMERATION, null,
                                     "Installed Packages Enumeration",
-                                    "Snoops on other installed applications on the user's device.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.NOP_INVOKE,
@@ -447,8 +446,8 @@ public final class PrivacyScannerEngine {
                                 if (key != null && ADB_SETTINGS_KEYS.contains(key)) {
                                     report.addThreat(new DetectedThreat(
                                             DetectedThreat.Category.SURVEILLANCE,
+                                            DetectedThreat.Finding.DEVELOPER_MODE_ADB_DETECTION, null,
                                             "Developer Mode / ADB Detection (" + key + ")",
-                                            "Checks if ADB debugging or developer settings are active.",
                                             classType,
                                             method.getName(),
                                             DetectedThreat.ExcisionType.FORCE_INT_ZERO,
@@ -467,8 +466,8 @@ public final class PrivacyScannerEngine {
                                 if (key != null && ADB_PROPERTY_KEYS.contains(key)) {
                                     report.addThreat(new DetectedThreat(
                                             DetectedThreat.Category.SURVEILLANCE,
+                                            DetectedThreat.Finding.SYSTEM_PROPERTY_PROBE, null,
                                             "System Property Root/Debug Probe (" + key + ")",
-                                            "Inspects system build properties to detect rooted or debuggable ROM.",
                                             classType,
                                             method.getName(),
                                             DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -484,8 +483,8 @@ public final class PrivacyScannerEngine {
                                 || ("Ljava/lang/ProcessBuilder;".equals(defClass) && "start".equals(mName))) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.SURVEILLANCE,
+                                    DetectedThreat.Finding.COMMAND_EXECUTION_PROBE, null,
                                     "Command Execution / Shell Probe",
-                                    "Spawns Linux shell process, commonly used to probe su/mount/getprop.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.NOP_INVOKE,
@@ -498,8 +497,8 @@ public final class PrivacyScannerEngine {
                         else if (LOG_CLASS.equals(defClass)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.LOG_LEAK,
+                                    DetectedThreat.Finding.LOG_LEAK, null,
                                     "Debug Log Leak (android.util.Log." + mName + ")",
-                                    "Logs debug/PII information to system logcat in production.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.NOP_INVOKE,
@@ -512,8 +511,8 @@ public final class PrivacyScannerEngine {
                         else if (BUILD_CLASS.equals(defClass) && "getSerial".equals(mName)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.SERIAL_METHOD_QUERY, null,
                                     "Hardware Serial (Build.getSerial)",
-                                    "Queries the hardware serial number.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
@@ -526,8 +525,8 @@ public final class PrivacyScannerEngine {
                         else if (WIFI_INFO_CLASS.equals(defClass) && "getMacAddress".equals(mName)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
+                                    DetectedThreat.Finding.WIFI_MAC_QUERY, null,
                                     "WiFi MAC Address (WifiInfo.getMacAddress)",
-                                    "Queries the Wi-Fi MAC address used for fingerprinting.",
                                     classType,
                                     method.getName(),
                                     DetectedThreat.ExcisionType.BLANK_RETURN_STRING,
