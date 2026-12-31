@@ -1,8 +1,12 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
-    android:padding="16dp"
+<io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
+
+    <io.github.abdurazaaqmohammed.ui.common.views.DialogListBody
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
 
     <com.google.android.material.textfield.TextInputLayout
         android:layout_width="match_parent"
@@ -19,5 +23,7 @@
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/listView"
         android:layout_width="match_parent"
-        android:layout_height="300dp" />
-</LinearLayout>
+        android:layout_height="wrap_content"
+        android:tag="dialog_smart_list" />
+    </io.github.abdurazaaqmohammed.ui.common.views.DialogListBody>
+</io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer>

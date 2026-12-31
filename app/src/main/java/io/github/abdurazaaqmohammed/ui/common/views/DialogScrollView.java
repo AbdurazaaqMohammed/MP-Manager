@@ -13,6 +13,8 @@ import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
  * plain ScrollView.
  */
 public class DialogScrollView extends ScrollView {
+    private final KeyboardUtil.ImeHeightWatcher imeWatcher = KeyboardUtil.createImeWatcher(this);
+
     public DialogScrollView(Context context) {
         super(context);
         initScrollIndicators(context);
@@ -36,6 +38,18 @@ public class DialogScrollView extends ScrollView {
         int fadePx = Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, 24f, context.getResources().getDisplayMetrics()));
         setFadingEdgeLength(fadePx);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        imeWatcher.attach();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        imeWatcher.detach();
+        super.onDetachedFromWindow();
     }
 
     @Override

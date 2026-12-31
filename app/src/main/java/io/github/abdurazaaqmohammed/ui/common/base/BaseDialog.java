@@ -12,6 +12,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 
 /**
  * Single place for dialog and modal bottom-sheet construction. Keeps
@@ -23,7 +24,15 @@ public final class BaseDialog {
     }
 
     public static MaterialAlertDialogBuilder builder(@NonNull Context context) {
-        return new MaterialAlertDialogBuilder(context);
+        return new MaterialAlertDialogBuilder(context) {
+            @NonNull
+            @Override
+            public AlertDialog create() {
+                AlertDialog dialog = super.create();
+                KeyboardUtil.resizeForIme(dialog);
+                return dialog;
+            }
+        };
     }
 
     /**
@@ -33,6 +42,14 @@ public final class BaseDialog {
      */
     public static MaterialAlertDialogBuilder pinnedButtonBarBuilder(@NonNull Context context) {
         return new MaterialAlertDialogBuilder(context) {
+            @NonNull
+            @Override
+            public AlertDialog create() {
+                AlertDialog dialog = super.create();
+                KeyboardUtil.resizeForIme(dialog);
+                return dialog;
+            }
+
             @NonNull
             @Override
             public AlertDialog show() {

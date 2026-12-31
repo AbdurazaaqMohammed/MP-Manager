@@ -32,6 +32,7 @@ import io.github.abdurazaaqmohammed.i18n.TranslationViews;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemePackPalette;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
+import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.misc.EditorTasks;
 
@@ -50,6 +51,8 @@ public abstract class BaseActivity extends AppCompatActivity {
     private volatile boolean resumed;
     private boolean explicitFinish;
     private boolean minimizedFinish;
+    private boolean lastAppliedImePadding;
+    private boolean imeSuppressedWhileUnfocused;
     private MinimizedEditors.ParkedState pendingParkedState;
     private volatile Resources localizedResources;
     private volatile int localizedLoaderGen = -1;
@@ -197,11 +200,16 @@ public abstract class BaseActivity extends AppCompatActivity {
                 Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
                 boolean hasSettingsBottomNav = findViewById(R.id.settingsBottomNav) != null;
-                v.setPadding(sys.left, sys.top, sys.right, hasSettingsBottomNav ? 0 : sys.bottom);
+                boolean applyIme = !hasSettingsBottomNav && hasWindowFocus();
+                int bottomPad = hasSettingsBottomNav ? 0 : (applyIme ? sys.bottom : bars.bottom);
+                lastAppliedImePadding = applyIme && ime.bottom > 0;
+                imeSuppressedWhileUnfocused = !hasSettingsBottomNav && !applyIme && ime.bottom > 0;
+                v.setPadding(sys.left, sys.top, sys.right, bottomPad);
                 if (themeAppliesSystemBars()) {
                     int bottomScrim = (ime.bottom > 0 || hasSettingsBottomNav) ? 0 : bars.bottom;
                     ThemeRegistry.updateSystemBarScrimInsets(this, bars.top, bottomScrim);
                 }
+                v.post(() -> KeyboardUtil.notifyHostImeChanged(this));
                 return insets;
             });
             ViewCompat.requestApplyInsets(content);
@@ -214,6 +222,24 @@ public abstract class BaseActivity extends AppCompatActivity {
             ThemeRegistry.applyWindowBackground(this);
         }
         ThemeRegistry.applyActivityBackgroundSmart(this);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && imeSuppressedWhileUnfocused) {
+            View focused = getCurrentFocus();
+            if (focused != null && focused.onCheckIsTextEditor()) {
+                imeSuppressedWhileUnfocused = false;
+                View content = getWindow() == null ? null
+                        : getWindow().getDecorView().findViewById(android.R.id.content);
+                if (content != null) ViewCompat.requestApplyInsets(content);
+            }
+        } else if (!hasFocus && lastAppliedImePadding) {
+            View content = getWindow() == null ? null
+                    : getWindow().getDecorView().findViewById(android.R.id.content);
+            if (content != null) ViewCompat.requestApplyInsets(content);
+        }
     }
 
     @Override

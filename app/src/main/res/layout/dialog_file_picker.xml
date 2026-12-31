@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+<io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:orientation="vertical">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <io.github.abdurazaaqmohammed.ui.common.views.DialogListBody
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -84,7 +88,9 @@
     <io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView
         android:id="@+id/file_picker_list"
         android:layout_width="match_parent"
-        android:layout_height="400dp"
+        android:layout_height="wrap_content"
         android:clipToPadding="false"
-        android:paddingBottom="64dp"/>
-</LinearLayout>
+        android:paddingBottom="8dp"
+        android:tag="dialog_smart_list"/>
+    </io.github.abdurazaaqmohammed.ui.common.views.DialogListBody>
+</io.github.abdurazaaqmohammed.ui.common.views.DialogListContainer>

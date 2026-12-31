@@ -26,7 +26,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
 import io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter;
 import io.github.abdurazaaqmohammed.ui.apk.ExtractOptionAdapter;
@@ -330,8 +329,7 @@ final class ApkExtractOptionDialogHelper {
                                 View dialogView = host.getLayoutInflater().inflate(R.layout.dialog_label_search, null);
                                 EditText searchEt = dialogView.findViewById(R.id.searchEt);
 
-                                builder.setView(KeyboardUtil.boundedScroll(
-                                        builder.getContext(), dialogView));
+                                builder.setView(dialogView);
 
                                 AlertDialog dialog = builder.create();
 
@@ -389,7 +387,6 @@ final class ApkExtractOptionDialogHelper {
                                     }
                                 });
 
-                                KeyboardUtil.resizeForIme(dialog);
                                 dialog.show();
                                 DialogUtil.keepButtonsHorizontal(dialog);
                                 host.applyDialogChrome(dialog);
