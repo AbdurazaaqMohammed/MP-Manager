@@ -30,6 +30,7 @@ import com.android.tools.smali.util.ExceptionWithContext;
 
 import org.antlr.runtime.CommonTokenStream;
 import org.antlr.runtime.tree.CommonTreeNodeStream;
+import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -53,9 +54,16 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import io.github.abdurazaaqmohammed.domain.loginjection.LogInjector;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 /** Patches assembled fixtures in memory, including methods rejected by the safety checks. */
 public class LogInjectorRegisterTest {
+    @BeforeClass
+    public static void bindGateway() {
+        ReGatewayHolder.bind(ReBinder.newGateway());
+    }
+
     private static final int API = 28;
 
     @Rule

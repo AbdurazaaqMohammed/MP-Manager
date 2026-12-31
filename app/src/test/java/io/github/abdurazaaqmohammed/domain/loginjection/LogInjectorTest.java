@@ -30,6 +30,8 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.impl.ReBinder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -84,6 +86,7 @@ public class LogInjectorTest {
     @Before
     public void setUp() throws Exception {
         dir = Files.createTempDirectory("loginject-test").toFile();
+        ReGatewayHolder.bind(ReBinder.newGateway());
     }
 
     @After
