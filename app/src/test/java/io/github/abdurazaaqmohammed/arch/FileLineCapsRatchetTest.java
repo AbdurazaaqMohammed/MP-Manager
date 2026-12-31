@@ -148,7 +148,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/dumper/PartitionDumperDialog.java", 925);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTextActivity.java", 958);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/arsc/ArscTranslationActivity.java", 716);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 653);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/FilePickerDialog.java", 652);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/HangingIndentWordwrapLayout.java", 1139);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1245);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3699);

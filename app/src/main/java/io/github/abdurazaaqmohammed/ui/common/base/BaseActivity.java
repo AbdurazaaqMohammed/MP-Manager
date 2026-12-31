@@ -49,6 +49,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     private Runnable themeListener;
     private volatile boolean resumed;
     private boolean explicitFinish;
+    private boolean dialogOwnsIme;
     private boolean minimizedFinish;
     private MinimizedEditors.ParkedState pendingParkedState;
     private volatile Resources localizedResources;
@@ -193,9 +194,8 @@ public abstract class BaseActivity extends AppCompatActivity {
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout());
-                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-                Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                        | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+                Insets ime = dialogOwnsIme ? Insets.NONE : insets.getInsets(WindowInsetsCompat.Type.ime());
+                Insets sys = Insets.max(bars, ime);
                 boolean hasSettingsBottomNav = findViewById(R.id.settingsBottomNav) != null;
                 v.setPadding(sys.left, sys.top, sys.right, hasSettingsBottomNav ? 0 : sys.bottom);
                 if (themeAppliesSystemBars()) {
@@ -214,6 +214,11 @@ public abstract class BaseActivity extends AppCompatActivity {
             ThemeRegistry.applyWindowBackground(this);
         }
         ThemeRegistry.applyActivityBackgroundSmart(this);
+    }
+
+    public final void setDialogOwnsIme(boolean ownsIme) {
+        dialogOwnsIme = ownsIme;
+        ViewCompat.requestApplyInsets(getWindow().getDecorView());
     }
 
     @Override

@@ -29,7 +29,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -223,7 +222,7 @@ public class FilePickerDialog {
         });
 
         builder.setTitle(title != null ? title : context.getString(R.string.select))
-                .setView(KeyboardUtil.boundedScroll(dialogContext, view, 1f))
+                .setView(FilePickerDialogCapHelper.pickerBody(dialogContext, view, recyclerView))
                 .setNegativeButton(android.R.string.cancel, null);
         if (props.allowFileNameInput) {
             builder.setPositiveButton(R.string.save, null);
