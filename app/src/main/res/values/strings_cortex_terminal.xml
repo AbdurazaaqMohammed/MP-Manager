@@ -14,14 +14,12 @@
     <string name="cortex_term_paste">Paste</string>
     <string name="cortex_term_no_clipboard">The clipboard holds no text</string>
     <string name="cortex_term_paste_confirm">The clipboard holds %1$d lines. Send them as they are?</string>
-    <string name="cortex_term_silent">The shell took the line but wrote nothing back — it may have ended. Press Ctrl-C or reopen the terminal.</string>
-    <string name="cortex_term_write_failed">The terminal refused the input; the shell may have ended</string>
+    <string name="cortex_term_write_failed">The terminal did not take the input. Press Ctrl-C, then send the line again.</string>
     <string name="cortex_term_need_install">Linux is not installed yet</string>
     <string name="cortex_term_menu_new">New session</string>
     <string name="cortex_term_menu_bottom">Scroll to bottom</string>
     <string name="cortex_term_menu_clear_screen">Clear screen</string>
-    <string name="cortex_term_font_smaller">A− · Smaller text</string>
-    <string name="cortex_term_font_larger">A+ · Larger text</string>
+    <string name="cortex_term_font_size">Terminal text size</string>
     <string name="cortex_term_cursor_back">Move cursor backward</string>
     <string name="cortex_term_cursor_forward">Move cursor forward</string>
     <string name="cortex_term_history_previous">Previous command</string>

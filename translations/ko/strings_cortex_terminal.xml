@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">붙여넣기</string>
     <string name="cortex_term_no_clipboard">클립보드에 텍스트가 없습니다.</string>
     <string name="cortex_term_paste_confirm">클립보드에는 %1$d 줄이 있습니다. 그대로 보내시겠습니까?</string>
-    <string name="cortex_term_silent">쉘은 라인을 취했지만 아무 것도 쓰지 않았습니다. 종료되었을 수도 있습니다. Ctrl-C를 누르거나 터미널을 다시 엽니다.</string>
-    <string name="cortex_term_write_failed">터미널이 입력을 거부했습니다. 쉘이 종료되었을 수 있습니다</string>
+    <string name="cortex_term_write_failed">터미널이 입력을 받지 않았습니다. Ctrl-C를 누른 뒤 해당 줄을 다시 보내세요.</string>
     <string name="cortex_term_need_install">리눅스가 아직 설치되지 않았습니다</string>
     <string name="cortex_term_menu_new">새 세션</string>
     <string name="cortex_term_menu_bottom">맨 아래로 스크롤</string>
     <string name="cortex_term_menu_clear_screen">화면 지우기</string>
-    <string name="cortex_term_font_smaller">A− · 더 작은 텍스트</string>
-    <string name="cortex_term_font_larger">A+ · 더 큰 텍스트</string>
+    <string name="cortex_term_font_size">터미널 텍스트 크기</string>
     <string name="cortex_term_cursor_back">커서를 뒤로 이동</string>
     <string name="cortex_term_cursor_forward">커서를 앞으로 이동</string>
     <string name="cortex_term_history_previous">이전 명령</string>

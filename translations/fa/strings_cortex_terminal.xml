@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">چسباندن</string>
     <string name="cortex_term_no_clipboard">کلیپ بورد هیچ متنی را نگه می دارد</string>
     <string name="cortex_term_paste_confirm">کلیپ بورد خطوط %1$d را نگه می دارد. آنها را همانطور که هستند بفرستید؟</string>
-    <string name="cortex_term_silent">پوسته خط را گرفت اما چیزی ننوشت - ممکن است تمام شده باشد. Ctrl-C را فشار دهید یا ترمینال را دوباره باز کنید.</string>
-    <string name="cortex_term_write_failed">ترمینال ورودی را رد کرد. ممکن است پوسته تمام شده باشد</string>
+    <string name="cortex_term_write_failed">ترمینال ورودی را نپذیرفت. Ctrl-C را بزنید و سپس خط را دوباره بفرستید.</string>
     <string name="cortex_term_need_install">لینوکس هنوز نصب نشده است</string>
     <string name="cortex_term_menu_new">جلسه جدید</string>
     <string name="cortex_term_menu_bottom">به پایین اسکرول کنید</string>
     <string name="cortex_term_menu_clear_screen">صفحه نمایش را پاک کنید</string>
-    <string name="cortex_term_font_smaller">الف- · متن کوچکتر</string>
-    <string name="cortex_term_font_larger">A+ · متن بزرگتر</string>
+    <string name="cortex_term_font_size">اندازه متن ترمینال</string>
     <string name="cortex_term_cursor_back">مکان نما را به عقب ببرید</string>
     <string name="cortex_term_cursor_forward">مکان نما را به جلو ببرید</string>
     <string name="cortex_term_history_previous">دستور قبلی</string>

@@ -13,14 +13,12 @@
     <string name="cortex_term_paste">Вставить</string>
     <string name="cortex_term_no_clipboard">В буфере обмена нет текста</string>
     <string name="cortex_term_paste_confirm">Буфер обмена содержит строки %1$d. Отправить их такими, какие они есть?</string>
-    <string name="cortex_term_silent">Оболочка приняла линию, но ничего не отправила в ответ — возможно, она закончилась. Нажмите Ctrl-C или снова откройте терминал.</string>
-    <string name="cortex_term_write_failed">Терминал отклонил ввод; оболочка, возможно, закончилась</string>
+    <string name="cortex_term_write_failed">Терминал не принял ввод. Нажмите Ctrl-C и отправьте строку снова.</string>
     <string name="cortex_term_need_install">Линукс еще не установлен</string>
     <string name="cortex_term_menu_new">Новая сессия</string>
     <string name="cortex_term_menu_bottom">Прокрутить вниз</string>
     <string name="cortex_term_menu_clear_screen">Очистить экран</string>
-    <string name="cortex_term_font_smaller">A- · Меньший текст</string>
-    <string name="cortex_term_font_larger">А+ · Текст большего размера</string>
+    <string name="cortex_term_font_size">Размер текста терминала</string>
     <string name="cortex_term_cursor_back">Переместить курсор назад</string>
     <string name="cortex_term_cursor_forward">Переместить курсор вперед</string>
     <string name="cortex_term_history_previous">Предыдущая команда</string>
