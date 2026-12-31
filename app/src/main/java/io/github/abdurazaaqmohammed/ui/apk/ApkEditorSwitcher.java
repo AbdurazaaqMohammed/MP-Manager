@@ -271,7 +271,11 @@ public final class ApkEditorSwitcher {
         if (!SWITCH_IN_FLIGHT.compareAndSet(false, true)) return;
 
         MinimizedEditors.CompanionRestore restore = MinimizedEditors.takeCompanionRestore(
-                io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class, target.scopeKey);
+                io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity.class, target.scopeKey);
+        if (restore == null) {
+            restore = MinimizedEditors.takeCompanionRestore(
+                    io.github.abdurazaaqmohammed.re.apk.ArscEditorPlusActivity.class, target.scopeKey);
+        }
         if (restore != null) {
             try {
                 performCompanionLaunch(dexActivity, restore.intent, target.scopeKey, restore, null);

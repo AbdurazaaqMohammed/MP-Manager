@@ -77,6 +77,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.InvalidRegexDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
+import io.github.abdurazaaqmohammed.ui.common.util.ToolbarTitlePopup;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.DexImageRepository;
@@ -280,6 +281,7 @@ public class DexEditorActivity extends BaseActivity {
     TextView drawerArscSwitchTitle;
     private ApkEditorSwitcher.Target arscSwitchTarget;
     private ActionBarDrawerToggle drawerToggle;
+    private ToolbarTitlePopup titlePopup;
     ViewPager2 viewPager;
     private TabAdapter tabAdapter;
     private FastScrollerRecyclerView tabsRecyclerView;
@@ -398,7 +400,14 @@ public class DexEditorActivity extends BaseActivity {
     }
 
     @Override
+    protected void onPause() {
+        if (titlePopup != null) titlePopup.dismiss();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
+        if (titlePopup != null) titlePopup.dismiss();
         if (coreProgressDialog != null) {
             coreProgressDialog.onFinished();
             coreProgressDialog.dismiss();
@@ -640,6 +649,7 @@ public class DexEditorActivity extends BaseActivity {
         tabsRecyclerView = findViewById(R.id.tabs_recycler_view);
         toolbar = findViewById(R.id._toolbar);
         setSupportActionBar(toolbar);
+        titlePopup = ToolbarTitlePopup.attach(this, toolbar, this::fullToolbarTitleText);
 
         drawerToolbar = findViewById(R.id.drawer_toolbar);
         drawerToolbar.setOverflowIcon(ContextCompat.getDrawable(this, R.drawable.baseline_more_vert_24));
@@ -977,7 +987,27 @@ public class DexEditorActivity extends BaseActivity {
     // Toolbar & Menu Management
     // ==========================================
 
+    private CharSequence fullToolbarTitleText() {
+        boolean editorVisible = viewPager != null && viewPager.getVisibility() == View.VISIBLE
+                && currentTabIndex >= 0 && currentTabIndex < tabs.size();
+        if (editorVisible) {
+            EditorTab tab = tabs.get(currentTabIndex);
+            String full = tab.className != null ? tab.className.replace('/', '.') : "";
+            if (full.isEmpty()) full = tab.title != null ? tab.title : "";
+            if (!TextUtils.isEmpty(tab.javaMethodName)) {
+                full = full.isEmpty() ? tab.javaMethodName : full + "." + tab.javaMethodName;
+            }
+            return full;
+        }
+        CharSequence t = toolbar != null ? toolbar.getTitle() : null;
+        CharSequence s = toolbar != null ? toolbar.getSubtitle() : null;
+        if (TextUtils.isEmpty(t)) return s != null ? s : "";
+        if (TextUtils.isEmpty(s)) return t;
+        return t + "\n" + s;
+    }
+
     private void updateToolbar() {
+        if (titlePopup != null) titlePopup.dismiss();
         if (getSupportActionBar() == null) return;
 
         boolean editorVisible = viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size();
