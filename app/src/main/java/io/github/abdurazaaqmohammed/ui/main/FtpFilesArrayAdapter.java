@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.views.FileNameTextView;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
@@ -146,17 +145,10 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         FTPFileWrapper file = values[position];
-        rowStyle.apply(holder.itemView, holder.fileNameView, holder.fileIconView);
         boolean up = "..".equals(file.getName());
-        FileNameTextView.setFileName(holder.fileNameView, file.getName(), up || file.isDirectory());
-        holder.badge.setVisibility(View.GONE);
-        holder.badge.setImageDrawable(null);
-        holder.badge.setTag(null);
-        icons.setupMetadataView(file.getName(), file.isDirectory(), file.length(), file.lastModified(),
-                up, holder.fileIconView, holder.fileDateView);
-        float alpha = !up && file.getName().startsWith(".") ? 0.55f : 1f;
-        holder.fileNameView.setAlpha(alpha);
-        holder.fileIconView.setAlpha(alpha);
+        RemoteFilesArrayAdapter.bindRemoteFileRow(rowStyle, icons, holder.itemView,
+                holder.fileNameView, holder.fileIconView, holder.fileDateView, holder.badge,
+                file.getName(), file.isDirectory(), file.length(), file.lastModified(), up);
 
         holder.itemView.setOnClickListener(v -> {
             context.setCurrentPane(pane1 ? 1 : 2);
