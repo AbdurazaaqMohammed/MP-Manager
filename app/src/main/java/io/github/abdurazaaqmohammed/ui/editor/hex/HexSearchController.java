@@ -298,7 +298,7 @@ final class HexSearchController {
                     if (hasPendingNavigation) {
                         hasPendingNavigation = false;
                         boolean forward = pendingForward;
-                        if (result.starts.length == 0) activity.feedback(R.string.hex_not_found);
+                        if (result.starts.length == 0) activity.feedback(activity.getString(R.string.hex_not_found));
                         else navigateFromMatches(forward);
                     }
                 });
@@ -342,7 +342,7 @@ final class HexSearchController {
             return;
         }
         if (matchStarts.length == 0) {
-            activity.feedback(R.string.hex_not_found);
+            activity.feedback(activity.getString(R.string.hex_not_found));
             return;
         }
         navigateFromMatches(forward);
@@ -382,7 +382,7 @@ final class HexSearchController {
 
     private void replaceCurrentMatch() {
         if (activity.searchReadOnly() || activity.searchBusy()) {
-            activity.feedback(R.string.hex_read_only);
+            activity.feedback(activity.getString(R.string.hex_read_only));
             return;
         }
         byte[] pattern = parseCurrentPattern(true);
@@ -401,11 +401,11 @@ final class HexSearchController {
                 ? starts[currentIndex] : activity.searchCursor();
         if (currentIndex < 0 && !Arrays.equals(pattern, activePattern)) target = -1L;
         if (target < 0 || target + pattern.length > activity.searchDocumentSize()) {
-            activity.feedback(R.string.hex_not_found);
+            activity.feedback(activity.getString(R.string.hex_not_found));
             return;
         }
         if (!Arrays.equals(activity.readRange(target, target + pattern.length), pattern)) {
-            activity.feedback(R.string.hex_not_found);
+            activity.feedback(activity.getString(R.string.hex_not_found));
             return;
         }
         activity.replaceBytesAt(target, pattern.length, replacement);
