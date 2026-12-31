@@ -159,6 +159,8 @@ public class App extends Application {
                 Thread.sleep(60_000);
                 DexWorkspaceStore.cleanup(getFilesDir(), getCacheDir());
                 PrivilegeManager.Staging.cleanup(this, 60L * 60L * 1000L);
+                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup.sweepAppStaging(this);
+                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup.sweepShellTmp(this);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }

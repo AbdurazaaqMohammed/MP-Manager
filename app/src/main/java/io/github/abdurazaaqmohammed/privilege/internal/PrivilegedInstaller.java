@@ -376,8 +376,10 @@ public final class PrivilegedInstaller {
                     while (!usedStageNames.add(stageName)) stageName = "part" + (i++) + ".apk";
                 }
                 File dst = new File(stageDir, stageName);
-                FileUtils.copyFile(src, dst);
+                // Track before copying so a failed or interrupted copy still
+                // gets removed by the finally block below.
                 staged.add(dst);
+                FileUtils.copyFile(src, dst);
             }
             List<String> stagedPaths = absPaths(staged);
             long total = 0;

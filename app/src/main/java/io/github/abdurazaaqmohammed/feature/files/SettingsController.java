@@ -4119,6 +4119,13 @@ public class SettingsController {
                 deleteCleanableDirContents(activity.getCacheDir());
                 deleteCleanableDirContents(activity.getExternalCacheDir());
                 ArchiveStagingStore.pruneMissingFromDisk();
+                // Failed privileged installs can leave install copies behind:
+                // stale Shizuku staging dirs in the caches and APK copies in
+                // /data/local/tmp. Sweep both here and on app start.
+                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup
+                        .sweepAppStaging(activity);
+                io.github.abdurazaaqmohammed.util.io.InstallStagingCleanup
+                        .sweepShellTmp(activity);
             } catch (Exception ignored) {
             }
             long after = calculateTotalCacheBytes();
