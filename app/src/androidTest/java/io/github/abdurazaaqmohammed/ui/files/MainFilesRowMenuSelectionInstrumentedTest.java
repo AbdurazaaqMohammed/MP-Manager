@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.ui.main;
+package io.github.abdurazaaqmohammed.ui.files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Instrumentation;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
+import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
