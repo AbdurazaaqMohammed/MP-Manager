@@ -63,6 +63,15 @@
             app:tint="?attr/colorPrimary" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/searchMatchCount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/mp_space_xs"
+        android:paddingTop="@dimen/mp_space_xs"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12sp" />
+
     <!-- Row 2: Data Type Dropdown + Big Endian Checkbox + Replace Toggle -->
     <LinearLayout
         android:layout_width="match_parent"

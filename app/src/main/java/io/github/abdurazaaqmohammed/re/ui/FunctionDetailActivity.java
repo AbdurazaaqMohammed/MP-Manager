@@ -5,9 +5,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
@@ -49,9 +51,11 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -85,6 +89,7 @@ import java.util.regex.Pattern;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatch;
 import io.github.abdurazaaqmohammed.re.elf.ElfPatchQueue;
 import io.github.abdurazaaqmohammed.re.elf.ElfSavePipeline;
+import io.github.abdurazaaqmohammed.re.search.FunctionSearchEngine;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
@@ -190,6 +195,35 @@ public class FunctionDetailActivity extends BaseActivity {
     private final Map<Integer, View> tabUnderlines = new HashMap<>();
     private final Map<Long, View> renderedInstructionRows = new HashMap<>();
     private long pendingScrollVa = -1;
+
+    // Search state for the Hex and Disassembly tabs.
+    private FunctionSearchBar searchBar;
+    private Runnable pendingSearch;
+    private MtHexGridView hexGridView;
+    private long hexWindowBase = -1L;
+    private byte[] hexWindowData;
+    private int hexWindowLength;
+    private long[] hexMatchStarts = new long[0];
+    private int hexMatchLength;
+    private int[] disasmMatches = new int[0];
+    private final Set<Long> disasmMatchVas = new HashSet<>();
+    private int searchCurrent = -1;
+    private long hexCurrentStart = -1L;
+    private long disasmCurrentVa = -1L;
+
+    private static final class InsnRowRefs {
+        final TextView addr;
+        final TextView asm;
+        final String addrText;
+        final String displayText;
+
+        InsnRowRefs(TextView addr, TextView asm, String addrText, String displayText) {
+            this.addr = addr;
+            this.asm = asm;
+            this.addrText = addrText;
+            this.displayText = displayText;
+        }
+    }
 
     // Views updated per tab
     private TextView backwardBtn;
@@ -408,6 +442,25 @@ public class FunctionDetailActivity extends BaseActivity {
 
         root.addView(tabStrip);
 
+        searchBar = new FunctionSearchBar(this, new FunctionSearchBar.Listener() {
+            @Override
+            public void onQueryChanged(String query) {
+                scheduleSearch();
+            }
+
+            @Override
+            public void onPrevious() {
+                navigateSearch(-1);
+            }
+
+            @Override
+            public void onNext() {
+                navigateSearch(1);
+            }
+        });
+        searchBar.setVisibility(View.GONE);
+        root.addView(searchBar);
+
         // ---- Content area ----
         contentScroll = new ScrollView(this);
         contentScroll.setFillViewport(true);
@@ -511,6 +564,7 @@ public class FunctionDetailActivity extends BaseActivity {
         if (tabId == currentTab) return;
         currentTab = tabId;
         pendingScrollVa = -1;
+        resetSearchNavigation();
         refreshTabStrip();
         updateBottomBar();
         renderCurrentTab();
@@ -797,6 +851,7 @@ public class FunctionDetailActivity extends BaseActivity {
         currentCfg = port().emptyCfg();
         widgetCfg = null;
         renderedInstructionRows.clear();
+        resetSearchNavigation();
         renderCurrentTab();
 
         final String path = soPath;
@@ -1065,6 +1120,7 @@ public class FunctionDetailActivity extends BaseActivity {
         functionHasSymbol = f.hasSymbol;
         visibleInstructionCount = 0;
         pendingScrollVa = -1;
+        resetSearchNavigation();
         updateToolbarSubtitle();
     }
 
@@ -1107,8 +1163,13 @@ public class FunctionDetailActivity extends BaseActivity {
     private void renderCurrentTab() {
         contentContainer.removeAllViews();
         renderedInstructionRows.clear();
+        hexGridView = null;
+        hexWindowBase = -1L;
+        hexWindowData = null;
+        hexWindowLength = 0;
         int onSurface = resolveColor(com.google.android.material.R.attr.colorOnSurface);
         int onSurfaceVariant = resolveColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        updateSearchBarVisibility();
 
         if (analyzing) {
             renderPlaceholderTab(getString(R.string.so_editor_tab_hex_loading), onSurfaceVariant);
@@ -1137,6 +1198,9 @@ public class FunctionDetailActivity extends BaseActivity {
             case TAB_CONTROL_FLOW:
                 renderControlFlowList(onSurface, onSurfaceVariant);
                 break;
+        }
+        if (currentTab == TAB_HEX || currentTab == TAB_DISASSEMBLY) {
+            performSearch(false);
         }
     }
 
@@ -1304,6 +1368,9 @@ public class FunctionDetailActivity extends BaseActivity {
         long fnEnd = window.functionEnd;
         byte[] buf = window.data;
         int read = window.length;
+        hexWindowBase = baseAligned;
+        hexWindowData = buf;
+        hexWindowLength = read;
 
         int surface = resolveColor(com.google.android.material.R.attr.colorSurface);
         int dividerCol = resolveColor(com.google.android.material.R.attr.colorOutlineVariant);
@@ -1312,6 +1379,10 @@ public class FunctionDetailActivity extends BaseActivity {
         int gutterCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x28);
         int dimCol = withAlpha(resolveColor(com.google.android.material.R.attr.colorOnSurface), 0x33);
         int selBg = withAlpha(secondary, 0x99);
+        int searchBg = withAlpha(resolveColor(
+                com.google.android.material.R.attr.colorTertiary), 0x44);
+        int currentSearchBg = withAlpha(resolveColor(
+                com.google.android.material.R.attr.colorPrimary), 0x88);
 
         // Status bar text showing currently selected byte offset (e.g. "OFF 00AD435C").
         TextView offStatus = new TextView(this);
@@ -1326,7 +1397,9 @@ public class FunctionDetailActivity extends BaseActivity {
 
         // 16-byte-per-row Canvas Hex + ASCII grid (matches MT Manager layout).
         MtHexGridView grid = new MtHexGridView(this, buf, read, baseAligned, fnStart, fnEnd,
-                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary);
+                onSurface, onSurfaceVariant, dividerCol, gutterCol, dimCol, selBg, onSecondary,
+                searchBg, currentSearchBg);
+        hexGridView = grid;
         grid.setOnOffsetSelected(selOff -> {
             offStatus.setText(String.format(Locale.US, "OFF %08X", selOff & 0xFFFFFFFFL));
         });
@@ -1379,238 +1452,6 @@ public class FunctionDetailActivity extends BaseActivity {
         statusBar.addView(spacer);
         statusBar.addView(offStatus);
         contentContainer.addView(statusBar);
-    }
-
-    private interface OnHexOffsetSelected {
-        void onSelected(long fileOffset);
-    }
-
-    /** Fixed column header matching MT Manager: 0..F | 0123456789ABCDEF. */
-    private static final class MtHexHeaderView extends View {
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint divPaint = new android.graphics.Paint();
-        private final int bgColor;
-        private static final String[] HEX_DIGITS = {
-                "0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"
-        };
-
-        MtHexHeaderView(Context ctx, int textColor, int bgColor, int divColor) {
-            super(ctx);
-            this.bgColor = bgColor;
-            paint.setColor(textColor);
-            paint.setTypeface(Typeface.MONOSPACE);
-            divPaint.setColor(divColor);
-            divPaint.setStrokeWidth(1f);
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            super.onDraw(c);
-            c.drawColor(bgColor);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0) return;
-
-            float addrW = w * 0.145f;
-            float hexW = w * 0.575f;
-            float asciiX = addrW + hexW;
-            float cellW = hexW / 16f;
-            float asciiCellW = (w - asciiX - 4f) / 16f;
-
-            paint.setTextSize(Math.min(h * 0.62f, cellW * 0.78f));
-            paint.setTextAlign(android.graphics.Paint.Align.CENTER);
-            float baseY = h * 0.73f;
-
-            for (int i = 0; i < 16; i++) {
-                c.drawText(HEX_DIGITS[i], addrW + cellW * (i + 0.5f), baseY, paint);
-                c.drawText(HEX_DIGITS[i], asciiX + 2f + asciiCellW * (i + 0.5f), baseY, paint);
-            }
-            c.drawLine(addrW, 0, addrW, h, divPaint);
-            c.drawLine(asciiX, 0, asciiX, h, divPaint);
-        }
-    }
-
-    /** 16-byte-per-row Hex + ASCII Canvas grid matching MT Manager. */
-    private static final class MtHexGridView extends View {
-        private final byte[] data;
-        private final int length;
-        private final long baseOff;
-        private final long fnStart;
-        private final long fnEnd;
-        private final int rows;
-        private final float density;
-        private final float rowH;
-        private final int onSurface;
-        private final int onSurfaceVariant;
-        private final int divColor;
-        private final int gutterColor;
-        private final int dimColor;
-        private final int selBgColor;
-        private final int selTextColor;
-        private long selectedOff;
-        private OnHexOffsetSelected listener;
-
-        private final android.graphics.Paint textPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint addrPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint fillPaint = new android.graphics.Paint();
-        private final android.graphics.Paint divPaint = new android.graphics.Paint();
-        private static final char[] HEX = "0123456789ABCDEF".toCharArray();
-
-        MtHexGridView(Context ctx, byte[] data, int length, long baseOff, long fnStart, long fnEnd,
-                      int onSurface, int onSurfaceVariant, int divColor,
-                      int gutterColor, int dimColor, int selBgColor, int selTextColor) {
-            super(ctx);
-            this.data = data;
-            this.length = length;
-            this.baseOff = baseOff;
-            this.fnStart = fnStart;
-            this.fnEnd = fnEnd;
-            this.rows = (length + 15) / 16;
-            this.density = getResources().getDisplayMetrics().density;
-            this.rowH = 19f * density;
-            this.onSurface = onSurface;
-            this.onSurfaceVariant = onSurfaceVariant;
-            this.divColor = divColor;
-            this.gutterColor = gutterColor;
-            this.dimColor = dimColor;
-            this.selBgColor = selBgColor;
-            this.selTextColor = selTextColor;
-            this.selectedOff = fnStart;
-
-            textPaint.setTypeface(Typeface.MONOSPACE);
-            addrPaint.setTypeface(Typeface.MONOSPACE);
-            addrPaint.setColor(onSurfaceVariant);
-            divPaint.setColor(divColor);
-            divPaint.setStrokeWidth(1f);
-        }
-
-        void setOnOffsetSelected(OnHexOffsetSelected l) {
-            this.listener = l;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int w = MeasureSpec.getSize(widthMeasureSpec);
-            int h = Math.max(1, Math.round(rows * rowH + 4f * density));
-            setMeasuredDimension(w, h);
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas c) {
-            super.onDraw(c);
-            int w = getWidth();
-            int h = getHeight();
-            if (w <= 0 || length <= 0) return;
-
-            float addrW = w * 0.145f;
-            float hexW = w * 0.575f;
-            float asciiX = addrW + hexW;
-            float cellW = hexW / 16f;
-            float asciiCellW = (w - asciiX - 4f) / 16f;
-
-            float hexTextSize = Math.min(rowH * 0.64f, cellW * 0.68f);
-            float addrTextSize = Math.min(rowH * 0.58f, addrW * 0.245f);
-            float asciiTextSize = Math.min(rowH * 0.64f, asciiCellW * 1.15f);
-
-            // Subtle gutter behind address column
-            fillPaint.setColor(gutterColor);
-            c.drawRect(0, 0, addrW, h, fillPaint);
-
-            for (int r = 0; r < rows; r++) {
-                float yTop = r * rowH;
-                float baseY = yTop + rowH * 0.72f;
-                long rowOff = baseOff + (long) r * 16L;
-
-                // Left address label (e.g. AD4350)
-                addrPaint.setTextSize(addrTextSize);
-                addrPaint.setTextAlign(android.graphics.Paint.Align.RIGHT);
-                c.drawText(String.format(Locale.US, "%06X", rowOff & 0xFFFFFFL),
-                        addrW - 4f * density, baseY, addrPaint);
-
-                int rowStart = r * 16;
-                int rowEnd = Math.min(length, rowStart + 16);
-                for (int col = 0; col < (rowEnd - rowStart); col++) {
-                    int idx = rowStart + col;
-                    long byteOff = baseOff + idx;
-                    int val = data[idx] & 0xFF;
-                    boolean inFn = byteOff >= fnStart && byteOff < fnEnd;
-                    boolean isSel = byteOff == selectedOff;
-
-                    float hx = addrW + col * cellW;
-                    float ax = asciiX + 2f + col * asciiCellW;
-
-                    // Dim out-of-function context bytes (MT Manager style)
-                    if (!inFn) {
-                        fillPaint.setColor(dimColor);
-                        c.drawRect(hx, yTop, hx + cellW, yTop + rowH, fillPaint);
-                        c.drawRect(ax, yTop, ax + asciiCellW, yTop + rowH, fillPaint);
-                    }
-                    // Highlight selected byte in both Hex and ASCII columns
-                    if (isSel) {
-                        fillPaint.setColor(selBgColor);
-                        c.drawRect(hx, yTop + 1f, hx + cellW, yTop + rowH - 1f, fillPaint);
-                        c.drawRect(ax, yTop + 1f, ax + asciiCellW, yTop + rowH - 1f, fillPaint);
-                    }
-
-                    // Hex byte
-                    textPaint.setTextSize(hexTextSize);
-                    textPaint.setTextAlign(android.graphics.Paint.Align.CENTER);
-                    textPaint.setColor(isSel ? selTextColor : (inFn ? onSurface : onSurfaceVariant));
-                    String pair = "" + HEX[(val >> 4) & 0xF] + HEX[val & 0xF];
-                    c.drawText(pair, hx + cellW * 0.5f, baseY, textPaint);
-
-                    // ASCII / Latin-1 char
-                    textPaint.setTextSize(asciiTextSize);
-                    char ch = (val >= 0x20 && val <= 0x7E) ? (char) val
-                            : (val >= 0xA0 ? (char) val : ' ');
-                    if (ch != ' ') {
-                        c.drawText(String.valueOf(ch), ax + asciiCellW * 0.5f, baseY, textPaint);
-                    }
-                }
-            }
-
-            // Crisp vertical column dividers
-            c.drawLine(addrW, 0, addrW, h, divPaint);
-            c.drawLine(asciiX, 0, asciiX, h, divPaint);
-        }
-
-        @Override
-        public boolean onTouchEvent(android.view.MotionEvent e) {
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                int w = getWidth();
-                if (w <= 0) return true;
-                float addrW = w * 0.145f;
-                float hexW = w * 0.575f;
-                float asciiX = addrW + hexW;
-                float cellW = hexW / 16f;
-                float asciiCellW = (w - asciiX - 4f) / 16f;
-
-                int row = (int) (e.getY() / rowH);
-                int col = -1;
-                if (e.getX() >= addrW && e.getX() < asciiX) {
-                    col = (int) ((e.getX() - addrW) / cellW);
-                } else if (e.getX() >= asciiX) {
-                    col = (int) ((e.getX() - asciiX - 2f) / asciiCellW);
-                }
-                if (row >= 0 && row < rows && col >= 0 && col < 16) {
-                    int idx = row * 16 + col;
-                    if (idx < length) {
-                        selectedOff = baseOff + idx;
-                        if (listener != null) listener.onSelected(selectedOff);
-                        invalidate();
-                        performClick();
-                    }
-                }
-                return true;
-            }
-            return super.onTouchEvent(e);
-        }
-
-        @Override
-        public boolean performClick() {
-            super.performClick();
-            return true;
-        }
     }
 
     private RowPalette currentPalette() {
@@ -1847,18 +1688,7 @@ public class FunctionDetailActivity extends BaseActivity {
         }
 
         if (scrollTarget >= 0) {
-            final View targetRow = renderedInstructionRows.get(scrollTarget);
-            if (targetRow != null) {
-                contentScroll.post(() -> {
-                    int[] rowLoc = new int[2];
-                    int[] scrollLoc = new int[2];
-                    targetRow.getLocationOnScreen(rowLoc);
-                    contentScroll.getLocationOnScreen(scrollLoc);
-                    int delta = rowLoc[1] - scrollLoc[1];
-                    contentScroll.smoothScrollTo(0, Math.max(0,
-                            contentScroll.getScrollY() + delta - dp(16)));
-                });
-            }
+            smoothScrollToView(renderedInstructionRows.get(scrollTarget), dp(16));
         }
     }
 
@@ -1911,7 +1741,8 @@ public class FunctionDetailActivity extends BaseActivity {
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
 
         TextView addr = new TextView(this);
-        addr.setText(formatHex(inst.address));
+        String addrText = formatHex(inst.address);
+        addr.setText(styleAddrText(addrText));
         addr.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         addr.setTypeface(Typeface.MONOSPACE);
         addr.setTextColor(palette.addr);
@@ -1923,77 +1754,11 @@ public class FunctionDetailActivity extends BaseActivity {
         textColumn.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        String line = inst.fullAsm != null && !inst.fullAsm.isEmpty()
-                ? inst.fullAsm : (inst.mnemonic != null ? inst.mnemonic : ".inst");
+        FunctionInsnDisplay.Result built = buildInsnDisplay(inst);
+        String line = built.rawLine;
         long branchTarget = inst.branchTarget;
-        String annotation = "";
-        if (branchTarget > 0) {
-            long lookup = port().normalizeSymbolAddress(branchTarget, isArm64);
-            ArmFunction target = functionByVa.get(lookup);
-            if (target != null && (currentFunction == null || target.vaddr != currentFunction.vaddr)) {
-                annotation = "  <" + target.getDisplayName() + ">";
-            } else if (functionIsDart && dartFuncNames != null) {
-                String dName = dartFuncNames.get(lookup);
-                if (dName != null && !dName.isEmpty()) {
-                    annotation = "  <" + dName + ">";
-                }
-            }
-        }
-
-        if (annotation.isEmpty() && functionIsDart && dartPoolNotes != null && !dartPoolNotes.isEmpty()
-                && (line.contains("X27") || line.contains("x27"))) {
-            int hash = line.indexOf('#');
-            if (hash >= 0) {
-                int endIdx = hash + 1;
-                while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                        || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                        || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                        || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) {
-                    endIdx++;
-                }
-                String tok = line.substring(hash + 1, endIdx);
-                try {
-                    long poolOff = (tok.startsWith("0x") || tok.startsWith("0X"))
-                            ? Long.parseUnsignedLong(tok.substring(2), 16)
-                            : Long.parseLong(tok);
-                    String note = dartPoolNotes.get(poolOff);
-                    if (note != null && !note.isEmpty()) {
-                        annotation = "  ; PP -> " + note;
-                    }
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        if (annotation.isEmpty() && functionIsDart) {
-            String low = line.toLowerCase(Locale.ROOT);
-            if (low.startsWith("brk")) {
-                annotation = "  ; Throw or rethrow stub";
-            } else {
-                String sem = dartSemanticAnnotation(line);
-                if (sem != null && !sem.isEmpty()) {
-                    annotation = "  ; " + sem;
-                }
-            }
-        }
-        if (annotation.isEmpty() && !functionIsDart && isArm64
-                && (line.contains("[X0") || line.contains("[x0")) && line.contains("#")) {
-            int hash = line.indexOf('#');
-            int endIdx = hash + 1;
-            while (endIdx < line.length() && (Character.isDigit(line.charAt(endIdx))
-                    || line.charAt(endIdx) == 'x' || line.charAt(endIdx) == 'X'
-                    || (line.charAt(endIdx) >= 'a' && line.charAt(endIdx) <= 'f')
-                    || (line.charAt(endIdx) >= 'A' && line.charAt(endIdx) <= 'F'))) endIdx++;
-            String tok = line.substring(hash + 1, endIdx);
-            try {
-                long off = (tok.startsWith("0x") || tok.startsWith("0X"))
-                        ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
-                String jni = port().lookupJniEnv64(off);
-                if (jni != null) annotation = "  ; JNIEnv->" + jni;
-            } catch (NumberFormatException ignored) {}
-        }
         TextView asm = new TextView(this);
-        String displayLine = formatDartStyleAsm(line, functionIsDart && isArm64);
-        asm.setText(highlightAsmSyntax(displayLine + annotation));
+        asm.setText(styleInsnText(built.displayText));
         asm.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         asm.setTypeface(Typeface.MONOSPACE);
         asm.setTextColor(palette.normal);
@@ -2007,6 +1772,7 @@ public class FunctionDetailActivity extends BaseActivity {
         hex.setTextColor(palette.hex);
         AppFont.applyTo(hex);
         textColumn.addView(hex);
+        row.setTag(new InsnRowRefs(addr, asm, addrText, built.displayText));
 
         row.addView(addr);
         row.addView(textColumn);
@@ -2029,8 +1795,7 @@ public class FunctionDetailActivity extends BaseActivity {
         row.setMinimumHeight(dp(44));
         row.setClickable(true);
         row.setFocusable(true);
-        boolean isSelected = selectedInstructionVa > 0 && inst.address == selectedInstructionVa;
-        applyInsnRowSelectionBg(row, isSelected);
+        applyInsnRowBackground(row, inst.address);
         row.setOnClickListener(v -> {
             if (selectedInstructionVa == inst.address) {
                 // Second tap on already-selected instruction opens Edit instructions dialog.
@@ -2041,9 +1806,9 @@ public class FunctionDetailActivity extends BaseActivity {
                 selectedInstructionVa = inst.address;
                 if (prevVa > 0) {
                     View prevRow = renderedInstructionRows.get(prevVa);
-                    if (prevRow != null) applyInsnRowSelectionBg(prevRow, false);
+                    if (prevRow != null) applyInsnRowBackground(prevRow, prevVa);
                 }
-                applyInsnRowSelectionBg(row, true);
+                applyInsnRowBackground(row, inst.address);
                 if (subtitleView != null) {
                     subtitleView.setText(getDisplayName() + " · VA " + formatHex(inst.address));
                 }
@@ -2059,13 +1824,285 @@ public class FunctionDetailActivity extends BaseActivity {
         return row;
     }
 
-    private void applyInsnRowSelectionBg(View row, boolean selected) {
-        if (selected) {
+    private void applyInsnRowBackground(View row, long va) {
+        if (selectedInstructionVa > 0 && va == selectedInstructionVa) {
             row.setBackgroundColor(resolveColor(
                     com.google.android.material.R.attr.colorSecondaryContainer));
+        } else if (disasmCurrentVa >= 0 && va == disasmCurrentVa) {
+            row.setBackgroundColor(withAlpha(resolveColor(
+                    com.google.android.material.R.attr.colorTertiary), 0x66));
+        } else if (disasmMatchVas.contains(va)) {
+            row.setBackgroundColor(withAlpha(resolveColor(
+                    com.google.android.material.R.attr.colorTertiary), 0x24));
         } else {
             row.setBackground(ContextCompat.getDrawable(this, R.drawable.bg_ripple));
         }
+    }
+
+    private FunctionInsnDisplay.Result buildInsnDisplay(ArmInstruction inst) {
+        return FunctionInsnDisplay.build(inst, port(), isArm64, functionIsDart,
+                currentFunction != null ? currentFunction.vaddr : -1L,
+                functionByVa, dartPoolNotes, dartFuncNames);
+    }
+
+    private SpannableStringBuilder styleInsnText(String text) {
+        SpannableStringBuilder sb = highlightAsmSyntax(text);
+        String query = searchBar == null ? "" : searchBar.getQuery().trim();
+        if (!query.isEmpty()) {
+            int color = withAlpha(resolveColor(
+                    com.google.android.material.R.attr.colorTertiary), 0x99);
+            int[] hits = FunctionSearchEngine.findOccurrencesIgnoreCase(text, query);
+            for (int hit : hits) {
+                sb.setSpan(new BackgroundColorSpan(color), hit, hit + query.length(),
+                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        return sb;
+    }
+
+    private CharSequence styleAddrText(String addrText) {
+        String query = searchBar == null ? "" : searchBar.getQuery().trim();
+        if (FunctionSearchEngine.findAddressOccurrences(addrText, query).length == 0) {
+            return addrText;
+        }
+        SpannableStringBuilder sb = new SpannableStringBuilder(addrText);
+        int color = withAlpha(resolveColor(
+                com.google.android.material.R.attr.colorPrimary), 0x99);
+        sb.setSpan(new BackgroundColorSpan(color), 0, addrText.length(),
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    private void refreshDisasmSearchVisuals() {
+        for (Map.Entry<Long, View> entry : renderedInstructionRows.entrySet()) {
+            View row = entry.getValue();
+            Object tag = row.getTag();
+            if (!(tag instanceof InsnRowRefs)) continue;
+            InsnRowRefs refs = (InsnRowRefs) tag;
+            refs.addr.setText(styleAddrText(refs.addrText));
+            refs.asm.setText(styleInsnText(refs.displayText));
+            applyInsnRowBackground(row, entry.getKey());
+        }
+    }
+
+    private void scheduleSearch() {
+        Handler handler = AppExecutors.mainHandler();
+        if (pendingSearch != null) handler.removeCallbacks(pendingSearch);
+        pendingSearch = () -> {
+            pendingSearch = null;
+            performSearch(true);
+        };
+        handler.postDelayed(pendingSearch, 120L);
+    }
+
+    private void resetSearchNavigation() {
+        searchCurrent = -1;
+        hexCurrentStart = -1L;
+        disasmCurrentVa = -1L;
+    }
+
+    private void updateSearchBarVisibility() {
+        if (searchBar == null) return;
+        boolean show = (currentTab == TAB_HEX || currentTab == TAB_DISASSEMBLY)
+                && currentFunction != null && !analyzing;
+        searchBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            searchBar.setHint(currentTab == TAB_HEX
+                    ? R.string.so_editor_search_function_hex_hint
+                    : R.string.so_editor_search_function_disasm_hint);
+        }
+    }
+
+    private void clearSearchResults() {
+        hexMatchStarts = new long[0];
+        hexMatchLength = 0;
+        disasmMatches = new int[0];
+        disasmMatchVas.clear();
+        searchCurrent = -1;
+        hexCurrentStart = -1L;
+        disasmCurrentVa = -1L;
+        if (hexGridView != null) hexGridView.setSearchHighlights(null, 0, -1L);
+        refreshDisasmSearchVisuals();
+        if (searchBar != null) {
+            searchBar.setStatus("");
+            searchBar.setNavigationEnabled(false);
+        }
+    }
+
+    private void updateSearchStatus(int count) {
+        if (searchBar == null) return;
+        if (currentTab == TAB_DISASSEMBLY && (instructionsLoading || analyzing)) {
+            searchBar.setStatus("");
+            searchBar.setNavigationEnabled(false);
+            return;
+        }
+        if (count <= 0) {
+            searchBar.setStatus(getString(R.string.hex_search_no_matches));
+            searchBar.setNavigationEnabled(false);
+            return;
+        }
+        String status = searchCurrent >= 0 && searchCurrent < count
+                ? getString(R.string.hex_search_match_position, searchCurrent + 1, count)
+                : getString(R.string.hex_search_matches, count);
+        searchBar.setStatus(status);
+        searchBar.setNavigationEnabled(true);
+    }
+
+    private void performSearch(boolean resetCurrent) {
+        if (searchBar == null) return;
+        String query = searchBar.getQuery().trim();
+        if (resetCurrent) resetSearchNavigation();
+        if (query.isEmpty()) {
+            clearSearchResults();
+            return;
+        }
+        if (currentTab == TAB_HEX) {
+            performHexSearch(query);
+        } else if (currentTab == TAB_DISASSEMBLY) {
+            performDisasmSearch(query);
+        } else {
+            clearSearchResults();
+        }
+    }
+
+    private void performHexSearch(String query) {
+        FunctionSearchEngine.HexQuery hq = FunctionSearchEngine.resolveHexQuery(query);
+        hexMatchStarts = new long[0];
+        hexMatchLength = 0;
+        if (hq.kind == FunctionSearchEngine.HexQuery.Kind.INVALID_HEX) {
+            searchCurrent = -1;
+            hexCurrentStart = -1L;
+            if (hexGridView != null) hexGridView.setSearchHighlights(null, 0, -1L);
+            searchBar.setStatus(getString(R.string.so_editor_search_invalid_hex));
+            searchBar.setNavigationEnabled(false);
+            return;
+        }
+        if (hexWindowData != null && hexWindowLength > 0 && hq.pattern != null) {
+            int[] rel = FunctionSearchEngine.findByteMatches(
+                    hexWindowData, hexWindowLength, hq.pattern);
+            long[] abs = new long[rel.length];
+            for (int i = 0; i < rel.length; i++) abs[i] = hexWindowBase + rel[i];
+            hexMatchStarts = abs;
+            hexMatchLength = hq.pattern.length;
+            searchCurrent = -1;
+            if (hexCurrentStart >= 0) {
+                for (int i = 0; i < abs.length; i++) {
+                    if (abs[i] == hexCurrentStart) {
+                        searchCurrent = i;
+                        break;
+                    }
+                }
+                if (searchCurrent < 0) hexCurrentStart = -1L;
+            }
+        } else {
+            searchCurrent = -1;
+            hexCurrentStart = -1L;
+        }
+        if (hexGridView != null) {
+            hexGridView.setSearchHighlights(hexMatchStarts, hexMatchLength, hexCurrentStart);
+        }
+        updateSearchStatus(hexMatchStarts.length);
+    }
+
+    private void performDisasmSearch(String query) {
+        disasmMatchVas.clear();
+        disasmMatches = new int[0];
+        if (instructionsLoading || analyzing || instructions.isEmpty()) {
+            searchCurrent = -1;
+            disasmCurrentVa = -1L;
+            refreshDisasmSearchVisuals();
+            updateSearchStatus(0);
+            return;
+        }
+        String[] display = new String[instructions.size()];
+        for (int i = 0; i < instructions.size(); i++) {
+            display[i] = buildInsnDisplay(instructions.get(i)).displayText;
+        }
+        disasmMatches = FunctionSearchEngine.findInstructionMatches(
+                instructions, Arrays.asList(display), query);
+        for (int idx : disasmMatches) {
+            disasmMatchVas.add(instructions.get(idx).address);
+        }
+        searchCurrent = -1;
+        if (disasmCurrentVa >= 0) {
+            for (int i = 0; i < disasmMatches.length; i++) {
+                if (instructions.get(disasmMatches[i]).address == disasmCurrentVa) {
+                    searchCurrent = i;
+                    break;
+                }
+            }
+            if (searchCurrent < 0) disasmCurrentVa = -1L;
+        }
+        refreshDisasmSearchVisuals();
+        updateSearchStatus(disasmMatches.length);
+    }
+
+    private void navigateSearch(int delta) {
+        if (searchBar == null) return;
+        if (pendingSearch != null) {
+            AppExecutors.mainHandler().removeCallbacks(pendingSearch);
+            pendingSearch = null;
+            performSearch(true);
+        }
+        if (currentTab == TAB_HEX) {
+            int count = hexMatchStarts.length;
+            if (count == 0) return;
+            int next = searchCurrent < 0
+                    ? (delta > 0 ? 0 : count - 1)
+                    : ((searchCurrent + delta) % count + count) % count;
+            searchCurrent = next;
+            hexCurrentStart = hexMatchStarts[next];
+            if (hexGridView != null) {
+                hexGridView.setSearchHighlights(hexMatchStarts, hexMatchLength,
+                        hexCurrentStart);
+                smoothScrollToHexOffset(hexCurrentStart);
+            }
+            updateSearchStatus(count);
+        } else if (currentTab == TAB_DISASSEMBLY) {
+            int count = disasmMatches.length;
+            if (count == 0) return;
+            int next = searchCurrent < 0
+                    ? (delta > 0 ? 0 : count - 1)
+                    : ((searchCurrent + delta) % count + count) % count;
+            ArmInstruction inst = instructions.get(disasmMatches[next]);
+            searchCurrent = next;
+            disasmCurrentVa = inst.address;
+            if (next >= visibleInstructionCount) {
+                visibleInstructionCount = Math.min(instructions.size(), next + 1);
+                pendingScrollVa = inst.address;
+                renderCurrentTab();
+                return;
+            }
+            refreshDisasmSearchVisuals();
+            updateSearchStatus(count);
+            smoothScrollToView(renderedInstructionRows.get(inst.address), dp(12));
+        }
+    }
+
+    private void smoothScrollToView(View target, int topPadding) {
+        if (target == null) return;
+        contentScroll.post(() -> {
+            int[] rowLoc = new int[2];
+            int[] scrollLoc = new int[2];
+            target.getLocationOnScreen(rowLoc);
+            contentScroll.getLocationOnScreen(scrollLoc);
+            int delta = rowLoc[1] - scrollLoc[1];
+            contentScroll.smoothScrollTo(0,
+                    Math.max(0, contentScroll.getScrollY() + delta - topPadding));
+        });
+    }
+
+    private void smoothScrollToHexOffset(long fileOffset) {
+        if (hexGridView == null) return;
+        contentScroll.post(() -> {
+            int[] gridLoc = new int[2];
+            int[] scrollLoc = new int[2];
+            hexGridView.getLocationOnScreen(gridLoc);
+            contentScroll.getLocationOnScreen(scrollLoc);
+            int gridTop = contentScroll.getScrollY() + (gridLoc[1] - scrollLoc[1]);
+            int target = gridTop + hexGridView.getRowTopForOffset(fileOffset) - dp(48);
+            contentScroll.smoothScrollTo(0, Math.max(0, target));
+        });
     }
 
     private int mnemonicColor(ArmInstruction inst, RowPalette palette) {
@@ -2223,79 +2260,6 @@ public class FunctionDetailActivity extends BaseActivity {
     }
 
     /** Returns MT-style inline Dart AOT semantic annotation for a CFG instruction, if any. */
-    private String dartSemanticAnnotation(String rawText) {
-        if (!functionIsDart || rawText == null || rawText.isEmpty()) return null;
-        String lower = rawText.toLowerCase(Locale.ROOT).replace('	', ' ').trim();
-        // LoadClassId: ubfx xD, xS, #12, #20
-        if (lower.startsWith("ubfx ") && lower.contains("#12") && lower.contains("#20")) {
-            String[] parts = lower.substring(5).split(",");
-            if (parts.length >= 2) {
-                String dst = parts[0].trim().replace('x', 'r').replace('w', 'r');
-                String src = parts[1].trim().replace('x', 'r').replace('w', 'r');
-                return "LoadClassId · " + dst + " = classId(" + src + ")";
-            }
-        }
-        // DecompressPointer: add xD, xD, x28, lsl #32
-        if (lower.startsWith("add ") && lower.contains("x28") && lower.contains("lsl #32")) {
-            String[] parts = lower.substring(4).split(",");
-            if (parts.length >= 1) {
-                String dst = parts[0].trim().replace('x', 'r');
-                return "DecompressPointer · " + dst;
-            }
-        }
-        // Global dispatch table load: ldr x30, [x21, x30, lsl #3]
-        if (lower.startsWith("ldr ") && lower.contains("[x21")) {
-            return "GDT[cid + disp]()";
-        }
-        // ObjectPool load: ldr xD, [x27, #imm]
-        if ((lower.startsWith("ldr ") || lower.startsWith("ldur ")) && lower.contains("x27")) {
-            int hash = lower.indexOf('#');
-            if (hash >= 0) {
-                int end = hash + 1;
-                while (end < lower.length() && lower.charAt(end) != ']' && lower.charAt(end) != ',' && lower.charAt(end) != ' ') end++;
-                String tok = lower.substring(hash + 1, end);
-                try {
-                    long off = tok.startsWith("0x") ? Long.parseUnsignedLong(tok.substring(2), 16) : Long.parseLong(tok);
-                    String note = dartPoolNotes != null ? dartPoolNotes.get(off) : null;
-                    if (note != null && !note.isEmpty()) {
-                        return "PP[0x" + Long.toHexString(off) + "] · " + note;
-                    }
-                    return "PP[0x" + Long.toHexString(off) + "]";
-                } catch (NumberFormatException ignored) {}
-            }
-        }
-        // Dart field load: ldur wD, [xS, #imm]
-        if (lower.startsWith("ldur ") && !lower.contains("x29") && !lower.contains("x27") && !lower.contains("x26")) {
-            int lb = lower.indexOf('[');
-            int hash = lower.indexOf('#');
-            if (lb >= 0 && hash > lb) {
-                String[] lhs = lower.substring(5, lb).split(",");
-                String dst = lhs[0].trim().replace('w', 'r').replace('x', 'r');
-                String baseReg = lower.substring(lb + 1, lower.indexOf(',', lb)).trim().replace('x', 'r');
-                int end = hash + 1;
-                while (end < lower.length() && lower.charAt(end) != ']' && lower.charAt(end) != ' ') end++;
-                String off = lower.substring(hash + 1, end);
-                if (!off.startsWith("-")) {
-                    return "LoadField · " + dst + " = " + baseReg + ".field_" + off;
-                }
-            }
-        }
-        // Branch target function name
-        if (lower.startsWith("bl ") && dartFuncNames != null && !dartFuncNames.isEmpty()) {
-            int idx = lower.indexOf("0x");
-            if (idx >= 0) {
-                int end = idx + 2;
-                while (end < lower.length() && Character.digit(lower.charAt(end), 16) >= 0) end++;
-                try {
-                    long target = Long.parseUnsignedLong(lower.substring(idx + 2, end), 16);
-                    String fn = dartFuncNames.get(target);
-                    if (fn != null && !fn.isEmpty()) return "Call · " + fn;
-                } catch (NumberFormatException ignored) {}
-            }
-        }
-        return null;
-    }
-
     private LinearLayout makeBlockCard(CfgBlock block, CfgBlock nextBlock,
                                        int onSurface, int onSurfaceVariant) {
         LinearLayout card = new LinearLayout(this);
@@ -2343,7 +2307,8 @@ public class FunctionDetailActivity extends BaseActivity {
             AppFont.applyTo(text);
             rightCol.addView(text);
 
-            String semNote = dartSemanticAnnotation(insn.text);
+            String semNote = FunctionInsnDisplay.semanticAnnotation(
+                    insn.text, functionIsDart, dartPoolNotes, dartFuncNames);
             if (semNote != null && !semNote.isEmpty()) {
                 TextView noteTv = new TextView(this);
                 noteTv.setText(semNote);
@@ -3360,6 +3325,15 @@ public class FunctionDetailActivity extends BaseActivity {
                 }
             }
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (pendingSearch != null) {
+            AppExecutors.mainHandler().removeCallbacks(pendingSearch);
+            pendingSearch = null;
+        }
+        super.onDestroy();
     }
 
     @Override

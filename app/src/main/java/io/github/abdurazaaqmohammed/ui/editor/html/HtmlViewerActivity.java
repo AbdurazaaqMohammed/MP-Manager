@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
@@ -20,6 +21,8 @@ import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -53,6 +56,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.web.WebPreviewStatusBar;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -86,6 +90,7 @@ public class HtmlViewerActivity extends BaseActivity {
     private Toolbar toolbar;
     private WebView webView;
     private ProgressBar progressBar;
+    private WebPreviewStatusBar statusBar;
     private File file;
     private String displayName;
 
@@ -113,6 +118,10 @@ public class HtmlViewerActivity extends BaseActivity {
         progressBar.setMax(100);
         root.addView(progressBar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dpPx(3)));
+
+        statusBar = new WebPreviewStatusBar(this, this::startLoad);
+        root.addView(statusBar.getView(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         webView = new WebView(this);
         root.addView(webView, new LinearLayout.LayoutParams(
@@ -158,8 +167,10 @@ public class HtmlViewerActivity extends BaseActivity {
         s.setSupportZoom(true);
         s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setBlockNetworkLoads(false);
+        s.setLoadsImagesAutomatically(true);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         // The WebView debug flag follows the app's debuggable flag and is
         // process-global: without this, on a debug build any app sharing the
@@ -186,6 +197,7 @@ public class HtmlViewerActivity extends BaseActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 progressBar.setVisibility(LinearLayout.VISIBLE);
+                statusBar.reset();
             }
 
             @Override
@@ -222,9 +234,36 @@ public class HtmlViewerActivity extends BaseActivity {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request != null && !request.isForMainFrame()) return;
-                String desc = Build.VERSION.SDK_INT >= 24 ? String.valueOf(error.getDescription()) : "";
-                feedback(getString(R.string.cannot_open_item) + (desc.isEmpty() ? "" : ": " + desc));
+                String desc = Build.VERSION.SDK_INT >= 24 && error != null
+                        ? String.valueOf(error.getDescription()) : "";
+                boolean main = request == null || request.isForMainFrame();
+                statusBar.recordResourceError(request == null || request.getUrl() == null
+                        ? null : request.getUrl().toString(), desc, main);
+                if (main) {
+                    feedback(getString(R.string.cannot_open_item)
+                            + (desc.isEmpty() ? "" : ": " + desc));
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse errorResponse) {
+                if (request == null || errorResponse == null) return;
+                boolean main = request.isForMainFrame();
+                String url = request.getUrl() == null ? null : request.getUrl().toString();
+                int status = errorResponse.getStatusCode();
+                statusBar.recordHttpError(status, url, main);
+                if (main) {
+                    feedback(getString(R.string.cannot_open_item) + ": HTTP " + status);
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                if (handler != null) handler.cancel();
+                boolean main = error != null && error.getUrl() != null
+                        && error.getUrl().equals(webView.getUrl());
+                statusBar.recordSslError(error == null ? null : error.getUrl(), main);
             }
         });
 
@@ -249,10 +288,12 @@ public class HtmlViewerActivity extends BaseActivity {
      * referenced by the page resolve.
      */
     private void startLoad() {
+        if (statusBar != null) statusBar.reset();
         File dir = file.getParentFile();
         if (dir == null) dir = new File("/");
         try {
             webView.getSettings().setAllowFileAccess(true);
+            webView.getSettings().setBlockNetworkLoads(false);
             webView.loadUrl(encodeFileUri(dir) + "/" + Uri.encode(file.getName()));
             EditorLongPressHints.showMinimizeOnlyHint(this, "html_viewer", R.string.html_viewer);
         } catch (Exception e) {

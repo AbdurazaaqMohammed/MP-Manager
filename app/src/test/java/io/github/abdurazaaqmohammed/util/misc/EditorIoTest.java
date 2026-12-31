@@ -102,6 +102,47 @@ public class EditorIoTest {
         assertEquals(offset, BytePatternSearch.find(source, offset + 100000, needle, offset + 100, false, () -> false));
     }
 
+    @Test public void findAllEnumeratesOverlappingBoundaryMatchesAndLimit() {
+        byte[] data = new byte[140000];
+        byte[] needle = {1, 2, 1};
+        data[65534] = 1; data[65535] = 2; data[65536] = 1; data[65537] = 2; data[65538] = 1;
+        data[139999] = 1;
+        BytePatternSearch.Source source = (from, to) ->
+                Arrays.copyOfRange(data, (int) from, (int) to);
+        BytePatternSearch.MatchResult result = BytePatternSearch.findAll(
+                source, data.length, needle, 0, 10, () -> false);
+        assertFalse(result.aborted);
+        assertFalse(result.truncated);
+        assertArrayEquals(new long[]{65534, 65536}, result.starts);
+        BytePatternSearch.MatchResult capped = BytePatternSearch.findAll(
+                source, data.length, needle, 0, 1, () -> false);
+        assertTrue(capped.truncated);
+        assertEquals(1, capped.starts.length);
+        assertEquals(65534, capped.starts[0]);
+        BytePatternSearch.MatchResult fromMiddle = BytePatternSearch.findAll(
+                source, data.length, needle, 65535, 10, () -> false);
+        assertArrayEquals(new long[]{65536}, fromMiddle.starts);
+        BytePatternSearch.MatchResult cancelled = BytePatternSearch.findAll(
+                source, data.length, needle, 0, 10, () -> true);
+        assertTrue(cancelled.aborted);
+        assertEquals(0, cancelled.starts.length);
+    }
+
+    @Test public void findAllFindsMatchesAtExactBoundariesAndLongOffset() {
+        long offset = (1L << 31) + 65536;
+        byte[] needle = {9, 8, 7, 6};
+        BytePatternSearch.Source source = (from, to) -> {
+            byte[] data = new byte[(int) (to - from)];
+            for (int i = 0; i < needle.length; i++) if (offset + i >= from && offset + i < to) data[(int) (offset + i - from)] = needle[i];
+            return data;
+        };
+        BytePatternSearch.MatchResult result = BytePatternSearch.findAll(
+                source, offset + 100, needle, 0, 10, () -> false);
+        assertFalse(result.aborted);
+        assertFalse(result.truncated);
+        assertArrayEquals(new long[]{offset}, result.starts);
+    }
+
     @Test public void pageCacheReadsBoundariesEofAndInvalidationWithoutChangingSeekPointer() throws Exception {
         File file = File.createTempFile("hex-pages", ".bin");
         try (RandomAccessFile raf = new RandomAccessFile(file, "rw")) {

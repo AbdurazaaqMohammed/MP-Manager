@@ -3,6 +3,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
+        android:id="@+id/action_search"
+        android:icon="@drawable/ic_search"
+        app:iconTint="?attr/colorOnSurface"
+        android:title="@string/search"
+        app:showAsAction="ifRoom" />
+
+    <item
         android:id="@+id/action_undo"
         android:icon="@drawable/hex_undo_24px"
         app:iconTint="?attr/colorOnSurface"

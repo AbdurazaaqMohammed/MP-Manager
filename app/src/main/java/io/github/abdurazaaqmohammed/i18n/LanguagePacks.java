@@ -206,12 +206,11 @@ public final class LanguagePacks {
     public static String systemLocaleTag() {
         try {
             Configuration cfg = Resources.getSystem().getConfiguration();
-            Locale locale = cfg.getLocales().isEmpty()
-                    ? Locale.getDefault() : cfg.getLocales().get(0);
+            Locale locale = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+                    ? (cfg.getLocales().isEmpty() ? Locale.getDefault() : cfg.getLocales().get(0))
+                    : (cfg.locale != null ? cfg.locale : Locale.getDefault());
             return locale.toLanguageTag();
-        } catch (RuntimeException e) {
-            return Locale.getDefault().toLanguageTag();
-        }
+        } catch (RuntimeException | LinkageError e) { return Locale.getDefault().toLanguageTag(); }
     }
 
     /** Active app locale tag, or null for English. */

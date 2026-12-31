@@ -8,9 +8,86 @@ public final class BytePatternSearch {
     private static final int BLOCK = 64 * 1024;
     private BytePatternSearch() {}
 
+    /** Result of a bounded forward enumeration. */
+    public static final class MatchResult {
+        public final long[] starts;
+        public final boolean truncated;
+        public final boolean aborted;
+
+        MatchResult(long[] starts, boolean truncated, boolean aborted) {
+            this.starts = starts;
+            this.truncated = truncated;
+            this.aborted = aborted;
+        }
+    }
+
     public static long find(Source source, long size, byte[] pattern, long start,
                             boolean forward, BooleanSupplier cancelled) {
         return find(source, size, pattern, start, forward, cancelled, null);
+    }
+
+    /**
+     * Enumerates forward matches from {@code start} up to {@code limit}.
+     * The result reports when more matches exist beyond the limit.
+     */
+    public static MatchResult findAll(Source source, long size, byte[] pattern,
+                                      long start, int limit, BooleanSupplier cancelled) {
+        if (pattern == null || pattern.length == 0 || pattern.length > size || limit <= 0) {
+            return new MatchResult(new long[0], false, false);
+        }
+        int[] prefix = new int[pattern.length];
+        for (int i = 1, j = 0; i < pattern.length; i++) {
+            while (j > 0 && pattern[i] != pattern[j]) j = prefix[j - 1];
+            if (pattern[i] == pattern[j]) j++;
+            prefix[i] = j;
+        }
+        int capacity = limit < Integer.MAX_VALUE ? limit + 1 : limit;
+        long[] found = new long[Math.min(capacity, 1024)];
+        int count = 0;
+        boolean truncated = false;
+        int matched = 0;
+        long position = Math.max(0, start);
+        while (position < size) {
+            if (cancelled.getAsBoolean()) {
+                return new MatchResult(java.util.Arrays.copyOf(found, 0), false, true);
+            }
+            long to = Math.min(size, position + BLOCK);
+            byte[] bytes = source.read(position, to);
+            if (bytes.length != to - position) {
+                return new MatchResult(java.util.Arrays.copyOf(found, 0), false, true);
+            }
+            for (int n = 0; n < bytes.length; n++) {
+                if ((n & 4095) == 0 && cancelled.getAsBoolean()) {
+                    return new MatchResult(java.util.Arrays.copyOf(found, 0), false, true);
+                }
+                byte b = bytes[n];
+                while (matched > 0 && b != pattern[matched]) matched = prefix[matched - 1];
+                if (b == pattern[matched]) matched++;
+                if (matched == pattern.length) {
+                    long matchStart = position + n - pattern.length + 1L;
+                    if (matchStart >= start) {
+                        if (count == capacity) {
+                            truncated = true;
+                            break;
+                        }
+                        if (count == found.length) {
+                            found = java.util.Arrays.copyOf(found,
+                                    (int) Math.min((long) capacity, found.length * 2L));
+                        }
+                        found[count++] = matchStart;
+                        if (count > limit) {
+                            truncated = true;
+                            count = limit;
+                            break;
+                        }
+                    }
+                    matched = prefix[matched - 1];
+                }
+            }
+            if (truncated) break;
+            position = to;
+        }
+        return new MatchResult(java.util.Arrays.copyOf(found, count), truncated, false);
     }
 
     public static long find(Source source, long size, byte[] pattern, long start,

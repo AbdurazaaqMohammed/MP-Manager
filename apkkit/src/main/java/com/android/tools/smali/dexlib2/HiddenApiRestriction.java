@@ -106,19 +106,13 @@ public enum HiddenApiRestriction {
     }
 
     public static Set<HiddenApiRestriction> getAllFlags(int value) {
-        HiddenApiRestriction normalRestriction = hiddenApiFlags[value & HIDDENAPI_FLAG_MASK];
-        HashSet restrictionSet = new HashSet<HiddenApiRestriction>();
-
-        int domainSpecificPart = (value & ~HIDDENAPI_FLAG_MASK);
-        if (domainSpecificPart == 0) {
-            restrictionSet.add(normalRestriction);
-            return unmodifiableSet(restrictionSet);
-        }
-        restrictionSet.add(normalRestriction);
+        HashSet<HiddenApiRestriction> restrictionSet = new HashSet<>();
+        int normalValue = value & HIDDENAPI_FLAG_MASK;
+        // 7 is the "no hidden API restriction" sentinel used by dexlib2; it
+        // also appears in some obfuscated or newer dex files.
+        if (normalValue < hiddenApiFlags.length) restrictionSet.add(hiddenApiFlags[normalValue]);
         for (HiddenApiRestriction domainSpecificApiFlag : domainSpecificApiFlags) {
-            if (domainSpecificApiFlag.isSet(value)) {
-                restrictionSet.add(domainSpecificApiFlag);
-            }
+            if (domainSpecificApiFlag.isSet(value)) restrictionSet.add(domainSpecificApiFlag);
         }
         return unmodifiableSet(restrictionSet);
     }

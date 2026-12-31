@@ -600,29 +600,7 @@ public class ArchiveUtil {
 
     private static void extractTar(InputStream tarInput, File archive, File destDir, boolean preserveTime,
                                    FileUtils.TransferListener listener) throws IOException {
-        try (ArchiveBrowseUtil.MpTarArchiveInputStream tais = new ArchiveBrowseUtil.MpTarArchiveInputStream(tarInput)) {
-            TarArchiveEntry entry;
-            while ((entry = tais.getNextTarEntry()) != null) {
-                if (listener != null) listener.checkpoint();
-                File out = resolveDestFile(destDir, entry.getName());
-                if (entry.isDirectory()) out.mkdirs();
-                else {
-                    if (listener != null) {
-                        listener.onFile(archive, out);
-                        listener.onFileSize(entry.getSize());
-                    }
-                    File parent = out.getParentFile();
-                    if (parent != null) parent.mkdirs();
-                    try (OutputStream os = new BufferedOutputStream(new FileOutputStream(out))) {
-                        copy(tais, os, listener);
-                    }
-                    if (preserveTime && entry.getLastModifiedDate() != null) {
-                        //noinspection ResultOfMethodCallIgnored
-                        out.setLastModified(entry.getLastModifiedDate().getTime());
-                    }
-                }
-            }
-        }
+        TarLinkExtractor.extract(tarInput, archive, destDir, preserveTime, listener);
     }
 
     private static void extractSingleCompressed(InputStream compressedInput, File archive, File destDir,
@@ -739,7 +717,7 @@ public class ArchiveUtil {
      * Final traversal guard: the sanitized entry must resolve inside destDir.
      * Throws when an entry still tries to escape it.
      */
-    private static File resolveDestFile(File destDir, String entryName) throws IOException {
+    static File resolveDestFile(File destDir, String entryName) throws IOException {
         File out = new File(destDir, sanitizeEntryName(entryName));
         String canonicalDest = destDir.getCanonicalPath();
         String canonicalOut = out.getCanonicalPath();

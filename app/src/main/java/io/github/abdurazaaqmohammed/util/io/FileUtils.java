@@ -153,6 +153,7 @@ public class FileUtils {
 
     public static final String[] IMAGE_EXTS = {
             ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".ico", ".tiff", ".tif", ".heic", ".heif",
+            ".avif", ".avifs", ".livp", ".jxl",
             ".svg", ".svgz", ".ai", ".psd", ".dng", ".raw", ".eps", ".indd", ".blend", ".fbx", ".obj", ".dae",
             ".gltf", ".glb", ".stl", ".stp", ".step", ".iges", ".dwg", ".dxf"
     };
@@ -847,11 +848,7 @@ public class FileUtils {
     }
 
     private static long safeLength(File f) {
-        try {
-            return f.isFile() ? f.length() : 0L;
-        } catch (Exception e) {
-            return 0L;
-        }
+        try { return f.isFile() ? f.length() : 0L; } catch (Exception e) { return 0L; }
     }
 
     public static int countFilesForProgress(Collection<File> roots, int cap) {
