@@ -43,7 +43,7 @@ public class OverlayAnimColorsTest {
         assertConstKind(8, "    const/16 v0, 0x8\n");
         assertConstKind(32767, "    const/16 v0, 0x7fff\n");
         assertConstKind(32768, "    const v0, 0x8000\n");
-        assertConstKind(70000, "    const v0, 0x11110\n");
+        assertConstKind(70000, "    const v0, 0x11170\n");
     }
 
     private static void assertConstKind(int value, String expected) {

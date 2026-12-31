@@ -1871,7 +1871,6 @@
     <string name="donate">تبرع</string>
     <string name="recycle_bin_reason_overwrite">مستبدل</string>
     <string name="recycle_bin_reason_delete">محذوف</string>
-    <string name="recycle_bin_options">خيارات سلة المحذوفات</string>
     <string name="sort_by_deletion_time">تاريخ الحذف</string>
     <string name="sort_by_modified_time">تاريخ آخر تعديل</string>
     <string name="sort_by_name">اسم الملف</string>
@@ -3063,7 +3062,6 @@
     <string name="enter">إدخال</string>
     <string name="password_saved_for_session">تم حفظ كلمة المرور لهذه الجلسة</string>
     <string name="open_in_pane">فتح في اللوحة</string>
-    <string name="recycle_bin_purge_expired">تنظيف المنتهية الآن</string>
     <string name="shortcut_expand_right_menu">توسيع القائمة اليمين</string>
     <string name="shortcut_expand_left_menu">توسيع القائمة الشمال</string>
     <string name="bottom_bar_cat_right">القائمة اليمين</string>

@@ -1910,7 +1910,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="save_elevated">Yükseltilmiş erişimle kaydet</string>
     <string name="recycle_bin_reason_overwrite">Üzerine yazıldı</string>
     <string name="recycle_bin_reason_delete">Silindi</string>
-    <string name="recycle_bin_options">Geri dönüşüm kutusu seçenekleri</string>
     <string name="sort_by_deletion_time">Silinme zamanı</string>
     <string name="sort_by_modified_time">Son değiştirilme zamanı</string>
     <string name="sort_by_name">Dosya adı</string>
@@ -3820,7 +3819,6 @@ Saplama uygulaması dökümde bulunan gerçek uygulamayla değiştirilir ve ekle
     <string name="enter">Girmek</string>
     <string name="password_saved_for_session">Bu oturum için şifre kaydedildi</string>
     <string name="open_in_pane">Bölmede aç</string>
-    <string name="recycle_bin_purge_expired">Temizlemenin süresi doldu</string>
     <string name="shortcut_expand_right_menu">Sağ menüyü genişlet</string>
     <string name="shortcut_expand_left_menu">Sol menüyü genişlet</string>
     <string name="bottom_bar_cat_right">Sağ menü</string>

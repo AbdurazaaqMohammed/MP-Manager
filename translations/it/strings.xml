@@ -1892,7 +1892,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
 <string name="save_elevated">Salva con privilegi elevati</string>
 <string name="recycle_bin_reason_overwrite">Sovrascritto</string>
 <string name="recycle_bin_reason_delete">Eliminato</string>
-<string name="recycle_bin_options">Opzioni cestino</string>
 <string name="sort_by_deletion_time">Ora di eliminazione</string>
 <string name="sort_by_modified_time">Ultima modifica</string>
 <string name="sort_by_name">Nome file</string>
@@ -3752,7 +3751,6 @@ L\'applicazione stub viene sostituita con quella reale trovata nel dump e tutte 
     <string name="enter">Entra</string>
     <string name="password_saved_for_session">Password salvata per questa sessione</string>
     <string name="open_in_pane">Apri nel riquadro</string>
-    <string name="recycle_bin_purge_expired">L\'eliminazione è scaduta adesso</string>
     <string name="shortcut_expand_right_menu">Espandi il menu a destra</string>
     <string name="shortcut_expand_left_menu">Espandi il menu a sinistra</string>
     <string name="bottom_bar_cat_right">Menù destro</string>

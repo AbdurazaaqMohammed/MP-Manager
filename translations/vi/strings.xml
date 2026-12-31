@@ -1869,7 +1869,6 @@
     <string name="save_elevated">Lưu với đặc quyền cao</string>
     <string name="recycle_bin_reason_overwrite">Bị ghi đè</string>
     <string name="recycle_bin_reason_delete">Đã xóa</string>
-    <string name="recycle_bin_options">Tùy chọn thùng rác</string>
     <string name="sort_by_deletion_time">Thời gian xóa</string>
     <string name="sort_by_modified_time">Thời gian sửa cuối</string>
     <string name="sort_by_name">Tên tệp</string>
@@ -3952,7 +3951,6 @@
     <string name="bottom_bar_v2_reset_title">Hệ thống thanh đáy được cập nhật</string>
     <string name="bottom_bar_max_reached">Bạn có thể thêm tối đa 10 nút</string>
     <string name="enter">Đi vào</string>
-    <string name="recycle_bin_purge_expired">Việc thanh lọc đã hết hạn</string>
     <string name="symlink">Liên kết tượng trưng</string>
     <string name="symlink_path_hint">Đường dẫn liên kết tượng trưng</string>
     <string name="symlink_target_hint">Đường dẫn đích</string>

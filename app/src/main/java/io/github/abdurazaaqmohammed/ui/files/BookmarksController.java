@@ -5,7 +5,6 @@ import io.github.abdurazaaqmohammed.domain.files.FolderPinsPort;
 import io.github.abdurazaaqmohammed.ui.common.util.Haptics;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -14,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
-import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.SeekBar;
 import androidx.annotation.NonNull;
@@ -1078,12 +1076,6 @@ public class BookmarksController {
     private void showHistorySettingsDialog() {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(host.hostContext());
         Context dialogContext = builder.getContext();
-        LinearLayout content = new LinearLayout(dialogContext);
-        content.setOrientation(LinearLayout.VERTICAL);
-        float density = dialogContext.getResources().getDisplayMetrics().density;
-        int padH = Math.round(16 * density);
-        int padV = Math.round(8 * density);
-        content.setPadding(padH, padV, padH, padV);
 
         TextInputLayout maxField = MpFields.outlinedText(dialogContext,
                 host.hostContext().getString(R.string.history_max_items), null, false);
@@ -1101,39 +1093,31 @@ public class BookmarksController {
             daysInput.setText(String.valueOf(NavigationHistoryStore.getRetentionDays(host.hostContext())));
             daysInput.setSelection(daysInput.length());
         }
-        content.addView(maxField);
-        content.addView(daysField);
 
-        builder
-                .setTitle(host.hostContext().getString(R.string.history_settings))
-                .setView(KeyboardUtil.boundedScroll(dialogContext, content))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null);
-        var dialog = builder.create();
-        KeyboardUtil.resizeForIme(dialog);
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+        List<View> rows = new ArrayList<>(2);
+        rows.add(maxField);
+        rows.add(daysField);
         // Keep the dialog open on invalid input.
         // The field error then stays visible to the user.
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
-            MpFields.setError(maxField, null);
-            MpFields.setError(daysField, null);
-            Integer maxItems = parseHistoryInt(maxInput, maxField);
-            Integer retentionDays = parseHistoryInt(daysInput, daysField);
-            if (maxItems == null || retentionDays == null) return;
-            defaultStore().edit()
-                    .putInt(NavigationHistoryStore.PREF_KEY_MAX_ITEMS,
-                            NavigationHistoryStore.clampMaxItems(maxItems))
-                    .putInt(NavigationHistoryStore.PREF_KEY_RETENTION_DAYS,
-                            NavigationHistoryStore.clampRetentionDays(retentionDays))
-                    .apply();
-            PaneNavigationController navigation = host.getNavigation();
-            if (navigation != null) navigation.applyHistoryLimits();
-            MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.saved),
-                    host.findViewById(R.id.bottomBar));
-            dialog.dismiss();
-        });
+        DialogUtil.formShell(builder, host.hostContext().getString(R.string.history_settings),
+                rows, (d, w) -> {
+                    MpFields.setError(maxField, null);
+                    MpFields.setError(daysField, null);
+                    Integer maxItems = parseHistoryInt(maxInput, maxField);
+                    Integer retentionDays = parseHistoryInt(daysInput, daysField);
+                    if (maxItems == null || retentionDays == null) return;
+                    defaultStore().edit()
+                            .putInt(NavigationHistoryStore.PREF_KEY_MAX_ITEMS,
+                                    NavigationHistoryStore.clampMaxItems(maxItems))
+                            .putInt(NavigationHistoryStore.PREF_KEY_RETENTION_DAYS,
+                                    NavigationHistoryStore.clampRetentionDays(retentionDays))
+                            .apply();
+                    PaneNavigationController navigation = host.getNavigation();
+                    if (navigation != null) navigation.applyHistoryLimits();
+                    MpFeedback.show(host.hostContext(), host.hostContext().getString(R.string.saved),
+                            host.findViewById(R.id.bottomBar));
+                    d.dismiss();
+                });
     }
 
     private Integer parseHistoryInt(EditText input, TextInputLayout field) {

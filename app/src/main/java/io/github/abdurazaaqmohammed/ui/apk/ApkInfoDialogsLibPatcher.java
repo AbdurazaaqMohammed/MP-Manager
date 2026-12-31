@@ -142,7 +142,7 @@ final class ApkInfoDialogsLibPatcher {
             }
         });
 
-        AlertDialog libPatcherDialog = builder
+        AlertDialog libPatcherDialog = DialogUtil.confirm(builder
                 .setTitle(R.string.libpatcher_title)
                 .setView(ll)
                 .setPositiveButton(R.string.patch_apk, (d, w) -> {
@@ -242,8 +242,7 @@ final class ApkInfoDialogsLibPatcher {
                         doPatch.run();
                     }); else doPatch.run();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
         KeyboardUtil.resizeForIme(libPatcherDialog);
     }
 }

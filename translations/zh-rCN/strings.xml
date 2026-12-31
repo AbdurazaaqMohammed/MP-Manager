@@ -1987,7 +1987,6 @@ Layout Inspector
     <string name="save_elevated">以提升权限保存</string>
     <string name="recycle_bin_reason_overwrite">已覆盖</string>
     <string name="recycle_bin_reason_delete">已删除</string>
-    <string name="recycle_bin_options">回收站选项</string>
     <string name="sort_by_deletion_time">删除时间</string>
     <string name="sort_by_modified_time">修改时间</string>
     <string name="sort_by_name">文件名</string>
@@ -3462,7 +3461,6 @@ Layout Inspector
     <string name="enter">确定</string>
     <string name="password_saved_for_session">本次会话已保存密码</string>
     <string name="open_in_pane">在窗格中打开</string>
-    <string name="recycle_bin_purge_expired">立即清理过期项</string>
     <string name="shortcut_expand_right_menu">展开右侧菜单</string>
     <string name="shortcut_expand_left_menu">展开左侧菜单</string>
     <string name="bottom_bar_cat_right">右侧菜单</string>

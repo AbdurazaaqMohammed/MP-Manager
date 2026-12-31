@@ -18,9 +18,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTextPort;
+import io.github.abdurazaaqmohammed.domain.apk.tools.ToastToolTexts;
 
 /** Guards the toast tool text port contract.
- *  The impl needs an Android Context. The JVM cannot execute Context methods.
+ *  The data impl consumes the ToastToolTexts record and never reads resources.
+ *  The composition root resolves the record values from the string resources.
  *  These tests pin the resource text, the impl mapping, and the six formats. */
 public class ToastToolTextPortImplTest {
 
@@ -74,26 +76,18 @@ public class ToastToolTextPortImplTest {
     }
 
     @Test
-    public void implMapsEachPortMethodToItsLoggerResourceVerbatim() throws IOException {
-        String src = read(repoRoot().resolve(
-                "app/src/main/java/io/github/abdurazaaqmohammed/data/apk/tools/ToastToolTextPortImpl.java"));
-        String[] expected = {
-                "appContext.getString(R.string.logger_patching, entryName)",
-                "appContext.getString(R.string.logger_saved_to, fileName)",
-                "appContext.getString(R.string.logger_injected_toast, classDescriptor)",
-                "appContext.getString(R.string.logger_removed_toast, smaliFileName)",
-                "appContext.getString(R.string.logger_modified_dex, count)",
-                "appContext.getString(R.string.logger_target_dex, count)",
-        };
-        for (String expression : expected) {
-            assertEquals(expression, 1, count(src, expression));
-        }
-        assertEquals("no other resource lookups in the impl", 6, count(src, "R.string."));
-    }
-
-    @Test
-    public void formatsProduceTheDocumentedTextForCalleeLocalInputs() throws IOException {
-        ToastToolTextPort port = portFromResources(stringResources());
+    public void implFormatsEachPortMethodFromItsTextsRecordEntry() {
+        // Record values come from res/values/strings.xml (pinned by
+        // stringsXmlDefinesTheSixLoggerTemplatesExactly). null Context:
+        // the impl stores it and never calls it.
+        ToastToolTexts texts = new ToastToolTexts(
+                EXPECTED_TEMPLATES.get("logger_patching"),
+                EXPECTED_TEMPLATES.get("logger_saved_to"),
+                EXPECTED_TEMPLATES.get("logger_injected_toast"),
+                EXPECTED_TEMPLATES.get("logger_removed_toast"),
+                EXPECTED_TEMPLATES.get("logger_modified_dex"),
+                EXPECTED_TEMPLATES.get("logger_target_dex"));
+        ToastToolTextPort port = new ToastToolTextPortImpl(null, texts);
         assertEquals("Patching classes.dex …", port.patching("classes.dex"));
         assertEquals("Saved to: MPManager_toast.apk", port.savedTo("MPManager_toast.apk"));
         assertEquals("Injected toast into Lcom/example/app/MainActivity;",
@@ -104,28 +98,22 @@ public class ToastToolTextPortImplTest {
         assertEquals("Target classes are in 2 dex file(s)", port.targetDex(2));
     }
 
-    /** Fake port in the house style: android getString(resId, args) equals String.format. */
-    private static ToastToolTextPort portFromResources(Map<String, String> resources) {
-        return new ToastToolTextPort() {
-            @Override public String patching(String entryName) {
-                return String.format(resources.get("logger_patching"), entryName);
+    @Test
+    public void slBindingResolvesAllSixLoggerResourcesAtTheCompositionRoot() throws IOException {
+        String sl = read(repoRoot().resolve(
+                "app/src/main/java/io/github/abdurazaaqmohammed/app/ServiceLocator.java"));
+        String binding = null;
+        for (String line : sl.split("\n")) {
+            if (line.contains("ToastToolTextPortImpl(") && line.contains("ToastToolTexts(")) {
+                binding = line;
+                break;
             }
-            @Override public String savedTo(String fileName) {
-                return String.format(resources.get("logger_saved_to"), fileName);
-            }
-            @Override public String injectedToast(String classDescriptor) {
-                return String.format(resources.get("logger_injected_toast"), classDescriptor);
-            }
-            @Override public String removedToast(String smaliFileName) {
-                return String.format(resources.get("logger_removed_toast"), smaliFileName);
-            }
-            @Override public String modifiedDex(int count) {
-                return String.format(resources.get("logger_modified_dex"), count);
-            }
-            @Override public String targetDex(int count) {
-                return String.format(resources.get("logger_target_dex"), count);
-            }
-        };
+        }
+        assertTrue("SL binding line for ToastToolTextPortImpl not found", binding != null);
+        for (String name : EXPECTED_TEMPLATES.keySet()) {
+            assertTrue("missing R.string." + name + " in the SL binding",
+                    binding.contains("R.string." + name));
+        }
     }
 
     private static Map<String, String> stringResources() throws IOException {
@@ -149,15 +137,5 @@ public class ToastToolTextPortImplTest {
 
     private static String read(Path path) throws IOException {
         return new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
-    }
-
-    private static int count(String text, String needle) {
-        int found = 0;
-        int index = 0;
-        while ((index = text.indexOf(needle, index)) != -1) {
-            found++;
-            index += needle.length();
-        }
-        return found;
     }
 }

@@ -164,10 +164,7 @@ public final class ThemeEditorDialog {
                 if (themes.isEmpty()) {
                     builder.setMessage(R.string.theme_editor_empty);
                 }
-                AlertDialog dialog = builder.create();
-                dialog.setOnShowListener(d -> DialogUtil.keepButtonsHorizontal(dialog));
-                dialog.show();
-                DialogUtil.applyAppFont(dialog);
+                AlertDialog dialog = DialogUtil.showStyled(builder);
                 sManagerDialog = new java.lang.ref.WeakReference<>(dialog);
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
                         showNewThemeMenu(activity, launcher, iconChoices, onApplied, dialog));

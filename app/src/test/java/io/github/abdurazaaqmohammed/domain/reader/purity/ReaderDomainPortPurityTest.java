@@ -33,11 +33,19 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import io.github.abdurazaaqmohammed.domain.reader.core.BookMetadataParser;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.domain.reader.engine.ReaderEngineFactory;
+import io.github.abdurazaaqmohammed.domain.reader.epub.BookTextRules;
+import io.github.abdurazaaqmohammed.domain.reader.epub.BookZipXml;
+import io.github.abdurazaaqmohammed.domain.reader.epub.DocxDocument;
 import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPort;
 import io.github.abdurazaaqmohammed.domain.reader.epub.EpubBookPortFactory;
+import io.github.abdurazaaqmohammed.domain.reader.epub.Fb2Document;
+import io.github.abdurazaaqmohammed.domain.reader.epub.MobiDocument;
+import io.github.abdurazaaqmohammed.domain.reader.epub.OdtDocument;
+import io.github.abdurazaaqmohammed.domain.reader.epub.RtfDocument;
 import io.github.abdurazaaqmohammed.domain.reader.library.BookInfo;
 import io.github.abdurazaaqmohammed.domain.reader.library.BookState;
 import io.github.abdurazaaqmohammed.domain.reader.library.Bookmark;
@@ -145,7 +153,19 @@ public class ReaderDomainPortPurityTest {
             ReaderPrefs.Alignment.class,
             ReaderPrefs.PageMode.class,
             ReaderPrefs.FitMode.class,
-            ReaderPrefs.Orientation.class
+            ReaderPrefs.Orientation.class,
+            // Wave U reader move: document parsers and helpers catalogued as domain value types.
+            BookMetadataParser.class,
+            BookMetadataParser.Info.class,
+            BookTextRules.class,
+            BookZipXml.class,
+            DocxDocument.class,
+            Fb2Document.class,
+            MobiDocument.class,
+            MobiDocument.HuffCdicReader.class,
+            MobiDocument.Kf8Rewriter.class,
+            OdtDocument.class,
+            RtfDocument.class
     };
 
     private static final class DomainScan {

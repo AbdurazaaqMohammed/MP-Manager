@@ -26,31 +26,7 @@ import java.io.File;
 public class UpdateController {
 
     private final MainActivity activity;
-    private final BroadcastReceiver onDownloadComplete = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
-
-            if (id == getDownloadId()) {
-                setDownloadId(-1);
-                DownloadManager.Query query = new DownloadManager.Query();
-                query.setFilterById(id);
-                DownloadManager downloadManager = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
-                try (Cursor cursor = downloadManager.query(query)) {
-                    if (cursor.moveToFirst()) {
-                        int columnIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
-                        if (DownloadManager.STATUS_SUCCESSFUL == cursor.getInt(columnIndex)) {
-                            int columnIndex1 = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
-                            String fileUri = cursor.getString(columnIndex1);
-                            promptInstallDownloadedUpdate(fileUri);
-                        }
-                    }
-                } catch (Exception e) {
-                    feedback(e.toString());
-                }
-            }
-        }
-    };
+    private BroadcastReceiver onDownloadComplete;
 
     public UpdateController(MainActivity activity) {
         this.activity = activity;
@@ -77,6 +53,33 @@ public class UpdateController {
 
     public void register() {
         try {
+            if (onDownloadComplete == null) {
+                onDownloadComplete = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+
+                        if (id == getDownloadId()) {
+                            setDownloadId(-1);
+                            DownloadManager.Query query = new DownloadManager.Query();
+                            query.setFilterById(id);
+                            DownloadManager downloadManager = (DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE);
+                            try (Cursor cursor = downloadManager.query(query)) {
+                                if (cursor.moveToFirst()) {
+                                    int columnIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                                    if (DownloadManager.STATUS_SUCCESSFUL == cursor.getInt(columnIndex)) {
+                                        int columnIndex1 = cursor.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI);
+                                        String fileUri = cursor.getString(columnIndex1);
+                                        promptInstallDownloadedUpdate(fileUri);
+                                    }
+                                }
+                            } catch (Exception e) {
+                                feedback(e.toString());
+                            }
+                        }
+                    }
+                };
+            }
             if (Build.VERSION.SDK_INT > 32) {
                 activity.registerReceiver(onDownloadComplete, new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
                         Context.RECEIVER_NOT_EXPORTED);

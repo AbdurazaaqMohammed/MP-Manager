@@ -25,11 +25,13 @@ public final class AppOpsOpNames {
         if (opKey == null || opKey.isEmpty()) return opKey;
         String[] words = opKey.toLowerCase(Locale.ROOT).split("_+");
         StringBuilder out = new StringBuilder();
-        for (int i = 0; i < words.length; i++) {
-            if (words[i].isEmpty()) continue;
-            if (out.length() > 0) out.append(' ');
-            char first = Character.toUpperCase(words[i].charAt(0));
-            out.append(first).append(words[i].substring(1));
+        for (String word : words) {
+            if (word.isEmpty()) continue;
+            if (out.length() > 0) {
+                out.append(' ').append(word);
+            } else {
+                out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+            }
         }
         return out.length() > 0 ? out.toString() : opKey;
     }

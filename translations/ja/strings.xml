@@ -1880,7 +1880,6 @@
 <string name="save_elevated">昇格アクセスで保存</string>
 <string name="recycle_bin_reason_overwrite">上書き</string>
 <string name="recycle_bin_reason_delete">削除</string>
-<string name="recycle_bin_options">ごみ箱の設定</string>
 <string name="sort_by_deletion_time">削除日時</string>
 <string name="sort_by_modified_time">最終更新日時</string>
 <string name="sort_by_name">ファイル名</string>
@@ -3740,7 +3739,6 @@
     <string name="enter">入力</string>
     <string name="password_saved_for_session">このセッション用に保存されたパスワード</string>
     <string name="open_in_pane">ペインで開く</string>
-    <string name="recycle_bin_purge_expired">パージの有効期限が切れました</string>
     <string name="shortcut_expand_right_menu">右のメニューを展開</string>
     <string name="shortcut_expand_left_menu">左側のメニューを展開します</string>
     <string name="bottom_bar_cat_right">右メニュー</string>

@@ -257,7 +257,7 @@ final class ApkExtractOptionDialogHelper {
                                 builder.setView(KeyboardUtil.boundedScroll(
                                         builder.getContext(), dialogView));
 
-                                AlertDialog dialog = builder.create();
+                                AlertDialog dialog = DialogUtil.showStyled(builder, true);
 
                                 RecyclerView lv = dialogView.findViewById(R.id.listView);
                                 lv.setLayoutManager(new LinearLayoutManager(host));
@@ -312,11 +312,6 @@ final class ApkExtractOptionDialogHelper {
                                         finalAdapter.submitList(filtered);
                                     }
                                 });
-
-                                KeyboardUtil.resizeForIme(dialog);
-                                dialog.show();
-                                DialogUtil.keepButtonsHorizontal(dialog);
-                                DialogUtil.applyAppFont(dialog);
                             }
                         } catch (Exception e) { new ErrorUtil(host).showError(e); }
                         break;

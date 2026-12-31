@@ -681,10 +681,6 @@ public class FileSearchController {
     private void showCustomSizeDialog(long initialMin, long initialMax, SizeSelectionCallback onPick) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
         Context ctx = builder.getContext();
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(16);
-        root.setPadding(pad, dp(8), pad, 0);
 
         final CharSequence[] units = {"B", "KB", "MB", "GB"};
         // Labels above follow SizeUnit declaration order {B, KB, MB, GB}.
@@ -702,7 +698,6 @@ public class FileSearchController {
         TextInputLayout minUnitField = MpFields.exposedSelect(
                 ctx, "", units, minUnitIdx[0], idx -> minUnitIdx[0] = idx);
         LinearLayout minRow = buildSizeBoundRow(ctx, minField, minUnitField);
-        root.addView(minRow);
 
         TextInputLayout maxField = MpFields.outlinedText(
                 ctx, ctx.getString(R.string.search_size_to), null, false);
@@ -714,56 +709,47 @@ public class FileSearchController {
         TextInputLayout maxUnitField = MpFields.exposedSelect(
                 ctx, "", units, maxUnitIdx[0], idx -> maxUnitIdx[0] = idx);
         LinearLayout maxRow = buildSizeBoundRow(ctx, maxField, maxUnitField);
-        root.addView(maxRow);
 
-        AlertDialog customDialog = builder
-                .setTitle(R.string.search_custom_size_title)
-                .setView(KeyboardUtil.boundedScroll(ctx, root))
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        customDialog.setOnShowListener(d -> {
-            KeyboardUtil.resizeForIme(customDialog);
-            customDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                String minStr = minEdit != null && minEdit.getText() != null
-                        ? minEdit.getText().toString().trim() : "";
-                String maxStr = maxEdit != null && maxEdit.getText() != null
-                        ? maxEdit.getText().toString().trim() : "";
-                long parsedMin = -1L;
-                long parsedMax = -1L;
-                if (!minStr.isEmpty()) {
-                    parsedMin = parseUnitSize(minStr, unitValues[minUnitIdx[0]].multiplier());
-                    if (parsedMin < 0L) {
-                        minField.setError(ctx.getString(R.string.search_size_invalid));
+        List<View> rows = new ArrayList<>(2);
+        rows.add(minRow);
+        rows.add(maxRow);
+        DialogUtil.formShell(builder, activity.getString(R.string.search_custom_size_title),
+                rows, (d, w) -> {
+                    String minStr = minEdit != null && minEdit.getText() != null
+                            ? minEdit.getText().toString().trim() : "";
+                    String maxStr = maxEdit != null && maxEdit.getText() != null
+                            ? maxEdit.getText().toString().trim() : "";
+                    long parsedMin = -1L;
+                    long parsedMax = -1L;
+                    if (!minStr.isEmpty()) {
+                        parsedMin = parseUnitSize(minStr, unitValues[minUnitIdx[0]].multiplier());
+                        if (parsedMin < 0L) {
+                            minField.setError(ctx.getString(R.string.search_size_invalid));
+                            return;
+                        }
+                    }
+                    minField.setError(null);
+                    if (!maxStr.isEmpty()) {
+                        parsedMax = parseUnitSize(maxStr, unitValues[maxUnitIdx[0]].multiplier());
+                        if (parsedMax < 0L) {
+                            maxField.setError(ctx.getString(R.string.search_size_invalid));
+                            return;
+                        }
+                    }
+                    maxField.setError(null);
+                    if (parsedMin == -1L && parsedMax == -1L) {
+                        d.dismiss();
+                        onPick.onSelected(SizePreset.ANY, -1L, -1L, false);
                         return;
                     }
-                }
-                minField.setError(null);
-                if (!maxStr.isEmpty()) {
-                    parsedMax = parseUnitSize(maxStr, unitValues[maxUnitIdx[0]].multiplier());
-                    if (parsedMax < 0L) {
-                        maxField.setError(ctx.getString(R.string.search_size_invalid));
-                        return;
+                    if (parsedMin != -1L && parsedMax != -1L && parsedMin > parsedMax) {
+                        long tmp = parsedMin;
+                        parsedMin = parsedMax;
+                        parsedMax = tmp;
                     }
-                }
-                maxField.setError(null);
-                if (parsedMin == -1L && parsedMax == -1L) {
-                    customDialog.dismiss();
-                    onPick.onSelected(SizePreset.ANY, -1L, -1L, false);
-                    return;
-                }
-                if (parsedMin != -1L && parsedMax != -1L && parsedMin > parsedMax) {
-                    long tmp = parsedMin;
-                    parsedMin = parsedMax;
-                    parsedMax = tmp;
-                }
-                customDialog.dismiss();
-                onPick.onSelected(SizePreset.CUSTOM, parsedMin, parsedMax, false);
-            });
-        });
-        customDialog.show();
-        DialogUtil.keepButtonsHorizontal(customDialog);
-        DialogUtil.applyAppFont(customDialog);
+                    d.dismiss();
+                    onPick.onSelected(SizePreset.CUSTOM, parsedMin, parsedMax, false);
+                });
     }
 
     private LinearLayout buildSizeBoundRow(Context ctx, TextInputLayout valueField, TextInputLayout unitField) {

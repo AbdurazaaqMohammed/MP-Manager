@@ -51,6 +51,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.util.PopupMenus;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
@@ -73,20 +74,17 @@ public class ArscTranslationActivity extends BaseActivity {
 
     static {
     }
-
     /** Returns the live in-memory {@link ArscDataPort} session for {@code TranslationModeActivity}. */
     @Nullable
     public static io.github.abdurazaaqmohammed.domain.editor.arsc.ArscDataPort getSessionData(long sessionId) {
         return sessionId != 0L ? ACTIVE_SESSIONS.get(sessionId) : null;
     }
-
     /** Marks a parent ARSC session dirty when {@code TranslationModeActivity} applied changes in memory. */
     public static void markSessionDirty(long sessionId) {
         if (sessionId != 0L && ACTIVE_SESSIONS.containsKey(sessionId)) {
             DIRTY_SESSIONS.add(sessionId);
         }
     }
-
     private MaterialToolbar toolbar;
     private RecyclerView recyclerView;
     private ConfigListAdapter adapter;
@@ -341,22 +339,24 @@ public class ArscTranslationActivity extends BaseActivity {
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
-
     private void showGenerateDictionaryDialog() {
         if (data == null || configs.isEmpty()) {
             feedback(getString(R.string.arsc_translation_no_strings));
             return;
         }
-        String[] labels = new String[configs.size()];
+        List<String> labels = new ArrayList<>(configs.size());
         boolean[] checked = new boolean[configs.size()];
         for (int i = 0; i < configs.size(); i++) {
-            labels[i] = configs.get(i).listTitle;
+            labels.add(configs.get(i).listTitle);
         }
         final String[] format = {ReGatewayHolder.gateway().arscTranslationService().FORMAT_MTD};
 
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
+        LinearLayout panel = UiButtons.createMultiChoicePanel(builder.getContext(), labels, checked,
+                getString(android.R.string.selectAll), getString(R.string.invert_selection));
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(R.string.arsc_generate_dictionary)
-                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setNeutralButton(R.string.arsc_dict_format_mtd, null)
                 .setPositiveButton(android.R.string.ok, null));

@@ -102,7 +102,7 @@ public class TranslationExportDialog {
         browseButton.setOnClickListener(v ->
                 dialogUtil.pickDirectory(activity, outputPathInput, dirPickerLauncher));
 
-        AlertDialog dialog = dialogUtil.getDialogBuilder()
+        AlertDialog dialog = DialogUtil.confirm(dialogUtil.getDialogBuilder()
                 .setTitle(R.string.export_strings)
                 .setView(view)
                 .setPositiveButton(R.string.export, (dialogInterface, which) -> {
@@ -128,8 +128,7 @@ public class TranslationExportDialog {
                     performExport(outputDir, format);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .setOnDismissListener(d -> outputPathTarget = null)
-                .show();
+                .setOnDismissListener(d -> outputPathTarget = null));
         KeyboardUtil.resizeForIme(dialog);
     }
 
@@ -197,13 +196,12 @@ public class TranslationExportDialog {
                     previewText.setText(sb.toString());
                     countText.setText(activity.getString(R.string.x_strings_found, this.entries.length));
 
-                    dialogUtil.getDialogBuilder()
+                    DialogUtil.confirm(dialogUtil.getDialogBuilder()
                             .setTitle(R.string.export_strings)
                             .setMessage(R.string.exporting)
                             .setView(view)
                             .setPositiveButton(R.string.export, (dialog, which) -> show(selectedApkFile))
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show();
+                            .setNegativeButton(android.R.string.cancel, null));
                 });
             } catch (Exception e) {
                 AppExecutors.runOnUiIfAlive(activity, () ->

@@ -44,7 +44,9 @@ public class BookMetadataParserTest {
         byte[] plain = buildMobi(false);
         assertEquals("Mobi Name",
                 BookMetadataParser.mobiResolvedTitle(plain, 94, "windows-1252", "Mobi Name"));
-        assertEquals("Mobi Name",
+        // Callers supply the PalmDB name (TextBookEngine reads bytes 0..59);
+        // a null palmName with no EXTH/header title resolves to empty.
+        assertEquals("",
                 BookMetadataParser.mobiResolvedTitle(plain, 94, "windows-1252", null));
     }
 
@@ -153,6 +155,7 @@ public class BookMetadataParserTest {
     private static void writeU32(java.io.ByteArrayOutputStream out, int value) throws Exception {
         out.write((value >> 24) & 0xFF);
         out.write((value >> 16) & 0xFF);
+        out.write((value >> 8) & 0xFF);
         out.write(value & 0xFF);
     }
 }

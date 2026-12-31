@@ -254,8 +254,9 @@ public final class BookmarkShortcutDialog {
         Context dialogContext = builder.getContext();
         RecyclerView grid = new RecyclerView(dialogContext);
         grid.setLayoutManager(new GridLayoutManager(dialogContext, 3));
-        AlertDialog picker = builder.setTitle(R.string.shortcut_choose_icon)
-                .setView(grid).setNegativeButton(android.R.string.cancel, null).create();
+        builder.setTitle(R.string.shortcut_choose_icon)
+                .setView(grid).setNegativeButton(android.R.string.cancel, null);
+        AlertDialog picker = DialogUtil.showHorizontal(builder);
         grid.setAdapter(new RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
                 TextView item = new TextView(dialogContext);
@@ -291,8 +292,6 @@ public final class BookmarkShortcutDialog {
             }
             @Override public int getItemCount() { return icons.size(); }
         });
-        picker.show();
-        DialogUtil.keepButtonsHorizontal(picker);
     }
 
     private void chooseImage() {

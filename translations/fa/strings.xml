@@ -1672,7 +1672,6 @@
     <string name="recycle_bin_emptied">سطل بازیافت خالی شد</string>
     <string name="recycle_bin_location">مکان سطل بازیافت</string>
     
-    <string name="recycle_bin_options">گزینه‌های سطل بازیافت</string>
     <string name="recycle_bin_purged_x">سطل بازیافت: %1$d مورد منقضی حذف شد</string>
     <string name="recycle_bin_reason_delete">حذف‌شده</string>
     <string name="recycle_bin_reason_overwrite">بازنویسی‌شده</string>
@@ -4018,7 +4017,6 @@
     <string name="enter">وارد کنید</string>
     <string name="password_saved_for_session">رمز عبور برای این جلسه ذخیره شد</string>
     <string name="open_in_pane">در پنجره باز کنید</string>
-    <string name="recycle_bin_purge_expired">پاکسازی اکنون منقضی شده است</string>
     <string name="shortcut_expand_right_menu">منوی سمت راست را باز کنید</string>
     <string name="shortcut_expand_left_menu">منوی سمت چپ را باز کنید</string>
     <string name="bottom_bar_cat_right">منوی سمت راست</string>

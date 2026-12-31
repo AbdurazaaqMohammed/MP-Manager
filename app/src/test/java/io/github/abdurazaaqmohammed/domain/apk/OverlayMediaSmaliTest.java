@@ -23,7 +23,7 @@ public class OverlayMediaSmaliTest {
     @Test
     public void audio_assembles_with_real_smali() throws Exception {
         String smali = OverlayMediaSmali.audioPlayerSmali(AUDIO);
-        assertTrue(smali, smali.contains("->start(Landroid/content/Context;Ljava/lang/String;Landroid/app/AlertDialog;Z)V"));
+        assertTrue(smali, smali.contains(".method public static start(Landroid/content/Context;Ljava/lang/String;Landroid/app/AlertDialog;Z)V"));
         File dir = Files.createTempDirectory("mp-audio-smali").toFile();
         File smaliFile = new File(dir, "TestActivity$mpAudio.smali");
         Files.write(smaliFile.toPath(), smali.getBytes(StandardCharsets.UTF_8));

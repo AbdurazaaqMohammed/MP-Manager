@@ -77,8 +77,10 @@ public class CryptoPipelineTest {
 
     @Test
     public void unknownBinary() {
-        byte[] data = new byte[4096];
-        new java.util.Random(42).nextBytes(data);
+        // SB.md case 6 mirrors FileCryptoEngineTest.java:93 input: 64B
+        // arithmetic pattern, entropy 6.0 -> UNENCRYPTED_BINARY.
+        byte[] data = new byte[64];
+        for (int i = 0; i < data.length; i++) data[i] = (byte) (i * 37 + 11);
         CryptoAnalysis.Finding f = CryptoPipeline.analyzeBytes(data, "unknown.bin", "unknown.bin", "");
         assertTrue(f.status == CryptoAnalysis.Status.DENSE_UNKNOWN
                 || f.status == CryptoAnalysis.Status.UNENCRYPTED_BINARY);

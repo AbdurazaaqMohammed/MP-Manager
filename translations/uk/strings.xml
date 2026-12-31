@@ -2630,7 +2630,6 @@
     <string name="save_elevated">Зберегти з підвищеним доступом</string>
     <string name="recycle_bin_reason_overwrite">Перезаписано</string>
     <string name="recycle_bin_reason_delete">Видалено</string>
-    <string name="recycle_bin_options">Параметри кошика</string>
     <string name="sort_by_deletion_time">Час видалення</string>
     <string name="sort_by_modified_time">Час останньої зміни</string>
     <string name="sort_by_name">Назва файлу</string>
@@ -3788,7 +3787,6 @@
     <string name="enter">Ввести</string>
     <string name="password_saved_for_session">Пароль збережено для цієї сесії</string>
     <string name="open_in_pane">Відкрити в панелі</string>
-    <string name="recycle_bin_purge_expired">Очистити прострочене зараз</string>
     <string name="shortcut_expand_right_menu">Розгорнути праве меню</string>
     <string name="shortcut_expand_left_menu">Розгорнути ліве меню</string>
     <string name="bottom_bar_cat_right">Праве меню</string>

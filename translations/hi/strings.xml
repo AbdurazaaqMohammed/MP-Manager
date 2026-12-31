@@ -1892,7 +1892,6 @@
 <string name="save_elevated">उन्नत एक्सेस से सेव करें</string>
 <string name="recycle_bin_reason_overwrite">बदलकर लिखा गया</string>
 <string name="recycle_bin_reason_delete">हटाया गया</string>
-<string name="recycle_bin_options">रीसायकल बिन विकल्प</string>
 <string name="sort_by_deletion_time">हटाने का समय</string>
 <string name="sort_by_modified_time">आख़िरी संशोधन समय</string>
 <string name="sort_by_name">फ़ाइल नाम</string>
@@ -3752,7 +3751,6 @@
     <string name="enter">प्रवेश करना</string>
     <string name="password_saved_for_session">इस सत्र के लिए पासवर्ड सहेजा गया</string>
     <string name="open_in_pane">फलक में खोलें</string>
-    <string name="recycle_bin_purge_expired">पर्ज अब समाप्त हो गया है</string>
     <string name="shortcut_expand_right_menu">दाएँ मेनू का विस्तार करें</string>
     <string name="shortcut_expand_left_menu">बाएँ मेनू का विस्तार करें</string>
     <string name="bottom_bar_cat_right">सही मेनू</string>

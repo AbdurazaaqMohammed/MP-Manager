@@ -354,24 +354,22 @@ public final class FridaModuleDialog {
                 LinearLayout row = new LinearLayout(dialogContext);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                TextInputEditText keyInput = new TextInputEditText(dialogContext);
+                TextInputLayout keyField = MpFields.outlinedText(dialogContext, null,
+                        dialogContext.getString(R.string.frida_prop_key), false);
+                TextInputEditText keyInput = (TextInputEditText) keyField.getEditText();
                 keyInput.setText(pairs.get(i)[0]);
-                keyInput.setHint(dialogContext.getString(R.string.frida_prop_key));
-                AppFont.applyTo(keyInput);
                 keyInput.setTextSize(13f);
-                keyInput.setSingleLine(true);
-                keyInput.setLayoutParams(new LinearLayout.LayoutParams(0,
+                keyField.setLayoutParams(new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(keyInput);
-                TextInputEditText valueInput = new TextInputEditText(dialogContext);
+                row.addView(keyField);
+                TextInputLayout valueField = MpFields.outlinedText(dialogContext, null,
+                        dialogContext.getString(R.string.value), false);
+                TextInputEditText valueInput = (TextInputEditText) valueField.getEditText();
                 valueInput.setText(pairs.get(i)[1]);
-                valueInput.setHint(dialogContext.getString(R.string.value));
-                AppFont.applyTo(valueInput);
                 valueInput.setTextSize(13f);
-                valueInput.setSingleLine(true);
-                valueInput.setLayoutParams(new LinearLayout.LayoutParams(0,
+                valueField.setLayoutParams(new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                row.addView(valueInput);
+                row.addView(valueField);
                 liveInputs.add(new TextInputEditText[]{keyInput, valueInput});
                 ImageButton remove = new ImageButton(dialogContext);
                 remove.setImageResource(R.drawable.close_24px);

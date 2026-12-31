@@ -1688,7 +1688,6 @@
     <string name="save_elevated">Simpan dengan akses istimewa</string>
     <string name="recycle_bin_reason_overwrite">Ditimpa</string>
     <string name="recycle_bin_reason_delete">Dihapus</string>
-    <string name="recycle_bin_options">Opsi tong sampah</string>
     <string name="sort_by_deletion_time">Waktu penghapusan</string>
     <string name="sort_by_modified_time">Waktu modifikasi terakhir</string>
     <string name="sort_by_name">Nama berkas</string>
@@ -3748,7 +3747,6 @@
     <string name="enter">Memasuki</string>
     <string name="password_saved_for_session">Kata sandi disimpan untuk sesi ini</string>
     <string name="open_in_pane">Buka di panel</string>
-    <string name="recycle_bin_purge_expired">Pembersihan sudah habis masa berlakunya</string>
     <string name="shortcut_expand_right_menu">Perluas menu kanan</string>
     <string name="shortcut_expand_left_menu">Perluas menu kiri</string>
     <string name="bottom_bar_cat_right">Menu yang benar</string>

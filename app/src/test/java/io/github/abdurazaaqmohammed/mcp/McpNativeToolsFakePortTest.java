@@ -12,6 +12,7 @@ import com.google.gson.JsonObject;
 import io.github.abdurazaaqmohammed.domain.mcp.tools.McpNativeRePort;
 import io.github.abdurazaaqmohammed.nativelib.ElfParser;
 
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -36,9 +37,13 @@ public class McpNativeToolsFakePortTest {
     private FakeNativeRePort fake;
     private McpPathPolicy policy;
 
-    private McpNativeTools tools(File fixture) {
+    @Before
+    public void setUp() {
         policy = new McpPathPolicy(folder.getRoot(), "[]");
         fake = new FakeNativeRePort();
+    }
+
+    private McpNativeTools tools(File fixture) {
         return new McpNativeTools(new McpToolContext(policy), () -> fake);
     }
 

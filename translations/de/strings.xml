@@ -1892,7 +1892,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
 <string name="save_elevated">Mit erhöhtem Zugriff speichern</string>
 <string name="recycle_bin_reason_overwrite">Überschrieben</string>
 <string name="recycle_bin_reason_delete">Gelöscht</string>
-<string name="recycle_bin_options">Papierkorb-Optionen</string>
 <string name="sort_by_deletion_time">Löschzeit</string>
 <string name="sort_by_modified_time">Zeit der letzten Änderung</string>
 <string name="sort_by_name">Dateiname</string>
@@ -4688,7 +4687,6 @@ Die Stub-Anwendung wird durch die im Dump gefundene echte ersetzt und alle injiz
     <string name="database_objects_info">%1$d Objekte · Seite %2$d von %3$d</string>
     <string name="database_entry_actions">Eintrittsaktionen</string>
     <string name="crypto_keys_section">Schlüssel / Passwort</string>
-    <string name="recycle_bin_purge_expired">Die Bereinigung ist jetzt abgelaufen</string>
     <string name="xml_search_id2name">ID2Name</string>
     <string name="wp_ri_landscape">Landschaft</string>
     <string name="wp_lc_saved_toast">%1$s gespeichert</string>

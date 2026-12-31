@@ -8,7 +8,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Handler;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.accessibility.AccessibilityEvent;
@@ -64,7 +63,6 @@ public class CacheCleaner implements CacheClearDriverPort {
     };
 
     private static volatile Context appContext;
-    private static final Handler handler = AppExecutors.mainHandler();
     private static final CacheCleaner DRIVER = new CacheCleaner();
     private static final CacheClearWorkflow WORKFLOW =
             new CacheClearWorkflow(DRIVER, System::currentTimeMillis);
@@ -182,7 +180,7 @@ public class CacheCleaner implements CacheClearDriverPort {
 
     @Override
     public void schedule(Runnable action, long delayMillis) {
-        handler.postDelayed(action, delayMillis);
+        AppExecutors.mainHandler().postDelayed(action, delayMillis);
     }
 
     private static volatile AccessibilityService activeService;

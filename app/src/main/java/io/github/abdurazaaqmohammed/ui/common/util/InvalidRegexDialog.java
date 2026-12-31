@@ -100,9 +100,7 @@ public final class InvalidRegexDialog {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNeutralButton(R.string.copy_log, (dialog, which) ->
                         copyStackTraceText(activity, buildStackTraceText(e)));
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
         AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }

@@ -1687,7 +1687,6 @@
     <string name="save_elevated">Сохранить с повышенным доступом</string>
     <string name="recycle_bin_reason_overwrite">Перезаписано</string>
     <string name="recycle_bin_reason_delete">Удалено</string>
-    <string name="recycle_bin_options">Параметры корзины</string>
     <string name="sort_by_deletion_time">Время удаления</string>
     <string name="sort_by_modified_time">Время изменения</string>
     <string name="sort_by_name">Имя файла</string>
@@ -3756,7 +3755,6 @@
     <string name="enter">Входить</string>
     <string name="password_saved_for_session">Пароль сохранен для этого сеанса</string>
     <string name="open_in_pane">Открыть на панели</string>
-    <string name="recycle_bin_purge_expired">Срок очистки истек</string>
     <string name="shortcut_expand_right_menu">Развернуть правое меню</string>
     <string name="shortcut_expand_left_menu">Развернуть левое меню</string>
     <string name="bottom_bar_cat_right">Правое меню</string>

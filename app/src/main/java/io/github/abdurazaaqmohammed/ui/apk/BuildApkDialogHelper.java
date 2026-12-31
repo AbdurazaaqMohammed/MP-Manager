@@ -274,6 +274,7 @@ public final class BuildApkDialogHelper {
                         ? FolderCompiler.compileResources(activity, folder, logger, pm.control())
                         : FolderCompiler.compileSmali(folder, logger);
                 logger.close();
+                pm.onFinished();
                 pm.dismiss();
                 final String savedName = out.getName();
                 AppExecutors.runOnUiIfAlive(activity, () -> {
@@ -285,6 +286,7 @@ public final class BuildApkDialogHelper {
                     logger.close();
                 } catch (Exception ignored) {
                 }
+                pm.onFinished();
                 pm.dismiss();
                 AppExecutors.runOnUiIfAlive(activity, () ->
                         MpFeedback.show(activity, activity.getString(R.string.cancelled), null));
@@ -293,6 +295,7 @@ public final class BuildApkDialogHelper {
                     logger.close();
                 } catch (Exception ignored) {
                 }
+                pm.onFinished();
                 pm.dismiss();
                 AppExecutors.runOnUiIfAlive(activity, () ->
                         new ErrorUtil(activity).showError(e));

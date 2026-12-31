@@ -1892,7 +1892,6 @@
 <string name="save_elevated">상승 권한으로 저장</string>
 <string name="recycle_bin_reason_overwrite">덮어쓰기됨</string>
 <string name="recycle_bin_reason_delete">삭제됨</string>
-<string name="recycle_bin_options">휴지통 옵션</string>
 <string name="sort_by_deletion_time">삭제 시간</string>
 <string name="sort_by_modified_time">마지막 수정 시간</string>
 <string name="sort_by_name">파일 이름</string>
@@ -3752,7 +3751,6 @@
     <string name="enter">입력하다</string>
     <string name="password_saved_for_session">이 세션에 저장된 비밀번호</string>
     <string name="open_in_pane">창에서 열기</string>
-    <string name="recycle_bin_purge_expired">현재 퍼지가 만료되었습니다.</string>
     <string name="shortcut_expand_right_menu">오른쪽 메뉴 펼치기</string>
     <string name="shortcut_expand_left_menu">왼쪽 메뉴 펼치기</string>
     <string name="bottom_bar_cat_right">오른쪽 메뉴</string>

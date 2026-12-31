@@ -6,16 +6,17 @@ import android.content.Context;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
@@ -25,7 +26,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -56,11 +56,7 @@ public final class BatchPermissionsDialog {
         // Build content with the builder's context so the dialog theme applies.
         Context context = builder.getContext();
 
-        LinearLayout box = new LinearLayout(context);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = UiButtons.dp(context, 16);
-        box.setPadding(pad, UiButtons.dp(context, 8), pad, UiButtons.dp(context, 8));
-
+        List<View> rows = new ArrayList<>();
         TextInputLayout modeField = MpFields.outlinedText(context,
                 context.getString(R.string.batch_chmod_mode), null, false);
         TextInputEditText modeInput = (TextInputEditText) modeField.getEditText();
@@ -70,7 +66,8 @@ public final class BatchPermissionsDialog {
             modeInput.setSingleLine(true);
             modeInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4), octalOnly()});
             modeInput.addTextChangedListener(clearErrorOnChange(modeField));
-            box.addView(modeField, fieldParams(context));
+            modeField.setLayoutParams(fieldParams(context));
+            rows.add(modeField);
         }
 
         TextInputLayout ownerField = MpFields.outlinedText(context,
@@ -80,52 +77,46 @@ public final class BatchPermissionsDialog {
         if (ownerInput != null) {
             ownerInput.setSingleLine(true);
             ownerInput.addTextChangedListener(clearErrorOnChange(ownerField));
-            box.addView(ownerField, fieldParams(context));
+            ownerField.setLayoutParams(fieldParams(context));
+            rows.add(ownerField);
         }
 
         MaterialCheckBox recursiveBox = MpFields.checkBox(context,
                 context.getString(R.string.batch_ops_recursive), false, null);
-        box.addView(recursiveBox);
-
-        android.view.View scroll = KeyboardUtil.boundedScroll(context, box);
-
-        AlertDialog dialog = DialogUtil.showStyled(builder
-                .setTitle(activity.getString(R.string.batch_chmod_chown_title, selectedPaths.size()))
-                .setView(scroll)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null));
-        KeyboardUtil.resizeForIme(dialog);
+        rows.add(recursiveBox);
 
         // Keep the dialog open on invalid input instead of dismissing it and
         // losing the user's draft.
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String mode = modeInput == null ? "" : modeInput.getText().toString().trim();
-            String owner = ownerInput == null ? "" : ownerInput.getText().toString().trim();
-            boolean rec = recursiveBox.isChecked();
-            if (mode.isEmpty() && owner.isEmpty()) {
-                MpFields.setError(modeField, activity.getString(R.string.batch_ops_nothing));
-                return;
-            }
-            StringBuilder combined = new StringBuilder();
-            try {
-                if (!mode.isEmpty()) {
-                    combined.append(BatchPrivilegeFileOps.buildBatchChmodCommand(mode, selectedPaths, rec));
-                }
-                if (!owner.isEmpty()) {
-                    if (combined.length() > 0) combined.append(" && ");
-                    combined.append(BatchPrivilegeFileOps.buildBatchChownCommand(owner, selectedPaths, rec));
-                }
-            } catch (IllegalArgumentException ex) {
-                MpFields.setError(mode.isEmpty() || BatchPrivilegeFileOps.isValidOctalMode(mode)
-                                ? ownerField : modeField,
-                        ex.getMessage());
-                return;
-            }
-            dialog.dismiss();
-            if (combined.length() > 0) {
-                runElevatedCommand(activity, combined.toString(), onSuccess);
-            }
-        });
+        DialogUtil.formShell(builder,
+                activity.getString(R.string.batch_chmod_chown_title, selectedPaths.size()),
+                rows, (d, w) -> {
+                    String mode = modeInput == null ? "" : modeInput.getText().toString().trim();
+                    String owner = ownerInput == null ? "" : ownerInput.getText().toString().trim();
+                    boolean rec = recursiveBox.isChecked();
+                    if (mode.isEmpty() && owner.isEmpty()) {
+                        MpFields.setError(modeField, activity.getString(R.string.batch_ops_nothing));
+                        return;
+                    }
+                    StringBuilder combined = new StringBuilder();
+                    try {
+                        if (!mode.isEmpty()) {
+                            combined.append(BatchPrivilegeFileOps.buildBatchChmodCommand(mode, selectedPaths, rec));
+                        }
+                        if (!owner.isEmpty()) {
+                            if (combined.length() > 0) combined.append(" && ");
+                            combined.append(BatchPrivilegeFileOps.buildBatchChownCommand(owner, selectedPaths, rec));
+                        }
+                    } catch (IllegalArgumentException ex) {
+                        MpFields.setError(mode.isEmpty() || BatchPrivilegeFileOps.isValidOctalMode(mode)
+                                        ? ownerField : modeField,
+                                ex.getMessage());
+                        return;
+                    }
+                    d.dismiss();
+                    if (combined.length() > 0) {
+                        runElevatedCommand(activity, combined.toString(), onSuccess);
+                    }
+                });
     }
 
     private static LinearLayout.LayoutParams fieldParams(Context context) {

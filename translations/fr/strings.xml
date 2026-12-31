@@ -1892,7 +1892,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
 <string name="save_elevated">Enregistrer avec accès privilégié</string>
 <string name="recycle_bin_reason_overwrite">Remplacé</string>
 <string name="recycle_bin_reason_delete">Supprimé</string>
-<string name="recycle_bin_options">Options de la corbeille</string>
 <string name="sort_by_deletion_time">Date de suppression</string>
 <string name="sort_by_modified_time">Date de dernière modification</string>
 <string name="sort_by_name">Nom du fichier</string>
@@ -3752,7 +3751,6 @@ L’application stub est remplacée par la vraie application trouvée dans le du
     <string name="enter">Entrer</string>
     <string name="password_saved_for_session">Mot de passe enregistré pour cette session</string>
     <string name="open_in_pane">Ouvrir dans le volet</string>
-    <string name="recycle_bin_purge_expired">La purge a expiré maintenant</string>
     <string name="shortcut_expand_right_menu">Développer le menu de droite</string>
     <string name="shortcut_expand_left_menu">Développer le menu de gauche</string>
     <string name="bottom_bar_cat_right">Menu de droite</string>

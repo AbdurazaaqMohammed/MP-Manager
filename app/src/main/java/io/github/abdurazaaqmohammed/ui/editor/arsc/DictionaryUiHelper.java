@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.editor.arsc;
 
 import android.app.Activity;
 import android.content.Context;
+import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -9,6 +10,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -16,6 +18,7 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.UiPortsPrefs;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
+import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 import io.github.codehasan.colorpicker.extensions.Extensions;
@@ -132,14 +135,18 @@ public final class DictionaryUiHelper {
             @Nullable String preferredPrefix,
             List<File> dictionaries,
             @Nullable OnDictionarySelected onApply) {
-        CharSequence[] names = new CharSequence[dictionaries.size()];
-        boolean[] checked = new boolean[dictionaries.size()];
-        for (int i = 0; i < dictionaries.size(); i++) {
-            names[i] = dictionaries.get(i).getName();
+        List<String> names = new ArrayList<>(dictionaries.size());
+        for (File dictionary : dictionaries) {
+            names.add(dictionary.getName());
         }
-        AlertDialog dlg = DialogUtil.showStyled(BaseDialog.builder(activity)
+        boolean[] checked = new boolean[dictionaries.size()];
+        MaterialAlertDialogBuilder builder = BaseDialog.builder(activity);
+        LinearLayout panel = UiButtons.createMultiChoicePanel(builder.getContext(), names, checked,
+                activity.getString(android.R.string.selectAll),
+                activity.getString(R.string.invert_selection));
+        AlertDialog dlg = DialogUtil.showStyled(builder
                 .setTitle(R.string.delete)
-                .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setView(panel)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.delete, null));
         dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {

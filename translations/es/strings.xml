@@ -1710,7 +1710,6 @@ Layout Inspector
     <string name="save_elevated">Guardar con acceso elevado</string>
     <string name="recycle_bin_reason_overwrite">Sobrescrito</string>
     <string name="recycle_bin_reason_delete">Eliminado</string>
-    <string name="recycle_bin_options">Opciones de la papelera</string>
     <string name="sort_by_deletion_time">Fecha de eliminación</string>
     <string name="sort_by_modified_time">Fecha de modificación</string>
     <string name="sort_by_name">Nombre de archivo</string>
@@ -3767,7 +3766,6 @@ Layout Inspector
     <string name="enter">Ingresar</string>
     <string name="password_saved_for_session">Contraseña guardada para esta sesión</string>
     <string name="open_in_pane">Abrir en panel</string>
-    <string name="recycle_bin_purge_expired">La purga expiró ahora</string>
     <string name="shortcut_expand_right_menu">Expandir menú derecho</string>
     <string name="shortcut_expand_left_menu">Expandir el menú de la izquierda</string>
     <string name="bottom_bar_cat_right">Menú derecho</string>

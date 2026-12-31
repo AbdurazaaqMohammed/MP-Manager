@@ -14,8 +14,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
+import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.core.widget.NestedScrollView;
-
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.tabs.TabLayout;
@@ -752,7 +752,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
         private void deleteSaved() {
             if (savedName == null) return;
             String name = savedName;
-            activity.dialogUtil.getDialogBuilder().setTitle(R.string.network_delete_connection)
+            DialogUtil.confirm(activity.dialogUtil.getDialogBuilder().setTitle(R.string.network_delete_connection)
                     .setMessage(activity.getString(R.string.network_delete_connection_confirm, name))
                     .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.delete, (d, w) -> {
                         if (protocol.equals("ftp")) {
@@ -767,7 +767,7 @@ public final class NetworkConnectionsDialog implements AutoCloseable {
                                         if (isShowing()) { reset(); reloadSaved(); }
                                     });
                         }
-                    }).show();
+                    }));
         }
     }
 }

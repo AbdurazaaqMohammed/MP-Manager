@@ -74,7 +74,11 @@ public class S3RemoteClientTest {
         profile.username = "access";
         profile.password = "secret";
         profile.domain = "eu-west-2";
-        client = (S3RemoteClient) profile.connect();
+        // Mirror prod: S3NetworkProtocol.connect parses the address, then
+        // RemoteClientPortImpl.s3 constructs this client with the same args.
+        S3NetworkProtocol.Target target = S3NetworkProtocol.parse(profile.address);
+        client = new S3RemoteClient(target.endpoint(), target.bucket(), target.prefix(),
+                profile.domain, profile.username, profile.password);
     }
 
     @After public void stop() throws Exception {

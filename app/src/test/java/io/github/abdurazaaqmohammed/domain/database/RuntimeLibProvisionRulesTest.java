@@ -151,7 +151,7 @@ public class RuntimeLibProvisionRulesTest {
                     baseUrl + "/redirect", dest, ZERO_SHA, 16L * 1024 * 1024, "H2");
             fail("expected untrusted-redirect rejection");
         } catch (Exception e) {
-            assertTrue(String.valueOf(e.getMessage())
+            assertTrue("caught: " + e, String.valueOf(e.getMessage())
                     .contains("redirected to an untrusted host"));
         }
     }
@@ -165,7 +165,7 @@ public class RuntimeLibProvisionRulesTest {
                     baseUrl + "/mismatch", dest, ZERO_SHA, 16L * 1024 * 1024, "H2");
             fail("expected integrity failure");
         } catch (UnavailableException e) {
-            assertTrue(e.getMessage().contains("failed its integrity check"));
+            assertTrue("caught: " + e, e.getMessage().contains("failed its integrity check"));
         }
         assertFalse(dest.exists());
         assertFalse(new File(dest.getParentFile(), dest.getName() + ".part").exists());

@@ -1,16 +1,12 @@
 package io.github.abdurazaaqmohammed.ui.files;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
-import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;
 import io.github.abdurazaaqmohammed.ui.common.widget.MenuOptionHolderSupport;
 import io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog;
 
 import android.app.Activity;
 import android.app.Dialog;
 import android.util.DisplayMetrics;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 
 import androidx.annotation.NonNull;
@@ -206,92 +202,38 @@ public final class FileMenuCustomizer {
         MenuEditTipDialog.show(context, MenuEditTipDialog.SURFACE_FILE_MENU);
     }
 
-    private static class OrderAdapter extends RecyclerView.Adapter<MenuOptionHolderSupport.Holder> {
-        private final Activity context;
-        private final List<FileMenuOrder.MenuItem> items;
-        private final Set<String> hidden;
+    private static class OrderAdapter extends MenuOptionHolderSupport.OrderAdapterBase<FileMenuOrder.MenuItem> {
         /** Mirrors the real menu's 2-column grid (tile layout + all-direction drag). */
         final boolean grid;
-        private ItemTouchHelper touchHelper;
-        private boolean marqueeActive = true;
-        private final Set<MenuOptionHolderSupport.Holder> attachedHolders = new HashSet<>();
 
         OrderAdapter(Activity context, List<FileMenuOrder.MenuItem> items, Set<String> hidden, boolean grid) {
-            this.context = context;
-            this.items = items;
-            this.hidden = hidden;
+            super(context, items, hidden);
             this.grid = grid;
         }
 
-        void setTouchHelper(ItemTouchHelper touchHelper) {
-            this.touchHelper = touchHelper;
-        }
-
-        void setMarqueeActive(boolean active) {
-            if (marqueeActive == active) return;
-            marqueeActive = active;
-            for (MenuOptionHolderSupport.Holder h : attachedHolders) {
-                MarqueeTextHelper.setActive(h.text, active);
-            }
-        }
-
-        @NonNull
         @Override
-        public MenuOptionHolderSupport.Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View row = LayoutInflater.from(context).inflate(grid
-                    ? R.layout.item_file_menu_customize_grid
-                    : R.layout.item_dropdown_option, parent, false);
-            return new MenuOptionHolderSupport.Holder(row);
+        protected boolean gridLayout() {
+            return grid;
         }
 
         @Override
-        public void onBindViewHolder(@NonNull MenuOptionHolderSupport.Holder holder, int position) {
-            FileMenuOrder.MenuItem item = items.get(position);
-            MarqueeTextHelper.setTextPreservingMarquee(holder.text, item.label(), marqueeActive);
-            boolean isHidden = hidden.contains(item.id());
-
-            int iconRes = FileMenuOrder.iconFor(context, item.id(), false, false);
-            holder.icon.setImageResource(isHidden ? R.drawable.visibility_off_24px : iconRes);
-            holder.icon.setAlpha(isHidden ? 0.45f : 1f);
-            holder.text.setAlpha(isHidden ? 0.45f : 1f);
-            holder.itemView.setAlpha(isHidden ? 0.6f : 1f);
-
-            holder.hideButton.setVisibility(View.GONE);
-            holder.hideButton.setOnClickListener(null);
-            holder.dragHandle.setVisibility(View.GONE);
-            holder.dragHandle.setOnTouchListener(null);
-            holder.itemView.setContentDescription(context.getString(
-                    isHidden ? R.string.restore_sidebar_item : R.string.hide) + ": " + item.label());
-            holder.itemView.setOnClickListener(v -> {
-                int pos = holder.getBindingAdapterPosition();
-                if (pos < 0) return;
-                FileMenuOrder.MenuItem cur = items.get(pos);
-                if (hidden.contains(cur.id())) hidden.remove(cur.id());
-                else hidden.add(cur.id());
-                FileMenuOrder.setHiddenIds(context, hidden);
-                notifyItemChanged(pos);
-            });
+        protected String idOf(int position) {
+            return items.get(position).id();
         }
 
         @Override
-        public void onViewAttachedToWindow(@NonNull MenuOptionHolderSupport.Holder holder) {
-            MenuOptionHolderSupport.attach(attachedHolders, holder, marqueeActive);
+        protected String labelOf(int position) {
+            return items.get(position).label();
         }
 
         @Override
-        public void onViewDetachedFromWindow(@NonNull MenuOptionHolderSupport.Holder holder) {
-            MenuOptionHolderSupport.detach(attachedHolders, holder);
+        protected int iconOf(String id) {
+            return FileMenuOrder.iconFor(context, id, false, false);
         }
 
         @Override
-        public void onViewRecycled(@NonNull MenuOptionHolderSupport.Holder holder) {
-            MenuOptionHolderSupport.recycle(attachedHolders, holder);
+        protected void persistHidden(Set<String> hidden) {
+            FileMenuOrder.setHiddenIds(context, hidden);
         }
-
-        @Override
-        public int getItemCount() {
-            return items.size();
-        }
-
     }
 }

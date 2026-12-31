@@ -2508,7 +2508,7 @@ public class ApkOverlayTools {
             nameInput.setSingleLine(true);
             String current = profileTv.getText() == null ? "" : profileTv.getText().toString();
             nameInput.setText(current);
-            BaseDialog.pinnedButtonBarBuilder(host.hostContext())
+            DialogUtil.confirm(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                     .setTitle(R.string.save_profile)
                     .setView(nameInputBox)
                     .setNegativeButton(android.R.string.cancel, null)
@@ -2535,7 +2535,7 @@ public class ApkOverlayTools {
                         refreshProfiles(form, isToast);
                         profileTv.setText(profileName, false);
                         feedback(R.string.profile_saved);
-                    }).show();
+                    }));
         });
         view.findViewById(R.id.overlayProfileDelete).setOnClickListener(v -> {
             String name = profileTv.getText() == null ? "" : profileTv.getText().toString();
@@ -2716,7 +2716,7 @@ public class ApkOverlayTools {
         view.findViewById(R.id.overlaySignSettings).setOnClickListener(uiHelper.showSignSettingsDialog());
         activeOverlayForm = form;
 
-        var overlayDialog = BaseDialog.pinnedButtonBarBuilder(host.hostContext())
+        var overlayDialog = DialogUtil.confirm(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.toast_dialog)
                 .setView(view)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -2735,8 +2735,7 @@ public class ApkOverlayTools {
                     stopAudioPreview(form);
                     runAddOverlay(file, selectedActivities, to, dlg, sign[0]);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
+                .setNegativeButton(android.R.string.cancel, null));
         overlayDialog.setOnDismissListener(d -> {
             stopAudioPreview(form);
             host.setImagePickCallback(null);
@@ -2747,7 +2746,6 @@ public class ApkOverlayTools {
             overlayVideoPath = null;
             overlayAudioPath = null;
         });
-        overlayDialog.show();
         KeyboardUtil.resizeForIme(overlayDialog);
     }
 
@@ -2970,7 +2968,7 @@ public class ApkOverlayTools {
         });
         syncFromWheel.run();
         wheel.setColor(initialArgb);
-        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
+        DialogUtil.confirm(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.pick_a_color)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -2992,7 +2990,7 @@ public class ApkOverlayTools {
                     }
                     onApply.onColor(argb, hex);
                 })
-                .show();
+                );
     }
 
     private void showColorWheelDialog(EditText target, int snapshotStart, int snapshotEnd) {
@@ -3103,13 +3101,12 @@ public class ApkOverlayTools {
         ssLp.topMargin = dp(4);
         layout.addView(signSettings, ssLp);
 
-        BaseDialog.pinnedButtonBarBuilder(host.hostContext())
+        DialogUtil.confirm(BaseDialog.pinnedButtonBarBuilder(host.hostContext())
                 .setTitle(R.string.remove_all_toasts)
                 .setMessage(R.string.remove_toasts_info)
                 .setView(layout)
                 .setPositiveButton(R.string.remove, (dialog, which) -> runRemoveAllToasts(file, sign[0]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void runRemoveAllToasts(File file, boolean sign) {

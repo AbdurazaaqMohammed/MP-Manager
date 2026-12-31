@@ -95,6 +95,7 @@ public class RenameRules {
             sb.append(c);
             i++;
         }
+        if (pattern.contains("{P}") && !pattern.contains("{S}")) sb.append(suffix);
         return sb.toString();
     }
 

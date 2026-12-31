@@ -1880,7 +1880,6 @@
 <string name="save_elevated">Guardar com acesso elevado</string>
 <string name="recycle_bin_reason_overwrite">Substituído</string>
 <string name="recycle_bin_reason_delete">Eliminado</string>
-<string name="recycle_bin_options">Opções da reciclagem</string>
 <string name="sort_by_deletion_time">Hora de eliminação</string>
 <string name="sort_by_modified_time">Hora da última modificação</string>
 <string name="sort_by_name">Nome do ficheiro</string>
@@ -3740,7 +3739,6 @@
     <string name="enter">Digitar</string>
     <string name="password_saved_for_session">Senha salva para esta sessão</string>
     <string name="open_in_pane">Abrir no painel</string>
-    <string name="recycle_bin_purge_expired">A purga expirou agora</string>
     <string name="shortcut_expand_right_menu">Expandir menu direito</string>
     <string name="shortcut_expand_left_menu">Expandir menu esquerdo</string>
     <string name="bottom_bar_cat_right">Menu direito</string>

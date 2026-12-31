@@ -2722,7 +2722,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="save_elevated">Save with elevated access</string>
     <string name="recycle_bin_reason_overwrite">Overwritten</string>
     <string name="recycle_bin_reason_delete">Deleted</string>
-    <string name="recycle_bin_options">Recycle bin options</string>
     <string name="sort_by_deletion_time">Deletion time</string>
     <string name="sort_by_modified_time">Last modified time</string>
     <string name="sort_by_name">File name</string>
@@ -3939,7 +3938,6 @@ Each method gets two constants and one call: tag MP/ClassName, message -&gt;meth
     <string name="enter">Enter</string>
     <string name="password_saved_for_session">Password saved for this session</string>
     <string name="open_in_pane">Open in pane</string>
-    <string name="recycle_bin_purge_expired">Purge expired now</string>
     <string name="shortcut_expand_right_menu">Expand right menu</string>
     <string name="shortcut_expand_left_menu">Expand left menu</string>
     <string name="bottom_bar_cat_right">Right menu</string>

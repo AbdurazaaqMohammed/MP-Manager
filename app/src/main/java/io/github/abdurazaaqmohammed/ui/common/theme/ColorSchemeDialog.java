@@ -321,9 +321,7 @@ public final class ColorSchemeDialog {
                     if (onApplied != null) onApplied.run();
                 })
                 .setNegativeButton(android.R.string.cancel, null);
-        AlertDialog dialog = builder.create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
+        AlertDialog dialog = DialogUtil.showHorizontal(builder);
     }
 
     private interface HueCallback {
