@@ -5,7 +5,7 @@
     <string name="batch_chown_owner">Власник[:Група] (необовʼязково, напр. 0:0)</string>
     <string name="batch_chown_owner_hint">0:0 або root:shell</string>
     <string name="batch_ops_failed">Операція не вдалася: %1$s</string>
-    <string name="batch_ops_nothing">Укажіть вісімковий режим або власника для застосування</string>
+    <string name="batch_ops_nothing">Укажіть вісімковий режим або власника, щоб застосувати.</string>
     <string name="batch_ops_recursive">Застосувати рекурсивно (-R)</string>
     <string name="batch_ops_success">Операцію завершено</string>
     <string name="batch_permissions">Права доступу пакетно</string>

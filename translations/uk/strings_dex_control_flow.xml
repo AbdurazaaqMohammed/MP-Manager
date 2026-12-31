@@ -2,6 +2,6 @@
 <resources>
     <string name="clean_control_flow">Очистити потік керування</string>
     <string name="clean_control_flow_applied">Очищення потоку керування застосовано</string>
-    <string name="clean_control_flow_none">Не знайдено видалюваних nop, goto-переходів або мертвих інструкцій</string>
+    <string name="clean_control_flow_none">Не знайдено придатних до видалення nop, goto-трамплінів або мертвих інструкцій</string>
     <string name="clean_control_flow_stale">Вкладка змінилася під час очищення; спробуйте знову</string>
 </resources>

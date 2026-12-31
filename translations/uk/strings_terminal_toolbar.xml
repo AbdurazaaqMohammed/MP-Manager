@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shell_detached_timeout">[Процес відʼєднано — досі працює у тлі або не відповідає]</string>
+    <string name="shell_detached_timeout">[Процес відʼєднано — досі працює у фоновому режимі або не відповідає]</string>
     <string name="shell_exit_ready">ВИХІД —</string>
     <string name="shell_exit_running">ПРАЦЮЄ</string>
-    <string name="shell_exit_stopping">ЗУПИНКА</string>
+    <string name="shell_exit_stopping">ЗУПИНЯЄТЬСЯ</string>
     <string name="shell_termux_dispatched">Команду надіслано в Termux</string>
     <string name="shell_termux_error">Не вдалося викликати Termux: %1$s</string>
     <string name="shell_font_smaller">A-</string>

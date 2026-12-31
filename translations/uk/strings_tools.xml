@@ -5,9 +5,9 @@
     <string name="screen_ocr_subtitle">Офлайн OCR для екранів і зображень</string>
     <string name="screen_ocr_title">Скопіювати текст на екрані</string>
     <string name="tool_color_subtitle">Вибирайте кольори з будь-якого екрана</string>
-    <string name="tool_extract_subtitle">Переглядайте застосунки та витягайте файли APK</string>
-    <string name="tool_ftp_subtitle">Діліться файлами локальною мережею</string>
-    <string name="tool_layout_subtitle">Перевіряйте дерево доступності, межі, дії та проблеми інтерфейсу</string>
+    <string name="tool_extract_subtitle">Переглядайте застосунки та витягуйте файли APK</string>
+    <string name="tool_ftp_subtitle">Діліться файлами через локальну мережу</string>
+    <string name="tool_layout_subtitle">Перевіряйте дерево спеціальних можливостей, межі, дії та проблеми інтерфейсу</string>
     <string name="tool_network_subtitle">Зʼєднання FTP, SFTP, WebDAV і SMB</string>
     <string name="tool_recycle_subtitle">Відновлюйте або видаляйте видалені файли</string>
     <string name="tool_requires_root">Цей інструмент потребує root-доступу.</string>
@@ -15,7 +15,7 @@
     <string name="tools_hub_download_badge">Завантажити</string>
     <string name="tools_hub_hint">Усі інструменти в одному місці. Утримуйте інструмент, щоб створити ярлик на головному екрані.</string>
     <string name="tools_hub_min_sdk">Потрібен Android API %1$d або новіший</string>
-    <string name="tools_hub_no_results">Жоден інструмент не відповідає вашому пошуку</string>
-    <string name="tools_hub_search">Шукати інструменти та паки</string>
+    <string name="tools_hub_no_results">За вашим пошуком інструментів не знайдено</string>
+    <string name="tools_hub_search">Шукати інструменти та пакети</string>
     <string name="tools_hub_summary">Інструментів: %1$d</string>
 </resources>
