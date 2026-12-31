@@ -3240,7 +3240,7 @@ public class SettingsController {
                 statusTv, R.style.TextAppearance_MPManager_LabelMedium);
         AppFont.applyTo(statusTv);
         deadManSection.contentGroup.addView(statusTv);
-        statusTv.setTypeface(statusTv.getTypeface(), Typeface.BOLD);
+        AppFont.bold(statusTv);
         ((LinearLayout.LayoutParams) statusTv.getLayoutParams()).bottomMargin =
                 UiButtons.dimen(activity, R.dimen.mp_space_xs);
         MaterialSwitch guardToggle = SettingsDialogs.mpSwitch(activity, 

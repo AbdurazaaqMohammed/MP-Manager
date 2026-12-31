@@ -304,7 +304,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView title = new TextView(this);
         title.setText(R.string.so_editor_title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(title);
         title.setTextColor(onSurface);
         title.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -468,7 +468,7 @@ public class SOEditorActivity extends BaseActivity {
         sortLabel = new TextView(this);
         sortLabel.setText(getString(R.string.so_editor_sort_address));
         sortLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        sortLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(sortLabel);
         sortLabel.setTextColor(onSurface);
         sortLabel.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(sortLabel);
@@ -493,7 +493,7 @@ public class SOEditorActivity extends BaseActivity {
 
         filterLabel = new TextView(this);
         filterLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        filterLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(filterLabel);
         filterLabel.setTextColor(onSurface);
         filterLabel.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(filterLabel);
@@ -611,7 +611,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView dataText = new TextView(this);
         dataText.setText(R.string.so_editor_data);
         dataText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        dataText.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(dataText);
         dataText.setTextColor(primary);
         dataText.setPadding(0, 0, 0, 0);
         AppFont.applyTo(dataText);
@@ -899,7 +899,7 @@ public class SOEditorActivity extends BaseActivity {
         stringSortLabel = new TextView(this);
         stringSortLabel.setText(getString(R.string.so_editor_sort_address));
         stringSortLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        stringSortLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(stringSortLabel);
         stringSortLabel.setTextColor(onSurface);
         stringSortLabel.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(stringSortLabel);
@@ -921,7 +921,7 @@ public class SOEditorActivity extends BaseActivity {
 
         stringFilterLabel = new TextView(this);
         stringFilterLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        stringFilterLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(stringFilterLabel);
         stringFilterLabel.setTextColor(onSurface);
         stringFilterLabel.setPadding(dp(4), 0, dp(4), 0);
         AppFont.applyTo(stringFilterLabel);
@@ -1358,7 +1358,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView sheetTitle = new TextView(this);
         sheetTitle.setText(se.text);
         sheetTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        sheetTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(sheetTitle);
         sheetTitle.setTextColor(onSurface);
         AppFont.applyTo(sheetTitle);
         header.addView(sheetTitle);
@@ -1414,7 +1414,7 @@ public class SOEditorActivity extends BaseActivity {
             TextView t = new TextView(this);
             t.setText(tabLabels[ti]);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            t.setTypeface(null, ti == 0 ? Typeface.BOLD : Typeface.NORMAL);
+            AppFont.setBold(t, ti == 0);
             t.setTextColor(ti == 0 ? colorPrimary : onSurfaceVariant);
             t.setGravity(Gravity.CENTER);
             t.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -1466,8 +1466,7 @@ public class SOEditorActivity extends BaseActivity {
                 if (id >= 0 && id < 1000 && v instanceof TextView) {
                     boolean active = id == selectedKind;
                     ((TextView) v).setTextColor(active ? colorPrimary : onSurfaceVariant);
-                    ((TextView) v).setTypeface(null,
-                            active ? Typeface.BOLD : Typeface.NORMAL);
+                    AppFont.setBold((TextView) v, active);
                 } else if (id >= 1000) {
                     int tabIndex = id - 1000;
                     int kind = new int[]{-1, 0, 1, 2}[tabIndex];
@@ -1859,7 +1858,7 @@ public class SOEditorActivity extends BaseActivity {
                 header.setText(e.category >= 0 && e.category < ElfStructureData.CAT_COUNT
                         ? getString(categoryTitleRes(e.category)) : "");
                 header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-                header.setTypeface(null, Typeface.BOLD);
+                AppFont.bold(header);
                 header.setTextColor(primary);
                 header.setPadding(dp(16), dp(14), dp(16), dp(4));
                 AppFont.applyTo(header);
@@ -2224,7 +2223,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView name = new TextView(this);
         name.setText(p.label);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        name.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(name);
         name.setTextColor(onSurface);
         AppFont.applyTo(name);
         row.addView(name);
@@ -2305,7 +2304,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView tvName = new TextView(this);
         tvName.setText(e.name == null ? "" : e.name);
         tvName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        tvName.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(tvName);
         tvName.setTextColor(onSurface);
         AppFont.applyTo(tvName);
         row.addView(tvName);
@@ -2352,7 +2351,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView tv = new TextView(this);
         tv.setText(getString(R.string.so_editor_show_more, remaining));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        tv.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(tv);
         tv.setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.TRANSPARENT));
         AppFont.applyTo(tv);
         row.addView(tv);
@@ -2698,7 +2697,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView titleTv = new TextView(this);
         titleTv.setText(getString(R.string.so_editor_title));
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        titleTv.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(titleTv);
         titleTv.setTextColor(onSurface);
         titleTv.setSingleLine(true);
         AppFont.applyTo(titleTv);
@@ -3007,7 +3006,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView header = new TextView(this);
         header.setText("File marks");
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        header.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(header);
         header.setTextColor(primary);
         header.setPadding(dp(16), dp(12), dp(16), dp(6));
         AppFont.applyTo(header);
@@ -3157,7 +3156,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView header = new TextView(this);
         header.setText("Changes");
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        header.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(header);
         header.setTextColor(primary);
         header.setPadding(dp(16), dp(12), dp(16), dp(6));
         AppFont.applyTo(header);
@@ -3287,7 +3286,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView createdHeader = new TextView(this);
         createdHeader.setText("Created By");
         createdHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        createdHeader.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(createdHeader);
         createdHeader.setTextColor(primary);
         AppFont.applyTo(createdHeader);
         content.addView(createdHeader);
@@ -3295,7 +3294,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView nameTv = new TextView(this);
         nameTv.setText("Tawhid Islam");
         nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        nameTv.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(nameTv);
         nameTv.setTextColor(onSurface);
         nameTv.setPadding(0, dp(4), 0, dp(2));
         AppFont.applyTo(nameTv);
@@ -3339,7 +3338,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView contribHeader = new TextView(this);
         contribHeader.setText("Contributions");
         contribHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        contribHeader.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(contribHeader);
         contribHeader.setTextColor(primary);
         AppFont.applyTo(contribHeader);
         content.addView(contribHeader);
@@ -4002,7 +4001,7 @@ public class SOEditorActivity extends BaseActivity {
         TextView title = new TextView(dialogContext);
         title.setText(getString(R.string.so_editor_search_dialog_title));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(title);
         title.setTextColor(onSurface);
         title.setPadding(0, 0, 0, dp(16));
         AppFont.applyTo(title);
@@ -4886,7 +4885,7 @@ public class SOEditorActivity extends BaseActivity {
 
             TextView nameView = new TextView(SOEditorActivity.this);
             nameView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            nameView.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(nameView);
             nameView.setTextColor(onSurface);
             nameView.setSingleLine(true);
             nameView.setEllipsize(TextUtils.TruncateAt.START);

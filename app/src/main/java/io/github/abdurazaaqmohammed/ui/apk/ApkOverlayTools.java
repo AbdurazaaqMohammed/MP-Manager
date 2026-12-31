@@ -12,6 +12,7 @@ import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
+import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -131,7 +132,6 @@ public class ApkOverlayTools {
     private OverlayForm activeOverlayForm;
     private Runnable activeAdvRender;
     private static OverlayInjectorUtil.AdvWidget styleClipboard;
-
 
     private void renderAdvSafe() {
         if (activeAdvRender != null) activeAdvRender.run();
@@ -1700,7 +1700,7 @@ public class ApkOverlayTools {
             }
             TextView header = new TextView(host.hostContext());
             header.setText(host.hostContext().getString(R.string.selected_format, w.kind));
-            header.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(header);
             header.setTextSize(15);
             advProps.addView(header);
             io.github.abdurazaaqmohammed.ui.common.views.ResponsiveButtonBar styleRow2 =
@@ -2365,7 +2365,7 @@ public class ApkOverlayTools {
                             dlgPreviewTitle.setTypeface(dlgTf, Typeface.BOLD);
                             dlgPreviewMsg.setTypeface(dlgTf);
                         } else {
-                            dlgPreviewTitle.setTypeface(null, Typeface.BOLD);
+                            AppFont.bold(dlgPreviewTitle);
                             dlgPreviewMsg.setTypeface(null);
                         }
                     } catch (Exception ignored) {

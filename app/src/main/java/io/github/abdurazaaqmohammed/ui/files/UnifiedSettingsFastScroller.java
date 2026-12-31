@@ -118,7 +118,7 @@ public final class UnifiedSettingsFastScroller {
         labelBubble.setEllipsize(TextUtils.TruncateAt.END);
         labelBubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         AppFont.applyTo(labelBubble);
-        labelBubble.setTypeface(labelBubble.getTypeface(), android.graphics.Typeface.BOLD);
+        AppFont.bold(labelBubble);
         labelBubble.setTextColor(onPrimary);
         labelBubble.setPaddingRelative(dp(14), dp(8), dp(14), dp(8));
         labelBubble.setElevation(dp(4));

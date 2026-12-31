@@ -2,7 +2,6 @@ package io.github.abdurazaaqmohammed.ui.files;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
@@ -116,7 +115,7 @@ public final class RecycleBinEntryAdapter extends RecyclerView.Adapter<RecycleBi
         FileNameTextView title = new FileNameTextView(context);
         TextViewCompat.setTextAppearance(
                 title, com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-        title.setTypeface(title.getTypeface(), Typeface.BOLD);
+        AppFont.bold(title);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         AppFont.applyTo(title);

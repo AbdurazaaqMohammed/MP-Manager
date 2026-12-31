@@ -25,7 +25,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -441,7 +440,7 @@ public class SidebarController {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             countTv.setText(String.valueOf(items.size()));
             countTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            countTv.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(countTv);
             AppFont.applyTo(countTv);
             countTv.setTextColor(colorOnSurfaceVariant);
             countTv.setPadding((int) (8 * density), 0, (int) (4 * density), 0);
@@ -464,7 +463,7 @@ public class SidebarController {
         headerTitle.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         headerTitle.setText(R.string.minimized_processes);
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        headerTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(headerTitle);
         AppFont.applyTo(headerTitle);
         headerTitle.setTextColor(colorPrimary);
         header.addView(headerTitle);
@@ -1804,7 +1803,7 @@ public class SidebarController {
 
         TextView modeLabel = new TextView(dialogContext);
         modeLabel.setText(host.hostContext().getString(R.string.recycle_bin));
-        modeLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(modeLabel);
         AppFont.applyTo(modeLabel);
         modeLabel.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 4));
         layout.addView(modeLabel);
@@ -1840,7 +1839,7 @@ public class SidebarController {
 
         TextView retentionLabel = new TextView(dialogContext);
         retentionLabel.setText(host.hostContext().getString(R.string.recycle_bin_retention));
-        retentionLabel.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(retentionLabel);
         AppFont.applyTo(retentionLabel);
         retentionLabel.setPadding(0, UiButtons.dp(dialogContext, 12), 0, UiButtons.dp(dialogContext, 4));
         layout.addView(retentionLabel);

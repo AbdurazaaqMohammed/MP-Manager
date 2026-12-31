@@ -560,7 +560,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
         TextView row = new TextView(this);
         row.setText(text);
         row.setTextSize(13);
-        if (bold) row.setTypeface(null, Typeface.BOLD);
+        AppFont.setBold(row, bold);
         int pad = dp(10);
         row.setPadding(pad, pad, pad, pad);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2119,7 +2119,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             row.setPadding(pad, dp(8), pad, dp(8));
             TextView line = new TextView(ArscEditorPlusActivity.this);
             line.setTextSize(15);
-            line.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(line);
             TextView detail = new TextView(ArscEditorPlusActivity.this);
             detail.setTextSize(13);
             detail.setTypeface(Typeface.MONOSPACE);
@@ -2207,7 +2207,7 @@ public class ArscEditorPlusActivity extends BaseActivity {
             row.setPadding(pad, dp(8), pad, dp(8));
             TextView name = new TextView(ArscEditorPlusActivity.this);
             name.setTextSize(14);
-            name.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(name);
             TextView value = new TextView(ArscEditorPlusActivity.this);
             value.setTextSize(13);
             value.setSingleLine(true);

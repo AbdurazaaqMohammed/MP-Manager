@@ -48,7 +48,6 @@ import net.lingala.zip4j.model.enums.CompressionLevel;
 import net.lingala.zip4j.model.enums.CompressionMethod;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -302,7 +301,7 @@ public class MergeUtil {
             warningView.setText(context.hostContext().getString(R.string.protected_banner, protectionSummary));
             warningView.setTextColor(com.google.android.material.color.MaterialColors.getColor(
                     dialogContext, com.google.android.material.R.attr.colorTertiary, 0xFFFF9800));
-            warningView.setTypeface(null, Typeface.BOLD);
+            AppFont.bold(warningView);
             AppFont.applyTo(warningView);
             warningView.setPadding(0, 0, 0, (int) (8 * density));
             root.addView(warningView);
@@ -310,7 +309,7 @@ public class MergeUtil {
 
         TextView splitsTitle = new TextView(dialogContext);
         splitsTitle.setText(context.hostContext().getString(R.string.antisplit_splits, splits.size()));
-        splitsTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(splitsTitle);
         AppFont.applyTo(splitsTitle);
         root.addView(splitsTitle);
 

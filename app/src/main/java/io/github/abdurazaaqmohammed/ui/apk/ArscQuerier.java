@@ -269,7 +269,7 @@ public final class ArscQuerier {
         TextView helpTitle = new TextView(dialogContext);
         helpTitle.setText(activity.getString(R.string.querier_help_title));
         helpTitle.setTextSize(18);
-        helpTitle.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(helpTitle);
         AppFont.applyTo(helpTitle);
         LinearLayout.LayoutParams helpParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         helpParams.topMargin = pad;

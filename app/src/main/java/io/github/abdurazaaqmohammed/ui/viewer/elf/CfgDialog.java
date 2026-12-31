@@ -103,7 +103,7 @@ public final class CfgDialog {
         heading.setText(title == null
                 ? activity.getString(R.string.native_re_cfg_title_fallback) : title);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        AppFont.bold(heading);
         heading.setTextColor(onSurface);
         heading.setSingleLine(true);
         heading.setEllipsize(TextUtils.TruncateAt.START);
@@ -252,7 +252,7 @@ public final class CfgDialog {
         TextView tv = new TextView(ctx);
         tv.setText(label);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        tv.setTypeface(null, Typeface.BOLD);
+        AppFont.bold(tv);
         tv.setTextColor(color);
         tv.setPadding(dp(density, 10), dp(density, 8), dp(density, 10), dp(density, 8));
         tv.setBackground(ContextCompat.getDrawable(ctx, R.drawable.bg_ripple));

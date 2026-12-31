@@ -485,7 +485,7 @@ public class FileOpener {
         titleView.setLayoutParams(titleLp);
         titleView.setText(host.rss().getString(R.string.open_with) + ": " + fileName);
         titleView.setTextSize(16);
-        titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
+        AppFont.bold(titleView);
         AppFont.applyTo(titleView);
         titleView.setSingleLine(true);
         titleView.setEllipsize(TextUtils.TruncateAt.START);
