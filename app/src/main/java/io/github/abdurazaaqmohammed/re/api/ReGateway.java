@@ -263,6 +263,16 @@ public interface ReGateway {
     JiaguUnpackResult jiaguUnpack(Context context, File apk, List<File> dumpDexes,
                                   APKLogger logger) throws Exception;
 
+    /** Supported gadget ABIs present in {@code apkFile}. */
+    List<String> fridaGadgetAbis(File apkFile) throws IOException;
+
+    /** True when {@code apkFile} still ships native gadget libraries. */
+    boolean fridaHasNativeLibDir(File apkFile);
+
+    /** Patches {@code apkFile} with the frida gadget over the chosen ABIs. */
+    File fridaPatchApk(Context context, File apkFile, List<String> abis,
+                       String targetClass, FridaConfig config, APKLogger logger) throws Exception;
+
     /** Progress sink for the jiagu dump and rebuild flows. */
     interface JiaguLogSink {
 
@@ -298,4 +308,37 @@ public interface ReGateway {
             this.log = log;
         }
     }
+
+    /** An IL2CPP launch target for the frida gadget dialog. */
+    final class Il2CppTarget {
+
+        /** The manifest application class. */
+        public static final int TARGET_APPLICATION = 0;
+        /** An activity with a MAIN/LAUNCHER intent filter. */
+        public static final int TARGET_LAUNCHER = 1;
+        /** An activity that looks like the Unity/IL2CPP entry point. */
+        public static final int TARGET_UNITY = 2;
+        /** Any other activity. */
+        public static final int TARGET_ACTIVITY = 3;
+
+        /** The target class name. */
+        public final String className;
+
+        /** One of the {@code TARGET_*} values. */
+        public final int kind;
+
+        /** Wraps the engine target. */
+        public Il2CppTarget(String className, int kind) {
+            this.className = className;
+            this.kind = kind;
+        }
+
+        @Override
+        public String toString() {
+            return className;
+        }
+    }
+
+    /** Lists IL2CPP launch targets of the APK for the frida gadget dialog. */
+    List<Il2CppTarget> il2CppListTargets(Context context, File apkFile);
 }

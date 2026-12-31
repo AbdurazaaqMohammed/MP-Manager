@@ -31,8 +31,11 @@ import io.github.abdurazaaqmohammed.re.api.ReGateway;
 import io.github.abdurazaaqmohammed.re.api.ReHost;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTextActivity;
 import io.github.abdurazaaqmohammed.re.apk.FastDexPatch;
+import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
 import io.github.abdurazaaqmohammed.re.apk.JiaguDumpEngine;
 import io.github.abdurazaaqmohammed.re.apk.JiaguUnpackEngine;
+import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetPatcher;
+import io.github.abdurazaaqmohammed.re.api.FridaConfig;
 import io.github.abdurazaaqmohammed.re.dex.DexTools;
 import io.github.abdurazaaqmohammed.ui.editor.arsc.ArscTranslationActivity;
 
@@ -559,6 +562,33 @@ final class DefaultReGateway implements ReGateway {
             Context context, File apk, List<File> dumpDexes, APKLogger logger) throws Exception {
         JiaguUnpackEngine.Result result = JiaguUnpackEngine.unpack(context, apk, dumpDexes, logger);
         return new io.github.abdurazaaqmohammed.re.api.ReGateway.JiaguUnpackResult(result.apk, result.log);
+    }
+
+    @Override
+    public List<io.github.abdurazaaqmohammed.re.api.ReGateway.Il2CppTarget> il2CppListTargets(
+            Context context, File apkFile) {
+        List<io.github.abdurazaaqmohammed.re.api.ReGateway.Il2CppTarget> targets = new ArrayList<>();
+        for (Il2CppDumperUtil.Target t : Il2CppDumperUtil.listTargets(context, apkFile)) {
+            targets.add(new io.github.abdurazaaqmohammed.re.api.ReGateway.Il2CppTarget(
+                    t.className, t.kind));
+        }
+        return targets;
+    }
+
+    @Override
+    public List<String> fridaGadgetAbis(File apkFile) throws IOException {
+        return FridaGadgetPatcher.gadgetAbis(apkFile);
+    }
+
+    @Override
+    public boolean fridaHasNativeLibDir(File apkFile) {
+        return FridaGadgetPatcher.hasNativeLibDir(apkFile);
+    }
+
+    @Override
+    public File fridaPatchApk(Context context, File apkFile, List<String> abis,
+                              String targetClass, FridaConfig config, APKLogger logger) throws Exception {
+        return FridaGadgetPatcher.patchApk(context, apkFile, abis, targetClass, config, logger);
     }
 
 }

@@ -6,7 +6,7 @@ import io.github.abdurazaaqmohammed.re.api.ReHostHolder;
 import io.github.abdurazaaqmohammed.ui.apk.signing.JiaguUnpackDialog;
 import io.github.abdurazaaqmohammed.re.apk.NativeLibPatcher;
 import io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog;
-import io.github.abdurazaaqmohammed.re.apk.frida.FridaGadgetDialog;
+import io.github.abdurazaaqmohammed.ui.apk.frida.FridaGadgetDialog;
 import io.github.abdurazaaqmohammed.ui.apk.loginjection.LogInjectionDialog;
 import io.github.abdurazaaqmohammed.ui.apk.privacy.PrivacyAuditDialog;
 

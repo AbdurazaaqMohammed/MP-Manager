@@ -1,11 +1,13 @@
-package io.github.abdurazaaqmohammed.re.apk.frida;
+package io.github.abdurazaaqmohammed.ui.apk.frida;
 
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
-import io.github.abdurazaaqmohammed.re.apk.Il2CppDumperUtil;
-import io.github.abdurazaaqmohammed.re.apk.SignWrapper;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
+import io.github.abdurazaaqmohammed.re.api.ApkSigningApi;
 import io.github.abdurazaaqmohammed.re.api.FridaConfig;
-import io.github.abdurazaaqmohammed.ui.apk.frida.FridaModuleDialog;
+import io.github.abdurazaaqmohammed.re.api.ReGateway;
+import io.github.abdurazaaqmohammed.re.api.ReGatewayHolder;
 
 
 import android.content.Context;
@@ -78,11 +80,11 @@ public final class FridaGadgetDialog {
         pm.setText("Analyzing APK…");
         Future<?> future = AppExecutors.io().submit(() -> {
             List<String> abis = new ArrayList<>();
-            List<Il2CppDumperUtil.Target> targets = new ArrayList<>();
+            List<ReGateway.Il2CppTarget> targets = new ArrayList<>();
             try {
-                abis = FridaGadgetPatcher.gadgetAbis(apkFile);
+                abis = ReGatewayHolder.gateway().fridaGadgetAbis(apkFile);
                 if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
-                targets = Il2CppDumperUtil.listTargets(context.context(), apkFile);
+                targets = ReGatewayHolder.gateway().il2CppListTargets(context.context(), apkFile);
             } catch (Exception ignored) {
             } finally {
                 pm.onFinished();
@@ -90,7 +92,7 @@ public final class FridaGadgetDialog {
             }
             if (pm.isCancelling() || Thread.currentThread().isInterrupted()) return;
             List<String> fAbis = abis;
-            List<Il2CppDumperUtil.Target> fTargets = targets;
+            List<ReGateway.Il2CppTarget> fTargets = targets;
             AppExecutors.runOnUiIfAlive((android.app.Activity) context.context(), () -> {
                 if (pm.isCancelling()) return;
                 if (fAbis.isEmpty()) {
@@ -104,7 +106,7 @@ public final class FridaGadgetDialog {
     }
 
     private static void displayDialog(ReHost context, File apkFile,
-                                      List<String> abis, List<Il2CppDumperUtil.Target> targets) {
+                                      List<String> abis, List<ReGateway.Il2CppTarget> targets) {
         MaterialAlertDialogBuilder builder = BaseDialog.builder(context.context());
         Context dialogContext = builder.getContext();
         View ll = BaseDialog.inflate(dialogContext, R.layout.dialog_frida_gadget);
@@ -142,14 +144,14 @@ public final class FridaGadgetDialog {
             config.save(context.context());
         });
 
-        final List<Il2CppDumperUtil.Target> finalTargets = targets;
+        final List<ReGateway.Il2CppTarget> finalTargets = targets;
         final String[] target = {null};
         if (finalTargets.isEmpty()) {
             targetView.setText(context.context().getString(R.string.frida_target_none), false);
             targetLayout.setEnabled(false);
         } else {
             List<String> labels = new ArrayList<>();
-            for (Il2CppDumperUtil.Target t : finalTargets) {
+            for (ReGateway.Il2CppTarget t : finalTargets) {
                 labels.add(targetLabel(context, t));
             }
             targetView.setAdapter(new ArrayAdapter<>(dialogContext,
@@ -175,7 +177,7 @@ public final class FridaGadgetDialog {
         final List<MaterialCheckBox> abiChecks = new ArrayList<>();
         // APKs without native libraries can take a gadget for any ABI —
         // default to this device's so the patched build runs here.
-        boolean noLibs = !FridaGadgetPatcher.hasNativeLibDir(apkFile);
+        boolean noLibs = !ReGatewayHolder.gateway().fridaHasNativeLibDir(apkFile);
         String deviceAbi = PrivilegeManager.Native.deviceAbi();
         for (String abi : abis) {
             MaterialCheckBox cb = new MaterialCheckBox(dialogContext);
@@ -229,11 +231,11 @@ public final class FridaGadgetDialog {
         return dialog;
     }
 
-    private static String targetLabel(ReHost context, Il2CppDumperUtil.Target t) {
+    private static String targetLabel(ReHost context, ReGateway.Il2CppTarget t) {
         String label = t.className;
-        if (t.kind == Il2CppDumperUtil.Target.APPLICATION) {
+        if (t.kind == ReGateway.Il2CppTarget.TARGET_APPLICATION) {
             label += " (" + context.context().getString(R.string.frida_target_application) + ")";
-        } else if (t.kind == Il2CppDumperUtil.Target.LAUNCHER) {
+        } else if (t.kind == ReGateway.Il2CppTarget.TARGET_LAUNCHER) {
             label += " (" + context.context().getString(R.string.frida_target_launcher) + ")";
         }
         return label;
@@ -241,7 +243,7 @@ public final class FridaGadgetDialog {
 
     private static void patch(ReHost context, File apkFile, List<String> abis,
                               String targetClass, FridaConfig config, boolean doSign) {
-        SignWrapper[] wrapper = new SignWrapper[1];
+        ApkSigningApi.SigningKey[] wrapper = new ApkSigningApi.SigningKey[1];
         Runnable doPatch = () -> context.ensureFridaBundle(() -> {
             ProgressManager pm = new ProgressManager((android.app.Activity) context.context(), false)
                     .setCancellable(true)
@@ -255,7 +257,7 @@ public final class FridaGadgetDialog {
                 try {
                     pm.control().checkpoint();
                     pm.setProgress(15, 100);
-                    out = FridaGadgetPatcher.patchApk(context.context(), apkFile, abis,
+                    out = ReGatewayHolder.gateway().fridaPatchApk(context.context(), apkFile, abis,
                             targetClass, config, logger);
                     pm.control().checkpoint();
                     boolean willSign = doSign && wrapper[0] != null;
@@ -295,7 +297,7 @@ public final class FridaGadgetDialog {
             });
             pm.bindFuture(future);
         });
-        if (doSign) SignWrapper.requireAuth((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
+        if (doSign) ReGatewayHolder.gateway().apkSigningApi().requireSigningKey((androidx.appcompat.app.AppCompatActivity) context.context(), sw -> {
             wrapper[0] = sw;
             doPatch.run();
         });
