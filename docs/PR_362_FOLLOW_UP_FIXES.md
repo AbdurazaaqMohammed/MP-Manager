@@ -156,6 +156,58 @@ PR #375 fixes:
 Do not treat these results as complete application acceptance.
 The full device matrix still requires its prerequisites.
 
+### PRs #377 and #378
+
+PRs #377 and #378 are merged at `a0c87e97c` and `5ff7403ca`.
+These PRs do not complete the open repairs F01 through F10.
+Use the executed evidence below for the review scope only.
+
+The review used `emulator-5556`, Android 7.0, API 24, x86_64, with a 1080x2400 screen.
+The device skips tests that require API 29 or later.
+The review did not execute the complete device suite.
+
+PR #377 fixes:
+
+- Fix the endpoint dialog neutral button compile error.
+- Read DEX bytes before dexlib2 parsing to accept ZIP streams.
+- Keep the endpoint report dialog open after export.
+- Export endpoint reports on a background executor with unused file names.
+- Merge `main` into the PR branch before the merge.
+
+PR #377 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `check-ste100.py` (0 long sentences).
+- Passed checks: endpoint extractor, classifier, ARSC reader, adapter, menu, design, and line-cap tests.
+- Passed checks: endpoint scan of a 6.5 MB APK.
+- The scan found 7 URLs, 11 endpoints, 2 DEX files, and 26,590 ARSC strings.
+- Passed checks: URL filter, search, progress dialog, clipboard copy, and export.
+- Scope limit: the review did not exercise the MCP tool on the device.
+- Scope limit: the review did not wait for the 44.86 MB sample APK scan to finish.
+- Scope limit: the review did not run instrumentation tests for the endpoint dialog.
+
+PR #378 fixes:
+
+- Extract ARSC drawer and toolbar helpers to meet the frozen line caps.
+- Shrink the frozen caps for `ArscTextActivity` and `DexEditorActivity`.
+- Dismiss the toolbar title popup through the activity lifecycle.
+- Use RTL-aware text direction and screen coordinates for the title popup.
+- Refresh the title popup state on theme changes.
+- Merge the updated PR head into `main` after the review merge.
+
+PR #378 checks:
+
+- Passed checks: full JVM suite at `5ff7403ca` (4,306 tests, 0 failures, 12 skips).
+- Passed checks: `check-ui-system.py` (0 violations) and `git diff --check`.
+- Passed checks: design, architecture, and line-cap tests.
+- Passed checks: ARSC text drawer switch to DEX Editor Plus and back.
+- Passed checks: the parked ARSC editor kept the edit, title, cursor, and undo history.
+- Passed checks: title popup quick-tap copy, auto-dismiss, hold pin, and timer restart.
+- Passed checks: the ARSC drawer returned to the table and discarded the edit.
+- Scope limit: the review did not execute the API 29 editor instrumentation tests.
+- Scope limit: the review did not execute an RTL layout check on the device.
+- Scope limit: the review did not execute theme-change checks on the device.
+
 ## 3. Repair order
 
 Priority defines the recommended investigation order, not a confirmed defect severity.
