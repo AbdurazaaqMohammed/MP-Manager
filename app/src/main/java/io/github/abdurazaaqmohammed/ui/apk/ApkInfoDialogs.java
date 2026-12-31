@@ -6,7 +6,6 @@ import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
 import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
-import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MultiplexLauncher;
 import io.github.abdurazaaqmohammed.feature.apk.XposedPatcherLauncher;
 import io.github.abdurazaaqmohammed.ui.apk.flutter.FlutterToolsDialog;
@@ -37,7 +36,6 @@ import io.github.abdurazaaqmohammed.re.apk.privacy.PrivacyAuditDialog;
 import io.github.abdurazaaqmohammed.re.dex.JadxDecompileHelper;
 import io.github.abdurazaaqmohammed.ui.UiFields;
 
-import io.github.abdurazaaqmohammed.ui.apk.ApkOptimizeDialog;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -46,7 +44,6 @@ import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.KeyboardUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.FilePickerDialog;
-import io.github.abdurazaaqmohammed.ui.apk.ApkManifestEditor;
 import io.github.abdurazaaqmohammed.ui.main.FileIconLoader;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.ui.signing.SignatureKeyDialog;
@@ -1000,6 +997,8 @@ public class ApkInfoDialogs {
             JiaguUnpackDialog.show(context, file);
         } else if (ApkMoreMenuOrder.PRIVACY.equals(actionId)) {
             PrivacyAuditDialog.showForApk(context, file, fileName);
+        } else if (ApkMoreMenuOrder.ENDPOINTS.equals(actionId)) {
+            ApkEndpointDialog.showForApk(context, file, fileName);
         } else if (ApkMoreMenuOrder.XML_TRANSLATION.equals(actionId)) {
             Intent intent = io.github.abdurazaaqmohammed.re.api.EditorNavigationHolder.gateway()
                     .apkXmlTranslationIntent(context, file);
