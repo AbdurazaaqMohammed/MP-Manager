@@ -6,8 +6,6 @@ import android.webkit.WebView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -21,7 +19,6 @@ import io.github.abdurazaaqmohammed.domain.reader.core.ReaderEngine;
 import io.github.abdurazaaqmohammed.domain.reader.core.ReaderFormat;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
@@ -58,11 +55,10 @@ public final class ReaderSearchController {
         });
         box.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, host.dp(420)));
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_contents)
                 .setView(box)
                 .setPositiveButton(R.string.done, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
     void showSearchDialog() {
@@ -81,7 +77,7 @@ public final class ReaderSearchController {
         TextInputLayout field = MpFields.outlinedText(
                 ReaderShareHandler.botoContext(box), host.getString(R.string.reader_search_hint), "", false);
         box.addView(field);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_search)
                 .setView(box)
                 .setPositiveButton(R.string.search, (d, which) -> {
@@ -89,8 +85,6 @@ public final class ReaderSearchController {
                     if (!query.isEmpty()) runSearch(query);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
     void runSearch(String query) {
@@ -137,11 +131,10 @@ public final class ReaderSearchController {
         });
         box.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, host.dp(420)));
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.reader_search)
                 .setView(box)
                 .setPositiveButton(R.string.done, null));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
     }
 
     void loadPdfSearchQuads(ReaderEngine engine, String query) {

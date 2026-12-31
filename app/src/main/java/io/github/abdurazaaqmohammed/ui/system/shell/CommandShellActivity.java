@@ -75,6 +75,7 @@ import java.util.concurrent.TimeUnit;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
+import io.github.abdurazaaqmohammed.domain.shell.ShellSingleFlightPolicy;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellCommandPort;
 import io.github.abdurazaaqmohammed.domain.tools.shell.ShellScriptLaunchPlan;
 import io.github.abdurazaaqmohammed.domain.tools.shell.CommandLineRules;
@@ -168,7 +169,7 @@ public class CommandShellActivity extends BaseActivity {
     private volatile Process activeProcess = null;
     private volatile OutputStream activeStdin = null;
     volatile boolean isProcessRunning = false;
-    private volatile boolean pendingAudit = false;
+    private final ShellSingleFlightPolicy singleFlight = new ShellSingleFlightPolicy();
     volatile boolean userStopped = false;
     private String pendingTermuxCommand = null;
     Boolean intentRunAsRoot = null;
@@ -622,7 +623,7 @@ public class CommandShellActivity extends BaseActivity {
     }
 
     void executeCommand(String cmd) {
-        if (isProcessRunning || pendingAudit) {
+        if (!singleFlight.beginIfIdle(isProcessRunning)) {
             return;
         }
         commandsRv.setVisibility(View.GONE);
@@ -630,13 +631,12 @@ public class CommandShellActivity extends BaseActivity {
 
         final String nativeCmd = translateToDeviceShell(cmd);
         final String executionCwd = currentDirectoryPath;
-        pendingAudit = true;
         ShellSafetyGateDialog.confirmExecution(this, nativeCmd, executionCwd,
                 () -> {
-                    pendingAudit = false;
+                    singleFlight.onConfirmationAccepted();
                     launchCommandAfterGuard(cmd, nativeCmd, executionCwd);
                 },
-                () -> pendingAudit = false);
+                () -> singleFlight.onConfirmationRejected());
     }
 
     private void launchCommandAfterGuard(String cmd, String nativeCmd, String executionCwd) {
@@ -1306,9 +1306,7 @@ public class CommandShellActivity extends BaseActivity {
         titleTv.setText(R.string.examples);
         iconIv.setImageResource(R.drawable.ic_help);
 
-        AlertDialog dialog = builder
-                .setView(view)
-                .create();
+        AlertDialog dialog = DialogUtil.showStyled(builder.setView(view));
 
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         rv.setLayoutManager(new LinearLayoutManager(dialogContext));
@@ -1319,9 +1317,6 @@ public class CommandShellActivity extends BaseActivity {
         adapter.setItems(examples);
         rv.setAdapter(adapter);
 
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void showListDialog(String title, int iconRes, List<String> items, DialogItemCallback callback) {
@@ -1337,9 +1332,7 @@ public class CommandShellActivity extends BaseActivity {
         titleTv.setText(title);
         iconIv.setImageResource(iconRes);
 
-        AlertDialog dialog = builder
-                .setView(view)
-                .create();
+        AlertDialog dialog = DialogUtil.showStyled(builder.setView(view));
 
         cancelBtn.setOnClickListener(v -> dialog.dismiss());
         rv.setLayoutManager(new LinearLayoutManager(dialogContext));
@@ -1358,9 +1351,6 @@ public class CommandShellActivity extends BaseActivity {
             }
         });
         rv.setAdapter(adapter);
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
     }
 
     private interface DialogItemCallback {

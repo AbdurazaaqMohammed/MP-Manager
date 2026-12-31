@@ -42,6 +42,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.DrawableRenderSession;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerException;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
+import io.github.abdurazaaqmohammed.domain.viewer.image.RenderedFrame;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
@@ -93,6 +94,18 @@ public final class DrawablePreviewDialog {
 
     private static int dp(Context context, int value) {
         return (int) (value * context.getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private static Bitmap toBitmap(RenderedFrame frame) {
+        if (frame == null) return null;
+        try {
+            Bitmap bm = Bitmap.createBitmap(frame.width(), frame.height(),
+                    Bitmap.Config.ARGB_8888);
+            bm.setPixels(frame.pixels(), 0, frame.width(), 0, 0, frame.width(), frame.height());
+            return bm;
+        } catch (OutOfMemoryError e) {
+            return null;
+        }
     }
 
 
@@ -336,7 +349,8 @@ public final class DrawablePreviewDialog {
                     opened = archive == null
                             ? port.renderDrawableFile(new File(entryPath), RENDER_PX)
                             : port.renderDrawable(archive, entryPath, RENDER_PX);
-                    Bitmap bm = opened.rasterize(chips.get(selectedChip).state, level, RENDER_PX);
+                    Bitmap bm = toBitmap(
+                            opened.rasterize(chips.get(selectedChip).state, level, RENDER_PX));
                     if (!alive()) {
                         opened.close();
                         return;
@@ -368,7 +382,7 @@ public final class DrawablePreviewDialog {
             final int[] state = chips.get(selectedChip).state;
             final int lvl = level;
             AppExecutors.io().execute(() -> {
-                Bitmap bm = s.rasterize(state, lvl, RENDER_PX);
+                Bitmap bm = toBitmap(s.rasterize(state, lvl, RENDER_PX));
                 lastBitmap = bm;
                 post(() -> {
                     if (alive() && bm != null) image.setImageBitmap(bm);

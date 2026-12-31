@@ -144,7 +144,6 @@ public final class FileMenuDialog {
                         .setBackgroundInsetBottom(backgroundInset);
                 AlertDialog dialog = DialogUtil.showStyled(builder.setView(view));
                 dismiss[0] = dialog::dismiss;
-                DialogUtil.applyAppFont(dialog);
             } else {
                 sheet.setContentView(view);
                 dismiss[0] = sheet::dismiss;

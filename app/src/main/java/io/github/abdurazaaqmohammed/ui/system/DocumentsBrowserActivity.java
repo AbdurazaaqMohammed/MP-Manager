@@ -303,7 +303,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
         input.setSingleLine(true);
         input.setText(currentTitle);
         input.setSelection(currentTitle == null ? 0 : currentTitle.length());
-        androidx.appcompat.app.AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.edit)
                 .setView(inputBox)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -318,7 +318,6 @@ public class DocumentsBrowserActivity extends BaseActivity {
                     loadLocations();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private static SidebarPinsPort sidebarPins() {
@@ -384,7 +383,7 @@ public class DocumentsBrowserActivity extends BaseActivity {
             holder.itemView.setOnLongClickListener(v -> {
                 String pin = SidebarPinsPort.SAF_PREFIX + row.treeUri;
                 boolean pinnedNow = sidebarPins().isPinned(pin);
-                androidx.appcompat.app.AlertDialog actions = DialogUtil.showStyled(
+                DialogUtil.showStyled(
                         BaseDialog.builder(DocumentsBrowserActivity.this)
                         .setTitle(row.title)
                         .setItems(new String[]{
@@ -403,7 +402,6 @@ public class DocumentsBrowserActivity extends BaseActivity {
                                     }
                                 })
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(actions);
                 return true;
             });
         }

@@ -11,8 +11,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
@@ -61,7 +59,7 @@ final class ImageCropDialogHelper {
         hInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         AppFont.applyTo(hInput);
         root.addView(hField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        AlertDialog aspectDialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.img_aspect))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -81,7 +79,6 @@ final class ImageCropDialogHelper {
                         activity.showError(activity.getString(R.string.img_enter_numbers));
                     }
                 }));
-        activity.applyChrome(aspectDialog);
     }
 
     void showDateTimePicker(EditText targetInput, SimpleDateFormat sdf) {
@@ -132,7 +129,7 @@ final class ImageCropDialogHelper {
         CheckBox remember = MpFields.checkBox(dialogContext,
                 activity.getString(R.string.img_crop_remember), false, null);
         root.addView(remember);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.img_crop_quality)
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -144,6 +141,5 @@ final class ImageCropDialogHelper {
                     if (remember.isChecked()) activity.saveCropMode(activity.CROP_MODE_LOSSLESS);
                     lossless.run();
                 }));
-        activity.applyChrome(dialog);
     }
 }

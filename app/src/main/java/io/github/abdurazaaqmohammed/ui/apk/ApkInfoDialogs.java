@@ -5,7 +5,7 @@ import io.github.abdurazaaqmohammed.feature.apk.FrameworkExtractor;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInfoUtil;
 import io.github.abdurazaaqmohammed.feature.apk.ApkMoreMenuOrder;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
+import io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.ui.apk.InstallUtil;
 import io.github.abdurazaaqmohammed.feature.apk.MultiplexLauncher;
 import io.github.abdurazaaqmohammed.feature.apk.XposedPatcherLauncher;
@@ -502,12 +502,6 @@ public class ApkInfoDialogs {
         }
     }
 
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
-    }
-
     static void applyBodyChrome(View root) {
         if (root instanceof TextView text) AppFont.applyTo(text);
         if (root instanceof ViewGroup group) {
@@ -758,7 +752,7 @@ public class ApkInfoDialogs {
             DialogUtil.keepButtonsHorizontal(cloneDialog);
             KeyboardUtil.resizeForIme(cloneDialog);
             cloneDialog.show();
-            applyChrome(cloneDialog);
+            DialogUtil.applyAppFont(cloneDialog);
         } else if (ApkMoreMenuOrder.ADD_TOAST.equals(actionId)) {
             overlay.showAddToastDialog(file, filePath);
         } else if (ApkMoreMenuOrder.REMOVE_TOASTS.equals(actionId)) {
@@ -1498,11 +1492,9 @@ public class ApkInfoDialogs {
     int dp(int dp) {
         return (int) (dp * context.getResources().getDisplayMetrics().density + 0.5f);
     }
-
     private void exportApkIconZip(File apkFile, String appName, String versionName) {
         ApkInfoSecondaryDialogHelper.exportApkIconZip(this, apkFile, appName, versionName);
     }
-
     private void setupPermissionsSection(View display, AlertDialog ad, String filePath) {
         ApkInfoSecondaryDialogHelper.setupPermissionsSection(this, display, ad, filePath);
     }

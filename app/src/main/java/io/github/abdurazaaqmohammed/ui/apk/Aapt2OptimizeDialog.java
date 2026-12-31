@@ -1,6 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.apk;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2Optimizer;
-import io.github.abdurazaaqmohammed.feature.apk.Aapt2MultiSelectAdapter;
+import io.github.abdurazaaqmohammed.ui.apk.Aapt2MultiSelectAdapter;
 import io.github.abdurazaaqmohammed.feature.apk.Aapt2ApkSpecs;
 
 

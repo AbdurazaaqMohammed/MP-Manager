@@ -71,7 +71,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.noties.markwon.Markwon;
@@ -180,7 +179,6 @@ public class AIOverViewActivity extends BaseActivity {
                 "Enter your custom prompt", true);
         final EditText input = boxed.getEditText();
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        AppFont.applyTo(input);
 
         android.widget.LinearLayout container = new android.widget.LinearLayout(dialogContext);
         container.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -309,7 +307,7 @@ public class AIOverViewActivity extends BaseActivity {
             super.onBackPressed();
         } else {
             lastBackPressTime = currentTime;
-            MpFeedback.show(this, "Press back again to exit", null);
+            MpFeedback.show(this, getString(R.string.press_back_again_to_exit), null);
         }
     }
 

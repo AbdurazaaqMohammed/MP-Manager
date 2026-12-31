@@ -242,6 +242,8 @@ public final class ShellSafetyGateDialog {
             timer.start();
             DialogUtil.keepButtonsHorizontal(dialog);
         }));
+        // Raw show is required: setOnShow/setOnCancel must attach before
+        // show, which showStyled cannot inject. applyAppFont is load-bearing.
         dialog.show();
         DialogUtil.applyAppFont(dialog);
     }

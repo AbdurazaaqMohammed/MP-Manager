@@ -423,7 +423,7 @@ public final class PrivacyAuditDialog {
             boolean excisable = isStaticExcisable(threat);
             String badge = excisable ? threat.getRootBadge() : (threat.requiresRoot ? "[Requires Root - Audit Only]" : "[Audit Only]");
             holder.title.setText(String.format(Locale.ROOT, "%s %s", badge, threat.title));
-            holder.desc.setText(String.format(Locale.ROOT, "%s (%d occurrences)", threat.description, threat.occurrences));
+            holder.desc.setText(String.format(Locale.ROOT, "%s (%d occurrences)", PrivacyFindingText.description(threat), threat.occurrences));
             holder.cb.setOnCheckedChangeListener(null);
             holder.cb.setEnabled(excisable);
             holder.cb.setChecked(excisable && threat.selectedForExcision);

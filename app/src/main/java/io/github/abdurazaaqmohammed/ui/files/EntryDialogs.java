@@ -589,11 +589,11 @@ public class EntryDialogs {
                     }
                 }
                 if (inKeyDir) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context)
+                    DialogUtil.showStyled(BaseDialog.builder(context)
                             .setTitle(R.string.warning_dangerous_directory)
                             .setMessage(R.string.warn_delete_s)
                             .setPositiveButton(R.string.delete, (d, w) -> proceedWithAuth.run())
-                            .setNegativeButton(android.R.string.cancel, null)));
+                            .setNegativeButton(android.R.string.cancel, null));
                 } else {
                     proceedWithAuth.run();
                 }

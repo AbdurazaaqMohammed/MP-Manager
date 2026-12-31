@@ -1,6 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
-import io.github.abdurazaaqmohammed.feature.system.LogcatService;
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
 import io.github.abdurazaaqmohammed.feature.system.crash.AppCrash;
 import io.github.abdurazaaqmohammed.feature.system.crash.CrashType;

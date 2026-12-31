@@ -61,7 +61,6 @@ import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
-
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.annotation.NonNull;
@@ -2400,7 +2399,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                                         dexActivity.syncCurrentTabReadOnly(false);
                                     }
                                 }));
-                        applyMessageDialogChrome(dialog);
                     } else {
                         boolean newEditable = !editor.isEditable();
                         editor.setEditable(newEditable);
@@ -2670,7 +2668,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setTitle(R.string.syntax_export_format_title)
                 .setItems(formats, (d, which) -> launchSyntaxExport(entry, which == 1))
                 .setNegativeButton(R.string.cancel, null));
-        applyMessageDialogChrome(dialog);
         UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 
@@ -2704,7 +2701,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setPositiveButton(R.string.syntax_delete, (d, which) ->
                         performDeleteSyntax(entry, entries, selectedIndex, adapter))
                 .setNegativeButton(R.string.cancel, null));
-        applyMessageDialogChrome(dialog);
     }
 
     private void performDeleteSyntax(@NonNull SyntaxEntry entry, @NonNull List<SyntaxEntry> entries,
@@ -3119,15 +3115,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                 .setTitle(R.string.stats)
                 .setMessage(getString(R.string.statss, bytes, chars, words, lines))
                 .setPositiveButton(android.R.string.ok, null));
-        applyMessageDialogChrome(dialog);
-    }
-
-    static void applyMessageDialogChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
     }
 
         private void copySelection() {
@@ -3551,7 +3538,6 @@ public class UnifiedEditorFragment extends Fragment implements SmaliMethodFieldL
                     MpFeedback.show(requireActivity(), requireActivity().getString(R.string.translation_service_saved), null);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        applyMessageDialogChrome(dialog);
         UnifiedEditorFragmentMergeHelper.applyFontToListRows(dialog);
     }
 

@@ -198,8 +198,7 @@ public class FilePickerDialog {
                     .setView(textInputLayout)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setNeutralButton(android.R.string.paste, null) // Note: Need to set it after otherwise the dialog auto close
-                    .setPositiveButton(android.R.string.ok, null));
-            FilePickerDialogCapHelper.applyChrome(ad);
+                    .setPositiveButton(android.R.string.ok, null), true);
             ad.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v1 -> {
                 File inputPath = new File(input.getText().toString());
                 if (isAccessibleDirectory(inputPath)) {
@@ -256,7 +255,10 @@ public class FilePickerDialog {
         } catch (Exception ignored) { }
         sortButton.setOnLongClickListener(v -> { refresh(); return true; });
         dialog.show();
-        FilePickerDialogCapHelper.applyChrome(dialog);
+        // Plain show() path: apply the app font to title/message/buttons
+        // explicitly (showStyled is not used here because the dialog is
+        // created first to attach listeners).
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void vFocusHelper(View decor) {
@@ -453,7 +455,7 @@ public class FilePickerDialog {
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(group);
         content.addView(directionToggle);
-        AlertDialog sortDialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.sort_by)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, content))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -462,7 +464,6 @@ public class FilePickerDialog {
                     reloadCurrent();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        FilePickerDialogCapHelper.applyChrome(sortDialog);
     }
 
     private void reloadCurrent() {

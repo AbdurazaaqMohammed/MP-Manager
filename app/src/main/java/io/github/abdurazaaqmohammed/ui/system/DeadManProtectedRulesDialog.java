@@ -21,7 +21,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.color.MaterialColors;
@@ -115,16 +114,10 @@ public final class DeadManProtectedRulesDialog {
         int backgroundInset = dp(dialogContext, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.dead_man_rules_title)
                 .setView(scroll)
-                .setPositiveButton(R.string.close, null)
-                .create();
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        TextView title = dialog.findViewById(androidx.appcompat.R.id.alertTitle);
-        if (title != null) AppFont.applyTo(title);
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
+                .setPositiveButton(R.string.close, null));
     }
 
 

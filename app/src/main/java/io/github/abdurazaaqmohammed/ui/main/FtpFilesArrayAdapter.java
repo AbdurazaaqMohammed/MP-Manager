@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.files.network.RemotePath;
+import io.github.abdurazaaqmohammed.domain.network.FtpTransferPolicy;
 
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
@@ -48,7 +49,7 @@ import io.github.abdurazaaqmohammed.ui.files.FileMenuOrder;
 import io.github.abdurazaaqmohammed.ui.main.FileRowStyle;
 import io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter;
 import io.github.abdurazaaqmohammed.util.io.SafFile;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.ui.files.FileOpener;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
@@ -305,7 +306,7 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
                         @Override public void onSuccess(Void response) { deleted.countDown(); }
                         @Override public void onFail(int code, String message) { failure[0] = message; deleted.countDown(); }
                     });
-                    if (!deleted.await(60, TimeUnit.SECONDS)) throw new IOException("Source deletion timed out");
+                    if (!deleted.await(FtpTransferPolicy.SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS)) throw new IOException("Source deletion timed out");
                     if (failure[0] != null) throw new IOException(failure[0]);
                 }
             } finally { if (part.exists()) part.delete(); }
@@ -314,19 +315,23 @@ public class FtpFilesArrayAdapter extends RecyclerView.Adapter<FtpFilesArrayAdap
 
     private void download(FTPFileWrapper file, File output) throws Exception {
         CountDownLatch finished = new CountDownLatch(1);
-        boolean[] completed = {false};
-        String[] failure = {null};
+        FtpTransferPolicy.Completion completion = new FtpTransferPolicy.Completion();
         ftpClient.downloadFile(file.getFtpFile(), output.getAbsolutePath(), new OnEZFtpDataTransferCallback() {
             @Override public void onStateChanged(int state) {
-                if (state == COMPLETED) { completed[0] = true; finished.countDown(); }
+                if (state == COMPLETED) { completion.markCompleted(); finished.countDown(); }
                 else if (state == ERROR || state == ABORTED) finished.countDown();
             }
             @Override public void onTransferred(long total, int bytes) {}
-            @Override public void onErr(int code, String message) { failure[0] = message; finished.countDown(); }
+            @Override public void onErr(int code, String message) { completion.markFailed(message); finished.countDown(); }
         });
-        if (!finished.await(60, TimeUnit.SECONDS)) throw new IOException("FTP download timed out");
-        if (!completed[0]) throw new IOException(failure[0] == null ? "FTP download failed" : failure[0]);
-        if (!output.isFile() || output.length() != file.length()) throw new IOException("Incomplete FTP download");
+        boolean timedOut = !finished.await(FtpTransferPolicy.SETTLE_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        FtpTransferPolicy.Outcome outcome = FtpTransferPolicy.decideSettle(timedOut, completion.isCompleted());
+        if (outcome == FtpTransferPolicy.Outcome.TIMED_OUT) throw new IOException("FTP download timed out");
+        if (outcome == FtpTransferPolicy.Outcome.FAILED) throw new IOException(
+                completion.failureMessage() == null ? "FTP download failed" : completion.failureMessage());
+        if (!FtpTransferPolicy.isIntact(output.isFile(), output.length(), file.length())) {
+            throw new IOException("Incomplete FTP download");
+        }
     }
 
     public void uploadFiles(List<Object> items) {

@@ -3,7 +3,6 @@ import io.github.abdurazaaqmohammed.feature.system.SystemImageEngine;
 
 import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 
-import androidx.appcompat.app.AlertDialog;
 
 import java.io.File;
 import java.util.Locale;
@@ -13,7 +12,7 @@ import java.util.concurrent.Future;
 
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;
 import io.github.abdurazaaqmohammed.MPManager.R;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
+import io.github.abdurazaaqmohammed.ui.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.dumper.PartitionSafetyGuard;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
@@ -203,7 +202,7 @@ public final class SystemImageMountManager {
 
         String msg = context.getString(R.string.image_options_message, desc, details);
 
-        AlertDialog options = DialogUtil.showStyled(BaseDialog.builder(context)
+        DialogUtil.showStyled(BaseDialog.builder(context)
                 .setTitle(R.string.image_explorer_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.image_browse_files, (dialog, which) -> {
@@ -213,7 +212,6 @@ public final class SystemImageMountManager {
                     if (opener != null) opener.openWithDefaultOrDialog(file, fileName);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(options);
     }
 
     private static void feedback(MainActivity activity, CharSequence message) {

@@ -265,21 +265,18 @@ public class AppOpsDetailActivity extends BaseActivity {
         btnDisable.setOnClickListener(v -> {
             boolean enable = data != null && !data.isEnabled;
             if (!enable) {
-                androidx.appcompat.app.AlertDialog disableDialog =
-                        DialogUtil.showStyled(BaseDialog.builder(this)
+                DialogUtil.showStyled(BaseDialog.builder(this)
                         .setTitle(R.string.app_ops_action_disable)
                         .setMessage(getString(R.string.app_ops_disable_confirm, packageName))
                         .setPositiveButton(android.R.string.ok, (d, w) -> runEnableDisable(false))
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(disableDialog);
                 return;
             }
             runEnableDisable(true);
         });
 
         btnClearData.setOnClickListener(v -> {
-            androidx.appcompat.app.AlertDialog clearDialog =
-                    DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_clear_data)
                 .setMessage(getString(R.string.app_ops_clear_data_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
@@ -295,12 +292,10 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(clearDialog);
         });
 
         btnUninstall.setOnClickListener(v -> {
-            androidx.appcompat.app.AlertDialog uninstallDialog =
-                    DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_action_uninstall)
                 .setMessage(getString(R.string.app_ops_uninstall_confirm, packageName))
                 .setPositiveButton(android.R.string.ok, (d, w) -> AppExecutors.io().execute(() -> {
@@ -316,7 +311,6 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(uninstallDialog);
         });
     }
 
@@ -609,7 +603,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        androidx.appcompat.app.AlertDialog kernelDialog = DialogUtil.showStyled(
+        DialogUtil.showStyled(
                 BaseDialog.builder(this)
                 .setTitle(getString(R.string.app_ops_kernel_op_title, p.label))
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
@@ -631,7 +625,6 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(kernelDialog);
     }
 
     private View createAppOpRow(AppOpsEntryInfo op) {
@@ -717,7 +710,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        androidx.appcompat.app.AlertDialog modeDialog = DialogUtil.showStyled(
+        DialogUtil.showStyled(
                 BaseDialog.builder(this)
                 .setTitle(op.label)
                 .setSingleChoiceItems(modes, checked, (dialog, which) -> selected[0] = which)
@@ -736,7 +729,6 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(modeDialog);
     }
 
     private void showStandbyBucketPicker() {
@@ -754,7 +746,7 @@ public class AppOpsDetailActivity extends BaseActivity {
         }
 
         final int[] selected = {checked};
-        androidx.appcompat.app.AlertDialog standbyDialog = DialogUtil.showStyled(
+        DialogUtil.showStyled(
                 BaseDialog.builder(this)
                 .setTitle(R.string.app_ops_standby_bucket)
                 .setSingleChoiceItems(buckets, checked, (dialog, which) -> selected[0] = which)
@@ -773,7 +765,6 @@ public class AppOpsDetailActivity extends BaseActivity {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(standbyDialog);
     }
 
     private void populateInfoSection() {

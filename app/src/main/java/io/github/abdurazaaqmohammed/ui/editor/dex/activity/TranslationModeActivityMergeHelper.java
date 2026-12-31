@@ -40,7 +40,7 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.adapter.StringAdapter;
 import io.github.codehasan.colorpicker.extensions.Extensions;
 
 /**
- * Dialog builders and shared dialog chrome helpers for TranslationModeActivity.
+ * Dialog builders and shared scroll/inset helpers for TranslationModeActivity.
  * Method bodies move from TranslationModeActivity with host state passed in.
  */
 public final class TranslationModeActivityMergeHelper {
@@ -239,7 +239,9 @@ public final class TranslationModeActivityMergeHelper {
         SearchHistoryDropdown.attach(queryLayout, queryView, filterHistoryKey, activity, dialog);
         DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
-        applyChrome(dialog);
+        // Keep the raw create/show path: SearchHistoryDropdown.attach above needs the
+        // dialog instance before show, and showStyled shows the dialog internally.
+        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String rawQuery = String.valueOf(queryView.getText());
             if (regexBox.isChecked() && !rawQuery.isEmpty()) {
@@ -281,10 +283,6 @@ public final class TranslationModeActivityMergeHelper {
             dialog.dismiss();
         });
         showKeyboard(activity, queryView);
-    }
-
-    public static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
     }
 
     public static NestedScrollView boundedDialogScroll(Context dialogContext, View content) {

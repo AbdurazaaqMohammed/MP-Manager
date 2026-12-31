@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinFilterRules;
-import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
+import io.github.abdurazaaqmohammed.ui.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;

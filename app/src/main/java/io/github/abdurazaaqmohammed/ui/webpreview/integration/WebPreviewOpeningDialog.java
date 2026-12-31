@@ -4,6 +4,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.integration.WebPreviewEli
 
 import android.app.Activity;
 import android.content.Context;
+import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
@@ -81,7 +82,12 @@ public final class WebPreviewOpeningDialog {
         if (cancelBtn instanceof TextView cancelText) AppFont.applyTo(cancelText);
 
         itemTitle.setText(target.getName());
-        itemSubtitle.setText(FileTypeResolver.formatSubtitle(activity, target, eligibility.kind));
+        FileTypeResolver.SubtitlePlan subtitlePlan =
+                FileTypeResolver.subtitlePlan(target, eligibility.kind);
+        String sizeText = Formatter.formatShortFileSize(activity, subtitlePlan.sizeBytes());
+        itemSubtitle.setText(subtitlePlan.stringRes() == 0
+                ? sizeText
+                : activity.getString(subtitlePlan.stringRes(), sizeText));
 
         switch (eligibility.kind) {
             case FOLDER -> {

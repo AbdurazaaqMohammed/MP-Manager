@@ -588,7 +588,9 @@ public class ImageEditActivity extends BaseActivity {
         });
         DialogUtil.keepButtonsHorizontal(dialog);
         dialog.show();
-        applyChrome(dialog);
+        // Keep the raw create/show path: the setOnShowListener above must attach
+        // before show, and showStyled shows the dialog internally.
+        DialogUtil.applyAppFont(dialog);
     }
 
     private void showResizePreview(int targetW, int targetH, int cropX, int cropY, int cropW, int cropH) {
@@ -1945,12 +1947,6 @@ public class ImageEditActivity extends BaseActivity {
 
     void showError(String message) {
         if (message != null) MpFeedback.show(this, message, null);
-    }
-
-    // Inflated dialog title/message/buttons bypass the activity inflater's
-    // app-font factory, so apply it explicitly. No-op without a custom font.
-    static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
     }
 
     int dp(int value) {

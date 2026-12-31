@@ -460,7 +460,6 @@ public class SearchFragment extends Fragment {
         TextInputLayout etExcludesField = MpFields.outlinedText(dialogContext, null, "com/gms/\nandroidx/", true);
         EditText etExcludes = etExcludesField.getEditText();
         etExcludes.setText(savedExcludes);
-        AppFont.applyTo(etExcludes);
         TextView tvExplanation = new TextView(dialogContext);
         tvExplanation.setText(R.string.search_ex_paths);
         tvExplanation.setTextSize(14);

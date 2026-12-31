@@ -259,7 +259,6 @@ public class FileSearchController {
                             selected);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(picker);
     }
 
     /** Selected rows of the current pane, or an empty list when nothing is selected. */
@@ -637,7 +636,6 @@ public class FileSearchController {
                     onPick.accept(modes[which]);
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(picker);
     }
 
     private String formatSizeSummary(SizePreset preset, long minB, long maxB, boolean maxExcl) {
@@ -678,7 +676,6 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(picker);
     }
 
     private void showCustomSizeDialog(long initialMin, long initialMax, SizeSelectionCallback onPick) {
@@ -846,7 +843,6 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(picker);
     }
 
     private void showCustomTimeDialog(long initialMin, long initialMax, TimeSelectionCallback onPick) {
@@ -901,7 +897,6 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(customDialog);
     }
 
     private void addTimeBoundRow(Context ctx, LinearLayout parent, int labelRes, String initialText,
@@ -1162,10 +1157,7 @@ public class FileSearchController {
 
         builder.setNegativeButton(android.R.string.cancel, (d, which) -> cancelled[0] = true);
 
-        AlertDialog progressDialog = builder.create();
-        progressDialog.show();
-        DialogUtil.keepButtonsHorizontal(progressDialog);
-        DialogUtil.applyAppFont(progressDialog);
+        AlertDialog progressDialog = DialogUtil.showStyled(builder);
 
         List<String> matchedNames = new ArrayList<>();
         long[] lastUiUpdate = {0};
@@ -1685,7 +1677,6 @@ public class FileSearchController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(actionDialog);
     }
 
     private void copyTextToClipboard(String text) {
@@ -1971,10 +1962,7 @@ public class FileSearchController {
 
         builder.setNegativeButton(android.R.string.cancel, (d, which) -> cancelled[0] = true);
 
-        AlertDialog progressDialog = builder.create();
-        progressDialog.show();
-        DialogUtil.keepButtonsHorizontal(progressDialog);
-        DialogUtil.applyAppFont(progressDialog);
+        AlertDialog progressDialog = DialogUtil.showStyled(builder);
 
         List<String> matchedNames = new ArrayList<>();
         long[] lastUiUpdate = {0};

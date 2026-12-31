@@ -362,7 +362,7 @@ public class ClassTree implements DexTreePort {
                 || a.removeDebugParam != b.removeDebugParam
                 || a.removeDebugPrologue != b.removeDebugPrologue
                 || a.removeDebugLocal != b.removeDebugLocal
-                || !a.dexVersion.equals(b.dexVersion);
+                || a.dexVersion != b.dexVersion;
     }
 
     /**
@@ -378,10 +378,8 @@ public class ClassTree implements DexTreePort {
     public boolean optionsWouldChangeOutput(CompilationOptions options) {
         if (options == null) return false;
         int target = this.dexVersion;
-        if (!options.dexVersion.equals("Keep the same")) {
-            try {
-                target = Integer.parseInt(options.dexVersion);
-            } catch (Exception ignored) {}
+        if (options.dexVersion.rewritesVersion()) {
+            target = options.dexVersion.dexVersion();
         }
         if (target != this.dexVersion) return true;
         boolean stripping = options.removeAllDebug || options.removeDebugSource ||
@@ -1326,10 +1324,8 @@ public class ClassTree implements DexTreePort {
         int total = dexClassMap.size();
 
         int targetDexVersion = this.dexVersion;
-        if (!compilationOptions.dexVersion.equals("Keep the same")) {
-            try {
-                targetDexVersion = Integer.parseInt(compilationOptions.dexVersion);
-            } catch (Exception ignored) {}
+        if (compilationOptions.dexVersion.rewritesVersion()) {
+            targetDexVersion = compilationOptions.dexVersion.dexVersion();
         }
         final int finalTargetDexVersion = targetDexVersion;
 
@@ -1338,7 +1334,7 @@ public class ClassTree implements DexTreePort {
         boolean forceCompileAll = compilationOptions.removeAllDebug || compilationOptions.removeDebugSource ||
                                  compilationOptions.removeDebugLine || compilationOptions.removeDebugParam ||
                                  compilationOptions.removeDebugPrologue || compilationOptions.removeDebugLocal ||
-                                 !compilationOptions.dexVersion.equals("Keep the same");
+                                 compilationOptions.dexVersion.rewritesVersion();
 
         int numThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
         ExecutorService executor = AppExecutors.fixedWorkerPool(numThreads);
@@ -1806,16 +1802,14 @@ public class ClassTree implements DexTreePort {
             throw new IllegalArgumentException("Unknown dex file: " + fileName);
         }
         int targetDexVersion = this.dexVersion;
-        if (!compilationOptions.dexVersion.equals("Keep the same")) {
-            try {
-                targetDexVersion = Integer.parseInt(compilationOptions.dexVersion);
-            } catch (Exception ignored) {}
+        if (compilationOptions.dexVersion.rewritesVersion()) {
+            targetDexVersion = compilationOptions.dexVersion.dexVersion();
         }
         final Opcodes opcodes = Opcodes.forDexVersion(targetDexVersion);
         boolean forceCompileAll = compilationOptions.removeAllDebug || compilationOptions.removeDebugSource ||
                                  compilationOptions.removeDebugLine || compilationOptions.removeDebugParam ||
                                  compilationOptions.removeDebugPrologue || compilationOptions.removeDebugLocal ||
-                                 !compilationOptions.dexVersion.equals("Keep the same");
+                                 compilationOptions.dexVersion.rewritesVersion();
         int numThreads = Math.max(2, Runtime.getRuntime().availableProcessors());
         ExecutorService executor = AppExecutors.fixedWorkerPool(numThreads);
         try {

@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.main;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.util.archive.ArchiveParent;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.files.ArchivePasswordRetryPolicy;
 import io.github.abdurazaaqmohammed.domain.files.ZipEntryInfo;
 import io.github.abdurazaaqmohammed.feature.files.network.RemoteFile;
 import io.github.abdurazaaqmohammed.feature.ftp.FTPFileWrapper;
@@ -154,14 +155,12 @@ final class FileOperationDialogHelper {
                 // Ask for a password BEFORE showing any progress UI, so
                 // cancelling the prompt means nothing was ever started.
                 boolean encrypted = ArchiveUtil.needsPassword(readable);
-                if (encrypted) {
-                    char[] cached = ArchiveBrowseUtil.getCachedPassword(archive);
-                    if (cached != null && cached.length > 0) {
-                        password = cached;
-                    } else {
-                        password = ArchivePasswordPrompt.prompt(host.context, false);
-                        if (password == null) return;
-                    }
+                char[] cached = encrypted ? ArchiveBrowseUtil.getCachedPassword(archive) : null;
+                if (ArchivePasswordRetryPolicy.needsInitialPrompt(encrypted, cached)) {
+                    password = ArchivePasswordPrompt.prompt(host.context, false);
+                    if (password == null) return;
+                } else if (encrypted) {
+                    password = cached;
                 }
                 if (!destDir.isDirectory() && !destDir.mkdirs() && !destIsSaf
                         && PrivilegeManager.Files.needsElevated(host.context, destDir.getAbsolutePath())) {
@@ -189,17 +188,18 @@ final class FileOperationDialogHelper {
                 while (true) {
                     try {
                         ArchiveUtil.extract(readable, destDir, keepTime, password, listener);
-                        if (password != null && password.length > 0) {
+                        if (ArchivePasswordRetryPolicy.cacheOnSuccess(password)) {
                             ArchiveBrowseUtil.putCachedPassword(archive, password);
                         }
                         break;
                     } catch (Exception e) {
                         // Missing or wrong password: prompt and retry until it
-                        // succeeds or the user cancels. On a retry the previous
-                        // password was wrong - say so.
-                        if (!ArchiveUtil.isPasswordError(e)) throw e;
-                        password = ArchivePasswordPrompt.prompt(host.context, password != null);
-                        if (password == null) {
+                        // succeeds or the user cancels. Any other error propagates.
+                        if (ArchivePasswordRetryPolicy.decideFailure(ArchiveUtil.isPasswordError(e))
+                                == ArchivePasswordRetryPolicy.FailureDecision.PROPAGATE) throw e;
+                        password = ArchivePasswordPrompt.prompt(host.context,
+                                ArchivePasswordRetryPolicy.wrongPasswordRetry(password));
+                        if (ArchivePasswordRetryPolicy.decidePrompt(password) == ArchivePasswordRetryPolicy.PromptDecision.ABORT) {
                             FileUtils.deleteTree(destDir, null);
                             return;
                         }

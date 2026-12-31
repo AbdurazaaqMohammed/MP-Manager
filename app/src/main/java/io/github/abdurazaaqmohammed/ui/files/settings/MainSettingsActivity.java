@@ -45,9 +45,9 @@ import java.util.function.Consumer;
 
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
-import io.github.abdurazaaqmohammed.feature.files.SettingsController;
-import io.github.abdurazaaqmohammed.feature.files.SettingsSearchController;
-import io.github.abdurazaaqmohammed.feature.files.UnifiedSettingsFastScroller;
+import io.github.abdurazaaqmohammed.ui.files.SettingsController;
+import io.github.abdurazaaqmohammed.ui.files.SettingsSearchController;
+import io.github.abdurazaaqmohammed.ui.files.UnifiedSettingsFastScroller;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.components.SettingsPageScaffold;
 import io.github.abdurazaaqmohammed.ui.common.theme.ThemeRegistry;

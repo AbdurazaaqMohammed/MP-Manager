@@ -17,7 +17,6 @@ import io.github.abdurazaaqmohammed.feature.database.DatabaseOpen;
 import io.github.abdurazaaqmohammed.domain.files.BackupOpenPolicy;
 import io.github.abdurazaaqmohammed.ui.files.BatchPermissionsDialog;
 import io.github.abdurazaaqmohammed.ui.files.EntryDialogs;
-import io.github.abdurazaaqmohammed.feature.files.FileOpener;
 import io.github.abdurazaaqmohammed.ui.files.SplitDialog;
 import io.github.abdurazaaqmohammed.feature.media.BatchImageTools;
 import io.github.abdurazaaqmohammed.ui.system.SystemImageMountManager;

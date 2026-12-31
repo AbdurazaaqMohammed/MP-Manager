@@ -80,14 +80,13 @@ public final class SettingsPrefDialogHelper {
                 .setNegativeButton(android.R.string.cancel, null));
     }
 
-    /** Shows one single-choice dialog. The caller applies the dialog chrome. */
+    /** Shows one single-choice dialog with horizontal buttons and the app font. */
     public static AlertDialog buildSingleChoiceDialog(Context activity, CharSequence title,
                                                       CharSequence[] options, int checked,
                                                       DialogInterface.OnClickListener listener) {
-        return BaseDialog.builder(activity)
+        return DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(title)
-                .setSingleChoiceItems(options, checked, listener)
-                .show();
+                .setSingleChoiceItems(options, checked, listener));
     }
 
     /** Shows one title-plus-message confirm dialog with a cancel button. */

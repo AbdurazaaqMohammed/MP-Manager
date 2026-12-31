@@ -2,6 +2,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.InstallQueuePolicy;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.feature.apk.ApkInstallAnalysis;
 import io.github.abdurazaaqmohammed.ui.apk.InstallInfoDialog;
@@ -740,24 +741,23 @@ public class ApkInstallDialogHelper {
                 public void onReceive(Context ctx, Intent intent) {
                     int receivedId = intent.getIntExtra(EXTRA_INSTALL_SESSION_ID, -1);
                     int targetId = expectedSessionId.get();
-                    if (targetId == -1 || (receivedId != -1 && receivedId != targetId)) return;
-                    if (!itemCompleted.compareAndSet(false, true)) return;
-                    unregisterActiveReceiver();
-                    boolean ok = intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false);
-                    int status = intent.getIntExtra(EXTRA_INSTALL_STATUS, -1);
-                    String msg = intent.getStringExtra(EXTRA_INSTALL_MESSAGE);
                     boolean cancelRequested = stopRequested.get()
                             || (pm != null && pm.control().isCancelled());
-                    if (cancelRequested) {
+                    InstallQueuePolicy.Decision decision = InstallQueuePolicy.onSessionResult(
+                            targetId, receivedId, itemCompleted.get(), cancelRequested,
+                            intent.getBooleanExtra(EXTRA_INSTALL_SUCCESS, false),
+                            intent.getIntExtra(EXTRA_INSTALL_STATUS, -1),
+                            intent.getStringExtra(EXTRA_INSTALL_MESSAGE),
+                            activity.getString(R.string.installation_failed));
+                    if (decision.outcome != InstallQueuePolicy.Outcome.ADVANCE) return;
+                    if (!itemCompleted.compareAndSet(false, true)) return;
+                    unregisterActiveReceiver();
+                    if (decision.bucket == InstallQueuePolicy.Bucket.CANCELLED) {
                         cancelledList.add(label);
-                    } else if (ok) {
+                    } else if (decision.bucket == InstallQueuePolicy.Bucket.SUCCEEDED) {
                         succeeded.add(label);
-                    } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
-                        cancelledList.add(label);
                     } else {
-                        String reason = (msg != null && !msg.isEmpty())
-                                ? msg : activity.getString(R.string.installation_failed);
-                        failed.add(label + ": " + reason);
+                        failed.add(label + ": " + decision.failureReason);
                     }
                     pm.setProgress(index + 1, queue.size());
                     processIndex(index + 1);
@@ -829,13 +829,14 @@ public class ApkInstallDialogHelper {
                     AppExecutors.runOnUiIfAlive(activity, () -> {
                         if (!itemCompleted.compareAndSet(false, true)) return;
                         unregisterActiveReceiver();
-                        if (stopRequested.get() || pm.control().isCancelled()
-                                || TransferCancelledException.isCancellation(e)) {
+                        InstallQueuePolicy.Decision decision = InstallQueuePolicy.onFailure(
+                                stopRequested.get() || pm.control().isCancelled()
+                                        || TransferCancelledException.isCancellation(e),
+                                e.getMessage(), activity.getString(R.string.installation_failed));
+                        if (decision.bucket == InstallQueuePolicy.Bucket.CANCELLED) {
                             cancelledList.add(label);
                         } else {
-                            String reason = e.getMessage() != null && !e.getMessage().isEmpty()
-                                    ? e.getMessage() : activity.getString(R.string.installation_failed);
-                            failed.add(label + ": " + reason);
+                            failed.add(label + ": " + decision.failureReason);
                         }
                         pm.setProgress(index + 1, queue.size());
                         processIndex(index + 1);

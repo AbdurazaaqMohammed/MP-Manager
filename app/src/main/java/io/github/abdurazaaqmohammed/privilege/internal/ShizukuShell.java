@@ -447,14 +447,17 @@ public final class ShizukuShell {
         return bos.toByteArray();
     }
 
-    /**
-     * Turns a bare "exit 1" into something the user can act on. The shell's
-     * stderr is the only clue about *why* a read failed (SELinux denial on
-     * /vendor paths, a directory opened as a file, a vanished path), and it used
-     * to be drained into a throwaway buffer.
-     */
+    /** Maps a typed shell failure to the exact user-visible failure text. */
     private static String describeFailure(int exit, String stderr) {
-        return ShellErrorTextRules.defaultInstance.describeFailure(exit, stderr);
+        ShellErrorTextRules.Failure failure = ShellErrorTextRules.classify(exit, stderr);
+        switch (failure.kind()) {
+            case EMPTY_OUTPUT: return "Shell command failed (exit " + failure.exitCode() + ")";
+            case DIRECTORY_AS_FILE: return "Cannot open as a file: it is a directory";
+            case FILE_AS_DIRECTORY: return "Cannot open as a file: not a directory";
+            case MISSING_PATH: return "No such file or directory";
+            case PERMISSION_DENIED: return failure.rawDetail() + " (this path is not accessible to the shell user; grant elevated file access or use root)";
+            default: return failure.rawDetail();
+        }
     }
 
     private static Thread drain(InputStream is, StringBuilder sb) {

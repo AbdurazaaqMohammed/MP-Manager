@@ -192,6 +192,5 @@ final class UnifiedEditorDialogHelper {
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.close, null)
                 .setOnDismissListener(d -> host.pendingSyntaxImportRefresh = null));
-        UnifiedEditorFragment.applyMessageDialogChrome(hostDialog[0]);
     }
 }

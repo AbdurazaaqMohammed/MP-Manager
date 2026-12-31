@@ -121,7 +121,6 @@ public class SmaliInstructionsDialog {
 		AlertDialog dialog = DialogUtil.showStyled(builder
 				.setView(view)
 				.setPositiveButton(android.R.string.ok, null));
-		AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
 		for (int i = 0; i < toolbar.getChildCount(); i++) {
 			View child = toolbar.getChildAt(i);
 			if (child instanceof TextView titleText

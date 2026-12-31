@@ -322,12 +322,26 @@ public final class FlutterToolsDialog {
         try {
             FlutterSslPatchResult res = ServiceLocator.get().apkToolsFlutterSsl().patchLibrary(libFile);
             if (res.success()) {
-                feedback(context, context.getString(R.string.flutter_ssl_unpin_success, libFile.getName()) + "\n" + res.message());
+                feedback(context, context.getString(R.string.flutter_ssl_unpin_success, libFile.getName()) + "\n" + patchOutcomeText(res));
             } else {
-                feedback(context, context.getString(R.string.flutter_patch_failed, res.message()));
+                feedback(context, context.getString(R.string.flutter_patch_failed, patchOutcomeText(res)));
             }
         } catch (Exception e) {
             feedback(context, context.getString(R.string.fileopener_error, e.getMessage()));
+        }
+    }
+
+    /** Maps a typed patch outcome to the exact user-visible detail text. */
+    private static String patchOutcomeText(FlutterSslPatchResult res) {
+        switch (res.outcome()) {
+            case PATCHED: return "Successfully patched at 0x" + Long.toHexString(res.offset());
+            case ALREADY_PATCHED: return "Already patched at 0x" + Long.toHexString(res.offset());
+            case FILE_NOT_FOUND: return "File not found";
+            case FILE_TOO_SMALL: return "File too small to be an ELF";
+            case NOT_ELF: return "Not an ELF binary";
+            case UNSUPPORTED_ARCH: return "Unsupported architecture";
+            case SIGNATURE_NOT_FOUND: return "Verification signature not found in binary";
+            default: return "Ambiguous signature (" + res.matchCount() + " matches); aborted to avoid corrupting binary";
         }
     }
 

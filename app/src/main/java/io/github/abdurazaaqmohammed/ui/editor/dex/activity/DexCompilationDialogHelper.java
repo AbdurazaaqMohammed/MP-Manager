@@ -15,6 +15,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexVersionOption;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -41,15 +42,20 @@ final class DexCompilationDialogHelper {
                 swRemoveDebugLine, swRemoveDebugParam, swRemoveDebugPrologue,
                 swRemoveDebugLocal, swRememberOptions, swAutoSave);
 
-        String[] versions = {"Keep the same", "35", "37", "38", "39"}; // upto 39 is okk
+        // The spinner shows the persisted preference format, derived from the enum.
+        DexVersionOption[] versionOptions = DexVersionOption.values();
+        String[] versions = new String[versionOptions.length];
+        for (int i = 0; i < versionOptions.length; i++) {
+            versions[i] = versionOptions[i].prefValue();
+        }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(dialogContext, android.R.layout.simple_spinner_item, versions);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerDexVersion.setAdapter(adapter);
 
         // Load session values
-        for (int i = 0; i < versions.length; i++) {
-            if (versions[i].equals(host.sessionOptions.dexVersion)) {
-                spinnerDexVersion.setSelection(i);
+        for (DexVersionOption option : versionOptions) {
+            if (option == host.sessionOptions.dexVersion) {
+                spinnerDexVersion.setSelection(option.ordinal());
                 break;
             }
         }
@@ -87,7 +93,7 @@ final class DexCompilationDialogHelper {
         }
 
         AlertDialog compilationDialog = DialogUtil.showStyled(builder.setView(dialogView).setPositiveButton(android.R.string.ok, (dialog, which) -> {
-            host.sessionOptions.dexVersion = spinnerDexVersion.getSelectedItem().toString();
+            host.sessionOptions.dexVersion = DexVersionOption.fromPrefValue(spinnerDexVersion.getSelectedItem().toString());
             host.sessionOptions.removeAllDebug = swRemoveAllDebug.isChecked();
             host.sessionOptions.removeDebugSource = swRemoveDebugSource.isChecked();
             host.sessionOptions.removeDebugLine = swRemoveDebugLine.isChecked();
@@ -100,7 +106,7 @@ final class DexCompilationDialogHelper {
             host.dexPref.edit()
                     .putBoolean("compile_remember_options", remember)
                     .putBoolean("compile_autosave_background", autoSave)
-                    .putString("compile_dex_version", remember ? host.sessionOptions.dexVersion : "Keep the same")
+                    .putString("compile_dex_version", remember ? host.sessionOptions.dexVersion.prefValue() : DexVersionOption.KEEP.prefValue())
                     .putBoolean("compile_remove_all_debug", remember && host.sessionOptions.removeAllDebug)
                     .putBoolean("compile_remove_debug_source", remember && host.sessionOptions.removeDebugSource)
                     .putBoolean("compile_remove_debug_line", remember && host.sessionOptions.removeDebugLine)
@@ -139,8 +145,5 @@ final class DexCompilationDialogHelper {
         for (SwitchCompat switchView : switches) {
             AppFont.applyTo(switchView);
         }
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(compilationDialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 }

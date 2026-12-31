@@ -66,7 +66,6 @@ import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrLanguage;
 import io.github.abdurazaaqmohammed.domain.tools.ocr.OcrModelsPort;
 import io.github.abdurazaaqmohammed.feature.system.ToolRegistry;
 import io.github.abdurazaaqmohammed.ui.system.ToolShortcuts;
-import io.github.abdurazaaqmohammed.feature.system.ocr.OcrSelectionView;
 import io.github.abdurazaaqmohammed.feature.system.ocr.OcrSession;
 import io.github.abdurazaaqmohammed.ui.system.ocr.ScreenOcrService;
 import io.github.abdurazaaqmohammed.plugins.api.ocr.OcrResult;

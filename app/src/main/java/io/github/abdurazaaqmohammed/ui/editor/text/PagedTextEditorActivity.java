@@ -37,7 +37,6 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
-import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.util.Exceptions;
 import io.github.abdurazaaqmohammed.domain.editor.text.PagedPageCache;
@@ -932,7 +931,6 @@ public class PagedTextEditorActivity extends BaseActivity
         TextInputLayout field = MpFields.outlinedText(dialogContext,
                 getString(R.string.paged_editor_search_hint), null, false);
         final TextInputEditText input = (TextInputEditText) field.getEditText();
-        AppFont.applyTo(input);
         final MaterialCheckBox matchCase = MpFields.checkBox(dialogContext,
                 getString(R.string.paged_editor_search_case), false, null);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);

@@ -44,8 +44,6 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageInfo;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -321,21 +319,20 @@ public class APKExtractorActivity extends BaseActivity {
         if (userAppInfoList.isEmpty() && systemAppInfoList.isEmpty()) paintCachedApps();
         AppExecutors.io().execute(() -> {
             try {
-            PackageManager pm = getPackageManager();
-            Map<String, ApplicationInfo> appInfoByPkg = new HashMap<>();
-            List<PackageInfo> installed = null;
+            PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
+            Map<String, InstallPackageInfo> snapByPkg = new HashMap<>();
+            List<InstallPackageInfo> installed = null;
             try {
-                installed = pm.getInstalledPackages(0);
+                installed = query.snapshotInstalledPackages();
                 if (installed != null) {
-                    for (PackageInfo pi : installed) {
-                        if (pi != null && pi.packageName != null && pi.applicationInfo != null) {
-                            appInfoByPkg.put(pi.packageName, pi.applicationInfo);
+                    for (InstallPackageInfo pi : installed) {
+                        if (pi != null && pi.packageName != null) {
+                            snapByPkg.put(pi.packageName, pi);
                         }
                     }
                 }
             } catch (Exception ignored) {}
 
-            PackageInstallQueryPort query = ServiceLocator.get().apkExtractPackageInstallQuery();
             final int mode = sortMode;
             List<PackageDetails> allDetails =
                     query.loadInstalledPackages(mode, query.getHiddenDetailKeys(), installed);
@@ -346,10 +343,10 @@ public class APKExtractorActivity extends BaseActivity {
             List<PackageDetails> systemDetails = new ArrayList<>();
             for (PackageDetails d : allDetails) {
                 if (d == null || d.packageName == null) continue;
-                ApplicationInfo appInfoMeta = appInfoByPkg.get(d.packageName);
+                InstallPackageInfo infoMeta = snapByPkg.get(d.packageName);
                 PackageDetails appInfo = d;
-                boolean isSystem = appInfoMeta != null
-                        && (appInfoMeta.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+                boolean isSystem = infoMeta != null
+                        && (infoMeta.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                 if (isSystem) {
                     freshSystem.add(appInfo);
                     systemDetails.add(d);

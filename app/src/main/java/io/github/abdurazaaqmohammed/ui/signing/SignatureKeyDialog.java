@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.ui.signing;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.SigningCredentialPolicy;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.domain.settings.main.AppSettingsPrefsPort;
 import io.github.abdurazaaqmohammed.domain.settings.main.UiPrefsPort;
@@ -357,14 +358,14 @@ public class SignatureKeyDialog {
             feedback(activity, R.string.invalid_file_path);
             return false;
         }
-        String resolvedPassword = !TextUtils.isEmpty(password) || !selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore")
-            ? password : "android";
+        boolean debugKeystore = selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore");
+        String resolvedPassword = SigningCredentialPolicy.resolvePassword(password, debugKeystore);
 
         boolean savePass = cbSavePassword.isChecked();
         prefs.putBoolean("save_password", savePass);
 
         if (ReGatewayHolder.gateway().apkSigningApi().requiresPassword(selectedFile)) {
-            if (!selectedPath.toLowerCase(Locale.ROOT).endsWith("debug.keystore") && !TextUtils.isEmpty(resolvedPassword)) {
+            if (!debugKeystore && !TextUtils.isEmpty(resolvedPassword)) {
                 String verified = ReGatewayHolder.gateway().apkSigningApi().resolveVerifiedPassword(selectedFile, resolvedPassword);
                 if (verified == null) {
                     feedback(activity, activity.getString(R.string.sig_invalid_password));
@@ -372,32 +373,27 @@ public class SignatureKeyDialog {
                 }
                 resolvedPassword = verified;
             }
-            if (biometricChecked) {
-                if (!TextUtils.isEmpty(resolvedPassword)) {
-                    prefs.putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword));
-                    prefs.putBoolean("useBiometrics", true);
-                    useBiometrics = true;
-                } else if (wasUsingBiometrics) {
-                    useBiometrics = true;
-                } else {
-                    feedback(activity, activity.getString(R.string.sig_enter_password_first));
-                    return false;
-                }
-            } else {
-                if (wasUsingBiometrics) {
-                    prefs.putBoolean("useBiometrics", false);
-                }
-                if (savePass && !TextUtils.isEmpty(resolvedPassword)) {
-                    prefs.putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword));
-                } else if (!savePass) {
-                    prefs.remove("keyPass");
-                }
-                if (TextUtils.isEmpty(resolvedPassword)) {
-                    feedback(activity, activity.getString(R.string.sig_no_password));
-                    return false;
-                }
-                useBiometrics = false;
+            // Decisions live in SigningCredentialPolicy; this dialog only
+            // applies the writes and stops on a policy error.
+            SigningCredentialPolicy.Decision credential = SigningCredentialPolicy.decideCredential(
+                    resolvedPassword, biometricChecked, savePass, wasUsingBiometrics);
+            if (credential.encryptStoredPassword) {
+                prefs.putString("keyPass", PasswordEncryptor.encryptString(resolvedPassword));
+            } else if (credential.removeStoredPassword) {
+                prefs.remove("keyPass");
             }
+            if (credential.writeBiometricPref) {
+                prefs.putBoolean("useBiometrics", credential.biometricPrefValue);
+            }
+            if (credential.error == SigningCredentialPolicy.Error.ENTER_PASSWORD_FIRST) {
+                feedback(activity, activity.getString(R.string.sig_enter_password_first));
+                return false;
+            }
+            if (credential.error == SigningCredentialPolicy.Error.NO_PASSWORD) {
+                feedback(activity, activity.getString(R.string.sig_no_password));
+                return false;
+            }
+            useBiometrics = credential.useBiometricsForSigning;
         } else {
             useBiometrics = false;
         }
@@ -613,7 +609,7 @@ public class SignatureKeyDialog {
         cbSavePassword.setOnCheckedChangeListener((b, checked) -> {
             prefs.putBoolean("save_password", checked);
             String pass = passwordEt.getText() != null ? passwordEt.getText().toString() : "";
-            if (checked && !TextUtils.isEmpty(pass)) {
+            if (SigningCredentialPolicy.shouldStoreLivePassword(checked, pass)) {
                 final String p = pass;
                 PASSWORD_SAVE_EXECUTOR.execute(() ->
                         prefs.putString("keyPass", PasswordEncryptor.encryptString(p)));
@@ -624,7 +620,7 @@ public class SignatureKeyDialog {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { userEditedPass[0] = true; }
             @Override public void afterTextChanged(Editable s) {
                 String pass = s == null ? "" : s.toString();
-                if (prefs.getBoolean("save_password", false) && !TextUtils.isEmpty(pass)) {
+                if (SigningCredentialPolicy.shouldStoreLivePassword(prefs.getBoolean("save_password", false), pass)) {
                     final String p = pass;
                     PASSWORD_SAVE_EXECUTOR.execute(() ->
                             prefs.putString("keyPass", PasswordEncryptor.encryptString(p)));
@@ -927,7 +923,7 @@ public class SignatureKeyDialog {
             int padH = Math.round(20 * promptContext.getResources().getDisplayMetrics().density);
             LinearLayout container = new LinearLayout(promptContext);
             container.setOrientation(LinearLayout.VERTICAL);
-            container.setPadding(padH, padH / 2, padH, 0);
+            container.setPaddingRelative(padH, padH / 2, padH, 0);
             container.addView(nameField, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             DialogUtil.showStyled(promptBuilder

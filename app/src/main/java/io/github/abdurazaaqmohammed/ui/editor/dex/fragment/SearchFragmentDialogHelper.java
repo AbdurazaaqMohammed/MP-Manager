@@ -226,7 +226,7 @@ class SearchFragmentDialogHelper {
         TextView pathTitleText = dialogView.findViewById(R.id.pathTitle);
         View layoutExcludeList = dialogView.findViewById(R.id.layout_exclude_list);
 
-        pathTitleText.setText("Replace with");
+        pathTitleText.setText(R.string.replace_with);
         layoutExcludeList.setVisibility(View.GONE);
         cbSearchSubfolders.setVisibility(View.GONE);
         cbHex.setVisibility(View.GONE);

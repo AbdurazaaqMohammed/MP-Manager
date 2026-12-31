@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
-import io.github.abdurazaaqmohammed.feature.apk.MergeUtil;
+
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkInstallAnalysisPort;
 import io.github.abdurazaaqmohammed.domain.apk.extract.ApkSigningConfig;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
@@ -285,7 +285,6 @@ final class ApkExtractSettingsDialogHelper {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
                 .setOnCancelListener(d -> abandonOnce.run()));
-        DialogUtil.applyAppFont(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String password = pwInput.getText() != null ? pwInput.getText().toString() : "";
             if (TextUtils.isEmpty(password)) {

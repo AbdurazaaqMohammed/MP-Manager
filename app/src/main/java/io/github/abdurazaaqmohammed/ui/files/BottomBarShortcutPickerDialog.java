@@ -138,16 +138,11 @@ public final class BottomBarShortcutPickerDialog {
         });
 
         String buttonTitle = activity.getString(BottomBarShortcutCatalog.buttonLabelRes(button));
-        AlertDialog dialog = builder
+        dialogRef[0] = DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.shortcut_picker_title, buttonTitle))
                 .setIcon(BottomBarShortcutCatalog.buttonIconRes(button))
                 .setView(view)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialogRef[0] = dialog;
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private static void rebuildRows(Activity activity,

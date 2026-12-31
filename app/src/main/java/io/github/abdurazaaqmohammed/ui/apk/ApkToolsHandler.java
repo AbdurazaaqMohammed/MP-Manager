@@ -2,7 +2,7 @@ package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.feature.apk.ApkBatchTools;
 import io.github.abdurazaaqmohammed.ui.apk.ApkInfoDialogs;
-import io.github.abdurazaaqmohammed.feature.apk.ApkOverlayTools;
+import io.github.abdurazaaqmohammed.ui.apk.ApkOverlayTools;
 import io.github.abdurazaaqmohammed.re.api.ApkSignatureToolsBridge;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.main.MainActivity;

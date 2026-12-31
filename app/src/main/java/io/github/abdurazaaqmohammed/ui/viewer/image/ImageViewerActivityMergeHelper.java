@@ -5,7 +5,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.button.MaterialButton;
@@ -111,10 +110,9 @@ public final class ImageViewerActivityMergeHelper {
         int backgroundInset = Extensions.dp2px(context, 24);
         builder.setBackgroundInsetTop(backgroundInset)
                 .setBackgroundInsetBottom(backgroundInset);
-        AlertDialog dialog = DialogUtil.showStyled(builder.setTitle(R.string.comic_options)
+        DialogUtil.showStyled(builder.setTitle(R.string.comic_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));
-        applyChrome(dialog);
     }
 
 
@@ -127,9 +125,5 @@ public final class ImageViewerActivityMergeHelper {
                 com.google.android.material.R.attr.colorOnSurfaceVariant));
         AppFont.applyTo(label);
         return label;
-    }
-
-    public static void applyChrome(AlertDialog dialog) {
-        DialogUtil.applyAppFont(dialog);
     }
 }

@@ -323,7 +323,6 @@ public class SortFilterController {
                     activity.reloadCurrentFolder();
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private static void applySortOptionStyle(

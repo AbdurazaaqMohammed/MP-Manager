@@ -51,7 +51,7 @@ import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
 import androidx.core.widget.TextViewCompat;
 import io.github.abdurazaaqmohammed.feature.webpreview.WebPreviewManager;
 import io.github.abdurazaaqmohammed.feature.webpreview.engine.WebViewEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsController;
+import io.github.abdurazaaqmohammed.ui.webpreview.tools.ErudaDevToolsController;
 import io.github.abdurazaaqmohammed.feature.webpreview.ui.icons.AnimatedBadgeViewHelper;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;

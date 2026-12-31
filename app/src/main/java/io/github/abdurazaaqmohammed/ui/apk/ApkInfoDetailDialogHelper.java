@@ -7,6 +7,8 @@ import io.github.abdurazaaqmohammed.feature.apk.FrameworkVersions;
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
+import io.github.abdurazaaqmohammed.domain.apk.ApkDecodeType;
+import io.github.abdurazaaqmohammed.domain.apk.ApkDexLibrary;
 import io.github.abdurazaaqmohammed.domain.prefs.UiStorePort;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
@@ -143,7 +145,8 @@ final class ApkInfoDetailDialogHelper {
         // decoding) and then fills res/ with the AAPT2 decode in the same
         // operation. All other decode types are REAndroid-only.
         decompileDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            boolean doAapt2 = settings.getInt("decodeTypes", 0) == 4;
+            boolean doAapt2 = ApkDecodeType.fromPosition(settings.getInt("decodeTypes", 0))
+                    .runsAapt2Stage();
             decompileDialog.dismiss();
             Runnable startDecompile = () -> {
                 ProgressManager pm = new ProgressManager(host.context, false)
@@ -212,14 +215,13 @@ final class ApkInfoDetailDialogHelper {
                             // "aapt2" is not a REAndroid decode type: run raw
                             // (no resource decoding); the AAPT2 stage below
                             // fills res/ in the same output folder.
-                            decompileOptions.type = decodeTypesValue == 0 ? "xml"
-                                    : decodeTypesValue == 1 ? "json"
-                                    : decodeTypesValue == 2 ? "raw"
-                                    : decodeTypesValue == 4 ? "raw" : "sig";
-                            if (decodeTypesValue == 3) {
+                            ApkDecodeType decodeType = ApkDecodeType.fromPosition(decodeTypesValue);
+                            decompileOptions.type = decodeType.toEngineString();
+                            if (decodeType.setsSignaturesDirectory()) {
                                 decompileOptions.signaturesDirectory = workOutput;
                             }
-                            decompileOptions.dexLib = dexLibValue == 0 ? "internal" : "jf";
+                            decompileOptions.dexLib = ApkDexLibrary.fromPosition(dexLibValue)
+                                    .toEngineString();
                             decompileOptions.dex = keepDex;
                             decompileOptions.dexMarkers = dexMarkersValue;
                             decompileOptions.force = forceDeleteOutputPath;

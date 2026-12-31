@@ -15,7 +15,6 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
@@ -218,13 +217,11 @@ class PdfReaderChromeHelper {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(box);
-        AlertDialog dialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.pdf_reader_settings)
                 .setView(scroll)
                 .setPositiveButton(R.string.done, null)
                 .setNeutralButton(R.string.pdf_settings_reset, (d, which) -> resetReaderSettings()));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
     }
 
     private TextView readerSettingsLabel(Context context) {

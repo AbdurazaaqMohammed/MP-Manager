@@ -117,7 +117,6 @@ public final class LauncherIconDialog {
                 .setTitle(R.string.app_icon_title)
                 .setView(KeyboardUtil.boundedScroll(dialogContext, root))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(iconDialog);
     }
 
     private static void checkOnly(RadioButton[] radios, int checked) {

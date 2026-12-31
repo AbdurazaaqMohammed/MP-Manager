@@ -151,6 +151,8 @@ import io.github.abdurazaaqmohammed.ui.editor.dex.fragment.SmaliMethodFieldListF
 import io.github.abdurazaaqmohammed.ui.editor.dex.model.TreeNode;
 import io.github.abdurazaaqmohammed.domain.editor.dex.CompilationOptions;
 import io.github.abdurazaaqmohammed.domain.editor.dex.DexTreePort;
+import io.github.abdurazaaqmohammed.domain.editor.dex.DexVersionOption;
+import io.github.abdurazaaqmohammed.domain.editor.dex.EditorTabKind;
 import io.github.abdurazaaqmohammed.domain.editor.dex.RemovalSnapshot;
 import io.github.abdurazaaqmohammed.domain.editor.dex.SharedSmaliUtils;
 import io.github.abdurazaaqmohammed.ui.editor.dex.smali.Smali2Java;
@@ -543,7 +545,7 @@ public class DexEditorActivity extends BaseActivity {
             exitActivity();
         } else {
             lastBackPressTime = currentTime;
-            MpFeedback.show(this, "Press back again to exit", null);
+            MpFeedback.show(this, getString(R.string.press_back_again_to_exit), null);
         }
     }
 
@@ -1059,17 +1061,15 @@ public class DexEditorActivity extends BaseActivity {
         MenuItem resolveResItem = menu.findItem(R.id.resolve_resource_ids);
         if (viewPager.getVisibility() == View.VISIBLE && currentTabIndex != -1 && currentTabIndex < tabs.size()) {
             EditorTab tab = tabs.get(currentTabIndex);
-            boolean isSmali = tab.type == 0;
-            boolean isJava = tab.type == 1;
-            boolean isGraph = tab.type == 2;
+            EditorTabKind tabKind = EditorTabKind.of(tab.type);
 
-            menu.findItem(R.id.undo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
-            menu.findItem(R.id.redo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            menu.findItem(R.id.undo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
+            menu.findItem(R.id.redo).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
 
             MenuItem saveItem = menu.findItem(R.id.save);
-            saveItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            saveItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
             boolean saveEnabled;
-            if (isSmali) {
+            if (tabKind == EditorTabKind.SMALI) {
                 UnifiedEditorFragment currentFragment = getCurrentFragment();
                 saveEnabled = currentFragment != null && currentFragment.isBusinessDirty();
             } else {
@@ -1078,21 +1078,21 @@ public class DexEditorActivity extends BaseActivity {
             saveItem.setEnabled(saveEnabled);
             if (saveItem.getIcon() != null) saveItem.getIcon().setAlpha(saveEnabled ? 255 : 100);
 
-            menu.findItem(R.id.navigation).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
-            menu.findItem(R.id.edit_menu).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            menu.findItem(R.id.navigation).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
+            menu.findItem(R.id.edit_menu).setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
 
             // Sub-items in "More"
-            menu.findItem(R.id.smali2java).setVisible(isSmali).setEnabled(Build.VERSION.SDK_INT > 23);
+            menu.findItem(R.id.smali2java).setVisible(tabKind == EditorTabKind.SMALI).setEnabled(Build.VERSION.SDK_INT > 23);
             MenuItem viewSmaliItem = menu.findItem(R.id.view_smali);
-            if (viewSmaliItem != null) viewSmaliItem.setVisible(OptionsMenuStateRules.defaultInstance.isViewSmaliItemVisible(isJava));
-            menu.findItem(R.id.smali_instruction).setVisible(isSmali);
+            if (viewSmaliItem != null) viewSmaliItem.setVisible(OptionsMenuStateRules.defaultInstance.isViewSmaliItemVisible(tabKind));
+            menu.findItem(R.id.smali_instruction).setVisible(tabKind == EditorTabKind.SMALI);
 
             MenuItem jumpToLine = menu.findItem(R.id.jumpToLine);
-            if (jumpToLine != null) jumpToLine.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
-            if (resolveResItem != null) resolveResItem.setVisible(isSmali);
+            if (jumpToLine != null) jumpToLine.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(tabKind));
+            if (resolveResItem != null) resolveResItem.setVisible(tabKind == EditorTabKind.SMALI);
 
             MenuItem cleanControlFlow = menu.findItem(R.id.clean_control_flow);
-            if (cleanControlFlow != null) cleanControlFlow.setVisible(isSmali);
+            if (cleanControlFlow != null) cleanControlFlow.setVisible(tabKind == EditorTabKind.SMALI);
 
             // Same options the regular text editor offers, available for smali
             // and plain text tabs alike (graph tabs have no text cursor).
@@ -1101,16 +1101,16 @@ public class DexEditorActivity extends BaseActivity {
                     R.id.action_search_panel};
             for (int commonId : commonItems) {
                 MenuItem commonItem = menu.findItem(commonId);
-                if (commonItem != null) commonItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
+                if (commonItem != null) commonItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(tabKind));
             }
 
             MenuItem readOnlyItem = menu.findItem(R.id.read_only);
-            readOnlyItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(isSmali));
+            readOnlyItem.setVisible(OptionsMenuStateRules.defaultInstance.isSmaliOnlyItemVisible(tabKind));
             readOnlyItem.setChecked(tab.isReadOnly);// preserve the read-only feature for targeted tab only
 
             MenuItem wrapItem = menu.findItem(R.id.wrap_text);
             if (wrapItem != null) {
-                wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(isGraph));
+                wrapItem.setVisible(OptionsMenuStateRules.defaultInstance.isTextToolItemVisible(tabKind));
                 UiStorePort.Store ep = ServiceLocator.get().uiStore().open("editor_prefs");
                 wrapItem.setChecked(ep.getBoolean("wrap_text", ep.getBoolean("pref_word_wrap", false)));
             }
@@ -1172,7 +1172,7 @@ public class DexEditorActivity extends BaseActivity {
             }
 
             UnifiedEditorFragment editorFragment = getCurrentFragment();
-            if (DexMenuActionRules.defaultInstance.shouldDelegateToSuper(tab.type, editorFragment != null)) {
+            if (DexMenuActionRules.defaultInstance.shouldDelegateToSuper(EditorTabKind.of(tab.type), editorFragment != null)) {
                 return super.onOptionsItemSelected(item);
             }
 
@@ -2108,7 +2108,7 @@ public class DexEditorActivity extends BaseActivity {
     private void applyPersistedCompilationOptions() {
         if (classTree == null) return;
         if (dexPref.getBoolean("compile_remember_options", true)) {
-            sessionOptions.dexVersion = dexPref.getString("compile_dex_version", sessionOptions.dexVersion);
+            sessionOptions.dexVersion = DexVersionOption.fromPrefValue(dexPref.getString("compile_dex_version", sessionOptions.dexVersion.prefValue()));
             sessionOptions.removeAllDebug = dexPref.getBoolean("compile_remove_all_debug", sessionOptions.removeAllDebug);
             sessionOptions.removeDebugSource = dexPref.getBoolean("compile_remove_debug_source", sessionOptions.removeDebugSource);
             sessionOptions.removeDebugLine = dexPref.getBoolean("compile_remove_debug_line", sessionOptions.removeDebugLine);
@@ -2122,7 +2122,7 @@ public class DexEditorActivity extends BaseActivity {
 
     /** Restores the out-of-the-box compilation options. */
     void resetSessionCompilationOptions() {
-        sessionOptions.dexVersion = "Keep the same";
+        sessionOptions.dexVersion = DexVersionOption.KEEP;
         sessionOptions.removeAllDebug = true;
         sessionOptions.removeDebugSource = false;
         sessionOptions.removeDebugLine = false;
@@ -2227,7 +2227,7 @@ public class DexEditorActivity extends BaseActivity {
         return options.removeAllDebug || options.removeDebugSource ||
                 options.removeDebugLine || options.removeDebugParam ||
                 options.removeDebugPrologue || options.removeDebugLocal ||
-                !options.dexVersion.equals("Keep the same");
+                options.dexVersion.rewritesVersion();
     }
 
     private void showExitConfirmation() {

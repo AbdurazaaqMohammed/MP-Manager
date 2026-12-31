@@ -1,10 +1,10 @@
 package io.github.abdurazaaqmohammed.ui.editor.text;
 
-
 import io.github.abdurazaaqmohammed.ui.editor.hex.HexEditorActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorSettingsActivity;
 import io.github.abdurazaaqmohammed.ui.editor.core.EditorLongPressHints;
 import io.github.abdurazaaqmohammed.MPManager.R;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.MinimizedEditors;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
 import io.github.abdurazaaqmohammed.domain.editor.DocumentId;
@@ -14,6 +14,7 @@ import io.github.abdurazaaqmohammed.domain.editor.EditBatch;
 import io.github.abdurazaaqmohammed.domain.editor.EditorSession;
 import io.github.abdurazaaqmohammed.domain.editor.SaveResult;
 import io.github.abdurazaaqmohammed.domain.editor.TextEdit;
+import io.github.abdurazaaqmohammed.domain.editor.text.SaveRetryPolicy;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRecord;
 import io.github.abdurazaaqmohammed.domain.editor.text.TextSessionRepository;
 import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetector;
@@ -36,7 +37,6 @@ import io.github.abdurazaaqmohammed.util.misc.ErrorUtil;
 import io.github.abdurazaaqmohammed.util.misc.TextFileEncoding;
 import io.github.abdurazaaqmohammed.util.text.AbxUtil;
 import io.github.abdurazaaqmohammed.util.text.FileSize;
-
 
 import android.content.Context;
 import android.content.Intent;
@@ -74,6 +74,7 @@ import com.apk.axml.aXMLDecoder;
 import com.apk.axml.aXMLEncoder;
 import com.apk.axml.aXMLUtils.StringPoolChunk;
 import com.apk.axml.serializableItems.ResEntry;
+import com.google.android.material.textfield.TextInputLayout;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -1615,16 +1616,10 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
     }
 
-    /**
-     * The direct write failed (read-only grant from a sharing app, or a
-     * storage volume that denies writes). When an elevated backend is active
-     * and the tab maps to a real path, retry the write through it before
-     * showing the fallback dialog.
-     *
-     * @return true when the elevated write succeeded
-     */
+    /** Retries a failed save through the elevated backend. See {@link SaveRetryPolicy}. */
     private boolean handleSaveFailureElevated(EditorTab tab, String text, Runnable onDone, Exception cause) {
-        if (!AppExecutors.isActivityAlive(this) || tab.file == null || !PrivilegeManager.Files.fileOpsOn(this)) return false;
+        if (SaveRetryPolicy.decide(AppExecutors.isActivityAlive(this), tab.file != null,
+                PrivilegeManager.Files.fileOpsOn(this)) != SaveRetryPolicy.Outcome.ESCALATE) return false;
         try {
             File tmp = new File(getCacheDir(), "editor_save_" + System.currentTimeMillis() + ".tmp");
             try (OutputStream os = FileUtils.getOutputStream(tmp)) {
@@ -1632,7 +1627,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             }
             try {
                 PrivilegeManager.Files.copyFile(this, tmp.getPath(), tab.file.getAbsolutePath(), true);
-                if (!PrivilegeManager.Files.exists(this, tab.file.getAbsolutePath())) throw new IOException("copy failed");
+                if (!SaveRetryPolicy.copyVerified(PrivilegeManager.Files.exists(this, tab.file.getAbsolutePath()))) throw new IOException("copy failed");
             } finally {
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
@@ -1662,7 +1657,7 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
      */
     private void showSaveFallbackDialog(EditorTab tab, String text, Runnable onDone, Exception cause) {
         if (isFinishing() || isDestroyed()) return;
-        boolean readOnlyProvider = tab.file == null && tab.fileUri != null;
+        boolean readOnlyProvider = SaveRetryPolicy.isReadOnlyProvider(tab.file == null, tab.fileUri != null);
         String reason = readOnlyProvider
                 ? getString(R.string.save_read_only_reason)
                 : getString(R.string.save_denied_reason);
@@ -1733,17 +1728,17 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             final String defaultName = initialName;
             MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
             Context dialogContext = builder.getContext();
-            final EditText input = new EditText(dialogContext);
+            final TextInputLayout nameBox = MpFields.outlinedText(dialogContext, null, null, false);
+            final EditText input = nameBox.getEditText();
             input.setText(defaultName);
             input.setSelection(defaultName.length());
-            AppFont.applyTo(input);
 
             int pad = (int) (18 * getResources().getDisplayMetrics().density);
             FrameLayout container = new FrameLayout(dialogContext);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.leftMargin = pad;
-            lp.rightMargin = pad;
+            lp.setMarginStart(pad);
+            lp.setMarginEnd(pad);
             input.setLayoutParams(lp);
             container.addView(input);
 

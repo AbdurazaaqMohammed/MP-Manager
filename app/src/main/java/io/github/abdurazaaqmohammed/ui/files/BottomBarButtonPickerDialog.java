@@ -269,12 +269,7 @@ public final class BottomBarButtonPickerDialog {
             builder.setTitle(R.string.bottom_bar_picker_title)
                     .setIcon(R.drawable.add_24px);
         }
-
-        AlertDialog dialog = builder.create();
-        dialogRef[0] = dialog;
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+        dialogRef[0] = DialogUtil.showStyled(builder);
     }
 
     private static void setVisible(View v, boolean visible) {

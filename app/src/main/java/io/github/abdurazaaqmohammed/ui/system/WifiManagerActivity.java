@@ -383,7 +383,7 @@ public class WifiManagerActivity extends BaseActivity {
         }
         if (Build.VERSION.SDK_INT >= 33) {
             try {
-                ComponentName cn = new ComponentName(this, "io.github.abdurazaaqmohammed.feature.system.PrivateDnsTileService");
+                ComponentName cn = new ComponentName(this, "io.github.abdurazaaqmohammed.ui.system.PrivateDnsTileService");
                 Method m = TileService.class.getMethod("requestAddTileService",
                         ComponentName.class, CharSequence.class, Icon.class,
                         Executor.class, Consumer.class);

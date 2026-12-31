@@ -56,7 +56,7 @@ import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinItem;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRepositoryPort;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinRestoreResult;
 import io.github.abdurazaaqmohammed.domain.recyclebin.RecycleBinSizeStats;
-import io.github.abdurazaaqmohammed.feature.files.RecycleBinEntryAdapter;
+import io.github.abdurazaaqmohammed.ui.files.RecycleBinEntryAdapter;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.ListPageScaffold;

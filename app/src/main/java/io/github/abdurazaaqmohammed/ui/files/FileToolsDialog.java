@@ -103,7 +103,6 @@ public final class FileToolsDialog {
                     .setBackgroundInsetBottom(backgroundInset);
             builder.setView(scroll);
             dialog[0] = DialogUtil.showStyled(builder);
-            DialogUtil.applyAppFont(dialog[0]);
         });
     }
 

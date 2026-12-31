@@ -1,8 +1,8 @@
 package io.github.abdurazaaqmohammed.ui.webpreview.livecoding;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.CodePreviewMapper;
 import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LivePreviewSyncEngine;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.LiveWebPreview;
-import io.github.abdurazaaqmohammed.feature.webpreview.livecoding.WorkspacePanelController;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.LiveWebPreview;
+import io.github.abdurazaaqmohammed.ui.webpreview.livecoding.WorkspacePanelController;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WorkspaceStateManager;
 
 import android.content.Context;
@@ -38,7 +38,7 @@ import io.github.abdurazaaqmohammed.feature.webpreview.detector.WebProjectDetect
 import io.github.abdurazaaqmohammed.domain.viewer.web.ProjectStructureReport;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProject;
 import io.github.abdurazaaqmohammed.domain.viewer.web.WebProjectType;
-import io.github.abdurazaaqmohammed.feature.webpreview.tools.ErudaDevToolsController;
+import io.github.abdurazaaqmohammed.ui.webpreview.tools.ErudaDevToolsController;
 import io.github.abdurazaaqmohammed.ui.webpreview.ui.WebPreviewUiHelper;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import androidx.appcompat.app.AlertDialog;

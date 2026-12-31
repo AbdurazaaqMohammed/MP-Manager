@@ -59,6 +59,7 @@ import io.github.abdurazaaqmohammed.domain.files.FileSorting;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerPlaybackState;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerQueueItem;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerRepeatMode;
+import io.github.abdurazaaqmohammed.domain.player.media.PlayerRecoveryPolicy;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionListener;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSessionPort;
 import io.github.abdurazaaqmohammed.domain.player.media.PlayerSubtitleTrack;
@@ -1171,7 +1172,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                         playerSession.selectSubtitleTrack(idx);
                     }
                 }));
-        applyChrome(subtitlesDialog);
+        applyListFont(subtitlesDialog);
     }
 
     private void showSubtitleSettings() {
@@ -1187,7 +1188,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         final AlertDialog dlg = DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.subtitle_settings)
                 .setItems(labels.toArray(new String[0]), null));
-        applyChrome(dlg);
+        applyListFont(dlg);
         dlg.getListView().setOnItemClickListener((parent, view, position, id) -> {
             onSubtitleSettingClicked(actions.get(position), dlg,
                     delayLabel, sizeLabel, colorLabel, bgLabel, labels, actions);
@@ -1303,7 +1304,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                     else playerSession.setSubtitleDelayMs(0);
                     onChanged.run();
                 }));
-        applyChrome(delayDialog);
+        applyListFont(delayDialog);
     }
 
     private void pickExternalSubtitle(PlayerQueueItem item) {
@@ -1344,17 +1345,8 @@ public class MediaPlayerActivity extends BaseActivity implements
         }
     }
 
-    // Inflated dialog title/message/buttons/list rows bypass the activity
-    // inflater's app-font factory, so apply it explicitly. No-op without
-    // a custom font.
-    private static void applyChrome(AlertDialog dialog) {
-        if (dialog == null) return;
-        AppFont.applyTo(dialog.findViewById(androidx.appcompat.R.id.alertTitle));
-        AppFont.applyTo(dialog.findViewById(android.R.id.message));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEGATIVE));
-        AppFont.applyTo(dialog.getButton(AlertDialog.BUTTON_NEUTRAL));
-        if (dialog.getListView() != null) applyListChrome(dialog.getListView());
+    private static void applyListFont(AlertDialog dialog) {
+        if (dialog != null && dialog.getListView() != null) applyListChrome(dialog.getListView());
     }
 
     private static void applyListChrome(View root) {
@@ -1395,7 +1387,7 @@ public class MediaPlayerActivity extends BaseActivity implements
                                                     d2.dismiss();
                                                 }
                                             }));
-                            applyChrome(skipDialog);
+                            applyListFont(skipDialog);
                             break;
                         case 2: showSubtitlesDialog(); break;
                         case 3:
@@ -1405,17 +1397,20 @@ public class MediaPlayerActivity extends BaseActivity implements
                         case 4: finish(); break;
                     }
                 }));
-        applyChrome(settingsDialog);
+        applyListFont(settingsDialog);
     }
 
     private void offerSoftwareDecoder() {
         PlayerQueueItem item = playerSession.getCurrentQueueItem();
-        // The session loads cached codecs automatically, including after a
-        // process restart. Only a missing pack needs download consent.
-        if (playerSession.isCodecPackLoaded() || playerSession.isCodecPackInstalled()) return;
-        if (!codecBusy && !pipActive && item != null && !item.equals(codecPromptedItem)
-                && playerSession.canRetryWithSoftwareDecoder() && !isFinishing() && !isDestroyed()
-                && playerSession.markSoftwareDecoderPrompted(item)) {
+        if (!PlayerRecoveryPolicy.shouldOfferConsent(
+                playerSession.isCodecPackLoaded(), playerSession.isCodecPackInstalled(),
+                codecBusy, pipActive, item, codecPromptedItem,
+                playerSession.canRetryWithSoftwareDecoder(), !isFinishing() && !isDestroyed())) {
+            return;
+        }
+        // The session latch is the source of truth. Record the offer only
+        // when the session accepts the mark.
+        if (playerSession.markSoftwareDecoderPrompted(item)) {
             codecPromptedItem = item;
             showSoftwareDecoderDialog();
         }
@@ -1425,15 +1420,16 @@ public class MediaPlayerActivity extends BaseActivity implements
         if (codecBusy || playerSession.getCurrentQueueItem() == null) return;
         final PlayerQueueItem offered = playerSession.getCurrentQueueItem();
         final boolean available = playerSession.isCodecPackInstalled() || playerSession.isCodecPackLoaded();
-        AlertDialog codecDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.codec_title)
                 .setMessage(available ? R.string.codec_installed_message : R.string.codec_download_message)
                 .setNeutralButton(R.string.codec_license, (dialog, which) -> showCodecLicense())
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(available ? R.string.codec_use_software : R.string.download, (dialog, which) -> {
-                    if (offered.equals(playerSession.getCurrentQueueItem())) loadSoftwareDecoder(!available);
+                    if (PlayerRecoveryPolicy.offerStillValid(offered, playerSession.getCurrentQueueItem())) {
+                        loadSoftwareDecoder(!available);
+                    }
                 }));
-        applyChrome(codecDialog);
     }
 
     private void showCodecLicense() {
@@ -1449,7 +1445,6 @@ public class MediaPlayerActivity extends BaseActivity implements
             AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.codec_license).setMessage(notice)
                     .setPositiveButton(android.R.string.ok, null));
-            applyChrome(dialog);
             TextView message = dialog.findViewById(android.R.id.message);
             if (message != null) {
                 android.text.util.Linkify.addLinks(message, android.text.util.Linkify.WEB_URLS);
@@ -1513,19 +1508,21 @@ public class MediaPlayerActivity extends BaseActivity implements
                 if (cancelled) return;
                 if (error == null) {
                     // A download may outlive a queue change; never restart a different item.
-                    if (requested.equals(playerSession.getCurrentQueueItem())
-                            && playerSession.getPlaybackState() != PlayerPlaybackState.STOPPED) {
-                        if (playerSession.isUIVisible() || !requested.isVideo || playerSession.isVideoBackgroundPlay()) {
-                            playerSession.retryWithSoftwareDecoder();
-                        } else pendingSoftwareItem = requested;
+                    PlayerRecoveryPolicy.RetryDisposition disposition = PlayerRecoveryPolicy.afterCodecLoad(
+                            requested, playerSession.getCurrentQueueItem(),
+                            playerSession.getPlaybackState(),
+                            playerSession.isUIVisible(), playerSession.isVideoBackgroundPlay());
+                    if (disposition == PlayerRecoveryPolicy.RetryDisposition.RETRY_NOW) {
+                        playerSession.retryWithSoftwareDecoder();
+                    } else if (disposition == PlayerRecoveryPolicy.RetryDisposition.DEFER) {
+                        pendingSoftwareItem = requested;
                     }
                 } else {
-                    AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(R.string.codec_failed)
                             .setMessage(error)
                             .setNegativeButton(android.R.string.cancel, null)
                             .setPositiveButton(R.string.codec_download_again, (d, w) -> loadSoftwareDecoder(true)));
-                    applyChrome(failedDialog);
                 }
             });
         });
@@ -1641,8 +1638,11 @@ public class MediaPlayerActivity extends BaseActivity implements
             setPipUi(false);
         }
         if (pendingSoftwareItem != null) {
-            if (pendingSoftwareItem.equals(playerSession.getCurrentQueueItem())
-                    && playerSession.getPlaybackState() != PlayerPlaybackState.STOPPED) playerSession.retryWithSoftwareDecoder();
+            if (PlayerRecoveryPolicy.resumeDeferredRetry(pendingSoftwareItem,
+                    playerSession.getCurrentQueueItem(), playerSession.getPlaybackState())
+                    == PlayerRecoveryPolicy.ResumeDecision.RETRY) {
+                playerSession.retryWithSoftwareDecoder();
+            }
             pendingSoftwareItem = null;
         }
         playerSession.addListener(this);
@@ -1656,7 +1656,7 @@ public class MediaPlayerActivity extends BaseActivity implements
         startService(new Intent(this, MusicService.class));
         videoContainer.post(this::fitVideo);
         hideSystemBars();
-        if (playerSession.getPlaybackState() == PlayerPlaybackState.ERROR) offerSoftwareDecoder();
+        if (PlayerRecoveryPolicy.shouldOfferOnError(playerSession.getPlaybackState())) offerSoftwareDecoder();
     }
 
     private void stopPlaybackAndService() {

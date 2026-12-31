@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.ui.UiFields;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
+import io.github.abdurazaaqmohammed.ui.common.components.MpFields;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.UiButtons;
@@ -315,10 +316,9 @@ public class FridaConsoleActivity extends BaseActivity {
         int pad = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
         root.setPadding(pad, 0, pad, 0);
 
-        EditText search = new EditText(dialogContext);
-        search.setHint(R.string.frida_console_search);
-        search.setSingleLine(true);
-        AppFont.applyTo(search);
+        TextInputLayout searchBox = MpFields.searchField(dialogContext, null,
+                getString(R.string.frida_console_search));
+        EditText search = searchBox.getEditText();
         root.addView(search, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 

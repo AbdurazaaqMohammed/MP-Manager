@@ -28,6 +28,7 @@ import io.github.abdurazaaqmohammed.domain.viewer.image.ImageSourceInfo;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerException;
 import io.github.abdurazaaqmohammed.domain.viewer.image.ImageViewerPort;
 import io.github.abdurazaaqmohammed.domain.viewer.image.LivePhotoInfo;
+import io.github.abdurazaaqmohammed.domain.viewer.image.RenderedFrame;
 import io.github.abdurazaaqmohammed.domain.viewer.image.SvgVectorInfo;
 import io.github.abdurazaaqmohammed.ui.viewer.ApkDrawableRenderer;
 import io.github.abdurazaaqmohammed.ui.viewer.ImageViewerHelperAdapter;
@@ -35,7 +36,6 @@ import io.github.abdurazaaqmohammed.ui.viewer.SvgRenderer;
 import io.github.abdurazaaqmohammed.util.image.LivePhotoDetector;
 import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
-import io.github.abdurazaaqmohammed.util.misc.BitmapUtils;
 import io.github.abdurazaaqmohammed.util.misc.StickerUtil;
 import io.github.abdurazaaqmohammed.util.ninepatch.NinePatchPng;
 import io.github.abdurazaaqmohammed.util.svg.SvgVectorConverter;
@@ -203,28 +203,6 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     // ------------------------------------------------------------ raster decode
 
     @Override
-    public Bitmap decodeFile(File file) {
-        if (file == null) return null;
-        try (InputStream in = FileUtils.getInputStream(file)) {
-            return BitmapFactory.decodeStream(in);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    @Override
-    public Bitmap decodeStream(InputStream input) {
-        return input == null ? null : BitmapFactory.decodeStream(input);
-    }
-
-    @Override
-    public Bitmap decodeBytes(byte[] data, int maxSizePx) {
-        if (data == null || data.length == 0) return null;
-        if (maxSizePx > 0) return BitmapUtils.decodeSampled(data, maxSizePx);
-        return BitmapFactory.decodeByteArray(data, 0, data.length);
-    }
-
-    @Override
     public Bitmap decodeSampled(String path, int maxSize) {
         if (path == null) return null;
         if (SvgRenderer.isSvgName(path)) {
@@ -265,11 +243,6 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
         } catch (Exception ignored) {
         }
         return bitmap;
-    }
-
-    @Override
-    public Bitmap decodeSampled(File file, int maxSize) {
-        return file == null ? null : decodeSampled(file.getAbsolutePath(), maxSize);
     }
 
     @Override
@@ -467,9 +440,11 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
     private ImageLoadResult decodeImageResult(String path, int maxSize) {
         try {
             Bitmap bitmap = decodeSampled(path, maxSize);
-            return new ImageLoadResult(bitmap, null);
+            int w = bitmap == null ? 0 : bitmap.getWidth();
+            int h = bitmap == null ? 0 : bitmap.getHeight();
+            return new ImageLoadResult(w, h, null);
         } catch (Throwable t) {
-            return new ImageLoadResult(null, String.valueOf(t.getMessage()));
+            return new ImageLoadResult(0, 0, String.valueOf(t.getMessage()));
         }
     }
 
@@ -478,13 +453,11 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
                                                     int initialLevel) {
         try {
             DrawableRenderSession session = renderDrawable(archive, entryPath, targetPx);
-            int[] state = initialState == null ? null : initialState.clone();
-            Bitmap bitmap = session.rasterize(state, initialLevel, targetPx);
-            return new DrawableLoadResult(session, session.info(), bitmap, null, null);
+            return new DrawableLoadResult(session, session.info(), null, null);
         } catch (ImageViewerException e) {
-            return new DrawableLoadResult(null, null, null, e.getMessage(), e.xml);
+            return new DrawableLoadResult(null, null, e.getMessage(), e.xml);
         } catch (Throwable t) {
-            return new DrawableLoadResult(null, null, null, String.valueOf(t.getMessage()), null);
+            return new DrawableLoadResult(null, null, String.valueOf(t.getMessage()), null);
         }
     }
 
@@ -557,10 +530,16 @@ public final class ImageViewerPortAdapter implements ImageViewerPort {
         }
 
         @Override
-        public Bitmap rasterize(int[] state, int level, int targetPx) {
+        public RenderedFrame rasterize(int[] state, int level, int targetPx) {
             ApkDrawableRenderer.Result current = result;
             if (current == null) return null;
-            return ApkDrawableRenderer.rasterize(current, state, level, targetPx);
+            Bitmap bm = ApkDrawableRenderer.rasterize(current, state, level, targetPx);
+            if (bm == null) return null;
+            int w = bm.getWidth();
+            int h = bm.getHeight();
+            int[] pixels = new int[w * h];
+            bm.getPixels(pixels, 0, w, 0, 0, w, h);
+            return new RenderedFrame(w, h, pixels);
         }
 
         @Override

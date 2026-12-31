@@ -1,5 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.system;
-import io.github.abdurazaaqmohammed.feature.system.CacheCleanerService;
+import io.github.abdurazaaqmohammed.domain.system.CacheClearDriverPort;
+import io.github.abdurazaaqmohammed.domain.system.CacheClearWorkflow;
 
 import android.accessibilityservice.AccessibilityService;
 import android.app.Activity;
@@ -19,8 +20,8 @@ import java.util.Locale;
 
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
 
-public class CacheCleaner {
-    public static class QueueItem {
+public class CacheCleaner implements CacheClearDriverPort {
+    public static class QueueItem implements CacheClearWorkflow.Item {
         public final String packageName;
         public final String label;
 
@@ -28,16 +29,19 @@ public class CacheCleaner {
             this.packageName = packageName;
             this.label = label == null ? packageName : label;
         }
+
+        @Override
+        public String packageName() {
+            return packageName;
+        }
+
+        @Override
+        public String label() {
+            return label;
+        }
     }
 
-    public interface Listener {
-        void onAppStarted(String label, int index, int total);
-
-        void onAppCleared(String packageName);
-
-        void onAppSkipped(String packageName);
-
-        void onFinished(int cleared, int total);
+    public interface Listener extends CacheClearWorkflow.Listener {
     }
 
     private static final String[] STORAGE_WORDS = new String[]{
@@ -59,23 +63,11 @@ public class CacheCleaner {
             "данн", "veril", "datum", "dữ liệu", "数据", "資料", "데이터", "データ", "ข้อมูล"
     };
 
-    private static final Object LOCK = new Object();
-    private static List<QueueItem> queue;
-    private static int position;
-    private static int cleared;
-    private static int state;
-    private static long deadline;
-    private static long lastAction;
-    private static Listener listener;
-    private static Context appContext;
+    private static volatile Context appContext;
     private static final Handler handler = AppExecutors.mainHandler();
-    private static final Runnable watchdog = CacheCleaner::onWatchdog;
-
-    private static final int STATE_FIND = 0;
-    private static final int STATE_AFTER_CLEAR = 1;
-    private static final int STATE_BACKING_OUT = 2;
-    private static final long APP_TIMEOUT = 25000L;
-    private static final long ACTION_COOLDOWN = 700L;
+    private static final CacheCleaner DRIVER = new CacheCleaner();
+    private static final CacheClearWorkflow WORKFLOW =
+            new CacheClearWorkflow(DRIVER, System::currentTimeMillis);
 
     public static boolean isServiceEnabled(Context context) {
         try {
@@ -100,56 +92,27 @@ public class CacheCleaner {
     }
 
     public static boolean isRunning() {
-        synchronized (LOCK) {
-            return queue != null;
-        }
+        return WORKFLOW.isRunning();
     }
 
     public static boolean start(Context context, List<QueueItem> items, Listener callback) {
-        synchronized (LOCK) {
-            if (queue != null) return false;
-            if (items == null || items.isEmpty()) return false;
-            if (!isServiceEnabled(context)) return false;
-            queue = new ArrayList<>(items);
-            position = -1;
-            cleared = 0;
-            listener = callback;
-            appContext = context.getApplicationContext();
-        }
-        handler.post(watchdog);
-        nextApp();
-        return true;
+        if (WORKFLOW.isRunning()) return false;
+        if (items == null || items.isEmpty()) return false;
+        if (!isServiceEnabled(context)) return false;
+        appContext = context.getApplicationContext();
+        return WORKFLOW.start(new ArrayList<>(items), callback);
     }
 
     public static void stop() {
-        Listener done;
-        int c;
-        int t;
-        synchronized (LOCK) {
-            done = listener;
-            c = cleared;
-            t = queue == null ? 0 : queue.size();
-            queue = null;
-            listener = null;
-        }
-        handler.removeCallbacks(watchdog);
-        if (done != null) done.onFinished(c, t);
+        WORKFLOW.stopWithFinish();
     }
 
     public static void stopQuiet() {
-        synchronized (LOCK) {
-            queue = null;
-            listener = null;
-        }
-        handler.removeCallbacks(watchdog);
+        WORKFLOW.stopQuiet();
     }
 
     public static void onEvent(AccessibilityService service, AccessibilityEvent event) {
-        List<QueueItem> q;
-        synchronized (LOCK) {
-            q = queue;
-        }
-        if (q == null || service == null) return;
+        if (!WORKFLOW.isRunning() || service == null) return;
         try {
             CharSequence pkg = event == null ? null : event.getPackageName();
             if (pkg != null && appContext != null && pkg.toString().equals(appContext.getPackageName())) return;
@@ -158,170 +121,68 @@ public class CacheCleaner {
         int type = event == null ? -1 : event.getEventType();
         if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 && type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return;
-        drive(service);
+        WORKFLOW.drive();
     }
 
-    private static void onWatchdog() {
-        List<QueueItem> q;
-        synchronized (LOCK) {
-            q = queue;
-        }
-        if (q == null) return;
-        long now = System.currentTimeMillis();
-        boolean expired;
-        synchronized (LOCK) {
-            expired = now > deadline;
-        }
-        if (expired) {
-            skipCurrent("timeout");
-            return;
-        }
-        handler.removeCallbacks(watchdog);
-        handler.postDelayed(watchdog, 1000);
-    }
-
-    private static void nextApp() {
-        QueueItem item;
-        int total;
-        synchronized (LOCK) {
-            if (queue == null) return;
-            position++;
-            if (position >= queue.size()) {
-                List<QueueItem> q = queue;
-                queue = null;
-                Listener done = listener;
-                listener = null;
-                int c = cleared;
-                handler.removeCallbacks(watchdog);
-                if (done != null) done.onFinished(c, q.size());
-                return;
-            }
-            item = queue.get(position);
-            total = queue.size();
-            state = STATE_FIND;
-            deadline = System.currentTimeMillis() + APP_TIMEOUT;
-            lastAction = 0;
-        }
-        final QueueItem current = item;
-        final int index = position;
-        Listener cb;
-        synchronized (LOCK) {
-            cb = listener;
-        }
-        if (cb != null) cb.onAppStarted(current.label, index, total);
-        handler.removeCallbacks(watchdog);
-        handler.postDelayed(watchdog, 1000);
+    @Override
+    public boolean openAppDetails(String packageName) {
+        if (appContext == null || packageName == null) return false;
         try {
-            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + current.packageName));
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + packageName));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             appContext.startActivity(intent);
+            return true;
         } catch (Exception e) {
-            skipCurrent("open failed");
+            return false;
         }
     }
 
-    private static void skipCurrent(String reason) {
-        QueueItem item;
-        synchronized (LOCK) {
-            if (queue == null) return;
-            item = position >= 0 && position < queue.size() ? queue.get(position) : null;
-        }
-        Listener cb;
-        synchronized (LOCK) {
-            cb = listener;
-        }
-        if (cb != null && item != null) cb.onAppSkipped(item.packageName);
-        backOutThenNext();
+    @Override
+    public boolean clickClearCache() {
+        return clickFirst(findClearCache(getRoot()));
     }
 
-    private static void drive(AccessibilityService service) {
-        int st;
-        synchronized (LOCK) {
-            if (queue == null) return;
-            st = state;
-        }
-        if (st == STATE_BACKING_OUT) return;
-        long now = System.currentTimeMillis();
-        synchronized (LOCK) {
-            if (now - lastAction < ACTION_COOLDOWN) return;
-        }
-        AccessibilityNodeInfo root;
+    @Override
+    public boolean clickStorage() {
+        return clickFirst(findStorage(getRoot()));
+    }
+
+    private static AccessibilityNodeInfo getRoot() {
+        AccessibilityService svc = activeService;
+        if (svc == null) return null;
         try {
-            root = service.getRootInActiveWindow();
+            return svc.getRootInActiveWindow();
         } catch (Exception e) {
-            return;
+            return null;
         }
-        if (root == null) return;
+    }
+
+    private static boolean clickFirst(AccessibilityNodeInfo node) {
+        if (node == null) return false;
         try {
-            if (st == STATE_FIND) {
-                AccessibilityNodeInfo clear = findClearCache(root);
-                if (clear != null && clickNode(clear)) {
-                    synchronized (LOCK) {
-                        lastAction = System.currentTimeMillis();
-                        state = STATE_AFTER_CLEAR;
-                        deadline = lastAction + 6000;
-                    }
-                    handler.postDelayed(() -> {
-                        synchronized (LOCK) {
-                            if (queue == null || state != STATE_AFTER_CLEAR) return;
-                        }
-                        QueueItem item;
-                        synchronized (LOCK) {
-                            item = position >= 0 && position < queue.size() ? queue.get(position) : null;
-                        }
-                        Listener cb;
-                        synchronized (LOCK) {
-                            cb = listener;
-                            cleared++;
-                        }
-                        if (cb != null && item != null) cb.onAppCleared(item.packageName);
-                        backOutThenNext();
-                    }, 1500);
-                    return;
-                }
-                AccessibilityNodeInfo storage = findStorage(root);
-                if (storage != null && clickNode(storage)) {
-                    synchronized (LOCK) {
-                        lastAction = System.currentTimeMillis();
-                        deadline = lastAction + APP_TIMEOUT;
-                    }
-                }
-            }
+            return clickNode(node);
         } catch (Exception ignored) {
+            return false;
         } finally {
             try {
-                root.recycle();
+                node.recycle();
             } catch (Exception ignored) {
             }
         }
     }
 
-    private static void backOutThenNext() {
-        synchronized (LOCK) {
-            if (queue == null) return;
-            state = STATE_BACKING_OUT;
-        }
-        handler.postDelayed(() -> {
-            synchronized (LOCK) {
-                if (queue == null) return;
-            }
-            performBack();
-            handler.postDelayed(() -> {
-                synchronized (LOCK) {
-                    if (queue == null) return;
-                }
-                performBack();
-                handler.postDelayed(CacheCleaner::nextApp, 900);
-            }, 700);
-        }, 400);
-    }
-
-    private static void performBack() {
+    @Override
+    public void performBack() {
         try {
             AccessibilityService svc = activeService;
             if (svc != null) svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
         } catch (Exception ignored) {
         }
+    }
+
+    @Override
+    public void schedule(Runnable action, long delayMillis) {
+        handler.postDelayed(action, delayMillis);
     }
 
     private static volatile AccessibilityService activeService;

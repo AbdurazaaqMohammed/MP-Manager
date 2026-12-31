@@ -1,5 +1,5 @@
 package io.github.abdurazaaqmohammed.ui.files;
-import io.github.abdurazaaqmohammed.feature.files.RightMenuOrder;
+import io.github.abdurazaaqmohammed.ui.files.RightMenuOrder;
 
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper;

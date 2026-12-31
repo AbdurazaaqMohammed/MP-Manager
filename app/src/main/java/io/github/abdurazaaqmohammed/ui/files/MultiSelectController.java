@@ -161,10 +161,10 @@ public class MultiSelectController {
     }
 
     private void showHelp() {
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.multi_select)
                 .setMessage(activity.getString(R.string.multiselect_hint))
-                .setPositiveButton(android.R.string.ok, null)));
+                .setPositiveButton(android.R.string.ok, null));
     }
 
 

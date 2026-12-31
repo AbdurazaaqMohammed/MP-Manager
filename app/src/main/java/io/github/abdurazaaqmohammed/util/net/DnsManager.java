@@ -271,7 +271,7 @@ public class DnsManager {
     private static void requestTileRefresh(Context context) {
         try {
             if (Build.VERSION.SDK_INT >= 24) {
-                TileService.requestListeningState(context, new ComponentName(context, "io.github.abdurazaaqmohammed.feature.system.PrivateDnsTileService"));
+                TileService.requestListeningState(context, new ComponentName(context, "io.github.abdurazaaqmohammed.ui.system.PrivateDnsTileService"));
             }
         } catch (Exception ignored) {
         }

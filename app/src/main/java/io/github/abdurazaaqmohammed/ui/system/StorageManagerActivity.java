@@ -1,7 +1,6 @@
 package io.github.abdurazaaqmohammed.ui.system;
 
 import io.github.abdurazaaqmohammed.ui.system.CacheCleaner;
-import io.github.abdurazaaqmohammed.feature.system.CacheCleanerService;
 import io.github.abdurazaaqmohammed.privilege.api.PrivilegeManager;
 
 import android.content.Intent;
@@ -34,7 +33,7 @@ import io.github.abdurazaaqmohammed.ui.common.base.BaseActivity;
 import io.github.abdurazaaqmohammed.ui.common.base.BaseDialog;
 import io.github.abdurazaaqmohammed.ui.common.util.FileIconSpec;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
-import androidx.appcompat.app.AlertDialog;
+import androidx.annotation.NonNull;
 import androidx.core.content.FileProvider;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -382,7 +381,7 @@ public class StorageManagerActivity extends BaseActivity {
         }
         if (!CacheCleaner.isServiceEnabled(this)) {
             boolean elevated = PrivilegeManager.Permissions.hasElevatedShell(this);
-            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_enable_autoclear))
                     .setMessage(elevated ? getString(R.string.storage_autoclear_need_elevated) : getString(R.string.storage_autoclear_need))
                     .setPositiveButton(elevated ? getString(R.string.storage_enable_auto) : getString(R.string.storage_open_settings), (d, w) -> {
@@ -399,15 +398,13 @@ public class StorageManagerActivity extends BaseActivity {
                         }
                     })
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(dialog);
             return;
         }
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_auto_selected) : getString(R.string.storage_auto_all))
                 .setMessage(getString(R.string.storage_autoclear_apps, targets.size()))
                 .setPositiveButton(getString(R.string.start), (d, w) -> startAutoClear(targets))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void startAutoClear(List<CacheCleaner.QueueItem> targets) {
@@ -917,7 +914,7 @@ public class StorageManagerActivity extends BaseActivity {
         if (targets.isEmpty()) return;
         long total = 0;
         for (FileRow row : targets) total += row.size;
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.storage_delete_n_files, targets.size()))
                 .setMessage(getString(R.string.storage_will_be_freed, FileSize.getHumanReadableFileSize(total)))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -935,11 +932,10 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void confirmDeleteFile(File file) {
-        AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.delete))
                 .setMessage(file.getAbsolutePath() + "\n" + FileSize.getHumanReadableFileSize(file.length()))
                 .setPositiveButton(getString(R.string.delete), (d, w) -> AppExecutors.io().execute(() -> {
@@ -953,7 +949,6 @@ public class StorageManagerActivity extends BaseActivity {
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void feedback(CharSequence message) {
@@ -1054,15 +1049,14 @@ public class StorageManagerActivity extends BaseActivity {
             return;
         }
         if (!cacheCleaner.isRootReady()) {
-            AlertDialog dialog = DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(getString(R.string.storage_root_needed))
                     .setMessage(getString(R.string.storage_root_need_msg))
                     .setPositiveButton(getString(R.string.storage_use_autoclear), (d, w) -> autoClearCaches(selectedOnly))
                     .setNegativeButton(android.R.string.cancel, null));
-            DialogUtil.applyAppFont(dialog);
             return;
         }
-        AlertDialog clearDialog = DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(selectedOnly ? getString(R.string.storage_clear_sel) : getString(R.string.storage_clear_all_caches))
                 .setMessage(getString(R.string.storage_apps_n, targets.size()))
                 .setPositiveButton(getString(R.string.clear), (d, w) -> AppExecutors.io().execute(() -> {
@@ -1080,18 +1074,16 @@ public class StorageManagerActivity extends BaseActivity {
                                 if (i > 0) names.append(", ");
                                 names.append(failedPkgs.get(i));
                             }
-                            AlertDialog failedDialog = DialogUtil.showStyled(BaseDialog.builder(StorageManagerActivity.this)
+                            DialogUtil.showStyled(BaseDialog.builder(StorageManagerActivity.this)
                                     .setTitle(getString(R.string.storage_some_not_cleared))
                                     .setMessage(getString(R.string.storage_apps_failed, failedPkgs.size(), names.length() == 0 ? "" : ": " + names, errText.isEmpty() ? "" : "\n\n" + errText))
                                     .setPositiveButton(android.R.string.ok, null));
-                            DialogUtil.applyAppFont(failedDialog);
                         }
                         loadCaches();
                         refreshVolumes();
                     });
                 }))
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(clearDialog);
     }
 
     private void openAppInfo(String pkg) {

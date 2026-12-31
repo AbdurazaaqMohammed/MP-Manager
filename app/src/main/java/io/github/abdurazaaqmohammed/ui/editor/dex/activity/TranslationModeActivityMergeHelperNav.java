@@ -51,18 +51,15 @@ public final class TranslationModeActivityMergeHelperNav {
 
         TranslationModeActivityMergeHelper.applyDialogInsets(builder, dialogContext);
 
-        AlertDialog dialog = builder
+        // Text input field: showStyled applies the IME resize, horizontal buttons, and app font.
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.translation_language)
                 .setView(TranslationModeActivityMergeHelper.boundedDialogScroll(dialogContext, root))
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     String val = input.getText() == null ? "" : input.getText().toString().trim();
                     onLanguageSelected.accept(val);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        dialog.show();
-        TranslationModeActivityMergeHelper.applyChrome(dialog);
+                .setNegativeButton(android.R.string.cancel, null), true);
     }
 
     public static void showJumpDialog(Activity activity, StringAdapter adapter, int visibleCount,
