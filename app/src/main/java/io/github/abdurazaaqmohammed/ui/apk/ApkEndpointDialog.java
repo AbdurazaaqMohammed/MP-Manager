@@ -11,6 +11,7 @@ import io.github.abdurazaaqmohammed.ui.common.components.MpFeedback;
 import io.github.abdurazaaqmohammed.ui.common.util.AppFont;
 import io.github.abdurazaaqmohammed.ui.common.util.DialogUtil;
 import io.github.abdurazaaqmohammed.ui.common.widget.FastScrollerRecyclerView;
+import io.github.abdurazaaqmohammed.util.io.FileUtils;
 import io.github.abdurazaaqmohammed.util.io.ProgressManager;
 import io.github.abdurazaaqmohammed.util.io.TransferCancelledException;
 import io.github.abdurazaaqmohammed.util.misc.AppExecutors;
@@ -200,10 +201,14 @@ public final class ApkEndpointDialog {
         AlertDialog dialog = DialogUtil.showHorizontal(builder
                 .setTitle(R.string.apk_endpoints_title)
                 .setView(root)
-                .setNeutralButton(R.string.export, (d, which) ->
-                        exportReport(context, d, apkFile, report, filtered))
+                .setNeutralButton(R.string.export, null)
                 .setPositiveButton(android.R.string.ok, null));
         dialogRef[0] = dialog;
+        View exportButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+        if (exportButton != null) {
+            exportButton.setOnClickListener(v ->
+                    exportReport(context, dialog, apkFile, report, filtered));
+        }
         DialogUtil.applyAppFont(dialog);
     }
 
@@ -211,23 +216,29 @@ public final class ApkEndpointDialog {
                                      ApkEndpointReport report, List<ApkEndpointEntry> entries) {
         File dir = apkFile.getParentFile();
         if (dir == null) dir = activity.getFilesDir();
-        File out = new File(dir, apkFile.getName() + "_endpoints.txt");
+        File out = FileUtils.getUnusedFile(new File(dir, apkFile.getName() + "_endpoints.txt"));
         ApkEndpointReport export = new ApkEndpointReport(new ArrayList<>(entries),
                 report.dexFilesScanned(), report.dexStringsScanned(),
                 report.arscStringsScanned(), report.resourcesArscPresent());
-        try {
-            ServiceLocator.get().apkToolsEndpoints().exportToFile(export, out);
-            if (dialog != null) {
-                Extensions.showMessage(dialog,
-                        activity.getString(R.string.flutter_exported_to, out.getName()));
+        AppExecutors.io().execute(() -> {
+            try {
+                ServiceLocator.get().apkToolsEndpoints().exportToFile(export, out);
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (dialog != null && dialog.isShowing()) {
+                        Extensions.showMessage(dialog,
+                                activity.getString(R.string.flutter_exported_to, out.getName()));
+                    }
+                    refreshHostPane(activity);
+                });
+            } catch (Exception e) {
+                AppExecutors.runOnUiIfAlive(activity, () -> {
+                    if (dialog != null && dialog.isShowing()) {
+                        Extensions.showMessage(dialog,
+                                activity.getString(R.string.arm64_export_failed, e.getMessage()));
+                    }
+                });
             }
-            refreshHostPane(activity);
-        } catch (Exception e) {
-            if (dialog != null) {
-                Extensions.showMessage(dialog,
-                        activity.getString(R.string.arm64_export_failed, e.getMessage()));
-            }
-        }
+        });
     }
 
     private static void copyEndpoint(Dialog dialog, ApkEndpointEntry entry) {
@@ -253,6 +264,7 @@ public final class ApkEndpointDialog {
     }
 
     private static void feedback(Activity activity, @StringRes int resId) {
+        if (activity == null) return;
         feedback(activity, activity.getString(resId));
     }
 

@@ -84,7 +84,10 @@ public final class ApkEndpointExtractor {
             String dexName = header.getFileName();
             reportMessage(progress, "Scanning " + dexName);
             try (InputStream in = ZipCompat.openEntry(apkFile, dexName)) {
-                DexBackedDexFile dex = DexBackedDexFile.fromInputStream(Opcodes.getDefault(), in);
+                ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                FileUtils.copyFile(in, buffer);
+                DexBackedDexFile dex = new DexBackedDexFile(
+                        Opcodes.getDefault(), buffer.toByteArray());
                 for (ClassDef classDef : dex.getClasses()) {
                     checkpoint(control, progress);
                     String className = normalizeClassType(classDef.getType());
