@@ -37,7 +37,7 @@ import io.github.abdurazaaqmohammed.util.text.TextDiffEngine;
  */
 public class DualDiffCanvasView extends View {
 
-    private static final int MAX_RENDERED_CHARS_PER_LINE = 4096;
+    static final int MAX_RENDERED_CHARS_PER_LINE = 4096;
     private static final int MINIMAP_BUCKETS = 360;
     private static final int MAX_INLINE_DP_LEN = 256;
 
@@ -60,19 +60,19 @@ public class DualDiffCanvasView extends View {
         return DiffCanvasMath.sanitizeDisplayText(raw, MAX_RENDERED_CHARS_PER_LINE);
     }
 
-    private List<PaneLine> leftLines = Collections.emptyList();
-    private List<PaneLine> rightLines = Collections.emptyList();
-    private List<TextDiffEngine.DiffHunk> hunks = Collections.emptyList();
+    List<PaneLine> leftLines = Collections.emptyList();
+    List<PaneLine> rightLines = Collections.emptyList();
+    List<TextDiffEngine.DiffHunk> hunks = Collections.emptyList();
 
-    private int[] leftLineStartRow = new int[]{0};
-    private int[] rightLineStartRow = new int[]{0};
+    int[] leftLineStartRow = new int[]{0};
+    int[] rightLineStartRow = new int[]{0};
     private int[] pairedRightForLeft = new int[0];
     private int[] pairedLeftForRight = new int[0];
-    private int[] hunkScrollStartRow = new int[]{0};
-    private int[] hunkLeftStartRow = new int[0];
-    private int[] hunkLeftEndRow = new int[0];
-    private int[] hunkRightStartRow = new int[0];
-    private int[] hunkRightEndRow = new int[0];
+    int[] hunkScrollStartRow = new int[]{0};
+    int[] hunkLeftStartRow = new int[0];
+    int[] hunkLeftEndRow = new int[0];
+    int[] hunkRightStartRow = new int[0];
+    int[] hunkRightEndRow = new int[0];
 
     private final LruCache<Long, DiffCanvasMath.InlineRanges> inlineDiffCache = new LruCache<>(256);
     private final DualDiffCanvasViewCapHelper.InlineRangesProvider inlineRangesProvider =
@@ -82,21 +82,21 @@ public class DualDiffCanvasView extends View {
     private final int[] minimapBuckets = new int[MINIMAP_BUCKETS];
 
     private int totalTrackRows = 0;
-    private int charsPerLine = 28;
-    private float rowHeight;
-    private float textBaselineOffset;
+    int charsPerLine = 28;
+    float rowHeight;
+    float textBaselineOffset;
     private float numBaselineOffset;
-    private float gutterWidth;
-    private float numColWidth;
-    private float panePaddingH;
-    private float minimapWidth;
+    float gutterWidth;
+    float numColWidth;
+    float panePaddingH;
+    float minimapWidth;
     private float activeAccentBarWidth;
 
-    private boolean wordWrap = true;
-    private float scrollY = 0f;
+    boolean wordWrap = true;
+    float scrollY = 0f;
     private float maxScrollY = 0f;
-    private float leftScrollX = 0f;
-    private float rightScrollX = 0f;
+    float leftScrollX = 0f;
+    float rightScrollX = 0f;
     private float maxLeftScrollX = 0f;
     private float maxRightScrollX = 0f;
     private int maxLeftLineChars = 0;
@@ -107,7 +107,7 @@ public class DualDiffCanvasView extends View {
     private int highlightedHunkIndex = -1;
     private String searchQuery = "";
     private boolean searchMatchCase = false;
-    private boolean draggingMinimap = false;
+    boolean draggingMinimap = false;
 
     private final Paint bgPaint = new Paint();
     private final Paint gutterBgPaint = new Paint();
@@ -126,7 +126,7 @@ public class DualDiffCanvasView extends View {
     private final Paint minimapMarkerPaint = new Paint();
     private final Paint minimapThumbPaint = new Paint();
     private final Paint searchHighlightPaint = new Paint();
-    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint lineNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dividerPaint = new Paint();
     private final Path bezierPath = new Path();
@@ -141,15 +141,15 @@ public class DualDiffCanvasView extends View {
 
     private final OverScroller scroller;
     private final GestureDetector gestureDetector;
-    private final ScaleGestureDetector scaleDetector;
+    final ScaleGestureDetector scaleDetector;
     private float zoomScale = 1f;
-    private boolean pinchInProgress;
-    private boolean waitForFreshDown;
-    private int currentPointerCount;
+    boolean pinchInProgress;
+    boolean waitForFreshDown;
+    int currentPointerCount;
     @Nullable
     private OnZoomChangeListener zoomChangeListener;
     @Nullable
-    private OnLineLongPressListener longPressListener;
+    OnLineLongPressListener longPressListener;
 
     public interface OnLineLongPressListener {
         void onLineLongPress(boolean leftPane, int lineIndex, int lineNumber,
@@ -272,6 +272,7 @@ public class DualDiffCanvasView extends View {
     }
 
     private void handleLongPress(@NonNull MotionEvent e) {
+        if (DualDiffCanvasSelectionOverlay.onCanvasLongPress(this, e)) return;
         if (longPressListener == null || draggingMinimap || pinchInProgress
                 || scaleDetector.isInProgress() || waitForFreshDown
                 || currentPointerCount > 1 || hunks.isEmpty()) {
@@ -301,7 +302,7 @@ public class DualDiffCanvasView extends View {
         longPressListener.onLineLongPress(leftPane, lineIndex, line.lineNumber, line.text, hunkIndex);
     }
 
-    private int findHunkForLineIndex(boolean leftPane, int lineIndex) {
+    int findHunkForLineIndex(boolean leftPane, int lineIndex) {
         int lo = 0;
         int hi = hunks.size() - 1;
         while (lo <= hi) {
@@ -468,7 +469,7 @@ public class DualDiffCanvasView extends View {
         invalidate();
     }
 
-    private void scrollByY(float dy) {
+    void scrollByY(float dy) {
         scrollY = Math.max(0f, Math.min(maxScrollY, scrollY + dy));
         postInvalidateOnAnimation();
     }
@@ -499,8 +500,8 @@ public class DualDiffCanvasView extends View {
         int digits = Math.max(2, String.valueOf(maxNum).length());
         float digitW = lineNumPaint.measureText("8");
         numColWidth = Math.min(w * 0.15f, digitW * digits + panePaddingH);
-        float centerBridgeMin = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 1f, getResources().getDisplayMetrics());
+        // Keep 3 mm clear space between the left and right line-number columns.
+        float centerBridgeMin = Math.max(0f, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_MM, 3f, getResources().getDisplayMetrics()) - panePaddingH);
         gutterWidth = Math.min(w * 0.36f, numColWidth * 2f + centerBridgeMin);
         float contentWidth = Math.max(1f, w - minimapWidth);
         float paneWidth = Math.max(1f, (contentWidth - gutterWidth) * 0.5f);
@@ -627,8 +628,8 @@ public class DualDiffCanvasView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        int action = event.getActionMasked();
-        currentPointerCount = event.getPointerCount();
+        int action = event.getActionMasked(); currentPointerCount = event.getPointerCount();
+        if (DualDiffCanvasSelectionOverlay.forwardTouch(this, event)) return true;
         if (action == MotionEvent.ACTION_DOWN) {
             waitForFreshDown = false;
         }
@@ -739,7 +740,6 @@ public class DualDiffCanvasView extends View {
                 rightScrollY, rightPaneStart - numColWidth + panePaddingH * 0.5f, h, false,
                 rowHeight, numBaselineOffset, lineNumPaint);
 
-        canvas.drawLine((leftPaneEnd + rightPaneStart) * 0.5f, 0, (leftPaneEnd + rightPaneStart) * 0.5f, h, dividerPaint);
         canvas.drawLine(leftPaneEnd, 0, leftPaneEnd, h, dividerPaint);
         canvas.drawLine(rightPaneStart, 0, rightPaneStart, h, dividerPaint);
 
