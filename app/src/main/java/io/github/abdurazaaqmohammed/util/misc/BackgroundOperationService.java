@@ -35,7 +35,7 @@ public final class BackgroundOperationService extends Service {
         PendingIntent pending = PendingIntent.getActivity(this, ID, restore,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notification = new NotificationCompat.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(getString(R.string.background_operations))
                 .setContentText(getString(R.string.background_operations_message))
                 .setContentIntent(pending).setOnlyAlertOnce(true).setOngoing(true).build();
