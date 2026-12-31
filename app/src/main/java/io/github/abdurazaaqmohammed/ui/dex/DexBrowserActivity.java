@@ -183,10 +183,10 @@ public class DexBrowserActivity extends BaseActivity {
             AppExecutors.runOnUiIfAlive(this, () -> {
                 progress.setVisibility(View.GONE);
                 if (detail == null) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                    DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(info.type)
                             .setMessage(R.string.dex_browser_detail_error)
-                            .setPositiveButton(R.string.close, null)));
+                            .setPositiveButton(R.string.close, null));
                     return;
                 }
                 MaterialAlertDialogBuilder builder = BaseDialog.builder(this);
@@ -213,16 +213,12 @@ public class DexBrowserActivity extends BaseActivity {
                 body.setText(sb.toString());
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                AlertDialog detailDialog = builder
+                DialogUtil.showStyled(builder
                         .setTitle(info.type)
                         .setView(scroll)
                         .setPositiveButton(R.string.decompile_to_java_engine, (d, w) -> decompileClassToJava(info.type, detail.dex))
                         .setNegativeButton(R.string.close, null)
-                        .setNeutralButton(R.string.dex_browser_copy_name, (d, w) -> copy(info.type))
-                        .create();
-                detailDialog.show();
-                DialogUtil.keepButtonsHorizontal(detailDialog);
-                DialogUtil.applyAppFont(detailDialog);
+                        .setNeutralButton(R.string.dex_browser_copy_name, (d, w) -> copy(info.type)));
             });
         });
     }
@@ -234,14 +230,10 @@ public class DexBrowserActivity extends BaseActivity {
         for (int i = 0; i < backends.length; i++) {
             labels[i] = backends[i].displayName;
         }
-        AlertDialog engineDialog = BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(R.string.decompile_engine_title)
                 .setItems(labels, (d, which) -> runDecompileClassToJava(classType, dexEntryName, backends[which]))
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        engineDialog.show();
-        DialogUtil.keepButtonsHorizontal(engineDialog);
-        DialogUtil.applyAppFont(engineDialog);
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void runDecompileClassToJava(String classType, String dexEntryName,
@@ -291,16 +283,12 @@ public class DexBrowserActivity extends BaseActivity {
         ScrollView vScroll = new ScrollView(dialogContext);
         vScroll.addView(hScroll);
 
-        AlertDialog viewerDialog = builder
+        DialogUtil.showStyled(builder
                 .setTitle(dotName)
                 .setView(vScroll)
                 .setPositiveButton(R.string.close, null)
                 .setNegativeButton(R.string.save, (d, w) -> saveJavaToFile(classType, javaCode))
-                .setNeutralButton(android.R.string.copy, (d, w) -> copy(javaCode))
-                .create();
-        viewerDialog.show();
-        DialogUtil.keepButtonsHorizontal(viewerDialog);
-        DialogUtil.applyAppFont(viewerDialog);
+                .setNeutralButton(android.R.string.copy, (d, w) -> copy(javaCode)));
     }
 
 

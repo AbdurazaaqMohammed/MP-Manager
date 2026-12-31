@@ -1653,7 +1653,6 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             });
         }
         AlertDialog dialog = DialogUtil.showStyled(b);
-        DialogUtil.applyAppFont(dialog);
     }
 
     /** "Save a copy": pick a destination folder and write the buffer there. */
@@ -1884,11 +1883,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             try {
                 if (text.isEmpty() && originalKnownNonEmpty(tab)) {
                     String target = tab.rootOriginalPath;
-                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+                    AppExecutors.runOnUiIfAlive(TextEditorActivity.this, () -> DialogUtil.showStyled(BaseDialog.builder(this)
                             .setTitle(getString(R.string.editor_overwrite_empty))
                             .setMessage(getString(R.string.editor_overwrite_empty_msg, target))
                             .setPositiveButton(getString(R.string.editor_overwrite), (d, w) -> AppExecutors.io().execute(() -> doRootWriteBack(tab, text, onDone)))
-                            .setNegativeButton(android.R.string.cancel, null))));
+                            .setNegativeButton(android.R.string.cancel, null)));
                     return;
                 }
                 doRootWriteBack(tab, text, onDone);
@@ -2122,11 +2121,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
             persistSession();
         };
         if (t.modified) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.unsaved_changes)
                     .setMessage(R.string.hex_discard_unsaved)
                     .setPositiveButton(R.string.reload_file, (d, w) -> perform.run())
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
         } else {
             perform.run();
         }
@@ -2176,11 +2175,11 @@ public class TextEditorActivity extends BaseActivity implements UnifiedEditorFra
         }
         Runnable action = () -> reloadWithEncoding(tab, encoding);
         if (tab.modified) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+            DialogUtil.showStyled(BaseDialog.builder(this)
                     .setTitle(R.string.reload_with_charset)
                     .setMessage(R.string.editor_encoding_reload_warning)
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> action.run())
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
         } else action.run();
     }
 

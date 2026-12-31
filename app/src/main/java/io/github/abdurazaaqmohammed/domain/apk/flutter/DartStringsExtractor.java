@@ -34,7 +34,30 @@ public final class DartStringsExtractor {
     private static final Pattern ENDPOINT_PATTERN =
             Pattern.compile("/(?:api|v[0-9]|auth|oauth|users|login|register)/[a-zA-Z0-9._/-]+");
 
-    public record DartStringItem(String text, String category) {}
+    /** Typed category of an extracted string. The token is the export file format. */
+    public enum Category {
+        URL("URL"),
+        ENDPOINT("Endpoint"),
+        DART_SYMBOL("Dart Symbol"),
+        STRING("String");
+
+        private final String token;
+
+        Category(String token) {
+            this.token = token;
+        }
+
+        /** Returns the token written by the exported strings file format. */
+        public String token() {
+            return token;
+        }
+    }
+
+    public record DartStringItem(String text, String category) {
+        public DartStringItem(String text, Category category) {
+            this(text, category.token());
+        }
+    }
 
     private DartStringsExtractor() {
     }
@@ -107,8 +130,7 @@ public final class DartStringsExtractor {
                         String s = current.toString().trim();
                         if (s.length() >= minLength && !seen.contains(s)) {
                             seen.add(s);
-                            String cat = categorize(s);
-                            items.add(new DartStringItem(s, cat));
+                            items.add(new DartStringItem(s, categorize(s)));
                         }
                     }
                     current.setLength(0);
@@ -130,17 +152,17 @@ public final class DartStringsExtractor {
         return items;
     }
 
-    private static String categorize(String text) {
+    private static Category categorize(String text) {
         if (URL_PATTERN.matcher(text).matches() || text.startsWith("http://") || text.startsWith("https://")) {
-            return "URL";
+            return Category.URL;
         }
         if (ENDPOINT_PATTERN.matcher(text).find() || text.startsWith("/api/")) {
-            return "Endpoint";
+            return Category.ENDPOINT;
         }
         if (text.startsWith("package:") || text.startsWith("dart:")) {
-            return "Dart Symbol";
+            return Category.DART_SYMBOL;
         }
-        return "String";
+        return Category.STRING;
     }
 
     public static void exportToFile(List<DartStringItem> items, File outputFile) throws IOException {

@@ -60,7 +60,7 @@ public final class JadxDecompileDialogs {
                 activity.getString(R.string.export_to_directory)
         };
 
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(activity.getString(R.string.decompile_to_java_jadx))
                 .setItems(options, (dialog, which) -> {
                     dialog.dismiss();
@@ -84,7 +84,7 @@ public final class JadxDecompileDialogs {
                         exportDexFiles(activity, dexFiles, targetDir, false);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)));
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     public static void exportDexFiles(Activity activity, List<File> dexFiles, File target, boolean asZip) {

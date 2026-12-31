@@ -3,6 +3,7 @@ package io.github.abdurazaaqmohammed.domain.privacy;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Audit report produced by PrivacyScannerEngine containing threat taxonomy and risk scores.
@@ -67,12 +68,24 @@ public class PrivacyAuditReport implements Serializable {
             if (existing.category == threat.category
                     && existing.targetClass.equals(threat.targetClass)
                     && existing.targetMethod.equals(threat.targetMethod)
-                    && existing.title.equals(threat.title)) {
+                    && sameDiscriminator(existing, threat)) {
                 existing.occurrences += threat.occurrences;
                 return;
             }
         }
         threats.add(threat);
+    }
+
+    /**
+     * Typed dedup discriminator. Legacy threats (finding == null) keep the
+     * historical title comparison; typed threats compare finding + detail.
+     */
+    private static boolean sameDiscriminator(DetectedThreat existing, DetectedThreat threat) {
+        if (existing.finding == null || threat.finding == null) {
+            return existing.title.equals(threat.title);
+        }
+        return existing.finding == threat.finding
+                && Objects.equals(existing.detail, threat.detail);
     }
 
     public void computeScores() {

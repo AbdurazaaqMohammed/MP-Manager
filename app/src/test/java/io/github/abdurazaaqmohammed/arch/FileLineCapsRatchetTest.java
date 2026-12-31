@@ -52,7 +52,6 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkOverlayTools.java", 3166);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkPermissionAnalyzer.java", 713);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java", 837);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java", 652);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/apk/OverlayInjectorUtil.java", 2946);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/feature/crypto/FileCryptoEngine.java", 1131);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/MergeUtil.java", 698);
@@ -128,6 +127,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/jasm/JasmMethodParser.java", 705);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/pseudocode/DecompilerEngine.java", 838);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/re/translation/ArscTranslationEngine.java", 647);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/AppDetailsDialog.java", 649);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/APKExtractorActivity.java", 1887);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInfoDialogs.java", 1500);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/apk/ApkInstallDialogHelper.java", 956);
@@ -140,7 +140,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeEditorDialog.java", 1906);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemePackEditorColors.java", 634);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/theme/ThemeRegistry.java", 1692);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java", 767);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/common/util/MinimizedEditors.java", 762);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/H2ViewerActivity.java", 1100);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/KeyValueViewerActivity.java", 882);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/database/RealmViewerActivity.java", 1236);
@@ -153,7 +153,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/TextActionWindow.java", 1231);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/core/UnifiedEditorFragment.java", 3677);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/DexEditorActivity.java", 5198);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java", 2091);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/activity/TranslationModeActivity.java", 2089);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/adapter/StringAdapter.java", 617);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/adapter/TreeAdapter.java", 1226);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/dex/fragment/SearchFragment.java", 2819);
@@ -164,7 +164,7 @@ public class FileLineCapsRatchetTest {
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/diff/DualDiffCanvasView.java", 798);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/hex/HexEditorActivity.java", 2144);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/PagedTextEditorActivity.java", 1113);
-        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2676);
+        FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/editor/text/TextEditorActivity.java", 2674);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/ChecksumDialogs.java", 833);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/EntryDialogs.java", 1661);
         FROZEN_CAPS.put("io/github/abdurazaaqmohammed/ui/files/FileSearchController.java", 2796);

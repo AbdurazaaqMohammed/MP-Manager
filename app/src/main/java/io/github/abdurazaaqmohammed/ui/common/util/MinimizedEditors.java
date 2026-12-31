@@ -681,18 +681,13 @@ public final class MinimizedEditors {
             }
         };
 
-        AlertDialog dialog = BaseDialog.builder(activity)
+        dialogRef[0] = DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.minimized_processes)
                 .setAdapter(adapter, null)
                 .setNegativeButton(R.string.minimized_close_all, (d, which) -> {
                     closeAll();
                     refreshMainDrawer(activity);
-                })
-                .create();
-        dialogRef[0] = dialog;
-        dialog.show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                }));
     }
 
     private static void refreshMainDrawer(Activity activity) {

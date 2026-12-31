@@ -69,7 +69,7 @@ final class CompareDexDiffRenderHelper {
                 ? host.entryDisplayName(host.currentType)
                 : host.getString(R.string.select_copy_text);
 
-        AlertDialog dialog = builder
+        AlertDialog dialog = DialogUtil.showStyled(builder
                 .setTitle(title)
                 .setView(vScroll)
                 .setNeutralButton(R.string.translation_select_all, null)
@@ -82,10 +82,7 @@ final class CompareDexDiffRenderHelper {
                             : (content != null ? content.toString() : "");
                     host.copyTextWithNotice(toCopy, host.getString(R.string.copied_to_clipboard, host.getString(android.R.string.copy)));
                 })
-                .setNegativeButton(R.string.close, null)
-                .show();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
+                .setNegativeButton(R.string.close, null));
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
             tv.requestFocus();
             CharSequence content = tv.getText();

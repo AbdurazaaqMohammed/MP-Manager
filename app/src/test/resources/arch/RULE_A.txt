@@ -1,7 +1,6 @@
 # Exact-pair allow-list for RULE_A.
 # The test prunes stale entries and fails once; commit the file and rerun.
 # Never grow. One entry per line: path -> fully.qualified.Target
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> androidx.appcompat.app.AlertDialog
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> android.app.Activity
 io/github/abdurazaaqmohammed/re/NativeReLibraries.java -> androidx.appcompat.app.AlertDialog
 io/github/abdurazaaqmohammed/re/apk/SignWrapper.java -> androidx.appcompat.app.AppCompatActivity

@@ -53,6 +53,18 @@ public class ErrorUtil {
     private static final int MAX_TECHNICAL_CHARS = 32_000;
     private static final String TRUNCATION_MARKER = "\n... [truncated]";
 
+    // TODO(migration): move these environment labels into string resources.
+    // Keep the literals until then. Do not translate them in place.
+    private static final String ENV_VERSION_FALLBACK = "1.0";
+    private static final String ENV_MODE_UNKNOWN = "Unknown";
+    private static final String ENV_APP_PREFIX = "MP Manager v";
+    private static final String ENV_ANDROID_PREFIX = "Android ";
+    private static final String ENV_SDK_OPEN = " (SDK ";
+    private static final String ENV_SDK_CLOSE = ")\n";
+    private static final String ENV_DEVICE_PREFIX = "Device: ";
+    private static final String ENV_MODE_PREFIX = "Mode: ";
+    private static final String ENV_STORAGE_PREFIX = "Storage permission granted: ";
+
     private enum ErrorKind {
         PERMISSION(R.string.err_title_permission, R.string.err_summary_permission),
         NO_SPACE(R.string.err_title_no_space, R.string.err_summary_no_space),
@@ -237,23 +249,23 @@ public class ErrorUtil {
     }
 
     private void appendEnvironment(StringBuilder sb) {
-        String currentVer = "1.0";
+        String currentVer = ENV_VERSION_FALLBACK;
         try {
             String name = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
             if (name != null) currentVer = name;
         } catch (Throwable ignored) {
         }
-        String modeLabel = "Unknown";
+        String modeLabel = ENV_MODE_UNKNOWN;
         try {
             modeLabel = WorkingModePrefs.get(context).label;
         } catch (Throwable ignored) {
         }
-        sb.append("MP Manager v").append(currentVer).append('\n')
-                .append("Android ").append(Build.VERSION.RELEASE)
-                .append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n")
-                .append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
-                .append("Mode: ").append(modeLabel).append('\n')
-                .append("Storage permission granted: ").append(!doesNotHaveStoragePerm(context));
+        sb.append(ENV_APP_PREFIX).append(currentVer).append('\n')
+                .append(ENV_ANDROID_PREFIX).append(Build.VERSION.RELEASE)
+                .append(ENV_SDK_OPEN).append(Build.VERSION.SDK_INT).append(ENV_SDK_CLOSE)
+                .append(ENV_DEVICE_PREFIX).append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n')
+                .append(ENV_MODE_PREFIX).append(modeLabel).append('\n')
+                .append(ENV_STORAGE_PREFIX).append(!doesNotHaveStoragePerm(context));
     }
 
     private static ErrorKind classify(Throwable root) {

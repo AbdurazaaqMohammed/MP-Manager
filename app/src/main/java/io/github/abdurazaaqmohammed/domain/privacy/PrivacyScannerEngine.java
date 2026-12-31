@@ -363,7 +363,7 @@ public final class PrivacyScannerEngine {
                         if (TELEPHONY_MANAGER.equals(defClass) && TELEPHONY_GETTERS.contains(mName)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.HARDWARE_FINGERPRINT,
-                                    DetectedThreat.Finding.TELEPHONY_IDENTIFIER_READ, null,
+                                    DetectedThreat.Finding.TELEPHONY_IDENTIFIER_READ, mName,
                                     "Telephony Identifier Read (" + mName + ")",
                                     classType,
                                     method.getName(),
@@ -446,7 +446,7 @@ public final class PrivacyScannerEngine {
                                 if (key != null && ADB_SETTINGS_KEYS.contains(key)) {
                                     report.addThreat(new DetectedThreat(
                                             DetectedThreat.Category.SURVEILLANCE,
-                                            DetectedThreat.Finding.DEVELOPER_MODE_ADB_DETECTION, null,
+                                            DetectedThreat.Finding.DEVELOPER_MODE_ADB_DETECTION, key,
                                             "Developer Mode / ADB Detection (" + key + ")",
                                             classType,
                                             method.getName(),
@@ -466,7 +466,7 @@ public final class PrivacyScannerEngine {
                                 if (key != null && ADB_PROPERTY_KEYS.contains(key)) {
                                     report.addThreat(new DetectedThreat(
                                             DetectedThreat.Category.SURVEILLANCE,
-                                            DetectedThreat.Finding.SYSTEM_PROPERTY_PROBE, null,
+                                            DetectedThreat.Finding.SYSTEM_PROPERTY_PROBE, key,
                                             "System Property Root/Debug Probe (" + key + ")",
                                             classType,
                                             method.getName(),
@@ -497,7 +497,7 @@ public final class PrivacyScannerEngine {
                         else if (LOG_CLASS.equals(defClass)) {
                             report.addThreat(new DetectedThreat(
                                     DetectedThreat.Category.LOG_LEAK,
-                                    DetectedThreat.Finding.LOG_LEAK, null,
+                                    DetectedThreat.Finding.LOG_LEAK, mName,
                                     "Debug Log Leak (android.util.Log." + mName + ")",
                                     classType,
                                     method.getName(),

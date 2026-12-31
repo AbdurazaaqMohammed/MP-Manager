@@ -1519,12 +1519,12 @@ public class ArscData implements ArscDataPort {
             }
         }
         DocumentBuilder builder = factory.newDocumentBuilder();
-        builder.setEntityResolver((publicId, systemId) -> { throw new IOException("External entities are not supported."); });
+        builder.setEntityResolver((publicId, systemId) -> { throw new IOException("arsc.typeinfo.external_entity"); });
         Document document = builder.parse(new InputSource(new StringReader(text)));
-        if (document.getDoctype() != null) throw new IOException("Doctypes are not supported.");
+        if (document.getDoctype() != null) throw new IOException("arsc.typeinfo.doctype");
         Element root = document.getDocumentElement();
         if (!"type".equals(root.getTagName()) || parseTypeInfoId(root.getAttribute("id")) != spec.getId()) {
-            throw new IOException("Keep the original type ID; type-info edits rename entries only.");
+            throw new IOException("arsc.typeinfo.type_id");
         }
         Map<Integer, ResourceEntry> entries = new LinkedHashMap<>();
         for (ResourceEntry entry : resourcesOf(spec)) entries.put(entry.getResourceId(), entry);
@@ -1534,17 +1534,17 @@ public class ArscData implements ArscDataPort {
         for (int i = 0; i < children.getLength(); i++) {
             if (!(children.item(i) instanceof Element element)) continue;
             if (!"entry".equals(element.getTagName()) || element.getElementsByTagName("*").getLength() != 0) {
-                throw new IOException("Expected an entry with its original ID and a name.");
+                throw new IOException("arsc.typeinfo.entry");
             }
             int id = parseTypeInfoId(element.getAttribute("id"));
             String name = element.getAttribute("name");
             if (!entries.containsKey(id) || names.containsKey(id) || name.isEmpty()) {
-                throw new IOException("Each entry needs its original, unique ID and a non-empty name.");
+                throw new IOException("arsc.typeinfo.entry_id_name");
             }
             names.put(id, name);
         }
         if (names.size() != entries.size()) {
-            throw new IOException("Keep all entries and their IDs; type-info edits rename entries only.");
+            throw new IOException("arsc.typeinfo.entries");
         }
         TextApplyResult result = new TextApplyResult();
         Map<ResourceEntry, String> previousNames = new LinkedHashMap<>();
@@ -1572,7 +1572,7 @@ public class ArscData implements ArscDataPort {
     }
 
     private static int parseTypeInfoId(String text) throws IOException {
-        if (!text.matches("0[xX][0-9a-fA-F]{1,8}")) throw new IOException("Invalid resource ID: " + text);
+        if (!text.matches("0[xX][0-9a-fA-F]{1,8}")) throw new IOException("arsc.typeinfo.invalid_id: " + text);
         return (int) Long.parseLong(text.substring(2), 16);
     }
 

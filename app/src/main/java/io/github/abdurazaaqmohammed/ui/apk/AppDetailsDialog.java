@@ -1,4 +1,4 @@
-package io.github.abdurazaaqmohammed.feature.apk;
+package io.github.abdurazaaqmohammed.ui.apk;
 
 import io.github.abdurazaaqmohammed.MPManager.R;
 import io.github.abdurazaaqmohammed.app.ServiceLocator;
@@ -148,8 +148,7 @@ public final class AppDetailsDialog {
         TextView nameView = new TextView(dialogContext);
         nameView.setText(ai.name);
         nameView.setTextSize(19);
-        nameView.setTypeface(nameView.getTypeface(), Typeface.BOLD);
-        AppFont.applyTo(nameView);
+        AppFont.bold(nameView);
         titles.addView(nameView);
         TextView pkgView = new TextView(dialogContext);
         pkgView.setText(ai.packageName);
@@ -504,8 +503,7 @@ public final class AppDetailsDialog {
         TextView info = new TextView(dialogContext);
         info.setText(R.string.edit_app_details);
         info.setTextSize(14);
-        info.setTypeface(info.getTypeface(), Typeface.BOLD);
-        AppFont.applyTo(info);
+        AppFont.bold(info);
         info.setPadding(0, 0, 0, UiButtons.dp(dialogContext, 8));
         TypedValue primaryColor = new TypedValue();
         dialogContext.getTheme().resolveAttribute(android.R.attr.colorPrimary, primaryColor, true);

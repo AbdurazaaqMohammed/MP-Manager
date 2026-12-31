@@ -132,7 +132,7 @@ public final class ConfirmingSwitch {
                     confirmedOn = true;
                     if (onConfirmed != null) onConfirmed.run();
                 });
-                DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+                DialogUtil.showStyled(builder);
             } else {
                 confirmedOn = false;
                 if (onReverted != null) onReverted.run();

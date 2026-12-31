@@ -84,7 +84,7 @@ public class UIHelper {
                 .setMessage(message);
         if(!TextUtils.isEmpty(url)) builder.setPositiveButton(context.getString(R.string.github), (dialog, which) -> context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         builder.setNegativeButton(context.getString(R.string.close), null);
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder));
+        DialogUtil.showStyled(builder);
     }
 
     public void showAboutDialog() {

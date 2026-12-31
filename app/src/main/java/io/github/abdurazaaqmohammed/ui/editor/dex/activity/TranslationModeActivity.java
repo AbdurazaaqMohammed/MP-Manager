@@ -1996,7 +1996,6 @@ public class TranslationModeActivity extends BaseActivity {
             }
         }
         AlertDialog dialog = DialogUtil.showStyled(builder);
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void showLanguageDialog() {

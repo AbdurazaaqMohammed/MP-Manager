@@ -67,7 +67,6 @@ public class Notify_MT {
             });
 
 			final AlertDialog alert = DialogUtil.showStyled(builder);
-			DialogUtil.applyAppFont(alert);
 			final TextView message = alert.findViewById(R.id.message);
 			if (message != null) {
 				message.setTextIsSelectable(true);
@@ -80,7 +79,7 @@ public class Notify_MT {
 
 	public static void Dlg_Style(MaterialAlertDialogBuilder dialog){
 		try{
-			DialogUtil.applyAppFont(DialogUtil.showStyled(dialog));
+			DialogUtil.showStyled(dialog);
 		} catch (WindowManager.BadTokenException ignored){
 
 		}

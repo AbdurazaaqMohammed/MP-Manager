@@ -8,6 +8,7 @@ import io.github.abdurazaaqmohammed.domain.privacy.DetectedThreat;
 import io.github.abdurazaaqmohammed.domain.privacy.ModuleAuditResult;
 import io.github.abdurazaaqmohammed.domain.privacy.PrivacyAuditReport;
 import io.github.abdurazaaqmohammed.domain.privacy.PrivacyBytecodeEngine;
+import io.github.abdurazaaqmohammed.domain.privacy.PrivacyFindingText;
 import io.github.abdurazaaqmohammed.domain.privacy.PrivacyOptions;
 import io.github.abdurazaaqmohammed.domain.privacy.PrivacyScannerEngine;
 import io.github.abdurazaaqmohammed.domain.privacy.PrivacyStats;
@@ -57,7 +58,7 @@ public final class ApkPrivacyToolsBridge implements ApkPrivacyTools {
                 if (t == null) continue;
                 threats.add(new ApkPrivacyThreat(
                         t.category != null ? t.category.name() : "",
-                        t.title, t.description, t.targetClass, t.targetMethod,
+                        t.title, PrivacyFindingText.describe(t), t.targetClass, t.targetMethod,
                         t.excisionType != null ? t.excisionType.name() : "",
                         t.requiresRoot, t.occurrences));
             }

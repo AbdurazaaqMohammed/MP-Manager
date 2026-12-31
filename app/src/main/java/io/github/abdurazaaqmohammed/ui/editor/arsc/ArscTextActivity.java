@@ -409,7 +409,6 @@ public class ArscTextActivity extends BaseActivity {
         final boolean dirty;
         final boolean applied;
         final int editVersion;
-
         ParkedArscTextState(String sessionKey, String draftText, int cursorLine, int cursorCol,
                             boolean dirty, boolean applied, int editVersion) {
             this.sessionKey = sessionKey;
@@ -420,7 +419,6 @@ public class ArscTextActivity extends BaseActivity {
             this.applied = applied;
             this.editVersion = editVersion;
         }
-
         @Override
         public void discard() {
             if (sessionKey != null) sessions.remove(sessionKey);
@@ -517,20 +515,7 @@ public class ArscTextActivity extends BaseActivity {
                         if (es != null) es.markSaved(revision);
                         bufferDirty = false;
                     }
-                    StringBuilder msg = new StringBuilder();
-                    msg.append("Updated ").append(r.updated)
-                            .append(", new ").append(r.created)
-                            .append(", skipped complex ").append(r.skippedComplex)
-                            .append(", invalid ").append(r.invalid);
-                    if (!r.badNames.isEmpty()) {
-                        msg.append(" (");
-                        for (int i = 0; i < r.badNames.size(); i++) {
-                            if (i > 0) msg.append(", ");
-                            msg.append(r.badNames.get(i));
-                        }
-                        msg.append(")");
-                    }
-                    feedback( msg.toString());
+                    feedback(buildSummary(r));
                     if (r.invalid == 0 && editVersion == version && unchanged && onDone != null) {
                         onDone.run();
                     }
@@ -544,12 +529,28 @@ public class ArscTextActivity extends BaseActivity {
         });
     }
 
+    private static final String SUMMARY_UPDATED = "Updated ";
+    private static final String SUMMARY_NEW = ", new ";
+    private static final String SUMMARY_SKIPPED = ", skipped complex ";
+    private static final String SUMMARY_INVALID = ", invalid ";
+    private static final String SUMMARY_BAD_OPEN = " (";
+    private static final String SUMMARY_BAD_SEPARATOR = ", ";
+    private static final String SUMMARY_BAD_CLOSE = ")";
+
+    private static String buildSummary(ArscDataPort.TextApplyResult r) {
+        StringBuilder msg = new StringBuilder(SUMMARY_UPDATED).append(r.updated)
+                .append(SUMMARY_NEW).append(r.created)
+                .append(SUMMARY_SKIPPED).append(r.skippedComplex)
+                .append(SUMMARY_INVALID).append(r.invalid);
+        if (!r.badNames.isEmpty()) msg.append(SUMMARY_BAD_OPEN).append(String.join(SUMMARY_BAD_SEPARATOR, r.badNames)).append(SUMMARY_BAD_CLOSE);
+        return msg.toString();
+    }
+
     private void finishWithResult() {
         setEditorResult(applied ? RESULT_OK : RESULT_CANCELED);
         sessions.remove(getIntent().getStringExtra("arscTextSession"));
         finish();
     }
-
 
     private void confirmExit() {
         if (applyingText) return;
@@ -564,7 +565,6 @@ public class ArscTextActivity extends BaseActivity {
                 .setNegativeButton(R.string.discard, (d, w) -> finishWithResult())
                 .setNeutralButton(R.string.minimize, (d, w) -> MinimizedEditors.minimize(this, getMinimizeTitle())));
     }
-
     @Override
     public void onBackPressed() {
         confirmExit();

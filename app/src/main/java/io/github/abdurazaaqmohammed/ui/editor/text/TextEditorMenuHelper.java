@@ -70,7 +70,7 @@ final class TextEditorMenuHelper {
                     }
                     AppExecutors.runOnUiIfAlive(host, () -> {
                         if (tab.loadToken != token) return;
-                        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host).setMessage(R.string.rest_chang).setTitle(R.string.unsaved_changes_found)
+                        DialogUtil.showStyled(BaseDialog.builder(host).setMessage(R.string.rest_chang).setTitle(R.string.unsaved_changes_found)
                                 .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                                     try {
                                         FileUtils.copyFile(cachedFile, tab.file);
@@ -83,7 +83,7 @@ final class TextEditorMenuHelper {
                                         else host.applyLoadedText(tab, text, token);
                                     });
                                 })
-                                .setNegativeButton(android.R.string.cancel, (dialog, which) -> host.applyLoadedText(tab, fileText, token))));
+                                .setNegativeButton(android.R.string.cancel, (dialog, which) -> host.applyLoadedText(tab, fileText, token)));
                     });
                 } else {
                     TextProgressiveLoader.ReadHeadResult headRes =

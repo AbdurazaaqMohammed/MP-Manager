@@ -20,15 +20,6 @@ io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdu
 io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.common.components.MpFeedback
 io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.common.util.DialogUtil
 io/github/abdurazaaqmohammed/feature/apk/ApkResultHandler.java -> io.github.abdurazaaqmohammed.ui.files.MainFilesArrayAdapter
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.apk.AppRecyclerViewAdapter
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.apk.SignatureInfoDialog
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.base.BaseDialog
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.util.AppFont
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.util.DialogUtil
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.util.MarqueeTextHelper
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.util.MenuEditTipDialog
-io/github/abdurazaaqmohammed/feature/apk/AppDetailsDialog.java -> io.github.abdurazaaqmohammed.ui.common.util.UiButtons
 io/github/abdurazaaqmohammed/feature/apk/ExtractedApksIndex.java -> io.github.abdurazaaqmohammed.ui.apk.APKExtractorActivity
 io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> io.github.abdurazaaqmohammed.ui.common.util.AppFont
 io/github/abdurazaaqmohammed/feature/apk/InstallPackageAdapter.java -> io.github.abdurazaaqmohammed.ui.common.util.UiButtons
