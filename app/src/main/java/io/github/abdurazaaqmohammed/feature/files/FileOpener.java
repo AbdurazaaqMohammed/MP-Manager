@@ -2016,7 +2016,7 @@ public class FileOpener {
                 body.setPadding(pad, pad / 2, pad, pad);
                 ScrollView scroll = new ScrollView(dialogContext);
                 scroll.addView(body);
-                DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+                DialogUtil.showStyled(builder
                         .setTitle(host.hostContext().getString(R.string.kernel_info_title, fileName))
                         .setView(scroll)
                         .setPositiveButton(android.R.string.ok, null)
@@ -2026,7 +2026,7 @@ public class FileOpener {
                                 cm.setPrimaryClip(ClipData.newPlainText("Kernel Info", infoText));
                                 feedback(R.string.copied);
                             }
-                        })));
+                        }));
                 });
             } catch (TransferCancelledException ignored) {
             } finally {
@@ -2411,7 +2411,7 @@ public class FileOpener {
 
         String msg = host.hostContext().getString(R.string.unsparse_image_msg) + sizeStr;
 
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+        DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                 .setTitle(R.string.unsparse_image_title)
                 .setMessage(msg)
                 .setPositiveButton(R.string.unsparse_btn, (d, w) -> {
@@ -2465,7 +2465,7 @@ public class FileOpener {
                     pm.bindFuture(future);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.open_with, (d, w) -> openWithDefaultOrDialog(file, fileName))));
+                .setNeutralButton(R.string.open_with, (d, w) -> openWithDefaultOrDialog(file, fileName)));
     }
 
     private File stageZipEntry(ZipEntryInfo zipEntry) throws IOException {
@@ -2595,7 +2595,6 @@ public class FileOpener {
                         .setMessage(host.hostContext().getString(R.string.confirm_share_zip, baseName))
                         .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -2609,11 +2608,11 @@ public class FileOpener {
             host.mainHandler().post(() -> {
                 host.mainHandler().removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+                    DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                             .setTitle(R.string.share_zip)
                             .setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> onConfirm.run())
-                            .setNegativeButton(android.R.string.cancel, null)));
+                            .setNegativeButton(android.R.string.cancel, null));
                 } else {
                     var d = dialogRef.get();
                     if (d != null && d.isShowing()) {
@@ -2770,7 +2769,6 @@ public class FileOpener {
                         .setMessage(host.hostContext().getString(R.string.confirm_share_zip, entry.getName()))
                         .setPositiveButton(R.string.share, (dia, w) -> FileOpenerShareZipTransfer.doShareZipFolderAsZip(host, entry))
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(d);
                 dialogRef.set(d);
             }
         };
@@ -2784,11 +2782,11 @@ public class FileOpener {
             host.mainHandler().post(() -> {
                 host.mainHandler().removeCallbacks(showInitial);
                 if (shown.compareAndSet(false, true)) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+                    DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                             .setTitle(R.string.share_zip)
                             .setMessage(host.hostContext().getString(R.string.confirm_share_zip, nameWithSize))
                             .setPositiveButton(R.string.share, (dia, w) -> FileOpenerShareZipTransfer.doShareZipFolderAsZip(host, entry))
-                            .setNegativeButton(android.R.string.cancel, null)));
+                            .setNegativeButton(android.R.string.cancel, null));
                 } else {
                     var d = dialogRef.get();
                     if (d != null && d.isShowing()) {

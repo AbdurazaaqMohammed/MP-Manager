@@ -254,7 +254,6 @@ public class SignWrapper {
                 .setPositiveButton(android.R.string.ok, null)
                 .setNegativeButton(android.R.string.cancel, (d, w) -> abandonOnce.run())
                 .setOnCancelListener(d -> abandonOnce.run()));
-        DialogUtil.applyAppFont(dialog);
         // Keep-open OK: a wrong entry must let the user correct it here. The
         // stock listener dismissed the dialog and abandoned the whole
         // operation, so one typo (or a paste artifact) restarted everything.

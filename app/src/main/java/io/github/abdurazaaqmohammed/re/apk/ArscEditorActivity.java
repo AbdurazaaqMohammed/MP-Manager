@@ -489,11 +489,11 @@ public class ArscEditorActivity extends BaseActivity {
         preview.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(preview);
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(title)
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(getString(R.string.edit), (d, w) -> showEditEntry(e, re))));
+                .setPositiveButton(getString(R.string.edit), (d, w) -> showEditEntry(e, re)));
     }
 
     void showEditEntry(Entry e, ResourceEntry re) {
@@ -555,7 +555,7 @@ public class ArscEditorActivity extends BaseActivity {
             resolvedName = "entry";
         }
         final String entryName = resolvedName;
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(getString(R.string.arsc_edit_x, entryName))
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -572,7 +572,7 @@ public class ArscEditorActivity extends BaseActivity {
                     } else {
                         feedback(getString(R.string.arsc_invalid_value, type.name()));
                     }
-                })));
+                }));
     }
 
     private void showPoolEdit(ArscDataPort.PoolString ps) {
@@ -582,7 +582,7 @@ public class ArscEditorActivity extends BaseActivity {
         EditText input = inputBox.getEditText();
         input.setText(ps.text);
         input.setSingleLine(false);
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(String.format(Locale.US, "String %04X", ps.index & 0xFFFF))
                 .setView(inputBox)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -595,7 +595,7 @@ public class ArscEditorActivity extends BaseActivity {
                     } else {
                         feedback(getString(R.string.arsc_update_failed));
                     }
-                })));
+                }));
     }
 
     private void showSearchValueDialog() {
@@ -856,12 +856,12 @@ public class ArscEditorActivity extends BaseActivity {
             finishWithApkResult();
             return;
         }
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(this)
+        DialogUtil.showStyled(BaseDialog.builder(this)
                 .setTitle(getString(R.string.unsaved_changes))
                 .setMessage(getString(R.string.save_before_exit))
                 .setPositiveButton(getString(R.string.save), (d, w) -> saveNow(this::finishWithApkResult))
                 .setNegativeButton(getString(R.string.discard), (d, w) -> finishWithApkResult())
-                .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis())));
+                .setNeutralButton(R.string.minimize, (d, w) -> minimizeThis()));
     }
 
     @Override

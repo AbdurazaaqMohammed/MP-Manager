@@ -182,7 +182,7 @@ public class ApkResultHandler {
                     }
                     autosign.setOnCheckedChangeListener((buttonView, isChecked) -> ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
                     signSettingsRow.setOnClickListener(host.signSettingsDialogListener());
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+                    DialogUtil.showStyled(builder
                         .setTitle(host.hostContext().getString(R.string.file_modified))
                         .setView(ll)
                         .setPositiveButton(host.hostContext().getString(R.string.yes), (dialog, which) -> {
@@ -330,7 +330,7 @@ public class ApkResultHandler {
                                 doWork.run();
                             }, resultLease::close); else doWork.run();
                         }).setNegativeButton(host.rss().getString(android.R.string.cancel), (dialog, which) -> resultLease.close())
-                        .setOnCancelListener(dialog -> resultLease.close())));
+                        .setOnCancelListener(dialog -> resultLease.close()));
     }
 
     private void stageModifiedFileResult(
@@ -442,11 +442,11 @@ public class ApkResultHandler {
             return;
         }
         if (session.isExternallyModified()) {
-            DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+            DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                     .setTitle(R.string.warning)
                     .setMessage(host.hostContext().getString(R.string.archive_externally_modified, zipFile.getName()))
                     .setPositiveButton(android.R.string.ok, (d, w) -> promptSigningAndCommit(session, pane1, onCommitted))
-                    .setNegativeButton(android.R.string.cancel, null)));
+                    .setNegativeButton(android.R.string.cancel, null));
             return;
         }
         promptSigningAndCommit(session, pane1, onCommitted);
@@ -476,7 +476,7 @@ public class ApkResultHandler {
         autosign.setOnCheckedChangeListener((buttonView, isChecked) ->
                 ServiceLocator.get().appSettingsPrefs().putBoolean("autosign", sign[0] = isChecked));
         signSettingsRow.setOnClickListener(host.signSettingsDialogListener());
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.save_archive_changes)
                 .setView(ll)
                 .setPositiveButton(R.string.archive_exit_save, (dialog, which) -> {
@@ -488,7 +488,7 @@ public class ApkResultHandler {
                         executeStagedCommit(session, false, null, pane1, onCommitted);
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, null)));
+                .setNegativeButton(android.R.string.cancel, null));
     }
 
     private void executeStagedCommit(
@@ -627,7 +627,7 @@ public class ApkResultHandler {
         if (!parent.outerZip().isFile() || !innerZip.isFile()) return;
         String innerName = innerZip.getName();
         String outerName = parent.outerZip().getName();
-        DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+        DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                 .setTitle(host.hostContext().getString(R.string.add_to_outer_title))
                 .setMessage(host.hostContext().getString(R.string.add_to_outer_msg, innerName, outerName))
                 .setPositiveButton(host.hostContext().getString(R.string.yes), (d, w) -> {
@@ -724,7 +724,7 @@ public class ApkResultHandler {
                         });
                     } else apply.run();
                 })
-                .setNegativeButton(host.hostContext().getString(android.R.string.cancel), null)));
+                .setNegativeButton(host.hostContext().getString(android.R.string.cancel), null));
     }
 
     /**

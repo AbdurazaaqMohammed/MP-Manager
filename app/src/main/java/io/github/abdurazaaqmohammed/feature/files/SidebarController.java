@@ -1676,7 +1676,7 @@ public class SidebarController {
         details.append(host.hostContext().getString(R.string.show_last_updated)).append(": ").append(modStr).append("\n");
         details.append(host.hostContext().getString(R.string.sort_by_deletion_time)).append(": ").append(delStr);
 
-        var itemDialog = DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
+        DialogUtil.showStyled(BaseDialog.builder(host.hostContext())
                 .setTitle(entry.displayName())
                 .setMessage(details.toString())
                 .setNeutralButton(R.string.delete, (d, w) -> {
@@ -1700,7 +1700,6 @@ public class SidebarController {
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(itemDialog);
     }
 
     private void deleteBinEntriesAsync(List<RecycleBin.Entry> toDel, Runnable onUiDone) {
@@ -1897,10 +1896,9 @@ public class SidebarController {
 
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(layout);
-        var optionsDialog = DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(R.string.recycle_bin_options)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null));
-        DialogUtil.applyAppFont(optionsDialog);
     }
 }

@@ -282,7 +282,7 @@ public final class ArscQuerier {
         root.addView(help);
         ScrollView scroll = new ScrollView(dialogContext);
         scroll.addView(root);
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle(activity.getString(R.string.querier_title))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -295,7 +295,7 @@ public final class ArscQuerier {
                                 .apply();
                     } catch (Exception ignored) {
                     }
-                })));
+                }));
     }
 
     static String runQuery(ArscEditorPlusActivity activity, String input) {

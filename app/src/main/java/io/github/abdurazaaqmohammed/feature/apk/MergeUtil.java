@@ -199,13 +199,13 @@ public class MergeUtil {
             String protectionSummary = String.join(" + ", ReGatewayHolder.gateway().apkInspectionApi().detectProtections(file));
             context.mainHandler().post(() -> {
                 if (!protectionSummary.isEmpty()) {
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(BaseDialog.builder(context.hostContext())
+                    DialogUtil.showStyled(BaseDialog.builder(context.hostContext())
                             .setTitle(R.string.protected_app_warning_title)
                             .setMessage(context.hostContext().getString(R.string.antisplit_protected_warning_msg, protectionSummary))
                             .setIcon(R.drawable.ic_circle_exclamation_24)
                             .setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.proceed_anyway, (dialog, which) ->
-                                    showAntisplitDialogInner(file, context, splits, baseName, protectionSummary))));
+                                    showAntisplitDialogInner(file, context, splits, baseName, protectionSummary)));
                 } else {
                     showAntisplitDialogInner(file, context, splits, baseName, null);
                 }
@@ -389,7 +389,7 @@ public class MergeUtil {
             else for (CheckBox cb : boxes) cb.setChecked(true);
         });
 
-        DialogUtil.applyAppFont(DialogUtil.showStyled(builder
+        DialogUtil.showStyled(builder
                 .setTitle("AntiSplit")
                 .setView(root)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -425,7 +425,7 @@ public class MergeUtil {
                     if (!selected.contains(baseName)) selected.add(0, baseName);
                     opts.splitNames = selected;
                     mergeSplitApk(file, context, opts);
-                })));
+                }));
     }
 
     private static void signMergedOutput(MergeUtilHost context, File outputFile, ApkSigningApi.SigningKey sw) {

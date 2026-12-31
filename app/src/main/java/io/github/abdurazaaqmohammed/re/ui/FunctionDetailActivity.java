@@ -644,7 +644,6 @@ public class FunctionDetailActivity extends BaseActivity {
         });
         b.setNegativeButton(R.string.so_editor_close, (d, w) -> d.dismiss());
         AlertDialog dialog = DialogUtil.showStyled(b);
-        DialogUtil.applyAppFont(dialog);
         android.widget.ListView list = dialog.getListView();
         if (list != null) {
             list.post(() -> {
@@ -2765,10 +2764,7 @@ public class FunctionDetailActivity extends BaseActivity {
         b.setNegativeButton(getString(R.string.so_editor_dialog_edit_cancel),
                 (d, w) -> d.dismiss());
 
-        AlertDialog dialog = b.create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        AlertDialog dialog = DialogUtil.showStyled(b, true);
         dialogRef[0] = dialog;
         updateState.run();
 
@@ -3237,10 +3233,7 @@ public class FunctionDetailActivity extends BaseActivity {
                 patchQueue.enabled().size(), soPath == null ? "" : soPath));
         b.setNegativeButton(R.string.cancel, (d, w) -> d.dismiss());
         b.setPositiveButton(R.string.so_editor_patch_apply, (d, w) -> applyPatches());
-        AlertDialog dialog = b.create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        DialogUtil.showStyled(b);
     }
 
     private void applyPatches() {

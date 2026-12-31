@@ -210,7 +210,7 @@ public class SettingsController {
                         .setNegativeButton(android.R.string.cancel, null);
                 if (entries.isEmpty()) {
                     dialog.setMessage(R.string.installed_themes_empty);
-                    DialogUtil.applyAppFont(DialogUtil.showStyled(dialog));
+                    DialogUtil.showStyled(dialog);
                     return;
                 }
                 ThemePacks.Snapshot active = ThemePacks.active(activity);
@@ -233,7 +233,7 @@ public class SettingsController {
                         return row;
                     }
                 };
-                var themesDialog = DialogUtil.showStyled(dialog.setAdapter(adapter, (d, index) -> {
+                DialogUtil.showStyled(dialog.setAdapter(adapter, (d, index) -> {
                     button.setEnabled(false);
                     builtIns.setSelectionRequired(false);
                     for (int i = 0; i < builtIns.getChildCount(); i++) builtIns.getChildAt(i).setEnabled(false);
@@ -254,7 +254,6 @@ public class SettingsController {
                         });
                     });
                 }));
-                DialogUtil.applyAppFont(themesDialog);
             });
         });
     }
@@ -546,13 +545,12 @@ public class SettingsController {
      * dropdown had.
      */
     private void showDatePatternDialog(MpFields.SettingsSelectRow dateRow, Runnable onSaved) {
-        var dialog = SettingsPrefDialogHelper.buildDatePatternDialog(
+        SettingsPrefDialogHelper.buildDatePatternDialog(
                 activity, appPrefs().datePattern(), value -> {
                     saveDateFormat(value);
                     dateRow.valueView.setText(appPrefs().datePattern());
                     onSaved.run();
                 });
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void bindBehaviorPage(ViewFinder settingsDialog, AppSettingsPrefsPort settings) {
@@ -1158,7 +1156,7 @@ public class SettingsController {
 
         if (resetButton != null) {
             resetButton.setOnClickListener(v -> {
-                var resetDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+                DialogUtil.showStyled(BaseDialog.builder(activity)
                         .setTitle(R.string.bottom_bar_reset)
                         .setMessage(resetConfirmRes)
                         .setPositiveButton(R.string.reset, (dialog, which) -> {
@@ -1166,7 +1164,6 @@ public class SettingsController {
                             applyChange.run();
                         })
                         .setNegativeButton(android.R.string.cancel, null));
-                DialogUtil.applyAppFont(resetDialog);
             });
         }
 
@@ -1836,7 +1833,7 @@ public class SettingsController {
         String activeTag = LanguagePacks.activeTag(activity);
         String packName = LanguagePacks.customPackForTag(activity, activeTag);
         if (packName == null) return;
-        var dialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+        DialogUtil.showStyled(BaseDialog.builder(activity)
                 .setTitle(R.string.language_pack_remove_imported)
                 .setMessage(R.string.language_pack_remove_imported_confirm)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
@@ -1855,7 +1852,6 @@ public class SettingsController {
                     });
                 })
                 .setNegativeButton(android.R.string.cancel, null));
-        DialogUtil.applyAppFont(dialog);
     }
 
     private void downloadLanguagePackAndApply(String targetTag, String packTag) {
@@ -3480,7 +3476,7 @@ public class SettingsController {
 
         String[] options = {activity.getString(R.string.reboot), activity.getString(R.string.reboot_recovery), activity.getString(R.string.reboot_bootloader), activity.getString(R.string.power_off)};
 
-        var rebootDialog = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        SettingsPrefDialogHelper.buildItemsDialog(activity,
                 R.string.reboot_options, options, (dialog, which) -> {
                     String message;
                     switch (which) {
@@ -3512,13 +3508,11 @@ public class SettingsController {
                         DeadManWarningDialog.confirmReport(activity, report,
                                 activity.getString(R.string.confirm), doReboot, null);
                     } else {
-                        var confirmDialog = SettingsPrefDialogHelper.buildConfirmDialog(
+                        SettingsPrefDialogHelper.buildConfirmDialog(
                                 activity, options[which], message,
                                 activity.getString(R.string.confirm), doReboot);
-                        DialogUtil.applyAppFont(confirmDialog);
                     }
                 });
-        DialogUtil.applyAppFont(rebootDialog);
     }
 
     private void performCloudBackupNow(View button) {
@@ -3532,7 +3526,7 @@ public class SettingsController {
                 activity.getString(R.string.cloud_backup_upload_remote),
                 activity.getString(R.string.cloud_backup_restore_remote)
         };
-        var chooser = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        SettingsPrefDialogHelper.buildItemsDialog(activity,
                 R.string.cloud_backup_now, options, (d, which) -> {
                     if (which == 0) {
                         performBmgrCloudBackupNow(button);
@@ -3540,7 +3534,6 @@ public class SettingsController {
                         showRemoteCloudProfilePicker(profiles, which == 1);
                     }
                 });
-        DialogUtil.applyAppFont(chooser);
     }
 
     private void showRemoteCloudProfilePicker(List<NetworkProfile> profiles, boolean upload) {
@@ -3549,7 +3542,7 @@ public class SettingsController {
             NetworkProfile p = profiles.get(i);
             names[i] = p.name + " (" + p.protocol + ")";
         }
-        var picker = SettingsPrefDialogHelper.buildItemsDialog(activity,
+        SettingsPrefDialogHelper.buildItemsDialog(activity,
                 upload ? R.string.cloud_backup_upload_title : R.string.cloud_backup_restore_title,
                 names, (d, idx) -> {
                     NetworkProfile chosen = profiles.get(idx);
@@ -3559,15 +3552,13 @@ public class SettingsController {
                         // Restore replaces every preference. A profile tap
                         // must never do that without explicit confirmation,
                         // unlike the deliberate local file pick below.
-                        var confirm = SettingsPrefDialogHelper.buildConfirmDialog(activity,
+                        SettingsPrefDialogHelper.buildConfirmDialog(activity,
                                 activity.getString(R.string.cloud_backup_restore_title),
                                 activity.getString(R.string.cloud_backup_restore_confirm),
                                 activity.getString(android.R.string.ok),
                                 () -> startRemoteCloudBackup(chosen, false));
-                        DialogUtil.applyAppFont(confirm);
                     }
                 });
-        DialogUtil.applyAppFont(picker);
     }
 
     private void startRemoteCloudBackup(NetworkProfile chosen, boolean upload) {
@@ -3786,12 +3777,11 @@ public class SettingsController {
                         return;
                     }
                     String formatted = FileSize.getHumanReadableFileSize(totalBytes);
-                    var cacheDialog = DialogUtil.showStyled(BaseDialog.builder(activity)
+                    DialogUtil.showStyled(BaseDialog.builder(activity)
                             .setTitle(R.string.clear_cache_confirm_title)
                             .setMessage(activity.getString(R.string.clear_cache_confirm_msg, formatted))
                             .setPositiveButton(R.string.clear_cache, (dialog, which) -> performClearCache(cacheDesc))
                             .setNegativeButton(android.R.string.cancel, null));
-                    DialogUtil.applyAppFont(cacheDialog);
                 });
             });
         });

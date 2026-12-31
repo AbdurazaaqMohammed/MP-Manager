@@ -241,10 +241,7 @@ public final class CfgDialog {
         b.setView(field);
         b.setNegativeButton(activity.getString(R.string.cancel), (d, w) -> d.dismiss());
         b.setPositiveButton(activity.getString(R.string.native_re_cfg_find_go), null);
-        var dialog = b.create();
-        DialogUtil.keepButtonsHorizontal(dialog);
-        DialogUtil.applyAppFont(dialog);
-        dialog.show();
+        var dialog = DialogUtil.showStyled(b, true);
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
             String query = input == null || input.getText() == null
                     ? "" : input.getText().toString().trim();
